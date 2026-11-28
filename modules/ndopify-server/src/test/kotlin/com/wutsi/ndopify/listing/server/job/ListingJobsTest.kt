@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.listing.server.job
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
@@ -19,15 +22,19 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.listing.server.service.publisher.ListingPublisherService
 import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierService
+import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.slf4j.LoggerFactory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ListingJobsTest {
     private val service = mock<ListingService>()
@@ -154,6 +161,18 @@ class ListingJobsTest {
         )
     }
 
+    private fun capturePublishLog(block: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger(ListingJobs::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            block()
+        } finally {
+            logger.detachAppender(appender)
+        }
+        return appender.list.map { it.formattedMessage }
+    }
+
     @Test
     fun `publish - searches the verified, then the publishing listings, at most 100 each per run`() {
         setUpPublishListings(emptyList(), emptyList())
@@ -220,6 +239,33 @@ class ListingJobsTest {
 
         verify(service).publish(blocked)
         verify(service).publish(publishable)
+    }
+
+    @Test
+    fun `publish - contradicted and other blocked refusals are counted apart`() {
+        val contradicted = listing1.copy(status = ListingStatus.VERIFIED)
+        val blocked = listing2.copy(status = ListingStatus.VERIFIED)
+        val publishable = listing3.copy(status = ListingStatus.VERIFIED)
+        setUpPublishListings(listOf(contradicted, blocked, publishable), emptyList())
+        doThrow(
+            ConflictException(
+                Error(
+                    code = ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED,
+                    data = mapOf("reasons" to listOf(OwnershipVerificationReason(OwnershipReasonCodes.ID_EXPIRED))),
+                )
+            )
+        ).whenever(service).publish(contradicted)
+        doThrow(ConflictException(Error(code = ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED)))
+            .whenever(service).publish(blocked)
+
+        val lines = capturePublishLog { jobs.publish() }
+
+        assertTrue(
+            lines.contains(
+                "Tenant#1 - ListingJobs.publish() completed: 1 published, 1 contradicted, 1 blocked, 0 errors"
+            ),
+            lines.toString(),
+        )
     }
 
     @Test
