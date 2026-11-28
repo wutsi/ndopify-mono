@@ -302,9 +302,12 @@ status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint o
   (`ndopify.mandate.document.extract.*`: `batch-size` 100, `max-attempts` 3 technical retries, `min-confidence` 0.7,
   `in-progress-timeout-minutes` 15). The typed, versioned `DocumentData` (one subclass per type, `data_version` 1,
   stored in `data`) is checked by `DocumentChecks`: any of `DOCUMENT_TYPE_MISMATCH`, `DOCUMENT_UNREADABLE`,
-  `DOCUMENT_PAGE_MISSING`, `DOCUMENT_FIELD_LOW_CONFIDENCE`, `EXPIRY_DATE_UNREADABLE`, `EXTRACTION_FAILED` makes the
+  `DOCUMENT_INVALID`, `DOCUMENT_PAGE_MISSING`, `DOCUMENT_FIELD_LOW_CONFIDENCE`, `EXPIRY_DATE_UNREADABLE`,
+  `EXTRACTION_FAILED` makes the
   document `FAILED`; a readable document whose expiry is past on the tenant's clock stays `EXTRACTED` with the warning
-  `DOCUMENT_EXPIRED`. `DocumentRequirements` holds each type's required fields (the only confidence-checked ones) and
+  `DOCUMENT_EXPIRED`. `DOCUMENT_UNREADABLE` is the resizer's refusal alone (a page it can't decode, that isn't an
+  image, or that is over 40 MP); the model's `valid = false` — the pages were read, the model refused them (a specimen,
+  a forgery, a blurry page) — is `DOCUMENT_INVALID`. `DocumentRequirements` holds each type's required fields (the only confidence-checked ones) and
   sides; an unreadable required expiry (an identity's `expiryDate`, a pre-approval's `validityDate`) is
   `EXPIRY_DATE_UNREADABLE`, not the generic field code. The DTO's generic
   `fields` list is `DocumentData.toFields()` — the display keys in the type's order (`number`, `firstName`...;

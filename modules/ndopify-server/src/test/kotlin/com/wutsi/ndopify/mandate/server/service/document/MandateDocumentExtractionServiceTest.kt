@@ -431,7 +431,7 @@ class MandateDocumentExtractionServiceTest {
         service.extractDue("UTC")
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
-        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
         assertNull(documents[DOCUMENT_ID]!!.data)
         assertNull(documents[DOCUMENT_ID]!!.issuedAt)
         verify(extractor, times(1)).extract(eq(DocumentType.NATIONAL_ID), any())
