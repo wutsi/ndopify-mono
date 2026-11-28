@@ -12,6 +12,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SlimSelectAdvice
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
@@ -227,6 +228,13 @@ class JoinTemplateTest {
         assertTrue(page.selectFirst("[data-neighborhoods-empty]")!!.hasAttr("hidden"))
         assertTrue(!page.selectFirst("[data-group=neighborhoodIds]")!!.hasAttr("hidden"))
         assertEquals("/join?step=experience", page.selectFirst("[data-prev]")?.attr("href"))
+    }
+
+    @Test
+    fun `renders the area step the page-script test runs join js on`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        ScriptFixtures.write("join-area", render(get("/join?step=area"), SlimSelectAdvice(true)))
     }
 
     @Test

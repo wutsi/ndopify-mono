@@ -18,17 +18,22 @@ const FIXTURES = "target/script-fixtures";
 /*
  * Loads a fixture with the bundle in place of its <script> tags, and collects every error the scripts raise. Resolves
  * once the page has loaded: jsdom fires DOMContentLoaded, where the page scripts start, after the constructor returns.
+ *
+ * options.slim:  injects a fake window.SlimSelect (never the CDN library), returned as `slim` — the constructions.
+ * options.meta:  "false" turns the slim-select <meta> of a fixture that renders it off, as a deployment would.
+ * options.fetch: the /locations stub. It must be in place before DOMContentLoaded, where the pages fetch.
  */
-async function load(name) {
+async function load(name, options = {}) {
     const file = `${FIXTURES}/${name}.html`;
     assert.ok(existsSync(file), `${file} is missing: run the Kotlin template tests first (mvn test)`);
     const bundle = readFileSync(BUNDLE, "utf8");
-    const html = readFileSync(file, "utf8")
-        .replace(/<script\b[^>]*\bsrc=[^>]*>\s*<\/script>/g, "")
-        .replace("</body>", () => `<script>${bundle}</script></body>`);
+    let html = readFileSync(file, "utf8").replace(/<script\b[^>]*\bsrc=[^>]*>\s*<\/script>/g, "");
+    if (options.meta === "false") html = html.replace('content="true"', 'content="false"');
+    html = html.replace("</body>", () => `<script>${bundle}</script></body>`);
     const errors = [];
     const virtualConsole = new VirtualConsole();
     virtualConsole.on("jsdomError", (error) => errors.push(error.message));
+    let slim = null;
     const dom = new JSDOM(html, {
         url: "http://localhost:8081/",
         runScripts: "dangerously",
@@ -43,12 +48,91 @@ async function load(name) {
                 this.items = { add() {} };
                 this.files = null;
             };
+            if (options.slim) slim = fakeSlimSelect(window);
+            if (options.fetch) window.fetch = options.fetch;
         }
     });
     if (dom.window.document.readyState !== "complete") {
         await new Promise((resolve) => dom.window.addEventListener("load", resolve));
     }
-    return { window: dom.window, document: dom.window.document, errors };
+    return { window: dom.window, document: dom.window.document, errors, slim };
+}
+
+/*
+ * The slim-select the CDN would load, enough for the pages: it records its constructions and answers what they read
+ * from the library. A page that never constructs it took the native path.
+ */
+function fakeSlimSelect(window) {
+    const built = [];
+    window.SlimSelect = function (options) {
+        built.push(options);
+        const control = window.document.createElement("div");
+        control.className = "ss-main input select";
+        options.select.parentNode.appendChild(control);
+        const instance = {
+            render: { main: { main: control }, searchFocus() {} },
+            settings: Object.assign({}, options.settings),
+            data: [],
+            enabled: true,
+            setData(data) {
+                instance.data = data;
+            },
+            enable() {
+                instance.enabled = true;
+            },
+            disable() {
+                instance.enabled = false;
+            },
+            getSelected() {
+                return instance.data.filter((row) => row.selected).map((row) => row.value);
+            },
+            search() {},
+            render() {}
+        };
+        return instance;
+    };
+    return built;
+}
+
+/*
+ * GET /locations as the pages fetch it, per type, sliced by offset/limit like LocationController does.
+ *   cities, neighborhoods: the rows; neighborhoods is keyed by parent id.
+ *   fail: "CITY" | "NEIGHBORHOOD" | "all" rejects.
+ *   hold: a type that never answers (a list still loading).
+ *   slowNeighborhoodOf: a city whose first neighbourhood answer arrives 60 ms late, after a later city's.
+ * Returns the stub and the calls it received ("CITY:0", "NEIGHBORHOOD:50", …).
+ */
+function stubLocations(options = {}) {
+    const cities = options.cities || [];
+    const neighborhoods = options.neighborhoods || {};
+    const calls = [];
+    let slow = options.slowNeighborhoodOf;
+    const fetch = (url) => {
+        const query = new URL(url, "http://localhost:8081/").searchParams;
+        const type = query.get("type");
+        const offset = Number(query.get("offset") || 0);
+        const limit = Number(query.get("limit") || 20);
+        calls.push(`${type}:${offset}`);
+        if (options.fail === "all" || options.fail === type) return Promise.reject(new Error("offline"));
+        if (options.hold === type) return new Promise(() => {});
+        const rows = type === "NEIGHBORHOOD" ? (neighborhoods[query.get("parent-id")] || []) : cities;
+        const answer = { ok: true, json: () => Promise.resolve({ locations: rows.slice(offset, offset + limit) }) };
+        if (type === "NEIGHBORHOOD" && String(slow) === query.get("parent-id")) {
+            slow = null;
+            return new Promise((resolve) => setTimeout(() => resolve(answer), 60));
+        }
+        return Promise.resolve(answer);
+    };
+    return { fetch, calls };
+}
+
+/* A city row of the stub: the pages order them by population, then name. */
+function city(id, name, population) {
+    return { id, name, population };
+}
+
+function neighborhood(id, parentId, name) {
+    return { id, parentId, name };
 }
 
 function visible(document, selector) {
@@ -76,7 +160,9 @@ function type(page, selector, text) {
 const ALL_FIXTURES = [
     "offer-property", "offer-terms-sale", "offer-features-residential-sale", "offer-features-commercial-sale",
     "offer-features-residential-rental", "find-property-residential-sale", "find-budget-building-sale",
-    "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image"
+    "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
+    /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
+    "join-area", "find-area", "offer-address", "profile-edit", "mandate-edit"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -548,4 +634,262 @@ test("mandate documents, document page: a PDF document's oversized PDF suggests 
     assert.equal(submit(form), false, "the browser must not post the form");
     assert.equal(form.querySelector("[data-error-text]").textContent,
         "« scan.pdf » dépasse 5 Mo : choisissez un PDF plus léger.");
+});
+
+/* ---------- #406: the city and neighbourhood selects without slim-select ---------- */
+
+const YAOUNDE = 2220957;
+const DOUALA = 2232593;
+
+function selectedValues(select) {
+    return Array.from(select.options).filter((option) => option.selected).map((option) => option.value);
+}
+
+function labels(select) {
+    return Array.from(select.options).map((option) => option.textContent.trim());
+}
+
+/* Picks [value] one at a time, as a native multiple select reports it. */
+function pick(page, select, value) {
+    const option = Array.from(select.options).find((candidate) => candidate.value === value);
+    assert.ok(option, `${value} is not offered`);
+    option.selected = true;
+    select.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+}
+
+test("join-area: the city list is the tenant's cities, largest first, with the chosen city kept", async () => {
+    const { fetch } = stubLocations({
+        cities: [
+            city(1, "Akom II", 9000), city(2, "Bafoussam", 450000), city(3, "Foumban", 90000),
+            city(4, "Dschang", 90000), city(YAOUNDE, "Yaoundé", 3700000)
+        ],
+        neighborhoods: { [YAOUNDE]: [] }
+    });
+    const page = await load("join-area", { fetch });
+    const select = page.document.querySelector("#cityId");
+
+    await eventually(() => select.options.length === 6, `the city list is ${select.options.length} long`);
+    assert.deepEqual(labels(select).slice(1), ["Yaoundé", "Bafoussam", "Dschang", "Foumban", "Akom II"]);
+    assert.equal(select.value, String(YAOUNDE));
+    assert.equal(select.options[1].selected, true, "the chosen city is selected");
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: the chosen city outside the list stays an option", async () => {
+    const cities = Array.from({ length: 250 }, (_, i) => city(1000 + i, `Ville ${i + 1}`, 1000000 - i));
+    const { fetch } = stubLocations({ cities, neighborhoods: { [YAOUNDE]: [] } });
+    const page = await load("join-area", { fetch });
+    const select = page.document.querySelector("#cityId");
+
+    await eventually(() => select.options.length === 201, `the city list is ${select.options.length} long`);
+    const last = select.options[select.options.length - 1];
+    assert.equal(last.value, String(YAOUNDE));
+    assert.equal(last.textContent, "Yaoundé");
+    assert.equal(last.selected, true);
+    assert.equal(select.value, String(YAOUNDE));
+});
+
+test("join-area: a city change empties then reloads the neighbourhoods", async () => {
+    const { fetch } = stubLocations({
+        cities: [city(YAOUNDE, "Yaoundé", 3700000), city(DOUALA, "Douala", 3900000)],
+        neighborhoods: {
+            [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos"), neighborhood(1002, YAOUNDE, "Essos")],
+            [DOUALA]: [
+                neighborhood(2001, DOUALA, "Akwa"), neighborhood(2002, DOUALA, "Bonapriso"),
+                neighborhood(2003, DOUALA, "Bonanjo")
+            ]
+        }
+    });
+    const page = await load("join-area", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+    const select = page.document.querySelector("#neighborhoodIds");
+    await eventually(() => select.options.length === 2, "Yaoundé's neighbourhoods never loaded");
+
+    citySelect.value = String(DOUALA);
+    citySelect.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+
+    assert.equal(select.options.length, 0, "the previous city's list is emptied first");
+    assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "0 sur 3 sélectionné");
+    assert.equal(page.document.querySelector("#neighborhoodIds-error").hidden, true);
+
+    await eventually(() => select.options.length === 3, "Douala's neighbourhoods never loaded");
+    assert.deepEqual(labels(select), ["Akwa", "Bonapriso", "Bonanjo"]);
+    assert.deepEqual(selectedValues(select), []);
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: an earlier city's late answer does not overwrite the new city's", async () => {
+    const SLOW = 999;
+    const { fetch } = stubLocations({
+        cities: [city(YAOUNDE, "Yaoundé", 3700000), city(DOUALA, "Douala", 3900000), city(SLOW, "Lente", 1000)],
+        neighborhoods: {
+            [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")],
+            [DOUALA]: [neighborhood(2001, DOUALA, "Akwa"), neighborhood(2002, DOUALA, "Bonapriso")],
+            [SLOW]: [neighborhood(9001, SLOW, "Tardive")]
+        },
+        slowNeighborhoodOf: SLOW
+    });
+    const page = await load("join-area", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+    const select = page.document.querySelector("#neighborhoodIds");
+    await eventually(() => select.options.length === 1, "Yaoundé's list never loaded");
+
+    citySelect.value = String(SLOW);
+    citySelect.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+    citySelect.value = String(DOUALA);
+    citySelect.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+
+    await eventually(() => select.options.length === 2, "Douala's list never loaded");
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    assert.deepEqual(labels(select), ["Akwa", "Bonapriso"], "the slow city's answer overwrote the new one");
+});
+
+const YAOUNDE_NEIGHBORHOODS = [
+    neighborhood(1001, YAOUNDE, "Bastos"), neighborhood(1002, YAOUNDE, "Essos"),
+    neighborhood(1003, YAOUNDE, "Emana"), neighborhood(1004, YAOUNDE, "Mendong"),
+    neighborhood(1005, YAOUNDE, "Melen")
+];
+
+test("join-area: a fourth neighbourhood is reverted and the maximum announced", async () => {
+    const { fetch } = stubLocations({
+        cities: [city(YAOUNDE, "Yaoundé", 3700000)],
+        neighborhoods: { [YAOUNDE]: YAOUNDE_NEIGHBORHOODS }
+    });
+    const page = await load("join-area", { fetch });
+    const select = page.document.querySelector("#neighborhoodIds");
+    await eventually(() => select.options.length === 5, "the neighbourhoods never loaded");
+
+    pick(page, select, "1003");
+    assert.deepEqual(selectedValues(select), ["1001", "1002", "1003"]);
+
+    pick(page, select, "1004");
+
+    assert.deepEqual(selectedValues(select), ["1001", "1002", "1003"]);
+    assert.equal(select.options[3].selected, false);
+    assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "3 sur 3 sélectionnés");
+    await eventually(
+        () => page.document.querySelector("[data-neighborhood-status]").textContent ===
+            "Vous avez choisi 3 quartiers, le maximum.",
+        "the maximum was not announced"
+    );
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: a whole set of five picks keeps three", async () => {
+    const { fetch } = stubLocations({
+        cities: [city(YAOUNDE, "Yaoundé", 3700000)],
+        neighborhoods: { [YAOUNDE]: YAOUNDE_NEIGHBORHOODS }
+    });
+    const page = await load("join-area", { fetch });
+    const select = page.document.querySelector("#neighborhoodIds");
+    await eventually(() => select.options.length === 5, "the neighbourhoods never loaded");
+
+    for (const option of select.options) option.selected = true;
+    select.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+
+    assert.equal(selectedValues(select).length, 3, "a picker delivering five picks leaves three");
+    assert.equal(select.options[3].selected, false);
+    assert.equal(select.options[4].selected, false);
+    assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "3 sur 3 sélectionnés");
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: a failed city list is the city field's error", async () => {
+    const { fetch } = stubLocations({
+        fail: "CITY",
+        neighborhoods: { [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")] }
+    });
+    const page = await load("join-area", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+    const error = page.document.querySelector("#cityId-error");
+
+    await eventually(() => error.hidden === false, "the city list's failure is not shown");
+    assert.equal(
+        error.querySelector("[data-error-text]").textContent,
+        "Nous ne pouvons pas charger les villes pour l'instant. Rechargez la page."
+    );
+    assert.equal(citySelect.getAttribute("aria-invalid"), "true");
+    assert.equal(citySelect.value, String(YAOUNDE), "a failed city list keeps the chosen city");
+    // Criterion 5: the chosen city's neighbourhoods still load.
+    await eventually(
+        () => page.document.querySelectorAll("#neighborhoodIds option").length === 1,
+        "the neighbourhoods did not load after the city list failed"
+    );
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: the city select is never disabled while its list loads", async () => {
+    const { fetch } = stubLocations({
+        hold: "CITY",
+        neighborhoods: { [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")] }
+    });
+    const page = await load("join-area", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(citySelect.disabled, false, "a disabled select is dropped from the POST");
+    assert.deepEqual(labels(citySelect), ["Chargement des villes…"]);
+    assert.equal(citySelect.getAttribute("aria-invalid"), null);
+});
+
+test("mandate-edit: the chosen neighbourhoods stay selected", async () => {
+    const { fetch } = stubLocations({
+        neighborhoods: {
+            [DOUALA]: [
+                neighborhood(3002, DOUALA, "Akwa"), neighborhood(3003, DOUALA, "Bonanjo"),
+                neighborhood(3001, DOUALA, "Bonapriso")
+            ]
+        }
+    });
+    const page = await load("mandate-edit", { fetch });
+    const select = page.document.querySelector("#neighborhoodIds");
+
+    await eventually(() => select.options.length === 3, `the list is ${select.options.length} long`);
+    assert.deepEqual(selectedValues(select).sort(), ["3001", "3002"]);
+    assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "2 sur 3 sélectionnés");
+    assert.deepEqual(page.errors, []);
+});
+
+test("mandate-edit: a failed neighbourhood list is its field's error", async () => {
+    const { fetch } = stubLocations({ fail: "NEIGHBORHOOD" });
+    const page = await load("mandate-edit", { fetch });
+    const select = page.document.querySelector("#neighborhoodIds");
+    const error = page.document.querySelector("#neighborhoodIds-error");
+
+    await eventually(() => error.hidden === false, "the failure is not shown");
+    assert.equal(
+        error.querySelector("[data-error-text]").textContent,
+        "Nous ne pouvons pas charger les quartiers pour l'instant. Rechargez la page."
+    );
+    assert.equal(select.getAttribute("aria-invalid"), "true");
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: the switch off still takes the native path with a SlimSelect present", async () => {
+    const { fetch, calls } = stubLocations({
+        cities: [city(YAOUNDE, "Yaoundé", 3700000)],
+        neighborhoods: { [YAOUNDE]: [] }
+    });
+    const page = await load("join-area", { fetch, slim: true, meta: "false" });
+
+    assert.equal(page.slim.length, 0, "slim-select is not constructed when the switch is off");
+    await eventually(() => calls.includes("CITY:0"), "the city list was not fetched");
+    assert.ok(page.document.querySelector(`#cityId option[value="${YAOUNDE}"]`));
+    assert.deepEqual(page.errors, []);
+});
+
+test("find-area: the switch on keeps the combobox and fetches no city", async () => {
+    const { fetch, calls } = stubLocations({
+        neighborhoods: { [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")] }
+    });
+    const page = await load("find-area", { fetch, slim: true });
+
+    assert.ok(page.slim.length > 0, "slim-select is constructed when the switch is on");
+    assert.ok(page.document.querySelector(".ss-main"), "the combobox is in place");
+    await eventually(() => calls.some((call) => call.startsWith("NEIGHBORHOOD")), "the neighbourhoods were not loaded");
+    assert.equal(
+        calls.filter((call) => call.startsWith("CITY")).length, 0,
+        "the combobox searches the server, it never lists every city"
+    );
+    assert.deepEqual(page.errors, []);
 });

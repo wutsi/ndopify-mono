@@ -20,6 +20,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
@@ -134,6 +135,11 @@ class MandateEditTemplateTest {
     private fun render(mandate: Mandate): Document {
         doReturn(mandate).whenever(mandateClient).get(201)
         return render(get("/mandates/201/edit"))
+    }
+
+    @Test
+    fun `renders the edit page the page-script test runs mandate js on`() {
+        ScriptFixtures.write("mandate-edit", render(get("/mandates/201/edit")))
     }
 
     @Test
