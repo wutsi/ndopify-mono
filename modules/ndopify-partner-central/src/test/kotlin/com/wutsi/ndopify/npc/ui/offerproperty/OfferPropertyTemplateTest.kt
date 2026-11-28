@@ -991,6 +991,13 @@ class OfferPropertyTemplateTest {
     }
 
     @Test
+    fun `renders the address step the page-script test runs offer-property js on`() {
+        session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete)
+
+        ScriptFixtures.write("offer-address", render(get("/offer-property?step=address")))
+    }
+
+    @Test
     fun `a refused e-mail comes back to the contact step with its error`() {
         session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete)
         doThrow(badRequest(ErrorCode.EMAIL_ADDRESS_INVALID)).whenever(mandateClient).create(any())

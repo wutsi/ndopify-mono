@@ -13,6 +13,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.client.ndopify.NdPartyClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.home.HomeController
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
@@ -221,6 +222,11 @@ class ProfileTemplateTest {
         assertEquals("/agent?id=20", account.attr("href"))
         assertEquals("Serge Ngono", account.selectFirst(".user-menu__account-name")?.text())
         assertEquals("serge@gmail.com", account.selectFirst(".user-menu__account-email")?.text())
+    }
+
+    @Test
+    fun `renders the edit page the page-script test runs join js on`() {
+        ScriptFixtures.write("profile-edit", render(get("/profile")))
     }
 
     @Test

@@ -146,6 +146,21 @@
 }
 
 /*
+ * #406: without slim-select a multiple select is an ordinary list box — no house chevron, no appearance: none, the
+ * browser's own selected-option highlight. Five rows (the templates' size="5"), scrolls, at 360 px as at 1024 px;
+ * the single selects keep the pill and its chevron. Ported from the approved prototype's rejoindre.css.
+ */
+.select[multiple] {
+    appearance: auto;
+    padding: var(--space-2);
+    background-image: none;
+    cursor: default;
+    height: auto;
+    min-height: calc(6.25em + 1rem + 2px);
+    overflow-y: auto;
+}
+
+/*
  * City and neighbourhoods: slim-select (join.js › slimSelect). The library replaces the <select> with its
  * own combobox (.ss-main) and dropdown (.ss-content); these rules give them the look of .input / .select.
  */

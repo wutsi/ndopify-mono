@@ -101,7 +101,7 @@
                     <label class="field__label" for="neighborhoodIds">Quartiers que vous connaissez le mieux
                         <span class="field__optional">(1&nbsp;à&nbsp;3)</span></label>
                     <!--/* Only the chosen neighbourhoods are rendered: join.js loads the city's others. */-->
-                    <select class="input select" id="neighborhoodIds" name="neighborhoodIds" multiple required
+                    <select class="input select" id="neighborhoodIds" name="neighborhoodIds" multiple required size="5"
                             aria-describedby="neighborhood-counter neighborhoodIds-error"
                             th:attr="aria-invalid=${errors['neighborhoodIds'] != null ? 'true' : null}">
                         <option selected th:each="neighborhood : ${neighborhoods}" th:value="${neighborhood.id}"

@@ -11,7 +11,8 @@
  *   JS), "Envoyer au client" and "Confirmer" can't post twice;
  * - edit page: the types of the chosen category only, the follow-up questions the shared rule table says the type
  *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the neighbourhoods a
- *   slim-select over the mandate's city (GET /locations, at most 3), amounts formatted as typed, and the implied
+ *   slim-select over the mandate's city (GET /locations, at most 3) or a native multiple select without it,
+ *   amounts formatted as typed, and the implied
  *   rate a sale's price makes (per m² for a plot, per unit for a building; display only);
  * - contract page: the visit fee formatted as typed, like the closing page's rent;
  * - closing page: the agreed rent formatted as typed, the same way.
@@ -21,9 +22,8 @@
     "use strict";
 
     var MAX_NEIGHBORHOODS = 3;
-    // LocationController's cap: neighbourhoods are fetched page by page.
-    var PAGE_SIZE = 50;
-    var MAX_PAGES = 10;
+    // The shared city/neighbourhood helper: slim-select, or the native select when it is off or unavailable (#406).
+    var LOCATIONS = window.NdUtil.locations;
     var SUMMARY_LENGTH = 40;
     // FindPropertyRules.MAX_AMOUNT_DIGITS: the server's bound on an amount, applied as it is typed.
     var MAX_AMOUNT_DIGITS = 12;
@@ -463,45 +463,10 @@
         }
     }
 
-    /* GET /locations with the server's parameter names (parent-id, type, limit, offset). */
-    function searchLocations(url, params) {
-        var query = new URLSearchParams();
-        Object.keys(params).forEach(function (key) {
-            query.append(key, params[key]);
-        });
-        return window.fetch(url + "?" + query.toString(), {
-            headers: { Accept: "application/json" },
-            credentials: "same-origin"
-        }).then(function (response) {
-            if (!response.ok) throw new Error("GET /locations: " + response.status);
-            return response.json();
-        }).then(function (body) {
-            return body.locations || [];
-        });
-    }
-
-    function searchAllLocations(url, params) {
-        var all = [];
-
-        function page(index) {
-            return searchLocations(url, Object.assign({ limit: PAGE_SIZE, offset: index * PAGE_SIZE }, params))
-                .then(function (locations) {
-                    all = all.concat(locations);
-                    return locations.length === PAGE_SIZE && index + 1 < MAX_PAGES ? page(index + 1) : all;
-                });
-        }
-
-        return page(0);
-    }
-
-    // Accent- and case-insensitive "contains", so "ekelle" finds "Ngoa-Ekellé".
-    function fold(text) {
-        return String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    }
-
     /*
-     * The mandate's neighbourhoods: without slim-select (or until its city's list loads) the <select> holds the
-     * chosen ones only, which can be kept or removed. Returns the chosen names, for the sector's summary.
+     * The mandate's neighbourhoods in its city (GET /locations, at most 3), chosen or removed: slim-select's chips
+     * with the library, a native multiple select without it (#406, window.NdUtil.locations). Returns the chosen
+     * names, for the sector's summary.
      */
     function initNeighborhoods(form, onChange) {
         var select = $("#neighborhoodIds", form);
@@ -509,79 +474,63 @@
         var status = $("[data-neighborhood-status]", form);
         var error = $("#neighborhoodIds-error", form);
 
-        function chosen() {
+        // The server rendered the chosen neighbourhoods only: read them before the handle replaces the options.
+        var initial = $all("option:checked", select).map(function (option) {
+            return option.value;
+        });
+
+        function names() {
             return $all("option:checked", select).map(function (option) {
                 return option.textContent.trim();
             });
         }
 
         function updateCounter(announceIt) {
-            var count = chosen().length;
+            var count = names().length;
             counter.textContent = count + " sur " + MAX_NEIGHBORHOODS + " sélectionné" + (count > 1 ? "s" : "");
             if (announceIt && count === MAX_NEIGHBORHOODS) {
                 announce(status, "Vous avez choisi " + MAX_NEIGHBORHOODS + " quartiers, le maximum.");
             }
         }
 
+        var cityId = select.getAttribute("data-city-id");
+        var url = form.getAttribute("data-locations-url");
+        var neighborhoods = LOCATIONS.select(select, {
+            url: url,
+            placeholderText: "Toute la ville",
+            ariaLabel: "Quartiers",
+            maxSelected: MAX_NEIGHBORHOODS,
+            closeOnSelect: false
+        });
+
         select.addEventListener("change", function () {
             updateCounter(true);
             onChange();
+            // A failed list flagged the visible control; any new selection answers it, even "Toute la ville" (none).
+            setFieldError(neighborhoods.control, error, "");
         });
 
-        var cityId = select.getAttribute("data-city-id");
-        var url = form.getAttribute("data-locations-url");
-        if (!window.SlimSelect || !cityId || !url) return { names: chosen };
-
-        var initial = $all("option:checked", select).map(function (option) {
-            return option.value;
-        });
-        var slim = new window.SlimSelect({
-            select: select,
-            settings: {
-                placeholderText: "Toute la ville",
-                ariaLabel: "Quartiers",
-                searchPlaceholder: "Rechercher…",
-                searchText: "Aucun résultat",
-                searchingText: "Recherche…",
-                removeText: "Retirer",
-                deselectText: "Effacer",
-                maxValuesMessage: "{number} sélectionnés",
-                maxSelected: MAX_NEIGHBORHOODS,
-                closeOnSelect: false,
-                modal: "off",
-                openPosition: "down",
-                contentLocation: select.parentNode
-            },
-            events: {
-                searchFilter: function (option, search) {
-                    return fold(option.text).indexOf(fold(search)) !== -1;
+        if (cityId && url) {
+            neighborhoods.showNotice(LOCATIONS.LOADING_NEIGHBORHOODS);
+            neighborhoods.setEnabled(false);
+            LOCATIONS.neighborhoods(url, cityId).then(
+                function (locations) {
+                    if (locations.length || initial.length) neighborhoods.setOptions(locations, initial);
+                    else neighborhoods.showNotice(LOCATIONS.EMPTY_NEIGHBORHOODS);
+                    neighborhoods.setEnabled(true);
+                    // The folded sector summary follows the restored selection, never the loading row it replaced.
+                    onChange();
+                },
+                function () {
+                    neighborhoods.setOptions([], initial);
+                    neighborhoods.setEnabled(true);
+                    setFieldError(neighborhoods.control, error, LOCATIONS.ERROR_NEIGHBORHOODS);
+                    onChange();
                 }
-            }
-        });
-        var control = slim.render.main.main;
-        control.setAttribute("aria-describedby", select.getAttribute("aria-describedby"));
-        select.removeAttribute("aria-describedby");
-        if (select.getAttribute("aria-invalid") === "true") control.setAttribute("aria-invalid", "true");
+            );
+        }
 
-        slim.disable();
-        searchAllLocations(url, { type: "NEIGHBORHOOD", "parent-id": cityId }).then(
-            function (locations) {
-                slim.setData(locations.map(function (location) {
-                    var value = String(location.id);
-                    return { value: value, text: location.name, selected: initial.indexOf(value) !== -1 };
-                }));
-                slim.enable();
-            },
-            function () {
-                slim.enable();
-                setFieldError(control, error, "Nous ne pouvons pas charger les quartiers pour l'instant. Rechargez la page.");
-            }
-        );
-        select.addEventListener("change", function () {
-            setFieldError(control, error, null);
-        });
-
-        return { names: chosen };
+        return { names: names };
     }
 
     /* ---------- mandate/close.html ---------- */

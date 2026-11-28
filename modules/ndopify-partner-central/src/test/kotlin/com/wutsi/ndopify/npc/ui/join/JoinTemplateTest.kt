@@ -12,6 +12,8 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
+import com.wutsi.ndopify.npc.ui.layout.SlimSelectAdvice
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
 import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
@@ -92,12 +94,8 @@ class JoinTemplateTest {
                 },
             )
         }
-        val viewResolver = ThymeleafViewResolver().apply {
-            templateEngine = engine
-            characterEncoding = "UTF-8"
-        }
         mvc = MockMvcBuilders.standaloneSetup(JoinController(agentClient, locationClient, tenantContext))
-            .setViewResolvers(viewResolver)
+            .setViewResolvers(viewResolver(engine))
             .build()
         session = MockHttpSession()
     }
@@ -189,6 +187,33 @@ class JoinTemplateTest {
     }
 
     @Test
+    fun `the head renders the slim-select switch on`() {
+        val page = render(get("/join?step=area"), SlimSelectAdvice(true))
+
+        assertEquals("true", page.selectFirst("meta[name=slim-select]")?.attr("content"))
+        assertNotNull(page.selectFirst("link[href*=slim-select@4.3.0]"))
+        assertNotNull(page.selectFirst("script[src*=slim-select@4.3.0]"))
+        assertNotNull(page.selectFirst("link[href*=intl-tel-input@25.11.2]"))
+
+        // A page rendered without the advice has no meta, which the scripts read as on: the CDN assets still load.
+        val withoutAdvice = render(get("/join?step=area"))
+        assertNull(withoutAdvice.selectFirst("meta[name=slim-select]"))
+        assertNotNull(withoutAdvice.selectFirst("link[href*=slim-select@4.3.0]"))
+        assertNotNull(withoutAdvice.selectFirst("script[src*=slim-select@4.3.0]"))
+    }
+
+    @Test
+    fun `the head renders the slim-select switch off without its assets`() {
+        val page = render(get("/join?step=area"), SlimSelectAdvice(false))
+
+        assertEquals("false", page.selectFirst("meta[name=slim-select]")?.attr("content"))
+        assertNull(page.selectFirst("[href*=slim-select]"))
+        assertNull(page.selectFirst("[src*=slim-select]"))
+        assertNotNull(page.selectFirst("link[href*=intl-tel-input@25.11.2]"))
+        assertNotNull(page.selectFirst("script[src*=intlTelInput.min.js]"))
+    }
+
+    @Test
     fun sector() {
         session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
 
@@ -203,6 +228,20 @@ class JoinTemplateTest {
         assertTrue(page.selectFirst("[data-neighborhoods-empty]")!!.hasAttr("hidden"))
         assertTrue(!page.selectFirst("[data-group=neighborhoodIds]")!!.hasAttr("hidden"))
         assertEquals("/join?step=experience", page.selectFirst("[data-prev]")?.attr("href"))
+    }
+
+    @Test
+    fun `renders the area step the page-script test runs join js on`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        ScriptFixtures.write("join-area", render(get("/join?step=area"), SlimSelectAdvice(true)))
+    }
+
+    @Test
+    fun `renders the area step without a city the page-script test runs`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete.copy(cityId = null, neighborhoodIds = emptyList()))
+
+        ScriptFixtures.write("join-area-empty", render(get("/join?step=area"), SlimSelectAdvice(true)))
     }
 
     @Test
@@ -332,6 +371,32 @@ class JoinTemplateTest {
         val response = mvc.perform(request.session(session)).andReturn().response
         assertEquals(200, response.status)
         return Jsoup.parse(response.getContentAsString(Charsets.UTF_8))
+    }
+
+    /* Renders with the deployment's slim-select switch (#406) registered, as the app's own advice is. */
+    private fun render(request: MockHttpServletRequestBuilder, advice: SlimSelectAdvice): Document {
+        // A Thymeleaf engine binds to one application context: the advised render needs its own.
+        val engine = SpringTemplateEngine().apply {
+            setTemplateResolver(
+                ClassLoaderTemplateResolver().apply {
+                    prefix = "templates/"
+                    suffix = ".html"
+                    characterEncoding = "UTF-8"
+                },
+            )
+        }
+        val advised = MockMvcBuilders.standaloneSetup(JoinController(agentClient, locationClient, tenantContext))
+            .setControllerAdvice(advice)
+            .setViewResolvers(viewResolver(engine))
+            .build()
+        val response = advised.perform(request.session(session)).andReturn().response
+        assertEquals(200, response.status)
+        return Jsoup.parse(response.getContentAsString(Charsets.UTF_8))
+    }
+
+    private fun viewResolver(engine: SpringTemplateEngine) = ThymeleafViewResolver().apply {
+        templateEngine = engine
+        characterEncoding = "UTF-8"
     }
 
     private fun form(page: Document) = page.select("form[data-join-form]").single()

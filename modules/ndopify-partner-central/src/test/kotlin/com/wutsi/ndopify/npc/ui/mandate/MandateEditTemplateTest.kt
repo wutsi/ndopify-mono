@@ -20,6 +20,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
@@ -137,6 +138,11 @@ class MandateEditTemplateTest {
     }
 
     @Test
+    fun `renders the edit page the page-script test runs mandate js on`() {
+        ScriptFixtures.write("mandate-edit", render(get("/mandates/201/edit")))
+    }
+
+    @Test
     fun form() {
         val page = render(MANDATE.copy(waterWell = true, version = 3))
 
@@ -162,6 +168,7 @@ class MandateEditTemplateTest {
         assertNull(form.selectFirst("[name=cityId]"))
         val select = form.selectFirst("select[name=neighborhoodIds]")!!
         assertTrue(select.hasAttr("multiple"))
+        assertEquals("5", select.attr("size"), "the native path is a five-row list box (#406)")
         assertEquals(DOUALA.toString(), select.attr("data-city-id"))
         assertEquals(listOf(BONAPRISO.toString(), AKWA.toString()), select.select("option[selected]").map { it.attr("value") })
         assertEquals("Bonapriso, Akwa", form.selectFirst("[data-edit-group=sector] [data-group-value]")?.text())

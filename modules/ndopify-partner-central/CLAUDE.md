@@ -51,6 +51,11 @@ JS: a script only enhances it, and the rules it mirrors are always re-checked se
 **CSS and JS ship as one bundle.** The sources are in `src/main/assets/{css,js}`, not served; `build-assets.mjs`
 concatenates and minifies them with esbuild into `public/assets/dist/app.min.css` and `app.min.js` (build output
 under `target/classes`, never committed), and `templates/fragments/head.html` is the only place that links them.
+`fragments/head.html` also renders `<meta name="slim-select" content="true|false">` from `SlimSelectAdvice`
+(`ui/layout/`) and loads the two slim-select CDN assets only when `ndopify.partner-central.slim-select.enabled`
+(env `SLIM_SELECT_ENABLED`, default `true`) is on: an operations lever for a whole deployment, never per tenant nor
+user (#406). A missing meta means on, which every template test renders; off, the city and neighbourhood fields stay
+native selects and `window.NdUtil.locations` (`util.js`) takes the native path.
 `frontend-maven-plugin` runs that build in `generate-resources` (Node is installed by Maven; a clean run needs network
 for `npm ci`), so the bundles are ready before the tests read them. The order is fixed and deliberate — CSS
 `partner-central`, `join`, `find-property`, `offer-property`, `home`, `listing`, `visit`, `profile`, `agent`, `telegram`, `document`;
@@ -145,13 +150,16 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   opens once all earlier ones are complete; the review submits the session (`POST /v1/agents`), never the page. The
   `templates/join.html` renders only the current step (each its own `<form>`), pre-filled from `answers`, with
   `errors` per field; `JoinTemplateTest` renders it with a real Thymeleaf engine. `src/main/assets/js/join.js`
-  only enhances fields (slim-select city type-ahead and neighbourhoods over `/locations`, intl-tel-input posting
+  only enhances fields (the city and neighbourhoods through `window.NdUtil.locations` — a slim-select type-ahead
+  over `/locations`, or the native selects when slim-select is off or unavailable, the city list being the tenant's
+  200 most populated cities and a city change reloading that city's neighbourhoods; intl-tel-input posting
   E.164 through a hidden input, "same as WhatsApp"); every step still posts without it. `src/main/html/` (pages and
   assets, incl. the client-side wizard `rejoindre.js`) is the prototype: never serve it, and never delete or "clean
   up" anything in it. The login page links to `/join`.
 - `LocationController` (`GET /locations`) is a public JSON proxy to `GET /v1/locations` for the city/neighbourhood
-  dropdowns (slim-select): same query parameters, but only `CITY`/`NEIGHBORHOOD`, country forced to the tenant's,
-  `limit` capped. Used by `join.js` and `find-property.js` on the wizards' area steps.
+  dropdowns: same query parameters, but only `CITY`/`NEIGHBORHOOD`, country forced to the tenant's, `limit` capped
+  at 50. The page scripts fetch it 50 at a time (`window.NdUtil.locations`, `util.js`): a city's neighbourhoods in
+  up to 4 pages, the tenant's cities over up to 20 pages, keeping the 200 most populated.
 - *Trouver un bien* is `FindPropertyController` (`ui/findproperty/`), a **public** wizard for people looking for a
   property to rent or to buy, built like the join wizard: one page (`templates/find-property.html`), seven steps
   (`need` → `area` → `property` → `amenities` → `budget` → `contact` → `review`), `POST /find-property/{step}`
@@ -174,7 +182,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   ndopify-server doesn't validate mandates yet, these rules and the city/neighbourhood checks are the only
   validation a mandate gets. "Indifférent" (`ANY`) is a UI-only answer, sent as `null`. Without JS the property step
   shows every follow-up question of the category and the server ignores those that don't apply to the type;
-  `src/main/assets/js/find-property.js` hides them and computes the price per m². No rental offers *Immeuble*; a
+  `src/main/assets/js/find-property.js` hides them and computes the price per m². Its *area* step's city and
+  neighbourhoods go through `window.NdUtil.locations` like the join wizard's: slim-select, or the native selects
+  when it is off or unavailable (#406). No rental offers *Immeuble*; a
   building bought as a whole keeps six steps: its property step asks *Nombre d'étages* and *Nombre d'unités* (both
   required, each with *Indifférent* stored as `null`) and no rooms nor parkings, the amenities step leaves, and
   *Précédent* follows that branch (the budget step goes back to the property step, not to the skipped amenities one).
@@ -197,7 +207,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   nor stored. `availableFrom` must be between today and 365 days later, in the tenant's time zone (`Clock`, so a
   saved date can expire). The header's *Quitter* and the confirmation's CTA go to `{publicPortalUrl}/owner` for a
   rental, `{publicPortalUrl}/owner/sell` for a sale (none without a `publicPortalUrl`). Without JS every step posts;
-  `src/main/assets/js/offer-property.js` only enhances (city / neighbourhood slim-select over `/locations`,
+  `src/main/assets/js/offer-property.js` only enhances (city / neighbourhood over `/locations` — slim-select, or
+  the native selects when it is off or unavailable (#406), one single neighbourhood select on the native path;
   "150 000", the project's texts, questions of the type and of the project, the documents, the price per m², E.164
   WhatsApp), mirroring `OfferPropertyRules`. A building sold as a whole keeps six steps too: *Immeuble* is offered
   under *Commercial* on a sale only (never for rent), its features step requires its *Étages* and *Unités* and asks no
@@ -235,7 +246,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `fetch` would follow to a 200 — without a signed-in agent; `direct-upload.js` also takes a redirected answer, ex: the
   login redirect of an expired session, for a failure), then `GET /profile/photo/saved` sets the
   same flash and redirects to `/`; the multipart post stays the no-JS / local storage / failure path.
-  `join.js` and `kyc.js` enhance them (`data-page` `profile-edit` / `profile-photo`); on `profile-photo` only,
+  `join.js` and `kyc.js` enhance them (`data-page` `profile-edit` / `profile-photo`); on `profile-edit` the sector is
+  the join wizard's (`window.NdUtil.locations`: slim-select, or the native multiple select when it is off or
+  unavailable, #406); on `profile-photo` only,
   `kyc.js` first centre-crops the photo and shrinks it to a 400 px square (`PROFILE_SIDE`, white-filled, never
   enlarged), then its `initDirectUpload` submit handler sends it through `direct-upload.js` (loaded by
   `profile/photo.html`) and posts the form when it resolves false; the KYC wizard uploads directly too, through its own
@@ -311,7 +324,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact WhatsApp button
   beside it, and the e-mail as a `mailto:` link. It has no "Modifier" link and no edit page: only the customer updates
   its own details (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
-  `src/main/assets/js/mandate.js` only enhances the mandate and its edit page (`data-page` `mandate` / `mandate-edit`).
+  `src/main/assets/js/mandate.js` only enhances the mandate and its edit page (`data-page` `mandate` / `mandate-edit`):
+  the edit page's neighbourhoods are a native multiple select (`size="5"`, at most 3, the read-only city fixed by
+  `data-city-id`) enhanced by slim-select unless it is off or unavailable (#406, `window.NdUtil.locations`).
   When a signed search has an ACCEPTED match without an open visit
   (`MatchView.schedulable`, `MandateController`'s `canScheduleVisit`), the contact block also shows *Planifier une
   visite*, opening its own page (`GET /mandates/{id}/visits`, `MandateVisitController`, `mandate/visit.html`): the

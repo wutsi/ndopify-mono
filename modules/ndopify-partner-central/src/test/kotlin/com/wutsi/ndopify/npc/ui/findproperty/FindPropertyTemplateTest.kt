@@ -18,6 +18,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.npc.ui.ScriptFixtures
+import com.wutsi.ndopify.npc.ui.layout.SlimSelectAdvice
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
 import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
@@ -210,6 +211,7 @@ class FindPropertyTemplateTest {
         assertEquals("/find-property/area", form(page).attr("action"))
         assertEquals("/locations", form(page).attr("data-locations-url"))
         assertEquals("Yaoundé", page.selectFirst("#cityId option[selected]")?.text())
+        assertEquals("5", page.selectFirst("#neighborhoodIds")?.attr("size"), "the native path is a five-row list box (#406)")
         assertEquals(listOf("Bastos", "Essos"), page.select("#neighborhoodIds option[selected]").map { it.text() })
         assertEquals("2 sur 3 sélectionnés", page.selectFirst("[data-neighborhood-counter]")?.text())
         assertEquals("/find-property?step=need", page.selectFirst("[data-prev]")?.attr("href"))
@@ -930,6 +932,13 @@ class FindPropertyTemplateTest {
         }
     }
 
+    @Test
+    fun `renders the area step the page-script test runs find-property js on`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+
+        ScriptFixtures.write("find-area", render(get("/find-property?step=area"), SlimSelectAdvice(true)))
+    }
+
     private fun badRequest(code: String): HttpClientErrorException {
         val ex = HttpClientErrorException(HttpStatus.BAD_REQUEST)
         ex.setBodyConvertFunction { ErrorResponse(Error(code = code)) }
@@ -938,6 +947,32 @@ class FindPropertyTemplateTest {
 
     private fun render(request: MockHttpServletRequestBuilder): Document {
         val response = mvc.perform(request.session(session)).andReturn().response
+        assertEquals(200, response.status)
+        return Jsoup.parse(response.getContentAsString(Charsets.UTF_8))
+    }
+
+    /* Renders with the deployment's slim-select switch (#406) registered, as the app's own advice is. */
+    private fun render(request: MockHttpServletRequestBuilder, advice: SlimSelectAdvice): Document {
+        // A Thymeleaf engine binds to one application context: the advised render needs its own.
+        val engine = SpringTemplateEngine().apply {
+            setTemplateResolver(
+                ClassLoaderTemplateResolver().apply {
+                    prefix = "templates/"
+                    suffix = ".html"
+                    characterEncoding = "UTF-8"
+                },
+            )
+        }
+        val advised = MockMvcBuilders.standaloneSetup(FindPropertyController(mandateClient, locationClient, tenantContext))
+            .setControllerAdvice(advice)
+            .setViewResolvers(
+                ThymeleafViewResolver().apply {
+                    templateEngine = engine
+                    characterEncoding = "UTF-8"
+                },
+            )
+            .build()
+        val response = advised.perform(request.session(session)).andReturn().response
         assertEquals(200, response.status)
         return Jsoup.parse(response.getContentAsString(Charsets.UTF_8))
     }

@@ -71,7 +71,7 @@
                             </div>
                             <div class="field" data-group="neighborhoodIds">
                                 <label class="field__label" for="neighborhoodIds">Quartiers <span class="field__optional">(facultatif, 3&nbsp;au&nbsp;plus)</span></label>
-                                <select class="input select" id="neighborhoodIds" name="neighborhoodIds" multiple
+                                <select class="input select" id="neighborhoodIds" name="neighborhoodIds" multiple size="5"
                                         aria-describedby="neighborhood-counter neighborhoods-hint neighborhoodIds-error"
                                         th:attr="data-city-id=${cityId},aria-invalid=${errors['neighborhoodIds'] != null ? 'true' : null}">
                                     <option selected th:each="neighborhood : ${neighborhoods}" th:value="${neighborhood.id}"
