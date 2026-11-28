@@ -7,6 +7,8 @@
     <meta th:if="${description != null}" name="description" th:content="${description}">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
+    <!--/* #406: the deployment's slim-select switch. Absent when the page renders without SlimSelectAdvice; the scripts read a missing meta as on. */-->
+    <meta th:if="${slimSelect != null}" name="slim-select" th:content="${slimSelect} ? 'true' : 'false'">
     <link rel="icon" th:href="@{/favicon.ico}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" th:href="@{/assets/images/favicon-32.png}">
     <link rel="icon" type="image/png" sizes="16x16" th:href="@{/assets/images/favicon-16.png}">
@@ -21,12 +23,14 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <th:block th:if="${cdn}">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/css/intlTelInput.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.css">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.css"
+              th:if="${slimSelect == null or slimSelect}">
     </th:block>
     <link rel="stylesheet" th:href="@{/assets/dist/app.min.css}">
     <th:block th:if="${cdn}">
         <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/js/intlTelInput.min.js" defer></script>
-        <script src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js" defer></script>
+        <script src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js" defer
+                th:if="${slimSelect == null or slimSelect}"></script>
     </th:block>
     <script th:src="@{/assets/dist/app.min.js}" defer></script>
 </head>
