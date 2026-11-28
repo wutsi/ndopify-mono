@@ -19,6 +19,17 @@
     });
   }
 
+  // PROTOTYPE: production posts /logout (it clears the cookie and the HTTP session, then returns to /), which a static
+  // page cannot answer: the form posts to index.html and the script takes the browser there instead.
+  function initLogout() {
+    document.querySelectorAll('form[data-logout]').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        window.location.assign('index.html');
+      });
+    });
+  }
+
   function initFaq() {
     var triggers = document.querySelectorAll('.faq-trigger');
     triggers.forEach(function (trigger) {
@@ -178,6 +189,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initNavToggle();
+    initLogout();
     initFaq();
     initMasking();
     var wizard = document.querySelector('form.wizard');

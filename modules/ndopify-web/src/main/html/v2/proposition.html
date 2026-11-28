@@ -60,6 +60,12 @@
   stays exact and 0 reads "0 FCFA". The search summary therefore says "250M FCFA", and the terms note, the price-card
   hint and the visit popup say "5K FCFA" — overriding the full visit fee of #259. Inputs keep their exact digits; a
   no-break space keeps an amount from wrapping before the currency.
+
+  #355 — the header carries "Déconnexion" next to the nav: the page was opened through the link e-mailed to the
+  customer, and on a shared browser they otherwise cannot switch customer before the link's token expires. It is a
+  POST form button (never a link), as Partner Central's account menu: production posts /logout, which clears the
+  cookie and the HTTP session and lands on the home page (/). In this static prototype the form posts to index.html
+  and main.js takes the browser there (a static page cannot answer a POST). The expired-link page does not change.
 -->
 <body class="listing-page" data-proposition-page>
 <a class="skip-link" href="#main">Aller au contenu principal</a>
@@ -77,6 +83,11 @@
             <li><a href="acheter.html">Acheter</a></li>
             <li><a href="bailleur.html">Propriétaires</a></li>
             <li><a href="agent.html">Agents</a></li>
+            <li class="site-nav__logout">
+                <form action="index.html" data-logout method="post">
+                    <button type="submit">Déconnexion</button>
+                </form>
+            </li>
         </ul>
     </nav>
 </header>
