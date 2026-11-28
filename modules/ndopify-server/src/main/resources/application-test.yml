@@ -57,7 +57,7 @@ ndopify:
             endpoint-url: "${IMAGE_KIT_ENDPOINT_URL}"
     listing:
         publish:
-            require-owner-verification: false  # Same as PROD: publish whatever the owner verdict; the fact is still frozen
+            require-owner-verification: false  # Same as PROD: publish a PENDING or unusable verdict, never a contradicted one; the fact is still frozen
     security:
         jwt:
             secret: ${JWT_SECRET}          # No default: the server doesn't start without it

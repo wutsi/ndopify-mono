@@ -74,8 +74,8 @@ class ListingService(
     init {
         if (!requireOwnerVerification) {
             LOGGER.warn(
-                "ndopify.listing.publish.require-owner-verification=false: the owner-verification publication gate is " +
-                    "disabled, a listing is published whatever the ownership verdict of its mandate",
+                "ndopify.listing.publish.require-owner-verification=false: only a contradicted ownership verdict is " +
+                    "refused, a PENDING or unusable one is published",
             )
         }
     }

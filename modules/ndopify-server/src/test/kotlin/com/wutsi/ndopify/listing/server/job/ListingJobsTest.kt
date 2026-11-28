@@ -255,8 +255,15 @@ class ListingJobsTest {
                 )
             )
         ).whenever(service).publish(contradicted)
-        doThrow(ConflictException(Error(code = ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED)))
-            .whenever(service).publish(blocked)
+        // A listing raced out of VERIFIED: a non-ownership 409 stays *blocked*, whatever its payload carries
+        doThrow(
+            ConflictException(
+                Error(
+                    code = ErrorCode.LISTING_NOT_VERIFIED,
+                    data = mapOf("reasons" to listOf(OwnershipVerificationReason(OwnershipReasonCodes.ID_EXPIRED))),
+                )
+            )
+        ).whenever(service).publish(blocked)
 
         val lines = capturePublishLog { jobs.publish() }
 
