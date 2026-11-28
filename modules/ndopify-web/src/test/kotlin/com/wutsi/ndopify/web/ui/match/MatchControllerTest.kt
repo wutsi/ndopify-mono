@@ -113,6 +113,17 @@ class MatchControllerTest {
         verify(matchClient, never()).get(12)
     }
 
+    @Test
+    fun `a link never replaces a live session`() {
+        MatchFixtures.signIn()
+
+        val result = request("/match/12?token=aaa.bbb.ccc&utm=mail")
+
+        assertEquals(302, result.response.status)
+        assertEquals("/match/12?utm=mail", result.response.getHeader(HttpHeaders.LOCATION))
+        verify(accessTokenService, never()).set(any())
+    }
+
     /** A real [AccessTokenService] on the request and response MockMvc is handling. */
     private fun realTokens(): AccessTokenService {
         val attributes = { RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes }
