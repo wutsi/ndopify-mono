@@ -21,7 +21,9 @@ import java.time.temporal.ChronoUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AccessTokenServiceTest {
     private val clock = mock<Clock>()
@@ -193,6 +195,25 @@ class AccessTokenServiceTest {
         assertEquals(issuedAt, accessToken.issuedAt)
         assertEquals(issuedAt.plus(Duration.ofDays(30)), accessToken.expiresAt)
         assertEquals(sessionStartedAt, accessToken.sessionStartedAt)
+        assertFalse(accessToken.nonRenewable)
+    }
+
+    @Test
+    fun `getAccessToken - a non-renewable token reads back as one`() {
+        val issuedAt = Instant.now().minus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS)
+        val token = service.create(
+            application = ApplicationCode.PUBLIC_PORTAL,
+            userId = 111L,
+            roles = emptyArray(),
+            tenantId = 222L,
+            partyId = 333L,
+            ttlSeconds = Duration.ofDays(30).seconds.toInt(),
+            issuedAt = issuedAt,
+            nonRenewable = true,
+        )
+        doReturn("Bearer $token").whenever(request).getHeader("Authorization")
+
+        assertTrue(service.getAccessToken().nonRenewable)
     }
 
     @Test

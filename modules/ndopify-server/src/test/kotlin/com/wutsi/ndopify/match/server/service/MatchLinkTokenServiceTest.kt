@@ -53,7 +53,17 @@ class MatchLinkTokenServiceTest {
     @BeforeTest
     fun setUp() {
         doReturn(publicPortal).whenever(applicationService).findByCode(ApplicationCode.PUBLIC_PORTAL)
-        doReturn("xxx.yyy.zzz").whenever(accessTokenService).create(any(), any(), any(), anyOrNull(), any(), anyOrNull(), anyOrNull(), anyOrNull())
+        doReturn("xxx.yyy.zzz").whenever(accessTokenService).create(
+            any(),
+            any(),
+            any(),
+            anyOrNull(),
+            any(),
+            anyOrNull(),
+            anyOrNull(),
+            anyOrNull(),
+            any(),
+        )
     }
 
     @Test
@@ -74,6 +84,7 @@ class MatchLinkTokenServiceTest {
             eq(100L),
             anyOrNull(),
             anyOrNull(),
+            eq(true),
         )
         verify(userService, never()).findByEmailOrCreate(any())
     }
@@ -95,6 +106,7 @@ class MatchLinkTokenServiceTest {
             eq(100L),
             anyOrNull(),
             anyOrNull(),
+            eq(true),
         )
     }
 

@@ -26,6 +26,7 @@ class RefreshAuthenticationEndpointTest : AuthorizationAwareEndpointIntegrationT
     private var issuedAt: Instant = Instant.now()
     private var sessionStartedAt: Instant = issuedAt
     private var ttlSeconds: Int = 3600
+    private var nonRenewable = false
 
     override fun createAccessToken(application: String, roles: Array<String>): String = tokenService.create(
         application = application,
@@ -35,6 +36,7 @@ class RefreshAuthenticationEndpointTest : AuthorizationAwareEndpointIntegrationT
         ttlSeconds = ttlSeconds,
         issuedAt = issuedAt,
         sessionStartedAt = sessionStartedAt,
+        nonRenewable = nonRenewable,
     )
 
     @Test
@@ -54,6 +56,16 @@ class RefreshAuthenticationEndpointTest : AuthorizationAwareEndpointIntegrationT
         assertEquals(ttlSeconds.toLong(), Duration.between(jwt.issuedAtAsInstant, jwt.expiresAtAsInstant).seconds)
         assertFalse(jwt.expiresAtAsInstant.isBefore(startedAt.plusSeconds(ttlSeconds - 60L)))
         assertEquals(sessionStartedAt.toEpochMilli(), jwt.getClaim(AccessTokenService.CLAIM_SESSION_STARTED_AT).asLong())
+    }
+
+    @Test
+    fun `a link token is never renewed`() {
+        nonRenewable = true
+
+        val response = rest.postForEntity("/v1/auth/refresh", null, ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.AUTH_CREDENTIALS_EXPIRED, response.body?.error?.code)
     }
 
     @Test

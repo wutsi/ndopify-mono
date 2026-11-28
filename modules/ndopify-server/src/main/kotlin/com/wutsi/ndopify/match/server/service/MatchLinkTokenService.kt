@@ -15,8 +15,9 @@ import org.springframework.stereotype.Service
  * customer opening one is signed in to the public portal as its own party: the party `MatchEndpoints` checks on accept
  * / reject. Gives the customer a membership of the tenant with `public-portal` access first, as
  * `ContractSignerService` does for the e-signature portal. The token lives `ndopify.security.access-token.ttl.match-link`
- * (365 days), and is a full `public-portal` token: anyone the e-mail is forwarded to is signed in as the customer until
- * then.
+ * (30 days), and is a full `public-portal` token: anyone the e-mail is forwarded to is signed in as the customer until
+ * then. It is non-renewable, so `AuthenticationService.refresh` refuses it and the customer is signed out at that
+ * 30-day mark instead of being extended up to the session cap.
  *
  * No token (null) when the customer has no e-mail, or its address is already a member's as another party: the customer
  * then signs in. Runs in the caller's transaction.
@@ -57,6 +58,7 @@ class MatchLinkTokenService(
             tenantId = membership.tenantId,
             ttlSeconds = accessTokenProperties.ttl(TTL_KEY).seconds.toInt(),
             partyId = party.id,
+            nonRenewable = true,
         )
     }
 }
