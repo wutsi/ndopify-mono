@@ -28,10 +28,10 @@ the story or the repository.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
 `AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
-profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — its
-`coding_principles` rule set is what the plan you write is held to. Their rules win over this instruction; the
-profile overrides the generic defaults here. If the profile is missing, its `platform` is not `github`, or a value
-this instruction needs is absent, stop and ask — never guess. A denied tool is a stop-and-report, never a workaround.
+profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — those rule
+sets are what the plan you write is held to. Their rules win over this instruction; the profile overrides the generic
+defaults here. If the profile is missing, its `platform` is not `github`, or a value this instruction needs is absent,
+stop and ask — never guess. A denied tool is a stop-and-report, never a workaround.
 
 ## Attribution
 
@@ -154,8 +154,9 @@ instead.
 The plan treats the approved prototype as the baseline: for `UI: yes`, its first implementation step ports the
 approved prototype into the production templates/components, it does not design it again. Every step is small enough
 for one coding agent, names the package/module it touches, and carries its tests. Its **Global Constraints** cite the
-coding-principle IDs this change commits to — the subset a plan can decide (SOC-1, SOC-4, DRY-1, DRY-3, DRY-4,
-KISS-1, TDD-2, TDD-7, YAGNI-1, DOC-3, BIND-1), never the rule text — and its **Review Focus** names where a violation
+rule IDs this change commits to, chosen from whichever reference rule sets it touches — the subset a plan can decide
+(SOC-1, SOC-4, DRY-1, DRY-4, KISS-1, TDD-2, YAGNI-1, DOC-3, BIND-1, TEN-2, API-3, DATA-3, WEB-1, A11Y-4, OPS-1,
+PRIV-2 …), never the rule text — and its **Review Focus** names where a violation
 would hide in this change. A plan that would require breaking a MUST is a plan defect: change the plan, never the
 rule. Stop once the plan is written: do not offer to execute it.
 

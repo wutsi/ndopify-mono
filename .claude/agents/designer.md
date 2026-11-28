@@ -32,10 +32,11 @@ incomplete, neither directory is available, or a UI decision blocks you, return 
 the questions in `NOTES`, one per line — do not guess.
 
 Before writing: read the root `AGENTS.md` (or `CLAUDE.md` when there is no `AGENTS.md`), the instructions of every
-module you touch, the project profile (`.claude/project-profile.md`), and the existing prototype pages and styles. Their
-rules win over this instruction; the profile overrides the generic defaults here. Match their structure, naming, design
-tokens, and UI language. Do not invent a new visual language. If the profile is missing or `platform` is not `github`,
-return `OUTCOME: gate`, `GATE: question`.
+module you touch, the project profile (`.claude/project-profile.md`) including the reference documents it lists under
+`references` (`web_principles` governs what you build; `privacy_principles` governs what data a prototype may show),
+and the existing prototype pages and styles. Their rules win over this instruction; the profile overrides the generic
+defaults here. Match their structure, naming, design tokens, and UI language. Do not invent a new visual language. If
+the profile is missing or `platform` is not `github`, return `OUTCOME: gate`, `GATE: question`.
 
 ## Design skills
 

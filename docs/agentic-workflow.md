@@ -88,7 +88,9 @@ These win over this page:
 - [`CLAUDE.md`](../CLAUDE.md) — the repository instructions (`AGENTS.md` is a symlink to it);
 - each touched module's `CLAUDE.md` — its structure, tests and conventions;
 - [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the verification
-  command, the branch pattern and the shared modules;
+  command, the branch pattern, the shared modules and the registered reference documents;
+- [`.claude/references/engineering/`](../.claude/references/engineering) — the project-agnostic rule sets reviews cite
+  by ID (coding, security & tenancy, API & data, web & UX, operations, privacy);
 - [`.claude/agents/`](../.claude/agents) — the agents' prompts and permissions (shared with Claude Code);
 - [`.claude/agent-report.md`](../.claude/agent-report.md) — the report format every agent ends with.
 

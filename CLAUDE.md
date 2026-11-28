@@ -44,10 +44,9 @@ module-specific guidance there, and in this file only what applies to several mo
   build everything when the root POM or settings change. `.github/badges/` holds the generated JaCoCo badges.
 - `docs/superpowers/plans/YYYY-MM-DD-<topic>.md` — implementation plans, kept after the work as the design record
   (ex: `2026-10-14-mandate-dispatch.md`); `docs/reviews/YYYY-MM-DD-code-review.md` — code reviews.
-- `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `.claude/references/` — the
-  project-agnostic reference documents they read, notably the coding principles
-  (`.claude/references/engineering/coding-principles.md`); `docs/agentic-workflow.md` is the human-facing page for the
-  board, the agents and the review loop.
+- `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `.claude/references/engineering/` — the
+  project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);
+  `docs/agentic-workflow.md` is the human-facing page for the board, the agents and the review loop.
 
 ## Build & Test Commands
 
@@ -217,13 +216,23 @@ real-Thymeleaf template tests in the web apps.
   checked, why something is or isn't checked); no comment that restates the code.
 - UI text, e-mails and contracts are in French; code, comments, logs and docs in English.
 
-### Coding principles
+### Engineering principles
 
-`.claude/references/engineering/coding-principles.md` holds the rules the `developer` and `reviewer` agents enforce
-(SOC, DOC, DRY, KISS, TDD, YAGNI, with the rule IDs reviews cite). It is project-agnostic and names no repository,
-module or framework: where it says "the module's formatter" or "the repository's assertion library", it binds to what
-*Cross-module rules*, *Testing Conventions* and *Code Style* above designate, and those sections outrank it. Change a
-convention there and the principles follow — never restate a convention in both places.
+`.claude/references/engineering/` holds the rule sets the `analyst`, `developer` and `reviewer` agents enforce, each
+naming rules by ID (the `analyst` commits a plan to them, the `developer` and `reviewer` cite them in code and review);
+the `designer` reads the web and privacy sets. They are project-agnostic and name no repository, module or framework,
+and each is registered in `.claude/project-profile.md` under `references` — an unregistered file is read by nobody:
+
+- `coding-principles.md` — SOC, DOC, DRY, KISS, TDD, YAGNI
+- `security-principles.md` — AUTH, TRUST, TEN, SEC
+- `api-and-data-principles.md` — API, DATA
+- `web-principles.md` — WEB, A11Y, DS
+- `operations-principles.md` — OPS
+- `privacy-principles.md` — PRIV
+
+Where a rule says "the module's formatter", "the tenant resolver" or "the repository's assertion library", it binds to
+what *Cross-module rules*, *Testing Conventions* and *Code Style* above designate, and those sections outrank it.
+Change a convention there and the principles follow — never restate a convention in both places.
 
 ## Key Configuration Files
 

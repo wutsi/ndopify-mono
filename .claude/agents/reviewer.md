@@ -56,11 +56,11 @@ pass whose last review is `Round n — Changes requested (reviewer)` on the head
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
 `AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
-profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — the
-`coding_principles` rule set is what your findings cite by rule ID, and a `Deviation:` line in the PR is what excuses
-a MUST. Their rules win over this instruction; the profile overrides the generic defaults here — notably the build,
-test and verification commands, the shared/published modules, the commit convention and the UI language. If the
-profile is missing, its `platform` is not `github`, or a value this instruction needs is absent, stop and ask — never
+profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — their rule
+sets are what your findings cite by rule ID, and a `Deviation:` line in the PR is what excuses a MUST. Their rules win
+over this instruction; the profile overrides the generic defaults here — notably the build, test and verification
+commands, the shared/published modules, the commit convention and the UI language. If the profile is missing, its
+`platform` is not `github`, or a value this instruction needs is absent, stop and ask — never
 guess. A denied tool is a stop-and-report, never a workaround. Then read the story, its acceptance criteria and its
 plan.
 

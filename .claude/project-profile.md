@@ -40,6 +40,11 @@ references:
   # Project-agnostic documents the agents read before acting. The values in this
   # profile and in the repository's agent instructions bind them.
   coding_principles: .claude/references/engineering/coding-principles.md
+  security_principles: .claude/references/engineering/security-principles.md
+  api_data_principles: .claude/references/engineering/api-and-data-principles.md
+  web_principles: .claude/references/engineering/web-principles.md
+  operations_principles: .claude/references/engineering/operations-principles.md
+  privacy_principles: .claude/references/engineering/privacy-principles.md
 
 prototype:
   dir: "<module>/src/main/html"
