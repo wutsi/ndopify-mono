@@ -11,8 +11,10 @@
  *   server renders (FindPropertyController.steps), so the amenities step simply isn't there;
  * - budget and surface: "150 000" as you type (the server reads the digits) and, for a plot of land bought, the
  *   implied price per m², for a building bought the implied price per unit — display only, never sent nor stored;
- * - city: a slim-select type-ahead over GET /locations?type=CITY&q=…;
- * - neighbourhoods: the chosen city's, loaded from GET /locations?type=NEIGHBORHOOD&parent-id=…, at most 3;
+ * - city: a type-ahead over GET /locations?type=CITY&q=… (slim-select), or the tenant's 200 most populated cities in
+ *   a native <select> when slim-select is off or unavailable (window.NdUtil.locations, #406);
+ * - neighbourhoods: the chosen city's, loaded from GET /locations?type=NEIGHBORHOOD&parent-id=…, at most 3, native
+ *   without slim-select;
  * - WhatsApp: intl-tel-input formats it and posts E.164 ("+237677123456");
  * - comments: a live "N sur 500 caractères" counter;
  * - "Suivant" stays inactive until every required field of the step is filled (the server still validates them);
@@ -27,9 +29,8 @@
     // A building sale's counts' bounds, as FindPropertyRules has them (the server re-checks them).
     var MAX_LEVELS = 30;
     var MAX_UNITS = 500;
-    // LocationController's cap: neighbourhoods are fetched page by page.
-    var PAGE_SIZE = 50;
-    var MAX_PAGES = 10;
+    // The shared city/neighbourhood helper: slim-select, or the native selects when it is off or unavailable (#406).
+    var LOCATIONS = window.NdUtil.locations;
 
     var PHONE_ERRORS = {
         1: "Cet indicatif de pays n'existe pas. Choisissez votre pays dans la liste.",
@@ -78,80 +79,6 @@
             errorEl.hidden = true;
             target.removeAttribute("aria-invalid");
         }
-    }
-
-    // Accent- and case-insensitive "contains", so "ekelle" finds "Ngoa-Ekellé" and "mbi" finds "Mvog-Mbi".
-    function fold(text) {
-        return String(text).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-    }
-
-    /* GET /locations with the server's parameter names (q, id, parent-id, type, limit, offset). */
-    function searchLocations(url, params) {
-        var query = new URLSearchParams();
-        Object.keys(params).forEach(function (key) {
-            [].concat(params[key]).forEach(function (value) {
-                query.append(key, value);
-            });
-        });
-        return window.fetch(url + "?" + query.toString(), {
-            headers: { Accept: "application/json" },
-            credentials: "same-origin"
-        }).then(function (response) {
-            if (!response.ok) throw new Error("GET /locations: " + response.status);
-            return response.json();
-        }).then(function (body) {
-            return body.locations || [];
-        });
-    }
-
-    /* Every location matching params, PAGE_SIZE at a time (a big city has more neighbourhoods than one page). */
-    function searchAllLocations(url, params) {
-        var all = [];
-
-        function page(index) {
-            return searchLocations(url, Object.assign({ limit: PAGE_SIZE, offset: index * PAGE_SIZE }, params))
-                .then(function (locations) {
-                    all = all.concat(locations);
-                    return locations.length === PAGE_SIZE && index + 1 < MAX_PAGES ? page(index + 1) : all;
-                });
-        }
-
-        return page(0);
-    }
-
-    /*
-     * A slim-select dropdown over a native <select> (DESIGN.md › Form fields — styled in join.css).
-     * The <select> stays the source of truth (it's what the form posts) and keeps firing "change"; slim-select's
-     * combobox becomes the field's visible, focusable control, so it takes over the error description and state.
-     */
-    function slimSelect(select, settings, events) {
-        var slim = new window.SlimSelect({
-            select: select,
-            settings: Object.assign({
-                searchPlaceholder: "Rechercher…",
-                searchText: "Aucun résultat",
-                searchingText: "Recherche…",
-                resultsText: "{count} résultat(s)",
-                removeText: "Retirer",
-                deselectText: "Effacer",
-                maxValuesMessage: "{number} sélectionnés",
-                // The dropdown stays anchored under the field on phones too, instead of a full-screen modal.
-                modal: "off",
-                openPosition: "down",
-                contentLocation: select.parentNode
-            }, settings),
-            events: Object.assign({
-                searchFilter: function (option, search) {
-                    return fold(option.text).indexOf(fold(search)) !== -1;
-                }
-            }, events)
-        });
-        var control = slim.render.main.main;
-        control.setAttribute("aria-describedby", select.getAttribute("aria-describedby"));
-        select.removeAttribute("aria-describedby");
-        // An error the server rendered on the <select> belongs to the visible control now.
-        if (select.getAttribute("aria-invalid") === "true") control.setAttribute("aria-invalid", "true");
-        return { slim: slim, control: control };
     }
 
     /* ---------- "Suivant" ---------- */
@@ -268,9 +195,10 @@
         var empty = $("[data-neighborhoods-empty]", form);
         var counter = $("[data-neighborhood-counter]", form);
         var status = $("[data-neighborhood-status]", form);
+        var cityError = $("#cityId-error", form);
         var neighborhoodError = $("#neighborhoodIds-error", form);
 
-        // The server rendered the chosen neighbourhoods only. Read them before slim-select takes over the <select>.
+        // The server rendered the chosen neighbourhoods only. Read them before the handle replaces the options.
         var initial = $all("option:checked", neighborhoodSelect).map(function (option) {
             return option.value;
         });
@@ -279,7 +207,8 @@
             return { value: String(location.id), text: location.name, selected: !!selected };
         }
 
-        var city = slimSelect(citySelect, {
+        var city = LOCATIONS.select(citySelect, {
+            url: url,
             placeholderText: "Choisissez une ville",
             ariaLabel: "Ville",
             searchPlaceholder: "Tapez le nom de la ville…"
@@ -289,7 +218,7 @@
                 if (search.trim().length < MIN_CITY_SEARCH) {
                     return Promise.reject("Tapez au moins " + MIN_CITY_SEARCH + " lettres.");
                 }
-                return searchLocations(url, { type: "CITY", q: search.trim(), limit: 20 }).then(
+                return LOCATIONS.search(url, { type: "CITY", q: search.trim(), limit: 20 }).then(
                     function (locations) {
                         return locations.map(function (location) {
                             return toOption(location, String(location.id) === citySelect.value);
@@ -301,7 +230,8 @@
                 );
             }
         });
-        var neighborhoods = slimSelect(neighborhoodSelect, {
+        var neighborhoods = LOCATIONS.select(neighborhoodSelect, {
+            url: url,
             placeholderText: "Choisissez les quartiers",
             ariaLabel: "Quartiers",
             maxSelected: MAX_NEIGHBORHOODS,
@@ -309,7 +239,7 @@
         });
 
         function selected() {
-            return neighborhoods.slim.getSelected();
+            return neighborhoods.values();
         }
 
         // slim-select applies setData() asynchronously: a fresh list passes its own count.
@@ -325,58 +255,60 @@
         var pending = 0;
 
         function loadNeighborhoods(keep) {
-            var cityId = citySelect.value;
+            var cityId = city.value();
             var request = ++pending;
             empty.hidden = !!cityId;
             group.hidden = !cityId;
             if (!cityId) {
-                neighborhoods.slim.setData([]);
+                neighborhoods.setOptions([], []);
                 updateCounter(false, 0);
                 refresh();
                 return;
             }
-            neighborhoodSelect.setAttribute("data-loading", "");
-            neighborhoods.slim.disable();
+            neighborhoods.showNotice(LOCATIONS.LOADING_NEIGHBORHOODS);
+            neighborhoods.setEnabled(false);
+            updateCounter(false, keep.length);
             refresh();
-            searchAllLocations(url, { type: "NEIGHBORHOOD", "parent-id": cityId }).then(
+            LOCATIONS.neighborhoods(url, cityId).then(
                 function (locations) {
                     if (request !== pending) return; // the city changed again meanwhile
-                    neighborhoodSelect.removeAttribute("data-loading");
-                    var options = locations.map(function (location) {
-                        return toOption(location, keep.indexOf(String(location.id)) !== -1);
-                    });
-                    neighborhoods.slim.setData(options);
-                    neighborhoods.slim.enable();
+                    neighborhoods.setOptions(locations, keep);
+                    neighborhoods.setEnabled(true);
                     refresh();
-                    updateCounter(false, options.filter(function (option) {
-                        return option.selected;
-                    }).length);
+                    updateCounter(false, keep.length);
                 },
                 function () {
                     if (request !== pending) return;
-                    neighborhoodSelect.removeAttribute("data-loading");
-                    neighborhoods.slim.enable();
+                    neighborhoods.setOptions([], keep);
+                    neighborhoods.setEnabled(true);
                     refresh();
-                    setFieldError(neighborhoods.control, neighborhoodError,
-                        "Nous ne pouvons pas charger les quartiers pour l'instant. Rechargez la page.");
+                    setFieldError(neighborhoods.control, neighborhoodError, LOCATIONS.ERROR_NEIGHBORHOODS);
                 }
             );
         }
 
-        loadNeighborhoods(initial);
+        city.load().then(
+            function () {
+                loadNeighborhoods(initial);
+                refresh();
+            },
+            function () {
+                // A failed city list is its field's error; the chosen city stays selectable and its neighbourhoods load.
+                setFieldError(city.control, cityError, LOCATIONS.ERROR_CITIES);
+                if (city.value()) loadNeighborhoods(initial);
+                refresh();
+            }
+        );
         citySelect.addEventListener("change", function () {
             loadNeighborhoods([]);
             refresh();
             setFieldError(neighborhoods.control, neighborhoodError, "");
-            setFieldError(city.control, $("#cityId-error", form), "");
+            setFieldError(city.control, cityError, "");
         });
         neighborhoodSelect.addEventListener("change", function () {
             // The list stays open after a pick: empty its search box, so the next neighbourhood can be typed at once.
-            neighborhoods.slim.search("");
-            // Back in the search box, unless slim-select keeps the keyboard closed (phones: focusSearch is off there).
-            if (neighborhoods.slim.settings.isOpen && neighborhoods.slim.settings.focusSearch) {
-                neighborhoods.slim.render.searchFocus();
-            }
+            neighborhoods.search("");
+            neighborhoods.focusSearch();
             updateCounter(true);
             refresh();
             if (selected().length) setFieldError(neighborhoods.control, neighborhoodError, "");

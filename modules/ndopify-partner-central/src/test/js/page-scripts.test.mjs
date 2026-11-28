@@ -86,8 +86,7 @@ function fakeSlimSelect(window) {
             getSelected() {
                 return instance.data.filter((row) => row.selected).map((row) => row.value);
             },
-            search() {},
-            render() {}
+            search() {}
         };
         return instance;
     };
@@ -681,7 +680,8 @@ test("join-area: the chosen city outside the list stays an option", async () => 
     const page = await load("join-area", { fetch });
     const select = page.document.querySelector("#cityId");
 
-    await eventually(() => select.options.length === 201, `the city list is ${select.options.length} long`);
+    // The placeholder, the 200 most populated of the 250 fetched, then the chosen city outside that list.
+    await eventually(() => select.options.length === 202, `the city list is ${select.options.length} long`);
     const last = select.options[select.options.length - 1];
     assert.equal(last.value, String(YAOUNDE));
     assert.equal(last.textContent, "Yaoundé");
@@ -708,7 +708,7 @@ test("join-area: a city change empties then reloads the neighbourhoods", async (
     citySelect.value = String(DOUALA);
     citySelect.dispatchEvent(new page.window.Event("change", { bubbles: true }));
 
-    assert.equal(select.options.length, 0, "the previous city's list is emptied first");
+    assert.deepEqual(labels(select), ["Chargement des quartiers…"], "the previous city's list is emptied first");
     assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "0 sur 3 sélectionné");
     assert.equal(page.document.querySelector("#neighborhoodIds-error").hidden, true);
 
@@ -723,7 +723,7 @@ test("join-area: an earlier city's late answer does not overwrite the new city's
     const { fetch } = stubLocations({
         cities: [city(YAOUNDE, "Yaoundé", 3700000), city(DOUALA, "Douala", 3900000), city(SLOW, "Lente", 1000)],
         neighborhoods: {
-            [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")],
+            [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos"), neighborhood(1002, YAOUNDE, "Essos")],
             [DOUALA]: [neighborhood(2001, DOUALA, "Akwa"), neighborhood(2002, DOUALA, "Bonapriso")],
             [SLOW]: [neighborhood(9001, SLOW, "Tardive")]
         },
@@ -732,7 +732,7 @@ test("join-area: an earlier city's late answer does not overwrite the new city's
     const page = await load("join-area", { fetch });
     const citySelect = page.document.querySelector("#cityId");
     const select = page.document.querySelector("#neighborhoodIds");
-    await eventually(() => select.options.length === 1, "Yaoundé's list never loaded");
+    await eventually(() => select.options.length === 2, "Yaoundé's list never loaded");
 
     citySelect.value = String(SLOW);
     citySelect.dispatchEvent(new page.window.Event("change", { bubbles: true }));
@@ -810,9 +810,9 @@ test("join-area: a failed city list is the city field's error", async () => {
     );
     assert.equal(citySelect.getAttribute("aria-invalid"), "true");
     assert.equal(citySelect.value, String(YAOUNDE), "a failed city list keeps the chosen city");
-    // Criterion 5: the chosen city's neighbourhoods still load.
+    // Criterion 5: the chosen city's neighbourhoods still load, and the ones the list doesn't hold stay selected.
     await eventually(
-        () => page.document.querySelectorAll("#neighborhoodIds option").length === 1,
+        () => page.document.querySelectorAll("#neighborhoodIds option").length === 2,
         "the neighbourhoods did not load after the city list failed"
     );
     assert.deepEqual(page.errors, []);

@@ -253,6 +253,337 @@
         return listingType === "SALE";
     }
 
+    /*
+     * The city and neighbourhood fields (#406), shared by join.js (also /profile), find-property.js, offer-property.js
+     * and mandate.js so that no page keeps its own copy. Two paths, one behaviour:
+     *
+     * - slim-select enhances the two native <select>s (a server-searched city type-ahead, chips for the
+     *   neighbourhoods) — what the pages did before;
+     * - the native path is taken when the deployment switched slim-select off (the `slim-select` meta reads
+     *   "false"), when the library is not loaded (CDN blocked or slow, or a browser too old to parse its bundle) and
+     *   when its constructor throws. The <select>s then work on their own: the city list a JSON fetch, the
+     *   neighbourhood list another, the chosen values kept.
+     *
+     * A missing meta means on, so a page rendered without the advice keeps slim-select. `select()` returns one handle
+     * over either path, and each page keeps its own wiring (empty hint, counter, "Suivant", field errors, city change):
+     *   load()                     city list: native fetches the 200 most populated cities after a loading notice,
+     *                              slim resolves at once and searches the server instead
+     *   setOptions(rows, keep)      rows [{id, name}] in order; the `keep` values stay selected, as an extra option
+     *                              when the list doesn't hold them (a chosen city or neighbourhood outside the caps)
+     *   showNotice(text)            one placeholder of that text (a list loading, or a city with no neighbourhood)
+     *   setEnabled(on)              native: a data-loading attribute, never the disabled attribute, which would drop
+     *                              the field from the POST; slim: enable()/disable()
+     *   values(), value()           the selection
+     *   search(), focusSearch(), isOpen()   slim only; no-ops on the native path
+     * The caps: 50 locations per request (LocationController's limit), a short page ends the paging, 20 pages at most
+     * for the cities (1 000), the 200 most populated of them offered, 4 pages for a city's neighbourhoods (200).
+     */
+    var LOCATION_PAGE_SIZE = 50;
+    var LOCATION_CITY_PAGES = 20;
+    var LOCATION_CITY_LIMIT = 200;
+    var LOCATION_NEIGHBORHOOD_PAGES = 4;
+
+    var LOADING_CITIES = "Chargement des villes…";
+    var LOADING_NEIGHBORHOODS = "Chargement des quartiers…";
+    var EMPTY_NEIGHBORHOODS = "Aucun quartier répertorié dans cette ville.";
+    var ERROR_CITIES = "Nous ne pouvons pas charger les villes pour l'instant. Rechargez la page.";
+    var ERROR_NEIGHBORHOODS = "Nous ne pouvons pas charger les quartiers pour l'instant. Rechargez la page.";
+
+    /* GET /locations with the server's parameter names (q, id, parent-id, type, limit, offset). Rejects, never throws. */
+    function locationSearch(url, params) {
+        if (typeof window.fetch !== "function") return Promise.reject(new Error("fetch is not available"));
+        var query = new URLSearchParams();
+        Object.keys(params).forEach(function (key) {
+            [].concat(params[key]).forEach(function (value) {
+                query.append(key, value);
+            });
+        });
+        return window.fetch(url + "?" + query.toString(), {
+            headers: { Accept: "application/json" },
+            credentials: "same-origin"
+        }).then(function (response) {
+            if (!response.ok) throw new Error("GET /locations: " + response.status);
+            return response.json();
+        }).then(function (body) {
+            return (body && body.locations) || [];
+        });
+    }
+
+    /* Every location matching params, a page of 50 at a time until a short page or the cap (a city holds many). */
+    function locationSearchAll(url, params, maxPages) {
+        var all = [];
+
+        function page(index) {
+            var paging = { limit: LOCATION_PAGE_SIZE, offset: index * LOCATION_PAGE_SIZE };
+            return locationSearch(url, Object.assign(paging, params)).then(function (rows) {
+                all = all.concat(rows);
+                return rows.length === LOCATION_PAGE_SIZE && index + 1 < maxPages ? page(index + 1) : all;
+            });
+        }
+
+        return page(0);
+    }
+
+    // Accent- and case-insensitive, so "ekelle" matches "Ngoa-Ekellé" and the city tie-break is alphabetical.
+    function fold(text) {
+        return String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    /* The largest cities first, equal populations by name. */
+    function compareCities(a, b) {
+        if (b.population !== a.population) return b.population - a.population;
+        var left = fold(a.name);
+        var right = fold(b.name);
+        return left < right ? -1 : (left > right ? 1 : 0);
+    }
+
+    function locationCities(url) {
+        return locationSearchAll(url, { type: "CITY" }, LOCATION_CITY_PAGES).then(function (rows) {
+            return rows.slice().sort(compareCities).slice(0, LOCATION_CITY_LIMIT);
+        });
+    }
+
+    function locationNeighborhoods(url, cityId) {
+        return locationSearchAll(
+            url,
+            { type: "NEIGHBORHOOD", "parent-id": cityId },
+            LOCATION_NEIGHBORHOOD_PAGES
+        );
+    }
+
+    /* The switch is an operations lever: off means the native path, whatever the library says. */
+    function slimGiven() {
+        var meta = document.querySelector('meta[name="slim-select"]');
+        if (meta && meta.getAttribute("content") === "false") return false;
+        return typeof window.SlimSelect === "function";
+    }
+
+    /* The options a select was rendered with: their labels, for the chosen values a fetched list doesn't hold. */
+    function renderedOptions(select) {
+        var texts = {};
+        var chosen = [];
+        Array.prototype.forEach.call(select.options, function (option) {
+            if (!option.value) return;
+            texts[option.value] = option.textContent;
+            if (option.selected) chosen.push(option.value);
+        });
+        return { texts: texts, chosen: chosen };
+    }
+
+    /* The native path: the <select> is the field, filled from the fetches, with the chosen values kept. */
+    function nativeLocationSelect(select, settings) {
+        var max = settings.maxSelected || 0;
+        var rendered = renderedOptions(select);
+        var previous = rendered.chosen.slice();
+
+        function chosenValues() {
+            return Array.prototype.filter.call(select.options, function (option) {
+                return option.selected && option.value !== "";
+            }).map(function (option) {
+                return option.value;
+            });
+        }
+
+        function render(options) {
+            select.innerHTML = "";
+            options.forEach(function (option) {
+                var el = document.createElement("option");
+                el.value = option.value;
+                el.textContent = option.text;
+                if (option.disabled) el.disabled = true;
+                if (option.selected) el.selected = true;
+                select.appendChild(el);
+            });
+            select.disabled = false;
+            previous = chosenValues();
+        }
+
+        var handle = {
+            native: true,
+            slim: null,
+            control: select,
+
+            load: function () {
+                handle.showNotice(LOADING_CITIES);
+                return locationCities(settings.url).then(function (rows) {
+                    handle.setOptions(rows, rendered.chosen);
+                }, function (error) {
+                    // The chosen city stays selectable, so the field can still be posted; the page shows the error.
+                    handle.setOptions([], rendered.chosen);
+                    throw error;
+                });
+            },
+
+            setOptions: function (rows, keep) {
+                keep = keep || [];
+                var options = [];
+                if (rows.length === 0 && keep.length === 0) {
+                    // A city with no recorded neighbourhood: say so inside the list box, never a blank control.
+                    options.push({ value: "", text: EMPTY_NEIGHBORHOODS, disabled: true, selected: true });
+                } else {
+                    if (!select.multiple) {
+                        options.push({ value: "", text: settings.placeholderText || "", selected: keep.length === 0 });
+                    }
+                    rows.forEach(function (row) {
+                        options.push({
+                            value: String(row.id),
+                            text: row.name,
+                            selected: keep.indexOf(String(row.id)) !== -1
+                        });
+                    });
+                    // A chosen value outside the fetched list stays an option, labelled as the server rendered it.
+                    keep.forEach(function (value) {
+                        var listed = rows.some(function (row) {
+                            return String(row.id) === String(value);
+                        });
+                        if (!listed) options.push({ value: String(value), text: rendered.texts[value] || value, selected: true });
+                    });
+                }
+                render(options);
+            },
+
+            showNotice: function (text) {
+                render([{ value: "", text: text, disabled: true, selected: true }]);
+            },
+
+            setEnabled: function (on) {
+                // Never the disabled attribute: a disabled <select> is dropped from the POST and can't be focused.
+                if (on) select.removeAttribute("data-loading");
+                else select.setAttribute("data-loading", "");
+            },
+
+            values: chosenValues,
+            value: function () {
+                return select.value;
+            },
+            search: function () {},
+            focusSearch: function () {},
+            isOpen: function () {
+                return false;
+            }
+        };
+
+        if (max) {
+            // At most `max` picks: the extra ones are reverted, diffed against the previous selection, so a phone's
+            // picker reporting the whole set at once leaves `max` selected too. Registered before the page's own
+            // listener, which then counts the reverted selection.
+            select.addEventListener("change", function () {
+                var now = chosenValues();
+                if (now.length > max) {
+                    var added = now.filter(function (value) {
+                        return previous.indexOf(value) === -1;
+                    });
+                    var extra = added.slice(Math.max(0, max - previous.length));
+                    Array.prototype.forEach.call(select.options, function (option) {
+                        if (option.selected && extra.indexOf(option.value) !== -1) option.selected = false;
+                    });
+                    now = chosenValues();
+                }
+                previous = now;
+            });
+        }
+
+        return handle;
+    }
+
+    /* The slim-select path: the library's combobox over the same <select>, which is what the form posts. */
+    function slimLocationSelect(select, settings, events) {
+        var rendered = renderedOptions(select);
+        var slim = new window.SlimSelect({
+            select: select,
+            settings: Object.assign({
+                searchPlaceholder: "Rechercher…",
+                searchText: "Aucun résultat",
+                searchingText: "Recherche…",
+                resultsText: "{count} résultat(s)",
+                removeText: "Retirer",
+                deselectText: "Effacer",
+                maxValuesMessage: "{number} sélectionnés",
+                // The dropdown stays anchored under the field on phones too, instead of a full-screen modal.
+                modal: "off",
+                openPosition: "down",
+                contentLocation: select.parentNode
+            }, settings),
+            events: Object.assign({
+                searchFilter: function (option, search) {
+                    return fold(option.text).indexOf(fold(search)) !== -1;
+                }
+            }, events)
+        });
+        var control = slim.render.main.main;
+        control.setAttribute("aria-describedby", select.getAttribute("aria-describedby"));
+        select.removeAttribute("aria-describedby");
+        // An error the server rendered on the <select> belongs to the visible control now.
+        if (select.getAttribute("aria-invalid") === "true") control.setAttribute("aria-invalid", "true");
+
+        return {
+            native: false,
+            slim: slim,
+            control: control,
+            load: function () {
+                return Promise.resolve();
+            },
+            setOptions: function (rows, keep) {
+                keep = keep || [];
+                var options = rows.map(function (row) {
+                    return { value: String(row.id), text: row.name, selected: keep.indexOf(String(row.id)) !== -1 };
+                });
+                if (!select.multiple) {
+                    options.unshift({ value: "", text: settings.placeholderText || "", placeholder: true });
+                }
+                keep.forEach(function (value) {
+                    var listed = rows.some(function (row) {
+                        return String(row.id) === String(value);
+                    });
+                    if (!listed) {
+                        options.push({ value: String(value), text: rendered.texts[value] || value, selected: true });
+                    }
+                });
+                slim.setData(options);
+            },
+            showNotice: function (text) {
+                slim.setData([{ value: "", text: text, placeholder: true }]);
+                slim.disable();
+            },
+            setEnabled: function (on) {
+                if (on) slim.enable();
+                else slim.disable();
+            },
+            values: function () {
+                return (slim.getSelected() || []).map(String);
+            },
+            value: function () {
+                return select.value;
+            },
+            search: function (text) {
+                slim.search(text);
+            },
+            focusSearch: function () {
+                // Back in the search box, unless slim-select keeps the keyboard closed (phones: focusSearch is off).
+                if (slim.settings && slim.settings.isOpen && slim.settings.focusSearch) slim.render.searchFocus();
+            },
+            isOpen: function () {
+                return !!(slim.settings && slim.settings.isOpen);
+            }
+        };
+    }
+
+    /*
+     * The field's one handle, whatever path it takes. A library that throws while enhancing it is the native path,
+     * the same code a deployment with the switch off runs.
+     */
+    function locationSelect(select, settings, events) {
+        settings = settings || {};
+        if (slimGiven()) {
+            try {
+                return slimLocationSelect(select, settings, events);
+            } catch (e) {
+                // slim-select failed to start: fall through to the native <select>.
+            }
+        }
+        return nativeLocationSelect(select, settings);
+    }
+
     window.NdUtil = {
         phoneReady: phoneReady,
         bindPhone: bindPhone,
@@ -267,6 +598,21 @@
             offers: typeCategories,
             asks: typeAsks,
             asksDocuments: asksDocuments
+        },
+        locations: {
+            PAGE_SIZE: LOCATION_PAGE_SIZE,
+            CITY_LIMIT: LOCATION_CITY_LIMIT,
+            search: locationSearch,
+            searchAll: locationSearchAll,
+            cities: locationCities,
+            neighborhoods: locationNeighborhoods,
+            fold: fold,
+            select: locationSelect,
+            LOADING_CITIES: LOADING_CITIES,
+            LOADING_NEIGHBORHOODS: LOADING_NEIGHBORHOODS,
+            EMPTY_NEIGHBORHOODS: EMPTY_NEIGHBORHOODS,
+            ERROR_CITIES: ERROR_CITIES,
+            ERROR_NEIGHBORHOODS: ERROR_NEIGHBORHOODS
         }
     };
 })();
