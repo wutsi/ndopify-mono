@@ -192,6 +192,14 @@ class MatchTemplateTest {
 
     private fun render(page: MatchPage = page()): Document = Jsoup.parse(html(page))
 
+    @Test
+    fun `the header offers a sign-out form`() {
+        val form = assertNotNull(render().selectFirst("header form[action='/logout']"))
+
+        assertEquals("post", form.attr("method"))
+        assertEquals("Déconnexion", form.selectFirst("button")?.text())
+    }
+
     private fun answers(doc: Document) =
         doc.select("[data-answer], [data-bar-answer]").map { it.attr("data-answer").ifEmpty { it.attr("data-bar-answer") } }.distinct()
 
@@ -312,7 +320,7 @@ class MatchTemplateTest {
         val doc = render(page(MatchStatus.ACCEPTED, answer = "accepted"))
 
         assertEquals(listOf("ACCEPTED"), answers(doc))
-        assertTrue(doc.select("form").isEmpty())
+        assertTrue(doc.select("main form").isEmpty())
         assertNull(doc.selectFirst("#answer"))
         assertNull(doc.selectFirst("#reject"))
         assertEquals("Vous intéresse", doc.selectFirst("[data-state-badge]")?.text())
@@ -449,7 +457,7 @@ class MatchTemplateTest {
         val doc = render(page(MatchStatus.REJECTED))
 
         assertEquals(listOf("REJECTED"), answers(doc))
-        assertTrue(doc.select("form").isEmpty())
+        assertTrue(doc.select("main form").isEmpty())
         assertNull(doc.selectFirst("#reject"))
         assertEquals("Écarté", doc.selectFirst("[data-state-badge]")?.text())
         assertNull(doc.selectFirst(".proposal-flash"))
@@ -460,7 +468,7 @@ class MatchTemplateTest {
         val doc = render(page(MatchStatus.EXPIRED))
 
         assertEquals(listOf("EXPIRED"), answers(doc))
-        assertTrue(doc.select("form").isEmpty())
+        assertTrue(doc.select("main form").isEmpty())
         assertNull(doc.selectFirst("#reject"))
         assertNotNull(doc.selectFirst(".price-card"))
         assertEquals("Cette proposition a expiré.", doc.selectFirst("[data-answer=EXPIRED] .answer__status")?.text())
@@ -472,7 +480,7 @@ class MatchTemplateTest {
         val doc = render(page(listing = null))
 
         assertEquals(listOf("UNAVAILABLE"), answers(doc))
-        assertTrue(doc.select("form").isEmpty())
+        assertTrue(doc.select("main form").isEmpty())
         assertNull(doc.selectFirst(".gallery"))
         assertNull(doc.selectFirst("#listing-photos"))
         assertNull(doc.selectFirst(".price-card"))

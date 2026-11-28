@@ -148,6 +148,14 @@ class VisitTemplateTest {
     }
 
     @Test
+    fun `the header offers a sign-out form`() {
+        val form = assertNotNull(render(of(visit(VisitStatus.REQUESTED, VisitType.ON_SITE))).selectFirst("header form[action='/logout']"))
+
+        assertEquals("post", form.attr("method"))
+        assertEquals("Déconnexion", form.selectFirst("button")?.text())
+    }
+
+    @Test
     fun requested() {
         val doc = render(of(visit(VisitStatus.REQUESTED, VisitType.ON_SITE).copy(note = "Fin de journée")))
 
