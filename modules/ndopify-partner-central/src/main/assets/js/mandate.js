@@ -506,8 +506,8 @@
         select.addEventListener("change", function () {
             updateCounter(true);
             onChange();
-            // A failed list flagged the visible control; a new selection is the answer, as on join and find.
-            if (names().length) setFieldError(neighborhoods.control, error, "");
+            // A failed list flagged the visible control; any new selection answers it, even "Toute la ville" (none).
+            setFieldError(neighborhoods.control, error, "");
         });
 
         if (cityId && url) {

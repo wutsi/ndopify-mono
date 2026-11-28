@@ -953,7 +953,7 @@ test("mandate-edit: a failed neighbourhood list keeps the sector summary off the
     assert.deepEqual(page.errors, []);
 });
 
-test("mandate-edit: a slim-select changed after a failed list clears its error", async () => {
+test("mandate-edit: clearing every slim-select neighbourhood after a failed list clears its error", async () => {
     const { fetch } = stubLocations({ fail: "NEIGHBORHOOD" });
     const page = await load("mandate-edit", { fetch, slim: true });
     const control = page.document.querySelector(".ss-main");
@@ -965,9 +965,13 @@ test("mandate-edit: a slim-select changed after a failed list clears its error",
         "the failure is not shown on the visible control"
     );
 
+    // "Toute la ville" is a valid answer: removing the last chip clears the visible control's error too.
+    for (const option of select.options) option.selected = false;
+    assert.deepEqual(selectedValues(select), []);
     select.dispatchEvent(new page.window.Event("change", { bubbles: true }));
 
     assert.equal(control.getAttribute("aria-invalid"), null, "a new selection answers the error");
+    assert.equal(page.document.querySelector("#neighborhoodIds-error").hidden, true);
     assert.deepEqual(page.errors, []);
 });
 
