@@ -1,7 +1,7 @@
 package com.wutsi.ndopify.web.ui.listing
 
 /**
- * Checks the "Être contacté par un agent" form's fields, which the server would otherwise trust (the public endpoint
+ * Checks the "Contacter l'agent" form's fields, which the server would otherwise trust (the public endpoint
  * only requires the contact to be non-empty): each invalid field gets its French message, by form field name.
  *
  * The moving-period message depends on the listing: a renter picks a moving date, a buyer a purchase horizon.

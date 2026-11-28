@@ -374,15 +374,19 @@ class ListingTemplateTest {
         val doc = render()
 
         val card = doc.selectFirst(".price-card__cta")!!
-        assertEquals("Être contacté par un agent", card.text())
+        assertEquals("Contacter l'agent", card.text())
         assertEquals("#visit", card.attr("href"))
         assertTrue(card.hasAttr("data-modal-open"))
-        assertEquals("Être contacté par un agent", doc.selectFirst(".cta-bar__actions a")?.text())
+        assertEquals("Contacter l'agent", doc.selectFirst(".cta-bar__actions a")?.text())
         assertEquals(
             "Un agent vous contacte sous 24 h pour organiser la visite.",
             doc.selectFirst(".price-card__hint")?.text(),
         )
-        assertEquals("Être contacté par un agent", doc.selectFirst("#visit-title")?.text())
+        assertEquals("Contacter l'agent", doc.selectFirst("#visit-title")?.text())
+        val drawerLink = doc.selectFirst("#ask .chat__disclaimer a")!!
+        assertEquals("Contacter l'agent", drawerLink.text())
+        assertEquals("#visit", drawerLink.attr("href"))
+        assertTrue(drawerLink.hasAttr("data-modal-open"))
     }
 
     @Test
