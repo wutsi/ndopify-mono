@@ -156,8 +156,10 @@ class MandateDocumentExtractionService(
         val pages = pageDao.findByDocumentIdOrderByPageIndex(claimed.id!!)
         val files = mutableListOf<File>()
         try {
+            var pageNumber = 0
             try {
                 pages.forEach { page ->
+                    pageNumber++
                     val jpeg = resizer.resize(ByteArrayInputStream(read(page)))
                     val file = File.createTempFile("mandate-document-", ".jpg")
                     // Registered before the write, so a failed write still has it deleted in the finally
@@ -165,8 +167,13 @@ class MandateDocumentExtractionService(
                     file.writeBytes(jpeg)
                 }
             } catch (ex: ImageResizeException) {
-                // A valid answer: the page can't be read, a retry won't change it
-                return fail(claimed, listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), 0)
+                // A valid answer: the page can't be read, a retry won't change it. The message is safe to log: the
+                // resizer's messages are fixed strings or header dimensions, never the model's output.
+                LOGGER.warn(
+                    ">>> MandateDocument#${claimed.id} - page $pageNumber cannot be read " +
+                        "(${ex.javaClass.simpleName}: ${ex.message})",
+                )
+                return fail(claimed, listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), 0, ex.message)
             } catch (ex: Exception) {
                 LOGGER.warn(">>> MandateDocument#${claimed.id} - page read failed (${ex.javaClass.name})")
                 return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), 0)

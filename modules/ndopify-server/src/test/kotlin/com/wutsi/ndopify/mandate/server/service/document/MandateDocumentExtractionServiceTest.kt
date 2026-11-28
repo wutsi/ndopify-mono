@@ -1,5 +1,9 @@
 package com.wutsi.ndopify.mandate.server.service.document
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
@@ -36,6 +40,7 @@ import com.wutsi.ndopify.util.jpa.JsonHelper
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Pageable
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.transaction.PlatformTransactionManager
@@ -83,6 +88,8 @@ class MandateDocumentExtractionServiceTest {
     private val resizer = mock<ImageResizer>()
     private val tenantService = mock<TenantService>()
     private val logger = CapturingKVLogger()
+    private val logAppender = ListAppender<ILoggingEvent>()
+    private val serviceLogger = LoggerFactory.getLogger(MandateDocumentExtractionService::class.java) as Logger
 
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val tx = TransactionTemplate(
@@ -205,6 +212,15 @@ class MandateDocumentExtractionServiceTest {
         doReturn(mandate).whenever(mandateService).findById(MANDATE_ID)
         doAnswer { invocation -> documents[invocation.getArgument<Long>(1)] }
             .whenever(documentService).findDocument(eq(mandate), any())
+
+        logAppender.start()
+        serviceLogger.addAppender(logAppender)
+    }
+
+    @AfterEach
+    fun detachLogs() {
+        serviceLogger.detachAppender(logAppender)
+        logAppender.stop()
     }
 
     @AfterEach
@@ -401,15 +417,22 @@ class MandateDocumentExtractionServiceTest {
     }
 
     @Test
-    fun `extract - a page the resizer rejects is unreadable, without an LLM call`() {
+    fun `extract - a page the resizer rejects warns with its reason, stores it and doesn't call the model`() {
         add(document(DOCUMENT_ID), page(100, path = "p0.png"))
-        doThrow(ImageResizeException("too large")).whenever(resizer).resize(any(), any())
+        doThrow(ImageResizeException("Too many pixels: 8000 x 6000")).whenever(resizer).resize(any(), any())
 
         service.extractDue("UTC")
 
-        assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
-        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), documents[DOCUMENT_ID]!!.problemCodes)
+        val document = documents[DOCUMENT_ID]!!
+        assertEquals(DocumentStatus.FAILED, document.status)
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), document.problemCodes)
+        assertEquals("Too many pixels: 8000 x 6000", document.failureReason)
         verify(extractor, never()).extract(any(), any())
+        val warning = logAppender.list.single { it.level == Level.WARN && it.formattedMessage.contains("cannot be read") }
+        assertEquals(
+            ">>> MandateDocument#10 - page 1 cannot be read (ImageResizeException: Too many pixels: 8000 x 6000)",
+            warning.formattedMessage,
+        )
     }
 
     @Test
