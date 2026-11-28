@@ -1,0 +1,89 @@
+# How we build
+
+Every change is a story on the GitHub board, and five agents take it from Triaged to production. You file and triage
+the story, answer the questions the agents raise, approve the prototype when the story changes UI, and decide when to
+ship. You do not write the plan, the code or the review yourself unless you choose to.
+
+For a single story, the entry point is the `story` skill: you give it a mode and an id, and it dispatches the right
+agent and relays its report. A whole sprint uses `ship-sprint`, which drives the same skill per story. Do not dispatch
+`analyst`, `developer`, `reviewer` or `deployer` directly — they rely on the skill to pass the mode, the id and the
+repository path.
+
+## The board
+
+| Status | Who moves it | What it means |
+| --- | --- | --- |
+| Backlog | you | the story is filed |
+| Triaged | you | the story is worth grooming |
+| Ready | `analyst` | enriched, prototype approved for a UI story, plan on the default branch |
+| In progress | `developer` | the story branch is being worked |
+| In review | `developer` | the pull request is open and references the story |
+| Done | `deployer` (the `developer` for a library-only story) | merged, deployed and closed |
+
+The `story` skill reads the labels from [`.claude/project-profile.md`](../.claude/project-profile.md) and never
+hardcodes a board, a field id or a status label. Triage stays yours: grooming starts from Triaged, never from Backlog.
+
+To file a story: create an issue with a title and a paragraph, add it to the `ndopify` project, and leave it in
+Backlog. Move it to Triaged when you want it groomed — the analyst then rewrites the body, asks its questions, adds
+the acceptance criteria and the `UI: yes|no` flag, and has the prototype built when the story changes UI.
+
+## The agents
+
+| Agent | Role | Model | May / may not |
+| --- | --- | --- | --- |
+| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the default branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
+| `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under the module's `src/main/html/`; no production code, no git, no issue edits; launched by the analyst, never by you |
+| `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
+| `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `moonshotai/kimi-k3.1-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
+| `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to Done | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head |
+
+Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files. The reviewer
+needs `MOONSHOT_API_KEY`; the others use `DEEPSEEK_API_KEY` (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+## Running it
+
+| Command | Agent | What it does |
+| --- | --- | --- |
+| `story groom <story-id>` | `analyst` (with `designer` for UI) | Triaged → Ready: enriched story, approved prototype, plan on the default branch |
+| `story implement <story-id>` | `developer` | Ready → In review: branch, code, tests, pull request (`story push` is an alias) |
+| `story review <pr-number>` | `reviewer` | the review loop on the pull request |
+| `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, Done |
+| `story ship <story-id>` | developer → reviewer → deployer | the whole chain |
+| `story ship <story-id> --to-review` | developer → reviewer | stops at the approved pull request |
+| `ship-sprint` | — | every story in Ready (or the ids you pass), up to two lanes at a time under the pairing rule, one merge at a time; the queue lives in `docs/superpowers/sprints/` |
+
+The literal prompt is enough:
+
+```text
+Run the story skill for ship <story-id>
+```
+
+## The review loop
+
+At most three review rounds, then one final review. The reviewer approves the pull request's head when it finds
+nothing. A pass where every finding is trivial (a missing test for defined behavior, formatting, a comment, a label,
+an obvious guard) is fixed by the reviewer itself. A pass with any substantive finding (behavior, contracts,
+migrations, architecture, tenancy, security, performance, a plan deviation) is handed to the developer, who fixes the
+whole pass — the reviewer changes nothing on it. One fixer per pass, so two sessions never write the branch between
+reviews, and a handed-off pass costs a round. Approval is on the head with every check green; the reviewer never
+merges — that is the deployer's step.
+
+## Where the rules live
+
+These win over this page:
+
+- [`CLAUDE.md`](../CLAUDE.md) — the repository instructions (`AGENTS.md` is a symlink to it);
+- each touched module's `CLAUDE.md` — its structure, tests and conventions;
+- [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the verification
+  command, the branch pattern and the shared modules;
+- [`.claude/agents/`](../.claude/agents) — the agents' prompts and permissions (shared with Claude Code);
+- [`.claude/agent-report.md`](../.claude/agent-report.md) — the report format every agent ends with.
+
+## What you still do yourself
+
+- file and triage stories, and keep the board honest;
+- answer `GATE: question` (a product or plan decision) and approve `GATE: prototype` after reviewing the changed paths;
+- decide the product questions the agents escalate, one at a time;
+- choose when to `ship` or to `ship-sprint`; if the final review is blocked, fix its findings (or run
+  `story implement <id>`, the only mode that addresses a final review) and rerun `story review <pr-number>`, which
+  starts a new count.

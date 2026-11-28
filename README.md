@@ -142,37 +142,15 @@ Each web app resolves its tenant from the URL you browse to: the tenant's `partn
 `publicPortalUrl` / `eSignaturePortalUrl` must match it (e.g. `http://localhost:8081` / `http://localhost:8082` /
 `http://localhost:8083`), as the local seed data does.
 
-## AI Commands & Skills
+Full local setup — database, Mailpit, the agent runtime and API keys — is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-AI tooling for [Claude Code](https://claude.com/claude-code) lives in [`.claude/`](.claude): slash commands under
-`.claude/commands/` and skills under `.claude/skills/`.
+## How we build
 
-### Slash commands
+Every change is a story on the project board, taken from Triaged to Done by five agents — `analyst`, `designer`,
+`developer`, `reviewer` and `deployer` — orchestrated through the `story` skill. Their definitions live in
+[`.claude/`](.claude) and their models in [`opencode.jsonc`](opencode.jsonc).
 
-| Command                                                             | Purpose                                                                                                                                                                                             |
-|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`/init-website-design`](.claude/commands/init-website-design.md)   | Generates [DESIGN.md](DESIGN.md) (colors, typography, spacing, components) from the canonical design doc. Run it before `/init-website`, which reads that file.                                     |
-| [`/init-website`](.claude/commands/init-website.md)                 | Builds the French website prototype in `modules/ndopify-web/src/main/html/` in three stages: journey planning (`neo-user-journey`), generation (`power-design`), critique and fixes (`impeccable`). |
-| [`/init-partner-central`](.claude/commands/init-partner-central.md) | Builds the French partner central pages in `modules/ndopify-partner-central/src/main/html/` using the same three-stage pipeline (`neo-user-journey` → `power-design` → `impeccable`).               |
-| [`/init-esignature`](.claude/commands/init-esignature.md)           | Builds the French e-signature prototype in `modules/ndopify-esignature/src/main/html/` with the same pipeline.                                                                                      |
-
-### Skills
-
-| Skill                                    | Purpose                                                                                                                                                                                |
-|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`story`](.claude/skills/story/SKILL.md) | Orchestrates the `analyst`, `developer`, `reviewer` and `deployer` agents through a story's lifecycle: `groom <story-id>` (Backlog to Ready, including the designer and the plan), `implement <story-id>` (Ready to In review; `push` is an alias), `review <pr-number>` (the review loop: the reviewer fixes the trivial findings, the developer the substantive ones, up to three rounds and a final review), `merge <pr-number>` (merge, deployment, Done), `ship <story-id>` (developer, reviewer and deployer in sequence). |
-| [`ship-sprint`](.claude/skills/ship-sprint/SKILL.md) | Ships every story in Ready, one at a time: dependency order from `blockedBy`, epics with open sub-issues excluded, one subagent per story running `story ship <id>`; `docs/superpowers/sprints/` keeps the queue and the resume point. |
-
-### Third-party skills
-
-Used by `/init-website`, `/init-partner-central` and `/init-esignature`; not specific to Ndopify and not vendored in
-this repository: install them in the AI environment.
-
-| Skill                                                               | Purpose                                                                                 |
-|---------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| [`neo-user-journey`](https://github.com/Cornjebus/neo-user-journey) | UX research: user journeys, personas, synthetic-user walkthroughs, accessibility audits |
-| [`power-design`](https://github.com/ItsssssJack/power-design)       | On-brand HTML decks and websites, using 20 codified web design rules                    |
-| [`impeccable`](https://github.com/pbakaus/impeccable)               | Design critique, audit, polish and anti-pattern detection                               |
+See [docs/agentic-workflow.md](docs/agentic-workflow.md) for the board, the agents and the review loop.
 
 ## License
 

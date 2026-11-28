@@ -44,6 +44,30 @@ export DEEPSEEK_API_KEY=<your-deepseek-api-key>
 
 Never commit real keys.
 
+## Agent runtime
+
+To drive the story workflow you also need the agent runtime, not only the app:
+
+1. Install [OpenCode](https://opencode.ai), then add the
+   [`superpowers`](https://github.com/obra/superpowers) plugin to `~/.config/opencode/opencode.json`:
+
+   ```json
+   { "plugins": ["superpowers@git+https://github.com/obra/superpowers.git"] }
+   ```
+
+2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
+   `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
+3. Export the keys the agents use:
+   - `DEEPSEEK_API_KEY` (above) for the application and the `analyst`, `designer`, `developer` and `deployer` agents;
+   - `MOONSHOT_API_KEY` for the `reviewer` agent's `moonshotai` provider — create an account on the
+     [Moonshot platform](https://platform.moonshot.ai), add credit and create a key. A review fails to start without
+     it.
+
+The agent prompts live in [`.claude/agents/`](.claude/agents); OpenCode reads them because `.opencode` points at
+`.claude/`, and `AGENTS.md` points at `CLAUDE.md`, so the same files also work in Claude Code. Their models are set in
+[`opencode.jsonc`](opencode.jsonc) under `agents`, not in the Markdown files. See
+[docs/agentic-workflow.md](docs/agentic-workflow.md) for the board, the agents and the commands.
+
 ## External services
 
 ### Email (Mailpit)

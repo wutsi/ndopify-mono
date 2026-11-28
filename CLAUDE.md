@@ -1,6 +1,7 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to the coding agents (OpenCode, or Claude Code) when working with code in this
+repository. The agent definitions in `.claude/` are shared by both; their models are set in `opencode.jsonc`.
 
 ## Project Status
 
@@ -43,8 +44,8 @@ module-specific guidance there, and in this file only what applies to several mo
   build everything when the root POM or settings change. `.github/badges/` holds the generated JaCoCo badges.
 - `docs/superpowers/plans/YYYY-MM-DD-<topic>.md` — implementation plans, kept after the work as the design record
   (ex: `2026-10-14-mandate-dispatch.md`); `docs/reviews/YYYY-MM-DD-code-review.md` — code reviews.
-- `.claude/commands/` — `/init-partner-central`, `/init-esignature`, `/init-website`, `/init-website-design`:
-  generate a web app's HTML prototype (`src/main/html/`) with the skills in `.claude/skills/`.
+- `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `docs/agentic-workflow.md` is the
+  human-facing page for the board, the agents and the review loop.
 
 ## Build & Test Commands
 
@@ -144,6 +145,9 @@ Required for local development (see `application.yml` and the module POMs):
 - `TELEGRAM_BOT_USERNAME` for the bot's public username (`ndopify.telegram.username`, e.g. `ndopify_bot`), with no
   default: it builds the `https://t.me/<bot>` links of the Telegram connection e-mail and of Partner Central's
   `/telegram` page.
+- `MOONSHOT_API_KEY` for OpenCode's `moonshotai` provider: the `reviewer` agent runs on
+  `moonshotai/kimi-k3.1-pro#high`, so a machine that runs a review needs this key. No module reads it. Agent models
+  are set in `opencode.jsonc`, never in `.claude/agents/*.md` (those files are shared with Claude Code).
 
 No RabbitMQ or messaging broker is wired up in `ndopify-server` today — don't assume one exists. MTN Mobile Money
 credentials (`ndopify.mobile-money.mtn.*` in `application.yml`) default to dummy sandbox placeholders and don't need
