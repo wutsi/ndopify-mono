@@ -11,8 +11,6 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus.FAILED
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus.PENDING
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus.VERIFIED
-import com.wutsi.ndopify.npc.ui.document.DocumentFieldLabels
-import org.springframework.context.support.ResourceBundleMessageSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -20,13 +18,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MandateOwnershipViewsTest {
-    private val labels = DocumentFieldLabels(
-        ResourceBundleMessageSource().apply {
-            setBasename("messages")
-            setDefaultEncoding("UTF-8")
-        },
-    )
-
     private val mandate = Mandate(
         id = 301,
         status = MandateStatus.APPROVED,
@@ -40,7 +31,6 @@ class MandateOwnershipViewsTest {
             mandate,
             OwnershipVerification(PENDING, listOf(reason("OWNERSHIP_ID_MISSING"), reason("OWNERSHIP_DOCUMENT_MISSING"))),
             listingId = null,
-            labels = labels,
         )
 
         assertEquals("En cours", view.tagLabel)
@@ -60,7 +50,7 @@ class MandateOwnershipViewsTest {
 
     @Test
     fun `pending with no reason is in flight`() {
-        val view = MandateOwnershipViews.section(mandate, OwnershipVerification(PENDING), null, labels)
+        val view = MandateOwnershipViews.section(mandate, OwnershipVerification(PENDING), null)
 
         assertTrue(view.missing.isEmpty())
         assertEquals(
@@ -72,7 +62,7 @@ class MandateOwnershipViewsTest {
 
     @Test
     fun `verified has no date and links the listing`() {
-        val view = MandateOwnershipViews.section(mandate, OwnershipVerification(VERIFIED), 501, labels)
+        val view = MandateOwnershipViews.section(mandate, OwnershipVerification(VERIFIED), 501)
 
         assertEquals("Vérifié", view.tagLabel)
         assertEquals("success", view.tagStyle)
@@ -80,7 +70,7 @@ class MandateOwnershipViewsTest {
         assertTrue(view.reasons.isEmpty())
         assertFalse(view.overridden)
         assertNull(view.overriddenText)
-        assertTrue(view.intro.contains("à partir des pièces de la section Documents"))
+        assertNull(view.intro)
         // The verdict has no timestamp: the copy carries no date.
         assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(view.toString()))
     }
@@ -91,7 +81,6 @@ class MandateOwnershipViewsTest {
             mandate,
             OwnershipVerification(VERIFIED, emptyList(), overridden = true),
             listingId = 501,
-            labels = labels,
         )
 
         assertEquals("Vérifiée par Ndopify", view.tagLabel)
@@ -107,32 +96,33 @@ class MandateOwnershipViewsTest {
     }
 
     @Test
-    fun `each failed reason names its check, its wording and its action`() {
+    fun `each failed reason is one sentence with the piece in bold`() {
         val view = MandateOwnershipViews.section(
             mandate,
             OwnershipVerification(
                 FAILED,
                 listOf(
                     reason("OWNERSHIP_ID_EXPIRED"),
-                    reason("OWNERSHIP_DOCUMENT_UNUSABLE", listOf("DOCUMENT_TYPE_MISMATCH", "DOCUMENT_PAGE_MISSING")),
+                    reason("OWNERSHIP_ID_UNUSABLE"),
+                    reason("OWNERSHIP_ID_NAME_MISMATCH"),
+                    reason("OWNERSHIP_DOCUMENT_UNUSABLE"),
+                    reason("OWNERSHIP_DOCUMENT_NAME_MISMATCH"),
                 ),
             ),
             null,
-            labels,
         )
 
         assertEquals("Non vérifié", view.tagLabel)
         assertEquals("warning", view.tagStyle)
-        assertEquals("La pièce d'identité", view.reasons[0].check)
-        assertEquals("La pièce est expirée : elle ne peut plus servir à vérifier le propriétaire.", view.reasons[0].text)
-        assertEquals("Le document de propriété", view.reasons[1].check)
         assertEquals(
             listOf(
-                "Le document ne correspond pas au type choisi. Supprimez-le, puis ajoutez-le avec le bon type.",
-                "Il manque une page du document, son verso par exemple. Remplacez la page manquante par une photo, " +
-                    "ou supprimez le document et ajoutez-le avec toutes ses pages.",
+                "La pièce d'identité" to "est expirée.",
+                "La pièce d'identité" to "n'a pas pu être vérifiée.",
+                "La pièce d'identité" to "n'est pas au nom du propriétaire.",
+                "Le document de propriété" to "n'a pas pu être vérifié.",
+                "Le document de propriété" to "ne désigne pas le propriétaire.",
             ),
-            view.reasons[1].problems,
+            view.reasons.map { it.check to it.text },
         )
     }
 
@@ -142,18 +132,16 @@ class MandateOwnershipViewsTest {
             mandate,
             OwnershipVerification(FAILED, listOf(reason("OWNERSHIP_NEW"))),
             null,
-            labels,
         )
 
-        assertNull(view.reasons[0].check)
-        assertEquals("La vérification du propriétaire a échoué sur ce document.", view.reasons[0].text)
-        assertTrue(view.reasons[0].problems.isEmpty())
+        assertEquals("Un document", view.reasons[0].check)
+        assertEquals("n'a pas pu être vérifié.", view.reasons[0].text)
     }
 
     @Test
     fun `an unavailable verdict has no tag and no reason`() {
-        val nulled = MandateOwnershipViews.section(mandate, null, null, labels)
-        val unknown = MandateOwnershipViews.section(mandate, OwnershipVerification(), null, labels)
+        val nulled = MandateOwnershipViews.section(mandate, null, null)
+        val unknown = MandateOwnershipViews.section(mandate, OwnershipVerification(), null)
 
         for (view in listOf(nulled, unknown)) {
             assertTrue(view.unavailable)
@@ -166,19 +154,28 @@ class MandateOwnershipViewsTest {
 
     @Test
     fun `the intro names the owner`() {
-        assertEquals(
-            "Ndopify vérifie que le vendeur est bien le propriétaire du bien, à partir des pièces de la section " +
-                "Documents.",
-            MandateOwnershipViews.section(mandate, OwnershipVerification(VERIFIED), null, labels).intro,
-        )
-        assertEquals(
-            "Ndopify vérifie que le bailleur est bien le propriétaire du bien, à partir des pièces de la section " +
-                "Documents.",
+        assertNull(MandateOwnershipViews.section(mandate, OwnershipVerification(VERIFIED), null).intro)
+        assertNull(
             MandateOwnershipViews.section(
                 mandate.copy(listingType = ListingType.RENTAL),
                 OwnershipVerification(VERIFIED),
                 null,
-                labels,
+            ).intro,
+        )
+        assertEquals(
+            "Ndopify vérifie que le vendeur est bien le propriétaire du bien.",
+            MandateOwnershipViews.section(
+                mandate,
+                OwnershipVerification(VERIFIED, emptyList(), overridden = true),
+                null,
+            ).intro,
+        )
+        assertEquals(
+            "Ndopify vérifie que le bailleur est bien le propriétaire du bien.",
+            MandateOwnershipViews.section(
+                mandate.copy(listingType = ListingType.RENTAL),
+                OwnershipVerification(VERIFIED, emptyList(), overridden = true),
+                null,
             ).intro,
         )
     }
@@ -243,22 +240,13 @@ class MandateOwnershipViewsTest {
             ),
         )
 
-        assertEquals("Le document de propriété", view.reasons[0].check)
-        assertEquals(OwnershipPlacesView("Douala", "Yaoundé"), view.reasons[0].places)
-        assertEquals(
-            "Le document désigne un bien dans une autre ville que celle du mandat : il ne justifie pas la propriété de " +
-                "ce bien.",
-            view.reasons[0].text,
-        )
-        assertEquals(
-            "Vérifiez le document dans Documents : il doit désigner un bien situé dans la ville du mandat.",
-            view.reasons[0].action,
-        )
+        assertEquals("Le titre", view.reasons[0].check)
+        assertEquals("désigne un bien à Yaoundé, le mandat à Douala.", view.reasons[0].text)
         assertNull(view.location)
     }
 
     private fun reason(code: String, details: List<String> = emptyList()) = OwnershipVerificationReason(code, details)
 
     private fun section(verification: OwnershipVerification) =
-        MandateOwnershipViews.section(mandate, verification, null, labels)
+        MandateOwnershipViews.section(mandate, verification, null)
 }

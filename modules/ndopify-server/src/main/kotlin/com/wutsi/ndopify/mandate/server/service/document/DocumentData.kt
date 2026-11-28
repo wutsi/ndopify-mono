@@ -47,6 +47,9 @@ sealed class DocumentData {
     /** False when the model couldn't read the document; its detection and fields are then not trusted. */
     abstract val valid: Boolean
 
+    /** Why the model judged the document invalid; null when it didn't say. Read by the extraction, never exposed as a field. */
+    open val invalidityReason: String? get() = null
+
     /** The model's overall confidence, 0..1. */
     abstract val confidence: Double?
 
@@ -103,7 +106,7 @@ data class NationalId(
     override val countryCode: String? = null,
     override val sidesPresent: List<String>? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : IdentityData()
@@ -120,7 +123,7 @@ data class Passport(
     override val countryCode: String? = null,
     override val sidesPresent: List<String>? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : IdentityData()
@@ -159,7 +162,7 @@ data class LandTitle(
     override val surface: String? = null,
     override val issueDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : TitleData()
@@ -175,7 +178,7 @@ data class CertificateOfOwnership(
     override val surface: String? = null,
     override val issueDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : TitleData()
@@ -188,7 +191,7 @@ data class SurveyPlan(
     val surface: String? = null,
     val coordinates: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : DocumentData() {
@@ -210,7 +213,7 @@ data class PowerOfAttorney(
     val issueDate: String? = null,
     val expiryDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : DocumentData() {
@@ -256,7 +259,7 @@ data class LeaseContract(
     override val provider: String? = null,
     override val issueDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : OccupancyData()
@@ -270,7 +273,7 @@ data class UtilityBill(
     override val provider: String? = null,
     override val issueDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : OccupancyData()
@@ -284,7 +287,7 @@ data class TaxReceipt(
     override val provider: String? = null,
     override val issueDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : OccupancyData()
@@ -295,7 +298,7 @@ data class Other(
     val title: String? = null,
     val summary: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : DocumentData() {

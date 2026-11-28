@@ -39,7 +39,6 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
-import com.wutsi.ndopify.npc.ui.document.DocumentFieldLabels
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
@@ -76,7 +75,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.ArgumentMatchers.anyLong
-import org.springframework.context.support.ResourceBundleMessageSource
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.web.servlet.MockMvc
@@ -117,12 +115,6 @@ class MandateTemplateTest {
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
     private val parallel = Parallel()
-    private val labels = DocumentFieldLabels(
-        ResourceBundleMessageSource().apply {
-            setBasename("messages")
-            setDefaultEncoding("UTF-8")
-        },
-    )
     private lateinit var mvc: MockMvc
 
     @BeforeEach
@@ -169,7 +161,6 @@ class MandateTemplateTest {
                     clock,
                     MandateDealCandidates(matchClient, mandateClient, customerClient, listingClient),
                     parallel,
-                    labels,
                 ),
             )
             .setControllerAdvice(SignedInAdvice())
@@ -1842,7 +1833,7 @@ class MandateTemplateTest {
         assertEquals("btn btn--secondary btn--compact", add.className())
         assertEquals("/mandates/201/documents/new", add.attr("href"))
         assertEquals(
-            "Les pièces d'identité et de financement du client. Privées : jamais publiées ni montrées à un autre agent.",
+            "2 documents sur 5. Identité et financement du client, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
 
@@ -1872,12 +1863,15 @@ class MandateTemplateTest {
 
         val section = render(get("/mandates/201")).selectFirst("[data-documents]")!!
 
-        assertEquals("5/5", section.selectFirst(".documents__count [aria-hidden=true]")?.text())
-        assertEquals("5 documents sur 5", section.selectFirst(".documents__count .visually-hidden")?.text())
-        assertNull(section.selectFirst("[data-documents-add]"))
         assertEquals(
             "Un mandat peut avoir 5 documents au plus.",
             section.selectFirst(".documents__limit")?.text(),
+        )
+        assertNull(section.selectFirst("[data-documents-add]"))
+        assertNull(section.selectFirst(".documents__count"))
+        assertEquals(
+            "Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
     }
 
@@ -1887,8 +1881,11 @@ class MandateTemplateTest {
 
         val section = render(get("/mandates/201")).selectFirst("[data-documents]")!!
 
-        assertEquals("2/5", section.selectFirst(".documents__count [aria-hidden=true]")?.text())
-        assertEquals("2 documents sur 5", section.selectFirst(".documents__count .visually-hidden")?.text())
+        assertNull(section.selectFirst(".documents__count"))
+        assertEquals(
+            "2 documents sur 5. Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
+        )
         assertNotNull(section.selectFirst("[data-documents-add]"))
         assertNull(section.selectFirst(".documents__limit"))
     }
@@ -1901,6 +1898,10 @@ class MandateTemplateTest {
         assertEquals("Aucun document pour ce mandat.", empty.selectFirst("p")?.text())
         assertTrue(empty.selectFirst("[data-documents-empty-hint]")!!.text().contains("bulletin de paie"))
         assertNull(section.selectFirst("[data-documents-list]"))
+        assertEquals(
+            "0 document sur 5. Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
+        )
     }
 
     @Test
@@ -1912,6 +1913,11 @@ class MandateTemplateTest {
 
         assertEquals("Documents indisponibles", section.selectFirst("[data-documents-unavailable] h1, [data-documents-unavailable] .alert__title")?.text())
         assertNull(section.selectFirst("[data-documents-list]"))
+        assertNull(section.selectFirst(".documents__count"))
+        assertEquals(
+            "Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
+        )
         // The mandate itself is there
         assertEquals("Locataire · Maison", page.selectFirst("[data-mandate-title]")?.text())
     }
@@ -2036,12 +2042,9 @@ class MandateTemplateTest {
         ).whenever(mandateClient).ownership(201)
 
         val section = verificationSection()
-        val places = section.selectFirst("[data-reason-places]")!!
 
-        assertTrue(section.text().contains("Le document de propriété"))
-        assertTrue(places.text().contains("Douala"))
-        assertTrue(places.text().contains("Yaoundé"))
-        assertTrue(section.text().contains("il ne justifie pas la propriété de ce bien"))
+        assertTrue(section.text().contains("Le titre désigne un bien à Yaoundé, le mandat à Douala."))
+        assertNull(section.selectFirst("[data-reason-places]"))
         assertNull(section.selectFirst("[data-ownership-location]"))
     }
 
@@ -2083,18 +2086,21 @@ class MandateTemplateTest {
         assertTrue(verified.text().contains("Un propriétaire vérifié est ce qui permet de publier l'annonce."))
         // No date, and no document of the Documents rows named here.
         assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(verified.text()))
+        // The non-overridden intro is the link sentence.
+        assertTrue(verified.text().contains("À partir des pièces de la section Documents."))
+        assertEquals("section Documents", verified.selectFirst("a[href='#documents-title']")!!.text())
 
         doReturn(
             OwnershipVerification(
                 OwnershipVerificationStatus.FAILED,
-                listOf(reason("OWNERSHIP_ID_UNUSABLE", listOf("DOCUMENT_UNREADABLE"))),
+                listOf(reason("OWNERSHIP_ID_UNUSABLE")),
             ),
         ).whenever(mandateClient).ownership(201)
         val failed = verificationSection()
         assertTrue(failed.text().contains("Propriétaire non vérifié"))
-        assertTrue(failed.text().contains("La pièce d'identité"))
-        assertTrue(failed.text().contains("Le document n'a pas pu être lu."))
-        assertFalse(failed.text().contains("Carte nationale d'identité"))
+        assertTrue(failed.text().contains("La pièce d'identité n'a pas pu être vérifiée."))
+        assertFalse(failed.text().contains("Le document n'a pas pu être lu."))
+        assertNull(failed.selectFirst("[data-ownership-failed] .ownership__actions"))
     }
 
     @Test

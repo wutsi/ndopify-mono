@@ -45,6 +45,12 @@ class DocumentFieldLabelsTest {
             labels.instruction("DOCUMENT_UNREADABLE"),
         )
         assertEquals(
+            "Le document n'a pas pu être vérifié. Vérifiez qu'il s'agit bien d'une pièce authentique, lisible et " +
+                "complète : remplacez ses pages par des photos plus nettes, droites et sans reflet, ou supprimez-le et " +
+                "ajoutez-le de nouveau.",
+            labels.instruction("DOCUMENT_INVALID"),
+        )
+        assertEquals(
             "Il manque une page du document, son verso par exemple. Remplacez la page manquante par une photo, ou " +
                 "supprimez le document et ajoutez-le avec toutes ses pages.",
             labels.instruction("DOCUMENT_PAGE_MISSING"),

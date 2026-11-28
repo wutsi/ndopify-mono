@@ -9,8 +9,11 @@ object DocumentProblemCodes {
     /** The model recognized another type than the declared one; the document must be deleted and re-added. */
     const val DOCUMENT_TYPE_MISMATCH = "DOCUMENT_TYPE_MISMATCH"
 
-    /** The model couldn't read the document (or it couldn't be decoded): a new page may fix it, a retry won't. */
+    /** The resizer refused a page (it cannot be decoded, is not an image, or is over 40 MP): a new page may fix it, a retry won't. */
     const val DOCUMENT_UNREADABLE = "DOCUMENT_UNREADABLE"
+
+    /** The model read the pages and answered `valid = false` (a specimen, a forgery, a blurry page): a new page may fix it, a retry won't. */
+    const val DOCUMENT_INVALID = "DOCUMENT_INVALID"
 
     /** A side the type needs is missing from the pages (an ID's back, a passport's data page). */
     const val DOCUMENT_PAGE_MISSING = "DOCUMENT_PAGE_MISSING"

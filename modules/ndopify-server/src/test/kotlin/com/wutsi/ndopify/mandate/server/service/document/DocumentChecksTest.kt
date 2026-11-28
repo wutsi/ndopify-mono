@@ -43,10 +43,10 @@ class DocumentChecksTest {
     )
 
     @Test
-    fun `an unreadable document is the only code`() {
+    fun `a model-rejected document is invalid, the only code`() {
         val codes = checks.check(DocumentType.NATIONAL_ID, nationalId().copy(valid = false))
 
-        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), codes)
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), codes)
     }
 
     @Test

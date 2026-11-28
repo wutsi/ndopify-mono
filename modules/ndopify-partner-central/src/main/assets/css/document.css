@@ -23,25 +23,14 @@
 }
 
 /*
- * #369: the title with the compact count against the cap ("3/5"), then the action — or, at the cap, the notice in its
- * place. The count reads as a hint right after the heading (its accessible label carries "3 documents sur 5"); its
- * small size keeps "Ajouter un document" on the same line at 390 px. A zero flex basis keeps the action on the title's
- * line whatever the count's width: the title takes what is left, and the count wraps under it if that is too narrow.
- * Never the action.
+ * #402: the title alone on the left, the action on the right. The title keeps the flex basis so the action stays on
+ * the title's line at the narrowest phones; the count no longer sits beside the title (it opens the intro instead).
  */
 .documents__title {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-1);
     flex: 1 1 0;
     min-width: min-content;
-}
-
-.documents__count {
-    font-size: var(--step-hint);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
 .documents__limit {
@@ -49,10 +38,17 @@
     font-weight: 600;
 }
 
-/* On a phone the cap notice takes its own line under the title and its count (it is long and replaces no action). */
+/* On a phone the cap notice takes its own line under the title (it is long and replaces no action). */
 @media (max-width: 639.98px) {
     .documents__limit {
         flex-basis: 100%;
+    }
+}
+
+/* At the narrowest phones the gap tightens so that the title and the action keep one line (#402, 360 px). */
+@media (max-width: 399.98px) {
+    .documents__head {
+        gap: var(--space-1);
     }
 }
 

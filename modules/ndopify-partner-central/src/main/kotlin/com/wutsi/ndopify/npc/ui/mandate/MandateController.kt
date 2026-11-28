@@ -28,7 +28,6 @@ import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
-import com.wutsi.ndopify.npc.ui.document.DocumentFieldLabels
 import com.wutsi.ndopify.npc.ui.document.MandateDocumentController
 import com.wutsi.ndopify.npc.ui.document.MandateDocumentViews
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
@@ -122,7 +121,6 @@ class MandateController(
     private val clock: Clock,
     private val dealCandidates: MandateDealCandidates,
     private val parallel: Parallel,
-    private val documentLabels: DocumentFieldLabels,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(MandateController::class.java)
@@ -511,7 +509,6 @@ class MandateController(
                         null
                     },
                     listingId,
-                    documentLabels,
                 )
             },
         )

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service
  * The problem codes of an extracted document, in the order they're reported: a mismatch, a missing page, the required
  * fields a low confidence or a blank value makes unusable, then an unreadable required expiry.
  *
- * An answer the model marked invalid stops here: `DOCUMENT_UNREADABLE` alone, unless a side the type needs is missing
+ * An answer the model marked invalid stops here: `DOCUMENT_INVALID` alone, unless a side the type needs is missing
  * (a fact the model still reports): `DOCUMENT_PAGE_MISSING` alone then, since the agent must fix the page first. A missing per-field confidence counts as 0; only the required fields and the [DocumentRequirements.oneOf]
  * groups are checked, an optional field keeps whatever confidence it got. The expiry is the expiry rule's, never the
  * generic field rule. The `DOCUMENT_EXPIRED` warning is not added here.
@@ -22,11 +22,11 @@ class DocumentChecks(
         val requirements = DocumentRequirements.of(type) ?: return emptyList()
         val sidesPresent = sides(data)
 
-        // An answer the model couldn't read is alone, but a missing side is a fact it still reports: the agent must
-        // fix the page before a new read can say anything
+        // An answer the model marked invalid is alone (`DOCUMENT_INVALID`), but a missing side is a fact it still
+        // reports: the agent must fix the page before a new read can say anything
         if (!data.valid) {
             return if (sidesPresent.containsAll(requirements.sides)) {
-                listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE)
+                listOf(DocumentProblemCodes.DOCUMENT_INVALID)
             } else {
                 listOf(DocumentProblemCodes.DOCUMENT_PAGE_MISSING)
             }

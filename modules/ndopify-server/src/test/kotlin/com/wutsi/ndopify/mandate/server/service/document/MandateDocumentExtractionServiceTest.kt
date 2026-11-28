@@ -1,5 +1,9 @@
 package com.wutsi.ndopify.mandate.server.service.document
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
@@ -16,6 +20,7 @@ import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.mandate.server.dao.MandateDocumentPageRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateDocumentRepository
 import com.wutsi.ndopify.mandate.server.domain.MandateDocumentEntity
@@ -36,6 +41,7 @@ import com.wutsi.ndopify.util.jpa.JsonHelper
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Pageable
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.transaction.PlatformTransactionManager
@@ -83,6 +89,8 @@ class MandateDocumentExtractionServiceTest {
     private val resizer = mock<ImageResizer>()
     private val tenantService = mock<TenantService>()
     private val logger = CapturingKVLogger()
+    private val logAppender = ListAppender<ILoggingEvent>()
+    private val serviceLogger = LoggerFactory.getLogger(MandateDocumentExtractionService::class.java) as Logger
 
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val tx = TransactionTemplate(
@@ -205,6 +213,15 @@ class MandateDocumentExtractionServiceTest {
         doReturn(mandate).whenever(mandateService).findById(MANDATE_ID)
         doAnswer { invocation -> documents[invocation.getArgument<Long>(1)] }
             .whenever(documentService).findDocument(eq(mandate), any())
+
+        logAppender.start()
+        serviceLogger.addAppender(logAppender)
+    }
+
+    @AfterEach
+    fun detachLogs() {
+        serviceLogger.detachAppender(logAppender)
+        logAppender.stop()
     }
 
     @AfterEach
@@ -218,6 +235,7 @@ class MandateDocumentExtractionServiceTest {
         sides: List<String> = listOf("FRONT", "BACK"),
         expiryDate: String? = "2030-01-01",
         number: String = "AA1",
+        invalidityReason: String? = null,
         fieldConfidences: Map<String, Double> = mapOf(
             "number" to 0.9,
             "firstName" to 0.9,
@@ -232,6 +250,7 @@ class MandateDocumentExtractionServiceTest {
         expiryDate = expiryDate,
         sidesPresent = sides,
         valid = valid,
+        invalidityReason = invalidityReason,
         confidence = 0.9,
         fieldConfidences = fieldConfidences,
     )
@@ -385,6 +404,16 @@ class MandateDocumentExtractionServiceTest {
     }
 
     @Test
+    fun `extract - a success leaves no failure reason`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+
+        service.extractDue("UTC")
+
+        assertEquals(DocumentStatus.EXTRACTED, documents[DOCUMENT_ID]!!.status)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
     fun `extract - one derived JPEG per page, the originals untouched, the temp files deleted`() {
         add(document(DOCUMENT_ID), page(100, path = "p0.png"), page(101, index = 1, path = "p1.png"))
 
@@ -399,15 +428,22 @@ class MandateDocumentExtractionServiceTest {
     }
 
     @Test
-    fun `extract - a page the resizer rejects is unreadable, without an LLM call`() {
+    fun `extract - a page the resizer rejects warns with its reason, stores it and doesn't call the model`() {
         add(document(DOCUMENT_ID), page(100, path = "p0.png"))
-        doThrow(ImageResizeException("too large")).whenever(resizer).resize(any(), any())
+        doThrow(ImageResizeException("Too many pixels: 8000 x 6000")).whenever(resizer).resize(any(), any())
 
         service.extractDue("UTC")
 
-        assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
-        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), documents[DOCUMENT_ID]!!.problemCodes)
+        val document = documents[DOCUMENT_ID]!!
+        assertEquals(DocumentStatus.FAILED, document.status)
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), document.problemCodes)
+        assertEquals("Too many pixels: 8000 x 6000", document.failureReason)
         verify(extractor, never()).extract(any(), any())
+        val warning = logAppender.list.single { it.level == Level.WARN && it.formattedMessage.contains("cannot be read") }
+        assertEquals(
+            ">>> MandateDocument#10 - page 1 cannot be read (ImageResizeException: Too many pixels: 8000 x 6000)",
+            warning.formattedMessage,
+        )
     }
 
     @Test
@@ -431,10 +467,47 @@ class MandateDocumentExtractionServiceTest {
         service.extractDue("UTC")
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
-        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
         assertNull(documents[DOCUMENT_ID]!!.data)
         assertNull(documents[DOCUMENT_ID]!!.issuedAt)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
         verify(extractor, times(1)).extract(eq(DocumentType.NATIONAL_ID), any())
+    }
+
+    @Test
+    fun `extract - a model rejection stores its reason, trimmed`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doReturn(nationalId(valid = false, invalidityReason = "  Document is marked SPECIMEN.  "))
+            .whenever(extractor).extract(eq(DocumentType.NATIONAL_ID), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals("Document is marked SPECIMEN.", documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a blank model reason stores null`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doReturn(nationalId(valid = false, invalidityReason = "   "))
+            .whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a missing side on an invalid answer stores no reason`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doReturn(nationalId(valid = false, sides = listOf("FRONT"), invalidityReason = "SPECIMEN"))
+            .whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_PAGE_MISSING), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -446,6 +519,7 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_TYPE_MISMATCH), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -456,6 +530,7 @@ class MandateDocumentExtractionServiceTest {
         service.extractDue("UTC")
 
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_PAGE_MISSING), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -466,6 +541,7 @@ class MandateDocumentExtractionServiceTest {
         service.extractDue("UTC")
 
         assertEquals(listOf(DocumentProblemCodes.EXPIRY_DATE_UNREADABLE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -476,6 +552,7 @@ class MandateDocumentExtractionServiceTest {
 
         service.extractDue("UTC")
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_FIELD_LOW_CONFIDENCE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
 
         // Optional field at 0.3: the document is still extracted
         add(document(DOCUMENT_ID), page(100, path = "p0.png"))
@@ -522,6 +599,7 @@ class MandateDocumentExtractionServiceTest {
         assertEquals(listOf(DocumentProblemCodes.EXTRACTION_FAILED), documents[DOCUMENT_ID]!!.problemCodes)
         verify(extractor, times(3)).extract(any(), any())
         assertNull(documents[DOCUMENT_ID]!!.data)
+        assertEquals("IllegalStateException: timeout", documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -536,6 +614,42 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.EXTRACTED, documents[DOCUMENT_ID]!!.status)
         verify(extractor, times(3)).extract(any(), any())
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a technical failure stores the last exception`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("timeout")).whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.EXTRACTION_FAILED), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals("IllegalStateException: timeout", documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a page read failure stores its exception and doesn't retry`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("boom")).whenever(storage).readPrefix(eq("p0.png"), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.EXTRACTION_FAILED), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals("IllegalStateException: boom", documents[DOCUMENT_ID]!!.failureReason)
+        verify(extractor, never()).extract(any(), any())
+    }
+
+    @Test
+    fun `extract - a technical reason is truncated to the column length`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("x".repeat(1200))).whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        val reason = documents[DOCUMENT_ID]!!.failureReason!!
+        assertEquals(1000, reason.length)
+        assertTrue(reason.startsWith("IllegalStateException: xxx"))
     }
 
     @Test
@@ -582,6 +696,7 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_FIELD_LOW_CONFIDENCE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
 
         add(document(DOCUMENT_ID, type = DocumentType.PAY_SLIP), page(100, path = "p0.png"))
         doReturn(paySlip(currency = null)).whenever(extractor).extract(eq(DocumentType.PAY_SLIP), any())
@@ -590,6 +705,7 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_FIELD_LOW_CONFIDENCE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -625,6 +741,7 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
         assertEquals(listOf(DocumentProblemCodes.EXPIRY_DATE_UNREADABLE), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -656,6 +773,7 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.FAILED, documents[DOCUMENT_ID]!!.status)
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_TYPE_MISMATCH), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -797,6 +915,17 @@ class MandateDocumentExtractionServiceTest {
     }
 
     @Test
+    fun `the dto exposes no failure reason and the kv log carries none`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("timeout")).whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertTrue(MandateDocument::class.java.declaredFields.none { it.name == "failureReason" })
+        assertTrue(logger.entries.none { it.first == "failure_reason" })
+    }
+
+    @Test
     fun `requeueByType - resets the type's documents but an extracting one`() {
         add(
             document(
@@ -824,6 +953,22 @@ class MandateDocumentExtractionServiceTest {
         assertEquals(emptyList(), documents[1001]!!.problemCodes)
         assertEquals(DocumentStatus.EXTRACTING, documents[1002]!!.status)
         assertEquals(DocumentStatus.UPLOADED, documents[1003]!!.status)
+    }
+
+    @Test
+    fun `requeueByType - clears the failure reason`() {
+        add(
+            document(DOCUMENT_ID, status = DocumentStatus.FAILED).copy(failureReason = "IllegalStateException: timeout"),
+            page(100, path = "p0.png"),
+        )
+        doReturn(setOf(DocumentType.NATIONAL_ID)).whenever(extractors).types()
+        doReturn(true).whenever(extractors).supports(DocumentType.NATIONAL_ID)
+
+        val count = service.requeueByType(DocumentType.NATIONAL_ID)
+
+        assertEquals(1, count)
+        assertEquals(DocumentStatus.UPLOADED, documents[DOCUMENT_ID]!!.status)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test

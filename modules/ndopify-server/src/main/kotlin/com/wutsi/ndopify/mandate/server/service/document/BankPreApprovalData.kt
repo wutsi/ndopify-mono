@@ -19,7 +19,7 @@ data class BankPreApprovalData(
     val issueDate: String? = null,
     val validityDate: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : FinancialData() {

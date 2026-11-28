@@ -732,6 +732,7 @@ class MandateDocumentService(
         dataVersion = null,
         issuedAt = null,
         expiresAt = null,
+        failureReason = null,
         modifiedAt = Date(clock.millis()),
     )
 

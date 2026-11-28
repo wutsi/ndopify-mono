@@ -619,22 +619,44 @@ class MandateDocumentTemplateTest {
             document.copy(
                 status = DocumentStatus.FAILED,
                 fields = emptyList(),
-                problemCodes = listOf("DOCUMENT_PAGE_MISSING", "DOCUMENT_FIELD_LOW_CONFIDENCE"),
+                problemCodes = listOf("DOCUMENT_INVALID"),
             ),
         ).whenever(documentClient).get(MANDATE_ID, DOCUMENT_ID)
 
         val reading = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID")).selectFirst("[data-document-reading]")!!
 
+        assertEquals("Ce document n'a pas pu être vérifié", reading.selectFirst(".alert__title")?.text())
         assertEquals(
             listOf(
-                "Il manque une page du document, son verso par exemple. Remplacez la page manquante par une photo, ou " +
-                    "supprimez le document et ajoutez-le avec toutes ses pages.",
-                "Un champ obligatoire n'a pas pu être lu avec certitude. Vérifiez-le sur la pièce : si la photo est " +
-                    "floue, remplacez la page ; sinon, supprimez le document et ajoutez-le de nouveau.",
+                "Le document n'a pas pu être vérifié. Vérifiez qu'il s'agit bien d'une pièce authentique, lisible et " +
+                    "complète : remplacez ses pages par des photos plus nettes, droites et sans reflet, ou supprimez-le et " +
+                    "ajoutez-le de nouveau.",
             ),
             reading.select(".doc-problems li").map { it.text() },
         )
         assertNull(reading.selectFirst(".doc-data"))
+    }
+
+    @Test
+    fun `document - an unreadable document keeps its reading instruction under the same heading`() {
+        doReturn(
+            document.copy(
+                status = DocumentStatus.FAILED,
+                fields = emptyList(),
+                problemCodes = listOf("DOCUMENT_UNREADABLE"),
+            ),
+        ).whenever(documentClient).get(MANDATE_ID, DOCUMENT_ID)
+
+        val reading = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID")).selectFirst("[data-document-reading]")!!
+
+        assertEquals("Ce document n'a pas pu être vérifié", reading.selectFirst(".alert__title")?.text())
+        assertEquals(
+            listOf(
+                "Le document n'a pas pu être lu. Remplacez ses pages par des photos plus nettes, droites et sans " +
+                    "reflet, ou supprimez-le et ajoutez-le de nouveau.",
+            ),
+            reading.select(".doc-problems li").map { it.text() },
+        )
     }
 
     @Test

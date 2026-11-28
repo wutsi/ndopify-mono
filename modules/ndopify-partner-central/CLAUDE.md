@@ -335,15 +335,15 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   line per missing piece (`OWNERSHIP_ID_MISSING` / `OWNERSHIP_DOCUMENT_MISSING`, the generic line for another code) or,
   with no reason, the reading-in-progress sentence, and links to `#documents-title`; `VERIFIED` states that a verified
   owner is what allows publication (#299) and links `/listings/{id}` when the mandate's listing exists (no dead link
-  otherwise); `FAILED` shows one block per reason — the check's kind (*La pièce d'identité* for `OWNERSHIP_ID_*`,
-  *Le document de propriété* for `OWNERSHIP_DOCUMENT_*`, none for an unknown code), its wording and its action, then
-  the `*_UNUSABLE` problem codes worded by `DocumentFieldLabels` as the document page words them (#331) — and links to
-  the documents. The verdict carries no date and no document, so the section shows neither a date nor a document's id,
+  otherwise); `FAILED` shows one sentence per reason — the piece in bold (*La pièce d'identité* for `OWNERSHIP_ID_*`,
+  *Le document de propriété* for `OWNERSHIP_DOCUMENT_*`, *Le titre* for a city mismatch, *Un document* for an unknown
+  code) and its cause — with no per-reason action, instruction list or button: the intro sentence *À partir des pièces
+  de la section Documents.* (the link) is the section's one way to the fix. The verdict carries no date and no document, so the section shows neither a date nor a document's id,
   type, title, page, path or storage URL. #376 adds the verdict's city comparison — `UNRESOLVED` is a neutral `.hint`
   under the state's block (whatever the status) with *Ville du mandat* / *Localité du titre*, *La localité du titre
   n'a pas pu être rattachée à une ville connue : vérifiez que le titre et le mandat désignent le même bien.* and
   *Vérifier le titre dans Documents* (to `#documents-title`); a blank place reads *non précisée*, both blank hide it;
-  `MISMATCH` is the `OWNERSHIP_PROPERTY_MISMATCH` reason with the same two places inside *Le document de propriété*;
+  `MISMATCH` is the `OWNERSHIP_PROPERTY_MISMATCH` reason with the two places inside *Le titre désigne un bien à …*;
   `MATCH` and `UNKNOWN` show nothing. Those two places are the section's only property data: no document id, type,
   title, page, path, URL or other extracted value. A failed read (5xx, network, 403/404) or an `UNKNOWN` status only
   makes the section say *Vérification indisponible*; every other section renders as before. No script: every state is
@@ -362,9 +362,10 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   from the type's name, the status pill (*Reçu* `UPLOADED`, *En cours d'analyse* `EXTRACTING`, *Analysé* `EXTRACTED`,
   *À corriger* `FAILED`) and *Ajouté le 25 nov. 2026 · 2 pages* (tenant `dateFormat` through `TenantFormatter`); an
   `expiresAt` before the tenant's today adds the *Expirée* pill beside the status, since the status doesn't say it
-  (`MandateDocumentViews.section` takes the page's `today`); a compact `n/5` count sits beside the title (its
-  accessible label reads *n documents sur 5*), and at 5 the section hides *Ajouter un document* and shows *Un mandat
-  peut avoir 5 documents au plus.* instead; with
+  (`MandateDocumentViews.section` takes the page's `today`); the number of documents opens the intro — *2 documents sur
+  5. Identité et propriété du vendeur, jamais publiés.* (the singular *1 document sur 5.*, the empty state *0 document
+  sur 5.*) — and at 5 the section hides *Ajouter un document* and shows *Un mandat peut avoir 5 documents au plus.*
+  instead, the intro dropping its count lead; an unavailable list also drops the lead (the count isn't known); with
   none, its hint says what to add for a landlord's listing or a client's search; failing to load, only the section says
   so. *Ajouter un document* (`btn btn--secondary btn--compact`) opens `/mandates/{id}/documents/new`
   (`GET|POST /mandates/{id}/documents`, multipart `type`, `title`, `files`): the type picker is a native select whose
@@ -395,7 +396,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   a value it can't parse reads as sent, a null or blank one has no row, and no confidence nor JSON is shown. An
   `UPLOADED` / `EXTRACTING` document shows a hint that the reading happens on its own, an `EXTRACTED` one without a
   field says no data was read, and a `FAILED` one shows one instruction per `problemCodes` code in the server's order
-  (`document.problem.<code>`, an unknown code the generic one). An `expiresAt` before the tenant's today (computed on
+  (`document.problem.<code>`, an unknown code the generic one) under the one neutral heading *Ce document n'a pas pu être
+  vérifié* (true for every code: `DOCUMENT_INVALID` joins the instructions, `DOCUMENT_UNREADABLE` keeps its reading
+  wording). An `expiresAt` before the tenant's today (computed on
   every read with `TenantFormatter.today`; a piece expiring today is still valid) adds the notice *Pièce expirée le …*,
   saying whether it was already expired when the AI read it (`DOCUMENT_EXPIRED` is that warning, never an instruction)
   or has expired since, with its way out — replace its pages, or delete it and add the valid one — and none on a

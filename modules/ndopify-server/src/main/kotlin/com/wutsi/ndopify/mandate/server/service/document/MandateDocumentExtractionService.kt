@@ -44,6 +44,11 @@ import kotlin.math.max
  * the stored original. An unreadable page is `DOCUMENT_UNREADABLE` without any model call and without a retry; only a
  * technical failure (the model times out or errors) is retried, at most `max-attempts` times in the run.
  *
+ * A failure stores its reason in `failure_reason` (support only): the model's own words for `DOCUMENT_INVALID`, the
+ * resizer's message for `DOCUMENT_UNREADABLE`, or the last exception for `EXTRACTION_FAILED`. It is cleared with the
+ * extraction on every reset and on a success. Only the resizer's message reaches a log (its catch's WARN); the
+ * model's reason and a technical exception's message never reach a log, a page nor a DTO.
+ *
  * Never logs an extracted value: only ids, the type and status, the attempt and the problem codes.
  */
 @Service
@@ -70,6 +75,9 @@ class MandateDocumentExtractionService(
 
         /** The largest page the extraction reads: the upload refuses more, a legacy object is truncated to it. */
         private const val MAX_PAGE_BYTES = 5 * 1024 * 1024
+
+        /** `failure_reason`'s column length. */
+        private const val MAX_FAILURE_REASON = 1000
     }
 
     /**
@@ -153,8 +161,10 @@ class MandateDocumentExtractionService(
         val pages = pageDao.findByDocumentIdOrderByPageIndex(claimed.id!!)
         val files = mutableListOf<File>()
         try {
+            var pageNumber = 0
             try {
                 pages.forEach { page ->
+                    pageNumber++
                     val jpeg = resizer.resize(ByteArrayInputStream(read(page)))
                     val file = File.createTempFile("mandate-document-", ".jpg")
                     // Registered before the write, so a failed write still has it deleted in the finally
@@ -162,23 +172,41 @@ class MandateDocumentExtractionService(
                     file.writeBytes(jpeg)
                 }
             } catch (ex: ImageResizeException) {
-                // A valid answer: the page can't be read, a retry won't change it
-                return fail(claimed, listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), 0)
+                // A valid answer: the page can't be read, a retry won't change it. The message is safe to log: the
+                // resizer's messages are fixed strings or header dimensions, never the model's output.
+                LOGGER.warn(
+                    ">>> MandateDocument#${claimed.id} - page $pageNumber cannot be read " +
+                        "(${ex.javaClass.simpleName}: ${ex.message})",
+                )
+                return fail(claimed, listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), 0, ex.message)
             } catch (ex: Exception) {
                 LOGGER.warn(">>> MandateDocument#${claimed.id} - page read failed (${ex.javaClass.name})")
-                return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), 0)
+                return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), 0, reasonOf(ex))
             }
 
-            val (data, attempts) = extract(claimed, files)
-                ?: return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), maxAttempts)
+            val outcome = extract(claimed, files)
+            if (outcome.data == null) {
+                return fail(
+                    claimed,
+                    listOf(DocumentProblemCodes.EXTRACTION_FAILED),
+                    maxAttempts,
+                    outcome.failure?.let(::reasonOf),
+                )
+            }
+            val data = outcome.data
             val codes = checks.check(claimed.type, data)
             val issuedAt = data.issuedAt()
             val expiresAt = data.expiresAt()
             val expired = expiresAt != null && expiresAt.isBefore(today(timeZone))
             return if (codes.isEmpty()) {
-                complete(claimed, data, issuedAt, expiresAt, expired, attempts)
+                complete(claimed, data, issuedAt, expiresAt, expired, outcome.attempts)
             } else {
-                fail(claimed, codes, attempts)
+                fail(
+                    claimed,
+                    codes,
+                    outcome.attempts,
+                    if (codes == listOf(DocumentProblemCodes.DOCUMENT_INVALID)) data.invalidityReason else null,
+                )
             }
         } finally {
             files.forEach { file -> file.delete() }
@@ -186,22 +214,28 @@ class MandateDocumentExtractionService(
     }
 
     /**
-     * [type]'s extractor over [images], retried [maxAttempts] times on a technical failure. The data and the attempt
-     * count, or null once every attempt threw.
+     * [type]'s extractor over [images], retried [maxAttempts] times on a technical failure. The outcome holds the data
+     * and the attempt count on success, or the last failure once every attempt threw.
      */
-    private fun extract(document: MandateDocumentEntity, images: List<File>): Pair<DocumentData, Int>? {
+    private fun extract(document: MandateDocumentEntity, images: List<File>): ExtractionOutcome {
         var attempt = 0
+        var failure: Exception? = null
         while (attempt < maxAttempts) {
             attempt++
             try {
-                return extractors.get(document.type)!!.extract(document.type, images) to attempt
+                return ExtractionOutcome(extractors.get(document.type)!!.extract(document.type, images), attempt, null)
             } catch (ex: Exception) {
+                failure = ex
                 // Never the exception's message: it may carry the model's output
                 LOGGER.warn(">>> MandateDocument#${document.id} - extraction attempt $attempt failed (${ex.javaClass.name})")
             }
         }
-        return null
+        return ExtractionOutcome(null, attempt, failure)
     }
+
+    private data class ExtractionOutcome(val data: DocumentData?, val attempts: Int, val failure: Exception?)
+
+    private fun reasonOf(ex: Exception): String = "${ex.javaClass.simpleName}: ${ex.message}"
 
     /** UPLOADED → EXTRACTING with everything cleared, under the lock; null when another run or a page change won. */
     private fun claim(document: MandateDocumentEntity, force: Boolean): MandateDocumentEntity? = try {
@@ -235,6 +269,7 @@ class MandateDocumentExtractionService(
                 issuedAt = issuedAt,
                 expiresAt = expiresAt,
                 problemCodes = codes,
+                failureReason = null,
                 modifiedAt = now(),
             ),
             codes,
@@ -242,8 +277,8 @@ class MandateDocumentExtractionService(
         )
     }
 
-    /** The extraction's failure: only the problem codes are kept. */
-    private fun fail(document: MandateDocumentEntity, codes: List<String>, attempt: Int): Boolean = save(
+    /** The extraction's failure: only the problem codes are kept, plus the stored [reason] for support. */
+    private fun fail(document: MandateDocumentEntity, codes: List<String>, attempt: Int, reason: String? = null): Boolean = save(
         document.copy(
             status = DocumentStatus.FAILED,
             data = null,
@@ -251,11 +286,16 @@ class MandateDocumentExtractionService(
             issuedAt = null,
             expiresAt = null,
             problemCodes = codes,
+            failureReason = failureReason(reason),
             modifiedAt = now(),
         ),
         codes,
         attempt,
     )
+
+    /** The stored reason: trimmed, at most [MAX_FAILURE_REASON] characters, null when blank. */
+    private fun failureReason(value: String?): String? =
+        value?.trim()?.take(MAX_FAILURE_REASON)?.ifEmpty { null }
 
     /**
      * Saves the extraction's outcome, false when a page change won: its newer version makes the save fail, and the
@@ -306,6 +346,7 @@ class MandateDocumentExtractionService(
         issuedAt = null,
         expiresAt = null,
         problemCodes = emptyList(),
+        failureReason = null,
         modifiedAt = now(),
     )
 
