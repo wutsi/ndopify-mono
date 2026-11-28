@@ -44,10 +44,15 @@ object MandateDocumentViews {
             sale -> SALE_SEARCH_HINT
             else -> RENTAL_SEARCH_HINT
         }
-        val intro = "Les pièces d'identité et " + (if (listing) "de propriété " else "de financement ") +
-            "${words.of}. Privées : jamais publiées ni montrées à un autre agent."
         val count = documents?.size ?: 0
         val writable = MandateDocumentRules.writable(mandate)
+        val atLimit = documents != null && writable && MandateDocumentRules.atLimit(count)
+        val lead = if (documents != null && count < MandateDocumentRules.MAX_DOCUMENTS) {
+            "$count document${if (count > 1) "s" else ""} sur ${MandateDocumentRules.MAX_DOCUMENTS}. "
+        } else {
+            ""
+        }
+        val intro = lead + "Identité et " + (if (listing) "propriété " else "financement ") + "${words.of}, jamais publiés."
         return DocumentSectionView(
             rows = documents.orEmpty()
                 .sortedByDescending { it.createdAt.time }
@@ -68,8 +73,7 @@ object MandateDocumentViews {
             writable = writable,
             emptyHint = hint,
             intro = intro,
-            count = count,
-            atLimit = documents != null && writable && MandateDocumentRules.atLimit(count),
+            atLimit = atLimit,
         )
     }
 

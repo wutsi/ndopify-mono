@@ -362,9 +362,10 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   from the type's name, the status pill (*Reçu* `UPLOADED`, *En cours d'analyse* `EXTRACTING`, *Analysé* `EXTRACTED`,
   *À corriger* `FAILED`) and *Ajouté le 25 nov. 2026 · 2 pages* (tenant `dateFormat` through `TenantFormatter`); an
   `expiresAt` before the tenant's today adds the *Expirée* pill beside the status, since the status doesn't say it
-  (`MandateDocumentViews.section` takes the page's `today`); a compact `n/5` count sits beside the title (its
-  accessible label reads *n documents sur 5*), and at 5 the section hides *Ajouter un document* and shows *Un mandat
-  peut avoir 5 documents au plus.* instead; with
+  (`MandateDocumentViews.section` takes the page's `today`); the number of documents opens the intro — *2 documents sur
+  5. Identité et propriété du vendeur, jamais publiés.* (the singular *1 document sur 5.*, the empty state *0 document
+  sur 5.*) — and at 5 the section hides *Ajouter un document* and shows *Un mandat peut avoir 5 documents au plus.*
+  instead, the intro dropping its count lead; an unavailable list also drops the lead (the count isn't known); with
   none, its hint says what to add for a landlord's listing or a client's search; failing to load, only the section says
   so. *Ajouter un document* (`btn btn--secondary btn--compact`) opens `/mandates/{id}/documents/new`
   (`GET|POST /mandates/{id}/documents`, multipart `type`, `title`, `files`): the type picker is a native select whose

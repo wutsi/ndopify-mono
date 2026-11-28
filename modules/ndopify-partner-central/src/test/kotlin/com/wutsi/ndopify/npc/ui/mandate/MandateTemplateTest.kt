@@ -1833,7 +1833,7 @@ class MandateTemplateTest {
         assertEquals("btn btn--secondary btn--compact", add.className())
         assertEquals("/mandates/201/documents/new", add.attr("href"))
         assertEquals(
-            "Les pièces d'identité et de financement du client. Privées : jamais publiées ni montrées à un autre agent.",
+            "2 documents sur 5. Identité et financement du client, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
 
@@ -1863,12 +1863,15 @@ class MandateTemplateTest {
 
         val section = render(get("/mandates/201")).selectFirst("[data-documents]")!!
 
-        assertEquals("5/5", section.selectFirst(".documents__count [aria-hidden=true]")?.text())
-        assertEquals("5 documents sur 5", section.selectFirst(".documents__count .visually-hidden")?.text())
-        assertNull(section.selectFirst("[data-documents-add]"))
         assertEquals(
             "Un mandat peut avoir 5 documents au plus.",
             section.selectFirst(".documents__limit")?.text(),
+        )
+        assertNull(section.selectFirst("[data-documents-add]"))
+        assertNull(section.selectFirst(".documents__count"))
+        assertEquals(
+            "Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
     }
 
@@ -1878,8 +1881,11 @@ class MandateTemplateTest {
 
         val section = render(get("/mandates/201")).selectFirst("[data-documents]")!!
 
-        assertEquals("2/5", section.selectFirst(".documents__count [aria-hidden=true]")?.text())
-        assertEquals("2 documents sur 5", section.selectFirst(".documents__count .visually-hidden")?.text())
+        assertNull(section.selectFirst(".documents__count"))
+        assertEquals(
+            "2 documents sur 5. Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
+        )
         assertNotNull(section.selectFirst("[data-documents-add]"))
         assertNull(section.selectFirst(".documents__limit"))
     }
@@ -1892,6 +1898,10 @@ class MandateTemplateTest {
         assertEquals("Aucun document pour ce mandat.", empty.selectFirst("p")?.text())
         assertTrue(empty.selectFirst("[data-documents-empty-hint]")!!.text().contains("bulletin de paie"))
         assertNull(section.selectFirst("[data-documents-list]"))
+        assertEquals(
+            "0 document sur 5. Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
+        )
     }
 
     @Test
@@ -1903,6 +1913,11 @@ class MandateTemplateTest {
 
         assertEquals("Documents indisponibles", section.selectFirst("[data-documents-unavailable] h1, [data-documents-unavailable] .alert__title")?.text())
         assertNull(section.selectFirst("[data-documents-list]"))
+        assertNull(section.selectFirst(".documents__count"))
+        assertEquals(
+            "Identité et financement du client, jamais publiés.",
+            section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
+        )
         // The mandate itself is there
         assertEquals("Locataire · Maison", page.selectFirst("[data-mandate-title]")?.text())
     }

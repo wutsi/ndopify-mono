@@ -30,8 +30,6 @@ data class DocumentSectionView(
     val writable: Boolean,
     val emptyHint: String,
     val intro: String,
-    /** The documents currently stored, against [MandateDocumentRules.MAX_DOCUMENTS]; 0 when the list can't be read. */
-    val count: Int,
     /** The cap is reached: the section hides *Ajouter un document* and shows the notice. */
     val atLimit: Boolean,
 )
