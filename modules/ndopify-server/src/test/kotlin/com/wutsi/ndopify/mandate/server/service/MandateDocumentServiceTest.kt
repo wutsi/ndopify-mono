@@ -563,6 +563,7 @@ class MandateDocumentServiceTest {
             mandateId = 100L,
             status = DocumentStatus.EXTRACTED,
             dataVersion = 1,
+            failureReason = "unreadable page",
         )
         writable()
         doReturn(Optional.of(document)).whenever(documentDao).findById(2000L)
@@ -580,7 +581,9 @@ class MandateDocumentServiceTest {
         assertEquals(StorageType.S3, replaced.storageType)
         verify(storage).delete(oldPath)
         verify(previewService).deleteQuietly(100, oldPath, StorageType.LOCAL)
-        verify(documentDao).save(argThat<MandateDocumentEntity> { status == DocumentStatus.UPLOADED && dataVersion == null })
+        verify(documentDao).save(argThat<MandateDocumentEntity> {
+            status == DocumentStatus.UPLOADED && dataVersion == null && failureReason == null
+        })
     }
 
     @Test

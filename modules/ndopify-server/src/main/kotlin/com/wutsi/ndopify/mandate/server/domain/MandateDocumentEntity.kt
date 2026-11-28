@@ -45,6 +45,12 @@ data class MandateDocumentEntity(
     @Convert(converter = StringListConverter::class)
     val problemCodes: List<String> = emptyList(),
 
+    /**
+     * Why the last extraction failed, kept for support only: the model's reason, the resizer's message or the technical
+     * exception. Never exposed in a DTO, a page nor a log, and cleared with the extraction.
+     */
+    val failureReason: String? = null,
+
     /** The typed fields read on the document: the JSON of its `DocumentData`, written and read by `DocumentDataCodec`. */
     @JdbcTypeCode(SqlTypes.JSON)
     val data: String? = null,
