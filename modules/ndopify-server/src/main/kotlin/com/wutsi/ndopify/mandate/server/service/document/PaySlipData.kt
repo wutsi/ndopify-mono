@@ -19,7 +19,7 @@ data class PaySlipData(
     val netSalary: BigDecimal? = null,
     val currency: String? = null,
     override val valid: Boolean = false,
-    val invalidityReason: String? = null,
+    override val invalidityReason: String? = null,
     override val confidence: Double? = null,
     override val fieldConfidences: Map<String, Double>? = null,
 ) : FinancialData() {

@@ -218,6 +218,7 @@ class MandateDocumentExtractionServiceTest {
         sides: List<String> = listOf("FRONT", "BACK"),
         expiryDate: String? = "2030-01-01",
         number: String = "AA1",
+        invalidityReason: String? = null,
         fieldConfidences: Map<String, Double> = mapOf(
             "number" to 0.9,
             "firstName" to 0.9,
@@ -232,6 +233,7 @@ class MandateDocumentExtractionServiceTest {
         expiryDate = expiryDate,
         sidesPresent = sides,
         valid = valid,
+        invalidityReason = invalidityReason,
         confidence = 0.9,
         fieldConfidences = fieldConfidences,
     )
@@ -434,7 +436,44 @@ class MandateDocumentExtractionServiceTest {
         assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
         assertNull(documents[DOCUMENT_ID]!!.data)
         assertNull(documents[DOCUMENT_ID]!!.issuedAt)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
         verify(extractor, times(1)).extract(eq(DocumentType.NATIONAL_ID), any())
+    }
+
+    @Test
+    fun `extract - a model rejection stores its reason, trimmed`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doReturn(nationalId(valid = false, invalidityReason = "  Document is marked SPECIMEN.  "))
+            .whenever(extractor).extract(eq(DocumentType.NATIONAL_ID), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals("Document is marked SPECIMEN.", documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a blank model reason stores null`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doReturn(nationalId(valid = false, invalidityReason = "   "))
+            .whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_INVALID), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a missing side on an invalid answer stores no reason`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doReturn(nationalId(valid = false, sides = listOf("FRONT"), invalidityReason = "SPECIMEN"))
+            .whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.DOCUMENT_PAGE_MISSING), documents[DOCUMENT_ID]!!.problemCodes)
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test

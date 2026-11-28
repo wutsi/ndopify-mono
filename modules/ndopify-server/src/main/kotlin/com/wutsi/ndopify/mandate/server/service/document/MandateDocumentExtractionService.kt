@@ -70,6 +70,9 @@ class MandateDocumentExtractionService(
 
         /** The largest page the extraction reads: the upload refuses more, a legacy object is truncated to it. */
         private const val MAX_PAGE_BYTES = 5 * 1024 * 1024
+
+        /** `failure_reason`'s column length. */
+        private const val MAX_FAILURE_REASON = 1000
     }
 
     /**
@@ -178,7 +181,12 @@ class MandateDocumentExtractionService(
             return if (codes.isEmpty()) {
                 complete(claimed, data, issuedAt, expiresAt, expired, attempts)
             } else {
-                fail(claimed, codes, attempts)
+                fail(
+                    claimed,
+                    codes,
+                    attempts,
+                    if (codes == listOf(DocumentProblemCodes.DOCUMENT_INVALID)) data.invalidityReason else null,
+                )
             }
         } finally {
             files.forEach { file -> file.delete() }
@@ -242,8 +250,8 @@ class MandateDocumentExtractionService(
         )
     }
 
-    /** The extraction's failure: only the problem codes are kept. */
-    private fun fail(document: MandateDocumentEntity, codes: List<String>, attempt: Int): Boolean = save(
+    /** The extraction's failure: only the problem codes are kept, plus the stored [reason] for support. */
+    private fun fail(document: MandateDocumentEntity, codes: List<String>, attempt: Int, reason: String? = null): Boolean = save(
         document.copy(
             status = DocumentStatus.FAILED,
             data = null,
@@ -251,11 +259,16 @@ class MandateDocumentExtractionService(
             issuedAt = null,
             expiresAt = null,
             problemCodes = codes,
+            failureReason = failureReason(reason),
             modifiedAt = now(),
         ),
         codes,
         attempt,
     )
+
+    /** The stored reason: trimmed, at most [MAX_FAILURE_REASON] characters, null when blank. */
+    private fun failureReason(value: String?): String? =
+        value?.trim()?.take(MAX_FAILURE_REASON)?.ifEmpty { null }
 
     /**
      * Saves the extraction's outcome, false when a page change won: its newer version makes the save fail, and the
