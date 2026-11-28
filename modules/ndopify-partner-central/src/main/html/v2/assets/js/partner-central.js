@@ -4393,9 +4393,6 @@
         }
 
         /* Pre-fill */
-        f.neighbourhoods.forEach(function (n) {
-            check("neighbourhoods", n);
-        });
         check("propertyCategory", f.propertyCategory);
         check("propertyType", f.propertyType);
         check("rooms", f.rooms);
@@ -4421,18 +4418,110 @@
         field("comments").value = f.comments || "";
 
         /* Dependent fields */
-        var counter = $("[data-neighbourhoods-counter]", form);
+        var neighborhoodSelect = $("#neighborhoodIds", form);
+        var neighborhoodCounter = $("[data-neighborhood-counter]", form);
 
-        // At most 3 neighbourhoods: once 3 are chosen, the others wait for one to be removed.
-        function syncNeighbourhoods() {
-            var boxes = $all('[name="neighbourhoods"]', form);
-            var count = boxes.filter(function (b) {
-                return b.checked;
-            }).length;
-            boxes.forEach(function (b) {
-                b.disabled = !b.checked && count >= MAX_NEIGHBOURHOODS;
+        /*
+         * #406: the neighbourhoods are one native <select multiple>, as production renders them. With slim-select it
+         * is today's combobox; without it (the deployment setting, or a library that never loaded) it is an ordinary
+         * list box whose city can't change. Either way the chosen values stay selected, at most three.
+         */
+        function initNeighborhoods() {
+            if (!window.NdLocationNative || !neighborhoodSelect) return;
+            var city = window.NdLocationNative.cityByName(f.city);
+            if (!city) return;
+            neighborhoodSelect.setAttribute("data-city-id", String(city.id));
+
+            // The server rendered the chosen neighbourhoods only: keep their ids, in the mandate's order.
+            var saved = (f.neighbourhoods || []).map(function (name) {
+                var ids = window.NdLocationNative.neighborhoodIds(city.id, [name]);
+                return { id: ids[0], name: name };
+            }).filter(function (item) {
+                return item.id;
             });
-            counter.textContent = count + " sur " + MAX_NEIGHBOURHOODS + (count > 1 ? " sélectionnés" : " sélectionné");
+            var savedIds = saved.map(function (item) {
+                return item.id;
+            });
+            if (neighborhoodCounter) {
+                neighborhoodCounter.textContent = saved.length + " sur " + MAX_NEIGHBOURHOODS +
+                    (saved.length > 1 ? " sélectionnés" : " sélectionné");
+            }
+
+            if (window.NdLocationNative.native()) {
+                window.NdLocationNative.mount({
+                    neighborhoodSelect: neighborhoodSelect,
+                    group: $('[data-group="neighborhoodIds"]', form),
+                    counter: neighborhoodCounter,
+                    status: $("[data-neighborhood-status]", form),
+                    neighborhoodError: $("#neighborhoodIds-error", form),
+                    multiple: true,
+                    max: MAX_NEIGHBOURHOODS,
+                    fixedCityId: city.id,
+                    neighborhoods: savedIds,
+                    placeholderNeighborhood: "Toute la ville",
+                    // Facultatif: a chosen neighbourhood outside the city's 200 stays selected, nothing is required.
+                    validateNeighborhoods: function () {
+                        return "";
+                    },
+                    onChange: function () {
+                        syncSummaries();
+                    }
+                });
+                return;
+            }
+
+            // Today's combobox over the same <select>; the city's neighbourhoods come from the same mock endpoint.
+            var initialOptions = saved.map(function (item) {
+                return { value: String(item.id), text: item.name };
+            });
+            window.NdLocationNative.fill(neighborhoodSelect, initialOptions.map(function (option) {
+                return { value: option.value, text: option.text, selected: true };
+            }));
+            var slim = new window.SlimSelect({
+                select: neighborhoodSelect,
+                settings: {
+                    placeholderText: "Toute la ville",
+                    ariaLabel: "Quartiers",
+                    searchPlaceholder: "Rechercher…",
+                    searchText: "Aucun résultat",
+                    searchingText: "Recherche…",
+                    removeText: "Retirer",
+                    deselectText: "Effacer",
+                    maxValuesMessage: "{number} sélectionnés",
+                    maxSelected: MAX_NEIGHBOURHOODS,
+                    closeOnSelect: false,
+                    modal: "off",
+                    openPosition: "down",
+                    contentLocation: neighborhoodSelect.parentNode
+                }
+            });
+            var control = slim.render.main.main;
+            control.setAttribute("aria-describedby", neighborhoodSelect.getAttribute("aria-describedby"));
+            neighborhoodSelect.removeAttribute("aria-describedby");
+            slim.disable();
+            window.NdLocationNative.neighborhoods(city.id).then(function (rows) {
+                slim.setData(rows.map(function (row) {
+                    return { value: String(row.id), text: row.name, selected: savedIds.indexOf(row.id) !== -1 };
+                }));
+                slim.enable();
+                if (neighborhoodCounter) {
+                    neighborhoodCounter.textContent = saved.length + " sur " + MAX_NEIGHBOURHOODS +
+                        (saved.length > 1 ? " sélectionnés" : " sélectionné");
+                }
+                syncSummaries();
+            }, function () {
+                slim.enable();
+                setFieldError(control, $("#neighborhoodIds-error", form),
+                    window.NdLocationNative.ERROR_NEIGHBORHOODS);
+            });
+            neighborhoodSelect.addEventListener("change", function () {
+                var count = $all("option:checked", neighborhoodSelect).length;
+                if (neighborhoodCounter) {
+                    neighborhoodCounter.textContent = count + " sur " + MAX_NEIGHBOURHOODS +
+                        (count > 1 ? " sélectionnés" : " sélectionné");
+                }
+                setFieldError(control, $("#neighborhoodIds-error", form), "");
+            });
         }
 
         /*
@@ -4527,8 +4616,8 @@
         /* Each folded group shows its current value. */
         var SUMMARIES = {
             sector: function () {
-                var names = $all('[name="neighbourhoods"]:checked', form).map(function (b) {
-                    return b.value;
+                var names = $all("option:checked", neighborhoodSelect).map(function (option) {
+                    return option.textContent.trim();
                 });
                 return names.length ? names.join(", ") : "Toute la ville";
             },
@@ -4626,7 +4715,6 @@
 
         form.addEventListener("change", function (event) {
             var name = event.target.name;
-            if (name === "neighbourhoods") syncNeighbourhoods();
             if (name === "propertyCategory" || name === "propertyType") syncProperty();
             if (ERRORS[name] || $("#" + name + "-error", form)) clearError(name);
             syncRate();
@@ -4665,8 +4753,8 @@
             var area = visible("area") ? parseAmount(field("area").value) : null;
             var fields = {
                 city: f.city,
-                neighbourhoods: $all('[name="neighbourhoods"]:checked', form).map(function (b) {
-                    return b.value;
+                neighbourhoods: $all("option:checked", neighborhoodSelect).map(function (option) {
+                    return option.textContent.trim();
                 }),
                 propertyCategory: checked("propertyCategory"),
                 propertyType: checked("propertyType"),
@@ -4714,7 +4802,7 @@
             }, 600);
         });
 
-        syncNeighbourhoods();
+        initNeighborhoods();
         syncProperty();
         syncSummaries();
         $("[data-edit]").hidden = false;

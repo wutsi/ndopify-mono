@@ -246,8 +246,46 @@
         setChecked("agentType", profile.agentType);
         bio.value = profile.biography || "";
 
-        var city = slimSelect(citySelect, { placeholderText: "Choisissez une ville", ariaLabel: "Ville principale d'intervention" });
-        var neighborhoods = slimSelect(neighborhoodSelect, {
+        // #406: without slim-select (the deployment setting, or a library that never loaded) the two <select>s work on
+        // their own; with it, today's combobox is unchanged (see location-native.js).
+        var native = window.NdLocationNative && window.NdLocationNative.native() ? window.NdLocationNative.mount({
+            citySelect: citySelect,
+            neighborhoodSelect: neighborhoodSelect,
+            group: group,
+            empty: empty,
+            counter: counter,
+            status: $("[data-neighborhood-status]"),
+            cityError: $("#cityId-error"),
+            neighborhoodError: $("#neighborhoodIds-error"),
+            multiple: true,
+            max: MAX_NEIGHBORHOODS,
+            city: profile.cityId,
+            neighborhoods: profile.neighborhoodIds,
+            placeholderCity: "Choisissez une ville",
+            placeholderNeighborhood: "Choisissez vos quartiers",
+            onLoaded: function (rows) {
+                rows.forEach(function (row) {
+                    locationNames[row.id] = row.name;
+                });
+            },
+            validateCity: function () {
+                return native.cityId() ? "" : "Choisissez votre ville principale d'intervention.";
+            },
+            validateNeighborhoods: function () {
+                if (!native.cityId()) return "";
+                var count = native.selected().length;
+                if (count === 0) return "Choisissez au moins un quartier.";
+                if (count > MAX_NEIGHBORHOODS) return "Choisissez au plus " + MAX_NEIGHBORHOODS + " quartiers.";
+                return "";
+            },
+            onChange: function () {
+                updateCounters(false);
+                sync();
+            }
+        }) : null;
+
+        var city = native ? null : slimSelect(citySelect, { placeholderText: "Choisissez une ville", ariaLabel: "Ville principale d'intervention" });
+        var neighborhoods = native ? null : slimSelect(neighborhoodSelect, {
             placeholderText: "Choisissez vos quartiers",
             ariaLabel: "Quartiers",
             maxSelected: MAX_NEIGHBORHOODS,
@@ -255,11 +293,11 @@
         });
 
         function cityId() {
-            return Number(citySelect.value) || 0;
+            return native ? native.cityId() : Number(citySelect.value) || 0;
         }
 
         function selected() {
-            return neighborhoods.slim.getSelected().map(Number);
+            return native ? native.selected() : neighborhoods.slim.getSelected().map(Number);
         }
 
         function updateCounters(announceIt) {
@@ -327,7 +365,7 @@
                     return checkedValue("agentType") ? "" : "Indiquez comment vous exercez.";
                 }
             },
-            {
+            native ? native.fields[0] : {
                 target: city.control,
                 source: citySelect,
                 error: $("#cityId-error"),
@@ -338,7 +376,7 @@
                     return cityId() ? "" : "Choisissez votre ville principale d'intervention.";
                 }
             },
-            {
+            native ? native.fields[1] : {
                 target: neighborhoods.control,
                 source: neighborhoodSelect,
                 error: $("#neighborhoodIds-error"),
@@ -386,21 +424,23 @@
             updateCounters(false);
             sync();
         });
-        neighborhoodSelect.addEventListener("change", function () {
-            updateCounters(true);
-        });
-
-        city.slim.disable();
-        loadLocations({ type: "CITY" }).then(function (locations) {
-            city.slim.setData([{ value: "", text: "Choisissez une ville", placeholder: true }]
-                .concat(toOptions(locations, [profile.cityId])));
-            city.slim.enable();
-            loadNeighborhoods(profile.neighborhoodIds);
-            citySelect.addEventListener("change", function () {
-                loadNeighborhoods([]);
-                setFieldError(neighborhoods.control, $("#neighborhoodIds-error"), "");
+        if (!native) {
+            neighborhoodSelect.addEventListener("change", function () {
+                updateCounters(true);
             });
-        });
+
+            city.slim.disable();
+            loadLocations({ type: "CITY" }).then(function (locations) {
+                city.slim.setData([{ value: "", text: "Choisissez une ville", placeholder: true }]
+                    .concat(toOptions(locations, [profile.cityId])));
+                city.slim.enable();
+                loadNeighborhoods(profile.neighborhoodIds);
+                citySelect.addEventListener("change", function () {
+                    loadNeighborhoods([]);
+                    setFieldError(neighborhoods.control, $("#neighborhoodIds-error"), "");
+                });
+            });
+        }
 
         window.NdUtil.phoneReady().then(
             function (i18n) {

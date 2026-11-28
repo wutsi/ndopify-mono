@@ -19,7 +19,17 @@
     <link href="assets/css/rejoindre.css" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/js/intlTelInput.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js"></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
     <script defer src="assets/js/util.js"></script>
+    <script defer src="assets/js/location-native.js"></script>
     <script defer src="assets/js/rejoindre.js"></script>
 </head>
 <body data-page="join">
@@ -47,7 +57,7 @@
         </div>
 
         <h2 class="visually-hidden" data-steps-title>Étapes du formulaire</h2>
-        <form class="form" data-join-form novalidate>
+        <form class="form" data-join-form data-locations-url="locations.json" novalidate>
             <fieldset class="step" data-step="identite" tabindex="-1">
                 <legend class="visually-hidden">Étape 1 sur 5 : vos coordonnées</legend>
                 <h3 aria-hidden="true">Parlez-nous de vous</h3>
@@ -234,8 +244,9 @@
                 <div class="field" data-group="neighborhoodIds" hidden>
                     <label class="field__label" for="neighborhoodIds">Quartiers que vous connaissez le mieux
                         <span class="field__optional">(1&nbsp;à&nbsp;3)</span></label>
+                    <!-- #406: without slim-select this is an ordinary list box, five rows tall (rejoindre.css). -->
                     <select aria-describedby="neighborhood-counter neighborhoodIds-error" class="input select"
-                            id="neighborhoodIds" multiple name="neighborhoodIds"></select>
+                            id="neighborhoodIds" multiple name="neighborhoodIds" size="5"></select>
                     <p class="field__counter" data-neighborhood-counter id="neighborhood-counter">0 sur 3
                         sélectionné</p>
                     <p class="field__error" hidden id="neighborhoodIds-error">

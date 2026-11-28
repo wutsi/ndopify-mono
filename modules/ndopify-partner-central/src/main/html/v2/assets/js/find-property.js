@@ -337,6 +337,12 @@
      * ones are complete). A sample already seeded isn't seeded again, so the reviewer can keep walking the wizard.
      */
     var SAMPLES = {
+        // #406: the sector step, so its native city and neighbourhood list box are one URL away
+        // (?slim=off&sample=area&city=…).
+        "area": {
+            step: "secteur",
+            answers: {}
+        },
         // #304: a purchase whose type isn't chosen yet: every question of the residential usage shows (rooms,
         // furniture, parkings, surface), the documents show, none required.
         "sale-pending": {
@@ -961,6 +967,47 @@
         var empty = $("[data-neighborhoods-empty]");
         var counter = $("[data-neighborhood-counter]");
         var status = $("[data-neighborhood-status]");
+
+        // #406: without slim-select (the deployment setting, or a library that never loaded) the two <select>s work on
+        // their own: the city list, the neighbourhood list box, its counter and the field errors of a failed fetch.
+        if (window.NdLocationNative && window.NdLocationNative.native()) {
+            var native = window.NdLocationNative.mount({
+                citySelect: citySelect,
+                neighborhoodSelect: neighborhoodSelect,
+                group: group,
+                empty: empty,
+                counter: counter,
+                status: status,
+                cityError: $("#cityId-error"),
+                neighborhoodError: $("#neighborhoodIds-error"),
+                multiple: true,
+                max: MAX_NEIGHBORHOODS,
+                city: answers.cityId,
+                neighborhoods: answers.neighborhoodIds,
+                placeholderCity: "Choisissez une ville",
+                placeholderNeighborhood: "Choisissez les quartiers",
+                onLoaded: function (rows) {
+                    rows.forEach(function (row) {
+                        locationNames[row.id] = row.name;
+                    });
+                },
+                validateCity: function () {
+                    return native.cityId() ? "" : "Choisissez la ville.";
+                },
+                validateNeighborhoods: function () {
+                    if (!native.cityId()) return "";
+                    return native.selected().length > MAX_NEIGHBORHOODS
+                        ? "Choisissez au plus " + MAX_NEIGHBORHOODS + " quartiers." : "";
+                },
+                onChange: resync
+            });
+            return {
+                fields: native.fields,
+                collect: function () {
+                    return { cityId: native.cityId(), neighborhoodIds: native.selected() };
+                }
+            };
+        }
 
         var city = slimSelect(citySelect, {
             placeholderText: "Choisissez une ville",

@@ -511,6 +511,12 @@
                 priceAmount: 250000000
             }
         },
+        // #406: the address step, so its native city and neighbourhood selects are one URL away
+        // (?slim=off&sample=address&city=…).
+        "address": {
+            step: "adresse",
+            answers: {}
+        },
         // #380: the review's POST refused the contact e-mail (400 EMAIL_ADDRESS_INVALID). The visitor comes back to
         // the contact step with every answer kept, the e-mail flagged; "Suivant" reads "Revenir à la revue"
         // (returning) and "Précédent" opens the review, so the wizard never posts from here.
@@ -1084,6 +1090,46 @@
         var neighborhoodSelect = $("#neighborhoodId");
         var group = $('[data-group="neighborhoodId"]');
         var empty = $("[data-neighborhoods-empty]");
+        var counter = $("[data-neighborhood-counter]");
+
+        // #406: without slim-select the two <select>s work on their own (see location-native.js).
+        if (window.NdLocationNative && window.NdLocationNative.native()) {
+            var native = window.NdLocationNative.mount({
+                citySelect: citySelect,
+                neighborhoodSelect: neighborhoodSelect,
+                group: group,
+                empty: empty,
+                counter: counter,
+                status: $("[data-neighborhood-status]"),
+                cityError: $("#cityId-error"),
+                neighborhoodError: $("#neighborhoodId-error"),
+                multiple: false,
+                max: 1,
+                city: answers.cityId,
+                neighborhoods: [answers.neighborhoodId],
+                placeholderCity: "Choisissez une ville",
+                placeholderNeighborhood: "Choisissez le quartier",
+                onLoaded: function (rows) {
+                    rows.forEach(function (row) {
+                        locationNames[row.id] = row.name;
+                    });
+                },
+                validateCity: function () {
+                    return native.cityId() ? "" : "Choisissez la ville.";
+                },
+                validateNeighborhoods: function () {
+                    if (!native.cityId()) return "";
+                    return native.neighborhoodId() ? "" : "Choisissez le quartier.";
+                },
+                onChange: resync
+            });
+            return {
+                fields: native.fields,
+                collect: function () {
+                    return { cityId: native.cityId(), neighborhoodId: native.neighborhoodId() };
+                }
+            };
+        }
 
         var city = slimSelect(citySelect, {
             placeholderText: "Choisissez une ville",

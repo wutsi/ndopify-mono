@@ -21,7 +21,17 @@
     <link href="assets/css/offer-property.css" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/js/intlTelInput.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js"></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
     <script defer src="assets/js/util.js"></script>
+    <script defer src="assets/js/location-native.js"></script>
     <script defer src="assets/js/offer-property.js"></script>
 </head>
 <body data-page="offer-property">
@@ -70,7 +80,7 @@
         <!-- Field names match CreateMandateRequest (ndopify-dto); mandateType is always LISTING here, listingType is
              the step 1 answer (RENTAL or SALE). Texts that differ between the two are pairs of elements marked
              data-for="RENTAL" / data-for="SALE": offer-property.js shows the one of the project (rental by default). -->
-        <form class="form" data-offer-form novalidate>
+        <form class="form" data-offer-form data-locations-url="locations.json" novalidate>
             <fieldset class="step" data-step="bien" tabindex="-1">
                 <legend class="visually-hidden">Étape 1 sur 7 : votre projet</legend>
                 <h3 aria-hidden="true">Quel est votre projet&nbsp;?</h3>

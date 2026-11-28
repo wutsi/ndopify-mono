@@ -20,7 +20,19 @@
     <link href="assets/css/find-property.css" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/js/intlTelInput.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js"></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false
+         (or a browser where the CDN script never runs). It turns the meta on before the page scripts read it; the
+         city and neighbourhood fields then stay ordinary <select>s. See assets/js/location-native.js. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
     <script defer src="assets/js/util.js"></script>
+    <script defer src="assets/js/location-native.js"></script>
     <script defer src="assets/js/find-property.js"></script>
 </head>
 <body data-page="find-property">
@@ -66,7 +78,7 @@
 
         <h2 class="visually-hidden" data-steps-title>Étapes du formulaire</h2>
         <!-- Field names match CreateMandateRequest (ndopify-dto); mandateType is always TENANT here. -->
-        <form class="form" data-find-form novalidate>
+        <form class="form" data-find-form data-locations-url="locations.json" novalidate>
             <fieldset class="step" data-step="besoin" tabindex="-1">
                 <legend class="visually-hidden">Étape 1 sur 7 : votre projet</legend>
                 <h3 aria-hidden="true">Quel est votre projet&nbsp;?</h3>
@@ -144,8 +156,9 @@
                 <div class="field" data-group="neighborhoodIds" hidden>
                     <label class="field__label" for="neighborhoodIds">Quartiers souhaités
                         <span class="field__optional">(facultatif, 3&nbsp;au&nbsp;plus)</span></label>
+                    <!-- #406: without slim-select this is an ordinary list box, five rows tall (rejoindre.css). -->
                     <select aria-describedby="neighborhood-counter neighborhoodIds-error" class="input select"
-                            id="neighborhoodIds" multiple name="neighborhoodIds"></select>
+                            id="neighborhoodIds" multiple name="neighborhoodIds" size="5"></select>
                     <p class="field__counter" data-neighborhood-counter id="neighborhood-counter">0 sur 3
                         sélectionné</p>
                     <p class="field__error" hidden id="neighborhoodIds-error">

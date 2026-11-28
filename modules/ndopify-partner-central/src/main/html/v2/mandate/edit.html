@@ -11,11 +11,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.css">
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/find-property.css">
     <link rel="stylesheet" href="../assets/css/home.css">
+    <script src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js" defer></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
     <script src="../assets/js/util.js" defer></script>
+    <script src="../assets/js/location-native.js" defer></script>
     <script src="../assets/js/partner-central.js" defer></script>
 </head>
 <!--
@@ -101,7 +113,7 @@
                         renvoyez-le-lui pour qu'il signe la nouvelle version.</p>
                 </div>
 
-                <form class="form mandate-edit" novalidate data-edit-form>
+                <form class="form mandate-edit" data-locations-url="locations.json" novalidate data-edit-form>
                     <details class="edit-group" data-edit-group="sector">
                         <summary>
                             <span class="edit-group__title">Secteur</span>
@@ -112,25 +124,21 @@
                                     <p class="field__label" id="city-label">Ville</p>
                                     <p class="edit-readonly" aria-labelledby="city-label" data-city>Douala</p>
                                 </div>
-                                <fieldset class="choices" aria-describedby="neighbourhoods-counter neighbourhoods-hint">
-                                    <legend class="choices__legend">Quartiers <span class="field__optional">(facultatif, 3&nbsp;au&nbsp;plus)</span></legend>
-                                    <div class="choices__grid choices__grid--2">
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Akwa"> Akwa</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Bali"> Bali</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Bonabéri"> Bonabéri</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Bonamoussadi"> Bonamoussadi</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Bonanjo"> Bonanjo</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Bonapriso"> Bonapriso</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Deïdo"> Deïdo</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Japoma"> Japoma</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Kotto"> Kotto</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Logbessou"> Logbessou</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Logpom"> Logpom</label>
-                                        <label class="choice"><input name="neighbourhoods" type="checkbox" value="Makepe"> Makepe</label>
-                                    </div>
-                                    <p class="field__counter" id="neighbourhoods-counter" data-neighbourhoods-counter>0 sur 3 sélectionné</p>
-                                </fieldset>
-                                <div class="hint" id="neighbourhoods-hint">
+                                <div class="field" data-group="neighborhoodIds">
+                                    <label class="field__label" for="neighborhoodIds">Quartiers <span class="field__optional">(facultatif, 3&nbsp;au&nbsp;plus)</span></label>
+                                    <!-- #406: the production template's native multiple select. slim-select turns it into
+                                         the combobox while it is on; with the setting off (or the library missing) it stays
+                                         an ordinary list box, five rows tall, its chosen values kept. -->
+                                    <select class="input select" data-city-id="2232593" id="neighborhoodIds" multiple
+                                            name="neighborhoodIds" size="5"
+                                            aria-describedby="neighborhood-counter neighborhoods-hint neighborhoodIds-error"></select>
+                                    <p class="field__counter" data-neighborhood-counter id="neighborhood-counter">0 sur 3 sélectionné</p>
+                                    <p class="field__error" hidden id="neighborhoodIds-error">
+                                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                        <span data-error-text></span></p>
+                                    <p class="visually-hidden" data-neighborhood-status role="status"></p>
+                                </div>
+                                <div class="hint" id="neighborhoods-hint">
                                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                                     <p>Sans quartier, toute la ville est couverte. La ville ne peut pas changer&nbsp;: le mandat serait
                                         confié à un agent d'une autre ville.</p>

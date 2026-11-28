@@ -138,6 +138,26 @@
         return answers;
     }
 
+    /*
+     * PROTOTYPE (#406): ?sample=area seeds a complete join up to the area step, so the native area states are one URL
+     * away (?slim=off&sample=area&etape=secteur&city=…). It seeds once: answers edited afterwards stay.
+     */
+    function applyNativeSample() {
+        if (new URLSearchParams(window.location.search).get("sample") !== "area") return;
+        if (loadAnswers().sample === "area") return;
+        saveAnswers({
+            sample: "area",
+            firstName: "Bertrand",
+            lastName: "Fouda",
+            email: "b.fouda@example.com",
+            whatsappNumber: "+237690334455",
+            experienceLevel: "INTERMEDIATE",
+            agentType: "INDEPENDANT",
+            cityId: 2232593,
+            neighborhoodIds: [2007]
+        });
+    }
+
     /* ---------- Helpers ---------- */
     function $(selector, root) {
         return (root || document).querySelector(selector);
@@ -439,6 +459,48 @@
         var counter = $("[data-neighborhood-counter]");
         var status = $("[data-neighborhood-status]");
 
+        // #406: without slim-select the two <select>s work on their own (see location-native.js).
+        if (window.NdLocationNative && window.NdLocationNative.native()) {
+            var native = window.NdLocationNative.mount({
+                citySelect: citySelect,
+                neighborhoodSelect: neighborhoodSelect,
+                group: group,
+                empty: empty,
+                counter: counter,
+                status: status,
+                cityError: $("#cityId-error"),
+                neighborhoodError: $("#neighborhoodIds-error"),
+                multiple: true,
+                max: MAX_NEIGHBORHOODS,
+                city: answers.cityId,
+                neighborhoods: answers.neighborhoodIds,
+                placeholderCity: "Choisissez une ville",
+                placeholderNeighborhood: "Choisissez vos quartiers",
+                onLoaded: function (rows) {
+                    rows.forEach(function (row) {
+                        locationNames[row.id] = row.name;
+                    });
+                },
+                validateCity: function () {
+                    return native.cityId() ? "" : "Choisissez votre ville principale d'intervention.";
+                },
+                validateNeighborhoods: function () {
+                    if (!native.cityId()) return "";
+                    var count = native.selected().length;
+                    if (count === 0) return "Choisissez au moins un quartier.";
+                    if (count > MAX_NEIGHBORHOODS) return "Choisissez au plus " + MAX_NEIGHBORHOODS + " quartiers.";
+                    return "";
+                },
+                onChange: resync
+            });
+            return {
+                fields: native.fields,
+                collect: function () {
+                    return { cityId: native.cityId(), neighborhoodIds: native.selected() };
+                }
+            };
+        }
+
         var city = slimSelect(citySelect, {
             placeholderText: "Choisissez une ville",
             ariaLabel: "Ville principale d'intervention"
@@ -631,6 +693,7 @@
     }
 
     function initJoin() {
+        applyNativeSample();
         var form = $("[data-join-form]");
         var slides = STEPS.map(function (key) {
             return $('[data-step="' + key + '"]', form);

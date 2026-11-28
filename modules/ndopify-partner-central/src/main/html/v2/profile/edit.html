@@ -18,7 +18,17 @@
     <link rel="stylesheet" href="../assets/css/profile.css">
     <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.11.2/build/js/intlTelInput.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/slim-select@4.3.0/dist/slimselect.iife.js" defer></script>
+    <!-- #406: the ?slim=off switch stands in for a deployment with ndopify.partner-central.slim-select.enabled=false. -->
+    <script>
+        if (new URLSearchParams(window.location.search).get("slim") === "off") {
+            var slimMeta = document.createElement("meta");
+            slimMeta.name = "slim-select";
+            slimMeta.content = "false";
+            document.head.appendChild(slimMeta);
+        }
+    </script>
     <script src="../assets/js/util.js" defer></script>
+    <script src="../assets/js/location-native.js" defer></script>
     <script src="../assets/js/partner-central.js" defer></script>
     <script src="../assets/js/profile.js" defer></script>
 </head>
@@ -58,7 +68,7 @@
                 <p>Les clients voient ces informations lorsque vous acceptez leur mandat.</p>
             </div>
 
-            <form class="form" novalidate data-profile-form>
+            <form class="form" novalidate data-profile-form data-locations-url="locations.json">
                 <div class="profile-photo-row">
                     <div class="profile-photo profile-photo--small" data-profile-photo>
                         <span class="profile-photo__initials" aria-hidden="true" data-profile-initials>SN</span>
@@ -120,7 +130,8 @@
                 <div class="field" data-group="neighborhoodIds">
                     <label class="field__label" for="neighborhoodIds">Quartiers que vous connaissez le mieux
                         <span class="field__optional">(1&nbsp;à&nbsp;3)</span></label>
-                    <select class="input select" id="neighborhoodIds" name="neighborhoodIds" multiple
+                    <!-- #406: without slim-select this is an ordinary list box, five rows tall (rejoindre.css). -->
+                    <select class="input select" id="neighborhoodIds" name="neighborhoodIds" multiple size="5"
                             aria-describedby="neighborhood-counter neighborhoodIds-error"></select>
                     <p class="field__counter" id="neighborhood-counter" data-neighborhood-counter>0 sur 3 sélectionné</p>
                     <p class="field__error" id="neighborhoodIds-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
