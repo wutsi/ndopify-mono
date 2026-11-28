@@ -6,16 +6,14 @@ import com.wutsi.ndopify.mandate.dto.OwnershipLocationStatus
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
-import com.wutsi.ndopify.npc.ui.document.DocumentFieldLabels
 
 /**
  * Words `GET /v1/mandates/{id}/ownership` (#297) as the approved prototype does, into an [OwnershipSectionView]. The
  * page only words the verdict; it never re-derives it from the documents. A null verdict or an `UNKNOWN` status is
  * the section's own "unavailable", never an empty FAILED block: `UNKNOWN` is the DTO's default and is never returned.
  *
- * The copy is the prototype's, one label per reason code with a generic line for a code this page doesn't know yet;
- * an `*_UNUSABLE` reason's `details` are the document's problem codes, worded by [DocumentFieldLabels] as the
- * document page words them (#331), in the server's order.
+ * The copy is the prototype's: one sentence per failed reason, the piece in bold and its cause, a generic line for a
+ * code this page doesn't know yet. The how to fix it lives on the document page; the intro links the Documents section.
  */
 object MandateOwnershipViews {
     private const val MISSING_ID =
@@ -35,6 +33,7 @@ object MandateOwnershipViews {
 
     private const val ID_CHECK = "La pièce d'identité"
     private const val DOCUMENT_CHECK = "Le document de propriété"
+    private const val TITLE_CHECK = "Le titre"
 
     private const val LOCATION_HINT =
         "La localité du titre n'a pas pu être rattachée à une ville connue : vérifiez que le titre et le mandat " +
@@ -49,53 +48,28 @@ object MandateOwnershipViews {
         OwnershipVerificationStatus.FAILED to ("Non vérifié" to "warning"),
     )
 
-    private data class Wording(val text: String, val action: String)
+    private data class Wording(val check: String, val text: String)
 
     private val REASON_WORDING = mapOf(
-        "OWNERSHIP_ID_EXPIRED" to Wording(
-            "La pièce est expirée : elle ne peut plus servir à vérifier le propriétaire.",
-            "Reprenez la photo d'une pièce en cours de validité, puis ajoutez-la dans Documents.",
-        ),
-        "OWNERSHIP_ID_UNUSABLE" to Wording(
-            "La pièce n'a pas pu être vérifiée.",
-            "Corrigez la pièce dans Documents : reprenez sa photo, ou changez son type.",
-        ),
-        "OWNERSHIP_ID_NAME_MISMATCH" to Wording(
-            "La pièce ne porte pas le nom du propriétaire : elle ne peut pas l'identifier.",
-            "Ajoutez une pièce d'identité au nom du propriétaire.",
-        ),
-        "OWNERSHIP_DOCUMENT_UNUSABLE" to Wording(
-            "Le document n'a pas pu être vérifié.",
-            "Corrigez le document dans Documents : reprenez sa photo, ou changez son type.",
-        ),
-        "OWNERSHIP_DOCUMENT_NAME_MISMATCH" to Wording(
-            "Le document ne désigne pas le propriétaire du bien.",
-            "Ajoutez un titre foncier ou un certificat de propriété au nom du propriétaire.",
-        ),
-        PROPERTY_MISMATCH to Wording(
-            "Le document désigne un bien dans une autre ville que celle du mandat : il ne justifie pas la propriété " +
-                "de ce bien.",
-            "Vérifiez le document dans Documents : il doit désigner un bien situé dans la ville du mandat.",
-        ),
+        "OWNERSHIP_ID_EXPIRED" to Wording(ID_CHECK, "est expirée."),
+        "OWNERSHIP_ID_UNUSABLE" to Wording(ID_CHECK, "n'a pas pu être vérifiée."),
+        "OWNERSHIP_ID_NAME_MISMATCH" to Wording(ID_CHECK, "n'est pas au nom du propriétaire."),
+        "OWNERSHIP_DOCUMENT_UNUSABLE" to Wording(DOCUMENT_CHECK, "n'a pas pu être vérifié."),
+        "OWNERSHIP_DOCUMENT_NAME_MISMATCH" to Wording(DOCUMENT_CHECK, "ne désigne pas le propriétaire."),
     )
 
-    private val REASON_OTHER = Wording(
-        "La vérification du propriétaire a échoué sur ce document.",
-        "Vérifiez la pièce dans Documents.",
-    )
+    private val REASON_OTHER = Wording("Un document", "n'a pas pu être vérifié.")
 
     /** [verification] null when the read failed; [listingId] the mandate's listing, null when it has none. */
     fun section(
         mandate: Mandate,
         verification: OwnershipVerification?,
         listingId: Long?,
-        labels: DocumentFieldLabels,
     ): OwnershipSectionView {
         val owner = MandateRules.words(mandate.mandateType, mandate.listingType).the
         val status = verification?.status ?: OwnershipVerificationStatus.UNKNOWN
         val overridden = status == OwnershipVerificationStatus.VERIFIED && verification?.overridden == true
-        val intro = "Ndopify vérifie que $owner est bien le propriétaire du bien" +
-            if (overridden) "." else ", à partir des pièces de la section Documents."
+        val intro = if (overridden) "Ndopify vérifie que $owner est bien le propriétaire du bien." else null
         if (verification == null || status == OwnershipVerificationStatus.UNKNOWN) {
             return OwnershipSectionView(
                 status = OwnershipVerificationStatus.UNKNOWN,
@@ -135,7 +109,7 @@ object MandateOwnershipViews {
                 else -> ADD_DOCUMENTS
             },
             reasons = if (status == OwnershipVerificationStatus.FAILED) {
-                verification.reasons.map { reason(reason = it, labels = labels, mismatchPlaces = mismatchPlaces) }
+                verification.reasons.map { reason(reason = it, mismatchPlaces = mismatchPlaces) }
             } else {
                 emptyList()
             },
@@ -157,18 +131,19 @@ object MandateOwnershipViews {
 
     private fun reason(
         reason: OwnershipVerificationReason,
-        labels: DocumentFieldLabels,
         mismatchPlaces: OwnershipPlacesView?,
-    ): OwnershipReasonView {
-        val wording = REASON_WORDING[reason.code] ?: REASON_OTHER
-        return OwnershipReasonView(
-            check = check(reason.code),
-            text = wording.text,
-            action = wording.action,
-            problems = reason.details.map(labels::instruction),
-            places = if (reason.code == PROPERTY_MISMATCH) mismatchPlaces else null,
-        )
-    }
+    ): OwnershipReasonView =
+        if (reason.code == PROPERTY_MISMATCH) {
+            OwnershipReasonView(
+                check = TITLE_CHECK,
+                text = mismatchPlaces
+                    ?.let { "désigne un bien à ${it.documentLocality}, le mandat à ${it.mandateCity}." }
+                    ?: "désigne un bien dans une autre ville que celle du mandat.",
+            )
+        } else {
+            val wording = REASON_WORDING[reason.code] ?: REASON_OTHER
+            OwnershipReasonView(wording.check, wording.text)
+        }
 
     /** The two display names, a blank one reads "non précisée"; null when both are blank. */
     private fun places(location: OwnershipLocation): OwnershipPlacesView? =
@@ -180,12 +155,4 @@ object MandateOwnershipViews {
                 location.documentLocality.ifBlank { UNKNOWN_PLACE },
             )
         }
-
-    /** The kind of check a reason belongs to; null for a code this page doesn't know (no empty heading). */
-    private fun check(code: String): String? = when {
-        code.startsWith("OWNERSHIP_ID_") -> ID_CHECK
-        code == PROPERTY_MISMATCH -> DOCUMENT_CHECK
-        code.startsWith("OWNERSHIP_DOCUMENT_") -> DOCUMENT_CHECK
-        else -> null
-    }
 }

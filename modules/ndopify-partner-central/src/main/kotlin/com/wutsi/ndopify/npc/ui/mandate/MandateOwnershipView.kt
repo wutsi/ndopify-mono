@@ -25,7 +25,8 @@ data class OwnershipLocationView(
  *
  * [unavailable] when the verdict couldn't be read (or is `UNKNOWN`): the section says so and shows nothing else.
  * [overridden] is a `VERIFIED` verdict an admin's override decided (#377): its own pill and copy, never worded as a
- * document check; [overriddenText] is that copy, null otherwise. The intro drops its documents clause when it is set.
+ * document check; [overriddenText] is that copy, null otherwise. [intro] is the overridden verdict's sentence, null
+ * otherwise — the fragment owns the fixed *À partir des pièces de la section Documents.* with its link.
  */
 data class OwnershipSectionView(
     val status: OwnershipVerificationStatus,
@@ -34,7 +35,7 @@ data class OwnershipSectionView(
     val tagStyle: String?,
     val overridden: Boolean,
     val overriddenText: String?,
-    val intro: String,
+    val intro: String?,
     val missing: List<String>,
     val waiting: String?,
     val documentsLabel: String?,
@@ -44,16 +45,11 @@ data class OwnershipSectionView(
 )
 
 /**
- * One failed check of a FAILED verdict. [check] is the kind of piece the verdict looked at (*La pièce d'identité* /
- * *Le document de propriété*), null for a code the page doesn't know; [text] and [action] are its French wording, and
- * [problems] the document's own problem instructions (#331) of an `*_UNUSABLE` reason, in the server's order.
- * [places] is the city comparison of an `OWNERSHIP_PROPERTY_MISMATCH` reason — the comparison's two display names
- * only, never a document id, type, title, page, path or storage URL.
+ * One failed check of a FAILED verdict, worded as a single sentence: [check] is the piece in bold (*La pièce
+ * d'identité*, *Le document de propriété*, *Le titre* for a city mismatch, *Un document* for an unknown code) and
+ * [text] its cause. The how to fix it lives on the document page, never here.
  */
 data class OwnershipReasonView(
-    val check: String?,
+    val check: String,
     val text: String,
-    val action: String,
-    val problems: List<String>,
-    val places: OwnershipPlacesView?,
 )

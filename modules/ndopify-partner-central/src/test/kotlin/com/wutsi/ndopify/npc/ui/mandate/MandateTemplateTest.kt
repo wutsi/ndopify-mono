@@ -39,7 +39,6 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
-import com.wutsi.ndopify.npc.ui.document.DocumentFieldLabels
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
@@ -76,7 +75,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.ArgumentMatchers.anyLong
-import org.springframework.context.support.ResourceBundleMessageSource
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.web.servlet.MockMvc
@@ -117,12 +115,6 @@ class MandateTemplateTest {
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
     private val parallel = Parallel()
-    private val labels = DocumentFieldLabels(
-        ResourceBundleMessageSource().apply {
-            setBasename("messages")
-            setDefaultEncoding("UTF-8")
-        },
-    )
     private lateinit var mvc: MockMvc
 
     @BeforeEach
@@ -169,7 +161,6 @@ class MandateTemplateTest {
                     clock,
                     MandateDealCandidates(matchClient, mandateClient, customerClient, listingClient),
                     parallel,
-                    labels,
                 ),
             )
             .setControllerAdvice(SignedInAdvice())
@@ -2036,12 +2027,9 @@ class MandateTemplateTest {
         ).whenever(mandateClient).ownership(201)
 
         val section = verificationSection()
-        val places = section.selectFirst("[data-reason-places]")!!
 
-        assertTrue(section.text().contains("Le document de propriété"))
-        assertTrue(places.text().contains("Douala"))
-        assertTrue(places.text().contains("Yaoundé"))
-        assertTrue(section.text().contains("il ne justifie pas la propriété de ce bien"))
+        assertTrue(section.text().contains("Le titre désigne un bien à Yaoundé, le mandat à Douala."))
+        assertNull(section.selectFirst("[data-reason-places]"))
         assertNull(section.selectFirst("[data-ownership-location]"))
     }
 
@@ -2083,18 +2071,21 @@ class MandateTemplateTest {
         assertTrue(verified.text().contains("Un propriétaire vérifié est ce qui permet de publier l'annonce."))
         // No date, and no document of the Documents rows named here.
         assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(verified.text()))
+        // The non-overridden intro is the link sentence.
+        assertTrue(verified.text().contains("À partir des pièces de la section Documents."))
+        assertEquals("section Documents", verified.selectFirst("a[href='#documents-title']")!!.text())
 
         doReturn(
             OwnershipVerification(
                 OwnershipVerificationStatus.FAILED,
-                listOf(reason("OWNERSHIP_ID_UNUSABLE", listOf("DOCUMENT_UNREADABLE"))),
+                listOf(reason("OWNERSHIP_ID_UNUSABLE")),
             ),
         ).whenever(mandateClient).ownership(201)
         val failed = verificationSection()
         assertTrue(failed.text().contains("Propriétaire non vérifié"))
-        assertTrue(failed.text().contains("La pièce d'identité"))
-        assertTrue(failed.text().contains("Le document n'a pas pu être lu."))
-        assertFalse(failed.text().contains("Carte nationale d'identité"))
+        assertTrue(failed.text().contains("La pièce d'identité n'a pas pu être vérifiée."))
+        assertFalse(failed.text().contains("Le document n'a pas pu être lu."))
+        assertNull(failed.selectFirst("[data-ownership-failed] .ownership__actions"))
     }
 
     @Test
