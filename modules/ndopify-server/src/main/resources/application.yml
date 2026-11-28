@@ -14,13 +14,13 @@ spring:
             client:
                 enabled: false # Two ChatModels: the ChatClients are built by AIConfiguration
         openai: # Vision model
-            api-key: ${DEEPSEEK_API_KEY}
+            api-key: "${DEEPSEEK_API_KEY:no-api-key}" # Dummy: set it to call the AI features; the deployed profiles require it
             base-url: https://api.deepseek.com
             chat:
                 options:
                     model: deepseek-flash
         deepseek: # Text model
-            api-key: ${DEEPSEEK_API_KEY}
+            api-key: "${DEEPSEEK_API_KEY:no-api-key}" # Dummy: set it to call the AI features; the deployed profiles require it
             base-url: https://api.deepseek.com
             chat:
                 options:

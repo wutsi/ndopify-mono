@@ -17,7 +17,8 @@ import java.time.Duration
 
 /**
  * Two LLMs, each behind its own [ChatClient], injected by name (`@Qualifier`):
- * - [ChatClients.VISION]: Kimi (`spring.ai.openai`), for the prompts with images (KYC, listing pictures).
+ * - [ChatClients.VISION]: DeepSeek (`spring.ai.openai`, OpenAI-compatible), for the prompts with images (KYC, listing
+ *   pictures).
  * - [ChatClients.TEXT]: DeepSeek (`spring.ai.deepseek`), for the text-only prompts.
  *
  * Spring AI's `ChatClient.Builder` needs a single `ChatModel`, so it's disabled (`spring.ai.chat.client.enabled`) and

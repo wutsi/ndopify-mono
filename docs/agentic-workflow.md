@@ -40,6 +40,10 @@ the acceptance criteria and the `UI: yes|no` flag, and has the prototype built w
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files. The reviewer
 needs `MOONSHOT_API_KEY`; the others use `DEEPSEEK_API_KEY` (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
 
+The `designer` loads three design skills in this order — `ux-journey-architect` for the journey and states,
+`power-design` for the visual language, `impeccable` for the critique. They are installed in the agent environment,
+not vendored here; [CONTRIBUTING.md](../CONTRIBUTING.md) lists them.
+
 ## Running it
 
 | Command | Agent | What it does |

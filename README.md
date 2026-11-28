@@ -99,8 +99,9 @@ See [CLAUDE.md](CLAUDE.md) for detailed build/test commands and architecture not
 ## Getting Started
 
 Requirements: JDK 25, Maven 3.9+, MySQL 8+ (local `root` user with no password). For OTP sign-in e-mails, a local
-SMTP catcher such as [Mailpit](https://mailpit.axllent.org/) on `localhost:1025`. For the LLM calls, a
-`DEEPSEEK_API_KEY` (both the vision and the text client currently use DeepSeek).
+SMTP catcher such as [Mailpit](https://mailpit.axllent.org/) on `localhost:1025`. For the LLM calls, an optional
+`DEEPSEEK_API_KEY` (both clients currently use DeepSeek); the app boots without it and the AI features fail when
+called.
 
 ```bash
 # Build the whole monorepo
@@ -149,6 +150,11 @@ Full local setup — database, Mailpit, the agent runtime and API keys — is in
 Every change is a story on the project board, taken from Triaged to Done by five agents — `analyst`, `designer`,
 `developer`, `reviewer` and `deployer` — orchestrated through the `story` skill. Their definitions live in
 [`.claude/`](.claude) and their models in [`opencode.jsonc`](opencode.jsonc).
+
+The `designer` builds prototypes with three design skills, installed in the AI environment and not vendored here:
+[`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
+[`power-design`](https://github.com/ItsssssJack/power-design) and
+[`impeccable`](https://github.com/pbakaus/impeccable).
 
 See [docs/agentic-workflow.md](docs/agentic-workflow.md) for the board, the agents and the review loop.
 

@@ -82,8 +82,10 @@ No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP c
 and assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
 server
 configured under `spring.mail` — `localhost:1025` by default, e.g. [Mailpit](https://mailpit.axllent.org/).
-The LLM calls need `DEEPSEEK_API_KEY`: the vision client (`spring.ai.openai`, OpenAI-compatible: KYC documents,
+The LLM calls use `DEEPSEEK_API_KEY`: the vision client (`spring.ai.openai`, OpenAI-compatible: KYC documents,
 listing pictures) and the text client (`spring.ai.deepseek`) both currently point at DeepSeek (`deepseek-flash`).
+It is optional locally — the app boots without it and the AI features fail when called — and the `test` and `prod`
+profiles require it.
 MTN Mobile Money credentials (`ndopify.mobile-money.mtn.*`) default to dummy sandbox placeholders and don't need to
 be set for local dev unless exercising real MTN calls. Local file storage defaults to `~/ndopify`
 (`ndopify.storage.local.directory`); S3 is only used when `ndopify.storage.default-type` is set to `s3`.

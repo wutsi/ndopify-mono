@@ -8,6 +8,12 @@ management:
                 include: "health"
 
 spring:
+    ai:
+        # Required here: a deployed server must not boot without its LLM key.
+        openai:
+            api-key: ${DEEPSEEK_API_KEY}
+        deepseek:
+            api-key: ${DEEPSEEK_API_KEY}
     flyway:
         clean-disabled: false
         locations: "classpath:db/migration/common,classpath:db/migration/test"

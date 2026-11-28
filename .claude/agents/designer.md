@@ -37,6 +37,15 @@ rules win over this instruction; the profile overrides the generic defaults here
 tokens, and UI language. Do not invent a new visual language. If the profile is missing or `platform` is not `github`,
 return `OUTCOME: gate`, `GATE: question`.
 
+## Design skills
+
+Load these three skills with the skill tool and use them in this order; they are installed in the agent environment,
+not vendored in this repository. If one is not available, return `OUTCOME: gate`, `GATE: question`, naming it.
+
+1. `ux-journey-architect` — map the journey, the personas, the states and the emotional risk points the story implies.
+2. `power-design` — apply its rules and the project's brand tokens to the prototype.
+3. `impeccable` — critique the result with its `detect` script, fix every finding, and re-run until clean.
+
 Build or update only what the story needs in the prototype tree (the profile's `prototype.dir` for the module):
 
 - cover the states the acceptance criteria imply: default, empty, error, loading, and a narrow/mobile viewport;
@@ -44,8 +53,9 @@ Build or update only what the story needs in the prototype tree (the profile's `
 - keep the markup and CSS consistent with the existing prototypes; add no production templates or components;
 - keep basic accessibility: labels, focus order, and contrast from the project's tokens.
 
-Do not run shell commands, do not touch git, and do not modify anything outside the prototype tree. Do not update the
-issue or the plan; the analyst owns those.
+You may run the design skills' read-only checks (for example `impeccable detect`); do not otherwise run shell
+commands, do not touch git, and do not modify anything outside the prototype tree. Do not update the issue or the
+plan; the analyst owns those.
 
 When the prototype is ready, report:
 

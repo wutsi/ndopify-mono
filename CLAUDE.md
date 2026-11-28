@@ -135,8 +135,9 @@ Required for local development (see `application.yml` and the module POMs):
   `JWT_SECRET`, see *Token signing* in `modules/ndopify-server/CLAUDE.md`).
 - `DEEPSEEK_API_KEY` for the LLMs of `ndopify-server` (Spring AI): the vision client (`spring.ai.openai`,
   OpenAI-compatible) reads the KYC documents and listing pictures; the text client (`spring.ai.deepseek`) is for
-  text-only prompts. Both currently point at DeepSeek (`deepseek-flash`) and read the same key. See
-  `AIConfiguration` / `ChatClients`.
+  text-only prompts. Both currently point at DeepSeek (`deepseek-flash`) and read the same key. Optional locally —
+  `application.yml` defaults it to a dummy, so the app and its tests boot without it; the `test` and `prod` profiles
+  require it. See `AIConfiguration` / `ChatClients`.
 - `TELEGRAM_TOKEN` for the Telegram bot of `ndopify-server` (`ndopify.telegram.token`), with no default: the app
   doesn't start without it. Locally it's a separate **dev bot** token, so that local long polling never takes the
   `Telegram` bot's updates from TEST. Deployed environments have no default either: they read `TELEGRAM_TOKEN`, and

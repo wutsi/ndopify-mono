@@ -28,9 +28,9 @@ mysql -u root -e "CREATE DATABASE IF NOT EXISTS ndopify"
 
 ## Environment variables
 
-`ndopify-server` reads one secret from the environment. It has no default, so **the server won't start without
-it** — set it even if you're not working on AI features (any non-empty value lets the app boot; the AI features
-then fail when called).
+`ndopify-server` boots and its tests run without any secret. `DEEPSEEK_API_KEY` is optional: set it to exercise the
+AI features (document extraction, generated listing text); without it those endpoints fail when called. The deployed
+profiles (`test`, `prod`) require it and refuse to start without it.
 
 | Variable           | Used for                                               | How to get it                        |
 |--------------------|--------------------------------------------------------|--------------------------------------|
@@ -42,7 +42,7 @@ Put it in your shell profile (e.g. `~/.zshrc`) so every terminal and your IDE's 
 export DEEPSEEK_API_KEY=<your-deepseek-api-key>
 ```
 
-Never commit real keys.
+The agent workflow reads the same variable (see [Agent runtime](#agent-runtime)). Never commit real keys.
 
 ## Agent runtime
 
@@ -58,10 +58,15 @@ To drive the story workflow you also need the agent runtime, not only the app:
 2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
    `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
 3. Export the keys the agents use:
-   - `DEEPSEEK_API_KEY` (above) for the application and the `analyst`, `designer`, `developer` and `deployer` agents;
+   - `DEEPSEEK_API_KEY` (above) for the `analyst`, `designer`, `developer` and `deployer` agents — the application
+     only needs it for its AI features;
    - `MOONSHOT_API_KEY` for the `reviewer` agent's `moonshotai` provider — create an account on the
      [Moonshot platform](https://platform.moonshot.ai), add credit and create a key. A review fails to start without
      it.
+4. Install the design skills the `designer` agent loads, under `~/.config/opencode/skills/` (or `~/.claude/skills/`):
+   [`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
+   [`power-design`](https://github.com/ItsssssJack/power-design) and
+   [`impeccable`](https://github.com/pbakaus/impeccable).
 
 The agent prompts live in [`.claude/agents/`](.claude/agents); OpenCode reads them because `.opencode` points at
 `.claude/`, and `AGENTS.md` points at `CLAUDE.md`, so the same files also work in Claude Code. Their models are set in
