@@ -72,6 +72,13 @@ whole pass — the reviewer changes nothing on it. One fixer per pass, so two se
 reviews, and a handed-off pass costs a round. Approval is on the head with every check green; the reviewer never
 merges — that is the deployer's step.
 
+## Attribution
+
+Every commit, pull request, review and comment an agent writes is attributable: a commit ends with the
+`Co-authored-by: OpenCode` trailer plus `AI-Agent` and `AI-Model`, and a GitHub body ends with a footer naming the agent
+and the model (with the same pair in an HTML comment). A comment with neither is a human's. The model is the one
+configured for that agent in `opencode.jsonc`.
+
 ## Where the rules live
 
 These win over this page:

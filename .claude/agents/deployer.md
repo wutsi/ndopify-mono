@@ -47,6 +47,17 @@ defaults here — notably the branch, statuses, merge method and deployment work
 `platform` is not `github`, or `repository.merge_method` is absent, stop and ask — never guess. A denied tool is a
 stop-and-report, never a workaround.
 
+## Attribution
+
+Every comment you write says that you wrote it and with which model. Use the model configured for you in
+`opencode.jsonc` (`agents.deployer.model`). A story comment — the close comment included — ends with:
+
+```text
+---
+🤖 deployer · <provider/model> · via OpenCode
+<!-- ai-agent: deployer; ai-model: <provider/model> -->
+```
+
 ## Story tracker
 
 A story is an issue of the current repository on its GitHub project board. Resolve the board and its ids — never

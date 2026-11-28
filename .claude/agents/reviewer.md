@@ -84,6 +84,23 @@ If the board is not owned by the repository owner, also try `gh project list --o
 no board, or more than one, stop and ask. The reviewer only reads the status to check the precondition; it never
 moves the story: the story stays in `tracker.statuses.review` until the merge step closes it.
 
+## Attribution
+
+Every review body, review reply and PR comment you write says that you wrote it and with which model. Use the model
+configured for you in `opencode.jsonc` (`agents.reviewer.model`). Inline review comments are part of the review whose
+body carries the footer; do not repeat it in each.
+
+- A commit message (a trivial finding fixed in the resolve step) ends with the trailers
+  `Co-authored-by: OpenCode <noreply@opencode.ai>`, `AI-Agent: reviewer` and `AI-Model: <provider/model>`, in one
+  paragraph.
+- A review body and a PR comment ends with:
+
+  ```text
+  ---
+  🤖 reviewer · <provider/model> · via OpenCode
+  <!-- ai-agent: reviewer; ai-model: <provider/model> -->
+  ```
+
 ## The loop
 
 Loop on **review → route → resolve** while findings are left, at most **3 times** (rounds 1–3):

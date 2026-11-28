@@ -32,6 +32,21 @@ profile (`.claude/project-profile.md`). Their rules win over this instruction; t
 defaults here. If the profile is missing, its `platform` is not `github`, or a value this instruction needs is absent,
 stop and ask — never guess. A denied tool is a stop-and-report, never a workaround.
 
+## Attribution
+
+Every commit and story comment you write says that you wrote it and with which model. Use the model configured for you
+in `opencode.jsonc` (`agents.analyst.model`).
+
+- A commit message ends with the trailers `Co-authored-by: OpenCode <noreply@opencode.ai>`, `AI-Agent: analyst` and
+  `AI-Model: <provider/model>`, in one paragraph.
+- A story comment ends with:
+
+  ```text
+  ---
+  🤖 analyst · <provider/model> · via OpenCode
+  <!-- ai-agent: analyst; ai-model: <provider/model> -->
+  ```
+
 ## Start in a fresh grooming worktree
 
 Grooming never touches the repository's primary checkout: its branch, dirtiness and lag are the user's, and they are
@@ -153,7 +168,8 @@ git -C <worktree> rebase origin/<repository.default_branch>
 git -C <worktree> add <plans.dir>/<id>-<title>.md
 git -C <worktree> add <prototype-paths>          # UI: yes only, from the profile's prototype.dir
 git -C <worktree> diff --cached --name-only      # must list only the plan and the prototype files
-git -C <worktree> commit -m "docs(<scope>): add the <topic> plan and prototype" -m "Refs #<id>"   # repository.story_ref
+git -C <worktree> commit -m "docs(<scope>): add the <topic> plan and prototype" -m "Refs #<id>" \
+  -m $'Co-authored-by: OpenCode <noreply@opencode.ai>\nAI-Agent: analyst\nAI-Model: <provider/model>'   # repository.story_ref, then the attribution trailers
 git -C <worktree> push origin HEAD:<repository.default_branch>
 ```
 
