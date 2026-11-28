@@ -211,6 +211,7 @@ class FindPropertyTemplateTest {
         assertEquals("/find-property/area", form(page).attr("action"))
         assertEquals("/locations", form(page).attr("data-locations-url"))
         assertEquals("Yaoundé", page.selectFirst("#cityId option[selected]")?.text())
+        assertEquals("5", page.selectFirst("#neighborhoodIds")?.attr("size"), "the native path is a five-row list box (#406)")
         assertEquals(listOf("Bastos", "Essos"), page.select("#neighborhoodIds option[selected]").map { it.text() })
         assertEquals("2 sur 3 sélectionnés", page.selectFirst("[data-neighborhood-counter]")?.text())
         assertEquals("/find-property?step=need", page.selectFirst("[data-prev]")?.attr("href"))

@@ -168,6 +168,7 @@ class MandateEditTemplateTest {
         assertNull(form.selectFirst("[name=cityId]"))
         val select = form.selectFirst("select[name=neighborhoodIds]")!!
         assertTrue(select.hasAttr("multiple"))
+        assertEquals("5", select.attr("size"), "the native path is a five-row list box (#406)")
         assertEquals(DOUALA.toString(), select.attr("data-city-id"))
         assertEquals(listOf(BONAPRISO.toString(), AKWA.toString()), select.select("option[selected]").map { it.attr("value") })
         assertEquals("Bonapriso, Akwa", form.selectFirst("[data-edit-group=sector] [data-group-value]")?.text())
