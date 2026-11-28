@@ -14,6 +14,12 @@
     <link rel="stylesheet" href="assets/css/partner-central.css">
     <script src="assets/js/partner-central.js" defer></script>
 </head>
+<!--
+    Prototype of the sign-in page: one page, two steps (?etape=code shows the code one). A refused POST /v1/otp lands
+    in the e-mail step's #email-error (an unknown address also opens the notice below it): the served page renders the
+    slot from its model, whose hidden sample here is the rate-limited copy. ?error=rate-limited|locked|unknown shows
+    that state on load, address kept.
+-->
 <body data-page="login">
     <a class="skip-link" href="#main">Aller au contenu</a>
     <header class="site-header">
@@ -41,7 +47,7 @@
                         <p>Nous vous envoyons un code de connexion à 6&nbsp;chiffres par email. Aucun mot de passe à
                             retenir.</p>
                     </div>
-                    <p class="field__error" id="email-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    <p class="field__error" id="email-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text>Trop de demandes de code. Réessayez dans 42 minutes.</span></p>
                 </div>
 
                 <div aria-live="polite">

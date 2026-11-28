@@ -160,6 +160,12 @@
         return "Code incorrect. Encore " + left + (left > 1 ? " tentatives" : " tentative") + " avant le blocage de votre compte.";
     }
 
+    // PROTOTYPE: POST /v1/otp's send limit (429 AUTH_RATE_LIMITED, error.data.retryAt). Unlike the lock, the account
+    // is not blocked and a code already received still signs in: the sentence names the requests, not the attempts.
+    function otpRateLimitedMessage(minutes) {
+        return "Trop de demandes de code. Réessayez dans " + minutes + (minutes > 1 ? " minutes." : " minute.");
+    }
+
     function initialsFromEmail(email) {
         if (!email) return "NP";
         var name = email.split("@")[0].replace(/[^a-zA-Z.\-_]/g, "");
@@ -296,6 +302,24 @@
         var remembered = store.get(KEYS.email);
         if (remembered && !input.value) input.value = remembered;
         sync();
+
+        // PROTOTYPE: ?error=rate-limited|locked|unknown renders a POST /v1/otp refusal on load, so the state the
+        // served page renders from its model (error, email, notice) can be reviewed without submitting.
+        var refusal = new URLSearchParams(window.location.search).get("error");
+        if (refusal === "rate-limited" || refusal === "locked" || refusal === "unknown") {
+            input.value = refusal === "unknown" ? "sandrine.mballa@exemple.com" : "agent@ndopify.com";
+            if (refusal === "unknown") {
+                joinLink.setAttribute("href", "rejoindre.html?email=" + encodeURIComponent(input.value));
+                unknown.hidden = false;
+            } else {
+                var minutes = 42;
+                var message = refusal === "locked"
+                    ? "Trop de tentatives. Réessayez dans " + minutes + " minutes."
+                    : otpRateLimitedMessage(minutes);
+                setFieldError(input, error, message);
+            }
+            sync();
+        }
     }
 
     /* ---------- login.html — step 2: code ---------- */

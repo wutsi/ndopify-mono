@@ -33,6 +33,12 @@
         codeLocked: function (minutes) {
             return "Trop de tentatives. Réessayez dans " + minutes + (minutes > 1 ? " minutes." : " minute.");
         },
+        // Too many code requests for this address (429 AUTH_RATE_LIMITED): the account is not locked, a code already
+        // received still signs in, so the sentence names the requests, not the attempts.
+        codeRateLimited: function (minutes) {
+            return "Trop de demandes de code. Réessayez dans " + minutes + (minutes > 1 ? " minutes." : " minute.");
+        },
+        emailUnknown: "Aucun contrat n'a été envoyé à cette adresse. Utilisez l'adresse e-mail à laquelle vous avez reçu ce lien.",
         codeSent: "Un nouveau code a été envoyé. Il remplace le précédent.",
         sending: "Envoi du code…",
         verifying: "Vérification…",
@@ -93,6 +99,13 @@
     }
 
     // ---------- Formatting (the tenant's: French, Africa/Douala) ----------
+
+    function maskEmail(email) {
+        var at = email.indexOf("@");
+        if (at <= 0) return email;
+        var name = email.slice(0, at);
+        return name.slice(0, name.length <= 2 ? 1 : 2) + "•••" + email.slice(at);
+    }
 
     function formatDate(date) {
         return new Intl.DateTimeFormat("fr-FR", {
@@ -165,6 +178,7 @@
         $("[data-page-intro]").classList.toggle("page-intro--center", step === "done");
 
         if (step === "code") {
+            $("[data-masked-email]").textContent = maskEmail(state.email || "ray.sponsible@gmail.com");
             renderExpiry();
             if (isLocked()) showCodeError(MESSAGES.codeLocked(lockedMinutes()));
         }
@@ -212,6 +226,9 @@
 
     // ---------- Step 1: intro ----------
 
+    var introInput = $("#email");
+    var introError = $("[data-intro-error]");
+
     function sendCode(button, onSent) {
         setBusy(button, MESSAGES.sending);
         window.setTimeout(function () {
@@ -221,10 +238,30 @@
         }, LATENCY_MS);
     }
 
+    // The served page renders this slot from the model, with the field flagged: the address stays in its field.
     function showIntroError(message) {
-        var box = $("[data-intro-error]");
-        $("span", box).textContent = message;
-        box.hidden = false;
+        $("span", introError).textContent = message;
+        introError.hidden = false;
+        introInput.setAttribute("aria-invalid", "true");
+    }
+
+    function clearIntroError() {
+        introError.hidden = true;
+        introInput.removeAttribute("aria-invalid");
+    }
+
+    // PROTOTYPE: ?error=rate-limited|locked|unknown is a refused POST /otp, shown on load so the state is reviewed
+    // without submitting.
+    function showIntroRefusal() {
+        var refusal = new URL(window.location.href).searchParams.get("error");
+        var messages = {
+            "rate-limited": MESSAGES.codeRateLimited(42),
+            "locked": MESSAGES.codeLocked(42),
+            "unknown": MESSAGES.emailUnknown
+        };
+        if (!messages[refusal]) return;
+        if (!introInput.value) introInput.value = "ray.sponsible@gmail.com";
+        showIntroError(messages[refusal]);
     }
 
     function bindIntro() {
@@ -233,12 +270,17 @@
         form.addEventListener("submit", function (event) {
             event.preventDefault();
             if (!isEnabled(submit)) return;
+            if (!introInput.checkValidity()) {
+                introInput.reportValidity();
+                return;
+            }
             if (isLocked()) {
                 // PROTOTYPE: a locked account gets no code — POST /otp answers AUTH_ACCOUNT_LOCKED.
                 showIntroError(MESSAGES.codeLocked(lockedMinutes()));
                 return;
             }
-            $("[data-intro-error]").hidden = true;
+            clearIntroError();
+            update({ email: introInput.value.trim().toLowerCase() });
             sendCode(submit, function () {
                 go("code");
             });
@@ -416,6 +458,7 @@
             window.history.replaceState({ step: step }, "", url);
         }
         render(step, { focus: false });
+        if (step === "intro") showIntroRefusal();
 
         // Back / Forward: the slide shown is always the URL's; one that can't be shown any more (ex: the code once
         // verified) is replaced in the history by the one that can, so the page and the URL never disagree.

@@ -22,7 +22,9 @@
     Prototype of the e-signature page. The link of the e-mail "Contrat à signer" opens
     sign.html?contract-id={contractId}&party-id={contractPartyId}; the slide shown is in ?step=intro|code|sign|done.
     Prototype only: ?state=signed|expired|cancelled shows a link that can no longer be signed; on the code step,
-    000000 is an expired code and 111111 a wrong one, any other 6 digits are accepted.
+    000000 is an expired code and 111111 a wrong one, any other 6 digits are accepted. ?error=rate-limited|locked|unknown
+    shows a refused POST /otp on the intro step, address kept (the served page renders that slot from its model; the
+    hidden slot carries the rate-limited sample).
 -->
 <body data-page="sign">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -108,8 +110,15 @@
                         </div>
                     </dl>
 
-                    <p>Pour votre sécurité, seule la personne à qui ce contrat est destiné peut le signer. Nous allons
-                        envoyer un code de vérification à 6&nbsp;chiffres à <strong data-masked-email>r•••@gmail.com</strong>.</p>
+                    <p>Pour votre sécurité, seule la personne à qui ce contrat est destiné peut le signer. Saisissez
+                        l'adresse e-mail à laquelle vous avez reçu ce lien&nbsp;: nous allons vous y envoyer un code de
+                        vérification à 6&nbsp;chiffres.</p>
+
+                    <div class="field">
+                        <label class="field__label" for="email">Adresse e-mail</label>
+                        <input class="input" id="email" name="email" type="email" autocomplete="email" required
+                               aria-describedby="intro-hint">
+                    </div>
 
                     <div class="hint" id="intro-hint">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
@@ -121,7 +130,7 @@
                         </div>
                     </div>
 
-                    <p role="alert" class="field__error" hidden data-intro-error><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Le code n'a pas pu être envoyé. Vérifiez votre connexion, puis réessayez.</span></p>
+                    <p role="alert" class="field__error" hidden data-intro-error><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Trop de demandes de code. Réessayez dans 42 minutes.</span></p>
 
                     <div class="cta-row">
                         <button class="btn btn--primary" type="submit" aria-describedby="intro-hint" data-submit>S'authentifier</button>
