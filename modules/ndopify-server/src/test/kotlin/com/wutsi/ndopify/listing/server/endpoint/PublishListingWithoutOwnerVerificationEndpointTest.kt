@@ -5,9 +5,11 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.server.dao.ListingRepository
+import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
+import org.springframework.http.ResponseEntity
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
@@ -15,7 +17,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** The publication gate off: the verdict no longer refuses, the listing status still does. Fixture: see PublishListingEndpointTest. */
+/**
+ * The publication gate off: a PENDING or unusable verdict no longer refuses, a contradicted one still does, and the
+ * listing status still does. Fixture: see PublishListingEndpointTest.
+ */
 @TestPropertySource(properties = ["ndopify.listing.publish.require-owner-verification=false"])
 @Sql(value = ["/db/test/clean.sql", "/db/test/listing/PublishListingEndpoint.sql"])
 class PublishListingWithoutOwnerVerificationEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
@@ -35,12 +40,38 @@ class PublishListingWithoutOwnerVerificationEndpointTest : AuthorizationAwareEnd
     }
 
     @Test
-    fun `a failed owner is published`() {
-        assertEquals(HttpStatus.OK, publish(104L).statusCode)
+    fun `a contradicted owner is refused with the reasons`() {
+        val response = publish(104L)
 
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED, response.body?.error?.code)
+        assertEquals(
+            listOf(OwnershipReasonCodes.ID_EXPIRED, OwnershipReasonCodes.DOCUMENT_NAME_MISMATCH),
+            reasons(response),
+        )
         val listing = dao.findById(104L).get()
+        assertEquals(ListingStatus.VERIFIED, listing.status)
+        assertFalse(listing.ownershipVerified)
+    }
+
+    @Test
+    fun `an in-flight owner is published`() {
+        assertEquals(HttpStatus.OK, publish(105L).statusCode)
+
+        val listing = dao.findById(105L).get()
         assertEquals(ListingStatus.PUBLISHING, listing.status)
         assertFalse(listing.ownershipVerified)
+    }
+
+    @Test
+    fun `the contradiction 409 carries no name, document nor path`() {
+        val body = rest.postForEntity("/v1/listings/104/publish", null, String::class.java).body!!
+
+        assertFalse(body.contains("Ray"), body)
+        assertFalse(body.contains("Pierre"), body)
+        assertFalse(body.contains("TF-"), body)
+        assertFalse(body.contains("mandate/"), body)
+        assertFalse(body.contains("1003"), body)
     }
 
     @Test
@@ -66,6 +97,11 @@ class PublishListingWithoutOwnerVerificationEndpointTest : AuthorizationAwareEnd
 
         assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
         assertEquals(ErrorCode.LISTING_NOT_FOUND, response.body?.error?.code)
+    }
+
+    private fun reasons(response: ResponseEntity<ErrorResponse>): List<*> {
+        val reasons = response.body!!.error.data!!["reasons"] as List<*>
+        return reasons.map { reason -> (reason as Map<*, *>)["code"] }
     }
 
     private fun publish(id: Long) =

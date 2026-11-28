@@ -23,6 +23,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
+import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.refdata.dto.LocationType
 import com.wutsi.ndopify.refdata.server.service.LocationService
@@ -57,6 +58,17 @@ class ListingService(
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(ListingService::class.java)
+
+        /**
+         * The verdict's reason codes that contradict the seller: read by the publication gate and by
+         * `ListingJobs.publish`.
+         */
+        internal val CONTRADICTION_CODES: Set<String> = setOf(
+            OwnershipReasonCodes.ID_NAME_MISMATCH,
+            OwnershipReasonCodes.DOCUMENT_NAME_MISMATCH,
+            OwnershipReasonCodes.PROPERTY_MISMATCH,
+            OwnershipReasonCodes.ID_EXPIRED,
+        )
     }
 
     init {
@@ -342,8 +354,9 @@ class ListingService(
     /**
      * Sends a VERIFIED listing for publication: PUBLISHING, its content being generated asynchronously
      * (`ListingJobs.publish`). 404 LISTING_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for an admin or its agent, then 409
-     * LISTING_NOT_VERIFIED, then 409 LISTING_OWNERSHIP_NOT_VERIFIED while `ndopify.listing.publish.require-owner-verification`
-     * is on and the mandate's ownership verdict is not VERIFIED ([publish]); the same save freezes `ownershipVerified`.
+     * LISTING_NOT_VERIFIED, then 409 LISTING_OWNERSHIP_NOT_VERIFIED while the mandate's ownership verdict contradicts
+     * the seller (whatever `ndopify.listing.publish.require-owner-verification`) or the flag is on and the verdict is
+     * not VERIFIED ([publish]); the same save freezes `ownershipVerified`.
      */
     @Transactional
     fun publish(id: Long): ListingEntity {
@@ -354,9 +367,11 @@ class ListingService(
 
     /**
      * Sends a VERIFIED [listing] for publication: PUBLISHING, retries reset. 409 LISTING_NOT_VERIFIED first, then 409
-     * LISTING_OWNERSHIP_NOT_VERIFIED while `ndopify.listing.publish.require-owner-verification` is on and the mandate's
-     * ownership verdict (#297) is not VERIFIED: the verdict's reasons are in `error.data["reasons"]`, as `code` and
-     * (for `*_UNUSABLE`) `details`, never a name, document, path or URL. The verdict is derived in both modes.
+     * LISTING_OWNERSHIP_NOT_VERIFIED while the mandate's ownership verdict (#297) contradicts the seller — one of its
+     * reasons in [CONTRADICTION_CODES], refused whatever `ndopify.listing.publish.require-owner-verification` — or
+     * while the flag is on and the verdict is not VERIFIED. The verdict's reasons are in `error.data["reasons"]`, as
+     * `code` and (for `*_UNUSABLE`) `details`, never a name, document, path or URL. The verdict is derived in both
+     * modes.
      *
      * The same save freezes `ownershipVerified` (`T_LISTING.ownership_verified`, `V22_0`) from the verdict just read:
      * `true` only for `VERIFIED`, `false` otherwise, whichever the flag. Only this save writes it; the `PUBLISHING`
@@ -370,7 +385,8 @@ class ListingService(
         }
         val verification = ownershipVerdictService.verify(listing.mandate)
         val verified = verification.status == OwnershipVerificationStatus.VERIFIED
-        if (requireOwnerVerification && !verified) {
+        val contradicted = verification.reasons.any { it.code in CONTRADICTION_CODES }
+        if (contradicted || (requireOwnerVerification && !verified)) {
             throw ConflictException(
                 Error(
                     code = ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED,
