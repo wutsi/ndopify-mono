@@ -46,7 +46,8 @@ import kotlin.math.max
  *
  * A failure stores its reason in `failure_reason` (support only): the model's own words for `DOCUMENT_INVALID`, the
  * resizer's message for `DOCUMENT_UNREADABLE`, or the last exception for `EXTRACTION_FAILED`. It is cleared with the
- * extraction on every reset and on a success, and it never reaches a log, a page nor a DTO.
+ * extraction on every reset and on a success. Only the resizer's message reaches a log (its catch's WARN); the
+ * model's reason and a technical exception's message never reach a log, a page nor a DTO.
  *
  * Never logs an extracted value: only ids, the type and status, the attempt and the problem codes.
  */
