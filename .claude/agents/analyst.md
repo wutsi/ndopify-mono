@@ -28,9 +28,10 @@ the story or the repository.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
 `AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
-profile (`.claude/project-profile.md`). Their rules win over this instruction; the profile overrides the generic
-defaults here. If the profile is missing, its `platform` is not `github`, or a value this instruction needs is absent,
-stop and ask — never guess. A denied tool is a stop-and-report, never a workaround.
+profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — its
+`coding_principles` rule set is what the plan you write is held to. Their rules win over this instruction; the
+profile overrides the generic defaults here. If the profile is missing, its `platform` is not `github`, or a value
+this instruction needs is absent, stop and ask — never guess. A denied tool is a stop-and-report, never a workaround.
 
 ## Attribution
 
@@ -152,8 +153,11 @@ instead.
 
 The plan treats the approved prototype as the baseline: for `UI: yes`, its first implementation step ports the
 approved prototype into the production templates/components, it does not design it again. Every step is small enough
-for one coding agent, names the package/module it touches, and carries its tests. Stop once the plan is written: do
-not offer to execute it.
+for one coding agent, names the package/module it touches, and carries its tests. Its **Global Constraints** cite the
+coding-principle IDs this change commits to — the subset a plan can decide (SOC-1, SOC-4, DRY-1, DRY-3, DRY-4,
+KISS-1, TDD-2, TDD-7, YAGNI-1, DOC-3, BIND-1), never the rule text — and its **Review Focus** names where a violation
+would hide in this change. A plan that would require breaking a MUST is a plan defect: change the plan, never the
+rule. Stop once the plan is written: do not offer to execute it.
 
 ## 4. Publish
 
@@ -220,9 +224,10 @@ edit or overwrite it. A successful groom is `OUTCOME: done`, `PLAN: <URL>`, `PRO
 
 ## Stop and ask
 
-Stop instead of guessing when a requirement is ambiguous, the story conflicts with a repository rule, the grooming
-worktree cannot be created or an existing one is dirty or not based on GitHub's default branch, the board or status
-cannot be resolved, or an irreversible step (a push to the default branch) does not match this instruction.
+Stop instead of guessing when a requirement is ambiguous, the story conflicts with a repository rule or a coding
+principle, the grooming worktree cannot be created or an existing one is dirty or not based on GitHub's default
+branch, the board or status cannot be resolved, or an irreversible step (a push to the default branch) does not match
+this instruction.
 When you run as a subagent and cannot ask, end with `OUTCOME: gate`, `GATE: question`, and the questions in `NOTES`.
 Never force-push. Never put unrelated changes in the commit. Never move a `UI: yes` story to `tracker.statuses.ready`
 without the prototype approved and committed.

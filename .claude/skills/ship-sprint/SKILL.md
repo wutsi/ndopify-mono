@@ -86,12 +86,13 @@ Build the queue once, in this order:
 
 1. **Keep the explicit ids**, when given: intersect them with the Ready items. A story that is not Ready is not added.
 2. **Drop an epic.** An item with at least one open sub-issue is a parent: never queued. Report it as
-   `#<id> — <closed>/<total> children Done`. Its own status is irrelevant: a child ships while its parent is in
+   `#<id> — <closed>/<total> children closed`. Its own status is irrelevant: a child ships while its parent is in
    `tracker.statuses.backlog`.
-3. **Drop a Done item.**
-4. **Check the blockers.** Every `blockedBy` node must be closed (the deployer closes a story at Done). A blocker in
-   the queue is ordered before its dependent. A blocker that is neither closed nor in the queue stops the run before
-   the first dispatch, with the `ship <blocker>` command to run first.
+3. **Drop a story already shipped.** `tracker.statuses.in_testing` or `tracker.statuses.done`.
+4. **Check the blockers.** Every `blockedBy` node must be closed (the deployer closes a story when it ships, at
+   `tracker.statuses.in_testing`; its pending QA does not gate a dependent). A blocker in the queue is ordered before
+   its dependent. A blocker that is neither closed nor in the queue stops the run before the first dispatch, with the
+   `ship <blocker>` command to run first.
 5. **Sort** topologically on `blockedBy`; a cycle stops the run.
 6. **Break ties** by Priority (`P0`, `P1`, `P2`, unset), then issue number ascending.
 7. **Explicit ids order the result**, when given: the order you were given wins among the selected stories, except
@@ -114,7 +115,7 @@ of the pairing rule.
   a staged story does not occupy its lane, and neither does one that finished.
 - **One merge child at most.** A staged pull request is merged by its own `merge <pr-number>` child, dispatched only
   when no other merge child is running. The lanes keep running while a merge does. Merges go in approval order: a
-  story is dispatched only once its blockers are Done, so its branch already carries them and approval order never
+  story is dispatched only once its blockers are closed, so its branch already carries them and approval order never
   inverts the queue.
 - **The pairing rule.** Two stories may run at the same time only when all of these hold; otherwise the second waits
   for a free lane:
@@ -156,10 +157,10 @@ Lanes: <1|2> — merges: 1 at a time
 ```
 
 Update it after each report **and before stopping on a gate or a block**, including the `Resume:` line: both lanes'
-stories and phases, and the merge queue in order. A re-run reads it first: skip the stories now Done, finish or drop
-the merge queue, re-check the blockers and the pairing rule, and continue from the resume point. A queue head left
-blocked — a red deployment, a refused merge — is re-dispatched as `merge <pr-number>` once its cause is fixed. Without
-a file, start from a fresh snapshot.
+stories and phases, and the merge queue in order. A re-run reads it first: skip the stories already shipped, finish
+or drop the merge queue, re-check the blockers and the pairing rule, and continue from the resume point. A queue head
+left blocked — a red deployment, a refused merge — is re-dispatched as `merge <pr-number>` once its cause is fixed.
+Without a file, start from a fresh snapshot.
 
 ## Dispatch
 
@@ -199,7 +200,8 @@ NOTES: <one or more lines>
 
 ## Before each dispatch
 
-- Re-read the story's status; Done → skip it and update the run file.
+- Re-read the story's status; already shipped (`tracker.statuses.in_testing` or `tracker.statuses.done`) → skip it and
+  update the run file.
 - Re-read its `blockedBy`; a blocker not closed → stop with the blocker's id, its state and `ship <blocker>`.
 - An item that gained open sub-issues since the snapshot → skip it and report it as an epic.
 - A lane dispatch: re-read the other lane's story and modules and apply the pairing rule again.
@@ -213,7 +215,7 @@ NOTES: <one or more lines>
 | lane `done`, any other status | stop: the report and the board disagree |
 | lane `gate` | show `NOTES` labelled with its story id — two lanes can gate at once, so label both — wait for the answer, send it to that lane's session, wait again |
 | lane `blocked` | record the reason, stop the run; when the reason is an unmerged story prerequisite, name the exact `gh issue edit <story> --add-blocked-by <blocker>` command and record it in the run file |
-| merge `done`, `STATUS` is `tracker.statuses.done` | record it, drop it from the merge queue, dispatch the next merge or story |
+| merge `done`, `STATUS` is `tracker.statuses.in_testing` | record it, drop it from the merge queue, dispatch the next merge or story |
 | merge `blocked` — red deployment, refused merge, surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
 | missing, unreadable or no contract block | stop; never guess |
 
@@ -244,5 +246,6 @@ not repeat the children's tool output.
 
 ## Done when
 
-Every queued story is `tracker.statuses.done` and the merge queue is empty, or the run stopped on a gate or a block
-with the run file naming the state of both lanes, the merge queue and the exact resume point.
+Every queued story is `tracker.statuses.in_testing` (or `tracker.statuses.done` for a library-only story) and the
+merge queue is empty, or the run stopped on a gate or a block with the run file naming the state of both lanes, the
+merge queue and the exact resume point.

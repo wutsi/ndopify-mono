@@ -49,11 +49,12 @@ the fetched `origin/<repository.default_branch>`, never a stale local `main`.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
 `AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
-profile (`.claude/project-profile.md`). Their rules win over this instruction; the profile overrides the generic
-defaults here — notably the build, test and verification commands, the shared/published modules, the prototype
-directory, the branch pattern and the UI language. If the profile is missing, its `platform` is not `github`, or a
-value this instruction needs is absent, stop and ask — never guess. A denied tool is a stop-and-report, never a
-workaround.
+profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — its
+`coding_principles` are the rules this work is held to. Their rules win over this instruction; the profile overrides
+the generic defaults here — notably the build, test and verification commands, the shared/published modules, the
+prototype directory, the branch pattern and the UI language. If the profile is missing, its `platform` is not
+`github`, or a value this instruction needs is absent, stop and ask — never guess. A denied tool is a
+stop-and-report, never a workaround.
 
 ## Attribution
 
@@ -178,8 +179,9 @@ with the released versions not yet on the default branch. Push gate → `git pus
 
 Library-only story (nothing left on the branch after the rebase): push the `fix dependencies` commit to the default
 branch instead (push gate), wait for every release workflow it started to be green (red: report it and stop), close
-the story (`gh issue close <id> --comment "<commit links>"`), move it to the profile's `tracker.statuses.done`, remove
-the worktree and the branch, and stop.
+the story (`gh issue close <id> --comment "<commit links>"`), move it to the profile's `tracker.statuses.done` (a
+library has no deployment to test, so the testing status does not apply), remove the worktree and the branch, and
+stop.
 
 ### PR
 

@@ -1,8 +1,9 @@
 # How we build
 
-Every change is a story on the GitHub board, and five agents take it from Triaged to production. You file and triage
-the story, answer the questions the agents raise, approve the prototype when the story changes UI, and decide when to
-ship. You do not write the plan, the code or the review yourself unless you choose to.
+Every change is a story on the GitHub board, and five agents take it from Triaged to In Testing — and to Done once you
+have tested it. You file and triage the story, answer the questions the agents raise, approve the prototype when the
+story changes UI, and decide when to ship. You do not write the plan, the code or the review yourself unless you
+choose to.
 
 For a single story, the entry point is the `story` skill: you give it a mode and an id, and it dispatches the right
 agent and relays its report. A whole sprint uses `ship-sprint`, which drives the same skill per story. Do not dispatch
@@ -18,7 +19,8 @@ repository path.
 | Ready | `analyst` | enriched, prototype approved for a UI story, plan on the default branch |
 | In progress | `developer` | the story branch is being worked |
 | In review | `developer` | the pull request is open and references the story |
-| Done | `deployer` (the `developer` for a library-only story) | merged, deployed and closed |
+| In Testing | `deployer` | merged, deployed and the issue closed — waiting for your QA |
+| Done | you | the QA passed |
 
 The `story` skill reads the labels from [`.claude/project-profile.md`](../.claude/project-profile.md) and never
 hardcodes a board, a field id or a status label. Triage stays yours: grooming starts from Triaged, never from Backlog.
@@ -35,7 +37,7 @@ the acceptance criteria and the `UI: yes|no` flag, and has the prototype built w
 | `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under the module's `src/main/html/`; no production code, no git, no issue edits; launched by the analyst, never by you |
 | `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `moonshotai/kimi-k3.1-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
-| `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to Done | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head |
+| `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head; never moves a story to Done |
 
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files. The reviewer
 needs `MOONSHOT_API_KEY`; the others use `DEEPSEEK_API_KEY` (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
@@ -51,7 +53,7 @@ not vendored here; [CONTRIBUTING.md](../CONTRIBUTING.md) lists them.
 | `story groom <story-id>` | `analyst` (with `designer` for UI) | Triaged → Ready: enriched story, approved prototype, plan on the default branch |
 | `story implement <story-id>` | `developer` | Ready → In review: branch, code, tests, pull request (`story push` is an alias) |
 | `story review <pr-number>` | `reviewer` | the review loop on the pull request |
-| `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, Done |
+| `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, In Testing |
 | `story ship <story-id>` | developer → reviewer → deployer | the whole chain |
 | `story ship <story-id> --to-review` | developer → reviewer | stops at the approved pull request |
 | `ship-sprint` | — | every story in Ready (or the ids you pass), up to two lanes at a time under the pairing rule, one merge at a time; the queue lives in `docs/superpowers/sprints/` |
@@ -93,6 +95,7 @@ These win over this page:
 ## What you still do yourself
 
 - file and triage stories, and keep the board honest;
+- run the QA on a story in In Testing and move it to Done once it passes;
 - answer `GATE: question` (a product or plan decision) and approve `GATE: prototype` after reviewing the changed paths;
 - decide the product questions the agents escalate, one at a time;
 - choose when to `ship` or to `ship-sprint`; if the final review is blocked, fix its findings (or run

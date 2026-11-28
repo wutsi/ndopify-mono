@@ -26,7 +26,7 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
 | `groom <story-id>` | `analyst` | `STATUS: <tracker.statuses.ready>`, `NEXT: implement <id>` |
 | `implement <story-id>`, `push <story-id>` | `developer` | `NEXT: review <pr>`, or `STATUS: <tracker.statuses.done>` for a library-only story |
 | `review <pr-number>` | `reviewer` | `APPROVAL: yes`, `NEXT: merge <pr>` — or `OUTCOME: handoff`, `NEXT: implement <id>` |
-| `merge <pr-number>` | `deployer` | `STATUS: <tracker.statuses.done>`, `NEXT: none` |
+| `merge <pr-number>` | `deployer` | `STATUS: <tracker.statuses.in_testing>`, `NEXT: none` |
 | `ship <story-id>` | `developer` → `reviewer` → `deployer` | the chain in *Ship* |
 | `ship <story-id> --to-review` | `developer` → `reviewer` | `OUTCOME: staged`, `STATUS: <tracker.statuses.review>` |
 
@@ -79,8 +79,9 @@ handoff (`OUTCOME: handoff`, `NEXT: implement <id>`) reports the findings and th
 ### `merge <pr-number>`
 
 Dispatch `deployer <pr-number>`. Report the deployment outcome, `STATUS`, and the story's removed worktree and local
-branch. A red deployment leaves the story in `tracker.statuses.review` and the issue open; report the failing run. A
-branch the deployer could not delete is a block, reported with the branch name — never a done.
+branch. The story ends in `tracker.statuses.in_testing`, not Done: the QA and the move to Done are the user's. A red
+deployment leaves the story in `tracker.statuses.review` and the issue open; report the failing run. A branch the
+deployer could not delete is a block, reported with the branch name — never a done.
 
 ## Ship
 
@@ -112,6 +113,7 @@ Resolve the start point in this order; the first row that matches wins:
 
 | State | Start with |
 |---|---|
+| `tracker.statuses.in_testing` | report shipped and stop; the QA and the move to `tracker.statuses.done` are the user's |
 | `tracker.statuses.done` | report done and stop |
 | a merged pull request, with the story in `tracker.statuses.review` | `deployer` |
 | a merged pull request in any other status | stop; the status and the merge disagree |
@@ -129,10 +131,10 @@ Resolve the start point in this order; the first row that matches wins:
 | anything else | stop and ask |
 
 Then follow each report's `NEXT`: developer `NEXT: review <pr>` → reviewer; reviewer `NEXT: implement <id>` →
-developer; reviewer `NEXT: merge <pr>` → deployer; deployer `NEXT: none` → done, provided its report shows the story's
-worktree and local branch removed. A developer
-`STATUS: <tracker.statuses.done>` with `NEXT: none` is a library-only story: the chain ends there. A gate is relayed
-and the same session resumed; `blocked` stops the chain.
+developer; reviewer `NEXT: merge <pr>` → deployer; deployer `NEXT: none` → the chain ends with the story in
+`tracker.statuses.in_testing` and the QA left to the user, provided its report shows the story's worktree and local
+branch removed. A developer `STATUS: <tracker.statuses.done>` with `NEXT: none` is a library-only story: the chain
+ends there. A gate is relayed and the same session resumed; `blocked` stops the chain.
 
 The main thread only orchestrates: no code, commit, push, review, merge or board edit.
 

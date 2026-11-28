@@ -25,6 +25,7 @@ tracker:
     ready: Ready
     in_progress: In progress
     review: In review
+    in_testing: In Testing
     done: Done
 
 plans:
@@ -34,6 +35,11 @@ plans:
     title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
     max_title_length: 60
   publish: push
+
+references:
+  # Project-agnostic documents the agents read before acting. The values in this
+  # profile and in the repository's agent instructions bind them.
+  coding_principles: .claude/references/engineering/coding-principles.md
 
 prototype:
   dir: "<module>/src/main/html"
