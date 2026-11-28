@@ -161,7 +161,7 @@ const ALL_FIXTURES = [
     "offer-features-residential-rental", "find-property-residential-sale", "find-budget-building-sale",
     "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
-    "join-area", "find-area", "offer-address", "profile-edit", "mandate-edit"
+    "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -794,6 +794,76 @@ test("join-area: a whole set of five picks keeps three", async () => {
     assert.deepEqual(page.errors, []);
 });
 
+test("join-area: the initial city loading does not leave an emptied step submittable", async () => {
+    const { fetch } = stubLocations({
+        hold: "CITY",
+        neighborhoods: { [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")] }
+    });
+    const page = await load("join-area", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+    const next = page.document.querySelector("[data-next]");
+
+    assert.deepEqual(labels(citySelect), ["Chargement des villes…"]);
+    assert.equal(citySelect.value, "");
+    assert.equal(next.getAttribute("aria-disabled"), "true", "the loading notice emptied the required city");
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: a city with no neighbourhoods keeps the step incomplete", async () => {
+    const { fetch } = stubLocations({
+        cities: [city(YAOUNDE, "Yaoundé", 3700000), city(DOUALA, "Douala", 3900000)],
+        neighborhoods: { [YAOUNDE]: [neighborhood(1001, YAOUNDE, "Bastos")], [DOUALA]: [] }
+    });
+    const page = await load("join-area", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+    const select = page.document.querySelector("#neighborhoodIds");
+    const next = page.document.querySelector("[data-next]");
+    await eventually(() => citySelect.options.length === 3, `the city list is ${citySelect.options.length} long`);
+
+    citySelect.value = String(DOUALA);
+    citySelect.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+
+    await eventually(
+        () => labels(select).length === 1 && labels(select)[0] === "Aucun quartier répertorié dans cette ville.",
+        `the empty city is not said: ${JSON.stringify(labels(select))}`
+    );
+    assert.deepEqual(selectedValues(select), [], "the empty notice is not a selection");
+    assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "0 sur 3 sélectionné");
+    assert.equal(next.getAttribute("aria-disabled"), "true", "an empty list leaves the step incomplete");
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: an empty city list without a chosen city keeps only the placeholder", async () => {
+    const { fetch } = stubLocations({ cities: [] });
+    const page = await load("join-area-empty", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+
+    await eventually(
+        () => labels(citySelect).length === 1 && labels(citySelect)[0] === "Choisissez une ville",
+        `the city select reads ${JSON.stringify(labels(citySelect))}`
+    );
+    assert.equal(citySelect.value, "");
+    assert.equal(page.document.querySelector("[data-next]").getAttribute("aria-disabled"), "true");
+    assert.deepEqual(page.errors, []);
+});
+
+test("join-area: a failed city list without a chosen city is the city field's error", async () => {
+    const { fetch } = stubLocations({ fail: "CITY" });
+    const page = await load("join-area-empty", { fetch });
+    const citySelect = page.document.querySelector("#cityId");
+    const error = page.document.querySelector("#cityId-error");
+
+    await eventually(() => error.hidden === false, "the city list's failure is not shown");
+    assert.equal(
+        error.querySelector("[data-error-text]").textContent,
+        "Nous ne pouvons pas charger les villes pour l'instant. Rechargez la page."
+    );
+    assert.equal(citySelect.getAttribute("aria-invalid"), "true");
+    assert.deepEqual(labels(citySelect), ["Choisissez une ville"], "the city field keeps a usable placeholder");
+    assert.equal(page.document.querySelector("[data-next]").getAttribute("aria-disabled"), "true");
+    assert.deepEqual(page.errors, []);
+});
+
 test("join-area: a failed city list is the city field's error", async () => {
     const { fetch } = stubLocations({
         fail: "CITY",
@@ -847,6 +917,57 @@ test("mandate-edit: the chosen neighbourhoods stay selected", async () => {
     await eventually(() => select.options.length === 3, `the list is ${select.options.length} long`);
     assert.deepEqual(selectedValues(select).sort(), ["3001", "3002"]);
     assert.equal(page.document.querySelector("[data-neighborhood-counter]").textContent, "2 sur 3 sélectionnés");
+    assert.deepEqual(page.errors, []);
+});
+
+test("mandate-edit: the folded sector summary follows the restored neighbourhoods", async () => {
+    const { fetch } = stubLocations({
+        neighborhoods: {
+            [DOUALA]: [
+                neighborhood(3002, DOUALA, "Akwa"), neighborhood(3003, DOUALA, "Bonanjo"),
+                neighborhood(3001, DOUALA, "Bonapriso")
+            ]
+        }
+    });
+    const page = await load("mandate-edit", { fetch });
+    const select = page.document.querySelector("#neighborhoodIds");
+    const summary = page.document.querySelector('[data-edit-group="sector"] [data-group-value]');
+
+    await eventually(() => select.options.length === 3, `the list is ${select.options.length} long`);
+    await eventually(
+        () => summary.textContent === "Akwa, Bonapriso",
+        `the sector summary reads ${JSON.stringify(summary.textContent)}`
+    );
+    assert.deepEqual(selectedValues(select).sort(), ["3001", "3002"]);
+    assert.deepEqual(page.errors, []);
+});
+
+test("mandate-edit: a failed neighbourhood list keeps the sector summary off the loading row", async () => {
+    const { fetch } = stubLocations({ fail: "NEIGHBORHOOD" });
+    const page = await load("mandate-edit", { fetch });
+    const error = page.document.querySelector("#neighborhoodIds-error");
+    const summary = page.document.querySelector('[data-edit-group="sector"] [data-group-value]');
+
+    await eventually(() => error.hidden === false, "the failure is not shown");
+    assert.equal(summary.textContent, "Bonapriso, Akwa", "the summary keeps the chosen neighbourhoods");
+    assert.deepEqual(page.errors, []);
+});
+
+test("mandate-edit: a slim-select changed after a failed list clears its error", async () => {
+    const { fetch } = stubLocations({ fail: "NEIGHBORHOOD" });
+    const page = await load("mandate-edit", { fetch, slim: true });
+    const control = page.document.querySelector(".ss-main");
+    const select = page.document.querySelector("#neighborhoodIds");
+
+    assert.ok(control, "the combobox is in place");
+    await eventually(
+        () => control.getAttribute("aria-invalid") === "true",
+        "the failure is not shown on the visible control"
+    );
+
+    select.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+
+    assert.equal(control.getAttribute("aria-invalid"), null, "a new selection answers the error");
     assert.deepEqual(page.errors, []);
 });
 

@@ -238,6 +238,13 @@ class JoinTemplateTest {
     }
 
     @Test
+    fun `renders the area step without a city the page-script test runs`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete.copy(cityId = null, neighborhoodIds = emptyList()))
+
+        ScriptFixtures.write("join-area-empty", render(get("/join?step=area"), SlimSelectAdvice(true)))
+    }
+
+    @Test
     fun sectorWithoutCity() {
         session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete.copy(cityId = null, neighborhoodIds = emptyList()))
 

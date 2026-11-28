@@ -262,7 +262,8 @@
             LOCATIONS.neighborhoods(url, cityId).then(
                 function (locations) {
                     if (request !== pending) return; // the city changed again meanwhile
-                    neighborhoods.setOptions(locations, keep ? [keep] : []);
+                    if (locations.length || keep) neighborhoods.setOptions(locations, keep ? [keep] : []);
+                    else neighborhoods.showNotice(LOCATIONS.EMPTY_NEIGHBORHOODS);
                     neighborhoods.setEnabled(true);
                     refresh();
                 },
@@ -276,7 +277,10 @@
             );
         }
 
-        city.load().then(
+        var loading = city.load();
+        // The native loading notice replaces the chosen city: "Suivant" is inactive until the list is in.
+        refresh();
+        loading.then(
             function () {
                 loadNeighborhoods(initial);
                 refresh();

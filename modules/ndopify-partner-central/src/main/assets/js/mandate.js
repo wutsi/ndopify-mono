@@ -506,6 +506,8 @@
         select.addEventListener("change", function () {
             updateCounter(true);
             onChange();
+            // A failed list flagged the visible control; a new selection is the answer, as on join and find.
+            if (names().length) setFieldError(neighborhoods.control, error, "");
         });
 
         if (cityId && url) {
@@ -513,13 +515,17 @@
             neighborhoods.setEnabled(false);
             LOCATIONS.neighborhoods(url, cityId).then(
                 function (locations) {
-                    neighborhoods.setOptions(locations, initial);
+                    if (locations.length || initial.length) neighborhoods.setOptions(locations, initial);
+                    else neighborhoods.showNotice(LOCATIONS.EMPTY_NEIGHBORHOODS);
                     neighborhoods.setEnabled(true);
+                    // The folded sector summary follows the restored selection, never the loading row it replaced.
+                    onChange();
                 },
                 function () {
                     neighborhoods.setOptions([], initial);
                     neighborhoods.setEnabled(true);
                     setFieldError(neighborhoods.control, error, LOCATIONS.ERROR_NEIGHBORHOODS);
+                    onChange();
                 }
             );
         }

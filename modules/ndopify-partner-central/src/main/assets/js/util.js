@@ -270,7 +270,8 @@
      *                              slim resolves at once and searches the server instead
      *   setOptions(rows, keep)      rows [{id, name}] in order; the `keep` values stay selected, as an extra option
      *                              when the list doesn't hold them (a chosen city or neighbourhood outside the caps)
-     *   showNotice(text)            one placeholder of that text (a list loading, or a city with no neighbourhood)
+     *   showNotice(text)            one placeholder of that text (a list loading, a city with no neighbourhood): never
+     *                              a selection, so a required multiple select it empties is not filled
      *   setEnabled(on)              native: a data-loading attribute, never the disabled attribute, which would drop
      *                              the field from the POST; slim: enable()/disable()
      *   values(), value()           the selection
@@ -417,33 +418,30 @@
             setOptions: function (rows, keep) {
                 keep = keep || [];
                 var options = [];
-                if (rows.length === 0 && keep.length === 0) {
-                    // A city with no recorded neighbourhood: say so inside the list box, never a blank control.
-                    options.push({ value: "", text: EMPTY_NEIGHBORHOODS, disabled: true, selected: true });
-                } else {
-                    if (!select.multiple) {
-                        options.push({ value: "", text: settings.placeholderText || "", selected: keep.length === 0 });
-                    }
-                    rows.forEach(function (row) {
-                        options.push({
-                            value: String(row.id),
-                            text: row.name,
-                            selected: keep.indexOf(String(row.id)) !== -1
-                        });
-                    });
-                    // A chosen value outside the fetched list stays an option, labelled as the server rendered it.
-                    keep.forEach(function (value) {
-                        var listed = rows.some(function (row) {
-                            return String(row.id) === String(value);
-                        });
-                        if (!listed) options.push({ value: String(value), text: rendered.texts[value] || value, selected: true });
-                    });
+                if (!select.multiple) {
+                    options.push({ value: "", text: settings.placeholderText || "", selected: keep.length === 0 });
                 }
+                rows.forEach(function (row) {
+                    options.push({
+                        value: String(row.id),
+                        text: row.name,
+                        selected: keep.indexOf(String(row.id)) !== -1
+                    });
+                });
+                // A chosen value outside the fetched list stays an option, labelled as the server rendered it.
+                keep.forEach(function (value) {
+                    var listed = rows.some(function (row) {
+                        return String(row.id) === String(value);
+                    });
+                    if (!listed) options.push({ value: String(value), text: rendered.texts[value] || value, selected: true });
+                });
                 render(options);
             },
 
             showNotice: function (text) {
-                render([{ value: "", text: text, disabled: true, selected: true }]);
+                // A notice is never a selection: a single select shows its text as the placeholder ("" until a
+                // choice), a multiple select leaves its selection empty, the text a disabled row of its list box.
+                render([{ value: "", text: text, disabled: true, selected: !select.multiple }]);
             },
 
             setEnabled: function (on) {
