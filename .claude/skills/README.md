@@ -22,26 +22,15 @@ Run the story skill for ship 123
 Run the ship-sprint skill for 123 127
 ```
 
-| Mode | Agent | Ends at |
-| --- | --- | --- |
-| `groom <story-id>` | `analyst` (with `designer` for `UI: yes`) | Ready, plan published on the default branch |
-| `implement <story-id>` (`push` is an alias) | `developer` | In review, PR open |
-| `review <pr-number>` | `reviewer` | Approval of the head, or a handoff to the author |
-| `merge <pr-number>` | `deployer` | In Testing |
-| `ship <story-id>` | `developer` → `reviewer` → `deployer` | In Testing (`--to-review` stops at the approved PR) |
+`story`'s modes and the status each one ends on are in
+[`../../docs/agentic-workflow.md#running-it`](../../docs/agentic-workflow.md#running-it).
 
 ## Required skills
 
-The skills here load nothing themselves. What they dispatch does: the same requirements as the agents, listed once in
-[`../agents/README.md#required-skills`](../agents/README.md#required-skills).
-
-| To run | Also needed on the machine |
-| --- | --- |
-| `story` | the four agents registered (`analyst`, `developer`, `reviewer`, `deployer`), the Superpowers plugin, and the three design skills for a `UI: yes` story |
-| `ship-sprint` | everything `story` needs, plus the harness requirements below |
-
-`ship-sprint` failing to find an agent, a skill or a config value is a stop, never a fallback: it reports the block
-rather than doing the phase itself.
+Neither skill loads a skill itself: what they dispatch does. The list is the agents' —
+[`../agents/README.md#required-skills`](../agents/README.md#required-skills). A run needs the four agents registered
+and, for a `UI: yes` story, the three design skills; a missing agent, skill or profile value is a stop, never a
+fallback.
 
 ## Harness requirements
 
@@ -51,11 +40,9 @@ rather than doing the phase itself.
   phase agents → the developer's implementation agents and the analyst's designer. `story` alone needs depth 2 for the
   same nesting. It is set in [`../../opencode.jsonc`](../../opencode.jsonc).
 - **Background subagents** for two lanes; without them, `ship-sprint` runs one lane and says so.
-- **`gh auth login`** with access to the repository and the `ndopify` project board: the board read, the PR search and
-  every status move go through `gh`.
-- **A profile with `platform: github`** — [`../project-profile.md`](../project-profile.md) supplies the board, the
-  statuses, the branch pattern, the plan directory and the shared modules. Neither skill hardcodes any of them; a
-  missing value is a stop.
+- **A `gh` login with board access and a `platform: github` profile** — the board read, the PR search and every status
+  move go through `gh`, and the profile supplies the labels; see
+  [`../agents/README.md#what-a-run-also-needs`](../agents/README.md#what-a-run-also-needs).
 
 `ship-sprint` writes its queue to `docs/superpowers/sprints/YYYY-MM-DD-<slug>.md` (gitignored) and reads it first on a
 re-run, so an interrupted sprint resumes instead of restarting.

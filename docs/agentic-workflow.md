@@ -5,10 +5,9 @@ have tested it. You file and triage the story, answer the questions the agents r
 story changes UI, and decide when to ship. You do not write the plan, the code or the review yourself unless you
 choose to.
 
-For a single story, the entry point is the `story` skill: you give it a mode and an id, and it dispatches the right
-agent and relays its report. A whole sprint uses `ship-sprint`, which drives the same skill per story. Do not dispatch
+For a single story, the entry point is the `story` skill; a whole sprint uses `ship-sprint`. Do not dispatch
 `analyst`, `developer`, `reviewer` or `deployer` directly — they rely on the skill to pass the mode, the id and the
-repository path.
+repository path. What each skill does is in [`.claude/skills/README.md`](../.claude/skills/README.md).
 
 ## The board
 
@@ -39,12 +38,12 @@ the acceptance criteria and the `UI: yes|no` flag, and has the prototype built w
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `moonshotai/kimi-k3.1-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
 | `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head; never moves a story to Done |
 
-Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files. The reviewer
-needs `MOONSHOT_API_KEY`; the others use `DEEPSEEK_API_KEY` (see [CONTRIBUTING.md](../CONTRIBUTING.md)).
+Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files; the keys
+each agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
 
-The `designer` loads three design skills in this order — `ux-journey-architect` for the journey and states,
-`power-design` for the visual language, `impeccable` for the critique. They are installed in the agent environment,
-not vendored here; [CONTRIBUTING.md](../CONTRIBUTING.md) lists them. Their output is governed by the prototype
+The `designer` runs three design skills in sequence — the journey, the visual language, then its own critique; the
+skills each agent needs, and where they are installed, are in
+[`.claude/agents/README.md`](../.claude/agents/README.md#required-skills). Their output is governed by the prototype
 process (`UX-1`–`UX-5`) in
 [.claude/references/engineering/web-principles.md](../.claude/references/engineering/web-principles.md): the
 journey, the states and the critique are part of the gate, not a suggestion.

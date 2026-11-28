@@ -1,48 +1,28 @@
 # The story agents
 
-The five agent definitions that run the story workflow. Each file is an agent prompt with its permissions in the
-frontmatter; OpenCode reads them through the `.opencode → .claude` symlink and Claude Code reads the same files. Their
-models are set in [`../../opencode.jsonc`](../../opencode.jsonc) under `agents`, never in these files, and the
-repository values they read live in [`../project-profile.md`](../project-profile.md).
+The five agent definitions that run the story workflow — `analyst`, `designer`, `developer`, `reviewer`, `deployer`.
+Their roles, models and permissions are in
+[`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#the-agents); this page covers what each one needs in order
+to run.
 
-| Agent | Role | Model | May / may not |
-| --- | --- | --- | --- |
-| [`analyst`](analyst.md) | Enriches the story, has the UI prototype built and approved, writes the plan, publishes it | `deepseek/deepseek-flash#high` | may edit, run shell, and launch only `designer`; never implements |
-| [`designer`](designer.md) | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under `*src/main/html/*`; no production code, no git, no issue edits; launched by the analyst only |
-| [`developer`](developer.md) | Implements the plan with tests, opens the PR, addresses substantive review findings | `deepseek/deepseek-flash` | may edit, run shell, launch `general` and `explore`; cannot merge, review or close |
-| [`reviewer`](reviewer.md) | Reviews the PR, fixes the trivial findings, hands substantive ones back | `moonshotai/kimi-k3.1-pro#high` | may edit and run shell, launch `explore`; never opens/closes a PR or issue, never merges |
-| [`deployer`](deployer.md) | Merges the approved PR, waits for deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no edits, no push, no PR creation; never moves a story to Done |
+Each file is an agent prompt with its permissions in the frontmatter: OpenCode reads them through the
+`.opencode → .claude` symlink and Claude Code reads the same files. Models live in
+[`../../opencode.jsonc`](../../opencode.jsonc) and the repository values in
+[`../project-profile.md`](../project-profile.md).
 
-`designer` is the analyst's child: the analyst dispatches it for a story that changes UI. No other agent dispatches
-it. Every agent's final message is its report, in the shape of [`../agent-report.md`](../agent-report.md) — that file
-is a template and is never edited.
-
-## The pipeline
-
-The [story skill](../skills/story/SKILL.md) owns orchestration and dispatches one agent per mode; the
-[ship-sprint skill](../skills/ship-sprint/SKILL.md) runs the chain for several stories in parallel lanes.
-
-| Mode | Agent | Ends at |
-| --- | --- | --- |
-| `groom <story-id>` | `analyst` (with `designer` for `UI: yes`) | Ready, plan published on the default branch |
-| `implement <story-id>` | `developer` | In review, PR open |
-| `review <pr-number>` | `reviewer` | Approval of the head, or a handoff back to the author |
-| `merge <pr-number>` | `deployer` | In Testing |
-| `ship <story-id>` | `developer` → `reviewer` → `deployer` | In Testing |
+`designer` is the analyst's child: the analyst dispatches it for a story that changes UI, and no other agent does.
+Which mode dispatches whom is in [`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#running-it). Every
+agent's final message is its report, in the shape of [`../agent-report.md`](../agent-report.md) — that file is a
+template and is never edited.
 
 ## Required skills
 
-The agents are prompts only: what they do comes from the skills the harness loads. Three groups, and only the first
-two need installing. A missing skill is not silent — the `designer` returns `GATE: question` naming it — but for the
-others, check the list before a run rather than discovering it mid-story.
+The agents are prompts only: what they do comes from the skills the harness loads. A missing skill is not silent — the
+`designer` returns `GATE: question` naming it — but for the others, check the list before a run rather than discovering
+it mid-story. Installation (the plugin, the three repositories, the keys) is in
+[`../../CONTRIBUTING.md#agent-runtime`](../../CONTRIBUTING.md#agent-runtime).
 
-### 1. The Superpowers plugin (every agent except `designer` and `deployer`)
-
-Add the plugin to `~/.config/opencode/opencode.json`:
-
-```json
-{ "plugins": ["superpowers@git+https://github.com/obra/superpowers.git"] }
-```
+### The Superpowers plugin
 
 | Agent | Skills it must be able to load |
 | --- | --- |
@@ -51,43 +31,29 @@ Add the plugin to `~/.config/opencode/opencode.json`:
 | `reviewer` | `superpowers:receiving-code-review`, `superpowers:verification-before-completion` |
 | `deployer` | none — it merges, waits and reports |
 
-### 2. The three design skills (`designer` only)
+### The design skills
 
-Installed in the agent environment under `~/.config/opencode/skills/` (or `~/.claude/skills/`), not vendored here:
+`designer` only, in this order:
 
-| Skill | Source | Install |
-| --- | --- | --- |
-| `ux-journey-architect` | <https://github.com/Cornjebus/neo-user-journey> | clone the repository into `~/.config/opencode/skills/ux-journey-architect` |
-| `power-design` | <https://github.com/ItsssssJack/power-design> | `git clone https://github.com/ItsssssJack/power-design ~/.config/opencode/skills/power-design` — the repo root is the skill |
-| `impeccable` | <https://github.com/pbakaus/impeccable> | through its own installer (`impeccable install`, global harness) or the repository's instructions |
+| Skill | Role in the sequence |
+| --- | --- |
+| `ux-journey-architect` | reads the journey map and the personas the story's flow touches |
+| `power-design` | applies the visual language and the project's tokens |
+| `impeccable` | critiques the result, and ships the `impeccable` CLI the plans use (`impeccable detect`) |
 
-Check with `ls ~/.config/opencode/skills` — each directory must contain its `SKILL.md`.
-
-The designer loads them in this order: `ux-journey-architect` for the journey and the states, `power-design` for the
-visual language, `impeccable` for the critique. Their output is governed by the prototype process (`UX-1`–`UX-5`) in
+Their output is governed by the prototype process (`UX-1`–`UX-5`) in
 [`../references/engineering/web-principles.md`](../references/engineering/web-principles.md).
 
-`impeccable` also ships the `impeccable` CLI the designer and the plans use (`impeccable detect`); its launcher lives
-next to its `SKILL.md` in `scripts/`.
+### Skills in this repository
 
-### 3. Skills in this repository (nothing to install)
+`story` and `ship-sprint` ship here and need no install; see [`../skills/README.md`](../skills/README.md).
 
-| Skill | Who uses it |
-| --- | --- |
-| [`story`](../skills/story/SKILL.md) | The session that runs `groom`/`implement`/`review`/`merge`/`ship`, and any `general` subagent `ship-sprint` dispatches — it must load `story` or read its `SKILL.md` and follow it |
-| [`ship-sprint`](../skills/ship-sprint/SKILL.md) | The session that ships a whole sprint |
+## What a run also needs
 
-## Also required
-
-- `gh auth login` with an account that can read this repository and edit the `ndopify` project board — the agents do
-  their board and PR work through `gh`.
-- `DEEPSEEK_API_KEY` for the analyst, designer, developer and deployer; `MOONSHOT_API_KEY` for the reviewer's
-  `moonshotai` provider. A review fails to start without it.
-- A profile whose `platform` is `github`: an agent stops and asks when the profile is missing or a value it needs is
-  absent.
-
-[`../../CONTRIBUTING.md`](../../CONTRIBUTING.md) has the full setup, and
-[`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md) the board, the review loop and the commands.
+Beyond the skills: a `gh` login that can read this repository and edit the `ndopify` board, the agents' API keys, and a
+profile with `platform: github` — an agent stops and asks when the profile is missing or a value it needs is absent.
+All of it is in [`../../CONTRIBUTING.md#agent-runtime`](../../CONTRIBUTING.md#agent-runtime), with the board and the
+review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md).
 
 ## When editing an agent
 

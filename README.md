@@ -151,10 +151,8 @@ Every change is a story on the project board, taken from Triaged to Done by five
 `developer`, `reviewer` and `deployer` — orchestrated through the `story` skill. Their definitions live in
 [`.claude/`](.claude) and their models in [`opencode.jsonc`](opencode.jsonc).
 
-The `designer` builds prototypes with three design skills, installed in the AI environment and not vendored here:
-[`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
-[`power-design`](https://github.com/ItsssssJack/power-design) and
-[`impeccable`](https://github.com/pbakaus/impeccable).
+The `designer` builds prototypes with three design skills — journey, visual language, critique — installed in the AI
+environment and not vendored here; [CONTRIBUTING.md](CONTRIBUTING.md#agent-runtime) has the install.
 
 See [docs/agentic-workflow.md](docs/agentic-workflow.md) for the board, the agents and the review loop.
 
