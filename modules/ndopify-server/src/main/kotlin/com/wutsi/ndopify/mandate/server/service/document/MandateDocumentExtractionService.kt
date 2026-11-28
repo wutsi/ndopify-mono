@@ -44,6 +44,10 @@ import kotlin.math.max
  * the stored original. An unreadable page is `DOCUMENT_UNREADABLE` without any model call and without a retry; only a
  * technical failure (the model times out or errors) is retried, at most `max-attempts` times in the run.
  *
+ * A failure stores its reason in `failure_reason` (support only): the model's own words for `DOCUMENT_INVALID`, the
+ * resizer's message for `DOCUMENT_UNREADABLE`, or the last exception for `EXTRACTION_FAILED`. It is cleared with the
+ * extraction on every reset and on a success, and it never reaches a log, a page nor a DTO.
+ *
  * Never logs an extracted value: only ids, the type and status, the attempt and the problem codes.
  */
 @Service
@@ -264,6 +268,7 @@ class MandateDocumentExtractionService(
                 issuedAt = issuedAt,
                 expiresAt = expiresAt,
                 problemCodes = codes,
+                failureReason = null,
                 modifiedAt = now(),
             ),
             codes,
@@ -340,6 +345,7 @@ class MandateDocumentExtractionService(
         issuedAt = null,
         expiresAt = null,
         problemCodes = emptyList(),
+        failureReason = null,
         modifiedAt = now(),
     )
 

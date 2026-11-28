@@ -316,7 +316,12 @@ status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint o
   it: `POST /v1/mandates/{id}/documents/{documentId}/extract` (synchronously) and `POST
   /v1/mandate-documents/extract?type=` (a whole type back to `UPLOADED`, 400 for a type without an extractor). A page
   change during a run wins through the document's version, and an `EXTRACTING` document older than the timeout goes
-  back to `UPLOADED`. An extracted value never reaches the logs.
+  back to `UPLOADED`. An extracted value never reaches the logs. A failure also stores its reason in `failure_reason`
+  (`V25_0`, `VARCHAR(1000)`), support-only and never in a DTO, a page, an e-mail, a KV-log key nor an exception
+  message: `DOCUMENT_INVALID` keeps the model's `invalidityReason`, `DOCUMENT_UNREADABLE` the resizer's message (the
+  one string also logged, as a WARN), `EXTRACTION_FAILED` the last exception's `<SimpleName>: <message>`; it is
+  trimmed, cut to 1000 characters, an all-blank value stored as NULL, and cleared with the extraction on every reset
+  (claim, requeue, recovery, page change) and on a success.
   **Ownership verdict.** `GET /v1/mandates/{id}/ownership` (`MandateEndpoints`, the assigned agent or an admin like
   the document reads; 400 `MANDATE_NOT_LISTING` for a SEARCH mandate) derives `PENDING` / `VERIFIED` / `FAILED`
   through `OwnershipVerdictService` from the mandate's `EXTRACTED` documents — an ID (`NATIONAL_ID` / `PASSPORT`) not
