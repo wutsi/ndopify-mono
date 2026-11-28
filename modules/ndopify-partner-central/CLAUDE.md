@@ -291,7 +291,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   itself is required (contract, customer, offer or names failing just leave their lines out), and a status outside
   `MandateRules.SHOWN` or a 404 is the locked view. The cancel action is post-redirect-get back to the page with an
   `outcome` flash attribute (`cancelled`, `changed` for a 404/409 or a mandate that moved on, `error`), worded by the
-  controller: `POST /mandates/{id}/cancel`. The close action has its own page (see below); the cancel form opens
+  controller: `POST /mandates/{id}/cancel`. Accepting an offer on the Espace agent also lands here with `accepted`, the
+  confirmation that the agent calls the customer, naming the party through `MandateRules.PartyWords` (never a
+  hard-coded *Le client*). The close action has its own page (see below); the cancel form opens
   without JS via `GET /mandates/{id}?end=cancel` (ignored when the button wouldn't show) and comes back with its
   errors. Sending the contract has its own page too (`GET|POST /mandates/{id}/contract`,
   `MandateContractController`, `templates/mandate/contract.html`, `MandateContractForm` / `MandateContractRules`),

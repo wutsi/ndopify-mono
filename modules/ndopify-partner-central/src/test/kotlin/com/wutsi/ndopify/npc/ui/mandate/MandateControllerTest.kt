@@ -1295,6 +1295,38 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `outcome - accepted`() {
+        // What an acceptance leaves: the mandate is ASSIGNED (MANDATE's own status)
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(get("/mandates/201").flashAttr("outcome", MandateController.ACCEPTED)).andReturn()
+
+        assertEquals(
+            "Mandat accepté. Le client est prévenu et reçoit vos coordonnées : contactez-le dès maintenant pour démarrer " +
+                "l'accompagnement.",
+            model(result)["outcomeText"],
+        )
+        assertEquals("success", model(result)["outcomeStyle"])
+    }
+
+    @Test
+    fun `outcome - accepted names the mandate's party`() {
+        doReturn(MANDATE.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+        val landlord = mvc.perform(get("/mandates/201").flashAttr("outcome", MandateController.ACCEPTED)).andReturn()
+
+        doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+        val buyer = mvc.perform(get("/mandates/201").flashAttr("outcome", MandateController.ACCEPTED)).andReturn()
+
+        doReturn(MANDATE.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE))
+            .whenever(mandateClient).get(201)
+        val seller = mvc.perform(get("/mandates/201").flashAttr("outcome", MandateController.ACCEPTED)).andReturn()
+
+        assertTrue((model(landlord)["outcomeText"] as String).startsWith("Mandat accepté. Le bailleur est prévenu"))
+        assertTrue((model(buyer)["outcomeText"] as String).startsWith("Mandat accepté. L'acheteur est prévenu"))
+        assertTrue((model(seller)["outcomeText"] as String).startsWith("Mandat accepté. Le vendeur est prévenu"))
+    }
+
+    @Test
     fun `outcome - sent without contact`() {
         doThrow(ResourceAccessException("timeout")).whenever(customerClient).get(any())
 
