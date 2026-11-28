@@ -27,7 +27,7 @@ import java.time.Clock
  * good (301), so the page has one address. ndopify-server returns a PUBLISHED, SOLD or RENTED listing without a token:
  * any other is a 404 ([com.wutsi.ndopify.web.ui.layout.HttpClientErrorHandler]).
  *
- * Its "Être contacté par un agent" form posts the visitor's contact and moving period to [interest], which creates a
+ * Its "Contacter l'agent" form posts the visitor's contact and moving period to [interest], which creates a
  * SEARCH mandate seeded from the listing (`NdMandateClient.create`, `originListingId`) — or, when the visitor's e-mail
  * already has a search of that city and type, lets ndopify-server record the interest as an accepted match — and answers
  * with the same confirmation in every case: the page itself when it has to be shown again (`?interest=done#visit`). The
@@ -77,7 +77,7 @@ class ListingController(
     }
 
     /**
-     * The "Être contacté par un agent" form: creates the visitor's SEARCH mandate seeded from the listing, or attaches
+     * The "Contacter l'agent" form: creates the visitor's SEARCH mandate seeded from the listing, or attaches
      * the interest to the search it already has (ndopify-server then records an accepted match), then shows the
      * confirmation. A filled honeypot or a rate-limited request (409 `MANDATE_RATE_LIMITED`) also shows it, without
      * anything created: the page never says which case it was. An invalid form or a 400 shows the page again, its

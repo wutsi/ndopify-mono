@@ -164,6 +164,9 @@ class ListingTemplateTest {
     private fun icons(doc: Document) =
         doc.select(".audit-note__list li svg use").map { it.attr("href").removePrefix("#") }
 
+    private fun checkTicks(doc: Document) =
+        doc.select(".audit-note__list li").map { it.selectFirst("svg")!!.hasClass("audit-note__check") }
+
     @Test
     fun `listing content`() {
         val doc = render()
@@ -320,6 +323,7 @@ class ListingTemplateTest {
             doc.select(".audit-note__list li").map { it.text() },
         )
         assertEquals(listOf("i-check", "i-check", "i-check", "i-check", "i-info"), icons(doc))
+        assertEquals(listOf(true, true, true, true, false), checkTicks(doc))
     }
 
     @Test
@@ -351,6 +355,7 @@ class ListingTemplateTest {
             note.select(".audit-note__list li").map { it.text() },
         )
         assertEquals(listOf("i-check", "i-check", "i-alert", "i-alert", "i-info"), icons(doc))
+        assertEquals(listOf(true, true, false, false, false), checkTicks(doc))
     }
 
     @Test
@@ -374,15 +379,19 @@ class ListingTemplateTest {
         val doc = render()
 
         val card = doc.selectFirst(".price-card__cta")!!
-        assertEquals("Être contacté par un agent", card.text())
+        assertEquals("Contacter l'agent", card.text())
         assertEquals("#visit", card.attr("href"))
         assertTrue(card.hasAttr("data-modal-open"))
-        assertEquals("Être contacté par un agent", doc.selectFirst(".cta-bar__actions a")?.text())
+        assertEquals("Contacter l'agent", doc.selectFirst(".cta-bar__actions a")?.text())
         assertEquals(
             "Un agent vous contacte sous 24 h pour organiser la visite.",
             doc.selectFirst(".price-card__hint")?.text(),
         )
-        assertEquals("Être contacté par un agent", doc.selectFirst("#visit-title")?.text())
+        assertEquals("Contacter l'agent", doc.selectFirst("#visit-title")?.text())
+        val drawerLink = doc.selectFirst("#ask .chat__disclaimer a")!!
+        assertEquals("Contacter l'agent", drawerLink.text())
+        assertEquals("#visit", drawerLink.attr("href"))
+        assertTrue(drawerLink.hasAttr("data-modal-open"))
     }
 
     @Test

@@ -37,7 +37,7 @@ Package `com.wutsi.ndopify.web`:
   Pass Visite promise), which the match page replaces with the fee. A building sold as a whole shows its unités and
   étages as its key facts and specs (no bedroom, bathroom nor parking), no *Équipements vérifiés* block, and its
   interest search copies the two counts from the listing.
-  "Être contacté par un agent" (price card, and bottom bar below 1024px) opens the `#visit` popup: the
+  "Contacter l'agent" (price card, bottom bar and the drawer's link) opens the `#visit` popup: the
   `ListingInterestForm` posts to `POST /listings/{id}/interest` the visitor's contact, its moving period and the
   `website` honeypot (`ListingInterestRules` validates them in French), and `NdMandateClient.create` creates a SEARCH
   mandate seeded from the listing (`originListingId`: the server reads every criterion and the budget from it) — when

@@ -37,7 +37,7 @@ class SecurityConfiguration(
             .authorizeHttpRequests { customizer ->
                 customizer
                     .requestMatchers("/", "/louer", "/acheter", "/agent", "/owner", "/owner/sell").permitAll()
-                    // A listing's page (ListingController), and its "Être contacté par un agent" form
+                    // A listing's page (ListingController), and its "Contacter l'agent" form
                     .requestMatchers(HttpMethod.GET, "/*/listing/*", "/*/listing/*/*", "/*/*/listing/*", "/*/*/listing/*/*")
                     .permitAll()
                     .requestMatchers(HttpMethod.POST, "/listings/*/interest").permitAll()
