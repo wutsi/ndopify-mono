@@ -39,9 +39,10 @@
     "deployer": { "model": "deepseek/deepseek-flash" },
 
     // The reviewer reads a whole PR, its story, plan and module rules across
-    // several rounds: K3.1 Pro's 1M context and cheap cache reads fit that.
-    // Needs MOONSHOT_API_KEY on the machine (see CLAUDE.md).
-    "reviewer": { "model": "moonshotai/kimi-k3.1-pro#high" }
+    // several rounds: V4 Pro's cheap cache reads fit that, at 3x fewer input
+    // and 5x fewer output tokens of cost than K3.1 Pro - and on the same
+    // DEEPSEEK_API_KEY the other four agents already need.
+    "reviewer": { "model": "deepseek/deepseek-v4-pro#high" }
   },
 
   // The story workflow nests one level (the analyst dispatches the designer,

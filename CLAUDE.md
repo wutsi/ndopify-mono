@@ -138,7 +138,9 @@ Required for local development (see `application.yml` and the module POMs):
   OpenAI-compatible) reads the KYC documents and listing pictures; the text client (`spring.ai.deepseek`) is for
   text-only prompts. Both currently point at DeepSeek (`deepseek-flash`) and read the same key. Optional locally —
   `application.yml` defaults it to a dummy, so the app and its tests boot without it; the `test` and `prod` profiles
-  require it. See `AIConfiguration` / `ChatClients`.
+  require it. See `AIConfiguration` / `ChatClients`. OpenCode's agents read the same key, `reviewer` included, so a
+  machine that runs the story workflow needs it too. Agent models are set in `opencode.jsonc`, never in
+  `.claude/agents/*.md` (those files are shared with Claude Code).
 - `TELEGRAM_TOKEN` for the Telegram bot of `ndopify-server` (`ndopify.telegram.token`), with no default: the app
   doesn't start without it. Locally it's a separate **dev bot** token, so that local long polling never takes the
   `Telegram` bot's updates from TEST. Deployed environments have no default either: they read `TELEGRAM_TOKEN`, and
@@ -147,9 +149,6 @@ Required for local development (see `application.yml` and the module POMs):
 - `TELEGRAM_BOT_USERNAME` for the bot's public username (`ndopify.telegram.username`, e.g. `ndopify_bot`), with no
   default: it builds the `https://t.me/<bot>` links of the Telegram connection e-mail and of Partner Central's
   `/telegram` page.
-- `MOONSHOT_API_KEY` for OpenCode's `moonshotai` provider: the `reviewer` agent runs on
-  `moonshotai/kimi-k3.1-pro#high`, so a machine that runs a review needs this key. No module reads it. Agent models
-  are set in `opencode.jsonc`, never in `.claude/agents/*.md` (those files are shared with Claude Code).
 
 No RabbitMQ or messaging broker is wired up in `ndopify-server` today — don't assume one exists. MTN Mobile Money
 credentials (`ndopify.mobile-money.mtn.*` in `application.yml`) default to dummy sandbox placeholders and don't need

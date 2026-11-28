@@ -57,12 +57,9 @@ To drive the story workflow you also need the agent runtime, not only the app:
 
 2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
    `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
-3. Export the keys the agents use:
-   - `DEEPSEEK_API_KEY` (above) for the `analyst`, `designer`, `developer` and `deployer` agents — the application
-     only needs it for its AI features;
-   - `MOONSHOT_API_KEY` for the `reviewer` agent's `moonshotai` provider — create an account on the
-     [Moonshot platform](https://platform.moonshot.ai), add credit and create a key. A review fails to start without
-     it.
+3. Export the key the agents use:
+   - `DEEPSEEK_API_KEY` (above) for all five agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
+     needs it for its AI features.
 4. Install the design skills the `designer` agent loads, under `~/.config/opencode/skills/` (or `~/.claude/skills/`):
    [`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),
    [`power-design`](https://github.com/ItsssssJack/power-design) and
