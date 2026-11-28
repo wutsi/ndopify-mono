@@ -2,7 +2,8 @@
 
 **Audience:** the `designer` agent before it builds a prototype, the `analyst` agent when a story changes a page, the
 `developer` agent while porting the prototype into templates, and the `reviewer` agent when reviewing a pull request.
-The rule IDs below are the vocabulary reviews cite (`WEB-1`, not "it looks broken without JavaScript").
+The rule IDs below are the vocabulary reviews cite (`WEB-1`, not "it looks broken without JavaScript"). The
+prototype process in §1 governs how the prototype comes to exist; §2–§4 govern what it must do once built.
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
 touched module's instructions, the story's plan and the approved prototype win over this document. This document wins
@@ -10,13 +11,15 @@ over the agents' generic defaults. When they disagree, they win and this file is
 
 **Portability:** this document is project-agnostic: it names no repository, module or framework, and its code samples
 are illustrative. The placeholders — "the design tokens", "the product language", "the module's formatter" — bind to
-what the repository's agent instructions designate.
+what the repository's agent instructions designate. The three design skills named below — `ux-journey-architect`,
+`power-design`, `impeccable` — are the ones the story workflow installs; a repository that installs others substitutes
+them by role.
 
 ## 0. How to read this
 
 Every rule carries an ID and one of three levels, the same as the coding principles:
 
-| Level | Meaning for the developer agent | Meaning for the reviewer |
+| Level | Meaning for the agent doing the work | Meaning for the reviewer |
 | --- | --- | --- |
 | **MUST** | Do it, or stop and ask. | Blocking finding. |
 | **SHOULD** | Do it unless there is a reason not to. | Finding, unless the PR states the reason. |
@@ -29,7 +32,8 @@ Deviation: WEB-1 — the map needs JavaScript to render, so the page ships a sta
 address and a link to an external map as the no-JavaScript path (story AC-2).
 ```
 
-A deviation with a real reason is engineering. A deviation without one is a finding.
+A deviation with a real reason is engineering. A deviation without one is a finding. A prototype has no PR yet: its
+deviation goes in the design note that accompanies the gate.
 
 **Binding.** Before applying these rules, read the repository's agent instructions and the touched module's: they name
 the design tokens, the product language, the formatter, the prototype directory and the accessibility target. If they
@@ -47,7 +51,35 @@ rather than obeying its letter.
 
 ---
 
-## 1. Baseline: works before it is enhanced
+## 1. Prototype design process
+
+> The prototype decides the look; these rules make sure the look was decided, not stumbled into.
+
+This section binds the agent that builds a prototype, before any markup exists. It governs how the page comes to
+exist; §2–§4 govern what it must do once built, in the prototype and in the template alike.
+
+- **UX-1 (MUST).** Journey first. Read the journey map the repository keeps for the module, and name in the
+  prototype's design note the flow, the audience it serves, and the emotional risk points this story touches. A flow
+  the map does not cover is a question for the human, not an invention: say so in the note and ask.
+- **UX-2 (MUST).** States come from the map's pain points, not from the happy path. Enumerate the states §4 names —
+  empty, loading, error, success, partial, denied — plus the interrupted-and-returning state the risk points imply,
+  and name each in the design note. A state the map names and the prototype does not show is a finding.
+- **UX-3 (MUST).** The prototype is built from the repository's design tokens and brand document, in the product
+  language, with the design skills' numeric floor. Where a skill's threshold and §3–§4 disagree, the stricter value
+  wins; where the repository's instructions are silent, `BIND-1` applies.
+- **UX-4 (MUST).** Critique before the gate. Run the design skills' critique — the detector and the critique rubric —
+  at 390, 768 and 1440 px, and fix every finding or list it in the design note with the reason it stands. A
+  prototype is not reported ready with an open finding.
+- **UX-5 (SHOULD).** Walk the flow as the map's personas — the confused first-timer, the keyboard and screen-reader
+  user, the distracted mobile user — and record any requirement they add. Where the map already carries a baseline
+  for them, say where the prototype disagrees with it.
+
+The record lives where the builder can write: in the prototype tree or in the gate's design note. The module's journey
+map is updated by whoever owns it, from that note — the prototype agent does not edit it.
+
+---
+
+## 2. Baseline: works before it is enhanced
 
 > The page is the product; the script is an improvement.
 
@@ -88,7 +120,7 @@ Also: a `<div onclick>` where a link or a button belongs; a form that posts only
 
 ---
 
-## 2. Accessibility
+## 3. Accessibility
 
 > AA is the floor, not the goal.
 
@@ -131,7 +163,7 @@ error summary that lists fields but links nowhere.
 
 ---
 
-## 3. Design system and content
+## 4. Design system and content
 
 > Tokens make the page consistent; real copy makes it credible.
 
@@ -151,6 +183,8 @@ error summary that lists fields but links nowhere.
   paginated view encodes its state in the URL.
 - **DS-8 (SHOULD).** The page is usable offline or on a failing network as far as the flow allows: the form keeps its
   input, the retry is explicit, and a timeout is a message, not a spinner forever.
+- **DS-9 (CONSIDER).** The design skills' detector may be run on a changed template; its findings there are advisory.
+  A template is judged on behaviour, access and truth (§2–§4), and its look is the approved prototype's (`DS-5`).
 
 ### Anti-patterns
 
@@ -171,7 +205,7 @@ whose button says "OK"; an empty state that reads "Aucun résultat" and stops th
 
 ---
 
-## 4. When the principles collide
+## 5. When the principles collide
 
 | Conflict | Resolution |
 | --- | --- |
@@ -182,15 +216,18 @@ whose button says "OK"; an empty state that reads "Aucun résultat" and stops th
 | WEB-5 vs DRY | **One message per meaning.** A string reused under a second meaning is a copy defect, not reuse. |
 | Performance vs feature | **The budget is part of the feature.** A feature that breaks the first view is not done. |
 | This document vs the prototype | **The approved prototype wins on appearance; these rules win on behaviour, access and truth.** |
+| A design skill's rule vs this document | **The stricter value wins.** The skills own method and thresholds; this document owns behaviour, access and truth. |
+| Prototype craft vs the production port | **The prototype holds the look; `DS-5` carries it across.** A template is not re-critiqued. |
 
 When a case is genuinely not covered here, stop and ask the human rather than picking a side silently.
 
 ---
 
-## 5. Definition of done
+## 6. Definition of done
 
 Copy into the PR body when the story changes a page or a user-visible flow.
 
+- [ ] The prototype behind this change was approved with its journey, states and critique record (UX-1–UX-4)
 - [ ] The flow completes with JavaScript disabled (WEB-1, WEB-2)
 - [ ] The phone layout is the design; nothing is hover-only (WEB-3)
 - [ ] The shared link shows a correct title, description and image (WEB-4)
@@ -207,7 +244,7 @@ Copy into the PR body when the story changes a page or a user-visible flow.
 
 ---
 
-## 6. Reviewer protocol
+## 7. Reviewer protocol
 
 - **Cite the rule, not your taste.** "WEB-1: this step posts through `fetch` and has no form fallback" is reviewable.
   "I don't like the layout" is not.
@@ -216,3 +253,5 @@ Copy into the PR body when the story changes a page or a user-visible flow.
 - **Walk the flow, do not read the diff.** Disable JavaScript, narrow the window, tab through it, submit it wrong.
 - **A prototype is the reference for looks, not for rules.** If the prototype breaks a MUST, the implementation does
   not inherit the break: say so and route it to the approver.
+- **The designer's record is evidence, not an artefact.** Read the journey, state and critique note as support for
+  the approved prototype; do not re-run the critique on the template (`DS-9`).

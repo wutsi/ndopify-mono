@@ -44,7 +44,10 @@ needs `MOONSHOT_API_KEY`; the others use `DEEPSEEK_API_KEY` (see [CONTRIBUTING.m
 
 The `designer` loads three design skills in this order — `ux-journey-architect` for the journey and states,
 `power-design` for the visual language, `impeccable` for the critique. They are installed in the agent environment,
-not vendored here; [CONTRIBUTING.md](../CONTRIBUTING.md) lists them.
+not vendored here; [CONTRIBUTING.md](../CONTRIBUTING.md) lists them. Their output is governed by the prototype
+process (`UX-1`–`UX-5`) in
+[.claude/references/engineering/web-principles.md](../.claude/references/engineering/web-principles.md): the
+journey, the states and the critique are part of the gate, not a suggestion.
 
 ## Running it
 

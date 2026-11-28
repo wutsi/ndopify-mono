@@ -43,13 +43,16 @@ the profile is missing or `platform` is not `github`, return `OUTCOME: gate`, `G
 Load these three skills with the skill tool and use them in this order; they are installed in the agent environment,
 not vendored in this repository. If one is not available, return `OUTCOME: gate`, `GATE: question`, naming it.
 
-1. `ux-journey-architect` — map the journey, the personas, the states and the emotional risk points the story implies.
+1. `ux-journey-architect` — read the module's journey map, then map the story's flow onto it: the personas, the
+   states and the emotional risk points it implies (UX-1, UX-2).
 2. `power-design` — apply its rules and the project's brand tokens to the prototype.
-3. `impeccable` — critique the result with its `detect` script, fix every finding, and re-run until clean.
+3. `impeccable` — critique the result with its detector and critique rubric at 390, 768 and 1440 px; fix every
+   finding, or list it in the design note with the reason it stands (UX-4).
 
 Build or update only what the story needs in the prototype tree (the profile's `prototype.dir` for the module):
 
-- cover the states the acceptance criteria imply: default, empty, error, loading, and a narrow/mobile viewport;
+- record in the design note the flow, the audience and its emotional risk points, and the states the story implies
+  (UX-1, UX-2), then cover them: default, empty, error, loading, denied, and a narrow/mobile viewport;
 - use realistic mock data, the project's UI language, and placeholders for missing assets;
 - keep the markup and CSS consistent with the existing prototypes; add no production templates or components;
 - keep basic accessibility: labels, focus order, and contrast from the project's tokens.
@@ -61,7 +64,8 @@ plan; the analyst owns those.
 When the prototype is ready, report:
 
 - the changed/created paths;
-- a short design note: layout, states covered, assumptions, and any question the user must answer;
+- a short design note: layout, states covered, assumptions, and any question the user must answer; the journey and
+  state record of UX-1/UX-2 and the critique findings of UX-4 are part of it;
 - `OUTCOME: gate`, `GATE: prototype` for the user's review and approval.
 
 If a UI decision blocks you, end with `OUTCOME: gate`, `GATE: question`, the questions in `NOTES`, one per line; the
