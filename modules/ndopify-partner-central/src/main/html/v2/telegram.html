@@ -12,9 +12,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="assets/css/partner-central.css">
-    <link rel="stylesheet" href="assets/css/telegram.css?v=4">
+    <link rel="stylesheet" href="assets/css/telegram.css?v=5">
     <script src="assets/js/partner-central.js" defer></script>
-    <script src="assets/js/telegram.js?v=4" defer></script>
+    <script src="assets/js/telegram.js?v=5" defer></script>
 </head>
 <body data-page="telegram">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -49,6 +49,11 @@
         <div class="column">
             <p class="connect-back"><a href="index.html">Retour à l'espace agent</a></p>
 
+            <!--
+              #358: the 6-digit code is gone. A single-use token is e-mailed as a https://t.me/<bot>?start=<token>
+              deep link; this page never shows the token, a code, a part of a code nor any secret. Everything below is
+              server-rendered — the page works without JavaScript, the forms post to the app's routes.
+            -->
             <div class="page-intro">
                 <h1>Connecter Telegram</h1>
                 <p>Recevez vos notifications Ndopify directement dans Telegram.</p>
@@ -61,10 +66,67 @@
                           stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <div>
-                    <p class="alert__title">Code envoyé</p>
-                    <p>Consultez l'adresse e-mail de votre compte, puis envoyez <code>/connect</code> suivi du
-                        code au bot Ndopify. Il expire dans 15&nbsp;minutes.</p>
+                    <p class="alert__title">Lien envoyé</p>
+                    <p>Consultez l'adresse e-mail de votre compte et ouvrez le lien depuis l'appareil où Telegram est
+                        installé. Il expire dans 15&nbsp;minutes et ne peut servir qu'une fois.</p>
                 </div>
+            </div>
+
+            <div class="connect-connected" data-telegram-connected hidden>
+                <div class="alert alert--success" role="status">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                        <path d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor"
+                              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div>
+                        <p class="alert__title">Votre compte Telegram est connecté.</p>
+                        <p>Vos notifications Ndopify arrivent dans votre conversation Telegram. Si vous déconnectez,
+                            elles reviennent par e-mail.</p>
+                    </div>
+                </div>
+
+                <div class="connect-cta" data-telegram-disconnect-action>
+                    <!--
+                      Not the page's primary action: destructive, at the end of the connected state. Production:
+                      GET /telegram?disconnect=1 opens the confirmation without JavaScript.
+                    -->
+                    <a class="btn btn--danger" href="telegram.html?connected=1&amp;disconnect=1"
+                       aria-expanded="false" aria-controls="disconnect-confirm"
+                       data-telegram-disconnect>Déconnecter Telegram</a>
+                </div>
+
+                <div id="disconnect-confirm" class="alert alert--warning connect-confirm" hidden
+                     data-telegram-disconnect-confirm>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                        <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor"
+                              stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5"
+                              stroke-linecap="round"/>
+                        <circle cx="10" cy="14.5" r="1" fill="currentColor"/>
+                    </svg>
+                    <div>
+                        <p class="alert__title" tabindex="-1">Déconnecter Telegram&nbsp;?</p>
+                        <p>Vos notifications reviendront par e-mail. Vous pourrez reconnecter un autre chat avec un
+                            nouveau&nbsp;lien.</p>
+                        <!-- Production: POST /telegram/disconnect removes the link; ?connected=1&outcome=disconnected comes back. -->
+                        <form method="post" action="/telegram/disconnect">
+                            <div class="connect-confirm__actions">
+                                <button type="submit" class="btn btn--danger">Déconnecter Telegram</button>
+                                <a class="btn btn--outline" href="telegram.html?connected=1">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert--success" role="status" data-telegram-disconnected hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor"
+                          stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <p>Telegram déconnecté. Vos notifications arrivent de nouveau par e-mail.</p>
             </div>
 
             <div class="alert alert--error" role="alert" data-telegram-error hidden>
@@ -74,42 +136,39 @@
                           stroke-width="1.5" stroke-linecap="round"/>
                 </svg>
                 <div>
-                    <p class="alert__title">Connexion impossible</p>
                     <p data-telegram-error-text></p>
                 </div>
             </div>
 
-            <ol class="connect-steps">
+            <ol class="connect-steps" data-telegram-steps>
                 <li>
                     <div>
-                        <p class="connect-steps__title">Demandez votre code</p>
-                        <p>Le code à 6&nbsp;chiffres arrive à l'adresse e-mail de votre compte et expire dans
-                            15&nbsp;minutes.</p>
-                        <div class="connect-cta connect-cta--step">
-                            <button class="btn btn--primary" type="button" data-telegram-code>Recevoir mon code par
-                                e-mail</button>
-                        </div>
+                        <p class="connect-steps__title">Demandez votre lien</p>
+                        <p>Le lien arrive à l'adresse e-mail de votre compte. Il expire dans 15&nbsp;minutes et ne peut
+                            servir qu'une fois.</p>
+                        <!-- Production: POST /telegram/link asks ndopify-server for the link, which it e-mails. -->
+                        <form class="connect-cta connect-cta--step" method="post" action="/telegram/link">
+                            <button class="btn btn--primary" type="submit" data-telegram-request>Recevoir mon lien
+                                par e-mail</button>
+                        </form>
                     </div>
                 </li>
                 <li>
                     <div>
-                        <p class="connect-steps__title">Ouvrez Telegram</p>
-                        <p>Le bot Ndopify s'ouvre dans Telegram&nbsp;: appuyez sur <em>Démarrer</em> s'il le propose.</p>
-                        <div class="connect-cta connect-cta--step">
-                            <!--
-                              The served page renders this as a disabled <button> until the code is sent. Here,
-                              ?sent=1 enables the link.
-                            -->
-                            <a class="btn btn--outline" href="https://t.me/ndopify_bot" target="_blank" rel="noopener"
-                               data-telegram-open aria-disabled="true" tabindex="-1">Ouvrir le bot Ndopify</a>
-                        </div>
+                        <p class="connect-steps__title">Ouvrez le lien reçu par e-mail</p>
+                        <p>Ouvrez-le depuis l'appareil où Telegram est installé. Le lien ouvre le bot Ndopify et
+                            connecte votre compte.</p>
+                        <p class="connect-steps__note">Si le bouton de l'e-mail ne s'ouvre pas, ouvrez le lien sur le
+                            téléphone où Telegram est installé.</p>
                     </div>
                 </li>
                 <li>
                     <div>
-                        <p class="connect-steps__title">Envoyez-lui le code</p>
-                        <p>Dans la conversation, envoyez <code>/connect</code> suivi du code reçu, par exemple
-                            <code>/connect 123456</code>. Le bot confirme la connexion.</p>
+                        <p class="connect-steps__title">Appuyez sur Démarrer</p>
+                        <p>Dans Telegram, appuyez sur <em>Démarrer</em>. Le bot confirme la connexion&nbsp;; vos
+                            notifications arrivent dans cette conversation.</p>
+                        <p class="connect-steps__note">Revenez ensuite sur cette page&nbsp;: elle indique votre compte
+                            connecté.</p>
                     </div>
                 </li>
             </ol>
