@@ -10,8 +10,9 @@ minus everything about sign-in, except one: a `public-portal` token (`?token=`, 
 to ndopify-server as the bearer token (to read the match, its mandate, its agent and its listing, the customer and the
 visit, and post the answer, the visit request or the cancellation); any other token is signed out. The token is sent on
 every ndopify-server call while the cookie is present (a 401 clears it: `HttpClientErrorHandler`). It also goes
-through `AccessTokenRenewalFilter` (registered by `SecurityConfiguration`): a match link's renewal keeps its original
-365-day `exp`, so nothing changes for the visitor.
+through `AccessTokenRenewalFilter` (registered by `SecurityConfiguration`). A customer link issued with the server's
+`nonRenewable` claim lives 30 days: refresh answers 409, which the filter ignores, and the visitor keeps the current
+token until its own `exp`. A legacy link without that claim keeps its original `exp` when renewed.
 
 ## Code Organization
 
@@ -49,9 +50,12 @@ Package `com.wutsi.ndopify.web`:
   popup's e-mail field with « Cette adresse email n'est pas valide. » (`aria-invalid`); any other 400 keeps the global
   *Votre demande n'a pas pu être envoyée.* line. No slot picker: the visit is organised with the agent. The "Poser une question" drawer is still the prototype's (no
   trigger, canned answers); ndopify-server supports the visits themselves from the match page, not here.
-- `ui/match/` — `MatchController`, the link of the proposition e-mail (`/match/{id}?token=`): the token goes to the
-  cookie and is stripped from the address (302); signed out or a 401 from ndopify-server (cookie cleared) → `match-link.html`
-  with `reason = expired`, a 403 → `not-yours`, a 404 → the app's 404 (an agent that's gone → "votre agent"), a `token` that isn't JWT-shaped → `expired`, never set as a cookie — the same for the page and its three answers.
+- `ui/match/` — `MatchController`, the link of the proposition e-mail (`/match/{id}?token=`): without a live session,
+  the token goes to the cookie and is stripped from the address (302). With one, any incoming token — even malformed —
+  is dropped instead and the cleaned address renders with the existing session, so a forwarded link never swaps the
+  customer. Signed out or a 401 from ndopify-server (cookie cleared) → `match-link.html` with `reason = expired`, a
+  403 → `not-yours`, a 404 → the app's 404 (an agent that's gone → "votre agent"), a `token` that isn't JWT-shaped →
+  `expired`, never set as a cookie — the same for the page and its three answers.
   Signed in → `match.html` (from `proposition.html`), the `MatchPage` that `MatchPages` builds from the match, its
   mandate (the search summary), its agent and its listing (the listing body is `ListingPages`'s, never
   `agentRemarks`); "Pourquoi ce logement ?" lists the criteria fully met that the mandate sets, and the missing
@@ -76,7 +80,8 @@ Package `com.wutsi.ndopify.web`:
   (*Frais de visite : 5K FCFA par visite, réglés directement à lui.*, or *Aucun frais de visite.*), and, once
   ACCEPTED with no open visit, in the price card's hint and the `#visit` popup (*Ndopify ne perçoit aucun paiement*).
 - `ui/visit/` — `VisitController`, the link of the "visite" e-mail (`/visits/{id}?token=`): the same token handling as
-  the match link (cookie, 302, `visit-link.html` with `reason = expired` / `not-yours`, a bad-shaped token never set),
+  the match link (cookie and 302 only without a live session, an incoming token never replacing one, `visit-link.html`
+  with `reason = expired` / `not-yours`, a bad-shaped token never set),
   then `visit.html`, the `VisitPage` that `VisitPages` builds from the visit: the listing (linked to `/match/{id}`),
   the agent, the customer's contact when readable, and one block for the visit's status — REQUESTED, CONFIRMED,
   CHECKED_IN, COMPLETED, CANCELLED, EXPIRED, NO_SHOW. The customer's code is shown on a CONFIRMED visit; the exact
@@ -94,6 +99,8 @@ Package `com.wutsi.ndopify.web`:
   without calling the server ("Répondez par oui ou par non."). No check-in UI. A listing, agent or customer that
   ndopify-server no longer serves is not an error: the listing card is omitted, a gone agent's card shows "votre agent",
   and a gone customer just hides their contact.
+- `ui/logout/` — `LogoutController`, `POST /logout`: clears the access-token cookie and the HTTP session, then redirects
+  to `/`. The match and visit headers carry its `Déconnexion` form button; the public and link-failure pages do not.
 - `ui/layout/HttpClientErrorHandler` — a 403/404 from ndopify-server (ex: a listing no longer published) is answered
   with the same status (`templates/error/404.html`); a 401 (it rejected the cookie's token) clears the cookie and
   redirects to the same page (a 404 when the request had no cookie, so it can't loop).
@@ -110,7 +117,7 @@ Package `com.wutsi.ndopify.web`:
 - `config/` — `SecurityConfiguration` permits only `/`, `/agent`, `/owner`, GET of the listing paths
   (`/*/listing/*`, `/*/*/listing/*/*`…), `POST /listings/*/interest`, `GET /match/*`,
   `POST /match/*/accept|reject|visit`, `GET /visits/*`,
-  `POST /visits/*/cancel`, `POST /visits/*/feedback`, `/assets/**`, `/sw.js`, `/offline.html`, `/manifest.json`,
+  `POST /visits/*/cancel`, `POST /visits/*/feedback`, `POST /logout`, `/assets/**`, `/sw.js`, `/offline.html`, `/manifest.json`,
   `/actuator/health` and `/error` (everything else is denied: a new page must be added there), `RestConfiguration`,
   `ClockConfiguration`,
   `AssetCacheConfiguration` and `WebCoreConfiguration` (`TenantContext` on `TenantPortal.PUBLIC_PORTAL`,
