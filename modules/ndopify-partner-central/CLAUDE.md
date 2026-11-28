@@ -395,7 +395,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   a value it can't parse reads as sent, a null or blank one has no row, and no confidence nor JSON is shown. An
   `UPLOADED` / `EXTRACTING` document shows a hint that the reading happens on its own, an `EXTRACTED` one without a
   field says no data was read, and a `FAILED` one shows one instruction per `problemCodes` code in the server's order
-  (`document.problem.<code>`, an unknown code the generic one). An `expiresAt` before the tenant's today (computed on
+  (`document.problem.<code>`, an unknown code the generic one) under the one neutral heading *Ce document n'a pas pu être
+  vérifié* (true for every code: `DOCUMENT_INVALID` joins the instructions, `DOCUMENT_UNREADABLE` keeps its reading
+  wording). An `expiresAt` before the tenant's today (computed on
   every read with `TenantFormatter.today`; a piece expiring today is still valid) adds the notice *Pièce expirée le …*,
   saying whether it was already expired when the AI read it (`DOCUMENT_EXPIRED` is that warning, never an instruction)
   or has expired since, with its way out — replace its pages, or delete it and add the valid one — and none on a

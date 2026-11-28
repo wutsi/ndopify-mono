@@ -102,7 +102,7 @@
                     <div class="alert alert--warning" th:unless="${reading.problems.isEmpty()}" data-reading-problems>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
-                            <p class="alert__title">Ce document n'a pas pu être lu</p>
+                            <p class="alert__title">Ce document n'a pas pu être vérifié</p>
                             <p>Corrigez ce qui suit&nbsp;: la lecture repart d'elle-même.</p>
                             <ul class="doc-problems" data-reading-problem-list>
                                 <li th:each="problem : ${reading.problems}" th:text="${problem}">Il manque une page du
