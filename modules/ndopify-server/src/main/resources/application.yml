@@ -268,7 +268,7 @@ ndopify:
                 admin-console: 1h
                 partner-central: 30d   # The idle window: an agent who opens Partner Central once a month stays signed in
                 e-signature: 1h
-                match-link: 365d       # The token of the customer links of the proposal and visit e-mails (MatchLinkTokenService)
+                match-link: 30d       # The non-renewable token of the customer links of the proposal and visit e-mails (MatchLinkTokenService): also how long the customer stays signed in
             max-lifetime: 90d          # Absolute cap on a session, from its first sign-in
             default-ttl: 1h            # An application not listed above
         otp:

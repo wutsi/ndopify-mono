@@ -110,14 +110,14 @@ class ProposeMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `the link lives a year`() {
+    fun `the link lives 30 days`() {
         rest.postForEntity("/v1/matches/1/propose", null, Any::class.java)
 
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         val body = smtp.receivedMessages.single().content.toString()
         val token = Regex("/match/1\\?token=([A-Za-z0-9._-]+)").find(body)!!.groupValues[1]
         val jwt = JWT.decode(token)
-        assertEquals(Duration.ofDays(365), Duration.between(jwt.issuedAtAsInstant, jwt.expiresAtAsInstant))
+        assertEquals(Duration.ofDays(30), Duration.between(jwt.issuedAtAsInstant, jwt.expiresAtAsInstant))
     }
 
     @Test
