@@ -1058,8 +1058,19 @@
         }
     }
 
-    // mandates: the "Mes mandats" section (initMandates), where an accepted offer is added.
-    function initAssignments(mandates) {
+    // PROTOTYPE: an accepted offer: the mandate becomes the agent's (its page unlocks, it joins "Mes mandats") and
+    // leaves "Mandats proposés". mandate.html?id=…&outcome=accepted is production's redirect after the accept, so
+    // that URL replays the whole result, the flash included; an id already accepted keeps its own acceptance date.
+    function acceptOffer(id) {
+        if (!MANDATES[id]) return;
+        var ids = acceptedMandates();
+        if (ids.indexOf(id) !== -1) return;
+        ids.push(id);
+        store.set(KEYS.accepted, JSON.stringify(ids));
+        saveState(id, { status: "ASSIGNED", acceptedAt: Date.now() });
+    }
+
+    function initAssignments() {
         var list = $("[data-assignments]");
         if (!list) return;
         var status = $("[data-assignments-status]");
@@ -1074,6 +1085,13 @@
                 item.remove();
             });
         }
+
+        // An offer accepted earlier in the session is no longer proposed, as production's PENDING filter leaves it
+        // out: its page is the mandate, with the "accepted" flash (mandate.html?id=…&outcome=accepted).
+        var accepted = acceptedMandates();
+        $all("[data-assignment]", list).forEach(function (item) {
+            if (accepted.indexOf(item.getAttribute("data-mandate-id")) !== -1) item.remove();
+        });
 
         function pending() {
             return $all("[data-assignment]:not([data-closed])", list);
@@ -1094,8 +1112,8 @@
             });
         }
 
-        // Replaces the card's actions (and the details' timer) by an outcome message, with an optional link.
-        function close(item, kind, title, text, link) {
+        // Replaces the card's actions (and the details' timer) by an outcome message.
+        function close(item, kind, title, text) {
             item.setAttribute("data-closed", kind);
             item.removeAttribute("data-urgent");
             $("[data-actions]", item).hidden = true;
@@ -1113,15 +1131,6 @@
             p.textContent = text;
             body.appendChild(strong);
             body.appendChild(p);
-            if (link) {
-                var a = document.createElement("a");
-                a.href = link.href;
-                a.textContent = link.text;
-                a.className = "alert__link";
-                var row = document.createElement("p");
-                row.appendChild(a);
-                body.appendChild(row);
-            }
             alert.appendChild(body);
             $("article", item).appendChild(alert);
         }
@@ -1136,14 +1145,6 @@
             target.focus();
         }
 
-        function closeAccepted(item) {
-            var id = item.getAttribute("data-mandate-id");
-            close(item, "success", "Mandat accepté",
-                "Le client est prévenu. Ses coordonnées et le détail du mandat sont maintenant débloqués : " +
-                "contactez-le rapidement.",
-                { href: "mandate.html?id=" + id, text: "Voir le mandat et contacter le client" });
-        }
-
         // The offer that expires first leads; the others follow. Moving the nodes keeps the fixtures' markup readable.
         $all("[data-assignment]", list).slice().sort(function (a, b) {
             return (parseFloat(a.getAttribute("data-expires-in")) || 0) -
@@ -1155,8 +1156,6 @@
         $all("[data-assignment]", list).forEach(function (item) {
             var minutes = parseFloat(item.getAttribute("data-expires-in")) || 0;
             item.expiresAt = Date.now() + minutes * 60 * 1000;
-            // PROTOTYPE: an offer accepted earlier in this session stays accepted after a reload.
-            if (acceptedMandates().indexOf(item.getAttribute("data-mandate-id")) !== -1) closeAccepted(item);
 
             var actions = $("[data-actions]", item);
             var confirm = $("[data-decline-confirm]", item);
@@ -1166,19 +1165,12 @@
                 if (!isActive(accept)) return;
                 setActive(accept, false);
                 accept.textContent = "Acceptation…";
-                // PROTOTYPE: simulates POST /v1/assignments/{id}/accept.
+                // PROTOTYPE: simulates POST /v1/assignments/{id}/accept, then production's redirect to the mandate
+                // with the "accepted" flash (AssignmentController.accept).
                 window.setTimeout(function () {
                     var id = item.getAttribute("data-mandate-id");
-                    var ids = acceptedMandates();
-                    ids.push(id);
-                    store.set(KEYS.accepted, JSON.stringify(ids));
-                    saveState(id, { status: "ASSIGNED", acceptedAt: Date.now() });
-                    if (mandates) mandates.add(id);
-                    closeAccepted(item);
-                    syncPrimary();
-                    announce(status, "Mandat accepté. Les coordonnées du client sont débloquées.");
-                    $("h3", item).setAttribute("tabindex", "-1");
-                    $("h3", item).focus();
+                    acceptOffer(id);
+                    window.location.href = "mandate.html?id=" + encodeURIComponent(id) + "&outcome=accepted";
                 }, 600);
             });
 
@@ -1268,7 +1260,8 @@
 
     function initAgentHome() {
         initProfile();
-        initAssignments(initMandates());
+        initMandates();
+        initAssignments();
         updateHomeIntro();
     }
 
@@ -3228,6 +3221,9 @@
     function initMandate() {
         var params = new URLSearchParams(window.location.search);
         var id = params.get("id");
+        // Production's redirect after an accepted offer lands here with the "accepted" flash: the mandate is the
+        // agent's, so the page's own access check must see it that way (a cold URL included).
+        if (params.get("outcome") === "accepted") acceptOffer(id);
         // PROTOTYPE: ?documents=none shows a land purchase that requires no document ("Aucun document exigé", no note).
         var noDocuments = params.get("documents") === "none";
         if (!ownsMandate(id)) {
@@ -3953,6 +3949,14 @@
         $("[data-mandate]").hidden = false;
 
         var params = new URLSearchParams(window.location.search);
+        // Back from an accepted offer: production redirects here with the "accepted" flash (AssignmentController),
+        // the customer having been told the agent would call. The contact card just below carries the number.
+        if (params.get("outcome") === "accepted") {
+            showFlash("Mandat accepté. " + p.The + " est prévenu et reçoit vos coordonnées : contactez-le dès " +
+                "maintenant pour démarrer l'accompagnement.");
+            params.delete("outcome");
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+        }
         if (params.get("saved")) {
             showFlash(stateOf(id).status === "PENDING_APPROVAL"
                 ? "Mandat modifié. Renvoyez-le pour que " + p.the + " signe la nouvelle version."

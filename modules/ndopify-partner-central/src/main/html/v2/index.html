@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="assets/css/home.css?v=6">
     <link rel="stylesheet" href="assets/css/listing.css?v=3">
     <link rel="stylesheet" href="assets/css/visit.css?v=3">
-    <script src="assets/js/partner-central.js?v=3" defer></script>
+    <script src="assets/js/partner-central.js?v=20261128a" defer></script>
     <script src="assets/js/visit.js?v=4" defer></script>
 </head>
 <body data-page="agent-home">
@@ -84,9 +84,10 @@
             <!--
                 Section Assignments (source doc): the active mandates offered to the agent, each to accept or
                 decline before its deadline. Anti-bypass: no client information, and the neighbourhood is the only
-                location given, until the agent accepts: mandate.html?id=… then shows the whole mandate, and the mandate joins
-                "Mes mandats" below. Without any offer, the section isn't shown at all (also once the last one is
-                declined). PROTOTYPE: deadlines are relative to the page load (data-expires-in, in minutes);
+                location given, until the agent accepts: accepting opens mandate.html?id=…&outcome=accepted, which
+                shows the whole mandate and the agent's next step, and the mandate joins "Mes mandats" below.
+                Without any offer, the section isn't shown at all (also once the last one is declined or accepted).
+                PROTOTYPE: deadlines are relative to the page load (data-expires-in, in minutes);
                 ?assignments=empty shows an agent without offers.
                 v2: each offer says whether it's a sale or a rental, a "Vente" / "Location" type badge after its kind
                 (Locataire, Acheteur, Propriétaire, Vendeur). 104 is a SALE offer: a buyer's search for a plot of land,
