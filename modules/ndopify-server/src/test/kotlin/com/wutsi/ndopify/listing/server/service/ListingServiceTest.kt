@@ -33,6 +33,7 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
+import com.wutsi.ndopify.mandate.server.service.OwnershipReasonCodes
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import org.mockito.Mockito.verifyNoInteractions
@@ -319,7 +320,75 @@ class ListingServiceTest {
     }
 
     @Test
-    fun `a failed owner is published when the gate is off`() {
+    fun `a contradicted owner is refused when the gate is off`() {
+        val verified = listing.copy(status = ListingStatus.VERIFIED)
+        listOf(
+            OwnershipReasonCodes.ID_NAME_MISMATCH,
+            OwnershipReasonCodes.DOCUMENT_NAME_MISMATCH,
+            OwnershipReasonCodes.PROPERTY_MISMATCH,
+            OwnershipReasonCodes.ID_EXPIRED,
+        ).forEach { code ->
+            val reasons = listOf(OwnershipVerificationReason(code))
+            doReturn(OwnershipVerification(status = OwnershipVerificationStatus.FAILED, reasons = reasons))
+                .whenever(ownershipVerdictService).verify(verified.mandate)
+
+            val ex = assertFailsWith<ConflictException> { openService.publish(verified) }
+
+            assertEquals(ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED, ex.error.code, code)
+            assertEquals(mapOf("reasons" to reasons), ex.error.data, code)
+        }
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `a contradiction among unusable reasons is refused when the gate is off`() {
+        val verified = listing.copy(status = ListingStatus.VERIFIED)
+        val reasons = listOf(
+            OwnershipVerificationReason(OwnershipReasonCodes.ID_UNUSABLE, listOf("DOCUMENT_UNREADABLE")),
+            OwnershipVerificationReason(OwnershipReasonCodes.PROPERTY_MISMATCH),
+        )
+        doReturn(OwnershipVerification(status = OwnershipVerificationStatus.FAILED, reasons = reasons))
+            .whenever(ownershipVerdictService).verify(verified.mandate)
+
+        val ex = assertFailsWith<ConflictException> { openService.publish(verified) }
+
+        assertEquals(ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED, ex.error.code)
+        assertEquals(mapOf("reasons" to reasons), ex.error.data)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `an unusable owner is published when the gate is off`() {
+        val verified = listing.copy(status = ListingStatus.VERIFIED)
+        val reasons = listOf(
+            OwnershipVerificationReason(OwnershipReasonCodes.ID_UNUSABLE, listOf("DOCUMENT_UNREADABLE")),
+        )
+        doReturn(OwnershipVerification(status = OwnershipVerificationStatus.FAILED, reasons = reasons))
+            .whenever(ownershipVerdictService).verify(verified.mandate)
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        val result = openService.publish(verified)
+
+        assertEquals(ListingStatus.PUBLISHING, result.status)
+        assertEquals(0, result.retries)
+        assertFalse(result.ownershipVerified)
+    }
+
+    @Test
+    fun `a verified owner is published when the gate is off`() {
+        val verified = listing.copy(status = ListingStatus.VERIFIED)
+        doReturn(OwnershipVerification(status = OwnershipVerificationStatus.VERIFIED))
+            .whenever(ownershipVerdictService).verify(verified.mandate)
+        doAnswer { it.getArgument<ListingEntity>(0) }.whenever(dao).save(any())
+
+        val result = openService.publish(verified)
+
+        assertEquals(ListingStatus.PUBLISHING, result.status)
+        assertTrue(result.ownershipVerified)
+    }
+
+    @Test
+    fun `a failed owner without a contradiction is published when the gate is off`() {
         val verified = listing.copy(status = ListingStatus.VERIFIED)
         doReturn(OwnershipVerification(status = OwnershipVerificationStatus.FAILED))
             .whenever(ownershipVerdictService).verify(verified.mandate)

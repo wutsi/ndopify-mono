@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.listing.server.job
 
+import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.SearchListingRequest
@@ -7,6 +8,7 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingService
 import com.wutsi.ndopify.listing.server.service.publisher.ListingPublisherService
 import com.wutsi.ndopify.listing.server.service.verifier.ListingVerifierService
+import com.wutsi.ndopify.mandate.dto.OwnershipVerificationReason
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.slf4j.LoggerFactory
@@ -55,7 +57,8 @@ class ListingJobs(
     /**
      * Pages the VERIFIED listings by id and sends each for publication, stopping after [LIMIT] successful transitions
      * per tenant. A listing the gate blocks (a `ConflictException`) is counted and skipped without a warning: it is
-     * retried on the next run, and does not consume the batch nor starve the listings after it.
+     * retried on the next run, and does not consume the batch nor starve the listings after it. It is counted
+     * *contradicted* when the 409's reasons carry a contradiction code, *blocked* otherwise.
      */
     private fun runVerified() {
         forEachTenant("publish") { tenantId -> runVerified(tenantId) }
@@ -66,6 +69,7 @@ class ListingJobs(
 
         var lastId = 0L
         var published = 0
+        var contradicted = 0
         var blocked = 0
         var errors = 0
         while (published < LIMIT) {
@@ -79,7 +83,11 @@ class ListingJobs(
                     service.publish(listing)
                     published++
                 } catch (ex: ConflictException) {
-                    blocked++ // Not VERIFIED anymore, or the owner is not verified: retried next run, no warning
+                    if (isContradicted(ex)) {
+                        contradicted++ // A verdict that contradicts the seller: retried next run like any blocked one
+                    } else {
+                        blocked++ // Not VERIFIED anymore, or a verdict the flag still refuses: retried next run
+                    }
                 } catch (ex: Exception) {
                     LOGGER.warn("Tenant#$tenantId - Unable to publish Listing#${listing.id}", ex)
                     errors++
@@ -93,8 +101,21 @@ class ListingJobs(
             }
         }
         LOGGER.info(
-            "Tenant#$tenantId - ListingJobs.publish() completed: $published published, $blocked blocked, $errors errors"
+            "Tenant#$tenantId - ListingJobs.publish() completed: $published published, $contradicted contradicted, " +
+                "$blocked blocked, $errors errors"
         )
+    }
+
+    /**
+     * Whether [ex] is the gate refusing a contradicted verdict: a `LISTING_OWNERSHIP_NOT_VERIFIED` whose reasons carry
+     * one of [ListingService.CONTRADICTION_CODES]. Read from the 409, never by re-deriving the verdict.
+     */
+    private fun isContradicted(ex: ConflictException): Boolean {
+        if (ex.error.code != ErrorCode.LISTING_OWNERSHIP_NOT_VERIFIED) {
+            return false
+        }
+        val reasons = ex.error.data?.get("reasons") as? List<*> ?: return false
+        return reasons.any { reason -> (reason as? OwnershipVerificationReason)?.code in ListingService.CONTRADICTION_CODES }
     }
 
     /**

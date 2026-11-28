@@ -342,7 +342,9 @@ status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint o
   `MISMATCH` / `UNRESOLVED`) for the mandate page's hint. The answer carries a status, reason codes and the
   comparison's two display names only — never a document, a page, a path, a name or another extracted value; never
   log the city or the locality. The verdict also gates publication (#299): a VERIFIED listing whose owner is not
-  verified is not sent for publication, by the endpoint nor by `ListingJobs.publish`.
+  verified is not sent for publication, by the endpoint nor by `ListingJobs.publish` — and a verdict carrying a
+  contradiction code (`OWNERSHIP_ID_NAME_MISMATCH`, `OWNERSHIP_DOCUMENT_NAME_MISMATCH`, `OWNERSHIP_PROPERTY_MISMATCH`,
+  `OWNERSHIP_ID_EXPIRED`) refuses in both modes, whatever `ndopify.listing.publish.require-owner-verification` (#403).
   #377 adds the admin's audited override of it: three columns on `T_MANDATE` (`ownership_override_reason` /
   `_by` / `_at`, `V24_0`), set and cleared together, a null reason meaning no override (no history table: the log line
   is the trace). `POST /v1/mandates/{id}/ownership/override` (body `OverrideOwnershipVerificationRequest.reason`,
@@ -586,7 +588,12 @@ status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint o
   **Publish**: `POST /{id}/publish` moves a `VERIFIED` listing
   to `PUBLISHING` (404 `LISTING_NOT_FOUND`, then 409 `LISTING_NOT_VERIFIED`, then 409
   `LISTING_OWNERSHIP_NOT_VERIFIED` while the mandate's ownership verdict is not `VERIFIED`, its reasons in
-  `error.data["reasons"]`), `retries` reset. `ListingJobs.publish`'s first pass pages the VERIFIED listings by id,
+  `error.data["reasons"]`), `retries` reset. The verdict's contradiction codes (`ListingService.CONTRADICTION_CODES`:
+  `OWNERSHIP_ID_NAME_MISMATCH`, `OWNERSHIP_DOCUMENT_NAME_MISMATCH`, `OWNERSHIP_PROPERTY_MISMATCH`,
+  `OWNERSHIP_ID_EXPIRED`) refuse in both modes: `ndopify.listing.publish.require-owner-verification` only excuses a
+  `PENDING` or `*_UNUSABLE` verdict, never a contradicted one (#403). `ListingJobs.publish` counts a contradicted
+  refusal apart from the other blocked ones in its run summary. `ListingJobs.publish`'s first pass pages the VERIFIED
+  listings by id,
   applies the same gate, skips a blocked one quietly, sends at most 100 for publication per tenant and run, and
   re-checks nothing on the `PUBLISHING` second pass; it then has `ListingPublisherService` generate its title,
   summary and description (`ListingContentGenerator`, text
