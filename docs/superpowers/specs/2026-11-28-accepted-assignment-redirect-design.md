@@ -1,7 +1,7 @@
 # Accepting an offer: land on the mandate, tell the agent to call the customer — design
 
 **Date:** 2026-11-28
-**Status:** proposed
+**Status:** approved (2026-11-28)
 **Approach:** A — after the accept, go to the mandate page (where the client's contact and the next step live) with a
 success message that says the agent contacts the customer, not the other way round.
 
@@ -115,10 +115,17 @@ single-page behaviour.
 
 ### Prototype
 
-`src/main/html/assets/js/partner-central.js` is left as it is. Its message is already the right one, and its
-accepted-state replay (`acceptedMandates()` on load, which calls `closeAccepted` again) is a single static page:
-navigating away on accept would either lose that state or loop on reload. The one visible divergence — the app
-redirects, the prototype shows an inline link — is recorded here.
+The approved prototype is `modules/ndopify-partner-central/src/main/html/v2/`, and it shows the target state (v1
+`src/main/html/` is untouched):
+
+- *Accepter* on an offer navigates to `mandate.html?id=<id>&outcome=accepted`; an already-accepted offer is dropped
+  from *Mandats proposés* on load instead of being replayed, so the single-page simulation cannot accept it twice.
+- The mandate page renders the accepted flash through the same `[data-mandate-flash]` block, worded per party — cold
+  URLs `?id=101` (client), `?id=104` (acheteur), `?id=102` (bailleur), `?id=305` (vendeur, an `ASSIGNED` sample).
+
+The earlier plan to leave the prototype as it was is dropped: without it, nothing would show the state to approve.
+
+Production does not port the simulation: the same behaviour is a server redirect (see *Design*).
 
 ### Tests
 
