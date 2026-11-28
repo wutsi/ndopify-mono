@@ -649,5 +649,10 @@ class MatchTemplateTest {
         assertEquals("Propriété auditée", doc.selectFirst(".listing__badges .badge--success")?.text())
         assertTrue(doc.selectFirst(".audit-note__list")!!.text().contains("Identité du propriétaire vérifiée."))
         assertEquals("Serge a visité le logement.", doc.selectFirst(".audit-note__list li")?.text())
+        assertEquals(
+            listOf(true, true, true, true, false),
+            doc.selectFirst(".audit-note")!!.select(".audit-note__list li")
+                .map { it.selectFirst("svg")!!.hasClass("audit-note__check") },
+        )
     }
 }

@@ -164,6 +164,9 @@ class ListingTemplateTest {
     private fun icons(doc: Document) =
         doc.select(".audit-note__list li svg use").map { it.attr("href").removePrefix("#") }
 
+    private fun checkTicks(doc: Document) =
+        doc.select(".audit-note__list li").map { it.selectFirst("svg")!!.hasClass("audit-note__check") }
+
     @Test
     fun `listing content`() {
         val doc = render()
@@ -320,6 +323,7 @@ class ListingTemplateTest {
             doc.select(".audit-note__list li").map { it.text() },
         )
         assertEquals(listOf("i-check", "i-check", "i-check", "i-check", "i-info"), icons(doc))
+        assertEquals(listOf(true, true, true, true, false), checkTicks(doc))
     }
 
     @Test
@@ -351,6 +355,7 @@ class ListingTemplateTest {
             note.select(".audit-note__list li").map { it.text() },
         )
         assertEquals(listOf("i-check", "i-check", "i-alert", "i-alert", "i-info"), icons(doc))
+        assertEquals(listOf(true, true, false, false, false), checkTicks(doc))
     }
 
     @Test
