@@ -53,6 +53,34 @@ class NdAssignmentClientTest {
     }
 
     @Test
+    fun get() {
+        server.expect(requestTo("http://localhost:8080/v1/assignments/7"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    """{"assignment":{"id":7,"mandateId":201,"agentId":20,"status":"PENDING","score":0.8,""" +
+                        """"createdAt":0,"modifiedAt":0,"expiresAt":4102444800000}}""",
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val assignment = client.get(7)
+
+        server.verify()
+        assertEquals(7L, assignment.id)
+        assertEquals(201L, assignment.mandateId)
+    }
+
+    @Test
+    fun `get - not the assignee`() {
+        server.expect(requestTo("http://localhost:8080/v1/assignments/7"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.FORBIDDEN))
+
+        assertFailsWith<HttpClientErrorException> { client.get(7) }
+    }
+
+    @Test
     fun accept() {
         server.expect(requestTo("http://localhost:8080/v1/assignments/7/accept"))
             .andExpect(method(HttpMethod.POST))

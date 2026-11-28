@@ -1,7 +1,9 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
+import com.wutsi.ndopify.mandate.dto.Assignment
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
+import com.wutsi.ndopify.mandate.dto.GetAssignmentResponse
 import com.wutsi.ndopify.mandate.dto.SearchAssignmentResponse
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -30,6 +32,18 @@ class NdAssignmentClient(
             .body<SearchAssignmentResponse>()
             ?.assignments
             ?: emptyList()
+
+    /**
+     * The offer, for its mandate id. Like accept and decline, ndopify-server answers it only to the offer's agent (or an
+     * admin): a stranger's is a 403, a gone one a 404.
+     */
+    fun get(id: Long): Assignment =
+        rest.get()
+            .uri("/v1/assignments/{id}", id)
+            .retrieve()
+            .body<GetAssignmentResponse>()
+            ?.assignment
+            ?: Assignment()
 
     fun accept(id: Long) {
         rest.post().uri("/v1/assignments/{id}/accept", id).retrieve().toBodilessEntity()
