@@ -704,9 +704,10 @@ status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint o
   customer reads it with `GET /v1/matches/{id}` (and its mandate), only once PROPOSED, ACCEPTED, REJECTED or EXPIRED (else 403
   `MANDATE_ACCESS_DENIED`; as `ensureCanRead` for an admin or agent: an agent only its own / offered mandates). The
   token (`MatchLinkTokenService`, one per e-mail) is a `public-portal` JWT of the customer's own user and party, so
-  that the link signs it in; it lives `ndopify.security.access-token.ttl.match-link` (365d) and isn't scoped to the
-  match: whoever has the e-mail is signed in as the customer until then. The visit e-mails' customer links go through
-  the same service and key, so they live 365d too. The customer gets a membership of the tenant
+  that the link signs it in; it lives `ndopify.security.access-token.ttl.match-link` (30d) and isn't scoped to the
+  match: whoever has the e-mail is signed in as the customer until then. Its `nonRenewable` claim makes
+  `AuthenticationService.refresh` answer 409 `AUTH_CREDENTIALS_EXPIRED`, so the link never slides. The visit e-mails'
+  customer links go through the same service and key, so they live 30d too. The customer gets a membership of the tenant
   with `public-portal` access first (its own, else the user of its e-mail); no `token` without an e-mail, or when
   that address is already a member's as another party. `POST /{id}/accept` and
   `POST /{id}/reject` (`RejectMatchRequest.reasonCode`, a `MatchRejectionReason`, `OTHER` when missing or `UNKNOWN`,
@@ -1018,10 +1019,11 @@ Tenancy is enforced via **Hibernate's built-in multi-tenancy mechanism**, not ha
   overrides one in its `application-<profile>.yml`); the web apps keep their cookie until the token's `exp`.
   It also carries the session's start (`sessionStartedAt`, read as `iat` for an older token), and
   `AuthenticationService.refresh` re-issues it for at most `max-lifetime` (90d) from that start: a renewal gives the
-  token's own lifetime again, or what the cap leaves, and never shortens a longer-lived token (a match link keeps its
-  `exp`). Partner Central's TTL is 30d because `ndopify-web-core` renews an agent's token once a day; past the cap a
-  renewal is a 409 `AUTH_CREDENTIALS_EXPIRED`, and a membership or application access removed since sign-in is a 409
-  `AUTH_ACCESS_DENIED`.
+  token's own lifetime again, or what the cap leaves, and never shortens a longer-lived token. A customer link issued
+  with `nonRenewable` is instead refused with 409 `AUTH_CREDENTIALS_EXPIRED` whatever its age, so its 30-day life never
+  slides; a legacy link without that claim keeps its original `exp`. Partner Central's TTL is 30d because
+  `ndopify-web-core` renews an agent's token once a day; past the cap a renewal is a 409 `AUTH_CREDENTIALS_EXPIRED`,
+  and a membership or application access removed since sign-in is a 409 `AUTH_ACCESS_DENIED`.
 
 ## Testing Patterns
 
