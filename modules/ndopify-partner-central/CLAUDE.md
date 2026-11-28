@@ -259,9 +259,12 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   past `expiresAt`), their mandates in one search (`GET /v1/mandates?offered-to=`, skipped without offer; an offer
   whose mandate isn't returned is left out, a failure is the section's "unavailable"), turned into `Mandate`s by
   `ui/mandate/MandateSummaries` for the labels, and the location names in one lookup, into `AssignmentView`s (`AssignmentViews`): no customer
-  data (no id, no comments) before acceptance. `AssignmentController` posts `POST /assignments/{id}/accept|decline`
-  and goes back to `/#assignments-title` with an `assignment` flash attribute (`accepted`, `declined`, `closed` for a 403/404/409,
-  `error`); ndopify-server checks the caller is the offer's agent. Without any offer (nor an outcome or "unavailable"
+  data (no id, no comments) before acceptance. `AssignmentController` posts `POST /assignments/{id}/accept|decline`:
+  accepting reads `GET /v1/assignments/{id}` for its `mandateId`, accepts, and redirects to `/mandates/{mandateId}`
+  with the mandate page's `outcome=accepted`; a failed read (403/404/409 → `closed`, else `error`) or a missing
+  mandate id does not accept the offer. Declining goes back to `/#assignments-title` with `assignment=declined`; the
+  `assignment` vocabulary is `declined`, `closed` (403/404/409) and `error`. ndopify-server checks the caller is the
+  offer's agent. Without any offer (nor an outcome or "unavailable"
   to show) the section isn't rendered at all. Without JS, "Refuser" opens the confirmation via
   `GET /?decline={id}`; `src/main/assets/js/home.js` does it in place and counts the deadline down. The mandate labels
   are shared with the find-property review in `ui/mandate/MandateLabels`. The page opens with the triage header
