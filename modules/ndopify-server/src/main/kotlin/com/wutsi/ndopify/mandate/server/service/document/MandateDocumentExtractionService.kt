@@ -176,22 +176,30 @@ class MandateDocumentExtractionService(
                 return fail(claimed, listOf(DocumentProblemCodes.DOCUMENT_UNREADABLE), 0, ex.message)
             } catch (ex: Exception) {
                 LOGGER.warn(">>> MandateDocument#${claimed.id} - page read failed (${ex.javaClass.name})")
-                return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), 0)
+                return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), 0, reasonOf(ex))
             }
 
-            val (data, attempts) = extract(claimed, files)
-                ?: return fail(claimed, listOf(DocumentProblemCodes.EXTRACTION_FAILED), maxAttempts)
+            val outcome = extract(claimed, files)
+            if (outcome.data == null) {
+                return fail(
+                    claimed,
+                    listOf(DocumentProblemCodes.EXTRACTION_FAILED),
+                    maxAttempts,
+                    outcome.failure?.let(::reasonOf),
+                )
+            }
+            val data = outcome.data
             val codes = checks.check(claimed.type, data)
             val issuedAt = data.issuedAt()
             val expiresAt = data.expiresAt()
             val expired = expiresAt != null && expiresAt.isBefore(today(timeZone))
             return if (codes.isEmpty()) {
-                complete(claimed, data, issuedAt, expiresAt, expired, attempts)
+                complete(claimed, data, issuedAt, expiresAt, expired, outcome.attempts)
             } else {
                 fail(
                     claimed,
                     codes,
-                    attempts,
+                    outcome.attempts,
                     if (codes == listOf(DocumentProblemCodes.DOCUMENT_INVALID)) data.invalidityReason else null,
                 )
             }
@@ -201,22 +209,28 @@ class MandateDocumentExtractionService(
     }
 
     /**
-     * [type]'s extractor over [images], retried [maxAttempts] times on a technical failure. The data and the attempt
-     * count, or null once every attempt threw.
+     * [type]'s extractor over [images], retried [maxAttempts] times on a technical failure. The outcome holds the data
+     * and the attempt count on success, or the last failure once every attempt threw.
      */
-    private fun extract(document: MandateDocumentEntity, images: List<File>): Pair<DocumentData, Int>? {
+    private fun extract(document: MandateDocumentEntity, images: List<File>): ExtractionOutcome {
         var attempt = 0
+        var failure: Exception? = null
         while (attempt < maxAttempts) {
             attempt++
             try {
-                return extractors.get(document.type)!!.extract(document.type, images) to attempt
+                return ExtractionOutcome(extractors.get(document.type)!!.extract(document.type, images), attempt, null)
             } catch (ex: Exception) {
+                failure = ex
                 // Never the exception's message: it may carry the model's output
                 LOGGER.warn(">>> MandateDocument#${document.id} - extraction attempt $attempt failed (${ex.javaClass.name})")
             }
         }
-        return null
+        return ExtractionOutcome(null, attempt, failure)
     }
+
+    private data class ExtractionOutcome(val data: DocumentData?, val attempts: Int, val failure: Exception?)
+
+    private fun reasonOf(ex: Exception): String = "${ex.javaClass.simpleName}: ${ex.message}"
 
     /** UPLOADED → EXTRACTING with everything cleared, under the lock; null when another run or a page change won. */
     private fun claim(document: MandateDocumentEntity, force: Boolean): MandateDocumentEntity? = try {

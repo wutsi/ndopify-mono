@@ -584,6 +584,7 @@ class MandateDocumentExtractionServiceTest {
         assertEquals(listOf(DocumentProblemCodes.EXTRACTION_FAILED), documents[DOCUMENT_ID]!!.problemCodes)
         verify(extractor, times(3)).extract(any(), any())
         assertNull(documents[DOCUMENT_ID]!!.data)
+        assertEquals("IllegalStateException: timeout", documents[DOCUMENT_ID]!!.failureReason)
     }
 
     @Test
@@ -598,6 +599,42 @@ class MandateDocumentExtractionServiceTest {
 
         assertEquals(DocumentStatus.EXTRACTED, documents[DOCUMENT_ID]!!.status)
         verify(extractor, times(3)).extract(any(), any())
+        assertNull(documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a technical failure stores the last exception`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("timeout")).whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.EXTRACTION_FAILED), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals("IllegalStateException: timeout", documents[DOCUMENT_ID]!!.failureReason)
+    }
+
+    @Test
+    fun `extract - a page read failure stores its exception and doesn't retry`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("boom")).whenever(storage).readPrefix(eq("p0.png"), any())
+
+        service.extractDue("UTC")
+
+        assertEquals(listOf(DocumentProblemCodes.EXTRACTION_FAILED), documents[DOCUMENT_ID]!!.problemCodes)
+        assertEquals("IllegalStateException: boom", documents[DOCUMENT_ID]!!.failureReason)
+        verify(extractor, never()).extract(any(), any())
+    }
+
+    @Test
+    fun `extract - a technical reason is truncated to the column length`() {
+        add(document(DOCUMENT_ID), page(100, path = "p0.png"))
+        doThrow(IllegalStateException("x".repeat(1200))).whenever(extractor).extract(any(), any())
+
+        service.extractDue("UTC")
+
+        val reason = documents[DOCUMENT_ID]!!.failureReason!!
+        assertEquals(1000, reason.length)
+        assertTrue(reason.startsWith("IllegalStateException: xxx"))
     }
 
     @Test
