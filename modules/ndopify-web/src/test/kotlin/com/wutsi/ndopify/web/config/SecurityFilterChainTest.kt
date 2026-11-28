@@ -1,7 +1,11 @@
 package com.wutsi.ndopify.web.config
 
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.security.AccessTokenRenewalFilter
 import com.wutsi.ndopify.web.core.service.security.JwtAuthenticationFilter
+import com.wutsi.ndopify.web.service.TenantFixtures.TENANT
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.env.YamlPropertySourceLoader
@@ -10,8 +14,10 @@ import org.springframework.core.io.ClassPathResource
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers
 import org.springframework.security.web.DefaultSecurityFilterChain
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
@@ -26,6 +32,9 @@ class SecurityFilterChainTest {
 
     @Autowired
     private lateinit var context: WebApplicationContext
+
+    @MockitoBean
+    private lateinit var tenantContext: TenantContext
 
     @Test
     fun `renews the access token before authenticating the request`() {
@@ -43,6 +52,14 @@ class SecurityFilterChainTest {
 
         assertEquals(200, response.status)
         assertTrue(response.contentAsString.contains("\"status\":\"UP\""))
+    }
+
+    @Test
+    fun `logout is open to a post and to nothing else`() {
+        doReturn(TENANT).whenever(tenantContext).getTenant()
+
+        assertEquals("/", mvc().perform(post("/logout")).andReturn().response.getHeader("Location"))
+        assertEquals(403, mvc().perform(get("/logout")).andReturn().response.status)
     }
 
     @Test
