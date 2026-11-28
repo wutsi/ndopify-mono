@@ -336,7 +336,6 @@ class HomeTemplateTest {
 
     @ParameterizedTest
     @CsvSource(
-        "accepted, Mandat accepté",
         "declined, Mandat refusé",
         "closed, Ce mandat n'est plus disponible",
         "error, Action impossible pour le moment",
@@ -345,6 +344,13 @@ class HomeTemplateTest {
         val page = render(get("/").flashAttr("assignment", outcome))
 
         assertEquals(title, page.selectFirst("[data-assignment-outcome] .alert__title")?.text())
+    }
+
+    @Test
+    fun `an accepted outcome renders nothing on the offers`() {
+        val page = render(get("/").flashAttr("assignment", "accepted"))
+
+        assertNull(page.selectFirst("[data-assignment-outcome]"))
     }
 
     // Mes mandats

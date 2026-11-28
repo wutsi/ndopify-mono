@@ -259,9 +259,12 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   past `expiresAt`), their mandates in one search (`GET /v1/mandates?offered-to=`, skipped without offer; an offer
   whose mandate isn't returned is left out, a failure is the section's "unavailable"), turned into `Mandate`s by
   `ui/mandate/MandateSummaries` for the labels, and the location names in one lookup, into `AssignmentView`s (`AssignmentViews`): no customer
-  data (no id, no comments) before acceptance. `AssignmentController` posts `POST /assignments/{id}/accept|decline`
-  and goes back to `/#assignments-title` with an `assignment` flash attribute (`accepted`, `declined`, `closed` for a 403/404/409,
-  `error`); ndopify-server checks the caller is the offer's agent. Without any offer (nor an outcome or "unavailable"
+  data (no id, no comments) before acceptance. `AssignmentController` posts `POST /assignments/{id}/accept|decline`:
+  accepting reads `GET /v1/assignments/{id}` for its `mandateId`, accepts, and redirects to `/mandates/{mandateId}`
+  with the mandate page's `outcome=accepted`; a failed read (403/404/409 → `closed`, else `error`) or a missing
+  mandate id does not accept the offer. Declining goes back to `/#assignments-title` with `assignment=declined`; the
+  `assignment` vocabulary is `declined`, `closed` (403/404/409) and `error`. ndopify-server checks the caller is the
+  offer's agent. Without any offer (nor an outcome or "unavailable"
   to show) the section isn't rendered at all. Without JS, "Refuser" opens the confirmation via
   `GET /?decline={id}`; `src/main/assets/js/home.js` does it in place and counts the deadline down. The mandate labels
   are shared with the find-property review in `ui/mandate/MandateLabels`. The page opens with the triage header
@@ -291,7 +294,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   itself is required (contract, customer, offer or names failing just leave their lines out), and a status outside
   `MandateRules.SHOWN` or a 404 is the locked view. The cancel action is post-redirect-get back to the page with an
   `outcome` flash attribute (`cancelled`, `changed` for a 404/409 or a mandate that moved on, `error`), worded by the
-  controller: `POST /mandates/{id}/cancel`. The close action has its own page (see below); the cancel form opens
+  controller: `POST /mandates/{id}/cancel`. Accepting an offer on the Espace agent also lands here with `accepted`, the
+  confirmation that the agent calls the customer, naming the party through `MandateRules.PartyWords` (never a
+  hard-coded *Le client*). The close action has its own page (see below); the cancel form opens
   without JS via `GET /mandates/{id}?end=cancel` (ignored when the button wouldn't show) and comes back with its
   errors. Sending the contract has its own page too (`GET|POST /mandates/{id}/contract`,
   `MandateContractController`, `templates/mandate/contract.html`, `MandateContractForm` / `MandateContractRules`),

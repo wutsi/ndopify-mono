@@ -137,6 +137,9 @@ class MandateController(
         const val OUTCOME = "outcome"
         const val SENT = "sent"
         const val RESENT = "resent"
+
+        // The offer just accepted on the Espace agent: AssignmentController redirects here with it
+        const val ACCEPTED = "accepted"
         const val CLOSED = "closed"
         const val CANCELLED = "cancelled"
         const val SAVED = "saved"
@@ -675,6 +678,9 @@ class MandateController(
     private fun outcome(outcome: String, view: MandateView, model: Model) {
         val to = view.contact?.let { "à ${it.email}" } ?: view.words.to
         val text = when (outcome) {
+            ACCEPTED ->
+                "Mandat accepté. ${view.words.theUpper} est prévenu et reçoit vos coordonnées : " +
+                    "contactez-le dès maintenant pour démarrer l'accompagnement."
             SENT -> "Mandat envoyé $to pour signature."
             RESENT -> "Mandat renvoyé $to pour signature."
             CLOSED -> if (view.sale) {

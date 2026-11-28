@@ -10,8 +10,8 @@
   "saved" is the flash attribute the profile pages leave ("profile" or "photo").
   "assignments" are the offers (AssignmentView), null for an agent who isn't verified (no section);
   "assignmentsUnavailable" when they couldn't be loaded; "declining" the id of the offer whose decline confirmation
-  is open without JS (GET /?decline={id}); "assignment" the flash attribute AssignmentController leaves ("accepted",
-  "declined", "closed" or "error").
+  is open without JS (GET /?decline={id}); "assignment" the flash attribute AssignmentController leaves ("declined",
+  "closed" or "error"; any other value, such as a stale "accepted", renders nothing).
   "mandates" are the agent's mandates in progress (MandateCardView: Assigné, En approbation, Actif), each opening its
   page (MandateController), null for an agent who isn't verified (no section); "mandatesUnavailable" when they
   couldn't be loaded. A landlord's signed mandate has its listing's line (m.listing: "Annonce" and its status, "À créer"
@@ -102,14 +102,6 @@
                 <p class="visually-hidden" role="status" data-assignments-status></p>
 
                 <th:block th:switch="${assignment}">
-                    <div class="alert alert--success" role="status" th:case="'accepted'" data-assignment-outcome>
-                        <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
-                        <div>
-                            <p class="alert__title">Mandat accepté</p>
-                            <p>Le client est prévenu et reçoit vos coordonnées : il va vous contacter.</p>
-                            <p><a class="alert__link" th:href="@{/#mandates-title}">Voir mes mandats</a></p>
-                        </div>
-                    </div>
                     <div class="alert alert--info" role="status" th:case="'declined'" data-assignment-outcome>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                         <div>
