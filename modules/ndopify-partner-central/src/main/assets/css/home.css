@@ -428,7 +428,7 @@
     margin-bottom: var(--space-3);
 }
 
-/* Link under the "Mandat accepté" message, to the unlocked mandate. */
+/* Link under an outcome message, on the mandate document pages (mandate/document-new.html). */
 .alert__link {
     display: inline-flex;
     align-items: center;
