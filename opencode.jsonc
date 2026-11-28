@@ -27,6 +27,23 @@
     { "action": "shell", "resource": "git push --force*", "effect": "ask" }
   ],
 
+  // Agent models live here rather than in .claude/agents/*.md, because those
+  // files are also the Claude Code agent format: its `model` field only accepts
+  // its own aliases or a claude-* ID. OpenCode drops a `#variant` written in
+  // that Markdown frontmatter, and a model set there wins over this block, so
+  // the Markdown files must not set `model` at all.
+  "agents": {
+    "analyst": { "model": "deepseek/deepseek-flash#high" },
+    "designer": { "model": "deepseek/deepseek-flash#high" },
+    "developer": { "model": "deepseek/deepseek-flash" },
+    "deployer": { "model": "deepseek/deepseek-flash" },
+
+    // The reviewer reads a whole PR, its story, plan and module rules across
+    // several rounds: K3.1 Pro's 1M context and cheap cache reads fit that.
+    // Needs MOONSHOT_API_KEY on the machine (see CLAUDE.md).
+    "reviewer": { "model": "moonshotai/kimi-k3.1-pro#high" }
+  },
+
   // The story workflow nests one level (the analyst dispatches the designer,
   // the developer its implementers). The sprint workflow nests two: the sprint
   // subagent dispatches the phase agents, which dispatch their own. The
