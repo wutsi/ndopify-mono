@@ -465,6 +465,34 @@ class KycService(
         )
     }
 
+    /**
+     * Resolves a case that reached its final status: persists it, moves its party's KYC status to the case's and
+     * publishes [KycCaseCompletedEvent] — `KycEventListener` mails the status after commit,
+     * `AgentKycEventListener` acts inside this transaction. Only a REJECTED case reaches it (#356).
+     */
+    private fun resolve(case: KycCaseEntity): KycCaseEntity {
+        val resolved = dao.save(case)
+
+        // Update party KYC status
+        LOGGER.info(">>> KYC#${case.id} - Updating party KYC status to ${case.status}")
+        partyService.updateKyStatus(case.party, case.status)
+
+        // KycEventListener runs after commit, AgentKycEventListener inside this transaction
+        eventPublisher.publishEvent(
+            KycCaseCompletedEvent(
+                caseId = case.id,
+                tenantId = case.tenantId!!,
+                partyId = case.party.id!!,
+                status = case.status,
+            )
+        )
+        return resolved
+    }
+
+    /**
+     * The case is REJECTED whatever the verifications say: the vision model is a pre-screen, and no human or
+     * independent check exists yet (#356). The score and the error code still tell why.
+     */
     private fun updateCaseStatus(case: KycCaseEntity, verifications: List<KycVerificationEntity>): KycCaseEntity {
         val idVerification = verifications.first { verification ->
             verification.type == KycVerificationType.IDENTIFICATION
@@ -473,13 +501,9 @@ class KycService(
             verification.type == KycVerificationType.SELFIE
         }
 
-        // KYC status
-        val status =
-            if (idVerification.status == KycStatus.VERIFIED && (selfieVerification == null || selfieVerification.status == KycStatus.VERIFIED)) {
-                KycStatus.VERIFIED
-            } else {
-                KycStatus.REJECTED
-            }
+        // The vision model is a pre-screen: no human or independent check exists yet, so a case it accepts resolves
+        // REJECTED like one it rejects (#356). Never VERIFIED.
+        val status = KycStatus.REJECTED
         val score = if (selfieVerification != null) {
             ((idVerification.score ?: 0) + (selfieVerification.score ?: 0)) / 2
         } else {
@@ -495,7 +519,7 @@ class KycService(
         logger.add("kyc_case_status", status)
         logger.add("kyc_case_score", score)
         logger.add("kyc_case_full_name", case.party.fullName())
-        val updatedCase = dao.save(
+        return resolve(
             case.copy(
                 status = status,
                 score = score,
@@ -503,21 +527,6 @@ class KycService(
                 modifiedAt = Date(clock.millis()),
             )
         )
-
-        // Update party KYC status
-        LOGGER.info(">>> KYC#${case.id} - Updating party KYC status to $status")
-        partyService.updateKyStatus(case.party, status)
-
-        // KycEventListener runs after commit, AgentKycEventListener inside this transaction
-        eventPublisher.publishEvent(
-            KycCaseCompletedEvent(
-                caseId = case.id,
-                tenantId = case.tenantId!!,
-                partyId = case.party.id!!,
-                status = status,
-            )
-        )
-        return updatedCase
     }
 
     private fun updatePaymentMethodStatus(verifications: List<KycVerificationEntity>) {
