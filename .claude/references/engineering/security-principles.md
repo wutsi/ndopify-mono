@@ -5,8 +5,9 @@ authentication, authorization, tenancy or personal data, and the `reviewer` agen
 rule IDs below are the vocabulary reviews cite (`TEN-2`, not "this looks unsafe").
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document. This document wins over the agents' generic
-defaults. When they disagree, they win and this file is wrong — fix it.
+touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
+violation — a plan defect, not an override (§0). This document wins over the agents' generic defaults. When they
+disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic and is meant to be reused by other repositories: it names no
 repository, module or framework, and its code samples are illustrative. The placeholders — "the tenant resolver",
@@ -65,9 +66,9 @@ specific case, say so rather than obeying its letter.
   forbidden that confirms the object exists. Information disclosure is a finding like any other.
 - **AUTH-5 (MUST).** A role, membership or permission change takes effect on the next request. Cached claims must not
   outlive the grant they encode, or the revocation must be explicit.
-- **AUTH-6 (SHOULD).** A sensitive operation that belongs to a person — signing, deleting one's own data, exporting
+- **AUTH-6 (MUST).** A sensitive operation that belongs to a person — signing, deleting one's own data, exporting
   one's own record — is performed by that person. An operator may enable, suspend or audit it; an operator does not
-  perform it on the person's behalf, unless the repository's instructions say that role exists.
+  perform it on the person's behalf.
 - **AUTH-7 (SHOULD).** Every new route ships with the tests that call it without credentials and with insufficient
   ones. The refusal is part of the behaviour, so it is part of the test.
 
@@ -180,7 +181,8 @@ tenant context by accident; a fixture that seeds two tenants but asserts against
 - **SEC-3 (MUST).** Uploads are checked by content (not only by extension), capped in size, stored outside the served
   root, and served with a safe content type and disposition. A URL is fetched only from an allow-list, or not at all.
 - **SEC-4 (MUST).** No personal data, secret, token, full document or raw prompt in logs, error messages, analytics
-  or a third-party call that does not need it.
+  or a third-party call that does not need it. The access log the privacy principles require (PRIV-8) is the only
+  exception, and it carries identifiers, never content.
 - **SEC-5 (MUST).** An error response names its error code and the fix, never the internals: no stack trace, no SQL,
   no provider payload, no file path.
 - **SEC-6 (SHOULD).** Outbound calls are allow-listed by destination and bounded (see the operations principles);
@@ -206,8 +208,8 @@ tenant context by accident; a fixture that seeds two tenants but asserts against
 | Security vs DRY | **Security wins.** Two identical checks in different trust boundaries are not the same knowledge. |
 | Security vs UX | **Neither trades the control for a click.** Prefer the flow that does not need the data; if the data is needed, ask for it properly. |
 | Tenant isolation vs DRY | **Isolation wins.** A cross-tenant abstraction is not a DRY win. |
+| This document vs another rule set | **The stricter rule wins.** A genuine tie stops and asks; nothing in another rule set licenses weakening a rule here. |
 | Any rule vs a module boundary | **The boundary wins.** Tenancy, authentication and signing are architecture, not style. |
-| This document vs the others | **The stricter rule wins.** Nothing in the API, web, operations or coding principles licenses weakening a rule here. |
 
 When a case is genuinely not covered here, stop and ask the human rather than picking a side silently.
 

@@ -5,8 +5,9 @@ contract or the schema, and the `reviewer` agent when reviewing a pull request. 
 reviews cite (`API-3`, not "this might break a consumer").
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document. This document wins over the agents' generic
-defaults. When they disagree, they win and this file is wrong — fix it.
+touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
+violation — a plan defect, not an override (§0). This document wins over the agents' generic defaults. When they
+disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic: it names no repository, module or framework, and its code samples
 are illustrative. The placeholders — "the shared contract module", "the migration tool", "the repository's release
@@ -149,6 +150,7 @@ table for minutes with no batching; a "temporary" column that stays for a year.
 | API-2 vs KISS | **The separate wire type wins.** Sharing the entity is the complexity, not the mapping. |
 | DATA-6 vs SOC | **One concern per change.** A destructive migration is its own story, even when it shares a domain. |
 | Contract clarity vs DRY | **One meaning per type.** A field reused for two purposes is a contract defect, not a reuse. |
+| This document vs another rule set | **The stricter rule wins.** A genuine tie stops and asks; nothing in another rule set licenses weakening a rule here. |
 | Any rule vs a module boundary | **The boundary wins.** Contracts and shared modules are architecture, not style. |
 
 When a case is genuinely not covered here, stop and ask the human rather than picking a side silently.

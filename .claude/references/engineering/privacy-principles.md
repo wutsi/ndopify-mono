@@ -1,13 +1,14 @@
 # Privacy and data-protection principles
 
 **Audience:** the `developer` agent before and after writing code that stores, reads, sends or deletes personal data,
-the `analyst` agent when the story adds a data category or a recipient, and the `reviewer` agent when reviewing a pull
-request. The rule IDs below are the vocabulary reviews cite (`PRIV-4`, not "this feels intrusive").
+the `analyst` agent when the story adds a data category or a recipient, the `designer` agent when a prototype shows
+personal data, and the `reviewer` agent when reviewing a pull request. The rule IDs below are the vocabulary reviews
+cite (`PRIV-4`, not "this feels intrusive").
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document. This document wins over the agents' generic
-defaults, and the law of the jurisdiction the product serves wins over both. When they disagree, they win and this file
-is wrong — fix it.
+touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
+violation — a plan defect, not an override (§0). This document wins over the agents' generic defaults, and the law
+of the jurisdiction the product serves wins over both. When they disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic: it names no repository, module or framework, and its code samples
 are illustrative. The placeholders — "the data classification", "the retention policy", "the provider register" —
@@ -27,7 +28,7 @@ Every rule carries an ID and one of three levels, the same as the coding princip
 description, and a deviation from the law is not the PR's to grant:
 
 ```
-Deviation: PRIV-9 — the provider keeps the text prompt for 30 days; the product does
+Deviation: PRIV-12 — the provider keeps the text prompt for 30 days; the product does
 not send identity documents to it, only the extracted address fields (see PRIV-15).
 ```
 
@@ -126,7 +127,7 @@ document instead of the extracted fields.
 - **PRIV-12 (MUST).** The vendor's retention, training and sub-processor terms are a recorded decision in the
   repository's provider register. A provider that keeps data longer than the purpose is not used for that purpose.
 - **PRIV-13 (MUST).** Personal data never reaches a log, an error tracker, an analytics event, an e-mail subject or a
-  push title unless the repository's classification says it may.
+  push title. The access log PRIV-8 requires is the single exception: it names who and what, never the content.
 - **PRIV-14 (MUST).** A call to a model service is a recipient like any other: the prompt, the data and the output
   are classified, the model's output is untrusted input, and a human decision the product depends on is not delegated
   to the model silently.
@@ -210,6 +211,7 @@ output written to the database with no validation.
 | Privacy vs YAGNI | **A retention job for data you already hold is not scope creep.** |
 | Privacy vs marketing | **Truth wins.** An unverified claim is a finding, not a tone. |
 | Privacy vs security | **Neither weakens the other.** Access control and data minimisation are the same requirement seen from two sides. |
+| This document vs another rule set | **The stricter rule wins.** A genuine tie stops and asks; nothing in another rule set licenses weakening a rule here. |
 | Legal requirement vs product | **The law wins.** Escalate; a PR does not grant a deviation from it. |
 
 When a case is genuinely not covered here, stop and ask the human rather than picking a side silently.
@@ -228,7 +230,7 @@ Copy into the PR body when the story touches personal or sensitive data.
 - [ ] Access is logged without the content (PRIV-8)
 - [ ] Every recipient receives the minimum, and is in the register (PRIV-11, PRIV-15)
 - [ ] Model input and output are classified; the output is untrusted (PRIV-14)
-- [ ] No personal data in a log, an error, an analytics event or an e-mail subject (PRIV-13)
+- [ ] No personal data in a log, an error, an analytics event or an e-mail subject beyond the access log PRIV-8 requires (PRIV-13)
 - [ ] The rights this change affects have a route and a test (PRIV-16)
 - [ ] Deletion covers every store this change writes to (PRIV-17)
 - [ ] Consent or legal basis is recorded with version and purpose (PRIV-18)

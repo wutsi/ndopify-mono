@@ -4,8 +4,9 @@
 request. The rule IDs below are the vocabulary reviews cite (`KISS-3`, not "I'd prefer it without the interface").
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document. This document wins over the agents' generic
-defaults. When they disagree, they win and this file is wrong — fix it.
+touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
+violation — a plan defect, not an override (§0). This document wins over the agents' generic defaults. When they
+disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic and is meant to be reused by other repositories: it names no
 repository, module or framework, and its code samples are illustrative. Repository values live in the repository's
@@ -258,7 +259,7 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 - Delete this addition: does any test fail? Does any line of the story break?
 - Is there a requirement in the story for this, or a guess about the future?
 - Did this PR grow beyond its plan? Which part of the diff is unrequested?
-- Is dead, commented-out or "for later" code left where this change could remove it? (YAGNI-2).
+- Is dead, commented-out or "for later" code left where this change could remove it? (YAGNI-2)
 
 ---
 
@@ -272,8 +273,11 @@ Rules conflict. Do not improvise; apply this order.
 | DRY vs KISS | **Duplication wins until the third occurrence.** Unwinding a wrong abstraction costs more than the copy. |
 | YAGNI vs SOC | **YAGNI wins.** Do not build a layer for a concern that does not exist yet. |
 | YAGNI vs TDD | Never in conflict: tests are today's requirement, not speculation. |
+| YAGNI-2 vs YAGNI-6 | **YAGNI-2 wins where the change can reach the code.** Dead code in a touched file or its immediate callers is deleted; a sweep past that is its own change. |
 | TDD vs KISS | **Write the minimum to green, then stop.** Minimum-to-green may be ugly, deliberately, and it stays until a planned step cleans it (TDD-6). |
+| KISS-1 vs KISS-5 | **The module's pattern wins for structure.** KISS-1 judges only the code the change adds inside it. |
 | DOC vs KISS | Document the *why* only. Documenting the *what* duplicates the code (DRY-1). |
+| This document vs another rule set | **The stricter rule wins.** A genuine tie stops and asks; nothing in another rule set licenses weakening a rule here. |
 | Any principle vs a module boundary | **The boundary wins.** Contracts, shared modules, tenancy, authentication and signing are architecture, not style. |
 
 When a case is genuinely not covered here, stop and ask the human rather than picking a side silently.

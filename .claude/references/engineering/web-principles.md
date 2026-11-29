@@ -6,8 +6,10 @@ The rule IDs below are the vocabulary reviews cite (`WEB-1`, not "it looks broke
 prototype process in §1 governs how the prototype comes to exist; §2–§4 govern what it must do once built.
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions, the story's plan and the approved prototype win over this document. This document wins
-over the agents' generic defaults. When they disagree, they win and this file is wrong — fix it.
+touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
+violation — a plan defect, not an override (§0). The approved prototype wins only on appearance, never on behaviour,
+access or truth (§5). This document wins over the agents' generic defaults. When they disagree, they win and this file
+is wrong — fix it.
 
 **Portability:** this document is project-agnostic: it names no repository, module or framework, and its code samples
 are illustrative. The placeholders — "the design tokens", "the product language", "the module's formatter" — bind to
@@ -69,7 +71,7 @@ exist; §2–§4 govern what it must do once built, in the prototype and in the 
   wins; where the repository's instructions are silent, `BIND-1` applies.
 - **UX-4 (MUST).** Critique before the gate. Run the design skills' critique — the detector and the critique rubric —
   at 390, 768 and 1440 px, and fix every finding or list it in the design note with the reason it stands. A
-  prototype is not reported ready with an open finding.
+  prototype is not reported ready with a finding that is neither fixed nor justified.
 - **UX-5 (SHOULD).** Walk the flow as the map's personas — the confused first-timer, the keyboard and screen-reader
   user, the distracted mobile user — and record any requirement they add. Where the map already carries a baseline
   for them, say where the prototype disagrees with it.
@@ -94,7 +96,7 @@ map is updated by whoever owns it, from that note — the prototype agent does n
 - **WEB-5 (MUST).** The product language is the page's language: the document declares it, user-visible text is in it,
   dates and amounts go through the module's formatter, and no hard-coded pattern, currency symbol or month name
   appears in a template.
-- **WEB-6 (SHOULD).** There is a performance budget: the first view paints on a slow mobile connection with the page's
+- **WEB-6 (MUST).** There is a performance budget: the first view paints on a slow mobile connection with the page's
   own CSS and no blocking third-party script; images carry their dimensions and load lazily when off-screen; fonts are
   subset or system.
 - **WEB-7 (SHOULD).** A third-party script is a decision, not a convenience: it is named in the PR with its purpose,
@@ -215,6 +217,7 @@ whose button says "OK"; an empty state that reads "Aucun résultat" and stops th
 | DS-4 vs marketing | **Truth wins.** No claim without the code, the data or the approval behind it. |
 | WEB-5 vs DRY | **One message per meaning.** A string reused under a second meaning is a copy defect, not reuse. |
 | Performance vs feature | **The budget is part of the feature.** A feature that breaks the first view is not done. |
+| This document vs another rule set | **The stricter rule wins.** A genuine tie stops and asks; nothing in another rule set licenses weakening a rule here. |
 | This document vs the prototype | **The approved prototype wins on appearance; these rules win on behaviour, access and truth.** |
 | A design skill's rule vs this document | **The stricter value wins.** The skills own method and thresholds; this document owns behaviour, access and truth. |
 | Prototype craft vs the production port | **The prototype holds the look; `DS-5` carries it across.** A template is not re-critiqued. |
@@ -238,7 +241,7 @@ Copy into the PR body when the story changes a page or a user-visible flow.
 - [ ] Forms identify errors in text and keep the user's input (A11Y-5)
 - [ ] Target sizes, reduced motion and zoom are handled (A11Y-6, A11Y-7, A11Y-8)
 - [ ] Every token used exists; no one-off styling (DS-1, DS-2)
-- [ ] Empty, loading, error, success and denied states exist (DS-3)
+- [ ] Empty, loading, error, success, partial and denied states exist (DS-3)
 - [ ] Every sentence is true and the prototype was ported, not redesigned (DS-4, DS-5)
 - [ ] A `Deviation:` line for every MUST that was not followed
 
