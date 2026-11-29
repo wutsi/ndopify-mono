@@ -172,9 +172,10 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   (`AgentAccessService`); its other filters stay open to any signed-in caller. `WelcomeMailet` sends
   a welcome e-mail on registration when the tenant has a `partnerCentralUrl`, asynchronously (see *Asynchronous
   e-mails* below). `AgentTelegramService.findByChatId` reads the bot link of a chat (#135's global `T_AGENT_TELEGRAM`):
-  its row names the tenant and the agent, which is how a Telegram update — no JWT, no `X-Tenant-ID` — acts in them. `joinedAt` is set on the agent's first VERIFIED case by `AgentKycEventListener`, a
-  synchronous `@EventListener` on `KycCaseCompletedEvent` (same transaction as the KYC), so the party domain never
-  depends on the agent one. **Telegram**: `AgentTelegramEntity` (`T_AGENT_TELEGRAM`) pairs an agent with its chat; a
+  its row names the tenant and the agent, which is how a Telegram update — no JWT, no `X-Tenant-ID` — acts in them. `joinedAt` is set by `AgentKycEventListener`, a
+  synchronous `@EventListener` on `KycCaseCompletedEvent` (same transaction as the KYC), on a VERIFIED event; since #356
+  `KycService` resolves KYC cases REJECTED and emits no VERIFIED case event, so KYC no longer sets `joinedAt`. The party
+  domain never depends on the agent one. **Telegram**: `AgentTelegramEntity` (`T_AGENT_TELEGRAM`) pairs an agent with its chat; a
   global row like `T_USER` (no `@TenantId`), since the bot's webhook has no tenant. `POST /v1/agents/me/telegram/code`
   stores a 6-digit code (`TelegramCodeGenerator`) valid `ndopify.agent.telegram.code-ttl-minutes` (15), replacing any
   previous one, and `AgentTelegramCodeEventListener` e-mails it to the login address (`AgentTelegramCodeMailet`,

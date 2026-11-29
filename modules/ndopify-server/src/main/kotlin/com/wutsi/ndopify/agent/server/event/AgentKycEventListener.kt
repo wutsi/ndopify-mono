@@ -11,8 +11,9 @@ class AgentKycEventListener(
     private val service: AgentService,
 ) {
     /**
-     * Synchronous, inside the KYC transaction: `joinedAt` commits (or rolls back) with the VERIFIED status. Lets the
-     * party domain stay unaware of agents.
+     * Synchronous, inside the KYC transaction: a VERIFIED event sets `joinedAt`, committing (or rolling back) with it.
+     * Lets the party domain stay unaware of agents. Since #356 `KycService` resolves KYC cases REJECTED and emits no
+     * VERIFIED case event, KYC no longer sets `joinedAt`.
      */
     @EventListener
     fun onKycCaseCompleted(event: KycCaseCompletedEvent) {
