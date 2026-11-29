@@ -3,6 +3,7 @@ package com.wutsi.ndopify.party.server.service
 import com.wutsi.ndopify.BaseEndpointIntegrationTest
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.server.dao.KycCaseRepository
+import com.wutsi.ndopify.party.server.dao.PartyRepository
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.KycErrorCode
 import org.junit.jupiter.api.AfterEach
@@ -12,6 +13,7 @@ import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/party/KycServiceRecoverInterrupted.sql"])
 class KycServiceRecoverInterruptedTest : BaseEndpointIntegrationTest() {
@@ -20,6 +22,9 @@ class KycServiceRecoverInterruptedTest : BaseEndpointIntegrationTest() {
 
     @Autowired
     private lateinit var dao: KycCaseRepository
+
+    @Autowired
+    private lateinit var partyDao: PartyRepository
 
     @BeforeEach
     fun setUpTenant() {
@@ -45,13 +50,17 @@ class KycServiceRecoverInterruptedTest : BaseEndpointIntegrationTest() {
     }
 
     @Test
-    fun `interrupted case on its last retry - requires manual review`() {
+    fun `interrupted case on its last retry - rejected`() {
         service.recoverInterrupted()
 
         val case = case("kyc-case-interrupted-last-retry")
-        assertEquals(KycStatus.REQUIRES_MANUAL_VERIFICATION, case.status)
+        assertEquals(KycStatus.REJECTED, case.status)
         assertEquals(3, case.retries)
         assertEquals(KycErrorCode.INTERRUPTED, case.errorCode)
+        assertEquals(KycStatus.REJECTED, partyDao.findById(100L).orElseThrow().kycStatus)
+
+        assertTrue(smtp.waitForIncomingEmail(5000, 1))
+        assertEquals("Ndopify: Mise à jour concernant votre vérification KYC", smtp.receivedMessages[0].subject)
     }
 
     @Test

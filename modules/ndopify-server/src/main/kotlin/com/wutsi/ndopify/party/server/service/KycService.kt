@@ -386,7 +386,8 @@ class KycService(
     /**
      * Sends back for verification the cases left UNDER_VERIFICATION for more than [inProgressTimeoutMinutes]: their
      * verification was interrupted between [claim] and [complete] (e.g. the server stopped). Counted as a failed
-     * attempt, so a case whose verification keeps getting interrupted ends up REQUIRES_MANUAL_VERIFICATION.
+     * attempt; one whose verification keeps getting interrupted ends up REJECTED, resolved like any rejection (party
+     * status and e-mail included) (#356).
      */
     fun recoverInterrupted(): List<KycCaseEntity> {
         val cutoff = Date(clock.millis() - inProgressTimeoutMinutes * 60_000)
@@ -451,18 +452,21 @@ class KycService(
         return updatedCase
     }
 
-    /** [case] must be a fresh copy, loaded in the current transaction, not to overwrite it with a stale one. */
+    /**
+     * [case] must be a fresh copy, loaded in the current transaction, not to overwrite it with a stale one.
+     * Below [MAX_RETRIES] the case goes back to SUBMITTED. At the limit it is REJECTED, resolved like any rejection
+     * (party status and e-mail included): an exhausted verification is a rejection, never a manual review (#356).
+     */
     private fun retry(case: KycCaseEntity, errorCode: String, errorMessage: String?): KycCaseEntity {
         val retries = (case.retries ?: 0) + 1
-        return dao.save(
-            case.copy(
-                status = if (retries < MAX_RETRIES) KycStatus.SUBMITTED else KycStatus.REQUIRES_MANUAL_VERIFICATION,
-                retries = retries,
-                errorCode = errorCode,
-                errorMessage = errorMessage,
-                modifiedAt = Date(clock.millis()),
-            )
+        val failed = case.copy(
+            status = if (retries < MAX_RETRIES) KycStatus.SUBMITTED else KycStatus.REJECTED,
+            retries = retries,
+            errorCode = errorCode,
+            errorMessage = errorMessage,
+            modifiedAt = Date(clock.millis()),
         )
+        return if (failed.status == KycStatus.SUBMITTED) dao.save(failed) else resolve(failed)
     }
 
     /**

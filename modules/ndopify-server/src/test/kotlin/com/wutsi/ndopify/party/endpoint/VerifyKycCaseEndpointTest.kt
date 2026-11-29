@@ -379,15 +379,16 @@ class VerifyKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `verifier failure on the last retry - case requires manual review`() {
+    fun `verifier failure on the last retry - case and party rejected, rejected email`() {
         doThrow(RuntimeException("Gateway down")).whenever(idVerifier).verify(any())
 
         val response = verify("kyc-case-last-retry")
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertCase(KycStatus.REQUIRES_MANUAL_VERIFICATION, null, "kyc-case-last-retry", KycErrorCode.GATEWAY_ERROR)
+        assertCase(KycStatus.REJECTED, null, "kyc-case-last-retry", KycErrorCode.GATEWAY_ERROR)
         assertRetry(3, "java.lang.RuntimeException: Gateway down", "kyc-case-last-retry")
-        assertPartyKycStatus(KycStatus.PENDING_VERIFICATION)
+        assertPartyKycStatus(KycStatus.REJECTED)
+        assertRejectedEmail()
     }
 
     @Test
