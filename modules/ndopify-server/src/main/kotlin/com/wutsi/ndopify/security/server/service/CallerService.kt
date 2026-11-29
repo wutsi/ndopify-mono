@@ -31,6 +31,9 @@ class CallerService(
             principal.getRoles().contains(RoleCode.ADMIN)
     }
 
+    /** The caller's party in the current tenant, or null without a token (an anonymous caller of a public endpoint). */
+    fun findPartyIdOrNull(): Long? = getPrincipalOrNull()?.let { principal -> findPartyIdOrNull(principal) }
+
     /** The caller's party in the current tenant, through its membership. Null if it isn't a member, or has no party. */
     fun findPartyIdOrNull(principal: JwtPrincipal): Long? {
         return userService.findByIdOrNull(principal.getUserId())

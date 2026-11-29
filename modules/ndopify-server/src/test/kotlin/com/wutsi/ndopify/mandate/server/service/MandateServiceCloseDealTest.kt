@@ -34,6 +34,7 @@ class MandateServiceCloseDealTest {
         customerService = mock(),
         emailVerification = mock(),
         partyService = mock(),
+        callerService = mock(),
         agentService = mock(),
         eventPublisher = eventPublisher,
         contractService = mock(),

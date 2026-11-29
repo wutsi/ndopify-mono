@@ -48,6 +48,7 @@ import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.persistence.criteria.Predicate
 import jakarta.transaction.Transactional
@@ -71,6 +72,7 @@ class MandateService(
     private val customerService: CustomerService,
     private val emailVerification: EmailVerificationService,
     private val partyService: PartyService,
+    private val callerService: CallerService,
     private val agentService: AgentService,
     private val eventPublisher: ApplicationEventPublisher,
     private val contractService: ContractService,
@@ -175,6 +177,11 @@ class MandateService(
      * the same way: any sale keeps them, a rental has none, and they filter nothing. A building sold as a whole
      * keeps its storeys and its units; any other mandate stores neither. The implied price per m² is
      * computed on the page and never stored.
+     *
+     * A request seeded from a listing (the public page) speaks for the customer whose e-mail it names only when nobody
+     * owns that e-mail yet (the visitor is the new customer), or when the caller's party is the party that owns it
+     * (`CallerService`). An untrusted request never stores the listing as the search's origin, so `proposeOrigin`
+     * cannot accept it at approval.
      */
     @Transactional
     fun create(request: CreateMandateRequest, clientIp: String? = null): MandateEntity {
@@ -196,6 +203,10 @@ class MandateService(
         val ownershipDocuments = criteria.ownershipDocuments
             .filter { sale && it != TitleDocumentType.UNKNOWN }
             .distinct()
+        // A request speaks for the customer when nobody owns its e-mail yet (the visitor is the new customer), or when
+        // the caller's token is that party's: otherwise a stranger is asking for a listing on someone else's behalf
+        val owner = partyService.findByEmailOrNull(request.email)
+        val speaksForCustomer = owner == null || owner.id == callerService.findPartyIdOrNull()
         val customer = customerService.findOrCreate(
             CreateCustomerRequest(
                 firstName = request.firstName,
@@ -217,8 +228,9 @@ class MandateService(
             )?.let { existing ->
                 // The listing the customer asked for is remembered as the search's origin: a search without an agent
                 // yet can't have a match, and an approved one records it ACCEPTED (MatchInterestService, and
-                // MatchInterestService.proposeOrigin on its approval)
-                val attached = if (existing.originListingId == null) {
+                // MatchInterestService.proposeOrigin on its approval). A request that doesn't speak for the customer
+                // keeps no origin, so its approval accepts nothing.
+                val attached = if (speaksForCustomer && existing.originListingId == null) {
                     dao.save(existing.copy(originListingId = origin.id, modifiedAt = now))
                 } else {
                     existing
@@ -228,6 +240,7 @@ class MandateService(
                         mandateId = attached.id!!,
                         listingId = origin.id,
                         tenantId = TenantContext.get()!!,
+                        accepted = speaksForCustomer,
                     ),
                 )
                 return attached
@@ -246,7 +259,7 @@ class MandateService(
             MandateEntity(
                 customerId = customer.id ?: -1,
                 status = MandateStatus.PENDING_ASSIGNMENT,
-                originListingId = origin?.id?.takeIf { origin.published },
+                originListingId = origin?.id?.takeIf { origin.published && speaksForCustomer },
                 propertyCategory = criteria.propertyCategory,
                 mandateType = criteria.mandateType,
                 listingType = criteria.listingType,

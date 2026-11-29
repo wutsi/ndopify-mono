@@ -37,9 +37,12 @@ import com.wutsi.ndopify.mandate.server.event.ExistingSearchInterestEvent
 import com.wutsi.ndopify.mandate.server.event.MandateApprovedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateClosedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateCreatedEvent
+import com.wutsi.ndopify.party.server.domain.PartyEntity
+import com.wutsi.ndopify.party.server.service.PartyService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.security.server.service.CallerService
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
@@ -65,13 +68,16 @@ class MandateServiceTest {
     private val contractService = mock<ContractService>()
     private val approvedNotifier = mock<MandateApprovedNotifier>()
     private val originListingResolver = mock<OriginListingResolver>()
+    private val partyService = mock<PartyService>()
+    private val callerService = mock<CallerService>()
     private val service = MandateService(
         dao = dao,
         assignmentDao = assignmentDao,
         clock = clock,
         customerService = customerService,
         emailVerification = mock(),
-        partyService = mock(),
+        partyService = partyService,
+        callerService = callerService,
         agentService = agentService,
         eventPublisher = eventPublisher,
         contractService = contractService,
@@ -199,7 +205,9 @@ class MandateServiceTest {
 
         assertEquals(42L, mandate.id)
         assertEquals(7L, mandate.originListingId) // kept, for its proposal once the search is approved
-        verify(eventPublisher).publishEvent(ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L))
+        verify(eventPublisher).publishEvent(
+            ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L, accepted = true),
+        )
     }
 
     @Test
@@ -213,7 +221,67 @@ class MandateServiceTest {
         assertEquals(42L, mandate.id)
         assertEquals(5L, mandate.originListingId)
         verify(dao, never()).save(any())
-        verify(eventPublisher).publishEvent(ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L))
+        verify(eventPublisher).publishEvent(
+            ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L, accepted = true),
+        )
+    }
+
+    @Test
+    fun `an anonymous request on an existing search asks for a proposal, not an acceptance`() {
+        givenCustomer()
+        doReturn(PartyEntity(id = 301L, email = visitor.email)).whenever(partyService).findByEmailOrNull(visitor.email)
+        doReturn(OriginListing(7L, 70L, true, criteria)).whenever(originListingResolver).resolve(7L)
+        givenExistingSearch(MandateEntity(id = 42L, customerId = 10L, cityId = 2370201L))
+
+        service.create(visitor)
+
+        verify(eventPublisher).publishEvent(
+            ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L, accepted = false),
+        )
+        // The listing is not remembered as the search's origin: nothing to accept when it is approved later
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `the customer's own token accepts the interest on its existing search`() {
+        givenCustomer()
+        doReturn(PartyEntity(id = 301L, email = visitor.email)).whenever(partyService).findByEmailOrNull(visitor.email)
+        doReturn(301L).whenever(callerService).findPartyIdOrNull()
+        doReturn(OriginListing(7L, 70L, true, criteria)).whenever(originListingResolver).resolve(7L)
+        givenExistingSearch(MandateEntity(id = 42L, customerId = 10L, cityId = 2370201L))
+
+        service.create(visitor)
+
+        verify(eventPublisher).publishEvent(
+            ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L, accepted = true),
+        )
+        val saved = argumentCaptor<MandateEntity>()
+        verify(dao).save(saved.capture())
+        assertEquals(7L, saved.firstValue.originListingId)
+    }
+
+    @Test
+    fun `an anonymous request for an existing party seeds no origin on the search it creates`() {
+        givenCustomer()
+        doReturn(PartyEntity(id = 301L, email = visitor.email)).whenever(partyService).findByEmailOrNull(visitor.email)
+        doReturn(OriginListing(7L, 70L, true, criteria)).whenever(originListingResolver).resolve(7L)
+        givenExistingSearch(null)
+
+        val mandate = service.create(visitor)
+
+        assertNull(mandate.originListingId)
+        verify(eventPublisher).publishEvent(MandateCreatedEvent(mandateId = 1L, tenantId = 1L))
+    }
+
+    @Test
+    fun `a new e-mail keeps today's origin`() {
+        givenCustomer()
+        doReturn(OriginListing(7L, 70L, true, criteria)).whenever(originListingResolver).resolve(7L)
+        givenExistingSearch(null)
+
+        val mandate = service.create(visitor)
+
+        assertEquals(7L, mandate.originListingId)
     }
 
     @Test
@@ -227,8 +295,9 @@ class MandateServiceTest {
         assertEquals(1L, mandate.id)
         assertEquals(2370201L, mandate.cityId)
         verify(eventPublisher).publishEvent(MandateCreatedEvent(mandateId = 1L, tenantId = 1L))
-        verify(eventPublisher, never())
-            .publishEvent(ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L))
+        verify(eventPublisher, never()).publishEvent(
+            ExistingSearchInterestEvent(mandateId = 42L, listingId = 7L, tenantId = 1L, accepted = true),
+        )
     }
 
     @Test
