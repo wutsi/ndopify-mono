@@ -24,6 +24,7 @@ class AgentTelegramCommand(
             "Ce code est invalide ou expiré. Demandez un nouveau code depuis la page Telegram de votre espace agent."
         const val CHAT_LINKED =
             "Cette conversation Telegram est déjà liée à un autre compte agent. Contactez le support Ndopify."
+        const val LOCKED_LATER = "Trop de tentatives. Réessayez plus tard."
 
         private const val CONNECT = "/connect"
         private val WHITESPACE = Regex("\\s+")
@@ -42,10 +43,11 @@ class AgentTelegramCommand(
             return INVALID
         }
 
-        return when (service.connect(code, message.chat.id)) {
-            AgentTelegramLinkResult.CONNECTED -> CONNECTED
-            AgentTelegramLinkResult.INVALID_CODE -> INVALID
-            AgentTelegramLinkResult.CHAT_ALREADY_LINKED -> CHAT_LINKED
+        return when (val result = service.connect(code, message.chat.id)) {
+            AgentTelegramLinkResult.Connected -> CONNECTED
+            AgentTelegramLinkResult.InvalidLink -> INVALID
+            AgentTelegramLinkResult.ChatAlreadyLinked -> CHAT_LINKED
+            is AgentTelegramLinkResult.Locked -> LOCKED_LATER
         }
     }
 }

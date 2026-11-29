@@ -18,28 +18,35 @@ class AgentTelegramCommandTest {
 
     @Test
     fun `a valid connect command links the chat`() {
-        doReturn(AgentTelegramLinkResult.CONNECTED).whenever(service).connect("123456", 777L)
+        doReturn(AgentTelegramLinkResult.Connected).whenever(service).connect("123456", 777L)
 
         assertEquals(AgentTelegramCommand.CONNECTED, command.replyTo(message("/connect 123456")))
     }
 
     @Test
     fun `the group form with the bot name also works`() {
-        doReturn(AgentTelegramLinkResult.CONNECTED).whenever(service).connect("123456", 777L)
+        doReturn(AgentTelegramLinkResult.Connected).whenever(service).connect("123456", 777L)
 
         assertEquals(AgentTelegramCommand.CONNECTED, command.replyTo(message("/connect@ndopify_bot 123456")))
     }
 
     @Test
     fun `an invalid code says so`() {
-        doReturn(AgentTelegramLinkResult.INVALID_CODE).whenever(service).connect("123456", 777L)
+        doReturn(AgentTelegramLinkResult.InvalidLink).whenever(service).connect("123456", 777L)
 
         assertEquals(AgentTelegramCommand.INVALID, command.replyTo(message("/connect 123456")))
     }
 
     @Test
+    fun `a locked chat is refused`() {
+        doReturn(AgentTelegramLinkResult.Locked(java.util.Date())).whenever(service).connect("123456", 777L)
+
+        assertEquals(AgentTelegramCommand.LOCKED_LATER, command.replyTo(message("/connect 123456")))
+    }
+
+    @Test
     fun `a chat linked elsewhere is refused`() {
-        doReturn(AgentTelegramLinkResult.CHAT_ALREADY_LINKED).whenever(service).connect("123456", 777L)
+        doReturn(AgentTelegramLinkResult.ChatAlreadyLinked).whenever(service).connect("123456", 777L)
 
         assertEquals(AgentTelegramCommand.CHAT_LINKED, command.replyTo(message("/connect 123456")))
     }
@@ -62,7 +69,7 @@ class AgentTelegramCommandTest {
 
     @Test
     fun `the command is case-insensitive and tolerates spaces`() {
-        doReturn(AgentTelegramLinkResult.CONNECTED).whenever(service).connect("123456", 777L)
+        doReturn(AgentTelegramLinkResult.Connected).whenever(service).connect("123456", 777L)
 
         assertEquals(AgentTelegramCommand.CONNECTED, command.replyTo(message("  /CONNECT  123456 ")))
     }

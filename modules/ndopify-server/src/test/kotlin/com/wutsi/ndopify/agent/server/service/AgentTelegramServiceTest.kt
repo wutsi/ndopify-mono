@@ -9,6 +9,7 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.dao.AgentTelegramRepository
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
+import com.wutsi.ndopify.agent.server.domain.AgentTelegramAttemptEntity
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.event.AgentTelegramLinkCreatedEvent
 import com.wutsi.ndopify.error.dto.ErrorCode
@@ -30,12 +31,14 @@ import kotlin.test.assertTrue
 class AgentTelegramServiceTest {
     private val dao = mock<AgentTelegramRepository>()
     private val generator = mock<TelegramTokenGenerator>()
+    private val attempts = mock<AgentTelegramAttemptService>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val membershipService = mock<MembershipService>()
     private val now = Instant.parse("2026-11-15T10:00:00Z").toEpochMilli()
     private val service = AgentTelegramService(
         dao = dao,
         generator = generator,
+        attempts = attempts,
         eventPublisher = eventPublisher,
         clock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC),
         membershipService = membershipService,
@@ -92,58 +95,99 @@ class AgentTelegramServiceTest {
     }
 
     @Test
-    fun `a valid code links the chat`() {
-        doReturn(row(code = "123456", expiresAt = Date(now + 60_000))).whenever(dao).findByCode("123456")
+    fun `a valid link links the chat and resets the chat's failures`() {
+        val state = state()
         doReturn(null).whenever(dao).findByChatId(777L)
-        doReturn(1).whenever(dao).link("123456", 777L, Date(now))
+        doReturn(state).whenever(attempts).lock(777L)
+        doReturn(row()).whenever(dao).findByCode("hash")
+        doReturn(1).whenever(dao).link("hash", 777L, Date(now))
 
-        assertEquals(AgentTelegramLinkResult.CONNECTED, service.connect("123456", 777L))
+        assertEquals(AgentTelegramLinkResult.Connected, service.connect("T", 777L))
 
-        verify(dao).link("123456", 777L, Date(now))
+        verify(attempts).reset(state)
     }
 
     @Test
-    fun `an expired code is invalid`() {
-        doReturn(row(code = "123456", expiresAt = Date(now - 1))).whenever(dao).findByCode("123456")
-
-        assertEquals(AgentTelegramLinkResult.INVALID_CODE, service.connect("123456", 777L))
-        verify(dao, never()).link(any(), any(), any())
-    }
-
-    @Test
-    fun `an unknown code is invalid`() {
-        doReturn(null).whenever(dao).findByCode("000000")
-
-        assertEquals(AgentTelegramLinkResult.INVALID_CODE, service.connect("000000", 777L))
-        verify(dao, never()).link(any(), any(), any())
-    }
-
-    @Test
-    fun `a code taken meanwhile is invalid`() {
-        doReturn(row()).whenever(dao).findByCode("123456")
+    fun `an unknown link is invalid and counts`() {
+        val state = state()
         doReturn(null).whenever(dao).findByChatId(777L)
-        doReturn(0).whenever(dao).link("123456", 777L, Date(now))
+        doReturn(state).whenever(attempts).lock(777L)
+        doReturn(null).whenever(dao).findByCode("hash")
 
-        assertEquals(AgentTelegramLinkResult.INVALID_CODE, service.connect("123456", 777L))
+        assertEquals(AgentTelegramLinkResult.InvalidLink, service.connect("T", 777L))
+
+        verify(attempts).recordFailure(state)
     }
 
     @Test
-    fun `a chat linked to another agent is refused`() {
-        doReturn(row()).whenever(dao).findByCode("123456")
+    fun `an expired link is invalid and counts`() {
+        val state = state()
+        doReturn(null).whenever(dao).findByChatId(777L)
+        doReturn(state).whenever(attempts).lock(777L)
+        doReturn(row(expiresAt = Date(now - 1))).whenever(dao).findByCode("hash")
+
+        assertEquals(AgentTelegramLinkResult.InvalidLink, service.connect("T", 777L))
+
+        verify(attempts).recordFailure(state)
+    }
+
+    @Test
+    fun `a link used meanwhile is invalid and counts`() {
+        val state = state()
+        doReturn(null).whenever(dao).findByChatId(777L)
+        doReturn(state).whenever(attempts).lock(777L)
+        doReturn(row()).whenever(dao).findByCode("hash")
+        doReturn(0).whenever(dao).link("hash", 777L, Date(now))
+
+        assertEquals(AgentTelegramLinkResult.InvalidLink, service.connect("T", 777L))
+
+        verify(attempts).recordFailure(state)
+    }
+
+    @Test
+    fun `a locked chat is refused without a lookup`() {
+        val retryAt = Date(now + 60_000)
+        doReturn(null).whenever(dao).findByChatId(777L)
+        doReturn(state(retryAt = retryAt)).whenever(attempts).lock(777L)
+
+        assertEquals(AgentTelegramLinkResult.Locked(retryAt), service.connect("T", 777L))
+
+        verify(dao, never()).findByCode(any())
+        verify(attempts, never()).recordFailure(any())
+    }
+
+    @Test
+    fun `a chat already linked is refused without a lock`() {
         doReturn(AgentTelegramEntity(id = 9L, agentId = 20L, chatId = 777L)).whenever(dao).findByChatId(777L)
 
-        assertEquals(AgentTelegramLinkResult.CHAT_ALREADY_LINKED, service.connect("123456", 777L))
-        verify(dao, never()).link(any(), any(), any())
+        assertEquals(AgentTelegramLinkResult.ChatAlreadyLinked, service.connect("T", 777L))
+
+        verify(attempts, never()).lock(any())
+        verify(dao, never()).findByCode(any())
     }
 
     @Test
-    fun `a code of another tenant links that agent`() {
-        doReturn(AgentTelegramEntity(id = 9L, tenantId = 2L, agentId = 20L, code = "123456", codeExpiresAt = Date(now + 60_000)))
-            .whenever(dao).findByCode("123456")
+    fun `the token is looked up by its hash`() {
         doReturn(null).whenever(dao).findByChatId(777L)
-        doReturn(1).whenever(dao).link("123456", 777L, Date(now))
+        doReturn(state()).whenever(attempts).lock(777L)
+        doReturn(row()).whenever(dao).findByCode("hash")
+        doReturn(1).whenever(dao).link("hash", 777L, Date(now))
 
-        assertEquals(AgentTelegramLinkResult.CONNECTED, service.connect("123456", 777L))
+        service.connect("T", 777L)
+
+        verify(dao).findByCode("hash")
+        verify(dao, never()).findByCode("T")
+    }
+
+    @Test
+    fun `a token of another tenant links that agent`() {
+        doReturn(null).whenever(dao).findByChatId(777L)
+        doReturn(state()).whenever(attempts).lock(777L)
+        doReturn(AgentTelegramEntity(id = 9L, tenantId = 2L, agentId = 20L, code = "hash", codeExpiresAt = Date(now + 60_000)))
+            .whenever(dao).findByCode("hash")
+        doReturn(1).whenever(dao).link("hash", 777L, Date(now))
+
+        assertEquals(AgentTelegramLinkResult.Connected, service.connect("T", 777L))
     }
 
     @Test
@@ -161,8 +205,16 @@ class AgentTelegramServiceTest {
         assertFalse(service.isLinked(777L))
     }
 
-    private fun row(code: String? = "123456", expiresAt: Date? = Date(now + 60_000)) =
-        AgentTelegramEntity(id = 9L, tenantId = 1L, agentId = 20L, code = code, codeExpiresAt = expiresAt)
+    private fun state(retryAt: Date? = null) = AgentTelegramAttemptState(
+        chatId = 777L,
+        now = Date(now),
+        global = AgentTelegramAttemptEntity(id = 1L, chatId = AgentTelegramAttemptService.GLOBAL_CHAT_ID),
+        chat = null,
+        retryAt = retryAt,
+    )
+
+    private fun row(expiresAt: Date? = Date(now + 60_000)) =
+        AgentTelegramEntity(id = 9L, tenantId = 1L, agentId = 20L, code = "hash", codeExpiresAt = expiresAt)
 
     // --- chatId / findByChatId
 
@@ -175,8 +227,8 @@ class AgentTelegramServiceTest {
     }
 
     @Test
-    fun `chatId - null while only a code is pending`() {
-        doReturn(AgentTelegramEntity(id = 9L, tenantId = 1L, agentId = 20L, code = "123456"))
+    fun `chatId - null while only a token is pending`() {
+        doReturn(AgentTelegramEntity(id = 9L, tenantId = 1L, agentId = 20L, code = "hash"))
             .whenever(dao).findByAgentId(20L)
 
         assertNull(service.chatId(20L))
