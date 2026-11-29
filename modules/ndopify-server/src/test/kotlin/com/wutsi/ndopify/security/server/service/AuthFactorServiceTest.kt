@@ -2,6 +2,8 @@ package com.wutsi.ndopify.security.server.service
 
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.security.server.dao.AuthFactorRepository
@@ -54,6 +56,35 @@ class AuthFactorServiceTest {
 
         assertEquals(1, saved.failedAttempts)
         assertNull(saved.lockedUntil)
+    }
+
+    @Test
+    fun `reset clears the count and the lock`() {
+        val saved = service.resetFailedAttempts(
+            factor.copy(failedAttempts = 3, lockedUntil = Date(now.toEpochMilli() + 60_000)),
+        )
+
+        assertEquals(0, saved.failedAttempts)
+        assertNull(saved.lockedUntil)
+    }
+
+    @Test
+    fun `reset skips an untouched row`() {
+        val saved = service.resetFailedAttempts(factor)
+
+        assertEquals(factor, saved)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `reset keeps the hash and the last login`() {
+        val loggedIn = factor.copy(failedAttempts = 2, lastLoggedInAt = Date(now.toEpochMilli() - 1000))
+
+        val saved = service.resetFailedAttempts(loggedIn)
+
+        assertEquals(loggedIn.data, saved.data)
+        assertEquals(loggedIn.salt, saved.salt)
+        assertEquals(loggedIn.lastLoggedInAt, saved.lastLoggedInAt)
     }
 
     @Test

@@ -117,6 +117,23 @@ open class AuthFactorService(
     }
 
     /**
+     * Clears a wrong-password streak and an expired lock after a successful sign-in, so that the next failure starts
+     * at one. Writes nothing when the row is already clean; returns the row either way, for `saveLastLoggedIn`.
+     */
+    fun resetFailedAttempts(authFactor: AuthFactorEntity): AuthFactorEntity {
+        if (authFactor.failedAttempts == 0 && authFactor.lockedUntil == null) {
+            return authFactor
+        }
+        return dao.save(
+            authFactor.copy(
+                failedAttempts = 0,
+                lockedUntil = null,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
+    }
+
+    /**
      * Counts one wrong code, locking the account once [maxAttempts] is reached. A lock that expired starts the count
      * over: the last failure before it is not carried into the new streak.
      */

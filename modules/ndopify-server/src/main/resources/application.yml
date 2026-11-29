@@ -274,6 +274,9 @@ ndopify:
         otp:
             max-failed-attempts: 5         # Wrong codes after which the account is locked
             lock-duration: 1h              # How long the account stays locked
+        password:
+            max-failed-attempts: 5         # Wrong passwords after which the account is locked
+            lock-duration: 1h              # How long the account stays locked
     database:
         pool-size: 8
     ai:
