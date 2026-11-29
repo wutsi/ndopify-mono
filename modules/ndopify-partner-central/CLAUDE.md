@@ -351,13 +351,14 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   Documents section: the verdict `GET /v1/mandates/{id}/ownership` (#297) worded, never re-derived from the documents.
   `NdMandateClient.ownership` reads it with the page's other reads (parallel, joined at the end) only on a LISTING
   mandate in `MandateRules.ACTIVE`; a SEARCH mandate and a CLOSED / CANCELLED one make no call and render no section.
-  The status pill reads *En cours* (`PENDING`), *Vérifié* (`VERIFIED`) or *Non vérifié* (`FAILED`). `PENDING` shows one
+  The status pill reads *Vérifié* (`VERIFIED`) or *Non vérifié* (`FAILED`), never *En cours*: `PENDING` has none. `PENDING` shows one
   line per missing piece (`OWNERSHIP_ID_MISSING` / `OWNERSHIP_DOCUMENT_MISSING`, the generic line for another code) or,
   with no reason, the reading-in-progress sentence, and links to `#documents-title`; `VERIFIED` states that a verified
   owner is what allows publication (#299) and links `/listings/{id}` when the mandate's listing exists (no dead link
   otherwise); `FAILED` shows one sentence per reason — the piece in bold (*La pièce d'identité* for `OWNERSHIP_ID_*`,
   *Le document de propriété* for `OWNERSHIP_DOCUMENT_*`, *Le titre* for a city mismatch, *Un document* for an unknown
-  code) and its cause — with no per-reason action, instruction list or button: the intro sentence *À partir des pièces
+  code) and its cause — a `*_MISSING` code reads *n'a pas encore été ajouté(e)*, never *n'a pas pu être vérifié(e)*,
+  which named a piece the agent never uploaded — with no per-reason action, instruction list or button: the intro sentence *À partir des pièces
   de la section Documents.* (the link) is the section's one way to the fix. The verdict carries no date and no document, so the section shows neither a date nor a document's id,
   type, title, page, path or storage URL. #376 adds the verdict's city comparison — `UNRESOLVED` is a neutral `.hint`
   under the state's block (whatever the status) with *Ville du mandat* / *Localité du titre*, *La localité du titre

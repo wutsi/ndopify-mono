@@ -33,8 +33,8 @@ class MandateOwnershipViewsTest {
             listingId = null,
         )
 
-        assertEquals("En cours", view.tagLabel)
-        assertEquals("info", view.tagStyle)
+        assertNull(view.tagLabel)
+        assertNull(view.tagStyle)
         assertEquals(
             listOf(
                 "Il manque la pièce d'identité du propriétaire : une carte nationale d'identité (recto et verso) " +
@@ -52,6 +52,8 @@ class MandateOwnershipViewsTest {
     fun `pending with no reason is in flight`() {
         val view = MandateOwnershipViews.section(mandate, OwnershipVerification(PENDING), null)
 
+        assertNull(view.tagLabel)
+        assertNull(view.tagStyle)
         assertTrue(view.missing.isEmpty())
         assertEquals(
             "La lecture des pièces est en cours : la vérification se fera d'elle-même dès qu'elles seront analysées.",
@@ -121,6 +123,52 @@ class MandateOwnershipViewsTest {
                 "La pièce d'identité" to "n'est pas au nom du propriétaire.",
                 "Le document de propriété" to "n'a pas pu être vérifié.",
                 "Le document de propriété" to "ne désigne pas le propriétaire.",
+            ),
+            view.reasons.map { it.check to it.text },
+        )
+    }
+
+    @Test
+    fun `a missing piece on a failed verdict reads as missing, not as a failed check`() {
+        val view = MandateOwnershipViews.section(
+            mandate,
+            OwnershipVerification(
+                FAILED,
+                listOf(
+                    reason("OWNERSHIP_ID_UNUSABLE"),
+                    reason("OWNERSHIP_DOCUMENT_MISSING"),
+                ),
+            ),
+            null,
+        )
+
+        assertEquals(
+            listOf(
+                "La pièce d'identité" to "n'a pas pu être vérifiée.",
+                "Le document de propriété" to "n'a pas encore été ajouté.",
+            ),
+            view.reasons.map { it.check to it.text },
+        )
+    }
+
+    @Test
+    fun `a missing identity on a failed verdict reads as missing`() {
+        val view = MandateOwnershipViews.section(
+            mandate,
+            OwnershipVerification(
+                FAILED,
+                listOf(
+                    reason("OWNERSHIP_ID_MISSING"),
+                    reason("OWNERSHIP_DOCUMENT_UNUSABLE"),
+                ),
+            ),
+            null,
+        )
+
+        assertEquals(
+            listOf(
+                "La pièce d'identité" to "n'a pas encore été ajoutée.",
+                "Le document de propriété" to "n'a pas pu être vérifié.",
             ),
             view.reasons.map { it.check to it.text },
         )
