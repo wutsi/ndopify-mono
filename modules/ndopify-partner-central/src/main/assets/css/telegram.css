@@ -1,5 +1,6 @@
 /*
- * Ndopify Partner Central — Telegram connection page (templates/telegram.html).
+ * Ndopify Partner Central — Telegram connection page (telegram.html).
+ * #358: the e-mailed connection link replaces the 6-digit code, and a connected agent can disconnect its chat.
  * Loaded after partner-central.css; uses its tier-2 semantic tokens only, no new colours.
  */
 
@@ -52,22 +53,18 @@
     font-weight: 600;
 }
 
-.connect-steps code {
-    padding: 0.125rem var(--space-1);
-    border-radius: calc(var(--radius-control) / 2);
-    background: var(--color-bg-subtle);
+/* A step's aside (the e-mail button that doesn't open, the return to this page): one quieter line under its body. */
+.connect-steps__note {
+    margin-top: var(--space-2);
+    font-size: var(--step-hint);
 }
 
-/* The "code sent" and error alerts sit between the intro and the steps. */
+/* The sent, connected, disconnected and error alerts sit between the intro and the steps. */
 [data-telegram-sent],
+[data-telegram-connected],
+[data-telegram-disconnected],
 [data-telegram-error] {
     margin-bottom: var(--space-4);
-}
-
-.alert code {
-    padding: 0.125rem var(--space-1);
-    border-radius: calc(var(--radius-control) / 2);
-    background: var(--color-bg);
 }
 
 /* A step's action: under its text, full width on a phone, natural width above 640px. */
@@ -88,8 +85,39 @@
     width: 100%;
 }
 
+/*
+ * The connected state: the confirmation alert, then the disconnect action, then its panel when it is open —
+ * one step apart, whatever the action's own margin.
+ */
+.connect-connected > * + * {
+    margin-top: var(--space-4);
+}
+
+/* The confirmation panel's two actions: stacked and full width on a phone, side by side above 640px. */
+.connect-confirm__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.connect-confirm__actions .btn {
+    width: 100%;
+}
+
 @media (min-width: 640px) {
     .connect-cta .btn {
         width: auto;
+    }
+
+    .connect-confirm__actions {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+
+    .connect-confirm__actions .btn {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 10rem;
     }
 }

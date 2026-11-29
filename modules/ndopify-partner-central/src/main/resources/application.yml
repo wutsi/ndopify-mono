@@ -91,5 +91,4 @@ ndopify:
             # Operations lever: off, every page loads no slim-select and the city/neighbourhood fields stay native.
             enabled: ${SLIM_SELECT_ENABLED:true}
     telegram:
-        username: ${TELEGRAM_BOT_USERNAME:ndopify_bot}   # The bot's public username, for https://t.me/<bot>
-        code-ttl-minutes: 15   # Mirrors ndopify.agent.telegram.code-ttl-minutes on ndopify-server
+        token-ttl-minutes: 15   # Mirrors ndopify.agent.telegram.token-ttl-minutes on ndopify-server
