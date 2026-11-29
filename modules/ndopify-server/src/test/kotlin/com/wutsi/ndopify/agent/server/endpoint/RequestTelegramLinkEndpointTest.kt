@@ -21,13 +21,13 @@ import kotlin.test.assertTrue
         "INSERT INTO T_MEMBERSHIP(id, tenant_id, user_id, party_id) VALUES (11, 1, 11, 100), (12, 1, 12, 101)",
     ],
 )
-class RequestTelegramCodeEndpointTest : AbstractAgentEndpointTest() {
+class RequestTelegramLinkEndpointTest : AbstractAgentEndpointTest() {
     @Autowired
     private lateinit var dao: AgentTelegramRepository
 
     @Test
-    fun `request a code`() {
-        val response = rest.postForEntity("/v1/agents/me/telegram/code", null, Any::class.java)
+    fun `request a link`() {
+        val response = rest.postForEntity("/v1/agents/me/telegram/link", null, Any::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val link = dao.findByAgentId(1L)!!
@@ -45,8 +45,8 @@ class RequestTelegramCodeEndpointTest : AbstractAgentEndpointTest() {
             "INSERT INTO T_AGENT_TELEGRAM(tenant_id, agent_id, chat_id, linked_at) VALUES (1, 1, 555, NOW())",
         ],
     )
-    fun `an already connected agent cannot request a code`() {
-        val response = rest.postForEntity("/v1/agents/me/telegram/code", null, ErrorResponse::class.java)
+    fun `an already connected agent cannot request a link`() {
+        val response = rest.postForEntity("/v1/agents/me/telegram/link", null, ErrorResponse::class.java)
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED, response.body!!.error.code)
@@ -57,7 +57,7 @@ class RequestTelegramCodeEndpointTest : AbstractAgentEndpointTest() {
     fun `not an agent`() {
         userId = 12L
 
-        val response = rest.postForEntity("/v1/agents/me/telegram/code", null, ErrorResponse::class.java)
+        val response = rest.postForEntity("/v1/agents/me/telegram/link", null, ErrorResponse::class.java)
 
         assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
         assertEquals(ErrorCode.AGENT_NOT_FOUND, response.body!!.error.code)
@@ -67,7 +67,7 @@ class RequestTelegramCodeEndpointTest : AbstractAgentEndpointTest() {
     fun anonymous() {
         anonymousUser = true
 
-        val response = rest.postForEntity("/v1/agents/me/telegram/code", null, ErrorResponse::class.java)
+        val response = rest.postForEntity("/v1/agents/me/telegram/link", null, ErrorResponse::class.java)
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
     }

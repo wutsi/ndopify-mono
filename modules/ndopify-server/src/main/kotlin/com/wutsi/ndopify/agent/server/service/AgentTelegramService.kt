@@ -55,6 +55,24 @@ class AgentTelegramService(
         )
     }
 
+    /**
+     * Removes the agent's Telegram link, its pending token included: its notifications go back to e-mail, and it may
+     * link another chat with a new link. Idempotent — an agent without a row is left as is.
+     */
+    @Transactional(rollbackOn = [Exception::class])
+    fun disconnect(agent: AgentEntity) {
+        val existing = dao.findByAgentId(agent.id!!) ?: return
+        dao.save(
+            existing.copy(
+                chatId = null,
+                linkedAt = null,
+                code = null,
+                codeExpiresAt = null,
+                modifiedAt = Date(clock.millis()),
+            ),
+        )
+    }
+
     /** True once the agent's chat is linked: a row with a pending token only isn't connected. */
     fun isConnected(agentId: Long): Boolean = chatId(agentId) != null
 
