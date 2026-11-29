@@ -6,6 +6,7 @@ import com.wutsi.ndopify.error.server.exception.UnauthorizedException
 import com.wutsi.ndopify.security.server.service.AccessTokenService
 import com.wutsi.ndopify.security.server.servlet.JwtAuthenticationFilter
 import com.wutsi.ndopify.security.server.servlet.PublicEndpoints
+import com.wutsi.ndopify.security.server.servlet.PublicRoutes
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
@@ -18,7 +19,7 @@ import org.springframework.security.web.authentication.AnonymousAuthenticationFi
 import org.springframework.web.servlet.HandlerExceptionResolver
 
 /**
- * Every endpoint needs a token but [PublicEndpoints]. A request without one gets 401 `AUTH_UNAUTHORIZED`, through
+ * Every endpoint needs a token but [PublicRoutes.open]. A request without one gets 401 `AUTH_UNAUTHORIZED`, through
  * [exceptionResolver] (so `ControllerErrorHandler`), like an endpoint's error.
  */
 @EnableWebSecurity
@@ -26,6 +27,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver
 open class SecurityConfiguration(
     private val accessTokenService: AccessTokenService,
     @param:Qualifier("handlerExceptionResolver") private val exceptionResolver: HandlerExceptionResolver,
+    private val routes: PublicRoutes,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(SecurityConfiguration::class.java)
@@ -39,7 +41,7 @@ open class SecurityConfiguration(
             .addFilterBefore(JwtAuthenticationFilter(accessTokenService), AnonymousAuthenticationFilter::class.java)
             .authorizeHttpRequests { customizer ->
                 customizer
-                    .requestMatchers(*PublicEndpoints.GLOBAL.toTypedArray()).permitAll()
+                    .requestMatchers(*routes.open.toTypedArray()).permitAll()
                     .requestMatchers(*PublicEndpoints.TENANT.toTypedArray()).permitAll()
                     .anyRequest().authenticated()
             }

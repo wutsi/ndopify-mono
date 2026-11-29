@@ -47,7 +47,12 @@ class TenantContextFilterTest {
     private val chain = mock<FilterChain>()
     private val response = MockHttpServletResponse()
 
-    private val filter = TenantContextFilter(accessTokenService, tenantService, exceptionResolver)
+    private val filter = TenantContextFilter(
+        accessTokenService,
+        tenantService,
+        exceptionResolver,
+        PublicRoutes("local", "/storage"),
+    )
 
     private var tenantIdDuringChain: Long? = null
 
@@ -249,6 +254,7 @@ class TenantContextFilterTest {
             "/v3/api-docs/swagger-config",
             "/v3/api-docs/agent",
             "/error",
+            "/storage/listings/1/images/a.png",
         ],
     )
     fun `refdata and swagger paths are not filtered`(path: String) {

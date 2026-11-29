@@ -951,6 +951,9 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   5 MB, and at most `ndopify.image.max-pixels` pixels read from the header — the object is read once, up to 5 MB, so
   the pixel check needs no decode). Domains call it from their own *presign* / *attach* endpoints, after their access
   checks, and keep their multipart endpoint as the fallback. S3 only: on `local` the presign answers `{url: null}`.
+  The local file servlet (`StorageServletLocal`) and its token-free route exist only with
+  `ndopify.storage.default-type=local` (`StorageConfiguration`, `PublicRoutes`): on S3 nothing under
+  `ndopify.storage.local.directory` is served.
 - `platform/image` — resizing through ImageKit, wired by `config/platform/ImageConfiguration` from `ndopify.image.*`:
   `ImageKit` rewrites a storage URL into an `ik.imagekit.io` transformation URL
   (`tr:w-…,h-…,f-…,ar-…,c-…,cm-…,q-…`), `ImageServiceLocal` returns it unchanged. `ListingTelegramSender` uses it for
@@ -1025,13 +1028,17 @@ Tenancy is enforced via **Hibernate's built-in multi-tenancy mechanism**, not ha
   `ndopify-dto`) naming another tenant is a 403 `AUTH_ACCESS_DENIED`. Only without a token (or with one without
   tenant), and only on a `PublicEndpoints.TENANT` endpoint, does the tenant come from the header; any other is a 401
   `AUTH_UNAUTHORIZED`, so that the header never opens a tenant's data. A token that doesn't decode (expired,
-  malformed) is a 401 `AUTH_UNAUTHORIZED`, even on a public endpoint, never a fallback to the header.
+  malformed) is a 401 `AUTH_UNAUTHORIZED`, even on a public endpoint, never a fallback to the header. It skips
+  `PublicRoutes.tenantIndependent`: `PublicEndpoints.GLOBAL` plus the local storage route, which never needs a tenant
+  (a file is not a tenant's data).
 - **Authentication**: `SecurityConfiguration` denies by default: every endpoint needs a token
-  (`JwtAuthenticationFilter` authenticates a decoded `Authorization: Bearer` one) but `PublicEndpoints`, the single
-  list shared with `TenantContextFilter`: `GLOBAL` (refdata, Swagger, storage, actuator, `/error`; no tenant) and
-  `TENANT` (`POST /v1/otp`, `POST /v1/auth`, `POST /v1/agents`, `POST /v1/mandates`, `GET /v1/listings`,
+  (`JwtAuthenticationFilter` authenticates a decoded `Authorization: Bearer` one) but `PublicRoutes.open`, the single
+  list shared with `TenantContextFilter`: `PublicEndpoints.GLOBAL` (refdata, Swagger, actuator, `/error`; no tenant) and
+  `PublicEndpoints.TENANT` (`POST /v1/otp`, `POST /v1/auth`, `POST /v1/agents`, `POST /v1/mandates`, `GET /v1/listings`,
   `GET /v1/listings/{id}`, `GET /v1/listings/{id}/images`, `GET /v1/contracts/{id}/signatures/{hash}`: called before
-  the caller has a token). Without a token, anything else,
+  the caller has a token). `PublicRoutes` adds the local storage route to `open` only when
+  `ndopify.storage.default-type=local` (its servlet's conditional, in `StorageConfiguration`): on S3 no servlet is
+  registered and the route answers 401 `AUTH_UNAUTHORIZED`, never a local file. Without a token, anything else,
   incl. an unknown path, is a 401 `AUTH_UNAUTHORIZED` (`ErrorResponse`, through `ControllerErrorHandler`). A new
   endpoint called before sign-in must be added to `PublicEndpoints.TENANT`. `POST /v1/auth/refresh` is the opposite:
   authenticated (it re-issues the caller's own token, no body) and never in `PublicEndpoints`. Authentication only: who
