@@ -22,6 +22,10 @@ object ErrorCode {
     val AUTH_INVALID_CREDENTIALS = "$PREFIX:auth:invalid-credentials"
     val AUTH_MISSING_PAYLOAD = "$PREFIX:auth:missing-payload"
     val AUTH_MISSING_SECRET = "$PREFIX:auth:missing-secret"
+
+    /** Too many one-time codes were requested for this address: `data.retryAt` says when the next request is allowed. */
+    val AUTH_RATE_LIMITED = "$PREFIX:auth:rate-limited"
+
     val AUTH_TYPE_NOT_SUPPORTED = "$PREFIX:auth:auth-type-not-supported"
     val AUTH_UNAUTHORIZED = "$PREFIX:auth:unauthorized"
 
