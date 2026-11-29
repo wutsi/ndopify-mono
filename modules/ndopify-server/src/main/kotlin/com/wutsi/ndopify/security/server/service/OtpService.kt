@@ -13,7 +13,6 @@ import jakarta.transaction.Transactional
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import java.time.Clock
-import java.util.UUID
 
 @Service
 open class OtpService(
@@ -62,14 +61,13 @@ open class OtpService(
                 )
             }
 
-        val salt = UUID.randomUUID().toString()
         val code = otpGenerator.generate()
-        val data = passwordEncryptor.encrypt(code, salt)
+        val data = passwordEncryptor.encrypt(code, null)
         val authFactor = authFactorService.findByUserAndAuthTypeOrNullOrCreate(
             user,
             AuthType.OTP,
             data,
-            salt,
+            null,
             request.ttl
         )
 

@@ -81,8 +81,8 @@ class CreateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
         assertEquals(1L, user.id)
 
         val otp = authFactorRepository.findByUserAndAuthType(user, AuthType.OTP).get()
-        assertNotNull(otp.salt)
-        assertEquals(passwordEncryptor.encrypt(CODE, otp.salt), otp.data)
+        assertNull(otp.salt)
+        assertTrue(passwordEncryptor.matches(CODE, otp.data, otp.salt))
         assertNull(otp.lastLoggedInAt)
         assertExpiresIn(300L, before, after, otp.expiresAt?.time)
     }
@@ -180,8 +180,8 @@ class CreateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
         val otp = authFactorRepository.findByUserAndAuthType(user, AuthType.OTP).get()
         assertEquals(22L, otp.id) // updated in place, not duplicated
         assertNotEquals("old-otp-hash", otp.data)
-        assertNotEquals("old-salt", otp.salt)
-        assertEquals(passwordEncryptor.encrypt(CODE, otp.salt), otp.data)
+        assertNull(otp.salt)
+        assertTrue(passwordEncryptor.matches(CODE, otp.data, otp.salt))
         assertExpiresIn(300L, before, after, otp.expiresAt?.time) // was expired since 2020
 
         assertEquals("has-otp@gmail.com", recipient(receivedMessage()).address)

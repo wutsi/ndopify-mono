@@ -2,7 +2,6 @@ package com.wutsi.ndopify.security.server.service
 
 import org.apache.commons.codec.digest.DigestUtils
 import org.junit.jupiter.api.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -11,61 +10,51 @@ class PasswordEncryptorTest {
     private val encryptor = PasswordEncryptor()
 
     @Test
-    fun hash() {
-        val result = encryptor.encrypt("secret", "salt")
-
-        assertEquals(DigestUtils.md5Hex("secret-salt"), result)
+    fun `new hash is bcrypt`() {
+        assertTrue(encryptor.encrypt("secret", null).startsWith("\$2"))
     }
 
     @Test
-    fun `hash is deterministic`() {
-        assertEquals(
-            encryptor.encrypt("secret", "salt"),
-            encryptor.encrypt("secret", "salt"),
-        )
-    }
-
-    @Test
-    fun `hash differs with different salt`() {
+    fun `new hash differs every time`() {
         assertNotEquals(
-            encryptor.encrypt("secret", "salt1"),
-            encryptor.encrypt("secret", "salt2")
+            encryptor.encrypt("secret", null),
+            encryptor.encrypt("secret", null),
         )
     }
 
     @Test
-    fun `hash differs with different clear`() {
-        assertNotEquals(
-            encryptor.encrypt("secret1", "salt"),
-            encryptor.encrypt("secret2", "salt")
-        )
-    }
-
-    @Test
-    fun matches() {
-        val hashed = encryptor.encrypt("secret", "salt")
-
-        assertTrue(encryptor.matches("secret", hashed, "salt"))
-    }
-
-    @Test
-    fun `matches with no salt`() {
+    fun `new hash verifies`() {
         val hashed = encryptor.encrypt("secret", null)
 
         assertTrue(encryptor.matches("secret", hashed, null))
+        assertTrue(encryptor.matches("secret", hashed, "any-salt")) // the salt is the hash's own
     }
 
     @Test
-    fun `matches with wrong password`() {
-        val hashed = encryptor.encrypt("secret", "salt")
+    fun `new hash rejects another clear`() {
+        val hashed = encryptor.encrypt("secret", null)
 
-        assertFalse(encryptor.matches("wrong", hashed, "salt"))
+        assertFalse(encryptor.matches("wrong", hashed, null))
     }
 
     @Test
-    fun `matches with wrong salt`() {
-        val hashed = encryptor.encrypt("secret", "salt")
+    fun `legacy hash verifies once`() {
+        assertTrue(encryptor.matches("secret", DigestUtils.md5Hex("secret-legacy"), "legacy"))
+    }
 
-        assertFalse(encryptor.matches("secret", hashed, "wrong-salt"))
+    @Test
+    fun `legacy hash needs its salt`() {
+        assertFalse(encryptor.matches("secret", DigestUtils.md5Hex("secret-legacy"), "wrong-salt"))
+    }
+
+    @Test
+    fun `legacy hash without a salt`() {
+        assertTrue(encryptor.matches("secret", DigestUtils.md5Hex("secret"), null))
+    }
+
+    @Test
+    fun `isLegacy tells the legacy hash from a bcrypt one`() {
+        assertTrue(encryptor.isLegacy(DigestUtils.md5Hex("secret-legacy")))
+        assertFalse(encryptor.isLegacy(encryptor.encrypt("secret", null)))
     }
 }
