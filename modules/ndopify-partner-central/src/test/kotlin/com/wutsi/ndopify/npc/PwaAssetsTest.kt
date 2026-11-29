@@ -17,7 +17,6 @@ import kotlin.test.fail
 class PwaAssetsTest {
     private companion object {
         const val BLUE = 0x1d7edf
-        const val WHITE = 0xffffff
 
         /** A visible pixel whose darkest channel is at least this is a white fringe, not the mark. */
         const val VISIBLE_WHITE = 0xE0
@@ -68,12 +67,12 @@ class PwaAssetsTest {
     fun faviconMasterIsTheSuppliedArtworkWithoutItsBackground() {
         val master = image("public/assets/images/favicon.png")
         assertEquals(500 to 500, master.width to master.height)
-        assertEquals(BLUE, rgb(master, 250, 250)) // the disc
-        assertEquals(0x000000, rgb(master, 250, 130)) // the roof
-        assertEquals(BLUE, rgb(master, 250, 60))
-        assertEquals(0, master.getRGB(0, 0) ushr 24) // the source's white square is gone
-        assertEquals(0, master.getRGB(250, 13) ushr 24) // outside the cut (radius 236: the disc starts at y = 14)
-        assertEquals(0xFF, master.getRGB(250, 15) ushr 24) // just inside it: opaque, no white fringe
+        assertEquals(0x000000, rgb(master, 250, 250)) // the N
+        assertEquals(BLUE, rgb(master, 250, 180)) // the disc, between the roof and the N
+        assertEquals(0x000000, rgb(master, 250, 60)) // the roof
+        assertEquals(0, master.getRGB(0, 0) ushr 24) // transparent corner
+        assertEquals(0, master.getRGB(250, 5) ushr 24) // outside the disc (it starts at y = 6)
+        assertEquals(0xFF, master.getRGB(250, 8) ushr 24) // just inside it: opaque, no white fringe
     }
 
     @Test
@@ -101,10 +100,10 @@ class PwaAssetsTest {
     fun masterIconIsTheSuppliedArtwork() {
         val master = image("public/assets/images/icon.png")
         assertEquals(500 to 500, master.width to master.height)
-        assertEquals(WHITE, rgb(master, 0, 0)) // opaque white square (not the old transparent corner)
-        assertEquals(BLUE, rgb(master, 250, 30)) // the blue circle
+        assertEquals(0, master.getRGB(0, 0) ushr 24) // transparent corner around the disc
+        assertEquals(BLUE, rgb(master, 250, 30)) // the blue disc
+        assertEquals(BLUE, rgb(master, 250, 180)) // the disc between the roof and the N
         assertEquals(0x000000, rgb(master, 250, 250)) // the black house/N
-        assertEquals(WHITE, rgb(master, 245, 140)) // the white window
     }
 
     @Test
@@ -116,7 +115,7 @@ class PwaAssetsTest {
         assertEquals(180 to 180, pngSize(resourceBytes("public/assets/images/apple-touch-icon.png")))
 
         val any = image("public/assets/images/icon-512.png")
-        assertEquals(WHITE, rgb(any, 0, 0)) // "any" keeps the white corner
+        assertEquals(0, any.getRGB(0, 0) ushr 24) // "any" keeps the transparent corner
         assertEquals(BLUE, rgb(any, 256, 20))
         assertEquals(0x000000, rgb(any, 256, 256))
 
