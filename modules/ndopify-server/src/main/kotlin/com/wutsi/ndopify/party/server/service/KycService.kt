@@ -147,13 +147,15 @@ class KycService(
 
     /**
      * Stores a KYC photo posted as multipart, replacing the case's image for that (identification type, image type).
-     * Errors, in order: 404 KYC_CASE_NOT_FOUND (including another tenant's case), 403 HTTP_ACCESS_DENIED but for the
-     * case's own party, 400 KYC_CASE_NOT_PENDING (once submitted, the documents under review must not change), then
-     * 400 KYC_IMAGE_INVALID_MIME_TYPE. Each photo is stored at a new `kyc/{caseId}/images/{uuid}.{ext}`, like the direct
-     * upload, never over the row's object: no two writes share a path. The row is saved by [saveImage]: a case submitted
-     * during the store keeps its rows and objects, and the new object is deleted. The replaced object is deleted after
-     * the save, with its own storage; a failed deletion is logged, not fatal. Photos stored before at
-     * `{imageId}.{ext}` stay readable.
+     * The type, the extension, the stored content type and the row's `mimeType` all come from the bytes (JPEG, PNG or
+     * WEBP), never the client's `Content-Type`. Errors, in order: 404 KYC_CASE_NOT_FOUND (including another tenant's
+     * case), 403 HTTP_ACCESS_DENIED but for the case's own party, 400 KYC_CASE_NOT_PENDING (once submitted, the
+     * documents under review must not change), then 400 HTTP_INVALID_PARAMETER (`file`: over 5 MB, bytes that aren't
+     * JPEG/PNG/WEBP, over `ndopify.image.max-pixels`). Each photo is stored at a new
+     * `kyc/{caseId}/images/{uuid}.{ext}`, like the direct upload, never over the row's object: no two writes share a
+     * path. The row is saved by [saveImage]: a case submitted during the store keeps its rows and objects, and the new
+     * object is deleted. The replaced object is deleted after the save, with its own storage; a failed deletion is
+     * logged, not fatal. Photos stored before at `{imageId}.{ext}` stay readable.
      */
     fun upload(
         id: String,
@@ -164,7 +166,7 @@ class KycService(
         val case = findById(id)
         accessService.ensureIsParty(case.party.id)
         ensureStatusIsPending(case)
-        ensureImage(file)
+        val mimeType = directUpload.check(file)
 
         val now = Date(clock.millis())
         val image = kycImageDao.findByKycCaseAndIdentificationTypeAndImageType(
@@ -178,7 +180,6 @@ class KycService(
         )
 
         // Store
-        val mimeType = file.contentType
         val extension = MimeUtils.getExtensionFromMimeType(mimeType)
         val path = "${prefix(case.id)}/${UUID.randomUUID()}.$extension"
         val storage = storageProvider.get()
@@ -650,18 +651,6 @@ class KycService(
         if (case.status != KycStatus.SUBMITTED) {
             throw BadRequestException(
                 error = Error(code = ErrorCode.KYC_CASE_NOT_SUBMITTED)
-            )
-        }
-    }
-
-    private fun ensureImage(file: MultipartFile) {
-        val mimeType = file.contentType
-        if (mimeType?.startsWith("image/") != true) {
-            throw BadRequestException(
-                error = Error(
-                    code = ErrorCode.KYC_IMAGE_INVALID_MIME_TYPE,
-                    message = "${file.originalFilename} is a $mimeType - This is not an image file.",
-                )
             )
         }
     }

@@ -89,7 +89,7 @@ class ReplaceMandateDocumentPageEndpointTest : AuthorizationAwareEndpointIntegra
         }.whenever(s3).get(eq(path), any())
     }
 
-    /** A PNG whose header claims 10000x10000 pixels: Tika reads an image, the preview pipeline refuses it. */
+    /** A PNG whose header claims 10000x10000 pixels: the upload's pixel cap refuses it before any decode. */
     private fun pixelBomb(path: String) {
         doReturn(StoredObject("image/png", 33)).whenever(s3).metadata(path)
         doReturn(pngHeader(10_000, 10_000)).whenever(s3).readPrefix(eq(path), any())
@@ -163,7 +163,7 @@ class ReplaceMandateDocumentPageEndpointTest : AuthorizationAwareEndpointIntegra
     }
 
     @Test
-    fun `replace - an image that cannot be previewed is refused, the new object deleted, the old one kept`() {
+    fun `replace - an image over the pixel cap is refused, the new object deleted, the old one kept`() {
         pixelBomb(newPath)
 
         val response = replacePageError(100, 1000, 2001, AttachUploadRequest(path = newPath))
@@ -207,7 +207,7 @@ class ReplaceMandateDocumentPageEndpointTest : AuthorizationAwareEndpointIntegra
     }
 
     @Test
-    fun `replace - a posted file that cannot be previewed is refused and deleted`() {
+    fun `replace - a posted file over the pixel cap is refused and nothing is stored`() {
         val response = rest.postForEntity(
             "/v1/mandates/100/documents/1000/pages/2001/upload",
             uploadRequest(pngHeader(10_000, 10_000)),
@@ -217,7 +217,8 @@ class ReplaceMandateDocumentPageEndpointTest : AuthorizationAwareEndpointIntegra
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
         assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
         assertEquals("file", response.body?.error?.parameter?.name)
-        verify(s3).delete(argThat { startsWith("mandate/100/documents/") && endsWith(".png") })
+        verify(s3, never()).store(any(), any(), any())
+        verify(s3, never()).delete(any())
         verify(local, never()).delete(any())
         assertEquals(oldPath, pageDao.findById(2001).orElseThrow().path)
     }

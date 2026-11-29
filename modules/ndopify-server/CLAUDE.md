@@ -154,10 +154,15 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   then `/attach`, through `DirectUploadService`; errors in order: 401 `AUTH_UNAUTHORIZED` (security
   filter), 404 `PARTY_NOT_FOUND`, 403 `HTTP_ACCESS_DENIED`, then the upload's 400s),
   S3 only: presign answers `{url:null}` on local storage, and the multipart `POST /v1/parties/{id}/photo` stays the
-  fallback. A replaced photo's object is kept, so e-mails already sent keep showing it.
+  fallback. Both multipart and attach store the type sniffed from the bytes (JPEG, PNG or WEBP), never the client's
+  `Content-Type`; 400 `HTTP_INVALID_PARAMETER` (`file` / `path`: over 5 MB, other bytes, or over
+  `ndopify.image.max-pixels`). A replaced photo's object is kept, so e-mails already sent keep showing it.
   Tenant-scoped (see Multi-Tenancy below). The image writes are the case's own party's only (`KycAccessService`,
   through the token's membership; no admin bypass): 404 `KYC_CASE_NOT_FOUND` (another tenant too) → 403
-  `HTTP_ACCESS_DENIED` → 400 `KYC_CASE_NOT_PENDING` → the upload's 400s. `get`, `submit`, `search` and `create` are
+  `HTTP_ACCESS_DENIED` → 400 `KYC_CASE_NOT_PENDING` → the upload's 400s. The KYC multipart upload stores the type it
+  sniffs from the bytes (JPEG, PNG or WEBP), never the client's `Content-Type`; its 400 is `HTTP_INVALID_PARAMETER`
+  (`file`: over 5 MB, other bytes, over `ndopify.image.max-pixels`), not `KYC_IMAGE_INVALID_MIME_TYPE` (still defined
+  in `ndopify-dto`, no longer raised). `get`, `submit`, `search` and `create` are
   for the case's own party or an admin (`KycAccessService`): a non-admin's search is forced to its own party (whatever
   `partyId` it passes), and a non-admin creates only for its own party; `POST /v1/identifications` follows the same
   create rule. `GET /v1/parties` is admin-only (`PartyAccessService`); `GET /v1/identifications/{id}` and
@@ -586,6 +591,9 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   section or `PHOTOS`, a missing required field, or a neighbourhood outside the listing's city. The city never
   changes: it's the mandate's, the agent's area. Photos (JPEG / PNG / WEBP) are added `PENDING_VERIFICATION`, and
   can only be deleted from a DRAFT listing; the file stays in the storage (a deleted photo isn't removed from it).
+  The multipart upload types the bytes itself (JPEG, PNG or WEBP), so the path's extension and the row's `mimeType`
+  never follow the client's `Content-Type`; 400 `HTTP_INVALID_PARAMETER` (`file`: over 5 MB, other bytes, over
+  `ndopify.image.max-pixels`).
   A photo can also be uploaded straight to the storage, so its bytes never go through the server:
   `POST /{id}/images/presign` (`PresignUploadRequest` → `PresignUploadResponse`, `{url: null}` on local storage)
   then `POST /{id}/images/attach` (`AttachUploadRequest` → `AttachListingImageResponse`), through
@@ -603,7 +611,10 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   a `LAND` (or when the property type is unset and the parcel is identifiable). Each image is sent to the vision model
   as an ImageKit rendition (`ListingVerifierImage.VISION_TRANSFORMATION`: at most 1600×1600, JPEG q85, never upscaled)
   downloaded from the transformed URL; `ImageServiceLocal`, a URL outside the origin or a failed rendition download
-  falls back to the original, `width`/`height` stay the original upload's, and every temp file is deleted. The verifier
+  falls back to the original, `width`/`height` stay the original upload's, and every temp file is deleted. The
+  original's dimensions are read from its header, never decoded: an image over `ndopify.image.max-pixels` is saved
+  `REJECTED` before the model reads it, with no `errorMessage` (the photos page keeps its *Refusée*), and that verdict
+  never throws, so the listing's other images are still verified and the run carries on. The verifier
   answers `LISTING_NOT_ENOUGH_IMAGES` below `ndopify.listing.min-images`, then `LISTING_MISSING_PHOTO` without a
   `VERIFIED` photo, else it passes. `PENDING_VERIFICATION` isn't used for a listing (only for its photos). `VerifyListingsJobTest`
   covers the send and the job together, end to end: keep it so. There is no rejected status:
@@ -937,8 +948,12 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   implementations, selected via `ndopify.storage.default-type`. `upload/DirectUploadService` presigns a browser upload
   under a prefix (`presignedUploadUrl`, TTL `ndopify.storage.upload-url-ttl-seconds`, 600) and verifies the uploaded
   file (path under the prefix, presence, size, sniffed type; deletes a rejected one): image-only (JPEG / PNG / WEBP,
-  5 MB). Domains call it from their own *presign* / *attach* endpoints, after their access checks, and keep their
-  multipart endpoint as the fallback. S3 only: on `local` the presign answers `{url: null}`.
+  5 MB, and at most `ndopify.image.max-pixels` pixels read from the header — the object is read once, up to 5 MB, so
+  the pixel check needs no decode). Domains call it from their own *presign* / *attach* endpoints, after their access
+  checks, and keep their multipart endpoint as the fallback. S3 only: on `local` the presign answers `{url: null}`.
+  The local file servlet (`StorageServletLocal`) and its token-free route exist only with
+  `ndopify.storage.default-type=local` (`StorageConfiguration`, `PublicRoutes`): on S3 nothing under
+  `ndopify.storage.local.directory` is served.
 - `platform/image` — resizing through ImageKit, wired by `config/platform/ImageConfiguration` from `ndopify.image.*`:
   `ImageKit` rewrites a storage URL into an `ik.imagekit.io` transformation URL
   (`tr:w-…,h-…,f-…,ar-…,c-…,cm-…,q-…`), `ImageServiceLocal` returns it unchanged. `ListingTelegramSender` uses it for
@@ -948,6 +963,9 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   white, metadata dropped, never upscaled. Its dimensions come from the header, the decode is subsampled to 7 MP, at
   most 2 images decode at once (a 24 MP page is ~70–96 MB fully decoded, for a `-Xmx300m` standard-1x dyno) and a page
   over 40 MP is refused before decoding. It has no mandate nor KYC rule, so KYC validation can inject it later.
+  `ImagePixelLimit` reads an image's dimensions from its header and enforces `ndopify.image.max-pixels` (40 MP by
+  default, the same budget as `ImagePreviewService.MAX_PIXELS` and `ImageResizer`): an over-cap file is refused before
+  any pixel is decoded, by `DirectUploadService` and by `ListingVerifierImage`.
   `PdfRasterizer` turns a PDF into one JPEG per page, in the PDF's order: 200 DPI at most, 2000 px on the longest side,
   so a page stays under 4 MP — below the preview's cap. It reads the bytes only, never stores them, and refuses a
   password-protected PDF, one it can't read or that has no page, and one with more pages than the caller allows
@@ -1010,13 +1028,17 @@ Tenancy is enforced via **Hibernate's built-in multi-tenancy mechanism**, not ha
   `ndopify-dto`) naming another tenant is a 403 `AUTH_ACCESS_DENIED`. Only without a token (or with one without
   tenant), and only on a `PublicEndpoints.TENANT` endpoint, does the tenant come from the header; any other is a 401
   `AUTH_UNAUTHORIZED`, so that the header never opens a tenant's data. A token that doesn't decode (expired,
-  malformed) is a 401 `AUTH_UNAUTHORIZED`, even on a public endpoint, never a fallback to the header.
+  malformed) is a 401 `AUTH_UNAUTHORIZED`, even on a public endpoint, never a fallback to the header. It skips
+  `PublicRoutes.tenantIndependent`: `PublicEndpoints.GLOBAL` plus the local storage route, which never needs a tenant
+  (a file is not a tenant's data).
 - **Authentication**: `SecurityConfiguration` denies by default: every endpoint needs a token
-  (`JwtAuthenticationFilter` authenticates a decoded `Authorization: Bearer` one) but `PublicEndpoints`, the single
-  list shared with `TenantContextFilter`: `GLOBAL` (refdata, Swagger, storage, actuator, `/error`; no tenant) and
-  `TENANT` (`POST /v1/otp`, `POST /v1/auth`, `POST /v1/agents`, `POST /v1/mandates`, `GET /v1/listings`,
+  (`JwtAuthenticationFilter` authenticates a decoded `Authorization: Bearer` one) but `PublicRoutes.open`, the single
+  list shared with `TenantContextFilter`: `PublicEndpoints.GLOBAL` (refdata, Swagger, actuator, `/error`; no tenant) and
+  `PublicEndpoints.TENANT` (`POST /v1/otp`, `POST /v1/auth`, `POST /v1/agents`, `POST /v1/mandates`, `GET /v1/listings`,
   `GET /v1/listings/{id}`, `GET /v1/listings/{id}/images`, `GET /v1/contracts/{id}/signatures/{hash}`: called before
-  the caller has a token). Without a token, anything else,
+  the caller has a token). `PublicRoutes` adds the local storage route to `open` only when
+  `ndopify.storage.default-type=local` (its servlet's conditional, in `StorageConfiguration`): on S3 no servlet is
+  registered and the route answers 401 `AUTH_UNAUTHORIZED`, never a local file. Without a token, anything else,
   incl. an unknown path, is a 401 `AUTH_UNAUTHORIZED` (`ErrorResponse`, through `ControllerErrorHandler`). A new
   endpoint called before sign-in must be added to `PublicEndpoints.TENANT`. `POST /v1/auth/refresh` is the opposite:
   authenticated (it re-issues the caller's own token, no body) and never in `PublicEndpoints`. Authentication only: who

@@ -4,8 +4,6 @@ import com.wutsi.ndopify.common.dto.PresignUploadResponse
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
-import com.wutsi.ndopify.error.dto.ParameterType
-import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.party.dto.CreatePartyRequest
@@ -37,8 +35,6 @@ class PartyService(
     private val clock: Clock,
 ) {
     companion object {
-        val PHOTO_MIME_TYPES = listOf("image/jpeg", "image/png", "image/webp")
-
         /** The folder of a party's profile photo: the multipart upload and the direct upload share it. */
         fun prefix(partyId: Long) = "party/$partyId/photo"
     }
@@ -126,16 +122,17 @@ class PartyService(
     /**
      * Stores the party's profile photo and makes it its [PartyEntity.photoUrl]. The photo is public (customers see
      * it, ex: in the e-mail of an assigned mandate), so it gets the storage's permanent URL, not a presigned one.
-     * Each upload gets a new file name, so mail clients and caches never show a replaced photo.
+     * Each upload gets a new file name, so mail clients and caches never show a replaced photo. The type, the
+     * extension and the stored content type come from the bytes (JPEG, PNG or WEBP), never the client's `Content-Type`.
      * Errors, in order: 401 AUTH_UNAUTHORIZED without a token (security filter), 404 PARTY_NOT_FOUND, 403
-     * HTTP_ACCESS_DENIED but for the party itself ([PartyAccessService]), then 400 HTTP_INVALID_PARAMETER for a file
-     * that isn't a JPEG, PNG or WEBP image.
+     * HTTP_ACCESS_DENIED but for the party itself ([PartyAccessService]), then 400 HTTP_INVALID_PARAMETER (`file`:
+     * over 5 MB, bytes that aren't JPEG/PNG/WEBP, over `ndopify.image.max-pixels`).
      */
     @Transactional
     fun uploadPhoto(id: Long, file: MultipartFile): PartyEntity {
         val party = findById(id)
         accessService.ensureIsParty(party)
-        val mimeType = ensurePhoto(file)
+        val mimeType = directUpload.check(file)
 
         val path = "${prefix(party.id!!)}/${UUID.randomUUID()}.${MimeUtils.getExtensionFromMimeType(mimeType)}"
         val storage = storageProvider.get()
@@ -204,23 +201,5 @@ class PartyService(
                 )
             )
         }
-    }
-
-    private fun ensurePhoto(file: MultipartFile): String {
-        val mimeType = file.contentType?.split(";")?.first()?.trim()?.lowercase()
-        if (file.isEmpty || mimeType !in PHOTO_MIME_TYPES) {
-            throw BadRequestException(
-                error = Error(
-                    code = ErrorCode.HTTP_INVALID_PARAMETER,
-                    message = "${file.originalFilename} is a $mimeType - The photo must be a JPEG, PNG or WEBP image.",
-                    parameter = Parameter(
-                        name = "multipartFile",
-                        type = ParameterType.PARAMETER_TYPE_PAYLOAD,
-                        value = mimeType,
-                    ),
-                )
-            )
-        }
-        return mimeType!!
     }
 }

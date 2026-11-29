@@ -3,9 +3,6 @@ package com.wutsi.ndopify.listing.server.service
 import com.wutsi.ndopify.common.dto.PresignUploadResponse
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
-import com.wutsi.ndopify.error.dto.Parameter
-import com.wutsi.ndopify.error.dto.ParameterType
-import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.dto.ImageStatus
@@ -35,8 +32,6 @@ class ListingImageService(
     private val clock: Clock,
 ) {
     companion object {
-        val IMAGE_MIME_TYPES = listOf("image/jpeg", "image/png", "image/webp")
-
         /** The folder of a listing's photos: the multipart upload and the direct upload share it. */
         fun prefix(listingId: Long) = "listings/$listingId/images"
     }
@@ -73,14 +68,16 @@ class ListingImageService(
     }
 
     /**
-     * Adds a photo (a JPEG, PNG or WEBP image) to the listing, PENDING_VERIFICATION. 404 LISTING_NOT_FOUND, 403
-     * HTTP_ACCESS_DENIED but for an admin or its agent, then 400 for a file that isn't an image.
+     * Adds a photo (a JPEG, PNG or WEBP image) to the listing, PENDING_VERIFICATION. The type, the extension and the
+     * row's `mimeType` come from the bytes, never the client's `Content-Type`. 404 LISTING_NOT_FOUND, 403
+     * HTTP_ACCESS_DENIED but for an admin or its agent, then 400 HTTP_INVALID_PARAMETER (`file`: over 5 MB, bytes that
+     * aren't JPEG/PNG/WEBP, over `ndopify.image.max-pixels`).
      */
     @Transactional
     fun upload(listingId: Long, file: MultipartFile): ListingImageEntity {
         val listing = listingService.findById(listingId)
         accessService.ensureCanUpdate(listing)
-        val mimeType = ensureImage(file)
+        val mimeType = directUpload.check(file)
 
         // A new path each time: the storage is public, an image is never overwritten
         val path = "${prefix(listing.id!!)}/${UUID.randomUUID()}.${MimeUtils.getExtensionFromMimeType(mimeType)}"
@@ -156,23 +153,5 @@ class ListingImageService(
             throw ConflictException(Error(ErrorCode.LISTING_NOT_DRAFT))
         }
         dao.delete(image)
-    }
-
-    private fun ensureImage(file: MultipartFile): String {
-        val mimeType = file.contentType?.split(";")?.first()?.trim()?.lowercase()
-        if (file.isEmpty || mimeType !in IMAGE_MIME_TYPES) {
-            throw BadRequestException(
-                error = Error(
-                    code = ErrorCode.HTTP_INVALID_PARAMETER,
-                    message = "${file.originalFilename} is a $mimeType - The image must be a JPEG, PNG or WEBP image.",
-                    parameter = Parameter(
-                        name = "multipartFile",
-                        type = ParameterType.PARAMETER_TYPE_PAYLOAD,
-                        value = mimeType,
-                    ),
-                )
-            )
-        }
-        return mimeType!!
     }
 }

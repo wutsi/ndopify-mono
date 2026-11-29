@@ -9,6 +9,8 @@ import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.platform.image.ImagePixelLimit
+import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.StoredObject
@@ -27,7 +29,11 @@ import kotlin.test.assertTrue
 
 class DirectUploadServiceTest {
     private val storage = mock<StorageService>()
-    private val service = DirectUploadService(StorageServiceProvider(StorageType.S3, storage, storage), 600)
+    private val service = DirectUploadService(
+        StorageServiceProvider(StorageType.S3, storage, storage),
+        ImagePixelLimit(300_000),
+        600,
+    )
 
     private fun image(format: String): ByteArray {
         val out = ByteArrayOutputStream()
@@ -80,7 +86,7 @@ class DirectUploadServiceTest {
     fun `verify - returns the detected type`() {
         val path = "listings/101/images/0f8fad5b-d9cb-469f-a165-70867728950e.png"
         doReturn(StoredObject("image/png", 3)).whenever(storage).metadata(path)
-        doReturn(png()).whenever(storage).readPrefix(path, 4096)
+        doReturn(png()).whenever(storage).readPrefix(path, DirectUploadService.MAX_BYTES.toInt())
 
         assertEquals("image/png", service.verify(path, "listings/101/images"))
     }
@@ -125,7 +131,7 @@ class DirectUploadServiceTest {
     fun `verify - bytes are not an image`() {
         val path = "listings/101/images/0f8fad5b-d9cb-469f-a165-70867728950e.png"
         doReturn(StoredObject("text/plain", 13)).whenever(storage).metadata(path)
-        doReturn("not an image".toByteArray()).whenever(storage).readPrefix(path, 4096)
+        doReturn("not an image".toByteArray()).whenever(storage).readPrefix(path, DirectUploadService.MAX_BYTES.toInt())
 
         assertFailsWith<BadRequestException> { service.verify(path, "listings/101/images") }
         verify(storage).delete(path)
@@ -135,7 +141,7 @@ class DirectUploadServiceTest {
     fun `verify - extension does not match the bytes`() {
         val path = "listings/101/images/0f8fad5b-d9cb-469f-a165-70867728950e.png"
         doReturn(StoredObject("image/jpeg", 3)).whenever(storage).metadata(path)
-        doReturn(jpeg()).whenever(storage).readPrefix(path, 4096)
+        doReturn(jpeg()).whenever(storage).readPrefix(path, DirectUploadService.MAX_BYTES.toInt())
 
         assertFailsWith<BadRequestException> { service.verify(path, "listings/101/images") }
         verify(storage).delete(path)
@@ -169,5 +175,30 @@ class DirectUploadServiceTest {
 
         assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, exception.error.code)
         assertEquals("file", exception.error.parameter?.name)
+    }
+
+    @Test
+    fun `check - over the pixel cap`() {
+        val file = MockMultipartFile("page.png", "page.png", "image/png", Images.headerOnlyPng(100_000, 100_000))
+
+        val exception = assertFailsWith<BadRequestException> { service.check(file) }
+
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, exception.error.code)
+        assertEquals("file", exception.error.parameter?.name)
+        assertTrue(exception.error.message!!.contains("300000"), exception.error.message)
+    }
+
+    @Test
+    fun `verify - over the pixel cap`() {
+        val path = "listings/101/images/0f8fad5b-d9cb-469f-a165-70867728950e.png"
+        doReturn(StoredObject("image/png", 71)).whenever(storage).metadata(path)
+        doReturn(Images.headerOnlyPng(100_000, 100_000))
+            .whenever(storage).readPrefix(path, DirectUploadService.MAX_BYTES.toInt())
+
+        val exception = assertFailsWith<BadRequestException> { service.verify(path, "listings/101/images") }
+
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, exception.error.code)
+        assertEquals("path", exception.error.parameter?.name)
+        verify(storage).delete(path)
     }
 }

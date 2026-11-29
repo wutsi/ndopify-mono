@@ -10,6 +10,7 @@ import com.wutsi.ndopify.platform.storage.s3.S3HealthIndicator
 import com.wutsi.ndopify.platform.storage.s3.StorageServiceS3
 import com.wutsi.ndopify.refdata.dto.StorageType
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.health.contributor.HealthIndicator
 import org.springframework.boot.web.servlet.ServletRegistrationBean
 import org.springframework.context.annotation.Bean
@@ -36,7 +37,12 @@ class StorageConfiguration(
         )
     }
 
+    /**
+     * The local file servlet, and so the token-free local storage route [PublicRoutes] adds with it, exists only where
+     * the local storage is the default: on S3 nothing under `ndopify.storage.local.directory` is reachable.
+     */
     @Bean
+    @ConditionalOnProperty(name = ["ndopify.storage.default-type"], havingValue = "local")
     open fun storageServlet(): ServletRegistrationBean<*> {
         return ServletRegistrationBean(StorageServletLocal(localDirectory), "$localServletPath/*")
     }

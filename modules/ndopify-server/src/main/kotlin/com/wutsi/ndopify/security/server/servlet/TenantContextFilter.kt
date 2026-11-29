@@ -33,8 +33,9 @@ class TenantContextFilter(
     private val accessTokenService: AccessTokenService,
     private val tenantService: TenantService,
     private val exceptionResolver: HandlerExceptionResolver,
+    private val routes: PublicRoutes,
 ) : OncePerRequestFilter() {
-    override fun shouldNotFilter(request: HttpServletRequest): Boolean = PublicEndpoints.isGlobal(request)
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean = routes.tenantIndependent.any { it.matches(request) }
 
     override fun doFilterInternal(
         request: HttpServletRequest,

@@ -18,7 +18,9 @@ import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
 import com.wutsi.ndopify.listing.server.domain.ImageKind
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
+import com.wutsi.ndopify.platform.image.ImagePixelLimit
 import com.wutsi.ndopify.platform.image.ImageService
+import com.wutsi.ndopify.platform.image.Images
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -55,7 +57,7 @@ class ListingVerifierImageTest {
             on { getTransaction(any()) } doReturn mock<TransactionStatus>()
         },
     )
-    private val verifier = ListingVerifierImage(extractor, dao, tx, clock, imageService, 2)
+    private val verifier = ListingVerifierImage(extractor, dao, tx, clock, imageService, ImagePixelLimit(500_000), 2)
 
     private val listing = ListingEntity(id = LISTING_ID)
     private lateinit var server: HttpServer
@@ -67,6 +69,8 @@ class ListingVerifierImageTest {
 
         server = HttpServer.create(InetSocketAddress("localhost", 0), 0)
         serve("/image.png", "image/png", png(640, 480))
+        serve("/huge.png", "image/png", Images.headerOnlyPng(100_000, 100_000))
+        serve("/too-wide.png", "image/png", Images.png(1000, 600))
         serve("/image.webp", "image/webp", byteArrayOf(1, 2, 3))
         serve("/rendition.jpg", "image/jpeg", byteArrayOf(9, 9, 9))
         server.start()
@@ -180,6 +184,37 @@ class ListingVerifierImageTest {
         assertEquals(ImageStatus.VERIFIED, image.firstValue.status)
         assertNull(image.firstValue.width)
         assertNull(image.firstValue.height)
+    }
+
+    @Test
+    fun `over the pixel cap - rejected before the model reads it`() {
+        mockImages(pending = listOf(image(11, path = "/huge.png")), verified = emptyList())
+
+        val result = verifier.verify(listing)
+
+        assertEquals(false, result.success)
+        assertEquals(ErrorCode.LISTING_NOT_ENOUGH_IMAGES, result.errorCode)
+        val image = argumentCaptor<ListingImageEntity>()
+        verify(dao).save(image.capture())
+        assertEquals(ImageStatus.REJECTED, image.firstValue.status)
+        assertNull(image.firstValue.errorMessage)
+        assertNull(image.firstValue.width)
+        assertEquals(Date(NOW), image.firstValue.modifiedAt)
+        verify(extractor, never()).extract(any(), any())
+    }
+
+    @Test
+    fun `over the pixel cap - the other images are still verified`() {
+        mockImages(pending = listOf(image(11, path = "/too-wide.png"), image(12)), verified = emptyList())
+        doReturn(ListingImageInfo(valid = true, quality = 4)).whenever(extractor).extract(any(), any())
+
+        verifier.verify(listing)
+
+        val saved = argumentCaptor<ListingImageEntity>()
+        verify(dao, times(2)).save(saved.capture())
+        assertEquals(ImageStatus.REJECTED, saved.allValues.single { it.id == 11L }.status)
+        assertEquals(ImageStatus.VERIFIED, saved.allValues.single { it.id == 12L }.status)
+        verify(extractor, times(1)).extract(any(), any())
     }
 
     @Test

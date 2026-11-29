@@ -246,6 +246,7 @@ ndopify:
         image-kit:
             origin-url: ""
             endpoint-url: "https://ik.imagekit.io/key"
+        max-pixels: 40000000               # 40 MP: an image over it is refused from its header, before any decode
     telegram:
         token: ${TELEGRAM_TOKEN}           # No default: the server doesn't start without it
         username: ${TELEGRAM_BOT_USERNAME} # No default: the bot's public username, used in the connection e-mail's link

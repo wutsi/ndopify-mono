@@ -84,7 +84,7 @@ class AddMandateDocumentPageEndpointTest : AuthorizationAwareEndpointIntegration
         }.whenever(storage).get(eq(path), any())
     }
 
-    /** A PNG whose header claims 10000x10000 pixels: Tika reads an image, the preview pipeline refuses it. */
+    /** A PNG whose header claims 10000x10000 pixels: the upload's pixel cap refuses it before any decode. */
     private fun pixelBomb(path: String) {
         doReturn(StoredObject("image/png", 33)).whenever(storage).metadata(path)
         doReturn(pngHeader(10_000, 10_000)).whenever(storage).readPrefix(eq(path), any())
@@ -214,7 +214,7 @@ class AddMandateDocumentPageEndpointTest : AuthorizationAwareEndpointIntegration
     }
 
     @Test
-    fun `add - an image that cannot be previewed is refused and its object deleted`() {
+    fun `add - an image over the pixel cap is refused and its object deleted`() {
         val newPath = "mandate/100/documents/0f8fad5b-d9cb-469f-a165-70867728950e.png"
         pixelBomb(newPath)
 

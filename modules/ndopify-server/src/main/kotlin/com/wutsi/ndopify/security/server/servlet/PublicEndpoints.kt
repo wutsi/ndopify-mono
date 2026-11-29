@@ -7,7 +7,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher
 
 /**
  * The endpoints open without a token: everything else needs one (`SecurityConfiguration`), and only these may take
- * their tenant from the `X-Tenant-ID` header ([TenantContextFilter]).
+ * their tenant from the `X-Tenant-ID` header ([TenantContextFilter]). The local storage route is not here: it is a
+ * deployment's own (see [PublicRoutes]).
  */
 object PublicEndpoints {
     private val matcher = PathPatternRequestMatcher.withDefaults()
@@ -25,9 +26,6 @@ object PublicEndpoints {
         "/api.html",
         "/swagger-ui/**",
         "/v3/api-docs/**",
-
-        // Local storage
-        "/storage/**",
 
         // Actuator
         "/actuator/**",
@@ -47,8 +45,6 @@ object PublicEndpoints {
         matcher.matcher(HttpMethod.GET, "/v1/listings/*/images"),
         matcher.matcher(HttpMethod.GET, "/v1/contracts/*/signatures/*"), // e-signature's verify page
     )
-
-    fun isGlobal(request: HttpServletRequest): Boolean = GLOBAL.any { it.matches(request) }
 
     fun isTenant(request: HttpServletRequest): Boolean = TENANT.any { it.matches(request) }
 }
