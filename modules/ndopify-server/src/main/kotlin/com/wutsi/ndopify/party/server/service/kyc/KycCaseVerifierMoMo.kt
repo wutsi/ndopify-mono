@@ -74,11 +74,15 @@ class KycCaseVerifierMoMo(
         return match(paymentMethod, verification)
     }
 
+    /**
+     * A number no gateway serves is REJECTED, with no score and no error code: never left awaiting a manual review
+     * (#356).
+     */
     private fun match(paymentMethod: PaymentMethodEntity, verification: KycVerificationEntity): KycVerificationEntity {
         val gateway = gatewayProvider.getByPhoneNumber(paymentMethod.number)
         if (gateway == null) {
             return verification.copy(
-                status = KycStatus.REQUIRES_MANUAL_VERIFICATION,
+                status = KycStatus.REJECTED,
                 modifiedAt = Date(clock.millis())
             )
         }

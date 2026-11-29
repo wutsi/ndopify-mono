@@ -125,10 +125,16 @@ Current domains:
   by `KycInfoExtractorIdentification` / `KycInfoExtractorSelfie` (vision LLM via Spring AI, `ChatClients.VISION`),
   behind `KycInfoExtractorProvider`.
   KYC case lifecycle: `PENDING_VERIFICATION` (images uploaded via `/v1/kyc/cases/{id}/images/upload`) → `POST
-  /v1/kyc/cases/{id}/submit` → `SUBMITTED` (requires FRONT, plus BACK for two-sided documents: `NATIONAL_ID`,
-  `DRIVER_LICENSE`, `RESIDENT_CARD`; SELFIE optional server-side, Partner Central requires it; images frozen) →
-  `POST .../verify` → `UNDER_VERIFICATION` → `VERIFIED` / `REJECTED`, which publishes a `KycCaseCompletedEvent`: the
-status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint or `KycJobs` verified the case. `GET /v1/kyc/cases` returns the newest case first.
+  /v1/kyc/cases/{id}/submit` → `SUBMITTED` (requires FRONT, BACK for two-sided documents: `NATIONAL_ID`,
+  `DRIVER_LICENSE`, `RESIDENT_CARD`, and SELFIE for every type; images frozen) → `POST .../verify` →
+  `UNDER_VERIFICATION` → `REJECTED`. The vision model is a pre-screen only (#356): no human or independent check
+  exists yet, so a case it passes is rejected like a failing one, keeping its score and no error code. No case is
+  ever `VERIFIED`; `REQUIRES_MANUAL_VERIFICATION` stays in the enum for the rows written before #356, but nothing
+  produces it any more — a retry limit or an interrupted verification included. A resolved case publishes a
+  `KycCaseCompletedEvent`: the
+status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint or `KycJobs` verified the case; an
+exhausted retry or an interrupted verification ends `REJECTED`, resolved like any rejection (party status and e-mail
+included). `GET /v1/kyc/cases` returns the newest case first.
   Verification runs offline (`KycJobs`), never from a UI: `POST .../verify` is an `@OpsEndpoint`, off in prod.
   The profile photo (`Party.photoUrl`, the storage's public URL of `party/{id}/photo/{uuid}.{ext}`) is changed only
   by the party itself (`PartyAccessService.ensureIsParty`: JWT user → membership → party, else 403
@@ -166,9 +172,10 @@ status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint o
   (`AgentAccessService`); its other filters stay open to any signed-in caller. `WelcomeMailet` sends
   a welcome e-mail on registration when the tenant has a `partnerCentralUrl`, asynchronously (see *Asynchronous
   e-mails* below). `AgentTelegramService.findByChatId` reads the bot link of a chat (#135's global `T_AGENT_TELEGRAM`):
-  its row names the tenant and the agent, which is how a Telegram update — no JWT, no `X-Tenant-ID` — acts in them. `joinedAt` is set on the agent's first VERIFIED case by `AgentKycEventListener`, a
-  synchronous `@EventListener` on `KycCaseCompletedEvent` (same transaction as the KYC), so the party domain never
-  depends on the agent one. **Telegram**: `AgentTelegramEntity` (`T_AGENT_TELEGRAM`) pairs an agent with its chat; a
+  its row names the tenant and the agent, which is how a Telegram update — no JWT, no `X-Tenant-ID` — acts in them. `joinedAt` is set by `AgentKycEventListener`, a
+  synchronous `@EventListener` on `KycCaseCompletedEvent` (same transaction as the KYC), on a VERIFIED event; since #356
+  `KycService` resolves KYC cases REJECTED and emits no VERIFIED case event, so KYC no longer sets `joinedAt`. The party
+  domain never depends on the agent one. **Telegram**: `AgentTelegramEntity` (`T_AGENT_TELEGRAM`) pairs an agent with its chat; a
   global row like `T_USER` (no `@TenantId`), since the bot's webhook has no tenant. `POST /v1/agents/me/telegram/code`
   stores a 6-digit code (`TelegramCodeGenerator`) valid `ndopify.agent.telegram.code-ttl-minutes` (15), replacing any
   previous one, and `AgentTelegramCodeEventListener` e-mails it to the login address (`AgentTelegramCodeMailet`,

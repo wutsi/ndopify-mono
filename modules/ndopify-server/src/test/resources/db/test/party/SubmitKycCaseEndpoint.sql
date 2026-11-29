@@ -10,6 +10,7 @@ INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name, kyc_status, cre
     (400, 1, 'back.no.content@gmail.com', 'BackNoContent', 'Party', 'PENDING_VERIFICATION', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (500, 1, 'passport@gmail.com', 'Passport', 'Party', 'PENDING_VERIFICATION', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (600, 1, 'passport.no.front@gmail.com', 'PassportNoFront', 'Party', 'PENDING_VERIFICATION', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    (700, 1, 'passport.no.selfie@gmail.com', 'PassportNoSelfie', 'Party', 'PENDING_VERIFICATION', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (900, 2, 'other.tenant@gmail.com', 'Other', 'Tenant', 'PENDING_VERIFICATION', '2024-06-10 00:00:00', '2024-06-10 00:00:00');
 
 -- The caller is user 11, member of party 100; user 12 has no membership.
@@ -26,6 +27,7 @@ INSERT INTO T_KYC_CASE(id, tenant_id, party_id, identification_type, score, stat
     ('kyc-case-back-no-content', 1, 400, 'NATIONAL_ID', NULL, 'PENDING_VERIFICATION', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('kyc-case-passport', 1, 500, 'PASSPORT', NULL, 'PENDING_VERIFICATION', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('kyc-case-passport-no-front', 1, 600, 'PASSPORT', NULL, 'PENDING_VERIFICATION', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    ('kyc-case-passport-no-selfie', 1, 700, 'PASSPORT', NULL, 'PENDING_VERIFICATION', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('kyc-case-submitted', 1, 100, 'NATIONAL_ID', NULL, 'SUBMITTED', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('kyc-case-rejected', 1, 100, 'NATIONAL_ID', 40, 'REJECTED', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('kyc-case-other-tenant', 2, 900, 'NATIONAL_ID', NULL, 'PENDING_VERIFICATION', NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
@@ -40,6 +42,8 @@ INSERT INTO T_KYC_IMAGE(id, tenant_id, case_id, identification_type, image_type,
     ('back-no-content-front', 1, 'kyc-case-back-no-content', 'NATIONAL_ID', 'FRONT', 'LOCAL', 'kyc/kyc-case-back-no-content/images/back-no-content-front.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('back-no-content-back', 1, 'kyc-case-back-no-content', 'NATIONAL_ID', 'BACK', 'LOCAL', NULL, NULL, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('passport-front', 1, 'kyc-case-passport', 'PASSPORT', 'FRONT', 'LOCAL', 'kyc/kyc-case-passport/images/passport-front.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    ('passport-selfie', 1, 'kyc-case-passport', 'PASSPORT', 'SELFIE', 'LOCAL', 'kyc/kyc-case-passport/images/passport-selfie.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('passport-no-front-selfie', 1, 'kyc-case-passport-no-front', 'PASSPORT', 'SELFIE', 'LOCAL', 'kyc/kyc-case-passport-no-front/images/passport-no-front-selfie.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    ('passport-no-selfie-front', 1, 'kyc-case-passport-no-selfie', 'PASSPORT', 'FRONT', 'LOCAL', 'kyc/kyc-case-passport-no-selfie/images/passport-no-selfie-front.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('other-tenant-front', 2, 'kyc-case-other-tenant', 'NATIONAL_ID', 'FRONT', 'LOCAL', 'kyc/kyc-case-other-tenant/images/other-tenant-front.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     ('other-tenant-back', 2, 'kyc-case-other-tenant', 'NATIONAL_ID', 'BACK', 'LOCAL', 'kyc/kyc-case-other-tenant/images/other-tenant-back.jpg', 'image/jpeg', '2024-06-10 00:00:00', '2024-06-10 00:00:00');

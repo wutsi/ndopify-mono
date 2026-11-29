@@ -324,7 +324,7 @@ class KycService(
     /**
      * Sends a case for review: PENDING_VERIFICATION → SUBMITTED. Its documents are frozen from then on, and the offline
      * verification (see [verify]) picks it up. Only the case's own party or an admin may submit it. Requires the
-     * document's front, and its back for two-sided documents (see [requiredImages]). The selfie is optional.
+     * document's front, its back for two-sided documents and the selfie (every type; see [requiredImages]).
      * Errors, in order: 404 KYC_CASE_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for the case's own party or an admin, 400
      * KYC_CASE_NOT_PENDING, 400 KYC_CASE_MISSING_IDENTIFICATION_IMAGE.
      */
@@ -333,7 +333,7 @@ class KycService(
         val case = findById(id)
         accessService.ensureIsPartyOrAdmin(case.party.id)
         ensureStatusIsPending(case)
-        ensureIdentificationImages(case)
+        ensureImages(case)
 
         return dao.save(
             case.copy(
@@ -386,7 +386,8 @@ class KycService(
     /**
      * Sends back for verification the cases left UNDER_VERIFICATION for more than [inProgressTimeoutMinutes]: their
      * verification was interrupted between [claim] and [complete] (e.g. the server stopped). Counted as a failed
-     * attempt, so a case whose verification keeps getting interrupted ends up REQUIRES_MANUAL_VERIFICATION.
+     * attempt; one whose verification keeps getting interrupted ends up REJECTED, resolved like any rejection (party
+     * status and e-mail included) (#356).
      */
     fun recoverInterrupted(): List<KycCaseEntity> {
         val cutoff = Date(clock.millis() - inProgressTimeoutMinutes * 60_000)
@@ -451,20 +452,51 @@ class KycService(
         return updatedCase
     }
 
-    /** [case] must be a fresh copy, loaded in the current transaction, not to overwrite it with a stale one. */
+    /**
+     * [case] must be a fresh copy, loaded in the current transaction, not to overwrite it with a stale one.
+     * Below [MAX_RETRIES] the case goes back to SUBMITTED. At the limit it is REJECTED, resolved like any rejection
+     * (party status and e-mail included): an exhausted verification is a rejection, never a manual review (#356).
+     */
     private fun retry(case: KycCaseEntity, errorCode: String, errorMessage: String?): KycCaseEntity {
         val retries = (case.retries ?: 0) + 1
-        return dao.save(
-            case.copy(
-                status = if (retries < MAX_RETRIES) KycStatus.SUBMITTED else KycStatus.REQUIRES_MANUAL_VERIFICATION,
-                retries = retries,
-                errorCode = errorCode,
-                errorMessage = errorMessage,
-                modifiedAt = Date(clock.millis()),
-            )
+        val failed = case.copy(
+            status = if (retries < MAX_RETRIES) KycStatus.SUBMITTED else KycStatus.REJECTED,
+            retries = retries,
+            errorCode = errorCode,
+            errorMessage = errorMessage,
+            modifiedAt = Date(clock.millis()),
         )
+        return if (failed.status == KycStatus.SUBMITTED) dao.save(failed) else resolve(failed)
     }
 
+    /**
+     * Resolves a case that reached its final status: persists it, moves its party's KYC status to the case's and
+     * publishes [KycCaseCompletedEvent] — `KycEventListener` mails the status after commit,
+     * `AgentKycEventListener` acts inside this transaction. Only a REJECTED case reaches it (#356).
+     */
+    private fun resolve(case: KycCaseEntity): KycCaseEntity {
+        val resolved = dao.save(case)
+
+        // Update party KYC status
+        LOGGER.info(">>> KYC#${case.id} - Updating party KYC status to ${case.status}")
+        partyService.updateKyStatus(case.party, case.status)
+
+        // KycEventListener runs after commit, AgentKycEventListener inside this transaction
+        eventPublisher.publishEvent(
+            KycCaseCompletedEvent(
+                caseId = case.id,
+                tenantId = case.tenantId!!,
+                partyId = case.party.id!!,
+                status = case.status,
+            )
+        )
+        return resolved
+    }
+
+    /**
+     * The case is REJECTED whatever the verifications say: the vision model is a pre-screen, and no human or
+     * independent check exists yet (#356). The score and the error code still tell why.
+     */
     private fun updateCaseStatus(case: KycCaseEntity, verifications: List<KycVerificationEntity>): KycCaseEntity {
         val idVerification = verifications.first { verification ->
             verification.type == KycVerificationType.IDENTIFICATION
@@ -473,13 +505,9 @@ class KycService(
             verification.type == KycVerificationType.SELFIE
         }
 
-        // KYC status
-        val status =
-            if (idVerification.status == KycStatus.VERIFIED && (selfieVerification == null || selfieVerification.status == KycStatus.VERIFIED)) {
-                KycStatus.VERIFIED
-            } else {
-                KycStatus.REJECTED
-            }
+        // The vision model is a pre-screen: no human or independent check exists yet, so a case it accepts resolves
+        // REJECTED like one it rejects (#356). Never VERIFIED.
+        val status = KycStatus.REJECTED
         val score = if (selfieVerification != null) {
             ((idVerification.score ?: 0) + (selfieVerification.score ?: 0)) / 2
         } else {
@@ -495,7 +523,7 @@ class KycService(
         logger.add("kyc_case_status", status)
         logger.add("kyc_case_score", score)
         logger.add("kyc_case_full_name", case.party.fullName())
-        val updatedCase = dao.save(
+        return resolve(
             case.copy(
                 status = status,
                 score = score,
@@ -503,21 +531,6 @@ class KycService(
                 modifiedAt = Date(clock.millis()),
             )
         )
-
-        // Update party KYC status
-        LOGGER.info(">>> KYC#${case.id} - Updating party KYC status to $status")
-        partyService.updateKyStatus(case.party, status)
-
-        // KycEventListener runs after commit, AgentKycEventListener inside this transaction
-        eventPublisher.publishEvent(
-            KycCaseCompletedEvent(
-                caseId = case.id,
-                tenantId = case.tenantId!!,
-                partyId = case.party.id!!,
-                status = status,
-            )
-        )
-        return updatedCase
     }
 
     private fun updatePaymentMethodStatus(verifications: List<KycVerificationEntity>) {
@@ -606,8 +619,11 @@ class KycService(
         }
     }
 
-    /** The sides of the identification document must be uploaded before submitting. The selfie is optional. */
-    private fun ensureIdentificationImages(case: KycCaseEntity) {
+    /**
+     * The document's front, its back for two-sided documents and the selfie must be uploaded before submitting; a
+     * missing one is 400 `KYC_CASE_MISSING_IDENTIFICATION_IMAGE`.
+     */
+    private fun ensureImages(case: KycCaseEntity) {
         val uploaded = case.images.filter { image -> image.path != null }.map { image -> image.imageType }
         val missing = requiredImages(case.identificationType).filter { type -> type !in uploaded }
         if (missing.isNotEmpty()) {
@@ -620,14 +636,14 @@ class KycService(
         }
     }
 
-    /** Two-sided documents need their front and back; the others (e.g. a passport) only their front. */
+    /** Front, back for a two-sided document, and the selfie — required for every type. */
     private fun requiredImages(type: IdentificationType): List<KycImageType> = when (type) {
         IdentificationType.NATIONAL_ID,
         IdentificationType.DRIVER_LICENSE,
         IdentificationType.RESIDENT_CARD,
-            -> listOf(KycImageType.FRONT, KycImageType.BACK)
+            -> listOf(KycImageType.FRONT, KycImageType.BACK, KycImageType.SELFIE)
 
-        else -> listOf(KycImageType.FRONT)
+        else -> listOf(KycImageType.FRONT, KycImageType.SELFIE)
     }
 
     private fun ensureStatusIsSubmitted(case: KycCaseEntity) {

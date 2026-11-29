@@ -84,20 +84,23 @@ class KycInfoExtractorSelfieTest {
     }
 
     @Test
-    fun `prompt contains instructions and every image`() {
+    fun `prompt contains instructions in the system message and every image`() {
         mockResponse("""{"type": "NATIONAL_ID", "valid": true, "confidence": 1.0}""")
 
         extractor.extract(images)
 
         val captor = argumentCaptor<Prompt>()
         verify(chatModel).call(captor.capture())
-        val message = captor.firstValue.userMessage
+        val prompt = captor.firstValue
 
-        val text = message.text!!
-        assertTrue(text.contains("selfie verification"))
-        assertFalse(text.contains("{{ID_TYPES}}"))
-        IdentificationType.entries.forEach { type -> assertTrue(text.contains(type.name)) }
+        val system = prompt.systemMessage?.text.orEmpty()
+        assertTrue(system.contains("selfie verification"))
+        assertFalse(system.contains("{{ID_TYPES}}"))
+        IdentificationType.entries.forEach { type -> assertTrue(system.contains(type.name)) }
 
+        val message = prompt.userMessage
+        // Spring AI appends its JSON-schema format to the user message; the prompt's own instructions are elsewhere.
+        assertFalse(message.text.orEmpty().contains("You are an expert in selfie verification"))
         assertEquals(2, message.media.size)
         assertEquals(MimeTypeUtils.IMAGE_PNG, message.media[0].mimeType)
         assertEquals(MimeTypeUtils.IMAGE_JPEG, message.media[1].mimeType)

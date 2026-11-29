@@ -60,18 +60,18 @@ class KycJobs(
             )
         )
 
-        var verified = 0
+        var processed = 0
         var errors = 0
         cases.forEach { case ->
             try {
                 // The status email is sent by KycEventListener, once the case is resolved
                 service.verify(case.id)
-                verified++
+                processed++
             } catch (ex: Exception) {
                 LOGGER.warn("Tenant#$tenantId - Unable to verify KYC case ${case.id}", ex)
                 errors++
             }
         }
-        LOGGER.info("Tenant#$tenantId - KycJobs.verify() completed: $verified verified, $errors errors")
+        LOGGER.info("Tenant#$tenantId - KycJobs.verify() completed: $processed processed, $errors errors")
     }
 }

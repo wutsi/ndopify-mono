@@ -77,11 +77,12 @@ class SubmitKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `case without selfie - submitted, the selfie is optional`() {
-        val response = submit("kyc-case-no-selfie")
+    fun `case without selfie - bad request`() {
+        val response = submitWithError("kyc-case-no-selfie")
 
-        assertEquals(HttpStatus.OK, response.statusCode)
-        assertStatus(KycStatus.SUBMITTED, "kyc-case-no-selfie")
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.KYC_CASE_MISSING_IDENTIFICATION_IMAGE, response.body?.error?.code)
+        assertStatus(KycStatus.PENDING_VERIFICATION, "kyc-case-no-selfie")
     }
 
     @Test
@@ -103,11 +104,20 @@ class SubmitKycCaseEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `passport with front only - submitted, a passport has no back`() {
+    fun `passport with front and selfie - submitted, a passport has no back`() {
         val response = submit("kyc-case-passport")
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertStatus(KycStatus.SUBMITTED, "kyc-case-passport")
+    }
+
+    @Test
+    fun `passport without selfie - bad request`() {
+        val response = submitWithError("kyc-case-passport-no-selfie")
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.KYC_CASE_MISSING_IDENTIFICATION_IMAGE, response.body?.error?.code)
+        assertStatus(KycStatus.PENDING_VERIFICATION, "kyc-case-passport-no-selfie")
     }
 
     @Test
