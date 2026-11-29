@@ -22,12 +22,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-class AgentTelegramCodeMailetTest {
+class AgentTelegramLinkMailetTest {
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val membershipService = mock<MembershipService>()
-    private val mailet = AgentTelegramCodeMailet(
+    private val mailet = AgentTelegramLinkMailet(
         tenantService = tenantService,
         mailService = mailService,
         mailBodyResolver = mailBodyResolver,
@@ -58,26 +58,25 @@ class AgentTelegramCodeMailetTest {
     }
 
     @Test
-    fun `send the code email`() {
+    fun `send the link email`() {
         doReturn("<html>telegram</html>").whenever(mailBodyResolver).resolve(any(), any())
 
-        mailet.send(agent, "123456", 15)
+        mailet.send(agent, "T", 15)
 
         val email = argumentCaptor<Email>()
         verify(mailService).send(email.capture())
         assertEquals("ray.sponsible@gmail.com", email.firstValue.recipient.email)
-        assertEquals("Votre code de connexion Telegram Ndopify", email.firstValue.subject)
+        assertEquals("Connectez votre compte Telegram Ndopify", email.firstValue.subject)
 
         val context = argumentCaptor<Map<String, Any?>>()
-        verify(mailBodyResolver).resolve(eq("/mail/agent/telegram_code.mjml"), context.capture())
+        verify(mailBodyResolver).resolve(eq("/mail/agent/telegram_link.mjml"), context.capture())
         assertEquals(
             mapOf(
                 "tenant_logo_url" to "https://cdn.ndopify.com/logo.png",
                 "tenant_name" to "Ndopify",
                 "recipient_name" to "Ray Sponsible",
-                "telegram_code" to "123456",
                 "ttl" to 15L,
-                "bot_url" to "https://t.me/ndopify_bot",
+                "telegram_link" to "https://t.me/ndopify_bot?start=T",
             ),
             context.firstValue,
         )
@@ -88,7 +87,7 @@ class AgentTelegramCodeMailetTest {
         doReturn(null).whenever(membershipService).findByPartyIdOrNull(100L)
 
         assertFailsWith<IllegalStateException> {
-            mailet.send(agent, "123456", 15)
+            mailet.send(agent, "T", 15)
         }
     }
 }

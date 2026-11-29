@@ -301,7 +301,11 @@ ndopify:
 
     agent:
         telegram:
-            code-ttl-minutes: 15          # How long the 6-digit connection code stays valid
+            token-ttl-minutes: 15           # How long the connection link stays valid
+            max-failed-attempts: 5          # Wrong links after which a chat is locked
+            lock-duration: 1h               # How long the chat stays locked
+            global-max-failed-attempts: 50  # Wrong links across all chats that lock every chat
+            global-lock-duration: 15m       # How long the global lock lasts
 
     contract:
         signature:

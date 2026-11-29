@@ -25,7 +25,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -57,7 +57,6 @@ class TelegramTemplateTest {
                 TelegramController(
                     currentAgent,
                     mock<NdAgentClient>(),
-                    "ndopify_bot",
                     Clock.fixed(Instant.parse("2026-11-15T10:00:00Z"), ZoneOffset.UTC),
                     15,
                 ),
@@ -76,66 +75,95 @@ class TelegramTemplateTest {
         Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
 
     @Test
-    fun `not connected - the code action is in step 1 and the bot button is disabled`() {
+    fun `not connected - step 1 posts the link request`() {
         val page = render(get("/telegram"))
 
         assertEquals(3, page.select(".connect-steps > li").size)
-        val form = page.selectFirst(".connect-steps > li:first-child form[data-telegram-form]")!!
-        assertEquals("/telegram/code", form.attr("action"))
-        assertEquals("Recevoir mon code par e-mail", form.selectFirst("button")?.text())
-        assertTrue(form.selectFirst("button")!!.hasClass("btn--primary"))
+        val form = page.selectFirst(".connect-steps > li:first-child form")!!
+        assertEquals("/telegram/link", form.attr("action"))
+        val button = form.selectFirst("button")!!
+        assertEquals("Recevoir mon lien par e-mail", button.text())
+        assertTrue(button.hasClass("btn--primary"))
 
-        val disabled = page.selectFirst("[data-telegram-open-disabled]")!!
-        assertEquals("Ouvrir le bot Ndopify", disabled.text())
-        assertTrue(disabled.hasAttr("disabled"))
-        assertNull(page.selectFirst("a[data-telegram-open]"))
-
+        assertNull(page.selectFirst("[data-telegram-open]"))
         assertNull(page.selectFirst("[data-telegram-connected]"))
     }
 
     @Test
-    fun `a pending code flips the emphasis to the bot button`() {
+    fun `a pending link demotes the request`() {
         val page = render(get("/telegram").flashAttr(TelegramRules.SENT, true))
 
-        val code = page.selectFirst(".connect-steps > li:first-child form[data-telegram-form] button")!!
-        assertEquals("Recevoir un nouveau code", code.text())
-        assertTrue(code.hasClass("btn--outline"))
+        val button = page.selectFirst(".connect-steps > li:first-child form button")!!
+        assertEquals("Recevoir un nouveau lien", button.text())
+        assertTrue(button.hasClass("btn--outline"))
 
-        val open = page.selectFirst("a[data-telegram-open]")!!
-        assertEquals("https://t.me/ndopify_bot", open.attr("href"))
-        assertEquals("_blank", open.attr("target"))
-        assertEquals("noopener", open.attr("rel"))
-        assertTrue(open.hasClass("btn--primary"))
-        assertNull(page.selectFirst("[data-telegram-open-disabled]"))
+        val alert = page.selectFirst("[data-telegram-sent]")!!
+        assertEquals("status", alert.attr("role"))
+        assertEquals("Lien envoyé", alert.selectFirst(".alert__title")?.text())
     }
 
     @Test
-    fun `connected - the connected status and no form`() {
+    fun `connected - the disconnect action and no steps`() {
         doReturn(AGENT.copy(telegramConnected = true)).whenever(currentAgent).get()
 
         val page = render(get("/telegram"))
 
-        assertEquals("Votre compte Telegram est connecté.", page.selectFirst("[data-telegram-connected]")?.text())
-        assertNull(page.selectFirst("form[data-telegram-form]"))
+        assertEquals(
+            "Votre compte Telegram est connecté.",
+            page.selectFirst("[data-telegram-connected] .alert__title")?.text(),
+        )
+        assertNull(page.selectFirst(".connect-steps"))
+        assertNull(page.selectFirst("form[action='/telegram/disconnect']"))
+        assertEquals("Déconnecter Telegram", page.selectFirst("[data-telegram-disconnect-action] a")?.text())
     }
 
     @Test
-    fun `the code was sent`() {
-        val page = render(get("/telegram").flashAttr(TelegramRules.SENT, true))
+    fun `the disconnect confirmation`() {
+        doReturn(AGENT.copy(telegramConnected = true)).whenever(currentAgent).get()
 
-        val alert = page.selectFirst("[data-telegram-sent]")!!
-        assertEquals("status", alert.attr("role"))
-        assertEquals("Code envoyé", alert.selectFirst(".alert__title")?.text())
-        assertTrue(alert.text().contains("/connect"))
+        val page = render(get("/telegram").param("disconnect", "1"))
+
+        val panel = page.selectFirst("[data-telegram-disconnect-confirm]")!!
+        assertEquals("Déconnecter Telegram ?", panel.selectFirst(".alert__title")?.text())
+        assertEquals("/telegram/disconnect", panel.selectFirst("form")?.attr("action"))
+        assertEquals("Annuler", panel.selectFirst("a")?.text())
+        assertEquals("/telegram", panel.selectFirst("a")?.attr("href"))
+        assertNull(page.selectFirst("[data-telegram-disconnect-action] a"))
     }
 
     @Test
-    fun `the code could not be sent`() {
+    fun `disconnected`() {
+        val page = render(get("/telegram").flashAttr(TelegramRules.OUTCOME, TelegramRules.DISCONNECTED))
+
+        val alert = page.selectFirst("[data-telegram-disconnected]")!!
+        assertTrue(alert.text().contains("Telegram déconnecté. Vos notifications arrivent de nouveau par e-mail."))
+        assertTrue(page.select(".connect-steps > li").isNotEmpty())
+    }
+
+    @Test
+    fun `the link could not be sent`() {
         val page = render(get("/telegram").flashAttr(TelegramRules.ERROR, TelegramRules.SEND_FAILED))
 
         val alert = page.selectFirst("[data-telegram-error]")!!
         assertEquals("alert", alert.attr("role"))
         assertTrue(alert.text().contains(TelegramRules.SEND_FAILED))
-        assertNotNull(page.selectFirst("[data-telegram-error] .alert__title"))
+    }
+
+    @Test
+    fun `no state renders a code or a token`() {
+        val pages = listOf(
+            render(get("/telegram")),
+            render(get("/telegram").flashAttr(TelegramRules.SENT, true)),
+            render(get("/telegram").flashAttr(TelegramRules.OUTCOME, TelegramRules.DISCONNECTED)),
+            render(get("/telegram").flashAttr(TelegramRules.ERROR, TelegramRules.SEND_FAILED)),
+        )
+
+        pages.forEach { page ->
+            val text = page.text()
+            assertFalse(text.contains("123456"), "no code is rendered")
+            assertFalse(text.contains("?start="), "no token is rendered")
+            assertNull(page.selectFirst("code"), "no code block is rendered")
+            assertFalse(Regex("\\b\\d{6}\\b").containsMatchIn(text), "no 6-digit value is rendered")
+        }
     }
 }

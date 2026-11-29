@@ -2,11 +2,12 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head('Connecter Telegram — Ndopify Partner Central', 'Connectez votre compte Telegram pour recevoir vos notifications Ndopify.', false)}"></head>
 <!--/*
-  The Telegram connection page (TelegramController): the three steps and their two actions, each inside its step —
-  the code request in the first, the bot's link in the second, which stays disabled until a code is pending.
-  "telegramConnected" is the agent's link state; "telegramCodePending" flips the emphasis from step 1's button to
-  step 2's link for as long as a code is valid; "telegramCodeSent" confirms the e-mail once, "telegramError" a failure
-  (already connected, server down). Everything is server-rendered: the page works without JavaScript.
+  The Telegram connection page (TelegramController): the three steps and their actions, then the connected state and
+  its disconnect confirmation. #358 — the 6-digit code is gone: a single-use link is e-mailed as a Telegram deep link,
+  and this page never shows the token, a code, a part of one nor the account's e-mail address.
+  "telegramConnected" is the agent's link state; "telegramLinkPending" demotes step 1's request for as long as a link
+  is valid; "telegramLinkSent" confirms the e-mail once, "telegramError" a failure, "telegramOutcome" a disconnect;
+  "telegramDisconnect" opens the confirmation. Everything is server-rendered: the page works without JavaScript.
 */-->
 <body data-page="telegram">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -19,66 +20,95 @@
                 <p>Recevez vos notifications Ndopify directement dans Telegram.</p>
             </div>
 
-            <div class="alert alert--success" role="status" data-telegram-sent th:if="${telegramCodeSent}">
+            <div class="alert alert--success" role="status" data-telegram-sent th:if="${telegramLinkSent}">
                 <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
                 <div>
-                    <p class="alert__title">Code envoyé</p>
-                    <p>Consultez l'adresse e-mail de votre compte, puis envoyez <code>/connect</code> suivi du
-                        code au bot Ndopify. Il expire dans 15&nbsp;minutes.</p>
+                    <p class="alert__title">Lien envoyé</p>
+                    <p>Consultez l'adresse e-mail de votre compte et ouvrez le lien depuis l'appareil où Telegram est
+                        installé. Il expire dans <span th:text="${telegramTokenTtlMinutes}">15</span>&nbsp;minutes et ne
+                        peut servir qu'une fois.</p>
                 </div>
+            </div>
+
+            <div class="connect-connected" th:if="${telegramConnected}">
+                <div class="alert alert--success" role="status" data-telegram-connected>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <p class="alert__title">Votre compte Telegram est connecté.</p>
+                        <p>Vos notifications Ndopify arrivent dans votre conversation Telegram. Si vous déconnectez,
+                            elles reviennent par e-mail.</p>
+                    </div>
+                </div>
+
+                <div class="connect-cta" data-telegram-disconnect-action th:unless="${telegramDisconnect}">
+                    <a class="btn btn--danger" th:href="@{/telegram(disconnect=1)}">Déconnecter Telegram</a>
+                </div>
+
+                <div id="disconnect-confirm" class="alert alert--warning connect-confirm"
+                     data-telegram-disconnect-confirm th:if="${telegramDisconnect}">
+                    <svg th:replace="~{fragments/icon :: close}"></svg>
+                    <div>
+                        <p class="alert__title">Déconnecter Telegram&nbsp;?</p>
+                        <p>Vos notifications reviendront par e-mail. Vous pourrez reconnecter un autre chat avec un
+                            nouveau&nbsp;lien.</p>
+                        <form method="post" th:action="@{/telegram/disconnect}">
+                            <div class="connect-confirm__actions">
+                                <button type="submit" class="btn btn--danger">Déconnecter Telegram</button>
+                                <a class="btn btn--outline" th:href="@{/telegram}">Annuler</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="alert alert--success" role="status" data-telegram-disconnected
+                 th:if="${telegramOutcome == 'disconnected'}">
+                <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                <p>Telegram déconnecté. Vos notifications arrivent de nouveau par e-mail.</p>
             </div>
 
             <div class="alert alert--error" role="alert" data-telegram-error th:if="${telegramError}">
                 <svg th:replace="~{fragments/icon :: close}"></svg>
                 <div>
-                    <p class="alert__title">Connexion impossible</p>
-                    <p th:text="${telegramError}">L'envoi du code a échoué.</p>
+                    <p th:text="${telegramError}">L'envoi du lien a échoué.</p>
                 </div>
             </div>
 
-            <div class="alert alert--success" role="status" data-telegram-connected th:if="${telegramConnected}">
-                <p>Votre compte Telegram est connecté.</p>
-            </div>
-
-            <th:block th:unless="${telegramConnected}">
-                <ol class="connect-steps">
-                    <li>
-                        <div>
-                            <p class="connect-steps__title">Demandez votre code</p>
-                            <p>Le code à 6&nbsp;chiffres arrive à l'adresse e-mail de votre compte et expire dans
-                                15&nbsp;minutes.</p>
-                            <form class="connect-cta connect-cta--step" method="post" th:action="@{/telegram/code}"
-                                  data-telegram-form>
-                                <button class="btn" type="submit" data-telegram-code
-                                        th:classappend="${telegramCodePending} ? 'btn--outline' : 'btn--primary'"
-                                        th:text="${telegramCodePending} ? 'Recevoir un nouveau code' : 'Recevoir mon code par e-mail'">
-                                    Recevoir mon code par e-mail
-                                </button>
-                            </form>
-                        </div>
-                    </li>
-                    <li>
-                        <div>
-                            <p class="connect-steps__title">Ouvrez Telegram</p>
-                            <p>Le bot Ndopify s'ouvre dans Telegram&nbsp;: appuyez sur <em>Démarrer</em> s'il le
-                                propose.</p>
-                            <div class="connect-cta connect-cta--step">
-                                <a th:if="${telegramCodePending}" class="btn btn--primary" th:href="${telegramBotUrl}"
-                                   target="_blank" rel="noopener" data-telegram-open>Ouvrir le bot Ndopify</a>
-                                <button th:unless="${telegramCodePending}" class="btn btn--outline" type="button"
-                                        disabled data-telegram-open-disabled>Ouvrir le bot Ndopify</button>
-                            </div>
-                        </div>
-                    </li>
-                    <li>
-                        <div>
-                            <p class="connect-steps__title">Envoyez-lui le code</p>
-                            <p>Dans la conversation, envoyez <code>/connect</code> suivi du code reçu, par exemple
-                                <code>/connect 123456</code>. Le bot confirme la connexion.</p>
-                        </div>
-                    </li>
-                </ol>
-            </th:block>
+            <ol class="connect-steps" data-telegram-steps th:unless="${telegramConnected}">
+                <li>
+                    <div>
+                        <p class="connect-steps__title">Demandez votre lien</p>
+                        <p>Le lien arrive à l'adresse e-mail de votre compte. Il expire dans
+                            <span th:text="${telegramTokenTtlMinutes}">15</span>&nbsp;minutes et ne peut servir qu'une
+                            fois.</p>
+                        <form class="connect-cta connect-cta--step" method="post" th:action="@{/telegram/link}">
+                            <button class="btn" type="submit" data-telegram-request
+                                    th:classappend="${telegramLinkPending} ? 'btn--outline' : 'btn--primary'"
+                                    th:text="${telegramLinkPending} ? 'Recevoir un nouveau lien' : 'Recevoir mon lien par e-mail'">
+                                Recevoir mon lien par e-mail
+                            </button>
+                        </form>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="connect-steps__title">Ouvrez le lien reçu par e-mail</p>
+                        <p>Ouvrez-le depuis l'appareil où Telegram est installé. Le lien ouvre le bot Ndopify et
+                            connecte votre compte.</p>
+                        <p class="connect-steps__note">Si le bouton de l'e-mail ne s'ouvre pas, ouvrez le lien sur le
+                            téléphone où Telegram est installé.</p>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <p class="connect-steps__title">Appuyez sur Démarrer</p>
+                        <p>Dans Telegram, appuyez sur <em>Démarrer</em>. Le bot confirme la connexion&nbsp;; vos
+                            notifications arrivent dans cette conversation.</p>
+                        <p class="connect-steps__note">Revenez ensuite sur cette page&nbsp;: elle indique votre compte
+                            connecté.</p>
+                    </div>
+                </li>
+            </ol>
         </div>
     </main>
 </body>

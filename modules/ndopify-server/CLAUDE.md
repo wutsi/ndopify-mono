@@ -176,14 +176,23 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   synchronous `@EventListener` on `KycCaseCompletedEvent` (same transaction as the KYC), on a VERIFIED event; since #356
   `KycService` resolves KYC cases REJECTED and emits no VERIFIED case event, so KYC no longer sets `joinedAt`. The party
   domain never depends on the agent one. **Telegram**: `AgentTelegramEntity` (`T_AGENT_TELEGRAM`) pairs an agent with its chat; a
-  global row like `T_USER` (no `@TenantId`), since the bot's webhook has no tenant. `POST /v1/agents/me/telegram/code`
-  stores a 6-digit code (`TelegramCodeGenerator`) valid `ndopify.agent.telegram.code-ttl-minutes` (15), replacing any
-  previous one, and `AgentTelegramCodeEventListener` e-mails it to the login address (`AgentTelegramCodeMailet`,
-  `mail/agent/telegram_code.mjml`); an agent whose chat is linked gets 409 `AGENT_TELEGRAM_ALREADY_CONNECTED`, and
-  `Agent.telegramConnected` reports the link. The bot's `/connect <code>` (`AgentTelegramCommand`) links the chat
-  through `AgentTelegramService.connect` (code found without a tenant, single use, one chat per account; a chat linked
-  to another account is refused); its `/start` (`AgentTelegramStartCommand`) welcomes the chat with those two steps, or
-  tells a linked chat it is already connected (`AgentTelegramService.isLinked`). No reconnect nor disconnect.
+  global row like `T_USER` (no `@TenantId`), since the bot's webhook has no tenant. `POST /v1/agents/me/telegram/link`
+  stores the SHA-256 digest of a new 43-character token (`TelegramTokenGenerator`: 32 `SecureRandom` bytes, base64url
+  without padding) valid `ndopify.agent.telegram.token-ttl-minutes` (15), replacing any previous one, and
+  `AgentTelegramLinkEventListener` e-mails the deep link `https://t.me/<bot>?start=<token>` to the login address
+  (`AgentTelegramLinkMailet`, `mail/agent/telegram_link.mjml`); an agent whose chat is linked gets 409
+  `AGENT_TELEGRAM_ALREADY_CONNECTED`, and `Agent.telegramConnected` reports the link. The clear token exists only in
+  that e-mail and its deep link: never stored, logged, replied nor shown on Partner Central's page. The bot's
+  `/start <token>` (`AgentTelegramStartCommand`) links the chat through `AgentTelegramService.connect` (digest found
+  without a tenant, single use, one chat per account): a chat already linked is answered before the token is consumed
+  or the attempt counted — another agent's valid link is refused as already linked elsewhere, an unusable one as
+  already connected. Its `/start` without a payload welcomes the chat, or tells a linked one it is already connected.
+  Only a well-formed 43-character payload is an attempt: a malformed one is refused without a database read. Wrong
+  links are counted per chat and globally (`T_AGENT_TELEGRAM_ATTEMPT`, `chat_id = 0` is the global counter, both read
+  `FOR UPDATE` in the connect transaction): `max-failed-attempts` (5) lock the chat for `lock-duration` (1h),
+  `global-max-failed-attempts` (50) every chat for `global-lock-duration` (15m). `DELETE /v1/agents/me/telegram`
+  disconnects the caller's own chat (idempotent 204, resolved from the token, no agent id in the request): its
+  notifications fall back to e-mail, and the agent may request a new link.
   Tenant-scoped but for the link row.
 - **customer** — the people behind the mandates: tenants searching for a property and owners offering one
   (`CustomerEntity`, linked to a `Party`; `/v1/customers`). `GET /v1/customers/{id}` is the customer itself, the
@@ -958,7 +967,7 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   photo), with its
   caption and keyboard), `TelegramUpdateHandler` (routes a `callback_query` to its
   `TelegramCallbackHandler` — the mandate domain's offer buttons — gives a `message` the reply of the first
-  `TelegramCommand` bean that recognizes it — the agent domain's `/start` and `/connect` — else `OK`, and ignores
+  `TelegramCommand` bean that recognizes it — the agent domain's `/start` — else `OK`, and ignores
   every other
   update type), two transports (`TelegramPollingTransport` locally: long polling on a virtual thread,
   clearing the webhook first; `TelegramWebhookTransport` in TEST/PROD: registers

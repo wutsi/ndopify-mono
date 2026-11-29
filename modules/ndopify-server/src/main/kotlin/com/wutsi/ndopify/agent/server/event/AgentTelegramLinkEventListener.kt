@@ -10,26 +10,27 @@ import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
-class AgentTelegramCodeEventListener(
+class AgentTelegramLinkEventListener(
     private val agentService: AgentService,
 ) {
     /**
-     * Runs on an executor thread once the code is committed, so the request doesn't wait for SMTP. That thread has
+     * Runs on an executor thread once the link is committed, so the request doesn't wait for SMTP. That thread has
      * no request: the tenant and a logger are set on it for the duration of the call, and removed afterwards since
-     * the executor threads are reused. A failure is logged — the caller already got its response.
+     * the executor threads are reused. A failure is logged — the caller already got its response — and the logged
+     * event never carries the token's clear value.
      */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun onAgentTelegramCodeCreated(event: AgentTelegramCodeCreatedEvent) {
+    fun onAgentTelegramLinkCreated(event: AgentTelegramLinkCreatedEvent) {
         val logger = DefaultKVLogger()
         KVLoggerThreadLocal.set(logger)
         TenantContext.set(event.tenantId)
         try {
-            logger.add("event", AgentTelegramCodeCreatedEvent::class.java.simpleName)
+            logger.add("event", AgentTelegramLinkCreatedEvent::class.java.simpleName)
             logger.add("tenant_id", event.tenantId)
             logger.add("agent_id", event.agentId)
 
-            agentService.sendTelegramCode(event.agentId, event.code, event.ttlMinutes)
+            agentService.sendTelegramLink(event.agentId, event.token, event.ttlMinutes)
             logger.add("success", true)
         } catch (ex: Exception) {
             logger.add("success", false)

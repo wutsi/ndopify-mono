@@ -3,57 +3,77 @@ package com.wutsi.ndopify.agent.server.service
 import com.wutsi.ndopify.agent.server.dao.AgentTelegramRepository
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
-import com.wutsi.ndopify.agent.server.event.AgentTelegramCodeCreatedEvent
+import com.wutsi.ndopify.agent.server.event.AgentTelegramLinkCreatedEvent
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.security.server.service.MembershipService
 import jakarta.transaction.Transactional
-import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.util.Date
 
 @Service
+@EnableConfigurationProperties(AgentTelegramProperties::class)
 class AgentTelegramService(
     private val dao: AgentTelegramRepository,
-    private val generator: TelegramCodeGenerator,
+    private val generator: TelegramTokenGenerator,
+    private val attempts: AgentTelegramAttemptService,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val membershipService: MembershipService,
-    @Value("\${ndopify.agent.telegram.code-ttl-minutes}") private val ttlMinutes: Long,
+    private val properties: AgentTelegramProperties,
 ) {
     /**
-     * Stores a new connection code for the agent, replacing any previous one, and publishes it so that
-     * `AgentTelegramCodeEventListener` e-mails it.
+     * Stores a new connection link token for the agent, replacing any previous one, and publishes it so that
+     * `AgentTelegramLinkEventListener` e-mails its deep link.
      *
-     * An agent whose chat is already linked gets 409 [ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED]: the link is final
-     * in this story, so there is nothing to reconnect.
+     * Only the token's SHA-256 digest is stored; the clear value lives only in the e-mail. An agent whose chat is
+     * already linked gets 409 [ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED] (it may disconnect first).
      */
     @Transactional(rollbackOn = [Exception::class])
-    fun requestCode(agent: AgentEntity) {
+    fun requestLink(agent: AgentEntity) {
         val existing = dao.findByAgentId(agent.id!!)
         if (existing?.chatId != null) {
             throw ConflictException(Error(ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED))
         }
 
         val now = clock.millis()
-        val code = generator.generate()
+        val token = generator.generate()
         val link = (existing ?: AgentTelegramEntity(tenantId = membershipService.currentTenantId(), agentId = agent.id!!))
             .copy(
-                code = code,
-                codeExpiresAt = Date(now + ttlMinutes * 60_000),
+                code = generator.hash(token),
+                codeExpiresAt = Date(now + properties.tokenTtlMinutes * 60_000),
                 modifiedAt = Date(now),
             )
         dao.save(link)
 
         eventPublisher.publishEvent(
-            AgentTelegramCodeCreatedEvent(membershipService.currentTenantId(), agent.id!!, code, ttlMinutes)
+            AgentTelegramLinkCreatedEvent(membershipService.currentTenantId(), agent.id!!, token, properties.tokenTtlMinutes)
         )
     }
 
-    /** True once the agent's chat is linked: a row with a pending code only isn't connected. */
+    /**
+     * Removes the agent's Telegram link, its pending token included: its notifications go back to e-mail, and it may
+     * link another chat with a new link. Idempotent — an agent without a row is left as is.
+     */
+    @Transactional(rollbackOn = [Exception::class])
+    fun disconnect(agent: AgentEntity) {
+        val existing = dao.findByAgentId(agent.id!!) ?: return
+        dao.save(
+            existing.copy(
+                chatId = null,
+                linkedAt = null,
+                code = null,
+                codeExpiresAt = null,
+                modifiedAt = Date(clock.millis()),
+            ),
+        )
+    }
+
+    /** True once the agent's chat is linked: a row with a pending token only isn't connected. */
     fun isConnected(agentId: Long): Boolean = chatId(agentId) != null
 
     /** The agent's linked chat, or null while it isn't linked. */
@@ -69,29 +89,46 @@ class AgentTelegramService(
     fun isLinked(chatId: Long): Boolean = dao.findByChatId(chatId) != null
 
     /**
-     * Links the chat of a `/connect <code>` to the agent account that code was issued to.
+     * Links the chat that opened [token] to the agent account that token was issued to.
      *
-     * The bot's webhook has no token and no tenant: the row is found by the code alone (a code of another tenant
-     * links that agent). A null, expired or already-used code is [AgentTelegramLinkResult.INVALID_CODE]; a chat
-     * already linked to another account is [AgentTelegramLinkResult.CHAT_ALREADY_LINKED], with both links untouched.
-     * [`AgentTelegramRepository.link`] re-checks the code in its own update, so a code used meanwhile links nothing.
+     * The bot's webhook has no token and no tenant: the row is found by the token's digest alone (a token of another
+     * tenant links that agent). A chat already linked is answered before anything is consumed or counted: the valid
+     * link of another agent is [AgentTelegramLinkResult.ChatAlreadyLinked], any other (its own agent's, an unknown,
+     * expired or used one) [AgentTelegramLinkResult.AlreadyConnected]. Then a lock refuses it with its retry time. A
+     * null, expired or already-used token is [AgentTelegramLinkResult.InvalidLink] and counts as a wrong attempt.
+     * [`AgentTelegramRepository.link`] re-checks the digest in its own update, so a token used meanwhile links
+     * nothing — the single-use guarantee.
      */
     @Transactional(rollbackOn = [Exception::class])
-    fun connect(code: String, chatId: Long): AgentTelegramLinkResult {
-        val now = Date(clock.millis())
-        val link = dao.findByCode(code)
-            ?: return AgentTelegramLinkResult.INVALID_CODE
-        if (link.chatId != null || link.codeExpiresAt == null || !link.codeExpiresAt.after(now)) {
-            return AgentTelegramLinkResult.INVALID_CODE
-        }
-        if (dao.findByChatId(chatId) != null) {
-            return AgentTelegramLinkResult.CHAT_ALREADY_LINKED
+    fun connect(token: String, chatId: Long): AgentTelegramLinkResult {
+        val linked = dao.findByChatId(chatId)
+        if (linked != null) {
+            val owner = dao.findByCode(generator.hash(token))
+            return if (owner != null && owner.agentId != linked.agentId) {
+                AgentTelegramLinkResult.ChatAlreadyLinked
+            } else {
+                AgentTelegramLinkResult.AlreadyConnected
+            }
         }
 
-        return if (dao.link(code, chatId, now) == 1) {
-            AgentTelegramLinkResult.CONNECTED
+        val state = attempts.lock(chatId)
+        state.retryAt?.let {
+            return AgentTelegramLinkResult.Locked(it)
+        }
+
+        val hash = generator.hash(token)
+        val link = dao.findByCode(hash)
+        if (link == null || link.chatId != null || link.codeExpiresAt == null || !link.codeExpiresAt.after(state.now)) {
+            attempts.recordFailure(state)
+            return AgentTelegramLinkResult.InvalidLink
+        }
+
+        return if (dao.link(hash, chatId, state.now) == 1) {
+            attempts.reset(state)
+            AgentTelegramLinkResult.Connected
         } else {
-            AgentTelegramLinkResult.INVALID_CODE
+            attempts.recordFailure(state)
+            AgentTelegramLinkResult.InvalidLink
         }
     }
 }

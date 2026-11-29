@@ -75,10 +75,18 @@ class NdAgentClient(
             .toBodilessEntity()
     }
 
-    /** Asks the server to e-mail a Telegram connection code to the signed-in agent. */
-    fun requestTelegramCode() {
+    /** Asks the server to e-mail a Telegram connection link to the signed-in agent. */
+    fun requestTelegramLink() {
         rest.post()
-            .uri("/v1/agents/me/telegram/code")
+            .uri("/v1/agents/me/telegram/link")
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /** Removes the signed-in agent's Telegram link: its notifications go back to e-mail. */
+    fun disconnectTelegram() {
+        rest.delete()
+            .uri("/v1/agents/me/telegram")
             .retrieve()
             .toBodilessEntity()
     }

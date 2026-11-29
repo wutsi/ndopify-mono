@@ -38,7 +38,7 @@ ndopify:
             enabled: false
     agent:
         telegram:
-            code-ttl-minutes: 15
+            token-ttl-minutes: 15
     contract:
         expire:
             cron: "-" # Never on its own: tests call ContractJobs
