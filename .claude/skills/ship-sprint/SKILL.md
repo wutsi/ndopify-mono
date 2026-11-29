@@ -126,8 +126,8 @@ of the pairing rule.
      port (3025), so two suites at once corrupt each other. A merge child builds nothing locally — the deployer only
      merges and watches CI — so it counts for nothing here.
 - **Two stories may share any other module.** Their merges are serial, so an overlap surfaces as a merge conflict in
-  the second one, and the deployer stops on it instead of guessing — `MEMORY.md` included, whose own header says to keep
-  both lesson lines.
+  the second one, and the deployer stops on it instead of guessing — `MEMORY.md` included, where the *Memory* section
+  of `CLAUDE.md` says to keep both lesson lines.
 - **A lane's gate does not stop the other lane**, and the merge slot does not gate the lanes.
 
 ## Run file

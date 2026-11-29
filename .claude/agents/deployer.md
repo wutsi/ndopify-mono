@@ -142,8 +142,8 @@ gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid
 
 A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops. A
 conflict with the default branch is one of those refusals: report the conflicting files and the two branches, and never
-resolve it yourself — you have neither `edit` nor push. When `MEMORY.md` is among the files, add that its own header
-carries the resolution (keep both lesson lines, in either order), so the user applies it and reruns
+resolve it yourself — you have neither `edit` nor push. When `MEMORY.md` is among the files, add that *Memory* in
+`CLAUDE.md` carries the resolution (keep both lesson lines, in either order), so the user applies it and reruns
 `merge <pr-number>`. When the PR is already merged, skip this step and use its merge commit.
 
 ## 3. Deployment
