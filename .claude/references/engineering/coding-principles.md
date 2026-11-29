@@ -241,9 +241,8 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 
 - **YAGNI-1 (MUST).** The story and its plan are the scope contract. No speculative fields, parameters, endpoints,
   enum values, configuration keys or feature flags. If you believe one is needed, propose it — do not ship it.
-- **YAGNI-2 (MUST).** Clean up only what your change orphaned: the imports, variables, functions and flags it made
-  unused. Do not delete pre-existing dead or commented-out code — mention it in the PR or a follow-up — and never add a
-  "for future use" hook.
+- **YAGNI-2 (MUST).** No dead code, no commented-out code, no "for future use" hooks. Delete what is unused; version
+  control remembers it.
 - **YAGNI-3 (SHOULD).** Extension points arrive with the second real case, not in anticipation of it (pairs with
   DRY-3).
 - **YAGNI-4 (SHOULD).** Do not invent backward compatibility nobody asked for. A change to a shared contract is a
@@ -259,7 +258,7 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 - Delete this addition: does any test fail? Does any line of the story break?
 - Is there a requirement in the story for this, or a guess about the future?
 - Did this PR grow beyond its plan? Which part of the diff is unrequested?
-- Which deleted line did this change not orphan? Pre-existing dead code is reported, not removed (YAGNI-2).
+- Is dead, commented-out or "for later" code left where this change could remove it? (YAGNI-2).
 
 ---
 
@@ -274,7 +273,6 @@ Rules conflict. Do not improvise; apply this order.
 | YAGNI vs SOC | **YAGNI wins.** Do not build a layer for a concern that does not exist yet. |
 | YAGNI vs TDD | Never in conflict: tests are today's requirement, not speculation. |
 | TDD vs KISS | **Write the minimum to green, then stop.** Minimum-to-green may be ugly, deliberately, and it stays until a planned step cleans it (TDD-6). |
-| YAGNI-2 vs SOC-4 | **YAGNI-2 wins inside the diff.** An orphan your change created is yours to remove, even in a file your concern does not own; anything else is reported, not edited. |
 | DOC vs KISS | Document the *why* only. Documenting the *what* duplicates the code (DRY-1). |
 | Any principle vs a module boundary | **The boundary wins.** Contracts, shared modules, tenancy, authentication and signing are architecture, not style. |
 
@@ -294,7 +292,7 @@ Copy into the PR body.
 - [ ] A failing test was written first for each new behaviour (TDD-1); a regression test for each fix (TDD-4)
 - [ ] Tests assert behaviour and fail if the behaviour is reverted (TDD-2)
 - [ ] No refactor rode along with the change; one the plan asked for kept the tests green before and after (TDD-6)
-- [ ] Only the orphans this change created were removed (YAGNI-2); no speculative code (YAGNI-1, YAGNI-6)
+- [ ] No dead or speculative code (YAGNI-2, YAGNI-6)
 - [ ] The repository's verification command passes locally
 - [ ] A `Deviation:` line for every MUST that was not followed
 
