@@ -271,6 +271,17 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   agent* title, the agent's day and links to the sections; `todayCount` includes the hosted visits, and `todayHref`
   points at their block when none of the agent's own visits is today. Offers are sorted by `expiresAt`;
   `AssignmentView.urgent` marks the under-15-minute ones, and only the first Accept is a primary button.
+- The Telegram connection page is `TelegramController` (`ui/telegram/`, `templates/telegram.html`): `GET /telegram`
+  explains the three steps and shows whether the agent's chat is linked. The connection link is **e-mailed only** — the
+  page never shows the token, a code nor the account's e-mail address: `POST /telegram/link` asks ndopify-server for a
+  link (`NdAgentClient.requestTelegramLink`), confirms *Lien envoyé* and demotes step 1 to *Recevoir un nouveau lien*
+  for the token's TTL (`ndopify.telegram.token-ttl-minutes`, kept in the session behind the flash); a 409
+  `AGENT_TELEGRAM_ALREADY_CONNECTED` says so, every other failure *L'envoi du lien a échoué…*. A connected agent sees
+  the link and *Déconnecter Telegram*; `GET /telegram?disconnect=1` opens the confirmation without changing anything
+  (ignored when not connected), and `POST /telegram/disconnect` removes the link (`NdAgentClient.disconnectTelegram`,
+  `DELETE /v1/agents/me/telegram`), coming back with *Telegram déconnecté…* or the generic failure. Both actions are
+  post-redirect-get back to `/telegram`; the page works without JavaScript. Prototype: `src/main/html/v2/telegram.html`
+  (approved 2026-11-28).
 - A VERIFIED agent's Espace agent also lists its mandates in progress (*Mes mandats*): `HomeController` reads
   `GET /v1/mandates?agent-id=&status=ASSIGNED&status=PENDING_APPROVAL&status=APPROVED` (search order, capped at 20),
   one call for every card, then the approved searches' activity in one
