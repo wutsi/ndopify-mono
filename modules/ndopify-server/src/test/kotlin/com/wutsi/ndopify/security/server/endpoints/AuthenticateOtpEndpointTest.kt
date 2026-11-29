@@ -262,6 +262,17 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a wrong code on an application-less member is generic`() {
+        val response = loginError("no-access@gmail.com", "654321")
+
+        // The application checks run after the credential: a guesser never learns the address is a member
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+        assertEquals(1, authFactorRepository.findById(4L).get().failedAttempts)
+        assertNull(authFactorRepository.findById(4L).get().lastLoggedInAt)
+    }
+
+    @Test
     fun `member without access cannot sign in to e-signature`() {
         val response = loginError("ray.sponsible@gmail.com", CODE, ApplicationCode.E_SIGNATURE)
 
@@ -274,7 +285,8 @@ class AuthenticateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
         val response = loginError("other-tenant@gmail.com", CODE)
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
-        assertEquals(ErrorCode.AUTH_ACCESS_DENIED, response.body?.error?.code)
+        // Indistinguishable from a wrong secret: the membership is checked before the code
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
 
         // Not consumed: the code can still be used on the user's own tenant
         val authFactor = authFactorRepository.findById(7L).get()

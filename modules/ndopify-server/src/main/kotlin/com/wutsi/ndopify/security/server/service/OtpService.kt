@@ -43,12 +43,8 @@ open class OtpService(
         val tenant = mailet.resolveTenant()
         val user = userService.findByEmail(request.email)
         if (membershipService.findByUserOrNull(user) == null) {
-            throw NotFoundException(
-                error = Error(
-                    code = ErrorCode.USER_NOT_FOUND,
-                    message = "User not found: ${request.email}",
-                )
-            )
+            // No message: it would name the address to anyone probing it
+            throw NotFoundException(error = Error(code = ErrorCode.USER_NOT_FOUND))
         }
         authFactorService.findByUserAndAuthTypeOrNull(user, AuthType.OTP)
             ?.takeIf { it.isLocked(clock) }

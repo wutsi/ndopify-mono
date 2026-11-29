@@ -46,14 +46,10 @@ class UserService(
         return membership.user
     }
 
+    /** No message: an unknown address must not be echoed back to whoever probes it. */
     fun findByEmail(email: String): UserEntity {
         return findByEmailOrNull(email)
-            ?: throw NotFoundException(
-                error = Error(
-                    code = ErrorCode.USER_NOT_FOUND,
-                    message = "User not found: $email",
-                )
-            )
+            ?: throw NotFoundException(error = Error(code = ErrorCode.USER_NOT_FOUND))
     }
 
     /** Global lookup: doesn't check that the user is a member of the current tenant. */

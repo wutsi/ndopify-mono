@@ -26,6 +26,15 @@ abstract class AbstractAuthenticator(
     protected val membershipService: MembershipService,
     protected val clock: Clock,
 ) : Authenticator {
+    /**
+     * Checks, in this order: the user, its membership of the current tenant, the credential, its expiry, then the
+     * application and the membership's access to it, and finally issues the token.
+     *
+     * The application checks come **after** the credential on purpose: an unknown e-mail, a non-member and a wrong
+     * secret all answer the same 409 `AUTH_INVALID_CREDENTIALS` (`findMembership` included), so a guesser cannot use
+     * the answer to learn which addresses have an account. Only the holder of the mailbox learns that the address is a
+     * member without access to the application (`AUTH_ACCESS_DENIED`), which is what the pages' "join" hint needs.
+     */
     override fun authenticate(request: AuthenticateRequest): String {
         validateRequest(request)
         membershipService.currentTenantId()
@@ -33,10 +42,6 @@ abstract class AbstractAuthenticator(
         val user = findUser(request.email)
         val membership = findMembership(user)
 
-        val application = findApplication(request.applicationCode)
-        val userApplication = checkApplicationAccess(membership, application)
-
-        // Check credentials
         val authFactor = checkCredentials(request, user)
         if (authFactor.hasExpired(clock)) {
             throw ConflictException(
@@ -45,6 +50,9 @@ abstract class AbstractAuthenticator(
                 )
             )
         }
+
+        val application = findApplication(request.applicationCode)
+        val userApplication = checkApplicationAccess(membership, application)
 
         onAuthenticated(authFactor)
 
@@ -103,13 +111,16 @@ abstract class AbstractAuthenticator(
         return userApplication
     }
 
-    /** The user must be a member of the current tenant: memberships are @TenantId-filtered. */
+    /**
+     * The user must be a member of the current tenant (memberships are @TenantId-filtered). A non-member answers the
+     * generic `AUTH_INVALID_CREDENTIALS`, with no message: it must be indistinguishable from a wrong secret, and the
+     * secret hasn't been checked yet.
+     */
     private fun findMembership(user: UserEntity): MembershipEntity {
         return membershipService.findByUserOrNull(user)
             ?: throw ConflictException(
                 error = Error(
-                    code = ErrorCode.AUTH_ACCESS_DENIED,
-                    message = "User ${user.email} is not a member of this tenant"
+                    code = ErrorCode.AUTH_INVALID_CREDENTIALS
                 )
             )
     }

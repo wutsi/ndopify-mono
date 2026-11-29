@@ -277,6 +277,8 @@ class CreateOtpEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
         assertEquals(ErrorCode.USER_NOT_FOUND, response.body?.error?.code)
+        // The message never names the address
+        assertNull(response.body?.error?.message)
 
         val user = userRepository.findById(3L).get()
         assertNull(authFactorRepository.findByUserAndAuthType(user, AuthType.OTP).orElse(null))

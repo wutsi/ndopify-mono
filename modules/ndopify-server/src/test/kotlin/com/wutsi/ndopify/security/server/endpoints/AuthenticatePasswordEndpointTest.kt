@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -239,7 +240,10 @@ class AuthenticatePasswordEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
 
-        assertEquals(ErrorCode.AUTH_ACCESS_DENIED, response.body?.error?.code)
+        // Indistinguishable from a wrong secret: a guesser learns nothing about which addresses are members
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+        assertNull(response.body?.error?.message)
+        assertFalse(response.body.toString().contains("other-tenant"))
         assertNull(authFactorService.findByIdOrNull(4L)?.lastLoggedInAt)
     }
 
