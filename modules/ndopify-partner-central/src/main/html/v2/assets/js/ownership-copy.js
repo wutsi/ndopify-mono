@@ -40,6 +40,15 @@
      * blank place reads "non précisée".
      */
     var REASONS = {
+        // A piece the verdict found missing, on a FAILED verdict: it was never added, so it never failed a check.
+        OWNERSHIP_ID_MISSING: {
+            piece: "La pièce d'identité",
+            text: "n'a pas encore été ajoutée."
+        },
+        OWNERSHIP_DOCUMENT_MISSING: {
+            piece: "Le document de propriété",
+            text: "n'a pas encore été ajouté."
+        },
         OWNERSHIP_ID_UNUSABLE: {
             piece: "La pièce d'identité",
             text: "n'a pas pu être vérifiée."

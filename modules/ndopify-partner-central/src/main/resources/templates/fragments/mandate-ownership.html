@@ -10,9 +10,10 @@
   The verdict carries no date and no document: the section shows neither, names the check's kind, and never renders a
   document's id, type, title, page, path, storage URL or extracted value. PENDING is info-styled, with one line per
   missing piece (or the reading-in-progress sentence when a piece is still being read) and a link to the Documents
-  section; VERIFIED is success-styled, says a verified owner is what allows publication (#299), and links the
-  mandate's listing when it has one (never a dead link); FAILED is warning-styled, one sentence per reason (the piece
-  in bold, its cause, the mismatch's two places inline), and the intro links the Documents section where the agent
+  section; its status pill is absent (the info block already says the check is running); VERIFIED is success-styled,
+  says a verified owner is what allows publication (#299), and links the mandate's listing when it has one (never a
+  dead link); FAILED is warning-styled, one sentence per reason (the piece in bold, its cause — a missing piece reads
+  as not added yet — the mismatch's two places inline), and the intro links the Documents section where the agent
   fixes it.
   UNAVAILABLE is a failed read (or an UNKNOWN status): only this section says so. Every state is server-rendered and
   reads without JavaScript; the prototype's data-* switches and script have no production counterpart.

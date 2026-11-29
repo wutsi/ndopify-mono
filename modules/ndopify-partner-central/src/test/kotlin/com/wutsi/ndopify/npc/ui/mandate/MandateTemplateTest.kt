@@ -2078,6 +2078,8 @@ class MandateTemplateTest {
         assertTrue(pending.text().contains("Vérification du propriétaire"))
         assertTrue(pending.text().contains("Vérification du propriétaire en cours"))
         assertTrue(pending.text().contains("Il manque la pièce d'identité du propriétaire"))
+        // No status pill while the check is still running: the info block says it.
+        assertNull(pending.selectFirst(".ownership__head .status-tag"))
         assertEquals("#documents-title", pending.selectFirst("a[href='#documents-title']")!!.attr("href"))
 
         doReturn(OwnershipVerification(OwnershipVerificationStatus.VERIFIED)).whenever(mandateClient).ownership(201)

@@ -13,7 +13,9 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
  * the section's own "unavailable", never an empty FAILED block: `UNKNOWN` is the DTO's default and is never returned.
  *
  * The copy is the prototype's: one sentence per failed reason, the piece in bold and its cause, a generic line for a
- * code this page doesn't know yet. The how to fix it lives on the document page; the intro links the Documents section.
+ * code this page doesn't know yet. A missing piece reads as not added yet, never as a failed check. The how to fix it
+ * lives on the document page; the intro links the Documents section. Only `VERIFIED` and `FAILED` carry a status pill:
+ * `PENDING` already has its info block, and a pill *En cours* on a mandate with no document yet said nothing.
  */
 object MandateOwnershipViews {
     private const val MISSING_ID =
@@ -43,7 +45,6 @@ object MandateOwnershipViews {
     private const val PROPERTY_MISMATCH = "OWNERSHIP_PROPERTY_MISMATCH"
 
     private val TAGS = mapOf(
-        OwnershipVerificationStatus.PENDING to ("En cours" to "info"),
         OwnershipVerificationStatus.VERIFIED to ("Vérifié" to "success"),
         OwnershipVerificationStatus.FAILED to ("Non vérifié" to "warning"),
     )
@@ -51,9 +52,11 @@ object MandateOwnershipViews {
     private data class Wording(val check: String, val text: String)
 
     private val REASON_WORDING = mapOf(
+        "OWNERSHIP_ID_MISSING" to Wording(ID_CHECK, "n'a pas encore été ajoutée."),
         "OWNERSHIP_ID_EXPIRED" to Wording(ID_CHECK, "est expirée."),
         "OWNERSHIP_ID_UNUSABLE" to Wording(ID_CHECK, "n'a pas pu être vérifiée."),
         "OWNERSHIP_ID_NAME_MISMATCH" to Wording(ID_CHECK, "n'est pas au nom du propriétaire."),
+        "OWNERSHIP_DOCUMENT_MISSING" to Wording(DOCUMENT_CHECK, "n'a pas encore été ajouté."),
         "OWNERSHIP_DOCUMENT_UNUSABLE" to Wording(DOCUMENT_CHECK, "n'a pas pu être vérifié."),
         "OWNERSHIP_DOCUMENT_NAME_MISMATCH" to Wording(DOCUMENT_CHECK, "ne désigne pas le propriétaire."),
     )

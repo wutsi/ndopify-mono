@@ -197,7 +197,6 @@
         var entry = verdict.overridden
             ? ["success", "Vérifiée par Ndopify"]
             : {
-                PENDING: ["info", "En cours"],
                 VERIFIED: ["success", "Vérifié"],
                 FAILED: ["warning", "Non vérifié"]
             }[verdict.status];
