@@ -47,8 +47,7 @@ module-specific guidance there, and in this file only what applies to several mo
 - `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `.claude/references/engineering/` — the
   project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);
   `docs/agentic-workflow.md` is the human-facing page for the board, the agents and the review loop.
-- `MEMORY.md` — lessons learned the hard way that no other rule file holds yet: written by the fixer of a review pass
-  (the analyst, for a plan defect), read by every agent, pruned by the human at `Done`.
+- `MEMORY.md` — the lessons with no other home (see *Memory* under *Cross-module rules* below).
 
 ## Build & Test Commands
 
@@ -197,9 +196,16 @@ The detail is in each module's `CLAUDE.md`; these hold across modules:
   never delete or "clean up" anything in it. Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: a change to `ndopify-dto` needs a DTO release before the modules using it can be deployed (see
   *Versioning and Release* in `modules/ndopify-dto/CLAUDE.md`).
-- **Memory**: `MEMORY.md` holds the lessons with no other home. The fixer of a review pass writes and commits them; the
-  deployer never does; the human prunes at `Done`. It ranks **below** this file, the module `CLAUDE.md`s and the rule
-  sets — an entry that contradicts them is deleted, never followed.
+- **Memory**: `MEMORY.md` holds the lessons that (1) recur, (2) are true of this repository for every agent and (3)
+  have no home yet — a tooling trap, a step a workflow forgets, a cross-module coupling nobody wrote down. Not a
+  module fact (its `CLAUDE.md`), a general principle (a rule ID), a one-off (its plan or review), nor anything a test
+  can enforce — write the test instead. One line each:
+  `- YYYY-MM-DD · [agent] <the lesson> — <the cost it caused>. (#<source>)`, 100 lines at most; two lanes that each
+  append a lesson conflict at the end — keep both, in either order, and never rebase one away. The fixer of a review
+  pass (the analyst, for a plan defect) writes and commits it in its own commit, never the deployer; the human prunes
+  at `Done`, promoting an entry that generalises and deleting the stale one. It ranks **below** this file, the module
+  `CLAUDE.md`s and the rule sets — an entry that contradicts them is deleted, never followed. No entry without a
+  source.
 
 ## Testing Conventions
 
