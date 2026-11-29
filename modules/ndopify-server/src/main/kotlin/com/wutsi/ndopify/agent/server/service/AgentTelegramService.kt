@@ -92,15 +92,23 @@ class AgentTelegramService(
      * Links the chat that opened [token] to the agent account that token was issued to.
      *
      * The bot's webhook has no token and no tenant: the row is found by the token's digest alone (a token of another
-     * tenant links that agent). A chat already linked, to this or another account, is refused without consuming the
-     * token nor counting an attempt; then a lock refuses it with its retry time. A null, expired or already-used
-     * token is [AgentTelegramLinkResult.InvalidLink] and counts as a wrong attempt. [`AgentTelegramRepository.link`]
-     * re-checks the digest in its own update, so a token used meanwhile links nothing — the single-use guarantee.
+     * tenant links that agent). A chat already linked is answered before anything is consumed or counted: the valid
+     * link of another agent is [AgentTelegramLinkResult.ChatAlreadyLinked], any other (its own agent's, an unknown,
+     * expired or used one) [AgentTelegramLinkResult.AlreadyConnected]. Then a lock refuses it with its retry time. A
+     * null, expired or already-used token is [AgentTelegramLinkResult.InvalidLink] and counts as a wrong attempt.
+     * [`AgentTelegramRepository.link`] re-checks the digest in its own update, so a token used meanwhile links
+     * nothing — the single-use guarantee.
      */
     @Transactional(rollbackOn = [Exception::class])
     fun connect(token: String, chatId: Long): AgentTelegramLinkResult {
-        if (dao.findByChatId(chatId) != null) {
-            return AgentTelegramLinkResult.ChatAlreadyLinked
+        val linked = dao.findByChatId(chatId)
+        if (linked != null) {
+            val owner = dao.findByCode(generator.hash(token))
+            return if (owner != null && owner.agentId != linked.agentId) {
+                AgentTelegramLinkResult.ChatAlreadyLinked
+            } else {
+                AgentTelegramLinkResult.AlreadyConnected
+            }
         }
 
         val state = attempts.lock(chatId)

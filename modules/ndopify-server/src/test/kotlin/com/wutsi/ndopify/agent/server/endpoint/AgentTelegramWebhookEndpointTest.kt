@@ -1,7 +1,9 @@
 package com.wutsi.ndopify.agent.server.endpoint
 
 import com.wutsi.ndopify.BaseEndpointIntegrationTest
+import com.wutsi.ndopify.agent.server.dao.AgentTelegramAttemptRepository
 import com.wutsi.ndopify.agent.server.dao.AgentTelegramRepository
+import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
 import com.wutsi.ndopify.agent.server.telegram.AgentTelegramStartCommand
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import org.mockito.Mockito.verify
@@ -14,6 +16,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -42,6 +45,9 @@ class AgentTelegramWebhookEndpointTest : BaseEndpointIntegrationTest() {
 
     @Autowired
     private lateinit var dao: AgentTelegramRepository
+
+    @Autowired
+    private lateinit var attempts: AgentTelegramAttemptRepository
 
     @Test
     fun `a start-link from another tenant links its agent`() {
@@ -76,6 +82,25 @@ class AgentTelegramWebhookEndpointTest : BaseEndpointIntegrationTest() {
         assertNull(link.chatId)
         assertEquals("834b6e67aab8d76ccef4846478052cf0737a3107973ec19c7b7ec9dd1b1cf304", link.code)
         verify(client).sendMessage(777L, AgentTelegramStartCommand.INVALID)
+    }
+
+    /**
+     * Story AC 8: a chat linked to one agent opening another agent's valid link is refused with the *linked
+     * elsewhere* copy; neither link is consumed nor the attempt counted.
+     */
+    @Test
+    fun `a chat linked to another agent is refused and keeps both links`() {
+        dao.save(AgentTelegramEntity(tenantId = 1L, agentId = 1L, chatId = 777L, linkedAt = Date()))
+
+        val response = post("""{"update_id":2,"message":{"message_id":3,"chat":{"id":777},"text":"/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"}}""")
+
+        assertEquals(HttpStatus.OK, response)
+        assertEquals(777L, dao.findByAgentId(1L)!!.chatId)
+        val pending = dao.findByAgentId(2L)!!
+        assertNull(pending.chatId)
+        assertEquals("834b6e67aab8d76ccef4846478052cf0737a3107973ec19c7b7ec9dd1b1cf304", pending.code)
+        assertNull(attempts.findByChatId(777L))
+        verify(client).sendMessage(777L, AgentTelegramStartCommand.CHAT_LINKED)
     }
 
     @Test

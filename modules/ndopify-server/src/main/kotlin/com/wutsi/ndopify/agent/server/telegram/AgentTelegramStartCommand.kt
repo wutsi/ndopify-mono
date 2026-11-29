@@ -15,8 +15,9 @@ import java.util.Date
  * Telegram sends `/start@<bot>` in a group and `/start <token>` for a deep link, so the command's head is the text up
  * to the first space, matched case-insensitively with or without the bot's name; the rest is the payload. Without a
  * payload the chat is welcomed, or told it is already connected. A payload that isn't a well-formed token is refused
- * without a database read and without being counted, so a confused user typing `/start bonjour` locks nothing. A
- * linked chat is answered before the token is consumed.
+ * without a database read and without being counted, so a confused user typing `/start bonjour` locks nothing.
+ * `AgentTelegramService.connect` answers a chat already linked before consuming the token, counting the attempt or
+ * touching either link: another agent's valid link gets [CHAT_LINKED], anything else [ALREADY_CONNECTED].
  */
 @Component
 class AgentTelegramStartCommand(
@@ -81,13 +82,11 @@ class AgentTelegramStartCommand(
         if (!generator.isToken(payload)) {
             return INVALID
         }
-        if (service.isLinked(message.chat.id)) {
-            return ALREADY_CONNECTED
-        }
 
         return when (val result = service.connect(payload, message.chat.id)) {
             AgentTelegramLinkResult.Connected -> CONNECTED
             AgentTelegramLinkResult.InvalidLink -> INVALID
+            AgentTelegramLinkResult.AlreadyConnected -> ALREADY_CONNECTED
             AgentTelegramLinkResult.ChatAlreadyLinked -> CHAT_LINKED
             is AgentTelegramLinkResult.Locked -> locked(result.retryAt, Date(clock.millis()))
         }

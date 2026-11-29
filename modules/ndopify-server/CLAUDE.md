@@ -184,14 +184,15 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `AGENT_TELEGRAM_ALREADY_CONNECTED`, and `Agent.telegramConnected` reports the link. The clear token exists only in
   that e-mail and its deep link: never stored, logged, replied nor shown on Partner Central's page. The bot's
   `/start <token>` (`AgentTelegramStartCommand`) links the chat through `AgentTelegramService.connect` (digest found
-  without a tenant, single use, one chat per account; a chat linked to another account is refused); its `/start`
-  without a payload welcomes the chat, or tells a linked one it is already connected. Only a well-formed
-  43-character payload is an attempt: a malformed one is refused without a database read. Wrong links are counted per
-  chat and globally (`T_AGENT_TELEGRAM_ATTEMPT`, `chat_id = 0` is the global counter, both read `FOR UPDATE` in the
-  connect transaction): `max-failed-attempts` (5) lock the chat for `lock-duration` (1h), `global-max-failed-attempts`
-  (50) every chat for `global-lock-duration` (15m). `DELETE /v1/agents/me/telegram` disconnects the caller's own chat
-  (idempotent 204, resolved from the token, no agent id in the request): its notifications fall back to e-mail, and the
-  agent may request a new link.
+  without a tenant, single use, one chat per account): a chat already linked is answered before the token is consumed
+  or the attempt counted — another agent's valid link is refused as already linked elsewhere, an unusable one as
+  already connected. Its `/start` without a payload welcomes the chat, or tells a linked one it is already connected.
+  Only a well-formed 43-character payload is an attempt: a malformed one is refused without a database read. Wrong
+  links are counted per chat and globally (`T_AGENT_TELEGRAM_ATTEMPT`, `chat_id = 0` is the global counter, both read
+  `FOR UPDATE` in the connect transaction): `max-failed-attempts` (5) lock the chat for `lock-duration` (1h),
+  `global-max-failed-attempts` (50) every chat for `global-lock-duration` (15m). `DELETE /v1/agents/me/telegram`
+  disconnects the caller's own chat (idempotent 204, resolved from the token, no agent id in the request): its
+  notifications fall back to e-mail, and the agent may request a new link.
   Tenant-scoped but for the link row.
 - **customer** — the people behind the mandates: tenants searching for a property and owners offering one
   (`CustomerEntity`, linked to a `Party`; `/v1/customers`). `GET /v1/customers/{id}` is the customer itself, the
@@ -966,7 +967,7 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   photo), with its
   caption and keyboard), `TelegramUpdateHandler` (routes a `callback_query` to its
   `TelegramCallbackHandler` — the mandate domain's offer buttons — gives a `message` the reply of the first
-  `TelegramCommand` bean that recognizes it — the agent domain's `/start` and `/connect` — else `OK`, and ignores
+  `TelegramCommand` bean that recognizes it — the agent domain's `/start` — else `OK`, and ignores
   every other
   update type), two transports (`TelegramPollingTransport` locally: long polling on a virtual thread,
   clearing the webhook first; `TelegramWebhookTransport` in TEST/PROD: registers

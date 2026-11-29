@@ -157,13 +157,35 @@ class AgentTelegramServiceTest {
     }
 
     @Test
-    fun `a chat already linked is refused without a lock`() {
+    fun `a chat linked to another agent is refused without a lock`() {
         doReturn(AgentTelegramEntity(id = 9L, agentId = 20L, chatId = 777L)).whenever(dao).findByChatId(777L)
+        doReturn(row(agentId = 10L)).whenever(dao).findByCode("hash")
 
         assertEquals(AgentTelegramLinkResult.ChatAlreadyLinked, service.connect("T", 777L))
 
         verify(attempts, never()).lock(any())
-        verify(dao, never()).findByCode(any())
+        verify(dao, never()).link(any(), any(), any())
+    }
+
+    @Test
+    fun `a chat linked to the token's own agent is already connected`() {
+        doReturn(AgentTelegramEntity(id = 9L, agentId = 20L, chatId = 777L)).whenever(dao).findByChatId(777L)
+        doReturn(row(agentId = 20L)).whenever(dao).findByCode("hash")
+
+        assertEquals(AgentTelegramLinkResult.AlreadyConnected, service.connect("T", 777L))
+
+        verify(attempts, never()).lock(any())
+        verify(dao, never()).link(any(), any(), any())
+    }
+
+    @Test
+    fun `a linked chat opening an unusable link is already connected`() {
+        doReturn(AgentTelegramEntity(id = 9L, agentId = 20L, chatId = 777L)).whenever(dao).findByChatId(777L)
+        doReturn(null).whenever(dao).findByCode("hash")
+
+        assertEquals(AgentTelegramLinkResult.AlreadyConnected, service.connect("T", 777L))
+
+        verify(attempts, never()).lock(any())
     }
 
     @Test
@@ -213,8 +235,8 @@ class AgentTelegramServiceTest {
         retryAt = retryAt,
     )
 
-    private fun row(expiresAt: Date? = Date(now + 60_000)) =
-        AgentTelegramEntity(id = 9L, tenantId = 1L, agentId = 20L, code = "hash", codeExpiresAt = expiresAt)
+    private fun row(agentId: Long = 20L, expiresAt: Date? = Date(now + 60_000)) =
+        AgentTelegramEntity(id = 9L, tenantId = 1L, agentId = agentId, code = "hash", codeExpiresAt = expiresAt)
 
     // --- chatId / findByChatId
 
