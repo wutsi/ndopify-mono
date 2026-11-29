@@ -17,6 +17,7 @@ import com.wutsi.ndopify.party.dto.KycImageType
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.server.dao.KycCaseRepository
 import com.wutsi.ndopify.party.server.dao.KycImageRepository
+import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.refdata.dto.StorageType
@@ -103,7 +104,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     fun `upload new image`() {
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.FRONT),
-            request("front.jpg", MediaType.IMAGE_JPEG, byteArrayOf(1, 2, 3)),
+            request("front.jpg", MediaType.IMAGE_JPEG, Images.jpeg(1, 1)),
             Void::class.java,
         )
 
@@ -129,7 +130,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     fun `re-upload replaces existing image`() {
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.BACK),
-            request("back.jpg", MediaType.IMAGE_JPEG, byteArrayOf(1, 2, 3)),
+            request("back.jpg", MediaType.IMAGE_JPEG, Images.jpeg(1, 1)),
             Void::class.java,
         )
 
@@ -152,7 +153,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.BACK),
-            request("back.png", MediaType.IMAGE_PNG, byteArrayOf(1, 2, 3)),
+            request("back.png", MediaType.IMAGE_PNG, Images.png(1, 1)),
             Void::class.java,
         )
 
@@ -175,7 +176,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.BACK),
-            request("back.png", MediaType.IMAGE_PNG, byteArrayOf(1, 2, 3)),
+            request("back.png", MediaType.IMAGE_PNG, Images.png(1, 1)),
             ErrorResponse::class.java,
         )
 
@@ -194,7 +195,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.BACK),
-            request("back.jpg", MediaType.IMAGE_JPEG, byteArrayOf(1, 2, 3)),
+            request("back.jpg", MediaType.IMAGE_JPEG, Images.jpeg(1, 1)),
             Void::class.java,
         )
 
@@ -215,7 +216,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.BACK),
-            request("back.jpg", MediaType.IMAGE_JPEG, byteArrayOf(1, 2, 3)),
+            request("back.jpg", MediaType.IMAGE_JPEG, Images.jpeg(1, 1)),
             Void::class.java,
         )
 
@@ -233,7 +234,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.FRONT),
-            request("front.jpg", MediaType.IMAGE_JPEG, byteArrayOf(1, 2, 3)),
+            request("front.jpg", MediaType.IMAGE_JPEG, Images.jpeg(1, 1)),
             ErrorResponse::class.java,
         )
 
@@ -303,7 +304,41 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `invalid mime type`() {
+    fun `the detected type wins over the client's`() {
+        val response = rest.postForEntity(
+            url("kyc-case-100", KycImageType.FRONT),
+            request("me.gif", MediaType.IMAGE_GIF, Images.png(1, 1)),
+            Void::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val case = caseDao.findById("kyc-case-100").get()
+        val image = imageDao.findByKycCaseAndIdentificationTypeAndImageType(
+            case,
+            IdentificationType.NATIONAL_ID,
+            KycImageType.FRONT,
+        )
+        assertNotNull(image)
+        assertEquals("image/png", image.mimeType)
+        assertNewPath(image.path, "png")
+    }
+
+    @Test
+    fun `an over-cap photo is refused`() {
+        val response = rest.postForEntity(
+            url("kyc-case-100", KycImageType.FRONT),
+            request("me.png", MediaType.IMAGE_PNG, Images.headerOnlyPng(100_000, 100_000)),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
+        assertEquals("file", response.body?.error?.parameter?.name)
+        verify(storage, never()).store(any(), any(), any())
+    }
+
+    @Test
+    fun `not an image`() {
         val response = rest.postForEntity(
             url("kyc-case-100", KycImageType.FRONT),
             request("front.txt", MediaType.TEXT_PLAIN, byteArrayOf(1, 2, 3)),
@@ -311,7 +346,7 @@ class UploadKycImageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         )
 
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
-        assertEquals(ErrorCode.KYC_IMAGE_INVALID_MIME_TYPE, response.body?.error?.code)
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
         verify(storage, never()).store(any(), any(), any())
         assertEquals(1, imageDao.findAll().count())
     }

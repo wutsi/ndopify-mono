@@ -154,10 +154,15 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   then `/attach`, through `DirectUploadService`; errors in order: 401 `AUTH_UNAUTHORIZED` (security
   filter), 404 `PARTY_NOT_FOUND`, 403 `HTTP_ACCESS_DENIED`, then the upload's 400s),
   S3 only: presign answers `{url:null}` on local storage, and the multipart `POST /v1/parties/{id}/photo` stays the
-  fallback. A replaced photo's object is kept, so e-mails already sent keep showing it.
+  fallback. Both multipart and attach store the type sniffed from the bytes (JPEG, PNG or WEBP), never the client's
+  `Content-Type`; 400 `HTTP_INVALID_PARAMETER` (`file` / `path`: over 5 MB, other bytes, or over
+  `ndopify.image.max-pixels`). A replaced photo's object is kept, so e-mails already sent keep showing it.
   Tenant-scoped (see Multi-Tenancy below). The image writes are the case's own party's only (`KycAccessService`,
   through the token's membership; no admin bypass): 404 `KYC_CASE_NOT_FOUND` (another tenant too) → 403
-  `HTTP_ACCESS_DENIED` → 400 `KYC_CASE_NOT_PENDING` → the upload's 400s. `get`, `submit`, `search` and `create` are
+  `HTTP_ACCESS_DENIED` → 400 `KYC_CASE_NOT_PENDING` → the upload's 400s. The KYC multipart upload stores the type it
+  sniffs from the bytes (JPEG, PNG or WEBP), never the client's `Content-Type`; its 400 is `HTTP_INVALID_PARAMETER`
+  (`file`: over 5 MB, other bytes, over `ndopify.image.max-pixels`), not `KYC_IMAGE_INVALID_MIME_TYPE` (still defined
+  in `ndopify-dto`, no longer raised). `get`, `submit`, `search` and `create` are
   for the case's own party or an admin (`KycAccessService`): a non-admin's search is forced to its own party (whatever
   `partyId` it passes), and a non-admin creates only for its own party; `POST /v1/identifications` follows the same
   create rule. `GET /v1/parties` is admin-only (`PartyAccessService`); `GET /v1/identifications/{id}` and
@@ -586,6 +591,9 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   section or `PHOTOS`, a missing required field, or a neighbourhood outside the listing's city. The city never
   changes: it's the mandate's, the agent's area. Photos (JPEG / PNG / WEBP) are added `PENDING_VERIFICATION`, and
   can only be deleted from a DRAFT listing; the file stays in the storage (a deleted photo isn't removed from it).
+  The multipart upload types the bytes itself (JPEG, PNG or WEBP), so the path's extension and the row's `mimeType`
+  never follow the client's `Content-Type`; 400 `HTTP_INVALID_PARAMETER` (`file`: over 5 MB, other bytes, over
+  `ndopify.image.max-pixels`).
   A photo can also be uploaded straight to the storage, so its bytes never go through the server:
   `POST /{id}/images/presign` (`PresignUploadRequest` → `PresignUploadResponse`, `{url: null}` on local storage)
   then `POST /{id}/images/attach` (`AttachUploadRequest` → `AttachListingImageResponse`), through

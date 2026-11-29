@@ -12,6 +12,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.server.dao.ListingImageRepository
+import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.refdata.dto.RoleCode
@@ -25,10 +26,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import org.springframework.util.LinkedMultiValueMap
-import java.awt.image.BufferedImage
-import java.io.ByteArrayOutputStream
 import java.net.URL
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -52,11 +50,8 @@ class UploadListingImageEndpointTest : AuthorizationAwareEndpointIntegrationTest
         whenever(storage.publicUrl(any())).thenAnswer { URL("https://cdn.example.com/${it.arguments[0]}") }
     }
 
-    private fun png(width: Int, height: Int): ByteArray {
-        val out = ByteArrayOutputStream()
-        ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_RGB), "png", out)
-        return out.toByteArray()
-    }
+    private fun webp(): ByteArray =
+        javaClass.getResourceAsStream("/files/identity/cm/passport.webp")!!.readBytes()
 
     private fun request(
         fileName: String,
@@ -82,7 +77,7 @@ class UploadListingImageEndpointTest : AuthorizationAwareEndpointIntegrationTest
     fun upload() {
         val response = rest.postForEntity(
             "/v1/listings/101/images/upload",
-            request("living-room.png", MediaType.IMAGE_PNG, png(320, 200)),
+            request("living-room.png", MediaType.IMAGE_PNG, Images.png(320, 200)),
             Void::class.java,
         )
 
@@ -101,10 +96,23 @@ class UploadListingImageEndpointTest : AuthorizationAwareEndpointIntegrationTest
     }
 
     @Test
-    fun webp() {
+    fun `webp - bytes are not a webp`() {
         val response = rest.postForEntity(
             "/v1/listings/101/images/upload",
             request("garden.webp", MediaType.parseMediaType("image/webp"), byteArrayOf(1, 2, 3)),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
+        verify(storage, never()).store(any(), any(), any())
+    }
+
+    @Test
+    fun `a real webp is accepted`() {
+        val response = rest.postForEntity(
+            "/v1/listings/101/images/upload",
+            request("garden.webp", MediaType.parseMediaType("image/webp"), webp()),
             Void::class.java,
         )
 
@@ -116,12 +124,40 @@ class UploadListingImageEndpointTest : AuthorizationAwareEndpointIntegrationTest
     }
 
     @Test
+    fun `the detected type wins over the client's`() {
+        val response = rest.postForEntity(
+            "/v1/listings/101/images/upload",
+            request("living-room.gif", MediaType.IMAGE_GIF, Images.png(1, 1)),
+            Void::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val image = dao.findByListingIdOrderById(101L).single()
+        assertTrue(image.path.endsWith(".png"), image.path)
+        assertEquals("image/png", image.mimeType)
+    }
+
+    @Test
+    fun `an over-cap photo is refused`() {
+        val response = rest.postForEntity(
+            "/v1/listings/101/images/upload",
+            request("me.png", MediaType.IMAGE_PNG, Images.headerOnlyPng(100_000, 100_000)),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
+        assertEquals("file", response.body?.error?.parameter?.name)
+        verify(storage, never()).store(any(), any(), any())
+    }
+
+    @Test
     fun `anonymous - 401`() {
         anonymousUser = true
 
         val response = rest.postForEntity(
             "/v1/listings/101/images/upload",
-            request("living-room.png", MediaType.IMAGE_PNG, png(320, 200)),
+            request("living-room.png", MediaType.IMAGE_PNG, Images.png(320, 200)),
             ErrorResponse::class.java,
         )
 
@@ -147,7 +183,7 @@ class UploadListingImageEndpointTest : AuthorizationAwareEndpointIntegrationTest
     fun `listing not found`() {
         val response = rest.postForEntity(
             "/v1/listings/999/images/upload",
-            request("living-room.png", MediaType.IMAGE_PNG, png(320, 200)),
+            request("living-room.png", MediaType.IMAGE_PNG, Images.png(320, 200)),
             ErrorResponse::class.java,
         )
 
@@ -160,7 +196,7 @@ class UploadListingImageEndpointTest : AuthorizationAwareEndpointIntegrationTest
     fun `listing of another tenant`() {
         val response = rest.postForEntity(
             "/v1/listings/900/images/upload",
-            request("living-room.png", MediaType.IMAGE_PNG, png(320, 200)),
+            request("living-room.png", MediaType.IMAGE_PNG, Images.png(320, 200)),
             ErrorResponse::class.java,
         )
 

@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.party.endpoint
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argThat
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
@@ -11,6 +12,7 @@ import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.party.server.dao.PartyRepository
+import com.wutsi.ndopify.platform.image.Images
 import com.wutsi.ndopify.platform.storage.StorageService
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import org.junit.jupiter.api.BeforeEach
@@ -69,7 +71,7 @@ class UpdatePartyPhotoEndpointTest : AuthorizationAwareEndpointIntegrationTest()
     fun photo() {
         val response = rest.postForEntity(
             "/v1/parties/100/photo",
-            request("me.jpg", MediaType.IMAGE_JPEG, byteArrayOf(1, 2, 3)),
+            request("me.jpg", MediaType.IMAGE_JPEG, Images.jpeg(1, 1)),
             Void::class.java,
         )
 
@@ -82,6 +84,34 @@ class UpdatePartyPhotoEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertTrue(party.modifiedAt.after(party.createdAt))
 
         verify(storage).store(eq(path), any(), eq("image/jpeg"))
+    }
+
+    @Test
+    fun `the detected type wins over the client's`() {
+        val response = rest.postForEntity(
+            "/v1/parties/100/photo",
+            request("me.gif", MediaType.IMAGE_GIF, Images.png(1, 1)),
+            Void::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val party = dao.findById(100L).get()
+        assertTrue(party.photoUrl!!.endsWith(".png"), party.photoUrl)
+        verify(storage).store(argThat { endsWith(".png") }, any(), eq("image/png"))
+    }
+
+    @Test
+    fun `an over-cap photo is refused`() {
+        val response = rest.postForEntity(
+            "/v1/parties/100/photo",
+            request("me.png", MediaType.IMAGE_PNG, Images.headerOnlyPng(100_000, 100_000)),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
+        assertEquals("file", response.body?.error?.parameter?.name)
+        verify(storage, never()).store(any(), any(), any())
     }
 
     @Test
