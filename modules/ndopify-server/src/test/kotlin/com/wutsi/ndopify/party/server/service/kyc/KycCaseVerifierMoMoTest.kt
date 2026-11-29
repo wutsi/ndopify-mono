@@ -162,13 +162,13 @@ class KycCaseVerifierMoMoTest {
     }
 
     @Test
-    fun `no gateway for the number - manual review`() {
+    fun `no gateway for the number - rejected`() {
         setUpPaymentMethods(momo)
         doReturn(null).whenever(gatewayProvider).getByPhoneNumber(momo.number)
 
         val result = verifier.verify(case)[0]
 
-        assertEquals(KycStatus.REQUIRES_MANUAL_VERIFICATION, result.status)
+        assertEquals(KycStatus.REJECTED, result.status)
         assertNull(result.score)
         assertNull(result.errorCode)
         verify(gateway, never()).kycMatch(any())
