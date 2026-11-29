@@ -1,8 +1,10 @@
 package com.wutsi.ndopify.party.server.service.kyc
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.party.dto.IdentificationType
 import org.junit.jupiter.api.BeforeEach
@@ -14,11 +16,14 @@ import org.springframework.ai.chat.model.ChatResponse
 import org.springframework.ai.chat.model.Generation
 import org.springframework.ai.chat.prompt.ChatOptions
 import org.springframework.ai.chat.prompt.Prompt
+import org.springframework.util.MimeTypeUtils
 import java.io.File
 import java.text.SimpleDateFormat
 import java.time.Clock
 import java.util.TimeZone
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class KycInfoExtractorIdentificationTest {
     private val chatModel = mock<ChatModel>()
@@ -34,6 +39,34 @@ class KycInfoExtractorIdentificationTest {
     private fun mockResponse(json: String) {
         doReturn(ChatResponse(listOf(Generation(AssistantMessage(json)))))
             .whenever(chatModel).call(any<Prompt>())
+    }
+
+    @Test
+    fun `prompt puts the instructions in the system message and the images in the user message`() {
+        mockResponse("""{"type": "NATIONAL_ID", "valid": true}""")
+        val images = listOf(
+            KycInfoExtractorIdentificationTest::class.java.getResource("/files/identity/cm/cni-front.png")!!.file,
+            KycInfoExtractorIdentificationTest::class.java.getResource("/files/identity/cm/cni-back.png")!!.file,
+        )
+
+        extractor.extract(images.map { image -> File(image) })
+
+        val captor = argumentCaptor<Prompt>()
+        verify(chatModel).call(captor.capture())
+        val prompt = captor.firstValue
+
+        val system = prompt.systemMessage?.text.orEmpty()
+        assertTrue(system.contains("identity verification"))
+        IdentificationType.entries.forEach { type -> assertTrue(system.contains(type.name)) }
+        assertFalse(system.contains("{{ID_TYPES}}"))
+        assertFalse(system.contains("{{TODAY}}"))
+
+        val message = prompt.userMessage
+        // Spring AI appends its JSON-schema format to the user message; the prompt's own instructions are elsewhere.
+        assertFalse(message.text.orEmpty().contains("You are an expert in identity verification"))
+        assertEquals(2, message.media.size)
+        assertEquals(MimeTypeUtils.IMAGE_PNG, message.media[0].mimeType)
+        assertEquals(MimeTypeUtils.IMAGE_PNG, message.media[1].mimeType)
     }
 
     @Test

@@ -5,6 +5,8 @@ import com.wutsi.ndopify.party.server.service.KycInfoExtractor
 import com.wutsi.ndopify.platform.ai.ChatClients
 import com.wutsi.ndopify.platform.util.MimeUtils
 import org.springframework.ai.chat.client.ChatClient
+import org.springframework.ai.chat.messages.UserMessage
+import org.springframework.ai.content.Media
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.core.io.FileSystemResource
 import org.springframework.http.MediaType
@@ -70,21 +72,27 @@ class KycInfoExtractorIdentification(
         """
     }
 
+    /**
+     * The prompt's instructions go in the system message and the user message carries the images only (#356).
+     * Spring AI builds no user message out of media alone (`user { media }` drops it), so the message is built
+     * explicitly; the output-format text Spring AI adds for the entity conversion is its own, never the prompt.
+     * The mandate document reading shares this call: its [KycInfo] contract is unchanged.
+     */
     override fun extract(images: List<File>): KycInfo {
         val instructions = PROMPT
             .replace("{{ID_TYPES}}", IdentificationType.entries.joinToString(", ") { it.name })
             .replace("{{TODAY}}", LocalDate.now(clock).toString())
 
+        val media = images.map { file ->
+            Media(
+                MediaType.parseMediaType(MimeUtils.getMimeTypeFromExtension(file.extension)),
+                FileSystemResource(file),
+            )
+        }
+
         return client.prompt()
-            .user { user ->
-                val spec = user.text(instructions)
-                images.forEach { file ->
-                    val mediaType = MediaType.parseMediaType(MimeUtils.getMimeTypeFromExtension(file.extension))
-                    val resource = FileSystemResource(file)
-                    spec.media(mediaType, resource)
-                }
-                spec
-            }
+            .system(instructions)
+            .messages(UserMessage.builder().media(media).build())
             .call()
             .entity(KycInfo::class.java)
             ?: KycInfo()
