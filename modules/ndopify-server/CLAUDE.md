@@ -124,8 +124,6 @@ Current domains:
   refused, or a member without access) comes only after a valid credential, which is what the pages' "join" hint
   needs. A
   person in two tenants has one user, one set of credentials, and a membership (party, roles) in each. Nothing
-  `CallerService` still goes through the membership. A
-  person in two tenants has one user, one set of credentials, and a membership (party, roles) in each. Nothing
   creates a membership on sign-in (not even Google One Tap): only registration (`AgentService.create`) does, and a request
   for signature (`ContractSignerService`), for the parties asked to sign, with `e-signature` access, and a match
   proposal e-mail (`MatchLinkTokenService`), for the customer, with `public-portal` access.
