@@ -12,7 +12,9 @@ import org.springframework.transaction.event.TransactionalEventListener
 
 /**
  * Registers a customer's interest in a listing on the search it already has ([ExistingSearchInterestEvent]), once the
- * creation is committed: the match of the pair, the agent's message and, for an approved search, its proposal.
+ * creation is committed. A trusted request gets the match of the pair ACCEPTED, its agent's message and, for an
+ * approved search, its proposal; an untrusted one gets the pair PROPOSED and the customer's proposal e-mail, nothing
+ * for its agent.
  *
  * Runs on an executor thread once the creation is committed, so a failure never fails, nor rolls back, the customer's
  * request: it's only logged. That thread has no request: the tenant and a logger are set on it for the duration of the
@@ -33,8 +35,13 @@ class MatchInterestEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("mandate_id", event.mandateId)
             logger.add("listing_id", event.listingId)
+            logger.add("accepted", event.accepted)
 
-            val matchId = service.registerInterest(event.mandateId, event.listingId)
+            val matchId = if (event.accepted) {
+                service.registerInterest(event.mandateId, event.listingId)
+            } else {
+                service.proposeInterest(event.mandateId, event.listingId)
+            }
             logger.add("match_id", matchId)
             logger.add("success", true)
         } catch (ex: Exception) {
