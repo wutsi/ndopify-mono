@@ -2,19 +2,21 @@ package com.wutsi.ndopify.agent.server.endpoint
 
 import com.wutsi.ndopify.BaseEndpointIntegrationTest
 import com.wutsi.ndopify.agent.server.dao.AgentTelegramRepository
-import com.wutsi.ndopify.agent.server.telegram.AgentTelegramCommand
+import com.wutsi.ndopify.agent.server.telegram.AgentTelegramStartCommand
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import org.mockito.Mockito.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 @TestPropertySource(
@@ -27,9 +29,11 @@ import kotlin.test.assertNull
 @Sql(
     scripts = ["/db/test/clean.sql", "/db/test/agent/GetAgentEndpoint.sql"],
     statements = [
-        // Agent 2 belongs to tenant 2; the webhook below carries no token and no tenant.
+        // Agent 2 belongs to tenant 2; the webhook below carries no token and no tenant. The digest is the SHA-256
+        // of 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG.
         "INSERT INTO T_AGENT_TELEGRAM(tenant_id, agent_id, code, code_expires_at) " +
-            "VALUES (2, 2, '123456', DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE))",
+            "VALUES (2, 2, '834b6e67aab8d76ccef4846478052cf0737a3107973ec19c7b7ec9dd1b1cf304', " +
+            "DATE_ADD(UTC_TIMESTAMP(), INTERVAL 10 MINUTE))",
     ],
 )
 class AgentTelegramWebhookEndpointTest : BaseEndpointIntegrationTest() {
@@ -40,37 +44,55 @@ class AgentTelegramWebhookEndpointTest : BaseEndpointIntegrationTest() {
     private lateinit var dao: AgentTelegramRepository
 
     @Test
-    fun `a connect from another tenant links its agent`() {
-        val headers = HttpHeaders().apply {
-            contentType = MediaType.APPLICATION_JSON
-            set("X-Telegram-Bot-Api-Secret-Token", "test-secret")
-        }
-        val body = """{"update_id":1,"message":{"message_id":2,"chat":{"id":777},"text":"/connect 123456"}}"""
+    fun `a start-link from another tenant links its agent`() {
+        val response = post("""{"update_id":1,"message":{"message_id":2,"chat":{"id":777},"text":"/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"}}""")
 
-        val response = rest.postForEntity("/telegram/webhook", HttpEntity(body, headers), Void::class.java)
-
-        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(HttpStatus.OK, response)
         val link = dao.findByAgentId(2L)!!
         assertEquals(777L, link.chatId)
+        assertNotNull(link.linkedAt)
         assertNull(link.code)
         assertNull(link.codeExpiresAt)
-        verify(client).sendMessage(777L, AgentTelegramCommand.CONNECTED)
+        verify(client).sendMessage(777L, AgentTelegramStartCommand.CONNECTED)
     }
 
     @Test
-    fun `an unknown code gets the invalid message and writes nothing`() {
+    fun `a used link is refused, and the chat stays unlinked`() {
+        post("""{"update_id":3,"message":{"message_id":4,"chat":{"id":778},"text":"/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"}}""")
+
+        val response = post("""{"update_id":2,"message":{"message_id":3,"chat":{"id":777},"text":"/start 0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"}}""")
+
+        assertEquals(HttpStatus.OK, response)
+        assertNull(dao.findByChatId(777L))
+        verify(client).sendMessage(777L, AgentTelegramStartCommand.INVALID)
+    }
+
+    @Test
+    fun `an unknown token gets the invalid message and writes nothing`() {
+        val response = post("""{"update_id":2,"message":{"message_id":3,"chat":{"id":777},"text":"/start AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}""")
+
+        assertEquals(HttpStatus.OK, response)
+        val link = dao.findByAgentId(2L)!!
+        assertNull(link.chatId)
+        assertEquals("834b6e67aab8d76ccef4846478052cf0737a3107973ec19c7b7ec9dd1b1cf304", link.code)
+        verify(client).sendMessage(777L, AgentTelegramStartCommand.INVALID)
+    }
+
+    @Test
+    fun `the removed connect command is ignored`() {
+        val response = post("""{"update_id":2,"message":{"message_id":3,"chat":{"id":777},"text":"/connect 123456"}}""")
+
+        assertEquals(HttpStatus.OK, response)
+        val link = dao.findByAgentId(2L)!!
+        assertNull(link.chatId)
+        verify(client).sendMessage(777L, "OK")
+    }
+
+    private fun post(body: String): HttpStatusCode {
         val headers = HttpHeaders().apply {
             contentType = MediaType.APPLICATION_JSON
             set("X-Telegram-Bot-Api-Secret-Token", "test-secret")
         }
-        val body = """{"update_id":2,"message":{"message_id":3,"chat":{"id":777},"text":"/connect 000000"}}"""
-
-        val response = rest.postForEntity("/telegram/webhook", HttpEntity(body, headers), Void::class.java)
-
-        assertEquals(HttpStatus.OK, response.statusCode)
-        val link = dao.findByAgentId(2L)!!
-        assertNull(link.chatId)
-        assertEquals("123456", link.code)
-        verify(client).sendMessage(777L, AgentTelegramCommand.INVALID)
+        return rest.postForEntity("/telegram/webhook", HttpEntity(body, headers), Void::class.java).statusCode
     }
 }
