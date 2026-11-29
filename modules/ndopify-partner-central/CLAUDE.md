@@ -99,7 +99,11 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `/v1/otp` then `/v1/auth` with `AuthType.OTP` and `ApplicationCode.PARTNER_CENTRAL`. A wrong code shows the attempts
   the account lock leaves (`error.data.remainingAttempts`, `OtpLockMessage.invalid`), and a locked account the wait
   (`error.data.lockedUntil`, `OtpLockMessage.locked`) on both steps: `/v1/auth` and `/v1/otp` answer 409
-  `AUTH_ACCOUNT_LOCKED`, so the e-mail step says it too. The JWT is kept in the
+  `AUTH_ACCOUNT_LOCKED`, so the e-mail step says it too. A refused code request (429 `AUTH_RATE_LIMITED`) says when to
+  retry from `error.data.retryAt` (`OtpLockMessage.throttled`: « Trop de demandes de code. Réessayez dans N minutes. »,
+  the vager sentence without a readable `retryAt`) — a distinct sentence from the lock's, since the account is not
+  blocked; the e-mail step keeps the typed address. The login log carries ndopify-server's status and error code
+  only, never its body, which can name the address. The JWT is kept in the
   HTTP-only `__npc_access_token` cookie (`AccessTokenService`) and decoded by `JwtAuthenticationFilter`, which clears
   the cookie of a token that doesn't decode (expired) and marks the request `ACCESS_TOKEN_REJECTED`, so that
   `AuthorizationClientHttpRequestInterceptor` doesn't forward it (ndopify-server would answer 401). `AccessTokenRenewalFilter`
