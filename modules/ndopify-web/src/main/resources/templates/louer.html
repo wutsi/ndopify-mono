@@ -2,10 +2,10 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(
     'Ndopify — Confiez votre recherche de logement à un agent vérifié',
-    |Décrivez votre recherche : un agent vérifié de votre secteur la prend en charge, vous propose des biens qui vous correspondent et organise vos visites, sur place ou en vidéo. Gratuit jusqu'à la signature du bail.|,
+    |Décrivez votre recherche : elle devient un mandat, confié à un seul agent vérifié de vos quartiers. Il vous propose des biens un par un, organise vos visites, et le mandat se ferme à la signature du bail.|,
     ${#strings.isEmpty(tenant.publicPortalUrl) ? null : tenant.publicPortalUrl + '/louer'},
     'Ndopify — Un agent vérifié pour votre recherche de logement',
-    |Un agent vérifié de votre secteur, des biens choisis pour vous, des visites organisées. Gratuit jusqu'à la signature du bail.|,
+    |Un seul agent vérifié sur votre recherche, des propositions expliquées, des visites confirmées, et un mandat qui se ferme à la signature du bail.|,
     null,
     null,
     null,
@@ -16,6 +16,13 @@
   The renter's page (HomeController), at /louer since / became the goal picker: today's home page, unchanged but for the
   shell and the Louer / Acheter switch (from the prototype src/main/html/v2/louer.html). Every call to action opens
   Partner Central's "Trouver un bien" wizard (findPropertyUrl), and is left out without it.
+
+  Its argument follows the order the sales decks use (docs/pitch/): what happens today, the chain of the mandate (the
+  three visibility channels and the closing at the end, never promised before), the proof, what changes for the
+  visitor, then the objections and the limits. The wording stays descriptive: no figures, no promise beyond the mandate.
+
+  One accent button per screen: the hero's and the last one are primary; the two in between are secondary (filled on the
+  white band, outline on the pale-blue one) so that no viewport ever shows two primary buttons.
 */-->
 <body data-page="home">
 <th:block th:replace="~{fragments/site-header :: header('louer', 'Menu', true, false)}"></th:block>
@@ -29,15 +36,60 @@
             </nav>
             <span class="hero__eyebrow">Un agent vérifié, dans votre secteur</span>
             <h1>Confiez votre recherche de logement à un agent vérifié</h1>
-            <p class="hero__sub">Décrivez ce que vous cherchez en quelques minutes. Un agent de votre secteur prend
-                votre recherche en charge, vous propose des biens qui vous correspondent et organise vos visites.</p>
+            <p class="hero__sub">Votre recherche devient un mandat, confié à un seul agent vérifié de vos quartiers.
+                Il vous propose des biens un par un, organise vos visites, et le mandat se ferme à la signature du
+                bail.</p>
             <ul class="proof-stats">
                 <li><strong>100 %</strong>des agents vérifiés</li>
-                <li><strong>100 %</strong>des propriétés vérifiées</li>
-                <li><strong>1 mois</strong>de frais à la signature du bail</li>
+                <li><strong>0 FCFA</strong>pour trouver votre agent</li>
+                <li><strong>1 seul</strong>agent sur votre recherche</li>
             </ul>
             <div class="cta-row" th:if="${findPropertyUrl}">
                 <a class="btn btn-primary" th:href="${findPropertyUrl}">Lancer ma recherche</a>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="aujourdhui-heading" class="section section--secondary">
+        <div class="container">
+            <div class="section__head section__head--prose">
+                <h2 id="aujourdhui-heading">Ce qui se passe aujourd'hui</h2>
+                <p>Une annonce relayée dans un groupe WhatsApp ne dit ni qui la suit, ni si le bien est libre, ni qui
+                    doit rappeler. Des numéros qui ne répondent pas, ou qui répondent pour un autre logement. Des
+                    visites fixées puis annulées, sans explication.</p>
+                <p>Votre demande se perd entre deux messages, et le propriétaire attend toujours une visite.</p>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="comment-heading" class="section section--default">
+        <div class="container">
+            <div class="section__head">
+                <h2 id="comment-heading">De votre demande à la signature du bail</h2>
+                <p>Une seule chaîne. À chaque étape, vous savez ce qu'attend la suivante — et rien ne s'ouvre avant
+                    que la précédente soit faite.</p>
+            </div>
+            <ol class="steps steps--chain">
+                <li><h3>Décrivez votre recherche</h3>
+                    <p>Ville, quartiers, type de bien, budget, équipements et date d'emménagement : sept étapes, sans
+                        compte à créer pour commencer.</p></li>
+                <li><h3>Un seul agent la reçoit</h3>
+                    <p>Votre recherche est proposée, un agent à la fois, à un agent vérifié de vos quartiers. Il a 1 h
+                        en journée pour l'accepter ; sinon, elle repart vers un autre agent.</p></li>
+                <li><h3>Vous signez le mandat</h3>
+                    <p>Vous recevez le mandat de recherche par e-mail et le signez en ligne. Vous êtes la seule partie
+                        à signer : votre signature approuve la recherche et lance le travail de l'agent.</p></li>
+                <li><h3>Votre mandat devient visible</h3>
+                    <p>Trois canaux, ensemble : une annonce publique partageable, les biens publiés par les autres
+                        agents — vos critères y sont confrontés — et les propositions que votre agent vous envoie un
+                        par un.</p></li>
+                <li><h3>Vous visitez, puis le mandat se ferme</h3>
+                    <p>Choisissez un créneau : votre agent le confirme et vous recevez un code de visite. Après la
+                        visite, donnez votre avis. Quand le bail est signé, votre agent enregistre le loyer final et le
+                        mandat se ferme.</p></li>
+            </ol>
+            <div class="cta-row" th:if="${findPropertyUrl}">
+                <a class="btn btn-secondary" th:href="${findPropertyUrl}">Lancer ma recherche</a>
             </div>
         </div>
     </section>
@@ -72,32 +124,57 @@
                 </li>
             </ul>
             <div class="cta-row" th:if="${findPropertyUrl}">
-                <a class="btn btn-primary" th:href="${findPropertyUrl}">Lancer ma recherche</a>
+                <a class="btn btn-outline" th:href="${findPropertyUrl}">Lancer ma recherche</a>
             </div>
         </div>
     </section>
 
-    <section aria-labelledby="comment-heading" class="section section--default">
+    <section aria-labelledby="change-heading" class="section section--default">
         <div class="container">
             <div class="section__head">
-                <h2 id="comment-heading">Comment ça marche</h2>
+                <h2 id="change-heading">Ce que ça change</h2>
+                <p>Au même moment de votre recherche, avec et sans Ndopify.</p>
             </div>
-            <ol class="steps">
-                <li><h3>Décrivez votre recherche</h3>
-                    <p>Ville, quartiers, type de bien, budget, équipements et date d'emménagement : quelques minutes
-                        suffisent.</p></li>
-                <li><h3>Un agent prend votre recherche</h3>
-                    <p>Un agent vérifié de votre secteur l'accepte. Vous recevez un e-mail, puis le mandat de recherche
-                        à signer en ligne.</p></li>
-                <li><h3>Recevez des propositions</h3>
-                    <p>Votre agent vous envoie par e-mail les biens qui correspondent à vos critères. Vous dites ce qui
-                        vous intéresse.</p></li>
-                <li><h3>Visitez, sur place ou en vidéo</h3>
-                    <p>Choisissez un créneau, votre agent le confirme et vous recevez votre code de visite. Après la
-                        visite, donnez votre avis.</p></li>
-            </ol>
-            <div class="cta-row" th:if="${findPropertyUrl}">
-                <a class="btn btn-primary" th:href="${findPropertyUrl}">Lancer ma recherche</a>
+            <div class="table-wrap">
+                <table class="compare">
+                    <caption class="visually-hidden">Aujourd'hui et avec Ndopify, à chaque étape de votre
+                        recherche</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col"><span class="visually-hidden">Étape</span></th>
+                        <th scope="col">Aujourd'hui</th>
+                        <th scope="col">Avec Ndopify</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">Trouver les biens</th>
+                        <td data-label="Aujourd'hui">Des annonces sans photo, ou avec la photo d'un autre bien.</td>
+                        <td data-label="Avec Ndopify">Un agent de vos quartiers cherche pour vous.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Savoir qui suit la demande</th>
+                        <td data-label="Aujourd'hui">Personne ne sait qui doit rappeler.</td>
+                        <td data-label="Avec Ndopify">Un seul agent, nommé dans votre mandat.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Répondre aux propositions</th>
+                        <td data-label="Aujourd'hui">Vingt appels, et des visites pour rien.</td>
+                        <td data-label="Avec Ndopify">Un bien à la fois, et deux réponses : « Ça m'intéresse » ou « Pas
+                            pour moi ».</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Visiter</th>
+                        <td data-label="Aujourd'hui">Des visites fixées puis annulées, sans explication.</td>
+                        <td data-label="Avec Ndopify">Un créneau confirmé, un code de visite, un rappel la veille.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Conclure</th>
+                        <td data-label="Aujourd'hui">Un bail signé à la hâte, sans savoir qui l'a rédigé.</td>
+                        <td data-label="Avec Ndopify">Le loyer final est enregistré, et le mandat se ferme.</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </section>
@@ -110,68 +187,70 @@
             <div class="faq-list">
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-1" aria-expanded="false" class="faq-trigger">Comment Ndopify
+                        <button aria-controls="faq-1" aria-expanded="false" class="faq-trigger">Est-ce que je vais
+                            recevoir vingt appels ?<span aria-hidden="true" class="chevron">▾</span></button>
+                    </h3>
+                    <div class="faq-panel" hidden id="faq-1"><p>Non. Votre recherche est proposée à un seul agent à la
+                        fois, et votre numéro n'est pas publié : l'annonce publique porte le contact de votre agent.
+                        Seul l'agent qui travaille votre mandat voit vos coordonnées.</p></div>
+                </div>
+                <div class="faq-item">
+                    <h3>
+                        <button aria-controls="faq-2" aria-expanded="false" class="faq-trigger">Comment Ndopify
                             choisit-il l'agent qui prend ma recherche ?<span aria-hidden="true" class="chevron">▾</span>
                         </button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-1"><p>Votre recherche est proposée en priorité aux agents
-                        vérifiés qui travaillent dans vos quartiers, en tenant compte de leur disponibilité, de leur
-                        réactivité et des avis de leurs clients. Le premier qui l'accepte devient votre agent.</p></div>
+                    <div class="faq-panel" hidden id="faq-2"><p>Votre recherche est proposée, un agent à la fois, aux
+                        agents vérifiés qui travaillent dans vos quartiers, en tenant compte de leur disponibilité, de
+                        leur réactivité et des avis de leurs clients. L'agent a 1 h en journée pour l'accepter ; sinon,
+                        elle repart vers un autre agent. Le premier qui l'accepte devient votre agent.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-2" aria-expanded="false" class="faq-trigger">Qu'est-ce qu'un agent
-                            vérifié ?<span aria-hidden="true" class="chevron">▾</span></button>
+                        <button aria-controls="faq-3" aria-expanded="false" class="faq-trigger">Faut-il installer une
+                            application ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-2"><p>Un agent qui a envoyé sa pièce d'identité (recto,
-                        verso et selfie) et dont le compte Mobile Money est bien à son nom. Sans cette vérification, il
-                        ne reçoit aucune recherche.</p></div>
+                    <div class="faq-panel" hidden id="faq-3"><p>Non. Le formulaire et les pages s'ouvrent dans le
+                        navigateur de votre téléphone, sans rien à installer. Votre agent vous contacte ensuite sur
+                        WhatsApp ou par e-mail.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-3" aria-expanded="false" class="faq-trigger">Pourquoi signer un
+                        <button aria-controls="faq-4" aria-expanded="false" class="faq-trigger">Pourquoi signer un
                             mandat de recherche ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-3"><p>Le mandat écrit noir sur blanc ce que vous cherchez et
-                        ce que fait votre agent. Vous le recevez par e-mail et le signez en ligne. Votre agent ne vous
-                        propose des visites qu'une fois le mandat signé.</p></div>
+                    <div class="faq-panel" hidden id="faq-4"><p>Le mandat écrit noir sur blanc ce que vous cherchez et
+                        ce que fait votre agent. Vous le recevez par e-mail et le signez en ligne, et vous êtes la seule
+                        partie à signer. Votre agent ne vous propose des visites qu'une fois le mandat signé.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-4" aria-expanded="false" class="faq-trigger">Comment vais-je
-                            recevoir les propositions ?<span aria-hidden="true" class="chevron">▾</span></button>
+                        <button aria-controls="faq-5" aria-expanded="false" class="faq-trigger">Comment savoir si le bien
+                            existe vraiment ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-4"><p>Par e-mail, avec un lien vers le bien : photos,
-                        description, prix et la liste des critères qu'il remplit. Répondez « Ça m'intéresse » ou « Pas
-                        pour moi » ; votre agent est prévenu de votre réponse.</p></div>
+                    <div class="faq-panel" hidden id="faq-5"><p>La page publique d'un bien indique la date de son audit
+                        et ce qui a été vérifié : un agent l'a visité, photographié, et a relevé sa position et ses
+                        compteurs avant publication. Elle indique aussi ce qui ne l'est pas — Ndopify ne consulte pas le
+                        registre foncier.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-5" aria-expanded="false" class="faq-trigger">Une proposition ne me
+                        <button aria-controls="faq-6" aria-expanded="false" class="faq-trigger">Une proposition ne me
                             convient pas : que se passe-t-il ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-5"><p>Répondez « Pas pour moi » en indiquant pourquoi (prix,
+                    <div class="faq-panel" hidden id="faq-6"><p>Répondez « Pas pour moi » en indiquant pourquoi (prix,
                         quartier, taille…). Votre agent connaît ainsi vos raisons et continue à chercher pour
                         vous.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-6" aria-expanded="false" class="faq-trigger">Comment se passe une
+                        <button aria-controls="faq-7" aria-expanded="false" class="faq-trigger">Comment se passe une
                             visite ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-6"><p>Depuis une proposition qui vous intéresse, choisissez
+                    <div class="faq-panel" hidden id="faq-7"><p>Depuis une proposition qui vous intéresse, choisissez
                         une visite sur place ou en vidéo WhatsApp et un créneau. Votre agent la confirme et vous
                         recevez un code de visite, à lui donner en arrivant. Vous recevez un rappel la veille et
                         pouvez annuler jusqu'au début de la visite.</p></div>
-                </div>
-                <div class="faq-item">
-                    <h3>
-                        <button aria-controls="faq-7" aria-expanded="false" class="faq-trigger">Quand dois-je payer la
-                            commission ?<span aria-hidden="true" class="chevron">▾</span></button>
-                    </h3>
-                    <div class="faq-panel" hidden id="faq-7"><p>Uniquement si vous signez un bail pour un bien trouvé
-                        par votre agent : la commission est d'1 mois de loyer, comme indiqué dans votre mandat.</p>
-                    </div>
                 </div>
             </div>
             <div class="cta-row" th:if="${findPropertyUrl}">

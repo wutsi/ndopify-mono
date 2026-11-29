@@ -106,6 +106,8 @@ a { color: var(--color-text-info); }
 .section--secondary { background: var(--color-bg-secondary); }
 .section__head { margin-bottom: var(--space-xl); }
 .section__head p { color: var(--color-text-default); }
+/* A run of body copy (not a one-line lead) stops at a comfortable measure, as the FAQ and the callouts do */
+.section__head--prose { max-width: 48rem; }
 
 .visually-hidden {
   position: absolute;
@@ -394,6 +396,11 @@ a { color: var(--color-text-info); }
   font-family: var(--font-body);
 }
 .steps h3 { font-size: 1.125rem; margin-bottom: var(--space-sm); }
+/* The mandate chain: the same numbered steps, stacked, when there are more than four — five would not
+   fit one row (the fifth falls alone under the first four), and the chain reads better downwards. */
+.steps--chain { grid-template-columns: 1fr; max-width: 48rem; gap: var(--space-xl); }
+.steps--chain li { padding-top: 0; padding-left: 3rem; }
+.steps--chain li::before { top: 0; }
 
 /* Pricing table */
 .table-wrap { overflow-x: auto; }
@@ -412,6 +419,47 @@ table.pricing tbody tr:nth-child(even) td { background: var(--surface-low); }
   table.pricing { min-width: 0; }
   table.pricing th:nth-child(3),
   table.pricing td:nth-child(3) { display: none; }
+}
+
+/* Comparison table: one moment of the journey, today vs with Ndopify.
+   Same conventions as the rental terms table (alternating rows per DESIGN.md). */
+table.compare { width: 100%; border-collapse: collapse; }
+table.compare thead th {
+  padding: var(--space-md) var(--space-xl);
+  border-bottom: 1px solid var(--color-border-default);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--color-text-info);
+}
+table.compare tbody th, table.compare tbody td {
+  padding: var(--space-lg) var(--space-xl);
+  border-bottom: 1px solid var(--color-border-default);
+  text-align: left;
+  vertical-align: top;
+}
+table.compare tbody th { width: 26%; font-weight: 600; }
+table.compare tbody td { color: var(--color-text-default); }
+table.compare tbody tr > :last-child { font-weight: 600; }
+table.compare tbody tr:nth-child(odd) > * { background: var(--surface-lowest); }
+table.compare tbody tr:nth-child(even) > * { background: var(--surface-low); }
+@media (max-width: 767px) {
+  table.compare, table.compare tbody, table.compare tr,
+  table.compare tbody th, table.compare tbody td { display: block; }
+  table.compare thead { display: none; }
+  table.compare tbody tr { padding: var(--space-lg) var(--space-md); border-bottom: 1px solid var(--color-border-default); }
+  table.compare tbody tr > * { padding: 0 0 var(--space-md); border-bottom: 0; }
+  table.compare tbody th { width: auto; }
+  table.compare tbody tr > :last-child { padding-bottom: 0; }
+  table.compare tbody td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-text-info);
+    margin-bottom: var(--space-sm);
+  }
 }
 
 /* FAQ accordion */
@@ -645,6 +693,9 @@ fieldset.step h3 { margin-bottom: var(--space-xl); }
 }
 .site-footer nav a { color: var(--color-text-default); text-decoration: none; }
 .site-footer small { color: var(--color-text-default); }
+/* The brand mark is a fixed square: it must never shrink with the row (a wrapped footer line would flatten it),
+   and a tenant icon that is not square keeps its proportions instead of being stretched to 32x32. */
+.site-footer__inner > img { flex: 0 0 auto; object-fit: contain; }
 
 @media (max-width: 767px) {
   .wizard-actions { flex-direction: column-reverse; }

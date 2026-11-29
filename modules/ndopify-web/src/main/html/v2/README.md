@@ -22,7 +22,7 @@ The DTOs already carry `listingType` (`SALE` / `RENTAL`) on `Mandate` and `Listi
 | Page | Change |
 |---|---|
 | `index.html` (`/`) | New home: *Quel est votre projet immobilier ?* — four cards in two groups (*Je cherche un bien*: Louer, Acheter; *J'ai un bien*: Mettre en location, Vendre), each a plain link to its landing page. Then the shared promise (verified agent, agent of your area, signed mandate, nothing to pay up front), the 4 steps, and a band for agents. Works without JavaScript. |
-| `louer.html` (`/louer`) | The MVP's `index.html` (tenant page) moved to `/louer`, with a *Louer / Acheter* switch in the hero. Rental wording unchanged (1 mois de loyer de commission, à la signature du bail). |
+| `louer.html` (`/louer`) | The MVP's `index.html` (tenant page) moved to `/louer`, with a *Louer / Acheter* switch in the hero. It now carries the decks' argument in the site's register: *Ce qui se passe aujourd'hui* (the WhatsApp-group failure), the mandate chain in five numbered steps — one agent at a time, the signature, the three visibility channels, and the closing at the lease — *Nos garanties*, the *Ce que ça change* comparison table (Aujourd'hui / Avec Ndopify, five rows), then seven questions taken from the visitor's fears. Its three stats are **100 %** des agents vérifiés, **0 FCFA** pour trouver votre agent, **1 seul** agent sur votre recherche. It quotes **no commission**: the platform does not handle the transaction, so the figure and the *« quand dois-je payer »* question are gone. One accent button per screen: the hero's and the last one are primary, the two in between secondary (filled on the white band, outline on the pale-blue one) so no viewport shows two primary buttons. |
 | `acheter.html` (`/acheter`) | New buyer page: what the agent does for a buyer (searches and proposes, visits on site or by WhatsApp video, puts them in touch with the seller), how the agent is chosen (verified, of the area, handles rentals and sales, ratings), a callout for buyers abroad, FAQ (land, cost, video visits, title deed, mandate). The commission is **a percentage of the sale price, written in the mandate**, with no figure and no promise about who pays it. |
 | `bailleur.html` (`/owner`) | A *Mettre en location / Vendre* switch in the hero; otherwise unchanged (rental owners' page). |
 | `vendre.html` (`/owner/sell`) | New seller page: what the agent does for a seller (audit, photos, publication, presented to matching buyers, visits on site or by video, seller sets the price and chooses the buyer), how the agent is chosen, a callout on the buyers' searches already on Ndopify, FAQ (cost, agent choice, who sets the price, land, deed at the notary, letting instead). The sale price is paid to the seller directly; the commission is **a percentage of the sale price, written in the mandate**. |
@@ -145,8 +145,9 @@ say who pays it (#257).
 
 ## Not built yet
 
-- `/`, `/louer`, `/acheter`, `/owner/sell`: only `/`, `/owner` and `/agent` exist in `templates/` (and
-  `SecurityConfiguration`); the served `/` is still the tenant page.
+- `/`, `/acheter`, `/owner/sell`: only `/`, `/louer`, `/owner` and `/agent` exist in `templates/` (and
+  `SecurityConfiguration`); the served `/` is still the tenant page, `/louer` now carrying this prototype's
+  argument as served.
 - The emitted pages of the sale flows: the sale wording of the listing, proposition and visit pages is prototyped
   here, not yet in the served templates; e-mails and Telegram messages are approved copy, not pages.
 - The sale branches of Partner Central's wizards exist in its own `v2/` prototype, not in its served templates.

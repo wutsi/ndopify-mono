@@ -77,19 +77,115 @@ class LouerTemplateTest {
         )
         assertEquals("https://www.ndopify.cm/louer", page.selectFirst("link[rel=canonical]")?.attr("href"))
         val text = page.text()
-        assertTrue(text.contains("1 mois"), text)
-        assertTrue(text.contains("à la signature du bail"), text)
+        assertTrue(text.contains("recherche de logement"), text)
+        assertTrue(text.contains("votre avis"), text)
         assertTrue(text.contains("Lancer ma recherche"))
     }
 
     @Test
-    fun `every call to action opens find-property`() {
+    fun `the page quotes no commission because the platform does not handle the transaction`() {
         val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
 
-        val ctas = page.select("a.btn-primary")
-        assertTrue(ctas.size >= 3, ctas.size.toString())
+        val text = page.text().lowercase()
+        assertFalse(text.contains("commission"), text)
+        assertFalse(text.contains("1 mois"), text)
+    }
+
+    @Test
+    fun `the page names what happens today before the solution`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        val headings = page.select("main h2").map { it.text() }
+        val today = headings.indexOf("Ce qui se passe aujourd'hui")
+        assertTrue(today >= 0, headings.toString())
+        assertTrue(today < headings.indexOf("De votre demande à la signature du bail"), headings.toString())
+        assertTrue(page.text().contains("Votre demande se perd entre deux messages"), page.text())
+    }
+
+    @Test
+    fun `the chain runs to the closing of the mandate, through the three channels`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        val steps = page.select("ol.steps > li")
+        assertEquals(5, steps.size)
+        val titles = steps.map { it.selectFirst("h3")?.text() }
+        assertEquals("Vous visitez, puis le mandat se ferme", titles.last())
+        val text = page.text()
+        listOf("annonce publique partageable", "autres agents", "propositions").forEach {
+            assertTrue(text.contains(it), it)
+        }
+        assertTrue(text.contains("le mandat se ferme"), text)
+    }
+
+    @Test
+    fun `the comparison table states today against Ndopify for each step`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        val table = page.selectFirst("table.compare")
+        assertTrue(table != null)
+        assertEquals(listOf("Aujourd'hui", "Avec Ndopify"), table!!.select("thead th").map { it.text() }.drop(1))
+        assertEquals(5, table.select("tbody tr").size)
+        assertTrue(table.select("tbody th[scope=row]").isNotEmpty())
+        val first = table.select("tbody tr").first()!!
+        assertEquals(
+            listOf("Aujourd'hui", "Avec Ndopify"),
+            first.select("td").map { it.attr("data-label") },
+        )
+    }
+
+    @Test
+    fun `the stats state the trust, the assignment and the price`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        val stats = page.select(".proof-stats li").map { it.text() }
+        assertEquals(
+            listOf(
+                "100 %des agents vérifiés",
+                "0 FCFApour trouver votre agent",
+                "1 seulagent sur votre recherche",
+            ),
+            stats,
+        )
+        assertFalse(page.text().contains("propriétés vérifiées"), stats.toString())
+    }
+
+    @Test
+    fun `the questions are the visitor's, not the mechanism's`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        val questions = page.select(".faq-trigger").map { it.text().removeSuffix("▾").trim() }
+        assertEquals(
+            listOf(
+                "Est-ce que je vais recevoir vingt appels ?",
+                "Comment Ndopify choisit-il l'agent qui prend ma recherche ?",
+                "Faut-il installer une application ?",
+                "Pourquoi signer un mandat de recherche ?",
+                "Comment savoir si le bien existe vraiment ?",
+                "Une proposition ne me convient pas : que se passe-t-il ?",
+                "Comment se passe une visite ?",
+            ),
+            questions,
+        )
+        assertEquals(questions.size, page.select(".faq-panel").size)
+        assertEquals(questions.size, page.select(".faq-panel[id]").map { it.id() }.distinct().size)
+    }
+
+    @Test
+    fun `every call to action opens find-property, and only two are primary`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
+
+        val ctas = page.select("a.btn")
+        assertEquals(4, ctas.size, ctas.size.toString())
         assertTrue(ctas.all { it.text() == "Lancer ma recherche" })
         assertTrue(ctas.all { it.attr("href") == findPropertyUrl })
+
+        // One primary above the fold and one at the end; the two in between are secondary, on the variant that
+        // reads on their band. No viewport shows two accent buttons (DESIGN.md: primary is for one call per screen).
+        assertEquals(
+            listOf("btn btn-primary", "btn btn-secondary", "btn btn-outline", "btn btn-primary"),
+            ctas.map { it.attr("class") },
+        )
+        assertEquals(2, page.select("a.btn-primary").size)
     }
 
     @Test
