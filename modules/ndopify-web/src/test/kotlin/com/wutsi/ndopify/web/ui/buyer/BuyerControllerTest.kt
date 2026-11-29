@@ -37,18 +37,6 @@ class BuyerControllerTest {
     }
 
     @Test
-    fun `buyer page carries the tenant's formatted zero`() {
-        val result = page(context(tenant))
-
-        assertEquals("0\u00A0FCFA", result.modelAndView?.model?.get("zeroAmount"))
-        assertEquals(
-            "0\u00A0EUR",
-            page(context(tenant.copy(monetaryFormat = "#,###,##0 EUR", currencySymbol = "EUR")))
-                .modelAndView?.model?.get("zeroAmount"),
-        )
-    }
-
-    @Test
     fun `no URL without a partner central URL`() {
         assertNull(page(context(tenant.copy(partnerCentralUrl = " "))).modelAndView?.model?.get("findPropertyUrl"))
         assertNull(page(context(tenant.copy(partnerCentralUrl = null))).modelAndView?.model?.get("findPropertyUrl"))

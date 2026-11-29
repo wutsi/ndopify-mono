@@ -112,8 +112,21 @@ class OwnerTemplateTest {
 
         assertEquals(listOf("/owner", "/owner/sell"), page.select("nav.goal-switch a").map { it.attr("href") })
         assertEquals("Mettre en location", page.selectFirst("nav.goal-switch a[aria-current=page]")?.text())
-        assertTrue(page.text().contains("1 mois"))
-        assertTrue(page.text().contains("à la signature du bail"))
+        assertTrue(page.text().contains("location de votre bien"))
+        assertTrue(page.text().contains("le bail est signé"))
+        // The platform does not handle the transaction: the page quotes no commission.
+        assertFalse(page.text().contains("commission"))
+    }
+
+    @Test
+    fun `the proof row states the verification, the single agent and who decides`() {
+        val page = render("tenant" to tenant, "offerPropertyUrl" to "https://partner.ndopify.cm/offer-property?type=RENTAL")
+
+        assertEquals(listOf("100 %", "1 agent", "Vous décidez"), page.select(".proof-stats strong").map { it.text() })
+        assertEquals(
+            listOf("des agents vérifiés", "pour le mandat de mise en location", "du loyer et du locataire"),
+            page.select(".proof-stats li").map { it.ownText() },
+        )
     }
 
     @Test

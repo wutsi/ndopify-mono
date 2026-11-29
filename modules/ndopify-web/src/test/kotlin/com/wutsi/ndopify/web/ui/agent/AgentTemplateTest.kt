@@ -91,12 +91,41 @@ class AgentTemplateTest {
     }
 
     @Test
-    fun `every call to action opens join`() {
+    fun `every call to action opens join, and only two are primary`() {
         val page = render("tenant" to tenant, "joinUrl" to "https://partner.ndopify.cm/join")
 
         val ctas = page.select(".cta-row a")
         assertEquals(4, ctas.size)
         assertTrue(ctas.all { it.attr("href") == "https://partner.ndopify.cm/join" })
+        // One primary above the fold and one at the end; the two in between are secondary, each on the variant
+        // that reads on its band — outline on the pale-blue one, filled on the white one (DESIGN.md).
+        assertEquals(
+            listOf("btn btn-primary", "btn btn-outline", "btn btn-secondary", "btn btn-primary"),
+            ctas.map { it.attr("class") },
+        )
+    }
+
+    @Test
+    fun `the proof row states the three promises made to an agent`() {
+        val page = render("tenant" to tenant, "joinUrl" to "https://partner.ndopify.cm/join")
+
+        assertEquals(
+            listOf("Sans démarchage", "1 h", "Vos quartiers"),
+            page.select(".proof-stats strong").map { it.text() },
+        )
+        assertEquals(
+            listOf("les mandats viennent à vous", "pour accepter ou refuser un mandat", "vous choisissez où vous travaillez"),
+            page.select(".proof-stats li").map { it.ownText() },
+        )
+    }
+
+    @Test
+    fun `the section keeps four cards, and the chain runs to the closing`() {
+        val page = render("tenant" to tenant, "joinUrl" to "https://partner.ndopify.cm/join")
+
+        assertEquals(4, page.select(".card-grid > li.card").size)
+        assertEquals(5, page.select("ol.steps--chain > li").size)
+        assertEquals("Vous fermez la transaction", page.select("ol.steps--chain > li h3").last()?.text())
     }
 
     @Test

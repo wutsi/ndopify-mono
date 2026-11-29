@@ -134,19 +134,17 @@ class LouerTemplateTest {
     }
 
     @Test
-    fun `the stats state the trust, the assignment and the price`() {
+    fun `the proof row states the two verifications and the single agent`() {
         val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
 
-        val stats = page.select(".proof-stats li").map { it.text() }
         assertEquals(
-            listOf(
-                "100 %des agents vérifiés",
-                "0 FCFApour trouver votre agent",
-                "1 seulagent sur votre recherche",
-            ),
-            stats,
+            listOf("100 %", "100 %", "1 agent"),
+            page.select(".proof-stats strong").map { it.text() },
         )
-        assertFalse(page.text().contains("propriétés vérifiées"), stats.toString())
+        assertEquals(
+            listOf("des agents vérifiés", "des propriétés vérifiées", "pour le mandat de recherche"),
+            page.select(".proof-stats li").map { it.ownText() },
+        )
     }
 
     @Test

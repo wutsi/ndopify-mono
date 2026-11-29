@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(
     |Ndopify — Confiez la vente de votre bien à un agent vérifié|,
-    |Maison, appartement ou terrain : proposez votre bien, un agent vérifié de votre quartier l'audite, le publie et le présente aux acheteurs dont la recherche lui correspond.|,
+    |Maison, appartement ou terrain : proposez votre bien, un agent vérifié de votre quartier l'audite, le publie et le présente aux acheteurs dont la recherche lui correspond. La vente se signe chez le notaire, entre vous et votre acheteur.|,
     ${#strings.isEmpty(tenant.publicPortalUrl) ? null : tenant.publicPortalUrl + '/owner/sell'},
     |Ndopify — Un agent vérifié pour vendre votre bien|,
     |Audit et photos par un agent vérifié, présentation aux acheteurs qui cherchent un bien comme le vôtre, visites organisées.|,
@@ -16,8 +16,13 @@
   The seller landing page (OwnerController), ported from the prototype src/main/html/v2/vendre.html. A LISTING mandate
   with listingType = SALE: the agent audits and publishes the property, proposes it to the buyers whose search fits it,
   and runs the visits. Every call to action opens Partner Central's "Proposer un bien" wizard in its sale branch
-  (offerPropertyUrl), and is left out without it. Never promised here: a payment through Ndopify, a title check, an
-  agent specialisation.
+  (offerPropertyUrl), and is left out without it. Never promised here: a payment through Ndopify, a land-registry
+  check, an agent specialisation, an offer or a deed of sale through the platform.
+
+  Its argument follows /louer's, in the same order: what happens today, the chain of the mandate (the audit, the three
+  visibility channels, the closing at the final price), the guarantees, what changes for the seller, then the
+  objections. The page quotes no commission: the platform does not handle the transaction.
+  One accent button per screen: the first and the last are primary, the two in between secondary.
 */-->
 <body data-page="owner">
 <th:block th:replace="~{fragments/site-header :: header('owner', 'Menu', true, false)}"></th:block>
@@ -31,13 +36,13 @@
             </nav>
             <span class="hero__eyebrow">Un agent vérifié, dans votre quartier</span>
             <h1>Confiez la vente de votre bien à un agent vérifié</h1>
-            <p class="hero__sub">Maison, appartement ou terrain : décrivez votre bien en quelques minutes. Un agent de
-                votre quartier l'audite, le publie et le présente aux acheteurs qui cherchent exactement ce que vous
-                vendez.</p>
+            <p class="hero__sub">Votre bien devient un mandat, confié à un seul agent vérifié de votre quartier. Il
+                l'audite, le publie et le présente aux acheteurs dont la recherche correspond — et quand la vente est
+                conclue, il enregistre le prix final et le mandat se ferme.</p>
             <ul class="proof-stats">
-                <li><strong th:text="${zeroAmount}">0</strong>pour l'audit, les photos</li>
-                <li><strong>100 %</strong>du prix de vente versé directement à vous</li>
-                <li><strong>Commission</strong>un pourcentage du prix de vente, écrit dans le mandat</li>
+                <li><strong>100 %</strong>des agents vérifiés</li>
+                <li><strong>1 agent</strong>pour le mandat de vente</li>
+                <li><strong>Vous décidez</strong>du prix et de l'acheteur</li>
             </ul>
             <div class="cta-row" th:if="${offerPropertyUrl}">
                 <a class="btn btn-primary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
@@ -45,98 +50,137 @@
         </div>
     </section>
 
-    <section aria-labelledby="agent-heading" class="section section--secondary">
+    <section aria-labelledby="aujourdhui-heading" class="section section--secondary">
+        <div class="container">
+            <div class="section__head section__head--prose">
+                <h2 id="aujourdhui-heading">Ce qui se passe aujourd'hui</h2>
+                <p>Un bien affiché pendant des mois, avec des photos prises par quelqu'un qui n'est jamais venu.
+                    Des visites de curieux, et des offres qui ne tiennent pas. Un prix lâché à la première
+                    discussion.</p>
+                <p>Et à la fin, un accord verbal, puis un dossier qui traîne.</p>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="comment-heading" class="section section--default">
         <div class="container">
             <div class="section__head">
-                <h2 id="agent-heading">Ce que fait votre agent pour vous</h2>
+                <h2 id="comment-heading">De votre bien au prix final</h2>
+                <p>Une seule chaîne. À chaque étape, vous savez ce qu'attend la suivante — et rien ne s'ouvre avant que
+                    la précédente soit faite.</p>
+            </div>
+            <ol class="steps steps--chain">
+                <li><h3>Décrivez votre bien</h3>
+                    <p>Ville, quartier, type de bien — maison, appartement, terrain — surface et prix demandé : sept
+                        étapes, sans compte à créer pour commencer.</p></li>
+                <li><h3>Un seul agent le reçoit</h3>
+                    <p>Votre bien est proposé, un agent à la fois, à un agent vérifié de votre quartier. Il a 1 h en
+                        journée pour l'accepter ; sinon, il repart vers un autre agent.</p></li>
+                <li><h3>Vous signez le mandat</h3>
+                    <p>Votre prix, ce que fait votre agent et les conditions de la vente sont écrits dans un mandat que
+                        vous signez en ligne : vous êtes la seule partie à signer.</p></li>
+                <li><h3>Il audite votre bien</h3>
+                    <p>Avant de publier, Ndopify lit votre pièce d'identité et votre titre de propriété, et vérifie que
+                        le titre est à votre nom. Votre agent visite le bien, le photographie et contrôle chaque
+                        information.</p></li>
+                <li><h3>Votre bien devient visible</h3>
+                    <p>Trois canaux, ensemble : la page publique du bien, partageable dans WhatsApp ; les recherches des
+                        autres agents, confrontées à votre bien ; et les propositions envoyées aux acheteurs qui
+                        cherchent ce que vous vendez.</p></li>
+                <li><h3>Vous choisissez votre acheteur</h3>
+                    <p>Votre agent organise les visites et vous transmet les acheteurs intéressés et leurs retours. Vous
+                        fixez le prix et choisissez votre acheteur ; la vente se signe chez le notaire, entre vous et
+                        lui. Au prix final, votre agent enregistre la vente et le mandat se ferme.</p></li>
+            </ol>
+            <div class="cta-row" th:if="${offerPropertyUrl}">
+                <a class="btn btn-secondary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="garanties-heading" class="section section--secondary">
+        <div class="container">
+            <div class="section__head">
+                <h2 id="garanties-heading">Nos garanties</h2>
                 <p>Un agent qui travaille pour la vente de votre bien, sans que vous perdiez la main.</p>
             </div>
             <ul class="card-grid">
                 <li class="card">
-                    <h3 class="card-title">Il audite votre bien</h3>
-                    <p>Il le visite, le photographie, relève sa position et vérifie chaque information avant de le
-                        publier.</p>
+                    <h3 class="card-title">Un agent vérifié de votre quartier</h3>
+                    <p>Son identité et son compte Mobile Money ont été vérifiés avant son premier mandat, et il
+                        travaille dans votre quartier.</p>
                 </li>
                 <li class="card">
-                    <h3 class="card-title">Il le présente aux bons acheteurs</h3>
+                    <h3 class="card-title">Un bien audité, une annonce fidèle</h3>
+                    <p>Il visite le bien, le photographie, relève sa position et vérifie chaque information avant de le
+                        publier. Votre identité et votre titre sont lus au préalable — sans registre foncier.</p>
+                </li>
+                <li class="card">
+                    <h3 class="card-title">Présenté aux bons acheteurs</h3>
                     <p>Votre bien est proposé aux acheteurs dont la recherche lui correspond : quartier, budget et type
-                        de bien.</p>
+                        de bien, y compris ceux des autres agents.</p>
                 </li>
                 <li class="card">
-                    <h3 class="card-title">Il fait les visites</h3>
-                    <p>Sur place ou en vidéo pour les acheteurs à distance : vous n'avez pas à être présent à chaque
-                        visite.</p>
-                </li>
-                <li class="card">
-                    <h3 class="card-title">Il vous présente les intéressés</h3>
-                    <p>Il vous transmet les acheteurs intéressés et leurs retours. Vous fixez le prix et choisissez
-                        votre acheteur.</p>
+                    <h3 class="card-title">Vous fixez le prix et choisissez l'acheteur</h3>
+                    <p>Votre agent vous présente les intéressés et leurs retours ; vous décidez du prix et de
+                        l'acheteur, et le prix de vente vous est versé directement.</p>
                 </li>
             </ul>
+            <div class="cta-row" th:if="${offerPropertyUrl}">
+                <a class="btn btn-outline" th:href="${offerPropertyUrl}">Proposer mon bien</a>
+            </div>
         </div>
     </section>
 
-    <section aria-labelledby="choix-heading" class="section section--default">
+    <section aria-labelledby="change-heading" class="section section--default">
         <div class="container">
             <div class="section__head">
-                <h2 id="choix-heading">Le bon agent pour votre bien</h2>
+                <h2 id="change-heading">Ce que ça change</h2>
+                <p>Au même moment de la vente, avec et sans Ndopify.</p>
             </div>
-            <ul class="card-grid">
-                <li class="card">
-                    <h3 class="card-title">Un agent vérifié</h3>
-                    <p>Son identité et son compte Mobile Money ont été vérifiés avant son premier mandat.</p>
-                </li>
-                <li class="card">
-                    <h3 class="card-title">Un agent de votre quartier</h3>
-                    <p>Votre bien est proposé aux agents vérifiés de votre quartier, quel que soit le type de bien : un
-                        même agent traite les locations et les ventes.</p>
-                </li>
-                <li class="card">
-                    <h3 class="card-title">Un agent disponible et bien noté</h3>
-                    <p>Choisi selon sa disponibilité, sa réactivité et les avis de ses clients.</p>
-                </li>
-                <li class="card">
-                    <h3 class="card-title">Un mandat de vente signé</h3>
-                    <p>Votre prix, ce que fait votre agent et sa commission, un pourcentage du prix de vente, sont
-                        écrits dans un mandat que vous signez en ligne.</p>
-                </li>
-            </ul>
-            <div class="callout">
-                <h3>Votre bien est présenté aux acheteurs qui le cherchent</h3>
-                <p>Sur Ndopify, les acheteurs décrivent leur projet à un agent. Votre agent voit les recherches qui
-                    correspondent à votre bien, les siennes comme celles de ses confrères.</p>
-            </div>
-            <div class="cta-row" th:if="${offerPropertyUrl}">
-                <a class="btn btn-primary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
-            </div>
-        </div>
-    </section>
-
-    <section aria-labelledby="comment-heading" class="section section--secondary">
-        <div class="container">
-            <div class="section__head">
-                <h2 id="comment-heading">Comment ça marche</h2>
-            </div>
-            <ol class="steps">
-                <li><h3>Décrivez votre bien</h3>
-                    <p>Ville, quartier, type de bien (maison, appartement, terrain…), surface et prix demandé.</p></li>
-                <li><h3>Un agent vérifié l'accepte</h3>
-                    <p>Un agent vérifié de votre quartier prend votre bien. Vous recevez un e-mail, puis le mandat de
-                        vente à signer en ligne.</p></li>
-                <li><h3>Audit &amp; publication</h3>
-                    <p>Votre agent vient voir le bien, prend les photos, vérifie les informations et publie
-                        l'annonce.</p></li>
-                <li><h3>Acheteurs &amp; visites</h3>
-                    <p>Votre agent présente le bien aux acheteurs dont la recherche correspond et organise les visites
-                        avec ceux qu'il intéresse.</p></li>
-            </ol>
-            <div class="cta-row" th:if="${offerPropertyUrl}">
-                <a class="btn btn-primary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
+            <div class="table-wrap">
+                <table class="compare">
+                    <caption class="visually-hidden">Aujourd'hui et avec Ndopify, à chaque étape de la vente</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col"><span class="visually-hidden">Étape</span></th>
+                        <th scope="col">Aujourd'hui</th>
+                        <th scope="col">Avec Ndopify</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">Publier le bien</th>
+                        <td data-label="Aujourd'hui">Des photos prises par quelqu'un qui n'est jamais venu.</td>
+                        <td data-label="Avec Ndopify">Une page publique partageable, auditée sur place.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Savoir qui le travaille</th>
+                        <td data-label="Aujourd'hui">Un numéro qu'on ne rappelle pas.</td>
+                        <td data-label="Avec Ndopify">Un seul agent de votre quartier, nommé dans le mandat.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Trouver un acheteur</th>
+                        <td data-label="Aujourd'hui">Des visites de curieux.</td>
+                        <td data-label="Avec Ndopify">Votre bien proposé aux recherches qui lui correspondent.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Tenir le prix</th>
+                        <td data-label="Aujourd'hui">Un prix lâché à la première offre.</td>
+                        <td data-label="Avec Ndopify">Vous fixez le prix ; votre agent vous transmet les retours.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Conclure</th>
+                        <td data-label="Aujourd'hui">Un accord verbal, puis un dossier qui traîne.</td>
+                        <td data-label="Avec Ndopify">La vente chez le notaire ; le mandat se ferme au prix final.</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </section>
 
-    <section aria-labelledby="faq-heading" class="section section--default">
+    <section aria-labelledby="faq-heading" class="section section--secondary">
         <div class="container">
             <div class="section__head">
                 <h2 id="faq-heading">Questions fréquentes</h2>
@@ -144,58 +188,67 @@
             <div class="faq-list">
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-1" aria-expanded="false" class="faq-trigger">Combien ça coûte
-                            ?<span aria-hidden="true" class="chevron">▾</span></button>
-                    </h3>
-                    <div class="faq-panel" hidden id="faq-1"><p>Rien avant la vente : l'audit, les photos et la
-                        publication sont gratuits. Si votre bien est vendu grâce à votre agent, sa
-                        commission, un pourcentage du prix de vente, est celle écrite dans votre mandat. Ndopify ne
-                        perçoit aucun paiement.</p></div>
-                </div>
-                <div class="faq-item">
-                    <h3>
-                        <button aria-controls="faq-2" aria-expanded="false" class="faq-trigger">Comment est choisi
+                        <button aria-controls="faq-1" aria-expanded="false" class="faq-trigger">Comment est choisi
                             l'agent qui s'occupe de mon bien ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-2"><p>Votre bien est proposé, un agent à la fois, aux agents
+                    <div class="faq-panel" hidden id="faq-1"><p>Votre bien est proposé, un agent à la fois, aux agents
                         vérifiés de votre quartier, selon leur disponibilité, leur réactivité et les avis de leurs
-                        clients. Le premier qui l'accepte devient votre agent.</p></div>
+                        clients. L'agent a 1 h en journée pour l'accepter ; sinon, il repart vers un autre agent. Le
+                        premier qui l'accepte devient votre agent.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-3" aria-expanded="false" class="faq-trigger">Qui fixe le prix et
+                        <button aria-controls="faq-2" aria-expanded="false" class="faq-trigger">Qui fixe le prix et
                             choisit l'acheteur ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-3"><p>Vous. Votre agent vous conseille et vous présente les
+                    <div class="faq-panel" hidden id="faq-2"><p>Vous. Votre agent vous conseille et vous présente les
                         acheteurs intéressés ; vous décidez du prix et de l'acheteur, et le prix de vente vous est
                         versé directement.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-4" aria-expanded="false" class="faq-trigger">Puis-je vendre un
+                        <button aria-controls="faq-3" aria-expanded="false" class="faq-trigger">Puis-je vendre un
                             terrain ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-4"><p>Oui. Choisissez « Terrain » comme type de bien : il
-                        est confié à un agent vérifié de votre quartier.</p></div>
+                    <div class="faq-panel" hidden id="faq-3"><p>Oui. Choisissez « Terrain » comme type de bien : il est
+                        confié à un agent vérifié de votre quartier, comme une maison ou un appartement.</p></div>
+                </div>
+                <div class="faq-item">
+                    <h3>
+                        <button aria-controls="faq-4" aria-expanded="false" class="faq-trigger">Que vérifie Ndopify avant
+                            de publier mon annonce ?<span aria-hidden="true" class="chevron">▾</span></button>
+                    </h3>
+                    <div class="faq-panel" hidden id="faq-4"><p>Ndopify lit votre pièce d'identité et votre titre de
+                        propriété, et vérifie que le titre est à votre nom. Il ne consulte pas le registre foncier. Sur
+                        place, votre agent visite le bien, prend les photos, relève la position et les compteurs et
+                        contrôle la description avant publication.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
                         <button aria-controls="faq-5" aria-expanded="false" class="faq-trigger">Et la signature de la
                             vente ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-5"><p>Avant de publier votre annonce, Ndopify lit votre
-                        pièce d'identité et votre titre de propriété, et vérifie que le titre est à votre nom ; il ne
-                        consulte pas le registre foncier. La vente, elle, se fait chez le notaire, entre vous et votre
+                    <div class="faq-panel" hidden id="faq-5"><p>La vente se fait chez le notaire, entre vous et votre
                         acheteur. Ndopify vous met en relation avec un agent et des acheteurs ; il ne prend pas part à
-                        l'acte de vente ni au paiement.</p></div>
+                        l'acte de vente ni au paiement. Quand la vente est conclue, votre agent enregistre le prix final
+                        et le mandat se ferme.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-6" aria-expanded="false" class="faq-trigger">Je veux plutôt louer
-                            mon bien<span aria-hidden="true" class="chevron">▾</span></button>
+                        <button aria-controls="faq-6" aria-expanded="false" class="faq-trigger">Je veux plutôt louer mon
+                            bien<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-6"><p>Confiez-le à un agent pour la location : <a
-                        th:href="@{/owner}">mettre mon bien en location</a>.</p></div>
+                    <div class="faq-panel" hidden id="faq-6"><p>Confiez-le à un agent pour la location :
+                        <a th:href="@{/owner}">mettre mon bien en location</a>.</p></div>
+                </div>
+                <div class="faq-item">
+                    <h3>
+                        <button aria-controls="faq-7" aria-expanded="false" class="faq-trigger">Faut-il installer une
+                            application ?<span aria-hidden="true" class="chevron">▾</span></button>
+                    </h3>
+                    <div class="faq-panel" hidden id="faq-7"><p>Non. Le formulaire et les pages s'ouvrent dans le
+                        navigateur de votre téléphone, sans rien à installer. Votre agent vous contacte ensuite sur
+                        WhatsApp ou par e-mail.</p></div>
                 </div>
             </div>
             <div class="cta-row" th:if="${offerPropertyUrl}">
