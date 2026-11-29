@@ -34,6 +34,27 @@ class OtpLockMessageTest {
     }
 
     @Test
+    fun `throttled - plural minutes`() {
+        assertEquals(
+            "Trop de demandes de code. Réessayez dans 42 minutes.",
+            OtpLockMessage.throttled(mapOf("retryAt" to "2026-11-15T10:42:00Z"), now),
+        )
+    }
+
+    @Test
+    fun `throttled - one minute`() {
+        assertEquals(
+            "Trop de demandes de code. Réessayez dans 1 minute.",
+            OtpLockMessage.throttled(mapOf("retryAt" to "2026-11-15T10:00:30Z"), now),
+        )
+    }
+
+    @Test
+    fun `throttled - no data`() {
+        assertEquals("Trop de demandes de code. Réessayez plus tard.", OtpLockMessage.throttled(null, now))
+    }
+
+    @Test
     fun `invalid - remaining attempts`() {
         assertEquals(
             "Code incorrect. Encore 2 tentatives avant le blocage de votre compte.",

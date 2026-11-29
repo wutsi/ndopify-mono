@@ -5,9 +5,9 @@ import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * The two sentences the sign page adds for the OTP account lock, built from the error's `data` (never from the
- * server's message). The copy lives in the app, like [SignController]'s other messages: Partner Central words its own
- * page, so `ndopify-web-core` gains nothing.
+ * The sentences the sign page adds for a refused code request and for the OTP account lock, built from the error's
+ * `data` (never from the server's message). The copy lives in the app, like [SignController]'s other messages: Partner
+ * Central words its own page, so `ndopify-web-core` gains nothing.
  */
 object OtpLockMessage {
     /**
@@ -22,6 +22,21 @@ object OtpLockMessage {
         val minutes = max(1L, ceil((lockedUntil.toEpochMilli() - now).toDouble() / 60_000).toLong())
         val unit = if (minutes > 1) "minutes." else "minute."
         return "Trop de tentatives. Réessayez dans $minutes $unit"
+    }
+
+    /**
+     * Why a code request was refused (429 `AUTH_RATE_LIMITED`): the minutes left until `retryAt` (ISO-8601 instant),
+     * rounded up and never under one, or a vaguer sentence when the server didn't say. Distinct from [locked]: the
+     * account is not blocked, and a code already received still signs in — this sentence names the requests.
+     */
+    fun throttled(data: Map<String, Any>?, now: Long): String {
+        val retryAt = (data?.get("retryAt") as? String)
+            ?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            ?: return "Trop de demandes de code. Réessayez plus tard."
+
+        val minutes = max(1L, ceil((retryAt.toEpochMilli() - now).toDouble() / 60_000).toLong())
+        val unit = if (minutes > 1) "minutes." else "minute."
+        return "Trop de demandes de code. Réessayez dans $minutes $unit"
     }
 
     /** How many attempts the lock leaves, from `remainingAttempts`; [fallback] when the server didn't say. */
