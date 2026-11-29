@@ -324,7 +324,7 @@ class KycService(
     /**
      * Sends a case for review: PENDING_VERIFICATION → SUBMITTED. Its documents are frozen from then on, and the offline
      * verification (see [verify]) picks it up. Only the case's own party or an admin may submit it. Requires the
-     * document's front, and its back for two-sided documents (see [requiredImages]). The selfie is optional.
+     * document's front, its back for two-sided documents and the selfie (every type; see [requiredImages]).
      * Errors, in order: 404 KYC_CASE_NOT_FOUND, 403 HTTP_ACCESS_DENIED but for the case's own party or an admin, 400
      * KYC_CASE_NOT_PENDING, 400 KYC_CASE_MISSING_IDENTIFICATION_IMAGE.
      */
@@ -333,7 +333,7 @@ class KycService(
         val case = findById(id)
         accessService.ensureIsPartyOrAdmin(case.party.id)
         ensureStatusIsPending(case)
-        ensureIdentificationImages(case)
+        ensureImages(case)
 
         return dao.save(
             case.copy(
@@ -619,8 +619,11 @@ class KycService(
         }
     }
 
-    /** The sides of the identification document must be uploaded before submitting. The selfie is optional. */
-    private fun ensureIdentificationImages(case: KycCaseEntity) {
+    /**
+     * The document's front, its back for two-sided documents and the selfie must be uploaded before submitting; a
+     * missing one is 400 `KYC_CASE_MISSING_IDENTIFICATION_IMAGE`.
+     */
+    private fun ensureImages(case: KycCaseEntity) {
         val uploaded = case.images.filter { image -> image.path != null }.map { image -> image.imageType }
         val missing = requiredImages(case.identificationType).filter { type -> type !in uploaded }
         if (missing.isNotEmpty()) {
@@ -633,14 +636,14 @@ class KycService(
         }
     }
 
-    /** Two-sided documents need their front and back; the others (e.g. a passport) only their front. */
+    /** Front, back for a two-sided document, and the selfie — required for every type. */
     private fun requiredImages(type: IdentificationType): List<KycImageType> = when (type) {
         IdentificationType.NATIONAL_ID,
         IdentificationType.DRIVER_LICENSE,
         IdentificationType.RESIDENT_CARD,
-            -> listOf(KycImageType.FRONT, KycImageType.BACK)
+            -> listOf(KycImageType.FRONT, KycImageType.BACK, KycImageType.SELFIE)
 
-        else -> listOf(KycImageType.FRONT)
+        else -> listOf(KycImageType.FRONT, KycImageType.SELFIE)
     }
 
     private fun ensureStatusIsSubmitted(case: KycCaseEntity) {
