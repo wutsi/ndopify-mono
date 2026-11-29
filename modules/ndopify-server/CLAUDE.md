@@ -937,8 +937,9 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   implementations, selected via `ndopify.storage.default-type`. `upload/DirectUploadService` presigns a browser upload
   under a prefix (`presignedUploadUrl`, TTL `ndopify.storage.upload-url-ttl-seconds`, 600) and verifies the uploaded
   file (path under the prefix, presence, size, sniffed type; deletes a rejected one): image-only (JPEG / PNG / WEBP,
-  5 MB). Domains call it from their own *presign* / *attach* endpoints, after their access checks, and keep their
-  multipart endpoint as the fallback. S3 only: on `local` the presign answers `{url: null}`.
+  5 MB, and at most `ndopify.image.max-pixels` pixels read from the header — the object is read once, up to 5 MB, so
+  the pixel check needs no decode). Domains call it from their own *presign* / *attach* endpoints, after their access
+  checks, and keep their multipart endpoint as the fallback. S3 only: on `local` the presign answers `{url: null}`.
 - `platform/image` — resizing through ImageKit, wired by `config/platform/ImageConfiguration` from `ndopify.image.*`:
   `ImageKit` rewrites a storage URL into an `ik.imagekit.io` transformation URL
   (`tr:w-…,h-…,f-…,ar-…,c-…,cm-…,q-…`), `ImageServiceLocal` returns it unchanged. `ListingTelegramSender` uses it for
@@ -948,6 +949,9 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
   white, metadata dropped, never upscaled. Its dimensions come from the header, the decode is subsampled to 7 MP, at
   most 2 images decode at once (a 24 MP page is ~70–96 MB fully decoded, for a `-Xmx300m` standard-1x dyno) and a page
   over 40 MP is refused before decoding. It has no mandate nor KYC rule, so KYC validation can inject it later.
+  `ImagePixelLimit` reads an image's dimensions from its header and enforces `ndopify.image.max-pixels` (40 MP by
+  default, the same budget as `ImagePreviewService.MAX_PIXELS` and `ImageResizer`): an over-cap file is refused before
+  any pixel is decoded, by `DirectUploadService` and by `ListingVerifierImage`.
   `PdfRasterizer` turns a PDF into one JPEG per page, in the PDF's order: 200 DPI at most, 2000 px on the longest side,
   so a page stays under 4 MP — below the preview's cap. It reads the bytes only, never stores them, and refuses a
   password-protected PDF, one it can't read or that has no page, and one with more pages than the caller allows
