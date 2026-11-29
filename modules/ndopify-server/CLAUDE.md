@@ -125,10 +125,16 @@ Current domains:
   by `KycInfoExtractorIdentification` / `KycInfoExtractorSelfie` (vision LLM via Spring AI, `ChatClients.VISION`),
   behind `KycInfoExtractorProvider`.
   KYC case lifecycle: `PENDING_VERIFICATION` (images uploaded via `/v1/kyc/cases/{id}/images/upload`) → `POST
-  /v1/kyc/cases/{id}/submit` → `SUBMITTED` (requires FRONT, plus BACK for two-sided documents: `NATIONAL_ID`,
-  `DRIVER_LICENSE`, `RESIDENT_CARD`; SELFIE optional server-side, Partner Central requires it; images frozen) →
-  `POST .../verify` → `UNDER_VERIFICATION` → `VERIFIED` / `REJECTED`, which publishes a `KycCaseCompletedEvent`: the
-status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint or `KycJobs` verified the case. `GET /v1/kyc/cases` returns the newest case first.
+  /v1/kyc/cases/{id}/submit` → `SUBMITTED` (requires FRONT, BACK for two-sided documents: `NATIONAL_ID`,
+  `DRIVER_LICENSE`, `RESIDENT_CARD`, and SELFIE for every type; images frozen) → `POST .../verify` →
+  `UNDER_VERIFICATION` → `REJECTED`. The vision model is a pre-screen only (#356): no human or independent check
+  exists yet, so a case it passes is rejected like a failing one, keeping its score and no error code. No case is
+  ever `VERIFIED`; `REQUIRES_MANUAL_VERIFICATION` stays in the enum for the rows written before #356, but nothing
+  produces it any more — a retry limit or an interrupted verification included. A resolved case publishes a
+  `KycCaseCompletedEvent`: the
+status e-mail (`KycMailet`) is sent by `KycEventListener` whether the endpoint or `KycJobs` verified the case; an
+exhausted retry or an interrupted verification ends `REJECTED`, resolved like any rejection (party status and e-mail
+included). `GET /v1/kyc/cases` returns the newest case first.
   Verification runs offline (`KycJobs`), never from a UI: `POST .../verify` is an `@OpsEndpoint`, off in prod.
   The profile photo (`Party.photoUrl`, the storage's public URL of `party/{id}/photo/{uuid}.{ext}`) is changed only
   by the party itself (`PartyAccessService.ensureIsParty`: JWT user → membership → party, else 403
