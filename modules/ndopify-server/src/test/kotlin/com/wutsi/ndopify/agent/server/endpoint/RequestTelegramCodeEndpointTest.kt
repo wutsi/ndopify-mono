@@ -32,8 +32,7 @@ class RequestTelegramCodeEndpointTest : AbstractAgentEndpointTest() {
         assertEquals(HttpStatus.OK, response.statusCode)
         val link = dao.findByAgentId(1L)!!
         assertEquals(1L, link.tenantId)
-        assertEquals(6, link.code!!.length)
-        assertTrue(link.code!!.all(Char::isDigit))
+        assertTrue(link.code!!.matches(Regex("[0-9a-f]{64}")))
         assertTrue(link.codeExpiresAt!!.after(Date()))
         assertNull(link.chatId)
         awaitAsyncTasks()

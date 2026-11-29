@@ -306,7 +306,6 @@ ndopify:
             lock-duration: 1h               # How long the chat stays locked
             global-max-failed-attempts: 50  # Wrong links across all chats that lock every chat
             global-lock-duration: 15m       # How long the global lock lasts
-            code-ttl-minutes: 15            # The 6-digit code's TTL, until its flow is removed below
 
     contract:
         signature:

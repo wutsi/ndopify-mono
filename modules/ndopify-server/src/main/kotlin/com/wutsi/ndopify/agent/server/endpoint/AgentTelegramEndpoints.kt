@@ -18,15 +18,15 @@ class AgentTelegramEndpoints(
     private val telegramService: AgentTelegramService,
 ) {
     /**
-     * E-mails the caller's agent a connection code. 404 AGENT_NOT_FOUND when the caller has no agent, and 409
+     * E-mails the caller's agent a connection link. 404 AGENT_NOT_FOUND when the caller has no agent, and 409
      * AGENT_TELEGRAM_ALREADY_CONNECTED when its chat is already linked (no e-mail then).
      */
     @PostMapping("/code")
-    fun requestCode() {
+    fun requestLink() {
         val partyId = callerService.findPartyIdOrNull(callerService.getPrincipal())
             ?: throw NotFoundException(Error(ErrorCode.AGENT_NOT_FOUND))
         val agent = agentService.findByPartyIdOrNull(partyId)
             ?: throw NotFoundException(Error(ErrorCode.AGENT_NOT_FOUND))
-        telegramService.requestCode(agent)
+        telegramService.requestLink(agent)
     }
 }

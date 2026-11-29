@@ -12,9 +12,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-class AgentTelegramCodeEventListenerTest {
+class AgentTelegramLinkEventListenerTest {
     private val service = mock<AgentService>()
-    private val listener = AgentTelegramCodeEventListener(service)
+    private val listener = AgentTelegramLinkEventListener(service)
 
     @Test
     fun `the email is sent with the event's tenant and the context is cleared`() {
@@ -22,20 +22,20 @@ class AgentTelegramCodeEventListenerTest {
         doAnswer {
             tenantDuringCall = TenantContext.get()
             null
-        }.whenever(service).sendTelegramCode(any(), any(), any())
+        }.whenever(service).sendTelegramLink(any(), any(), any())
 
-        listener.onAgentTelegramCodeCreated(AgentTelegramCodeCreatedEvent(2L, 10L, "123456", 15))
+        listener.onAgentTelegramLinkCreated(AgentTelegramLinkCreatedEvent(2L, 10L, "T", 15))
 
-        verify(service).sendTelegramCode(10L, "123456", 15)
+        verify(service).sendTelegramLink(10L, "T", 15)
         assertEquals(2L, tenantDuringCall)
         assertNull(TenantContext.get())
     }
 
     @Test
     fun `a failure is logged, not thrown`() {
-        doThrow(IllegalStateException("down")).whenever(service).sendTelegramCode(any(), any(), any())
+        doThrow(IllegalStateException("down")).whenever(service).sendTelegramLink(any(), any(), any())
 
-        listener.onAgentTelegramCodeCreated(AgentTelegramCodeCreatedEvent(2L, 10L, "123456", 15))
+        listener.onAgentTelegramLinkCreated(AgentTelegramLinkCreatedEvent(2L, 10L, "T", 15))
 
         assertNull(TenantContext.get())
     }

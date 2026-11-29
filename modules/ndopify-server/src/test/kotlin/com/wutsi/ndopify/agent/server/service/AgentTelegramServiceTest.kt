@@ -10,7 +10,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.dao.AgentTelegramRepository
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
-import com.wutsi.ndopify.agent.server.event.AgentTelegramCodeCreatedEvent
+import com.wutsi.ndopify.agent.server.event.AgentTelegramLinkCreatedEvent
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 
 class AgentTelegramServiceTest {
     private val dao = mock<AgentTelegramRepository>()
-    private val generator = mock<TelegramCodeGenerator>()
+    private val generator = mock<TelegramTokenGenerator>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val membershipService = mock<MembershipService>()
     private val now = Instant.parse("2026-11-15T10:00:00Z").toEpochMilli()
@@ -39,51 +39,52 @@ class AgentTelegramServiceTest {
         eventPublisher = eventPublisher,
         clock = Clock.fixed(Instant.ofEpochMilli(now), ZoneOffset.UTC),
         membershipService = membershipService,
-        ttlMinutes = 15,
+        properties = AgentTelegramProperties(tokenTtlMinutes = 15),
     )
 
     private val agent = AgentEntity(id = 10L, party = PartyEntity(id = 100L))
 
     init {
         doReturn(1L).whenever(membershipService).currentTenantId()
-        doReturn("123456").whenever(generator).generate()
+        doReturn("T").whenever(generator).generate()
+        doReturn("hash").whenever(generator).hash("T")
         whenever(dao.save(any())).thenAnswer { it.arguments[0] as AgentTelegramEntity }
     }
 
     @Test
-    fun `request stores a 6-digit code valid 15 minutes and publishes it`() {
+    fun `request stores the token's hash valid 15 minutes and publishes the token`() {
         doReturn(null).whenever(dao).findByAgentId(10L)
         val saved = argumentCaptor<AgentTelegramEntity>()
 
-        service.requestCode(agent)
+        service.requestLink(agent)
 
         verify(dao).save(saved.capture())
         assertEquals(1L, saved.firstValue.tenantId)
         assertEquals(10L, saved.firstValue.agentId)
-        assertEquals("123456", saved.firstValue.code)
+        assertEquals("hash", saved.firstValue.code)
         assertEquals(Date(now + 15 * 60_000), saved.firstValue.codeExpiresAt)
         assertNull(saved.firstValue.chatId)
-        verify(eventPublisher).publishEvent(AgentTelegramCodeCreatedEvent(1L, 10L, "123456", 15))
+        verify(eventPublisher).publishEvent(AgentTelegramLinkCreatedEvent(1L, 10L, "T", 15))
     }
 
     @Test
-    fun `a new request replaces the previous code`() {
-        val existing = AgentTelegramEntity(id = 3L, tenantId = 1L, agentId = 10L, code = "000000", codeExpiresAt = Date(now))
+    fun `a new request replaces the previous hash`() {
+        val existing = AgentTelegramEntity(id = 3L, tenantId = 1L, agentId = 10L, code = "old", codeExpiresAt = Date(now))
         doReturn(existing).whenever(dao).findByAgentId(10L)
 
-        service.requestCode(agent)
+        service.requestLink(agent)
 
         val saved = argumentCaptor<AgentTelegramEntity>()
         verify(dao).save(saved.capture())
         assertEquals(3L, saved.firstValue.id)
-        assertEquals("123456", saved.firstValue.code)
+        assertEquals("hash", saved.firstValue.code)
     }
 
     @Test
     fun `an already connected agent is refused`() {
         doReturn(AgentTelegramEntity(id = 3L, tenantId = 1L, agentId = 10L, chatId = 555L)).whenever(dao).findByAgentId(10L)
 
-        val ex = assertFailsWith<ConflictException> { service.requestCode(agent) }
+        val ex = assertFailsWith<ConflictException> { service.requestLink(agent) }
 
         assertEquals(ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED, ex.error.code)
         verify(dao, never()).save(any())

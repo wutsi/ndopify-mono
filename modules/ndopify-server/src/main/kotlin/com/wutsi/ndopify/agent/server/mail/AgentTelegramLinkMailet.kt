@@ -11,11 +11,13 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 
 /**
- * E-mails an agent its Telegram connection code, to its account's login address (not the party's contact
- * address), with the bot's link.
+ * E-mails an agent its Telegram connection link, to its account's login address (not the party's contact address):
+ * a single button opening `https://t.me/<bot>?start=<token>`.
+ *
+ * The clear token exists only in this e-mail and the link's deep link; it is never shown on Partner Central's page.
  */
 @Service
-class AgentTelegramCodeMailet(
+class AgentTelegramLinkMailet(
     private val tenantService: TenantService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
@@ -23,10 +25,10 @@ class AgentTelegramCodeMailet(
     @Value("\${ndopify.telegram.username}") private val botUsername: String,
 ) {
     companion object {
-        const val SUBJECT = "Votre code de connexion Telegram {{tenant_name}}"
+        const val SUBJECT = "Connectez votre compte Telegram {{tenant_name}}"
     }
 
-    fun send(agent: AgentEntity, code: String, ttlMinutes: Long) {
+    fun send(agent: AgentEntity, token: String, ttlMinutes: Long) {
         val membership = membershipService.findByPartyIdOrNull(agent.party.id!!)
             ?: throw IllegalStateException("Agent ${agent.id} has no membership")
         val tenant = tenantService.findById(membershipService.currentTenantId())
@@ -37,14 +39,13 @@ class AgentTelegramCodeMailet(
                 recipient = Receipient(email = membership.user.email, displayName = fullName),
                 subject = SUBJECT.replace("{{tenant_name}}", tenant.name),
                 body = mailBodyResolver.resolve(
-                    path = "/mail/agent/telegram_code.mjml",
+                    path = "/mail/agent/telegram_link.mjml",
                     context = mapOf(
                         "tenant_logo_url" to tenant.logoUrl,
                         "tenant_name" to tenant.name,
                         "recipient_name" to (fullName ?: ""),
-                        "telegram_code" to code,
                         "ttl" to ttlMinutes,
-                        "bot_url" to "https://t.me/$botUsername",
+                        "telegram_link" to "https://t.me/$botUsername?start=$token",
                     ),
                 ),
             )

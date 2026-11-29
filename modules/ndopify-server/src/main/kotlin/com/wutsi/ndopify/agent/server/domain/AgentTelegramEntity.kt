@@ -8,10 +8,12 @@ import jakarta.persistence.Table
 import java.util.Date
 
 /**
- * The link between an agent account and its Telegram chat, plus the pending 6-digit connection code.
+ * The link between an agent account and its Telegram chat, plus the SHA-256 digest of its pending single-use link
+ * token (`code`): the clear token exists only in the e-mailed deep link.
  *
  * Deliberately not @TenantId-filtered, like [com.wutsi.ndopify.security.server.domain.UserEntity]: the bot's webhook
- * carries no token and no tenant, and finds the row by the code alone. `agent_id` and `chat_id` are globally unique:
+ * carries no token and no tenant, and finds the row by the token's digest alone. `agent_id` and `chat_id` are globally
+ * unique:
  * one chat belongs to at most one agent account.
  */
 @Entity
@@ -28,7 +30,7 @@ data class AgentTelegramEntity(
     val code: String? = null,
     val codeExpiresAt: Date? = null,
 
-    // Set once /connect linked the chat; the code is cleared then
+    // Set once /start linked the chat; the pending digest is cleared then
     val chatId: Long? = null,
     val linkedAt: Date? = null,
 

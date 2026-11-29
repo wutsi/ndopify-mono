@@ -3,57 +3,58 @@ package com.wutsi.ndopify.agent.server.service
 import com.wutsi.ndopify.agent.server.dao.AgentTelegramRepository
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.domain.AgentTelegramEntity
-import com.wutsi.ndopify.agent.server.event.AgentTelegramCodeCreatedEvent
+import com.wutsi.ndopify.agent.server.event.AgentTelegramLinkCreatedEvent
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.security.server.service.MembershipService
 import jakarta.transaction.Transactional
-import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import java.time.Clock
 import java.util.Date
 
 @Service
+@EnableConfigurationProperties(AgentTelegramProperties::class)
 class AgentTelegramService(
     private val dao: AgentTelegramRepository,
-    private val generator: TelegramCodeGenerator,
+    private val generator: TelegramTokenGenerator,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val membershipService: MembershipService,
-    @Value("\${ndopify.agent.telegram.code-ttl-minutes}") private val ttlMinutes: Long,
+    private val properties: AgentTelegramProperties,
 ) {
     /**
-     * Stores a new connection code for the agent, replacing any previous one, and publishes it so that
-     * `AgentTelegramCodeEventListener` e-mails it.
+     * Stores a new connection link token for the agent, replacing any previous one, and publishes it so that
+     * `AgentTelegramLinkEventListener` e-mails its deep link.
      *
-     * An agent whose chat is already linked gets 409 [ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED]: the link is final
-     * in this story, so there is nothing to reconnect.
+     * Only the token's SHA-256 digest is stored; the clear value lives only in the e-mail. An agent whose chat is
+     * already linked gets 409 [ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED] (it may disconnect first).
      */
     @Transactional(rollbackOn = [Exception::class])
-    fun requestCode(agent: AgentEntity) {
+    fun requestLink(agent: AgentEntity) {
         val existing = dao.findByAgentId(agent.id!!)
         if (existing?.chatId != null) {
             throw ConflictException(Error(ErrorCode.AGENT_TELEGRAM_ALREADY_CONNECTED))
         }
 
         val now = clock.millis()
-        val code = generator.generate()
+        val token = generator.generate()
         val link = (existing ?: AgentTelegramEntity(tenantId = membershipService.currentTenantId(), agentId = agent.id!!))
             .copy(
-                code = code,
-                codeExpiresAt = Date(now + ttlMinutes * 60_000),
+                code = generator.hash(token),
+                codeExpiresAt = Date(now + properties.tokenTtlMinutes * 60_000),
                 modifiedAt = Date(now),
             )
         dao.save(link)
 
         eventPublisher.publishEvent(
-            AgentTelegramCodeCreatedEvent(membershipService.currentTenantId(), agent.id!!, code, ttlMinutes)
+            AgentTelegramLinkCreatedEvent(membershipService.currentTenantId(), agent.id!!, token, properties.tokenTtlMinutes)
         )
     }
 
-    /** True once the agent's chat is linked: a row with a pending code only isn't connected. */
+    /** True once the agent's chat is linked: a row with a pending token only isn't connected. */
     fun isConnected(agentId: Long): Boolean = chatId(agentId) != null
 
     /** The agent's linked chat, or null while it isn't linked. */

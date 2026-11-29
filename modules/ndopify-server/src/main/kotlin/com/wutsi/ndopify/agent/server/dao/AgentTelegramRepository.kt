@@ -17,8 +17,9 @@ interface AgentTelegramRepository : CrudRepository<AgentTelegramEntity, Long> {
     fun findByChatId(chatId: Long): AgentTelegramEntity?
 
     /**
-     * Links the row carrying the code, and clears it. The condition is in the update itself, so a code used
-     * meanwhile (or expired) links nothing: returns 1 when it linked, 0 otherwise.
+     * Links the row carrying the token's digest, and clears it. The condition is in the update itself, so a token
+     * used meanwhile (or expired) links nothing: returns 1 when it linked, 0 otherwise. This is the single-use
+     * guarantee.
      */
     @Modifying(clearAutomatically = true)
     @Query(
