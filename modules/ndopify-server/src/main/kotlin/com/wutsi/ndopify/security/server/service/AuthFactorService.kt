@@ -77,6 +77,21 @@ open class AuthFactorService(
         }
     }
 
+    /**
+     * Replaces a legacy hash with a new one, in the caller's transaction. BCrypt stores its own salt, so the column is
+     * cleared. Returns the saved row: the caller passes it on, so that `saveLastLoggedIn` writes this hash, not the
+     * one the row held before.
+     */
+    fun rehash(authFactor: AuthFactorEntity, data: String): AuthFactorEntity {
+        return dao.save(
+            authFactor.copy(
+                data = data,
+                salt = null,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
+    }
+
     fun saveLastLoggedIn(authFactor: AuthFactorEntity): AuthFactorEntity {
         val millis = clock.millis()
         return dao.save(

@@ -25,7 +25,7 @@ abstract class AbstractPasswordAuthenticator(
     clock: Clock,
 
     private val userService: UserService,
-    private val passwordEncryptor: PasswordEncryptor,
+    protected val passwordEncryptor: PasswordEncryptor,
 ) : AbstractAuthenticator(
     userApplicationService,
     applicationService,
