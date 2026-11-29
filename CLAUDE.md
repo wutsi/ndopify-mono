@@ -47,6 +47,8 @@ module-specific guidance there, and in this file only what applies to several mo
 - `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `.claude/references/engineering/` — the
   project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);
   `docs/agentic-workflow.md` is the human-facing page for the board, the agents and the review loop.
+- `MEMORY.md` — lessons learned the hard way that no other rule file holds yet: written by the fixer of a review pass
+  (the analyst, for a plan defect), read by every agent, pruned by the human at `Done`.
 
 ## Build & Test Commands
 
@@ -195,6 +197,9 @@ The detail is in each module's `CLAUDE.md`; these hold across modules:
   never delete or "clean up" anything in it. Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: a change to `ndopify-dto` needs a DTO release before the modules using it can be deployed (see
   *Versioning and Release* in `modules/ndopify-dto/CLAUDE.md`).
+- **Memory**: `MEMORY.md` holds the lessons with no other home. The fixer of a review pass writes and commits them; the
+  deployer never does; the human prunes at `Done`. It ranks **below** this file, the module `CLAUDE.md`s and the rule
+  sets — an entry that contradicts them is deleted, never followed.
 
 ## Testing Conventions
 

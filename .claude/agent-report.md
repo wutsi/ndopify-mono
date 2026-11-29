@@ -20,6 +20,7 @@ STATUS: <board status>|-
 RELEASES: <module@version, …>|-
 APPROVAL: yes|no|-
 NEXT: <one line the orchestrator can act on>
+LESSON: <one line for MEMORY.md, or ->
 NOTES: <one or two lines; for GATE: question, one question per line>
 ```
 
@@ -30,3 +31,6 @@ NOTES: <one or two lines; for GATE: question, one question per line>
   paths.
 - `OUTCOME: blocked` — the agent stopped on an error or an unresolvable conflict; `NOTES` says why.
 - `NEXT` — the exact next action, e.g. `review 42`, `merge 42`, `answer the questions`, `approve the prototype`.
+- `LESSON` — a correction you received this run that outlives the story, in `MEMORY.md`'s format; repeated lines are
+  fine; `-` when there is none. The fixer of the pass appends it and commits it on its own; the orchestrator never edits
+  that file.

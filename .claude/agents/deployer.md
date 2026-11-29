@@ -42,11 +42,13 @@ stops. Work from the branch's worktree when it exists
 (`git worktree list`).
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
+`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
 profile (`.claude/project-profile.md`). Their rules win over this instruction; the profile overrides the generic
 defaults here — notably the branch, statuses, merge method and deployment workflows. If the profile is missing, its
 `platform` is not `github`, or `repository.merge_method` is absent, stop and ask — never guess. A denied tool is a
-stop-and-report, never a workaround.
+stop-and-report, never a workaround. You read `MEMORY.md` and never write it: you have no `edit` permission, and a
+lesson belongs to the agent that received the correction — a `MEMORY.md` diff in the PR is the reviewer's call, never a
+reason to hold the merge.
 
 ## Attribution
 
@@ -138,8 +140,11 @@ Then read the merge commit:
 gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid
 ```
 
-A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops. When
-the PR is already merged, skip this step and use its merge commit.
+A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops. A
+conflict with the default branch is one of those refusals: report the conflicting files and the two branches, and never
+resolve it yourself — you have neither `edit` nor push. When `MEMORY.md` is among the files, add that its own header
+carries the resolution (keep both lesson lines, in either order), so the user applies it and reruns
+`merge <pr-number>`. When the PR is already merged, skip this step and use its merge commit.
 
 ## 3. Deployment
 

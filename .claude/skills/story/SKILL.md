@@ -15,7 +15,7 @@ git yourself.
 the pull request.
 
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
-`MEMORY.md` when it exists, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
+`MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
 supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_branch`. If the profile is missing or its
 `platform` is not `github`, stop and ask. Never hardcode a board, a field id, a status label or a branch.
 

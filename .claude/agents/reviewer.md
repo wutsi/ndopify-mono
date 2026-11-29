@@ -55,7 +55,7 @@ point at the repo's merge step when it is already merged. Work from the branch's
 pass whose last review is `Round n — Changes requested (reviewer)` on the head resumes your resolve, not a new review.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
+`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
 profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — their rule
 sets are what your findings cite by rule ID, and a `Deviation:` line in the PR is what excuses a MUST. Their rules win
 over this instruction; the profile overrides the generic defaults here — notably the build, test and verification
@@ -238,6 +238,9 @@ the round, following
 - **A finding that is wrong** — do not change the code; reply why (below). The next review must not raise it again.
 - **A finding that turns out to need a user decision** — it is substantive: apply the re-classification rule below.
 
+When the pass produced a lesson (`## Lessons`), append it to `MEMORY.md` and commit it on its own —
+`docs(memory): add the <topic> lesson` — before the push gate. It is part of the pass's fixes, not a separate change.
+
 If you discover a substantive finding while resolving, stop resolving:
 
 - before your first push — revert the working-tree edits, edit the review body to `(author)` and add the finding, then
@@ -276,6 +279,16 @@ gh api repos/<owner>/<repo>/pulls/<pr>/comments/<comment-id>/replies --method PO
 ```
 
 Then go to step 1 for the next round.
+
+## Lessons
+
+A finding that will recur — a class of mistake, not this diff's instance — gets a `LESSON:` line in your report, in
+`MEMORY.md`'s format. Commit it to `MEMORY.md` when you were the fixer of the pass (§4, in its own commit); when you
+handed the pass to the author, report it only, and the author commits it. One fixer, one writer.
+
+The entry is not a scope violation (`YAGNI-6` carves it out) and never restates a module's `CLAUDE.md`: `MEMORY.md` is
+for what the instructions do not say. A module fact belongs in that module's file and a general principle in a rule ID —
+report either as a finding instead of writing it here.
 
 ## Report
 

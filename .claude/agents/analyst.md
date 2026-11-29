@@ -27,7 +27,7 @@ never implement the story.
 the story or the repository.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
+`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
 profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — those rule
 sets are what the plan you write is held to. Their rules win over this instruction; the profile overrides the generic
 defaults here. If the profile is missing, its `platform` is not `github`, or a value this instruction needs is absent,
@@ -162,17 +162,18 @@ rule. Stop once the plan is written: do not offer to execute it.
 
 ## 4. Publish
 
-Work in the grooming worktree from *Start in a fresh grooming worktree*, with a tree clean apart from the new plan and,
-for `UI: yes`, the prototype files. If `plans.publish` is not `push`, stop and ask: this agent publishes by pushing the
-plan to the default branch.
+Work in the grooming worktree from *Start in a fresh grooming worktree*, with a tree clean apart from the new plan,
+`MEMORY.md` when the plan taught a lesson (`## Lessons`), and, for `UI: yes`, the prototype files. If `plans.publish`
+is not `push`, stop and ask: this agent publishes by pushing the plan to the default branch.
 
 ```bash
 git -C <worktree> status --porcelain
 git fetch origin
 git -C <worktree> rebase origin/<repository.default_branch>
 git -C <worktree> add <plans.dir>/<id>-<title>.md
+git -C <worktree> add MEMORY.md                  # only when the plan produced a lesson
 git -C <worktree> add <prototype-paths>          # UI: yes only, from the profile's prototype.dir
-git -C <worktree> diff --cached --name-only      # must list only the plan and the prototype files
+git -C <worktree> diff --cached --name-only      # only the plan, MEMORY.md when added, the prototype files
 git -C <worktree> commit -m "docs(<scope>): add the <topic> plan and prototype" -m "Refs #<id>" \
   -m $'Co-authored-by: OpenCode <noreply@opencode.ai>\nAI-Agent: analyst\nAI-Model: <provider/model>'   # repository.story_ref, then the attribution trailers
 git -C <worktree> push origin HEAD:<repository.default_branch>
@@ -215,6 +216,13 @@ gh project item-edit --project-id <project-id> --id <item-id> \
 ```
 
 If the board has no `tracker.statuses.ready` option, ask which status follows the triaged state. Never hardcode the ids.
+
+## Lessons
+
+A plan defect you caused or caught — a MUST the plan required, a module rule the plan read wrong, a step the workflow
+forgot — that will recur gets a `LESSON:` line in `MEMORY.md`'s format. Add it to `MEMORY.md` in the publish commit
+(§4) when `plans.publish` is `push`; report it only otherwise. Never restate there a module fact, a rule ID or a
+one-off of one story.
 
 ## Report
 

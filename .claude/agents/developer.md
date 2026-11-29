@@ -48,7 +48,7 @@ or `ship` — the reviewer owns it. Otherwise stop. On any resume, `git fetch or
 the fetched `origin/<repository.default_branch>`, never a stale local `main`.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md` when it exists, and the project
+`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
 profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — the coding,
 security, API/data, web, operations and privacy rule sets are the rules this work is held to. Their rules win over
 this instruction; the profile overrides the generic defaults here — notably the build, test and verification commands,
@@ -217,6 +217,19 @@ do not open a new PR.
 
 You never review, approve or merge. A `Final — Changes requested` is addressed the same way only when a human runs this
 mode explicitly: `ship` never dispatches past a `Final`, and the reviewer starts a new count when it re-reviews.
+
+## Lessons
+
+A correction that outlives the story and has no home in the instructions yet belongs in `MEMORY.md`, in its format.
+
+- **From a review you were handed** — the reviewer's `LESSON:` line is in the review body. Append it, in its own commit
+  (`docs(memory): add the <topic> lesson`), with the fixes of that pass. Do not re-report it.
+- **From the human** — a `GATE: question` answer, a QA reply: add your own line the same way, and report it as
+  `LESSON:`.
+- **Neither** — the correction was story-specific: report `LESSON: -`.
+
+Never write there a module fact (its `CLAUDE.md`), a general principle (a rule ID) or something a test could enforce;
+the entry is not scope creep (`YAGNI-6` carves it out), and it never overrides what the instructions say.
 
 ## Story tracker
 

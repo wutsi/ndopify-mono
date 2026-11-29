@@ -96,10 +96,13 @@ These win over this page:
 - [`.claude/agents/`](../.claude/agents) — the agents' prompts and permissions (shared with Claude Code);
 - [`.claude/agent-report.md`](../.claude/agent-report.md) — the report format every agent ends with.
 
+Below all of them: [`MEMORY.md`](../MEMORY.md) — the lessons with no other home.
+
 ## What you still do yourself
 
 - file and triage stories, and keep the board honest;
 - run the QA on a story in In Testing and move it to Done once it passes;
+- prune `MEMORY.md` at `Done`: promote an entry that generalises, delete the one that went stale;
 - answer `GATE: question` (a product or plan decision) and approve `GATE: prototype` after reviewing the changed paths;
 - decide the product questions the agents escalate, one at a time;
 - choose when to `ship` or to `ship-sprint`; if the final review is blocked, fix its findings (or run

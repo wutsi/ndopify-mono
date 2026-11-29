@@ -14,7 +14,7 @@ progress. You never ship, review, merge, push or edit the board yourself.
 Ready. An id that is not in Ready is not added.
 
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
-`MEMORY.md` when it exists, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
+`MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
 supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`, `plans.dir`,
 `version_file` and `shared_modules`. If the profile is missing or its `platform` is not `github`, stop and ask.
 
@@ -126,7 +126,8 @@ of the pairing rule.
      port (3025), so two suites at once corrupt each other. A merge child builds nothing locally — the deployer only
      merges and watches CI — so it counts for nothing here.
 - **Two stories may share any other module.** Their merges are serial, so an overlap surfaces as a merge conflict in
-  the second one, and the deployer stops on it instead of guessing.
+  the second one, and the deployer stops on it instead of guessing — `MEMORY.md` included, whose own header says to keep
+  both lesson lines.
 - **A lane's gate does not stop the other lane**, and the merge slot does not gate the lanes.
 
 ## Run file
