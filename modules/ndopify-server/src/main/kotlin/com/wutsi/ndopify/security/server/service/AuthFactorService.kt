@@ -3,6 +3,7 @@ package com.wutsi.ndopify.security.server.service
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.NotFoundException
+import com.wutsi.ndopify.error.server.exception.TooManyRequestsException
 import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.security.server.dao.AuthFactorRepository
 import com.wutsi.ndopify.security.server.domain.AuthFactorEntity
@@ -17,6 +18,17 @@ open class AuthFactorService(
     private val dao: AuthFactorRepository,
     private val clock: Clock,
 ) {
+    companion object {
+        private const val ONE_HOUR_MS = 3_600_000L
+    }
+
+    private fun refuse(retryAt: Long): Nothing = throw TooManyRequestsException(
+        error = Error(
+            code = ErrorCode.AUTH_RATE_LIMITED,
+            data = mapOf("retryAt" to Date(retryAt).toInstant().toString()),
+        )
+    )
+
     fun findById(id: Long): AuthFactorEntity {
         return dao.findById(id).orElseThrow {
             NotFoundException(
@@ -44,37 +56,61 @@ open class AuthFactorService(
         return dao.findByUserAndAuthTypeForUpdate(user, authType).orElse(null)
     }
 
-    fun findByUserAndAuthTypeOrNullOrCreate(
+    /**
+     * Stores a new one-time code and counts the send, or refuses it (429 `AUTH_RATE_LIMITED`, `data.retryAt`) when
+     * [rateLimit] is spent: at most `maxPerHour` sends in the window its first send opened, and one per `minInterval`.
+     * A refusal writes nothing, so the stored code, its expiry and the mail that carries it stay as they were. The
+     * caller reads the row `FOR UPDATE`, so two parallel requests cannot both pass the limit.
+     */
+    fun saveOtp(
         user: UserEntity,
-        authType: AuthType,
+        authFactor: AuthFactorEntity?,
         data: String,
-        salt: String? = null,
-        ttl: Int? = null,
+        expiresAt: Date,
+        now: Date,
+        rateLimit: OtpProperties.RateLimit,
     ): AuthFactorEntity {
-        val authFactor = findByUserAndAuthTypeOrNull(user, authType)
-        val now = Date(clock.millis())
-        return if (authFactor == null) {
-            dao.save(
-                AuthFactorEntity(
-                    user = user,
-                    authType = authType,
-                    data = data,
-                    salt = salt,
-                    createdAt = now,
-                    modifiedAt = now,
-                    expiresAt = ttl?.let { Date(now.time + it * 1000L) }
-                )
-            )
-        } else {
-            dao.save(
-                authFactor.copy(
-                    data = data,
-                    salt = salt,
-                    modifiedAt = now,
-                    expiresAt = ttl?.let { Date(now.time + it * 1000L) }
-                )
-            )
+        val windowStartedAt = authFactor?.sentWindowStartedAt
+            ?.takeIf { now.time - it.time < ONE_HOUR_MS }
+        val sentCount = if (windowStartedAt == null) 0 else authFactor?.sentCount ?: 0
+        val windowStart = windowStartedAt ?: now
+
+        authFactor?.lastSentAt?.let { lastSentAt ->
+            val retryAt = lastSentAt.time + rateLimit.minInterval.toMillis()
+            if (now.time < retryAt) {
+                refuse(retryAt)
+            }
         }
+        if (sentCount >= rateLimit.maxPerHour) {
+            refuse(windowStart.time + ONE_HOUR_MS)
+        }
+
+        val row = (authFactor ?: AuthFactorEntity(user = user, authType = AuthType.OTP, createdAt = now))
+            .copy(
+                data = data,
+                salt = null,
+                modifiedAt = now,
+                expiresAt = expiresAt,
+                lastSentAt = now,
+                sentCount = sentCount + 1,
+                sentWindowStartedAt = windowStart,
+            )
+        return dao.save(row)
+    }
+
+    /**
+     * Replaces a legacy hash with a new one, in the caller's transaction. BCrypt stores its own salt, so the column is
+     * cleared. Returns the saved row: the caller passes it on, so that `saveLastLoggedIn` writes this hash, not the
+     * one the row held before.
+     */
+    fun rehash(authFactor: AuthFactorEntity, data: String): AuthFactorEntity {
+        return dao.save(
+            authFactor.copy(
+                data = data,
+                salt = null,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
     }
 
     fun saveLastLoggedIn(authFactor: AuthFactorEntity): AuthFactorEntity {
@@ -97,6 +133,23 @@ open class AuthFactorService(
                 expiresAt = Date((millis / 1000 - 1) * 1000),
                 failedAttempts = 0,
                 lockedUntil = null,
+            )
+        )
+    }
+
+    /**
+     * Clears a wrong-password streak and an expired lock after a successful sign-in, so that the next failure starts
+     * at one. Writes nothing when the row is already clean; returns the row either way, for `saveLastLoggedIn`.
+     */
+    fun resetFailedAttempts(authFactor: AuthFactorEntity): AuthFactorEntity {
+        if (authFactor.failedAttempts == 0 && authFactor.lockedUntil == null) {
+            return authFactor
+        }
+        return dao.save(
+            authFactor.copy(
+                failedAttempts = 0,
+                lockedUntil = null,
+                modifiedAt = Date(clock.millis()),
             )
         )
     }

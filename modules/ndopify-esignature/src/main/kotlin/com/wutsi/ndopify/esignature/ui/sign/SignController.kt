@@ -134,6 +134,8 @@ class SignController(
                 "error",
                 when (error?.code) {
                     ErrorCode.AUTH_ACCOUNT_LOCKED -> OtpLockMessage.locked(error.data, clock.millis())
+                    // 429 AUTH_RATE_LIMITED: too many code requests, retryAt says when the next one is allowed
+                    ErrorCode.AUTH_RATE_LIMITED -> OtpLockMessage.throttled(error.data, clock.millis())
                     ErrorCode.USER_NOT_FOUND -> EMAIL_UNKNOWN
                     else -> OTP_FAILED
                 },

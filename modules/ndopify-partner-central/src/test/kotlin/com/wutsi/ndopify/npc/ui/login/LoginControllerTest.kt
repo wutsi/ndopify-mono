@@ -369,6 +369,40 @@ class LoginControllerTest {
     }
 
     @Test
+    fun submitRateLimited() {
+        doThrow(conflict(ErrorCode.AUTH_RATE_LIMITED, mapOf("retryAt" to retryAt()))).whenever(otpClient).create(any())
+
+        val result = mvc.perform(post("/login").param("email", " Ray@Gmail.com ").session(session)).andReturn()
+
+        assertEquals("login", result.modelAndView?.viewName)
+        assertEquals("email", model(result)["step"])
+        assertEquals("ray@gmail.com", model(result)["email"])
+        assertEquals("Trop de demandes de code. Réessayez dans 42 minutes.", model(result)["error"])
+        assertNull(session.getAttribute(PendingLogin.SESSION_ATTRIBUTE))
+    }
+
+    @Test
+    fun resendRateLimited() {
+        session.setAttribute(PendingLogin.SESSION_ATTRIBUTE, pending)
+        doThrow(conflict(ErrorCode.AUTH_RATE_LIMITED, mapOf("retryAt" to retryAt()))).whenever(otpClient).create(any())
+
+        val result = mvc.perform(post("/login").param("resend", "true").session(session)).andReturn()
+
+        assertEquals("Trop de demandes de code. Réessayez dans 42 minutes.", model(result)["error"])
+        assertEquals("ray@gmail.com", model(result)["email"])
+        assertNull(session.getAttribute(PendingLogin.SESSION_ATTRIBUTE))
+    }
+
+    @Test
+    fun submitRateLimitedWithoutRetryAt() {
+        doThrow(conflict(ErrorCode.AUTH_RATE_LIMITED)).whenever(otpClient).create(any())
+
+        val result = mvc.perform(post("/login").param("email", "ray@gmail.com").session(session)).andReturn()
+
+        assertEquals("Trop de demandes de code. Réessayez plus tard.", model(result)["error"])
+    }
+
+    @Test
     fun verifyUnexpectedError() {
         session.setAttribute(PendingLogin.SESSION_ATTRIBUTE, pending)
         doThrow(HttpClientErrorException(HttpStatus.CONFLICT)).whenever(authClient).authenticate(any())
@@ -402,6 +436,9 @@ class LoginControllerTest {
         ex.setBodyConvertFunction { ErrorResponse(Error(code = code, data = data)) }
         return ex
     }
+
+    private fun retryAt(): String =
+        Instant.ofEpochMilli(now.toEpochMilli()).plus(42, ChronoUnit.MINUTES).toString()
 
     private fun lockedUntil(): String =
         Instant.ofEpochMilli(now.toEpochMilli()).plus(42, ChronoUnit.MINUTES).toString()

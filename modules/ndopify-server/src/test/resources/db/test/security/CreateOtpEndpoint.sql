@@ -36,3 +36,7 @@ INSERT INTO T_AUTH_FACTOR (id, user_id, auth_type, data, salt, created_at, modif
   (23, 4, 'OTP', 'old-otp-hash', 'old-salt', NOW(), NOW(), '2020-01-01 00:00:00', 2, NULL),
   (9, 9, 'OTP', 'old-hash', 'old-salt', NOW(), NOW(), '2099-01-01 00:00:00', 5, '2099-01-01 00:00:00'),
   (10, 10, 'OTP', 'old-hash', 'old-salt', NOW(), NOW(), '2099-01-01 00:00:00', 5, '2020-01-01 00:00:00');
+
+-- user 1: access to partner-central, so that a code received here can sign in
+INSERT INTO T_USER_APPLICATION (id, membership_id, application_id) VALUES
+  (11, 1, 3);

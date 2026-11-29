@@ -56,7 +56,10 @@ the sign or verify page may show (see the rules below) needs a template test ass
   A 404 `USER_NOT_FOUND` (OTP) or 409 `AUTH_ACCESS_DENIED` (auth) is "Aucun contrat n'a été envoyé à cette adresse".
   Both `/otp` and `/verify` answer a locked account's 409 `AUTH_ACCOUNT_LOCKED` with the wait
   (`OtpLockMessage.locked`, from `error.data.lockedUntil`), and a wrong code with the attempts it leaves
-  (`OtpLockMessage.invalid`, from `error.data.remainingAttempts`).
+  (`OtpLockMessage.invalid`, from `error.data.remainingAttempts`). The intro step answers a refused code request
+  (429 `AUTH_RATE_LIMITED`) with `OtpLockMessage.throttled`, from `error.data.retryAt`: « Trop de demandes de code.
+  Réessayez dans N minutes. », or the vager sentence without a readable `retryAt` — never the lock's wording, since
+  the account is not blocked.
   Signed in (a `JwtAuthentication`), the contract is found by `search(contract-party-id)`, which ndopify-server
   restricts to the caller's party: none is the `not-yours` blocked view, with no contract data. `SignViews.build` then
   picks the step: done (signed, `?step=done`), blocked (`signed`, `not-required`, `cancelled`, `expired` incl. a

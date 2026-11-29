@@ -31,6 +31,9 @@ ndopify:
     security:
         jwt:
             secret: qa-secret-not-for-prod-0123456789abcdef
+        otp:
+            rate-limit:
+                min-interval: 0s # The suite asks for codes back to back
     telegram:
         token: qa-token-not-for-prod
         username: qa-bot

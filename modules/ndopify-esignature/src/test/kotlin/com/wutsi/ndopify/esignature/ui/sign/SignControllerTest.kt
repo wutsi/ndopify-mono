@@ -205,6 +205,32 @@ class SignControllerTest {
     }
 
     @Test
+    fun `a refused code request says when to retry`() {
+        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        doThrow(error(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.AUTH_RATE_LIMITED, mapOf("retryAt" to retryAt())))
+            .whenever(otpClient).create(any())
+
+        val result = mvc.perform(post("$path/otp").param("resend", "true").session(session)).andReturn()
+
+        assertEquals("sign", result.modelAndView?.viewName)
+        assertEquals(SignView.STEP_INTRO, view(result).step)
+        assertEquals("Trop de demandes de code. Réessayez dans 42 minutes.", model(result)["error"])
+        assertEquals(pending.email, model(result)["email"])
+        assertNull(session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+    }
+
+    @Test
+    fun `a refused request without retryAt uses the fallback`() {
+        doThrow(error(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.AUTH_RATE_LIMITED)).whenever(otpClient).create(any())
+
+        val result = mvc.perform(post("$path/otp").param("email", "ray@gmail.com").session(session)).andReturn()
+
+        assertEquals(SignView.STEP_INTRO, view(result).step)
+        assertEquals("Trop de demandes de code. Réessayez plus tard.", model(result)["error"])
+        assertEquals("ray@gmail.com", model(result)["email"])
+    }
+
+    @Test
     fun `resend reuses pending email`() {
         session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending.copy(expiresAt = 0))
 
@@ -607,6 +633,8 @@ class SignControllerTest {
         // A wrong code keeps the sign-in pending, so the signer can try again or resend
         assertEquals(pending, session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
     }
+
+    private fun retryAt(): String = NOW.plus(42, ChronoUnit.MINUTES).toString()
 
     private fun lockedUntil(): String = NOW.plus(42, ChronoUnit.MINUTES).toString()
 

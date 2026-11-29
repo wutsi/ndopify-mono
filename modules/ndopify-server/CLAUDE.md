@@ -97,20 +97,32 @@ Current domains:
   `OtpGenerator`) and e-mailed by `OtpMailet`, asynchronously (see *Asynchronous e-mails* below): the tenant is
   resolved (`OtpMailet.resolveTenant`) before the hand-off, so a missing/unknown tenant still fails the request,
   but an SMTP failure no longer does — the code is committed and the user asks for a new one; a user who isn't a
-  member of the tenant gets 404 `USER_NOT_FOUND`. **OTP lockout**: `ndopify.security.otp.max-failed-attempts` (5)
-  wrong codes lock the account for `lock-duration` (1h), counted on the user's `OTP` row (`failed_attempts`,
-  `locked_until`, `V11_0`). While locked, `POST /v1/auth` answers 409 `AUTH_ACCOUNT_LOCKED` with `data.lockedUntil`
-  whatever the code (a right one included, and it isn't consumed), and `POST /v1/otp` the same without sending an
-  e-mail nor touching the stored code. A wrong code before the lock answers 409 `AUTH_INVALID_CREDENTIALS` with
-  `data.remainingAttempts`; the count survives a new code, a successful login clears it, a lock that expired starts
-  it over, and password logins count nothing (`AuthenticationService` is `noRollbackFor` `ConflictException`, so the
-  409 doesn't undo the count). `OtpAuthenticator` reads the row under a write lock
-  (`AuthFactorRepository.findByUserAndAuthTypeForUpdate`), so codes sent in parallel each count instead of
-  overwriting each other. `POST /v1/auth` exchanges credentials for a JWT:
-  `AbstractAuthenticator` requires a tenant (400 `HTTP_MISSING_PARAMETER` otherwise), finds the user by e-mail
-  (global), then its membership of the tenant (`AUTH_ACCESS_DENIED` without one), whose roles go in the token, with
-  its party's id (`partyId` claim, `JwtPrincipal.getPartyId`; none for a party-less member): for clients only:
-  `CallerService` still goes through the membership. A
+  member of the tenant gets 404 `USER_NOT_FOUND`, with no message naming the address (nor does any other error).
+  **Hashing** (#359): `PasswordEncryptor` hashes a password and a one-time code with BCrypt (strength 10, its own
+  salt, so the `salt` column is legacy-only and new rows leave it null); `matches` still accepts a salted MD5 value
+  written before #359, and only a `PASSWORD` sign-in re-hashes it (`PasswordAuthenticator` -> `AuthFactorService.rehash`,
+  in the sign-in's transaction). **Lockout**: `ndopify.security.otp.max-failed-attempts` (5) wrong codes lock the
+  account for `lock-duration` (1h) on its `OTP` row, and `ndopify.security.password.*` the same on its `PASSWORD` row
+  (`failed_attempts`, `locked_until`, `V11_0`). While locked, `POST /v1/auth` answers 409 `AUTH_ACCOUNT_LOCKED` with
+  `data.lockedUntil` whatever the secret (a right one included, and a code isn't consumed), and `POST /v1/otp` the
+  same without sending an e-mail nor touching the stored code. A wrong secret before the lock answers 409
+  `AUTH_INVALID_CREDENTIALS` with `data.remainingAttempts`; the count survives a new code, a successful login clears
+  it, and a lock that expired starts it over (`AuthenticationService` is `noRollbackFor` `ConflictException`, so the
+  409 doesn't undo the count). The authenticators read the row under a write lock
+  (`AuthFactorRepository.findByUserAndAuthTypeForUpdate`), so parallel attempts each count instead of overwriting
+  each other. **Code send limit**: `ndopify.security.otp.rate-limit.min-interval` (1m) and `max-per-hour` (5), on the
+  same `OTP` row (`V27_0`): a refused request is 429 `AUTH_RATE_LIMITED` with `data.retryAt`, writes nothing, sends
+  no e-mail, and a code already received still signs in; the lock is checked first. There is no per-IP limit: behind
+  Heroku's router the only client address is a client-supplied `X-Forwarded-For` (`platform/util/http/ClientIp`).
+  `POST /v1/auth` exchanges credentials for a JWT: `AbstractAuthenticator` requires a tenant (400
+  `HTTP_MISSING_PARAMETER` otherwise), finds the user by e-mail (global), then its membership of the tenant, whose
+  roles go in the token, with its party's id (`partyId` claim, `JwtPrincipal.getPartyId`; none for a party-less
+  member): for clients only:
+  `CallerService` still goes through the membership. It then checks the credential and its expiry, and **only then**
+  the application and the membership's access to it: an unknown e-mail, a non-member and a wrong secret all answer
+  409 `AUTH_INVALID_CREDENTIALS` with no message, so a guesser learns nothing; `AUTH_ACCESS_DENIED` (application
+  refused, or a member without access) comes only after a valid credential, which is what the pages' "join" hint
+  needs. A
   person in two tenants has one user, one set of credentials, and a membership (party, roles) in each. Nothing
   creates a membership on sign-in (not even Google One Tap): only registration (`AgentService.create`) does, and a request
   for signature (`ContractSignerService`), for the parties asked to sign, with `e-signature` access, and a match

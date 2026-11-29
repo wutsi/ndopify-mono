@@ -101,17 +101,18 @@ class LoginController(
         try {
             otpClient.create(CreateOtpRequest(email = email, ttl = OTP_TTL.seconds.toInt()))
         } catch (ex: HttpClientErrorException) {
-            LOGGER.error("Server error: ${ex.statusCode} ${ex.responseBodyAsString}", ex)
+            // Status and error code only: ndopify-server's message can name the address
+            LOGGER.error("Server error: ${ex.statusCode} ${errorOf(ex)?.code}")
 
             // A rejected request replaces any earlier one: don't leave a code step open for another address.
             session.removeAttribute(PendingLogin.SESSION_ATTRIBUTE)
             val error = errorOf(ex)
             model.addAttribute(
                 "error",
-                if (error?.code == ErrorCode.AUTH_ACCOUNT_LOCKED) {
-                    OtpLockMessage.locked(error.data, clock.millis())
-                } else {
-                    "Cette adresse email n'est pas valide!"
+                when (error?.code) {
+                    ErrorCode.AUTH_ACCOUNT_LOCKED -> OtpLockMessage.locked(error.data, clock.millis())
+                    ErrorCode.AUTH_RATE_LIMITED -> OtpLockMessage.throttled(error.data, clock.millis())
+                    else -> "Cette adresse email n'est pas valide!"
                 },
             )
             return emailStep(email, session, model)
@@ -144,7 +145,8 @@ class LoginController(
                 ),
             ).accessToken
         } catch (ex: HttpClientErrorException) {
-            LOGGER.error("Server error: ${ex.statusCode} ${ex.responseBodyAsString}", ex)
+            // Status and error code only: ndopify-server's message can name the address
+            LOGGER.error("Server error: ${ex.statusCode} ${errorOf(ex)?.code}")
 
             model.addAttribute("error", toMessage(ex))
             return codeStep(pending, model)

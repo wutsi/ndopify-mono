@@ -32,6 +32,11 @@ data class AuthFactorEntity(
     val expiresAt: Date? = null,
     val failedAttempts: Int = 0,
     val lockedUntil: Date? = null,
+
+    // The OTP send counters (`V27_0`), read and written under the row lock
+    val lastSentAt: Date? = null,
+    val sentCount: Int = 0,
+    val sentWindowStartedAt: Date? = null,
 ) {
     fun hasExpired(clock: Clock): Boolean {
         return expiresAt != null && expiresAt.time < clock.millis()

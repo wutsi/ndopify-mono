@@ -21,6 +21,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -89,25 +91,82 @@ class AuthenticatePasswordEndpointTest : TenantAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `five wrong passwords never lock the account`() {
+    fun `five wrong passwords lock the account`() {
         doReturn(false).whenever(passwordEncryptor).matches(any(), any(), anyOrNull())
 
-        repeat(5) {
-            val request = AuthenticateRequest(
-                email = "ray.sponsible@gmail.com",
-                secret = "secret",
-                applicationCode = ApplicationCode.PUBLIC_PORTAL,
-                authType = AuthType.PASSWORD
-            )
-            val response = rest.postForEntity("/v1/auth", request, ErrorResponse::class.java)
+        for (remaining in 4 downTo 1) {
+            val response = login("ray.sponsible@gmail.com", "secret")
 
             assertEquals(HttpStatus.CONFLICT, response.statusCode)
             assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+            assertEquals(remaining, response.body?.error?.data?.get("remainingAttempts"))
         }
 
-        // OTP counts only: a wrong password never touches an OTP row
-        assertEquals(0, authFactorService.findByIdOrNull(1L)?.failedAttempts)
+        val locked = login("ray.sponsible@gmail.com", "secret")
+
+        assertEquals(HttpStatus.CONFLICT, locked.statusCode)
+        assertEquals(ErrorCode.AUTH_ACCOUNT_LOCKED, locked.body?.error?.code)
+        assertNotNull(locked.body?.error?.data?.get("lockedUntil"))
+
+        // Counted on the PASSWORD row, not an OTP one
+        val authFactor = authFactorService.findById(1L)
+        assertEquals(5, authFactor.failedAttempts)
+        assertTrue(authFactor.isLocked(java.time.Clock.systemUTC()))
+        assertNull(authFactor.lastLoggedInAt)
     }
+
+    @Test
+    fun `the right password is refused while locked`() {
+        val response = login("locked-password@gmail.com", "secret")
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.AUTH_ACCOUNT_LOCKED, response.body?.error?.code)
+        assertEquals("2099-01-01T00:00:00Z", response.body?.error?.data?.get("lockedUntil"))
+
+        // The token field is absent (the body is an ErrorResponse): nothing was issued, and the row is untouched
+        val authFactor = authFactorService.findById(5L)
+        assertEquals(5, authFactor.failedAttempts)
+        assertNull(authFactor.lastLoggedInAt)
+    }
+
+    @Test
+    fun `an expired lock starts the count over`() {
+        doReturn(false).whenever(passwordEncryptor).matches(any(), any(), anyOrNull())
+
+        val response = login("expired-lock-password@gmail.com", "secret")
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+        assertEquals(4, response.body?.error?.data?.get("remainingAttempts"))
+    }
+
+    @Test
+    fun `the right password after an expired lock clears the row`() {
+        val response = rest.postForEntity(
+            "/v1/auth",
+            request("expired-lock-password@gmail.com", "secret"),
+            AuthenticateResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+
+        val authFactor = authFactorService.findById(6L)
+        assertEquals(0, authFactor.failedAttempts)
+        assertNull(authFactor.lockedUntil)
+    }
+
+    private fun login(email: String, secret: String) = rest.postForEntity(
+        "/v1/auth",
+        request(email, secret),
+        ErrorResponse::class.java,
+    )
+
+    private fun request(email: String, secret: String) = AuthenticateRequest(
+        email = email,
+        secret = secret,
+        applicationCode = ApplicationCode.PUBLIC_PORTAL,
+        authType = AuthType.PASSWORD,
+    )
 
     @Test
     fun `no password`() {
@@ -181,7 +240,10 @@ class AuthenticatePasswordEndpointTest : TenantAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
 
-        assertEquals(ErrorCode.AUTH_ACCESS_DENIED, response.body?.error?.code)
+        // Indistinguishable from a wrong secret: a guesser learns nothing about which addresses are members
+        assertEquals(ErrorCode.AUTH_INVALID_CREDENTIALS, response.body?.error?.code)
+        assertNull(response.body?.error?.message)
+        assertFalse(response.body.toString().contains("other-tenant"))
         assertNull(authFactorService.findByIdOrNull(4L)?.lastLoggedInAt)
     }
 
