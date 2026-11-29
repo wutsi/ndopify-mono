@@ -611,7 +611,10 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   a `LAND` (or when the property type is unset and the parcel is identifiable). Each image is sent to the vision model
   as an ImageKit rendition (`ListingVerifierImage.VISION_TRANSFORMATION`: at most 1600×1600, JPEG q85, never upscaled)
   downloaded from the transformed URL; `ImageServiceLocal`, a URL outside the origin or a failed rendition download
-  falls back to the original, `width`/`height` stay the original upload's, and every temp file is deleted. The verifier
+  falls back to the original, `width`/`height` stay the original upload's, and every temp file is deleted. The
+  original's dimensions are read from its header, never decoded: an image over `ndopify.image.max-pixels` is saved
+  `REJECTED` before the model reads it, with no `errorMessage` (the photos page keeps its *Refusée*), and that verdict
+  never throws, so the listing's other images are still verified and the run carries on. The verifier
   answers `LISTING_NOT_ENOUGH_IMAGES` below `ndopify.listing.min-images`, then `LISTING_MISSING_PHOTO` without a
   `VERIFIED` photo, else it passes. `PENDING_VERIFICATION` isn't used for a listing (only for its photos). `VerifyListingsJobTest`
   covers the send and the job together, end to end: keep it so. There is no rejected status:

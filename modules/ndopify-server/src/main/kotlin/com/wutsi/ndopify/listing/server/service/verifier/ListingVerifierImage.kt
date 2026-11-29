@@ -8,6 +8,7 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.platform.image.Crop
 import com.wutsi.ndopify.platform.image.Format
+import com.wutsi.ndopify.platform.image.ImagePixelLimit
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.image.Transformation
 import com.wutsi.ndopify.platform.util.UrlUtils
@@ -21,7 +22,6 @@ import java.io.IOException
 import java.net.URL
 import java.time.Clock
 import java.util.Date
-import javax.imageio.ImageIO
 
 /**
  * Verifies a listing's PENDING_VERIFICATION images through the vision extractor, then the listing itself: below
@@ -31,6 +31,10 @@ import javax.imageio.ImageIO
  * The vision model reads an [ImageService] rendition of each image ([VISION_TRANSFORMATION]) to keep the request
  * small; the stored `width`/`height` stay the original upload's. The rendition falls back to the original when the
  * image service leaves the URL unchanged (local) or the download fails, and every temp file is deleted.
+ *
+ * The original's width and height come from its header, never a full decode: an image over
+ * `ndopify.image.max-pixels` is saved REJECTED before the model reads it (no `errorMessage`, so the photos page keeps
+ * its existing *Refusée*), and that verdict never throws, so the run carries on with the listing's other images.
  */
 @Service
 class ListingVerifierImage(
@@ -39,6 +43,7 @@ class ListingVerifierImage(
     private val tx: TransactionTemplate,
     private val clock: Clock,
     private val imageService: ImageService,
+    private val pixelLimit: ImagePixelLimit,
 
     @param:Value("\${ndopify.listing.min-images}") private val minImages: Int,
 ) : ListingVerifier {
@@ -80,7 +85,17 @@ class ListingVerifierImage(
         val original = UrlUtils.download(URL(image.url))
         var rendition: File? = null
         try {
-            val dimension = getDimensions(original)
+            val dimension = pixelLimit.dimensions(original)
+            if (dimension != null && dimension.first.toLong() * dimension.second > pixelLimit.maxPixels) {
+                LOGGER.warn(
+                    ">>> Listing#${image.listingId} - Image ${image.id}: ${dimension.first}x${dimension.second} " +
+                        "is over the ${pixelLimit.maxPixels} pixel cap, rejected",
+                )
+                tx.execute {
+                    dao.save(image.copy(status = ImageStatus.REJECTED, modifiedAt = Date(clock.millis())))
+                }
+                return
+            }
             val file = extractFile(original, image).also { if (it !== original) rendition = it }
             val info = extractor.extract(file, listing)
             val kind = ImageKind.parse(info?.kind)
@@ -91,8 +106,8 @@ class ListingVerifierImage(
                     title = info.title,
                     description = info.description,
                     quality = info.quality,
-                    width = dimension.first,
-                    height = dimension.second,
+                    width = dimension?.first,
+                    height = dimension?.second,
                     modifiedAt = Date(clock.millis()),
                 )
             } else {
@@ -124,17 +139,6 @@ class ListingVerifierImage(
         } catch (ex: IOException) {
             LOGGER.warn(">>> Listing#${image.listingId} - Image ${image.id}: rendition download failed, using the original", ex)
             original
-        }
-    }
-
-    private fun getDimensions(file: File): Pair<Int?, Int?> {
-        try {
-            // null for a format ImageIO can't read (ex: WEBP)
-            val img = ImageIO.read(file) ?: return Pair(null, null)
-            return Pair(img.width, img.height)
-        } catch (ex: IOException) {
-            LOGGER.warn(">>> Listing#$file - Unable to extract image dimension of ${file.absolutePath}", ex)
-            return Pair(null, null)
         }
     }
 }
