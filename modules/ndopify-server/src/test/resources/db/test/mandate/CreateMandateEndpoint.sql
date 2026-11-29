@@ -1,6 +1,7 @@
 -- Tenants referenced by the tenant-scoped rows below
-INSERT INTO T_TENANT(id, name, domain_name, locales, country_code) VALUES
-    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM');
+-- public_portal_url: the proposal e-mail's /match/{id}?token= link
+INSERT INTO T_TENANT(id, name, domain_name, locales, country_code, public_portal_url) VALUES
+    (1, 'Ndopify', 'localhost', 'fr-CM, en-CM', 'CM', 'https://app.ndopify.com');
 
 -- Cities and neighborhoods referenced by the agents and mandates (T_AGENT, T_MANDATE and their neighborhoods)
 INSERT INTO T_LOCATION(id, parent_fk, type, country, name, ascii_name) VALUES
@@ -41,6 +42,13 @@ INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
 
 INSERT INTO T_CUSTOMER(id, tenant_id, party_id) VALUES
     (102, 1, 301);
+
+-- The customer's user and membership: its public-portal token is the only proof that a request is its own
+INSERT INTO T_USER (id, email, deleted, created_at) VALUES
+    (12, 'existing.search.user@gmail.com', false, '2026-10-01 10:00:00');
+
+INSERT INTO T_MEMBERSHIP (id, tenant_id, user_id, party_id, deleted) VALUES
+    (12, 1, 12, 301, false);
 
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, property_category, status, mandate_type, listing_type, city_id,
