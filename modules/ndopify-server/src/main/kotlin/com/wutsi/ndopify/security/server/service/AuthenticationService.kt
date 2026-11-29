@@ -38,11 +38,16 @@ class AuthenticationService(
 
     /**
      * Re-issues the caller's current token for the same application, user, tenant and party, with a fresh life bounded
-     * by `max-lifetime`: 409 `AUTH_ACCESS_DENIED` when the user, its membership or the application access is gone,
-     * 409 `AUTH_CREDENTIALS_EXPIRED` past the cap. Nothing is written.
+     * by `max-lifetime`: 409 `AUTH_CREDENTIALS_EXPIRED` for a customer link token (non-renewable, whatever its age)
+     * and past the cap, 409 `AUTH_ACCESS_DENIED` when the user, its membership or the application access is gone.
+     * Nothing is written.
      */
     fun refresh(): String {
         val token = tokenService.getAccessToken()
+        if (token.nonRenewable) {
+            // A link token is bounded by its own expiry: a renewal would extend it up to the session cap.
+            throw ConflictException(Error(code = ErrorCode.AUTH_CREDENTIALS_EXPIRED))
+        }
         val principal = token.principal
         val user = userService.findByIdOrNull(principal.getUserId())
             ?: throw ConflictException(Error(code = ErrorCode.AUTH_ACCESS_DENIED))

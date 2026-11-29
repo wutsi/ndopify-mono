@@ -44,7 +44,10 @@ import java.time.Clock
  * signs the visitor in on the next request, and only for a `public-portal` token. The token is never logged.
  *
  * Without a `token`, signed out means the cookie is missing, expired, or not a `public-portal` token: `match-link`
- * with `reason = "expired"`. Signed in, the match is read (or answered) on ndopify-server, which checks the token and
+ * with `reason = "expired"`. A `token` arriving while the visitor is already signed in is never kept: it is dropped,
+ * the address cleaned (302) and the page rendered with the existing session, since a forwarded e-mail must not take
+ * over a signed-in customer (the web app reads claims without verifying them, so it never compares identities).
+ * Signed in, the match is read (or answered) on ndopify-server, which checks the token and
  * the match (the claims are not trusted here); the page and the two answers handle its errors the same way:
  * - 401: it rejected the token (ex: signed with another secret): the cookie is cleared, `expired`;
  * - 403: the token is another customer's, or the match isn't PROPOSED/ACCEPTED/REJECTED/EXPIRED: `not-yours`, with
@@ -94,6 +97,11 @@ class MatchController(
         model: Model,
     ): Any {
         if (!token.isNullOrBlank()) {
+            if (signedIn()) {
+                // A link never replaces a live session: the token is dropped, the address cleaned, the page re-rendered
+                // as is (the web app reads claims without verifying them, so it can't compare identities).
+                return redirect(PortalLink.withoutToken(request))
+            }
             if (!PortalLink.isToken(token)) {
                 // Not a token: setting it as a cookie value could even fail (`;`, space, `"`, `,`)
                 return link(REASON_EXPIRED, model)
@@ -171,7 +179,7 @@ class MatchController(
 
     /** Runs [action] for a signed-in visitor, answering ndopify-server's 401 / 403 with the `match-link` page. */
     private fun signedIn(call: String, model: Model, action: () -> Any): Any {
-        if (SecurityContextHolder.getContext().authentication !is JwtAuthentication) {
+        if (!signedIn()) {
             return link(REASON_EXPIRED, model)
         }
         return try {
@@ -185,6 +193,9 @@ class MatchController(
             link(REASON_NOT_YOURS, model)
         }
     }
+
+    /** True when the security context already holds a sign-in: a live session the link must never replace. */
+    private fun signedIn(): Boolean = SecurityContextHolder.getContext().authentication is JwtAuthentication
 
     /** Posts the answer, then back to the page: with the flash, or without it when it was already answered (409). */
     private fun answered(id: Long, answer: String, post: () -> Unit): RedirectView =

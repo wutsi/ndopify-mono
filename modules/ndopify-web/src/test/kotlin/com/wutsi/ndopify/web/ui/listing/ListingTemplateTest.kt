@@ -196,6 +196,11 @@ class ListingTemplateTest {
     }
 
     @Test
+    fun `the public listing page has no sign-out control`() {
+        assertNull(render().selectFirst("header form[action='/logout']"))
+    }
+
+    @Test
     fun `the conditions note is neutral`() {
         val doc = render()
 

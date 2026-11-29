@@ -66,7 +66,7 @@ class AuthenticationServiceTest {
         doReturn(membership).whenever(membershipService).findByUserOrNull(user)
         doReturn(application).whenever(applicationService).findByCodeOrNull(any())
         doReturn(access).whenever(userApplicationService).findByMembershipAndApplicationOrNull(membership, application)
-        doReturn("new-token").whenever(tokenService).create(any(), any(), any(), any(), any(), any(), any(), any())
+        doReturn("new-token").whenever(tokenService).create(any(), any(), any(), any(), any(), any(), any(), any(), any())
         doReturn(token(now.minus(Duration.ofDays(1)), now.minus(Duration.ofDays(2))))
             .whenever(tokenService).getAccessToken()
     }
@@ -87,6 +87,7 @@ class AuthenticationServiceTest {
             partyId = 100L,
             issuedAt = now,
             sessionStartedAt = now.minus(Duration.ofDays(40)),
+            nonRenewable = false,
         )
     }
 
@@ -98,7 +99,7 @@ class AuthenticationServiceTest {
         service.refresh()
 
         val captor = argumentCaptor<Int>()
-        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any())
+        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any(), any())
         assertEquals(Duration.ofDays(5).seconds.toInt(), captor.firstValue)
     }
 
@@ -117,8 +118,17 @@ class AuthenticationServiceTest {
         service.refresh()
 
         val captor = argumentCaptor<Int>()
-        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any())
+        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any(), any())
         assertEquals(Duration.ofDays(355).seconds.toInt(), captor.firstValue) // now + 355 days == its original exp
+    }
+
+    @Test
+    fun `refresh - a link token is never renewed`() {
+        doReturn(token(now.minus(Duration.ofHours(1)), now.minus(Duration.ofHours(1)), nonRenewable = true))
+            .whenever(tokenService).getAccessToken()
+
+        assertEquals(ErrorCode.AUTH_CREDENTIALS_EXPIRED, assertFailsWith<ConflictException> { service.refresh() }.error.code)
+        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -129,7 +139,7 @@ class AuthenticationServiceTest {
         val ex = assertFailsWith<ConflictException> { service.refresh() }
 
         assertEquals(ErrorCode.AUTH_CREDENTIALS_EXPIRED, ex.error.code)
-        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any())
+        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any())
     }
 
     @Test
@@ -158,6 +168,7 @@ class AuthenticationServiceTest {
         sessionStartedAt: Instant,
         lifetime: Duration = Duration.ofDays(30),
         application: String = ApplicationCode.PARTNER_CENTRAL,
+        nonRenewable: Boolean = false,
     ): AccessToken = AccessToken(
         principal = JwtPrincipal(
             JWT.decode(
@@ -174,5 +185,6 @@ class AuthenticationServiceTest {
         issuedAt = issuedAt,
         expiresAt = issuedAt.plus(lifetime),
         sessionStartedAt = sessionStartedAt,
+        nonRenewable = nonRenewable,
     )
 }

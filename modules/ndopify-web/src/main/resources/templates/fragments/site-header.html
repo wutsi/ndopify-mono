@@ -5,9 +5,10 @@
   The page shell's skip link and header. "active" marks the current section (louer, acheter, owner, agent; null when
   none is); "menuLabel" is the nav toggle's label (it is "Menu" on the listing, match and visit pages, not the section's
   name) and renders the nav whenever it isn't null; "brand" replaces the tenant logo with Ndopify's own on the 404,
-  which renders without a tenant.
+  which renders without a tenant; "signedIn" renders the customer's sign-out control, a form button that posts /logout
+  (never a link), passed by the match and visit pages only.
 */-->
-<th:block th:fragment="header(active, menuLabel, brand)">
+<th:block th:fragment="header(active, menuLabel, brand, signedIn)">
     <a class="skip-link" href="#main">Aller au contenu principal</a>
     <header class="site-header">
         <a aria-label="Ndopify — accueil" class="site-header__logo" th:href="@{/}">
@@ -26,6 +27,11 @@
                     <li><a th:attr="aria-current=${active == 'acheter' ? 'page' : null}" th:href="@{/acheter}">Acheter</a></li>
                     <li><a th:attr="aria-current=${active == 'owner' ? 'page' : null}" th:href="@{/owner}">Propriétaires</a></li>
                     <li><a th:attr="aria-current=${active == 'agent' ? 'page' : null}" th:href="@{/agent}">Agents</a></li>
+                    <li class="site-nav__logout" th:if="${signedIn}">
+                        <form method="post" th:action="@{/logout}" data-logout>
+                            <button type="submit">Déconnexion</button>
+                        </form>
+                    </li>
                 </ul>
             </nav>
         </th:block>

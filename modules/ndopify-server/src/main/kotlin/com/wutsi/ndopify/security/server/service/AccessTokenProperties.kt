@@ -22,8 +22,8 @@ data class AccessTokenProperties(
     /**
      * The life a renewal of a token of [lifetime] gives at [now], `null` once the session started [maxLifetime] ago
      * or more (the cap is checked first, so a session past it is never renewed). A token whose lifetime class is
-     * longer than [maxLifetime] (a match link) keeps its original expiry: [expiresAt] never moves, neither earlier nor
-     * later.
+     * longer than [maxLifetime] (a legacy match link) keeps its original expiry: [expiresAt] never moves, neither
+     * earlier nor later.
      */
     fun renewal(lifetime: Duration, now: Instant, expiresAt: Instant, sessionStartedAt: Instant): Duration? {
         val cap = sessionStartedAt + maxLifetime

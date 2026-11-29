@@ -48,6 +48,8 @@ class SecurityConfiguration(
                     .requestMatchers(HttpMethod.GET, "/visits/*").permitAll()
                     .requestMatchers(HttpMethod.POST, "/visits/*/cancel").permitAll()
                     .requestMatchers(HttpMethod.POST, "/visits/*/feedback").permitAll()
+                    // The signed-in customer's sign-out (LogoutController), a POST only: another site can't link to it
+                    .requestMatchers(HttpMethod.POST, "/logout").permitAll()
                     .requestMatchers("/assets/**").permitAll()
                     // The PWA files: the worker, its offline page and the tenant-branded manifest
                     .requestMatchers("/sw.js", "/offline.html", "/manifest.json").permitAll()

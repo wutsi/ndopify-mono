@@ -105,6 +105,17 @@ class VisitControllerTest {
     }
 
     @Test
+    fun `a link never replaces a live session`() {
+        MatchFixtures.signIn()
+
+        val result = request("/visits/9?token=aaa.bbb.ccc&cancel=done")
+
+        assertEquals(302, result.response.status)
+        assertEquals("/visits/9?cancel=done", result.response.getHeader(HttpHeaders.LOCATION))
+        verify(accessTokenService, never()).set(any())
+    }
+
+    @Test
     fun `invalid token shape`() {
         val result = request("/visits/9?token=abc")
         assertEquals(VisitController.VIEW_LINK, result.modelAndView?.viewName)

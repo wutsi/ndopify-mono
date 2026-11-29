@@ -20,13 +20,15 @@ import java.time.Instant
 /**
  * A verified access token with the instants a renewal needs: [issuedAt] is the issue time of this token (so
  * `expiresAt - issuedAt` is its lifetime class) and [sessionStartedAt] the first sign-in it belongs to, copied across
- * renewals and read as [issuedAt] for a token issued before the claim existed.
+ * renewals and read as [issuedAt] for a token issued before the claim existed. [nonRenewable] marks a customer link
+ * token: [AuthenticationService.refresh] refuses it, so it is never extended past its own expiry.
  */
 data class AccessToken(
     val principal: JwtPrincipal,
     val issuedAt: Instant,
     val expiresAt: Instant,
     val sessionStartedAt: Instant,
+    val nonRenewable: Boolean = false,
 )
 
 /**
@@ -34,7 +36,8 @@ data class AccessToken(
  * in local dev and tests, and the `JWT_SECRET` environment variable on deployed servers. Only ndopify-server has it:
  * Partner Central and the e-signature portal read the claims without checking the signature, ndopify-server checks it
  * on each of their calls. A token lives as long as its application's TTL ([AccessTokenProperties]) and records the
- * session it belongs to, so that a renewal can cap it.
+ * session it belongs to, so that a renewal can cap it. A link token also carries [CLAIM_NON_RENEWABLE]: it is what
+ * bounds a customer e-mail link, since its 30-day TTL is below the session cap and a renewal would otherwise extend it.
  */
 @Service
 @EnableConfigurationProperties(AccessTokenProperties::class)
@@ -50,6 +53,9 @@ open class AccessTokenService(
 
         // The session's first sign-in (epoch millis), copied across renewals: it is what caps a session.
         const val CLAIM_SESSION_STARTED_AT = "sessionStartedAt"
+
+        // A link token is issued with it and never renewed: no client acts on it, only `AuthenticationService.refresh`.
+        const val CLAIM_NON_RENEWABLE = "nonRenewable"
     }
 
     private val algorithm: Algorithm
@@ -72,6 +78,7 @@ open class AccessTokenService(
         // service, and that method would read the mock's uninitialized `clock`.
         issuedAt: Instant? = null,
         sessionStartedAt: Instant? = null,
+        nonRenewable: Boolean = false,
     ): String {
         val issued = issuedAt ?: Instant.ofEpochMilli(clock.millis())
         val started = sessionStartedAt ?: issued
@@ -94,6 +101,9 @@ open class AccessTokenService(
         // CallerService still finds the party through the membership.
         if (partyId != null) {
             builder.withClaim(JwtPrincipal.CLAIM_PARTY_ID, partyId)
+        }
+        if (nonRenewable) {
+            builder.withClaim(CLAIM_NON_RENEWABLE, true)
         }
 
         return builder.sign(algo)
@@ -120,6 +130,7 @@ open class AccessTokenService(
             expiresAt = requireNotNull(jwt.expiresAtAsInstant),
             sessionStartedAt = jwt.getClaim(CLAIM_SESSION_STARTED_AT).asLong()
                 ?.let { Instant.ofEpochMilli(it) } ?: issuedAt,
+            nonRenewable = jwt.getClaim(CLAIM_NON_RENEWABLE).asBoolean() ?: false,
         )
     }
 
