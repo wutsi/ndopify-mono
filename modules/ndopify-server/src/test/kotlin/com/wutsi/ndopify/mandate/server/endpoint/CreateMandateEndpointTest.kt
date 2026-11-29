@@ -21,6 +21,7 @@ import com.wutsi.ndopify.mandate.dto.SearchAssignmentResponse
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.party.server.service.PartyService
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.dto.RoleCode
@@ -330,7 +331,7 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `an existing search of the same city and type gets the listing as a match`() {
+    fun `an anonymous request proposes the listing on the customer's existing search`() {
         val response = rest.postForEntity(
             "/v1/mandates",
             visitor.copy(email = "existing.search@gmail.com"),
@@ -342,19 +343,61 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(402L, response.body!!.mandateId) // the search it already has
         assertEquals(1, countSearches("existing.search@gmail.com"))
         assertEquals(1, countMatches(402L, 500L))
+        assertEquals("PROPOSED", matchStatus(402L, 500L))
+
+        // The customer is e-mailed the proposal, the agent is told nothing yet
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "email not received")
+        val recipients = smtp.receivedMessages.map { it.allRecipients.single().toString() }
+        assertEquals(1, recipients.size, recipients.toString())
+        assertTrue(recipients.single().contains("existing.search@gmail.com"), recipients.toString())
+        assertTrue(smtp.receivedMessages.single().content.toString().contains("/match/"))
+    }
+
+    @Test
+    fun `the customer's own request accepts the listing on its existing search`() {
+        userId = 12L
+        val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
+
+        val response = `as`(token) {
+            rest.postForEntity(
+                "/v1/mandates",
+                visitor.copy(email = "existing.search@gmail.com"),
+                CreateMandateResponse::class.java,
+            )
+        }
+        awaitAsyncTasks()
+
+        assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals("ACCEPTED", matchStatus(402L, 500L))
 
         // Its agent is told to contact the customer, and the customer gets its booking link
         assertTrue(smtp.waitForIncomingEmail(5000, 2), "emails not received")
         val recipients = smtp.receivedMessages.map { it.allRecipients.single().toString() }
-        assertTrue(recipients.contains("Listing Agent <listing.agent@gmail.com>"), recipients.toString())
+        assertTrue(recipients.any { it.contains("listing.agent@gmail.com") }, recipients.toString())
         assertTrue(recipients.any { it.contains("existing.search@gmail.com") }, recipients.toString())
+    }
 
-        val agentMessage = smtp.receivedMessages.single { message ->
-            message.allRecipients.single().toString().contains("listing.agent@gmail.com")
-        }
-        assertTrue(agentMessage.content.toString().contains("Awa Ndiaye"))
-        assertTrue(agentMessage.content.toString().contains("Contactez-le pour organiser la visite"))
+    @Test
+    fun `the customer accepting its proposal tells its agent`() {
+        rest.postForEntity(
+            "/v1/mandates",
+            visitor.copy(email = "existing.search@gmail.com"),
+            CreateMandateResponse::class.java,
+        )
+        awaitAsyncTasks()
+        val matchId = matchId(402L, 500L)
+
+        userId = 12L
+        val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
+        val accepted = `as`(token) { rest.postForEntity("/v1/matches/$matchId/accept", null, Void::class.java) }
+        awaitAsyncTasks()
+
+        assertEquals(HttpStatus.OK, accepted.statusCode)
+        assertEquals("ACCEPTED", matchStatus(402L, 500L))
+        assertTrue(
+            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("listing.agent@gmail.com") },
+            smtp.receivedMessages.map { it.allRecipients.single().toString() }.toString(),
+        )
     }
 
     // The price per m² is never stored: only the budget and the surface travel.
@@ -605,6 +648,17 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
             stmt.executeQuery().use { rs ->
                 rs.next()
                 rs.getInt(1)
+            }
+        }
+    }
+
+    private fun matchId(mandateId: Long, listingId: Long): Long = ds.connection.use { conn ->
+        conn.prepareStatement("SELECT id FROM T_MATCH WHERE mandate_id = ? AND listing_id = ?").use { stmt ->
+            stmt.setLong(1, mandateId)
+            stmt.setLong(2, listingId)
+            stmt.executeQuery().use { rs ->
+                assertTrue(rs.next(), "match not found")
+                rs.getLong(1)
             }
         }
     }

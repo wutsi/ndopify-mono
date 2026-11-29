@@ -67,6 +67,16 @@ abstract class AuthorizationAwareEndpointIntegrationTest : TenantAwareEndpointIn
         )
     }
 
+    /** Runs [block] with [token] as the request's access token, then restores the test's own caller. */
+    protected fun <T> `as`(token: String, block: () -> T): T {
+        accessTokenOverride = token
+        try {
+            return block()
+        } finally {
+            accessTokenOverride = null
+        }
+    }
+
     /** Runs [block] as an `admin-console` admin, whatever the test's own caller. */
     protected fun <T> asAdmin(block: () -> T): T {
         accessTokenOverride = createAccessToken(roles = arrayOf(RoleCode.ADMIN))

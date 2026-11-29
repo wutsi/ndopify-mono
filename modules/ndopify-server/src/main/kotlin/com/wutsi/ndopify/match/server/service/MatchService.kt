@@ -450,6 +450,75 @@ class MatchService(
         }
     }
 
+    /**
+     * The match of (mandate, listing) proposed to the customer for a listing it asked for on the public page without
+     * proving it speaks for it: recorded PROPOSED, `proposedAt` = now, when the row is new or open (ACTIVE,
+     * SHORTLISTED, EXPIRED). A row in another status (already PROPOSED, ACCEPTED, REJECTED, DISMISSED) is left as is
+     * (`changed = false`): an answered row is final, so a stranger can neither re-propose nor reopen it. Same hard
+     * rules and score as [acceptInterest]; the customer is e-mailed the proposal and the agent learns nothing until the
+     * answer. Null when the mandate isn't a SEARCH with an agent, the listing isn't PUBLISHED, or it's the customer's
+     * own property.
+     */
+    @Transactional
+    fun proposeInterest(mandateId: Long, listingId: Long): Interest? {
+        val mandate = mandateDao.findWithNeighborhoodsById(mandateId) ?: return null
+        if (mandate.mandateType != MandateType.SEARCH || mandate.agentId == null) {
+            return null
+        }
+        val listing = listingDao.findById(listingId).orElse(null) ?: return null
+        if (listing.status != ListingStatus.PUBLISHED) {
+            return null
+        }
+        val score = matcher.scoreInterest(mandate, listing, distances(mandate), today(mandate.tenantId!!)) ?: return null
+        val existing = dao.findByMandateAndListing(mandate, listing)
+        if (existing != null && existing.status !in OPEN_STATUSES) {
+            return Interest(existing, changed = false)
+        }
+
+        val now = Date(clock.millis())
+        val match = existing ?: MatchEntity(
+            mandate = mandate,
+            listing = listing,
+            agentId = mandate.agentId,
+            coBrokerage = listing.agent.id != mandate.agentId,
+            status = MatchStatus.PROPOSED,
+            createdAt = now,
+        )
+        return try {
+            Interest(dao.save(proposed(match, listing, score, now)), changed = true)
+        } catch (_: DataIntegrityViolationException) {
+            // A concurrent request inserted the pair: read it, and propose it only if it isn't answered yet
+            val row = dao.findByMandateAndListing(mandate, listing) ?: return null
+            if (row.status !in OPEN_STATUSES) {
+                Interest(row, changed = false)
+            } else {
+                Interest(dao.save(proposed(row, listing, score, now)), changed = true)
+            }
+        }
+    }
+
+    private fun proposed(match: MatchEntity, listing: ListingEntity, score: MatchScore, now: Date): MatchEntity =
+        match.copy(
+            coBrokerage = listing.agent.id != match.mandate.agentId,
+            status = MatchStatus.PROPOSED,
+            proposedAt = now,
+            score = score.total,
+            rankingScore = rank(listing, score.total),
+            typeScore = score.type,
+            neighborhoodScore = score.neighborhood,
+            priceScore = score.price,
+            roomsScore = score.rooms,
+            unitsScore = score.units,
+            levelsScore = score.levels,
+            amenitiesScore = score.amenities,
+            availabilityScore = score.availability,
+            furnitureScore = score.furniture,
+            distanceKm = score.distanceKm,
+            missingAmenities = score.missingAmenities,
+            listingPrice = listing.price,
+            modifiedAt = now,
+        )
+
     private fun accepted(match: MatchEntity, listing: ListingEntity, score: MatchScore, now: Date): MatchEntity =
         match.copy(
             coBrokerage = listing.agent.id != match.mandate.agentId,

@@ -222,8 +222,10 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   the visitor posts only its contact, its moving period and the id. The origin (`T_MANDATE.origin_listing_id`,
   `V12_0`) is kept only while the listing is still PUBLISHED (a sold one still seeds the mandate), and an unknown id is
   404 `LISTING_NOT_FOUND`. A customer who already has an open SEARCH mandate of the same city and listing type gets no
-  second one: the listing is kept as its origin (when it had none) and `ExistingSearchInterestEvent` published (see
-  *match*). Otherwise, at most 3 new SEARCH mandates per customer per 24 h (409 `MANDATE_RATE_LIMITED`); attaching to an
+  second one: `ExistingSearchInterestEvent` is published (see *match*), and the listing is kept as its origin, when it
+  had none, only if the request speaks for the customer — a brand-new e-mail, or the caller's party is the party that
+  owns it (`CallerService`). The event carries that decision: an untrusted request asks for a proposal, never an
+  acceptance. Otherwise, at most 3 new SEARCH mandates per customer per 24 h (409 `MANDATE_RATE_LIMITED`); attaching to an
   existing search is never capped. `availableFrom` (`V7_0`) is a LISTING's
   availability date (the date from which the property can be let): stored and returned, not checked by the server.
   A buyer's purchase answers are stored on the mandate (`V16_0`): `financingType` (`FinancingType`, nullable) and
@@ -644,16 +646,23 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `T_MATCH.listing_agent_notified_at` column stays unused). Both e-mails ride
   `MatchJobs.notifyAgents` (`MatchNotificationService.notifyAgents` + `notifySearchAgents`), `notifiedAt` being the
   one-shot mark. **A customer's interest** (a
-  listing's public page): `ExistingSearchInterestEvent` → `MatchInterestService.registerInterest` records the pair
-  `ACCEPTED` (`MatchService.acceptInterest`; `answeredAt` = now; any prior status reopened, the rejection reason cleared;
+  listing's public page): `ExistingSearchInterestEvent` carries the request's `accepted` flag, set by
+  `MandateService.create` from whether the request speaks for the customer. `true` (a brand-new e-mail, or the
+  caller's own token) → `MatchInterestService.registerInterest` records the pair `ACCEPTED`
+  (`MatchService.acceptInterest`; `answeredAt` = now; any prior status reopened, the rejection reason cleared;
   an ACCEPTED row untouched; every Matcher rule but the customer's own property bypassed, `min-score` too), tells the
   search's agent once when the row moved (`MatchInterestNotifier`: `MatchInterestBotlet` over Telegram when its chat is
   linked, `MatchInterestMailet` otherwise or as the fallback: the customer's name, the listing, `Contacter sur
   WhatsApp` and `Voir le mandat`), and e-mails the customer the accepted proposal link (`MatchInterestAcceptedEvent` →
-  `MatchProposalService.sendAcceptedEmail`). Nothing is proposed for an existing search any more. A search without an
+  `MatchProposalService.sendAcceptedEmail`). `false` (the request didn't prove it) →
+  `MatchInterestService.proposeInterest` records the pair `PROPOSED` (`MatchService.proposeInterest`, the Matcher's hard
+  rules only), e-mails the customer the proposal (`MatchProposedEvent` → `MatchProposedMailet`) and tells the agent
+  nothing: it hears the customer's answer (`MatchAnsweredNotifier`). A pair already `PROPOSED`, `ACCEPTED`, `REJECTED`
+  or `DISMISSED` is left alone: no second e-mail, no reopened answer. A trusted search without an
   agent keeps the listing as its `originListingId`, and `proposeOrigin` (called by
   `MatchEventListener.onMandateApproved` after `matchMandate`) accepts that match at approval, with the customer's
-  e-mail and no agent notification. Anti-sautage: a customer never
+  e-mail and no agent notification; an untrusted request stores no origin, so its approval accepts nothing.
+  Anti-sautage: a customer never
   learns the counterpart agent's identity/contact, and a counterpart agent never learns the customer's
   identity/contact/mandate; the customer-facing proposal still names only the search agent. The same `Matcher` and
   distances apply to the matcher path, and a co-brokerage row is never deleted (sticky when own inventory appears

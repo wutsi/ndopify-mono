@@ -802,6 +802,97 @@ class MatchServiceTest {
     }
 
     @Test
+    fun `proposeInterest stores a PROPOSED match under the min score`() {
+        givenInterest(score(0.2), null)
+
+        val interest = service.proposeInterest(MANDATE_ID, LISTING_ID)!!
+
+        assertTrue(interest.changed)
+        val captor = argumentCaptor<MatchEntity>()
+        verify(matchDao).save(captor.capture())
+        assertEquals(MatchStatus.PROPOSED, captor.firstValue.status)
+        assertEquals(Date(clock.millis()), captor.firstValue.proposedAt)
+        assertNull(captor.firstValue.answeredAt)
+        assertEquals(listing1.price, captor.firstValue.listingPrice)
+        assertEquals(0.2, captor.firstValue.score, 0.000001)
+    }
+
+    @Test
+    fun `proposeInterest proposes an ACTIVE match`() {
+        givenInterest(
+            score(0.9),
+            MatchEntity(id = 9L, mandate = search, listing = listing1, status = MatchStatus.ACTIVE),
+        )
+
+        assertTrue(service.proposeInterest(MANDATE_ID, LISTING_ID)!!.changed)
+    }
+
+    @Test
+    fun `proposeInterest proposes an EXPIRED match`() {
+        givenInterest(
+            score(0.9),
+            MatchEntity(id = 9L, mandate = search, listing = listing1, status = MatchStatus.EXPIRED),
+        )
+
+        assertTrue(service.proposeInterest(MANDATE_ID, LISTING_ID)!!.changed)
+    }
+
+    @Test
+    fun `proposeInterest leaves a PROPOSED match alone`() = assertNotProposed(MatchStatus.PROPOSED)
+
+    @Test
+    fun `proposeInterest leaves an ACCEPTED match alone`() = assertNotProposed(MatchStatus.ACCEPTED)
+
+    @Test
+    fun `proposeInterest leaves a REJECTED match and its reason alone`() {
+        givenInterest(
+            score(0.9),
+            MatchEntity(
+                id = 9L,
+                mandate = search,
+                listing = listing1,
+                status = MatchStatus.REJECTED,
+                rejectionReasonCode = MatchRejectionReason.PRICE,
+                rejectionReason = "Trop cher",
+            ),
+        )
+
+        val interest = service.proposeInterest(MANDATE_ID, LISTING_ID)!!
+
+        assertFalse(interest.changed)
+        assertEquals(MatchStatus.REJECTED, interest.match.status)
+        assertEquals(MatchRejectionReason.PRICE, interest.match.rejectionReasonCode)
+        verify(matchDao, never()).save(any())
+    }
+
+    @Test
+    fun `proposeInterest leaves a DISMISSED match alone`() = assertNotProposed(MatchStatus.DISMISSED)
+
+    @Test
+    fun `proposeInterest of a search without agent is null`() {
+        doReturn(search.copy(agentId = null)).whenever(mandateDao).findWithNeighborhoodsById(MANDATE_ID)
+
+        assertNull(service.proposeInterest(MANDATE_ID, LISTING_ID))
+    }
+
+    @Test
+    fun `proposeInterest of a listing not published is null`() {
+        doReturn(Optional.of(listing1.copy(status = ListingStatus.SOLD))).whenever(listingDao).findById(LISTING_ID)
+
+        assertNull(service.proposeInterest(MANDATE_ID, LISTING_ID))
+    }
+
+    private fun assertNotProposed(status: MatchStatus) {
+        givenInterest(score(0.9), MatchEntity(id = 9L, mandate = search, listing = listing1, status = status))
+
+        val interest = service.proposeInterest(MANDATE_ID, LISTING_ID)!!
+
+        assertFalse(interest.changed)
+        assertEquals(status, interest.match.status)
+        verify(matchDao, never()).save(any())
+    }
+
+    @Test
     fun `acceptInterest refuses the customer's own property`() {
         givenInterest(null, null)
 

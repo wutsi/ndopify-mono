@@ -18,6 +18,7 @@ import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.match.server.event.MatchInterestAcceptedEvent
+import com.wutsi.ndopify.match.server.event.MatchProposedEvent
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import org.springframework.context.ApplicationEventPublisher
 import kotlin.test.BeforeTest
@@ -45,12 +46,13 @@ class MatchInterestServiceTest {
 
     private fun match(
         mandateStatus: MandateStatus = MandateStatus.APPROVED,
+        status: MatchStatus = MatchStatus.ACCEPTED,
     ) = MatchEntity(
         id = 9L,
         tenantId = 1L,
         mandate = MandateEntity(id = 1L, tenantId = 1L, customerId = 10L, agentId = 20L, status = mandateStatus),
         listing = ListingEntity(id = 2L),
-        status = MatchStatus.ACCEPTED,
+        status = status,
     )
 
     @BeforeTest
@@ -77,6 +79,36 @@ class MatchInterestServiceTest {
 
         verify(notifier, never()).send(any(), any(), any(), any())
         verify(eventPublisher, never()).publishEvent(any<MatchInterestAcceptedEvent>())
+    }
+
+    @Test
+    fun `a proposed interest e-mails the customer, never the agent`() {
+        doReturn(Interest(match(status = MatchStatus.PROPOSED), true)).whenever(matchService).proposeInterest(1L, 2L)
+
+        assertEquals(9L, service.proposeInterest(1L, 2L))
+
+        verify(eventPublisher).publishEvent(MatchProposedEvent(listOf(9L), 1L))
+        verify(notifier, never()).send(any(), any(), any(), any())
+        verify(eventPublisher, never()).publishEvent(any<MatchInterestAcceptedEvent>())
+    }
+
+    @Test
+    fun `an already proposed match is not e-mailed again`() {
+        doReturn(Interest(match(status = MatchStatus.PROPOSED), false)).whenever(matchService).proposeInterest(1L, 2L)
+
+        assertEquals(9L, service.proposeInterest(1L, 2L))
+
+        verify(eventPublisher, never()).publishEvent(any<MatchProposedEvent>())
+    }
+
+    @Test
+    fun `nothing is proposed when nothing can be`() {
+        doReturn(null as Interest?).whenever(matchService).proposeInterest(1L, 2L)
+
+        assertNull(service.proposeInterest(1L, 2L))
+
+        verify(eventPublisher, never()).publishEvent(any())
+        verify(notifier, never()).send(any(), any(), any(), any())
     }
 
     @Test

@@ -42,8 +42,10 @@ Package `com.wutsi.ndopify.web`:
   `ListingInterestForm` posts to `POST /listings/{id}/interest` the visitor's contact, its moving period and the
   `website` honeypot (`ListingInterestRules` validates them in French), and `NdMandateClient.create` creates a SEARCH
   mandate seeded from the listing (`originListingId`: the server reads every criterion and the budget from it) — when
-  the visitor's e-mail already has a SEARCH of that city and type, ndopify-server records the interest as an ACCEPTED
-  match instead (no client change). Success, a filled honeypot and a 409 `MANDATE_RATE_LIMITED` all redirect to the
+  the visitor's e-mail already has a SEARCH of that city and type, ndopify-server records the interest on that search:
+  an ACCEPTED match when the request carries that customer's own `public-portal` token (the web app forwards the
+  cookie), a PROPOSED one the customer answers otherwise (no client change, the confirmation is the same in every
+  case). Success, a filled honeypot and a 409 `MANDATE_RATE_LIMITED` all redirect to the
   same server-rendered confirmation (`{url}?interest=done#visit`: `Un agent vous contacte sous 24 h par WhatsApp ou par
   e-mail pour organiser la visite.`, no steps list); an invalid form or a 400 re-renders the page with the popup open
   (`is-open`), the French messages and the typed values. A 400 `EMAIL_ADDRESS_INVALID` flags the
