@@ -218,8 +218,9 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 - **TDD-4 (MUST).** Every bug fix starts with a regression test that fails before the fix.
 - **TDD-5 (MUST).** Coverage is a gate, not a goal. Never write a test whose only purpose is to touch a line, and never
   claim quality from a coverage number.
-- **TDD-6 (SHOULD).** "Green" is not "done". The refactor step is part of the task: remove the duplication you just
-  created, fix the names, then stop.
+- **TDD-6 (SHOULD).** A refactor is a step of its own, not the epilogue of every green test. When the story or the plan
+  calls for one, the existing tests pass before and after, and the PR names the suite that proved it. Never refactor
+  code merely because you touched it (YAGNI-1, YAGNI-6).
 - **TDD-7 (SHOULD).** Test names state the behaviour and the condition: `"rejects an order without a total"`, not
   `"testCreate2"`.
 
@@ -228,6 +229,7 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 - If I revert the production change, does a test fail? Name it.
 - Does any test assert an implementation detail rather than a behaviour?
 - Are there new public branches with no test, or tests that only execute code?
+- Does the diff refactor code the plan did not ask about? Name the planned step that covers it (TDD-6).
 
 ---
 
@@ -239,8 +241,9 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 
 - **YAGNI-1 (MUST).** The story and its plan are the scope contract. No speculative fields, parameters, endpoints,
   enum values, configuration keys or feature flags. If you believe one is needed, propose it — do not ship it.
-- **YAGNI-2 (MUST).** No dead code, no commented-out code, no "for future use" hooks. Delete what is unused; version
-  control remembers it.
+- **YAGNI-2 (MUST).** Clean up only what your change orphaned: the imports, variables, functions and flags it made
+  unused. Do not delete pre-existing dead or commented-out code — mention it in the PR or a follow-up — and never add a
+  "for future use" hook.
 - **YAGNI-3 (SHOULD).** Extension points arrive with the second real case, not in anticipation of it (pairs with
   DRY-3).
 - **YAGNI-4 (SHOULD).** Do not invent backward compatibility nobody asked for. A change to a shared contract is a
@@ -256,6 +259,7 @@ And the inverse: extracting `fun process(x: Any)` because two call sites looked 
 - Delete this addition: does any test fail? Does any line of the story break?
 - Is there a requirement in the story for this, or a guess about the future?
 - Did this PR grow beyond its plan? Which part of the diff is unrequested?
+- Which deleted line did this change not orphan? Pre-existing dead code is reported, not removed (YAGNI-2).
 
 ---
 
@@ -269,7 +273,8 @@ Rules conflict. Do not improvise; apply this order.
 | DRY vs KISS | **Duplication wins until the third occurrence.** Unwinding a wrong abstraction costs more than the copy. |
 | YAGNI vs SOC | **YAGNI wins.** Do not build a layer for a concern that does not exist yet. |
 | YAGNI vs TDD | Never in conflict: tests are today's requirement, not speculation. |
-| TDD vs KISS | Write the minimum to green, *then* refactor. Minimum-to-green is deliberately ugly and deliberately temporary. |
+| TDD vs KISS | **Write the minimum to green, then stop.** Minimum-to-green may be ugly, deliberately, and it stays until a planned step cleans it (TDD-6). |
+| YAGNI-2 vs SOC-4 | **YAGNI-2 wins inside the diff.** An orphan your change created is yours to remove, even in a file your concern does not own; anything else is reported, not edited. |
 | DOC vs KISS | Document the *why* only. Documenting the *what* duplicates the code (DRY-1). |
 | Any principle vs a module boundary | **The boundary wins.** Contracts, shared modules, tenancy, authentication and signing are architecture, not style. |
 
@@ -288,8 +293,8 @@ Copy into the PR body.
 - [ ] No abstraction, flag or dependency without a present requirement (KISS-1, YAGNI-1)
 - [ ] A failing test was written first for each new behaviour (TDD-1); a regression test for each fix (TDD-4)
 - [ ] Tests assert behaviour and fail if the behaviour is reverted (TDD-2)
-- [ ] The refactor step was done, not skipped (TDD-6)
-- [ ] No dead or speculative code (YAGNI-2, YAGNI-6)
+- [ ] No refactor rode along with the change; one the plan asked for kept the tests green before and after (TDD-6)
+- [ ] Only the orphans this change created were removed (YAGNI-2); no speculative code (YAGNI-1, YAGNI-6)
 - [ ] The repository's verification command passes locally
 - [ ] A `Deviation:` line for every MUST that was not followed
 
@@ -303,7 +308,8 @@ Copy into the PR body.
   stated reason. **Suggestion** is a CONSIDER. Nothing else blocks.
 - **Judge intent, not the checklist's letter.** A PR that ticks every box while producing an `OrderManager` has failed
   the governing question in §0 — say so.
-- **Do not demand a refactor the tests cannot protect.** The missing safety net is a TDD finding first.
+- **Do not demand a refactor the plan does not ask for (TDD-6)**, nor one the tests cannot protect. The missing safety
+  net is a TDD finding first.
 - **Do not widen the scope.** An improvement outside the story is a follow-up, not a review comment (YAGNI-6); a
   `MEMORY.md` entry for a recurring correction is not scope.
 - **Approve when the code can be changed safely by a stranger**, not when it is perfect.
