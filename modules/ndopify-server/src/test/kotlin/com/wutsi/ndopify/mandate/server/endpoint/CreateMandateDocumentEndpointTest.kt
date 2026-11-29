@@ -84,7 +84,7 @@ class CreateMandateDocumentEndpointTest : AuthorizationAwareEndpointIntegrationT
         }.whenever(storage).get(eq(path), any())
     }
 
-    /** A PNG whose header claims 10000x10000 pixels: Tika reads an image, the preview pipeline refuses it. */
+    /** A PNG whose header claims 10000x10000 pixels: the upload's pixel cap refuses it before any decode. */
     private fun pixelBomb(path: String) {
         doReturn(StoredObject("image/png", 33)).whenever(storage).metadata(path)
         doReturn(pngHeader(10_000, 10_000)).whenever(storage).readPrefix(eq(path), any())
@@ -309,7 +309,7 @@ class CreateMandateDocumentEndpointTest : AuthorizationAwareEndpointIntegrationT
     }
 
     @Test
-    fun `create - an image that cannot be previewed is refused and its object deleted`() {
+    fun `create - an image over the pixel cap is refused and its object deleted`() {
         pixelBomb(path1)
 
         val response = createError(100, CreateMandateDocumentRequest(type = DocumentType.LAND_TITLE, paths = listOf(path1)))
@@ -317,7 +317,7 @@ class CreateMandateDocumentEndpointTest : AuthorizationAwareEndpointIntegrationT
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
         assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
         assertEquals("path", response.body?.error?.parameter?.name)
-        assertNull(response.body?.error?.parameter?.value)
+        assertEquals(path1, response.body?.error?.parameter?.value)
         verify(storage).delete(path1)
         assertTrue(documentDao.findByMandateIdOrderByIdDesc(100L).isEmpty())
     }
