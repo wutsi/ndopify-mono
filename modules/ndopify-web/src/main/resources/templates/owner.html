@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(
     'Ndopify — Confiez la location de votre bien à un agent vérifié',
-    |Proposez votre bien : un agent vérifié de votre quartier l'audite, le publie et le présente aux locataires dont la recherche lui correspond. Gratuit jusqu'à la signature du bail.|,
+    |Proposez votre bien : un agent vérifié de votre quartier l'audite, le publie et le présente aux locataires dont la recherche lui correspond. Vous choisissez votre locataire et vous encaissez vos loyers directement.|,
     ${#strings.isEmpty(tenant.publicPortalUrl) ? null : tenant.publicPortalUrl + '/owner'},
     'Ndopify — Un agent vérifié pour louer votre bien',
     'Audit et photos par un agent vérifié, présentation aux locataires qui cherchent un bien comme le vôtre, visites organisées.',
@@ -13,8 +13,14 @@
     true,
     ~{fragments/structured-data :: organization})}"></head>
 <!--/*
-  The page for property owners (OwnerController). Served from the prototype src/main/html/mvp/bailleur.html.
+  The page for property owners (OwnerController). Served from the prototype src/main/html/v2/bailleur.html.
   Every call to action opens Partner Central's offer-property page (offerPropertyUrl), and is left out without it.
+
+  Its argument follows /louer's, in the same order: what happens today, the chain of the mandate (audit, the three
+  visibility channels, the closing at the lease), the guarantees, what changes for the owner, then the objections. The
+  page quotes no commission: the platform does not handle the transaction. Its "*0 …* for the audit and the photos"
+  proof line uses the tenant's formatted zero (zeroAmount), never a hard-coded "FCFA".
+  One accent button per screen: the first and the last are primary, the two in between secondary.
 */-->
 <body data-page="owner">
 <th:block th:replace="~{fragments/site-header :: header('owner', 'Propriétaires', true, false)}"></th:block>
@@ -28,15 +34,63 @@
             </nav>
             <span class="hero__eyebrow">Un agent vérifié, dans votre quartier</span>
             <h1>Confiez la location de votre bien à un agent vérifié</h1>
-            <p class="hero__sub">Décrivez votre bien en quelques minutes. Un agent de votre quartier l'audite, le
-                publie et le présente aux locataires qui cherchent exactement ce que vous proposez.</p>
+            <p class="hero__sub">Votre bien devient un mandat, confié à un seul agent vérifié de votre quartier. Il
+                l'audite, le publie et le présente aux locataires dont la recherche correspond — et quand le bail est
+                signé, il enregistre le loyer final et le mandat se ferme.</p>
             <ul class="proof-stats">
-                <li><strong>0 FCFA</strong>pour l'audit, les photos</li>
-                <li><strong>100 %</strong>de vos loyers versés directement à vous</li>
-                <li><strong>1 mois</strong>en commission à la signature du bail</li>
+                <li><strong>100 %</strong>des agents vérifiés</li>
+                <li><strong>1 agent</strong>pour le mandat de mise en location</li>
+                <li><strong>Vous décidez</strong>du loyer et du locataire</li>
             </ul>
             <div class="cta-row" th:if="${offerPropertyUrl}">
                 <a class="btn btn-primary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="aujourdhui-heading" class="section section--secondary">
+        <div class="container">
+            <div class="section__head section__head--prose">
+                <h2 id="aujourdhui-heading">Ce qui se passe aujourd'hui</h2>
+                <p>Une annonce relayée dans un groupe WhatsApp ne dit ni qui la suit, ni si le bien est libre, ni qui
+                    doit rappeler. Des visites pour des locataires qui ne cherchent pas ce que vous louez. Des photos
+                    prises par quelqu'un qui n'est jamais venu.</p>
+                <p>Pendant ce temps, votre bien reste vide et l'annonce vieillit sans visite.</p>
+            </div>
+        </div>
+    </section>
+
+    <section aria-labelledby="comment-heading" class="section section--default">
+        <div class="container">
+            <div class="section__head">
+                <h2 id="comment-heading">De votre bien au bail signé</h2>
+                <p>Une seule chaîne. À chaque étape, vous savez ce qu'attend la suivante — et rien ne s'ouvre avant que
+                    la précédente soit faite.</p>
+            </div>
+            <ol class="steps steps--chain">
+                <li><h3>Décrivez votre bien</h3>
+                    <p>Ville, quartier, type de bien, loyer, avance, caution, équipements et date de disponibilité :
+                        sept étapes, sans compte à créer pour commencer.</p></li>
+                <li><h3>Un seul agent le reçoit</h3>
+                    <p>Votre bien est proposé, un agent à la fois, à un agent vérifié de votre quartier. Il a 1 h en
+                        journée pour l'accepter ; sinon, il repart vers un autre agent.</p></li>
+                <li><h3>Vous signez le mandat</h3>
+                    <p>Le mandat écrit les conditions de location de votre bien et ce que fait votre agent. Vous le
+                        recevez par e-mail et le signez en ligne : vous êtes la seule partie à signer.</p></li>
+                <li><h3>Il audite votre bien</h3>
+                    <p>Votre agent visite le bien, le photographie, relève sa position et ses compteurs d'eau et
+                        d'électricité, et vérifie chaque information avant de publier.</p></li>
+                <li><h3>Votre bien devient visible</h3>
+                    <p>Trois canaux, ensemble : la page publique du bien, partageable dans WhatsApp ; les recherches des
+                        autres agents, confrontées à votre bien ; et les propositions envoyées aux locataires qui
+                        cherchent ce que vous louez.</p></li>
+                <li><h3>Vous choisissez votre locataire</h3>
+                    <p>Votre agent organise les visites, vous fixez le loyer et les conditions, vous choisissez votre
+                        locataire et vous encaissez vos loyers directement. Quand le bail est signé, il enregistre le
+                        loyer final et le mandat se ferme.</p></li>
+            </ol>
+            <div class="cta-row" th:if="${offerPropertyUrl}">
+                <a class="btn btn-secondary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
             </div>
         </div>
     </section>
@@ -70,32 +124,56 @@
                 </li>
             </ul>
             <div class="cta-row" th:if="${offerPropertyUrl}">
-                <a class="btn btn-primary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
+                <a class="btn btn-outline" th:href="${offerPropertyUrl}">Proposer mon bien</a>
             </div>
         </div>
     </section>
 
-    <section aria-labelledby="comment-heading" class="section section--default">
+    <section aria-labelledby="change-heading" class="section section--default">
         <div class="container">
             <div class="section__head">
-                <h2 id="comment-heading">Comment ça marche</h2>
+                <h2 id="change-heading">Ce que ça change</h2>
+                <p>Au même moment de la location, avec et sans Ndopify.</p>
             </div>
-            <ol class="steps">
-                <li><h3>Décrivez votre bien</h3>
-                    <p>Ville, quartier, type de bien, loyer, avance, caution, équipements et date de disponibilité.</p>
-                </li>
-                <li><h3>Un agent prend votre bien</h3>
-                    <p>Un agent vérifié de votre quartier l'accepte. Vous recevez un e-mail, puis le mandat à signer en
-                        ligne.</p></li>
-                <li><h3>Audit &amp; publication</h3>
-                    <p>Votre agent vient voir le bien, prend les photos, vérifie les informations et publie
-                        l'annonce.</p></li>
-                <li><h3>Propositions &amp; visites</h3>
-                    <p>Votre agent présente le bien aux locataires dont la recherche correspond et organise les
-                        visites avec ceux qu'il intéresse.</p></li>
-            </ol>
-            <div class="cta-row" th:if="${offerPropertyUrl}">
-                <a class="btn btn-primary" th:href="${offerPropertyUrl}">Proposer mon bien</a>
+            <div class="table-wrap">
+                <table class="compare">
+                    <caption class="visually-hidden">Aujourd'hui et avec Ndopify, à chaque étape de la mise en
+                        location</caption>
+                    <thead>
+                    <tr>
+                        <th scope="col"><span class="visually-hidden">Étape</span></th>
+                        <th scope="col">Aujourd'hui</th>
+                        <th scope="col">Avec Ndopify</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <th scope="row">Publier le bien</th>
+                        <td data-label="Aujourd'hui">Une annonce par-ci, un message par-là.</td>
+                        <td data-label="Avec Ndopify">Une page publique partageable, photos et position vérifiées.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Savoir qui le travaille</th>
+                        <td data-label="Aujourd'hui">Un numéro qu'on ne rappelle pas.</td>
+                        <td data-label="Avec Ndopify">Un seul agent de votre quartier, nommé dans le mandat.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Faire visiter</th>
+                        <td data-label="Aujourd'hui">Des visites de personnes qui ne cherchent pas ce bien.</td>
+                        <td data-label="Avec Ndopify">Votre bien proposé aux recherches qui lui correspondent.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Choisir le locataire</th>
+                        <td data-label="Aujourd'hui">Une impression, au téléphone.</td>
+                        <td data-label="Avec Ndopify">Vous décidez, avec les retours de votre agent.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Encaisser</th>
+                        <td data-label="Aujourd'hui">Des loyers qui passent par un intermédiaire.</td>
+                        <td data-label="Avec Ndopify">Vos loyers vous sont versés directement.</td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
         </div>
     </section>
@@ -108,58 +186,67 @@
             <div class="faq-list">
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-1" aria-expanded="false" class="faq-trigger">Combien ça coûte
-                            ?<span aria-hidden="true" class="chevron">▾</span></button>
-                    </h3>
-                    <div class="faq-panel" hidden id="faq-1"><p>Rien avant la signature du bail : l'audit, les photos,
-                        la publication et les visites sont gratuits. Si votre bien est loué grâce à votre agent, la
-                        commission est d'1 mois de loyer, comme indiqué dans votre mandat.</p></div>
-                </div>
-                <div class="faq-item">
-                    <h3>
-                        <button aria-controls="faq-2" aria-expanded="false" class="faq-trigger">Comment est choisi
+                        <button aria-controls="faq-1" aria-expanded="false" class="faq-trigger">Comment est choisi
                             l'agent qui s'occupe de mon bien ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-2"><p>Votre bien est proposé en priorité aux agents vérifiés
-                        de votre quartier, selon leur disponibilité, leur réactivité et les avis de leurs clients. Le
+                    <div class="faq-panel" hidden id="faq-1"><p>Votre bien est proposé, un agent à la fois, aux agents
+                        vérifiés de votre quartier, selon leur disponibilité, leur réactivité et les avis de leurs
+                        clients. L'agent a 1 h en journée pour l'accepter ; sinon, il repart vers un autre agent. Le
                         premier qui l'accepte devient votre agent.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-3" aria-expanded="false" class="faq-trigger">Pourquoi signer un
-                            mandat ?<span aria-hidden="true" class="chevron">▾</span></button>
-                    </h3>
-                    <div class="faq-panel" hidden id="faq-3"><p>Le mandat écrit les conditions de location de votre
-                        bien et ce que fait votre agent. Vous le recevez par e-mail et le signez en ligne, sans vous
-                        déplacer.</p></div>
-                </div>
-                <div class="faq-item">
-                    <h3>
-                        <button aria-controls="faq-4" aria-expanded="false" class="faq-trigger">Que vérifie l'agent
+                        <button aria-controls="faq-2" aria-expanded="false" class="faq-trigger">Que vérifie l'agent
                             pendant l'audit ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-4"><p>Il visite le bien, prend les photos, relève sa position
+                    <div class="faq-panel" hidden id="faq-2"><p>Il visite le bien, prend les photos, relève sa position
                         GPS et ses compteurs d'eau et d'électricité, et contrôle la description, les équipements et les
                         conditions avant de publier l'annonce.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-5" aria-expanded="false" class="faq-trigger">À qui mon bien est-il
+                        <button aria-controls="faq-3" aria-expanded="false" class="faq-trigger">À qui mon bien est-il
                             présenté ?<span aria-hidden="true" class="chevron">▾</span></button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-5"><p>Aux locataires dont la recherche lui correspond. Votre
+                    <div class="faq-panel" hidden id="faq-3"><p>Aux locataires dont la recherche lui correspond. Votre
                         agent le leur propose ; ceux qui sont intéressés demandent une visite, qu'il organise sur place
                         ou en vidéo.</p></div>
                 </div>
                 <div class="faq-item">
                     <h3>
-                        <button aria-controls="faq-6" aria-expanded="false" class="faq-trigger">Qui choisit le
+                        <button aria-controls="faq-4" aria-expanded="false" class="faq-trigger">Qui choisit le
                             locataire et qui encaisse les loyers ?<span aria-hidden="true" class="chevron">▾</span>
                         </button>
                     </h3>
-                    <div class="faq-panel" hidden id="faq-6"><p>Vous. Votre agent vous présente les locataires
+                    <div class="faq-panel" hidden id="faq-4"><p>Vous. Votre agent vous présente les locataires
                         intéressés, vous décidez avec qui signer le bail, et vous percevez vos loyers directement :
                         Ndopify n'y touche jamais.</p></div>
+                </div>
+                <div class="faq-item">
+                    <h3>
+                        <button aria-controls="faq-5" aria-expanded="false" class="faq-trigger">Pourquoi signer un
+                            mandat ?<span aria-hidden="true" class="chevron">▾</span></button>
+                    </h3>
+                    <div class="faq-panel" hidden id="faq-5"><p>Le mandat écrit les conditions de location de votre
+                        bien et ce que fait votre agent. Vous le recevez par e-mail et le signez en ligne, sans vous
+                        déplacer, et vous êtes la seule partie à signer.</p></div>
+                </div>
+                <div class="faq-item">
+                    <h3>
+                        <button aria-controls="faq-6" aria-expanded="false" class="faq-trigger">Puis-je refuser un
+                            locataire ?<span aria-hidden="true" class="chevron">▾</span></button>
+                    </h3>
+                    <div class="faq-panel" hidden id="faq-6"><p>Oui. Votre agent vous présente les locataires
+                        intéressés ; vous décidez avec qui signer le bail, et vous n'avez à accepter personne.</p></div>
+                </div>
+                <div class="faq-item">
+                    <h3>
+                        <button aria-controls="faq-7" aria-expanded="false" class="faq-trigger">Faut-il installer une
+                            application ?<span aria-hidden="true" class="chevron">▾</span></button>
+                    </h3>
+                    <div class="faq-panel" hidden id="faq-7"><p>Non. Le formulaire et les pages s'ouvrent dans le
+                        navigateur de votre téléphone, sans rien à installer. Votre agent vous contacte ensuite sur
+                        WhatsApp ou par e-mail.</p></div>
                 </div>
             </div>
             <div class="cta-row" th:if="${offerPropertyUrl}">

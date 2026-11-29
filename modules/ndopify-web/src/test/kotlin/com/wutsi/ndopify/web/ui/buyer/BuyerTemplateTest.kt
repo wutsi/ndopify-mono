@@ -1,7 +1,6 @@
 package com.wutsi.ndopify.web.ui.buyer
 
 import com.wutsi.ndopify.refdata.dto.Tenant
-import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.springframework.stereotype.Controller
@@ -62,16 +61,6 @@ class BuyerTemplateTest {
 
     private val findPropertyUrl = "https://partner.ndopify.cm/find-property?type=SALE"
 
-    /** A tenant whose money is not in FCFA: the proof lines must follow it, never a hard-coded currency. */
-    private val euroTenant = tenant.copy(
-        currencyCode = "EUR",
-        currencySymbol = "EUR",
-        monetaryFormat = "#,###,##0 EUR",
-        numberFormat = "#,###,##0",
-    )
-
-    private val zeroAmount = TenantFormatter(euroTenant).compactMoney(0)
-
     private fun render(vararg attributes: Pair<String, Any?>): Document {
         controller.attributes = mapOf(*attributes)
         return Jsoup.parse(mvc.perform(get("/acheter")).andReturn().response.contentAsString)
@@ -79,7 +68,7 @@ class BuyerTemplateTest {
 
     @Test
     fun `the page sells a verified agent to a buyer`() {
-        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl, "zeroAmount" to zeroAmount)
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
 
         assertEquals("Confiez votre projet d'achat à un agent vérifié", page.selectFirst("h1")?.text())
         assertEquals("Ndopify — Confiez votre projet d'achat à un agent vérifié", page.title())
@@ -93,23 +82,30 @@ class BuyerTemplateTest {
     }
 
     @Test
-    fun `the proof lines carry the tenant's formatted zero`() {
-        val page = render("tenant" to euroTenant, "findPropertyUrl" to findPropertyUrl, "zeroAmount" to zeroAmount)
+    fun `the proof row states the two verifications and the single agent`() {
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
 
-        assertEquals("0\u00A0EUR", zeroAmount)
-        assertEquals(listOf("100 %", "0 EUR", "Sur place"), page.select(".proof-stats strong").map { it.text() })
-        assertFalse(page.text().contains("0 FCFA"))
+        assertEquals(listOf("100 %", "100 %", "1 agent"), page.select(".proof-stats strong").map { it.text() })
+        assertEquals(
+            listOf("des agents vérifiés", "des propriétés vérifiées", "pour le mandat de recherche"),
+            page.select(".proof-stats li").map { it.ownText() },
+        )
     }
 
     @Test
     fun `every call to action opens the sale wizard`() {
-        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl, "zeroAmount" to zeroAmount)
+        val page = render("tenant" to tenant, "findPropertyUrl" to findPropertyUrl)
 
-        val ctas = page.select("a.btn-primary")
-        assertTrue(ctas.size >= 3, ctas.size.toString())
+        val ctas = page.select("a.btn")
+        assertEquals(4, ctas.size)
         assertTrue(ctas.all { it.text() == "Lancer ma recherche" })
         assertTrue(ctas.all { it.attr("href") == findPropertyUrl })
         assertTrue(ctas.all { it.attr("href").endsWith("/find-property?type=SALE") })
+        // One primary above the fold and one at the end; the two in between are secondary (DESIGN.md).
+        assertEquals(
+            listOf("btn btn-primary", "btn btn-secondary", "btn btn-outline", "btn btn-primary"),
+            ctas.map { it.attr("class") },
+        )
     }
 
     @Test
@@ -118,12 +114,11 @@ class BuyerTemplateTest {
 
         listOf(
             "un même agent traite les locations et les ventes",
-            "un pourcentage du prix de vente",
+            "chez le notaire",
             "pièce d'identité du propriétaire",
             "vérifie que le titre est à son nom",
             "ne consulte pas le registre foncier",
             "services des domaines",
-            "Ndopify ne perçoit aucun paiement",
         ).forEach { assertTrue(text.contains(it), it) }
         listOf(
             "affichés nulle part",
@@ -131,6 +126,8 @@ class BuyerTemplateTest {
             "off-market",
             "catalogue",
             "Ndopify vérifie l'agent, pas les documents du bien",
+            // The platform does not handle the transaction: the page quotes no commission.
+            "commission",
         ).forEach { assertFalse(text.contains(it), it) }
     }
 

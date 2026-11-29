@@ -50,16 +50,6 @@ class OwnerControllerTest {
     }
 
     @Test
-    fun `sell page carries the tenant's formatted zero`() {
-        assertEquals("0\u00A0FCFA", index(context(tenant), "/owner/sell").modelAndView?.model?.get("zeroAmount"))
-        assertEquals(
-            "0\u00A0EUR",
-            index(context(tenant.copy(monetaryFormat = "#,###,##0 EUR", currencySymbol = "EUR")), "/owner/sell")
-                .modelAndView?.model?.get("zeroAmount"),
-        )
-    }
-
-    @Test
     fun `owner page keeps the rental URL`() {
         val result = index(context(tenant.copy(partnerCentralUrl = "https://partner.ndopify.cm/")), "/owner")
 

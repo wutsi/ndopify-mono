@@ -352,11 +352,18 @@ a { color: var(--color-text-info); }
 /* Cards grid */
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  /* 14rem, not 16: four cards must sit on one row in the 1024 px content column (at 16rem the fourth
+     fell alone under three others, on every page). */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: var(--space-xl);
   list-style: none;
   padding: 0;
   margin: 0;
+}
+/* Between 768 and 1279 px the content column fits three cards and leaves the fourth alone on its row: two
+   columns keep the four proofs in a 2 + 2 block instead (the same four on every landing page). */
+@media (min-width: 768px) and (max-width: 1279px) {
+  .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .card {
   background: var(--color-bg-default);
