@@ -97,6 +97,30 @@
     align-self: flex-start;
 }
 
+/* The visit another agent hosts on the listing, in its match's proposal card: read-only, so the block carries no
+   action of its own. The slot leads, then the type with its icon, and "En cours" closes the line while the visit is
+   under way. */
+.visit-detail--hosted .visit-detail__when {
+    font-weight: 600;
+}
+
+.co-visit-detail__type {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--step-hint);
+}
+
+.co-visit-detail__type .icon {
+    flex: none;
+}
+
+/* Beside the type where the line has room, under it on the narrowest cards. */
+.co-visit-detail__type .status-tag {
+    margin-inline-start: auto;
+}
+
 .proposal-card__meta {
     font-size: var(--step-hint);
 }

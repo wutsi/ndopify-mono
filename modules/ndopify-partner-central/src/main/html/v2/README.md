@@ -61,6 +61,7 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `find-property.html`, `offer-property.html`, `rejoindre.html`, `profile/edit.html`, `mandate/edit.html`, `assets/js/location-native.js`, `assets/css/rejoindre.css` (#406) | The five location steps without slim-select. The same `<select>`s now work on their own when the deployment switches the library off (`ndopify.partner-central.slim-select.enabled=false`) or when its CDN script is blocked, slow or unparsable: the city is a native select of the tenant's 200 most populated cities, largest first (equal populations by name), the already-chosen city kept as the last option even when outside the 200; the neighbourhood is a native select — single on *Proposer un bien* (*Choisissez le quartier*), multiple on the four others, 200 at most in name order, the chosen values kept. While a list loads the field says so (*Chargement des villes…* / *Chargement des quartiers…*) and the select is never disabled; a failed fetch is the field's error (*Nous ne pouvons pas charger les villes/quartiers pour l'instant. Rechargez la page.*) with `aria-invalid="true"`, and nothing throws; a city change empties the neighbourhood select and its selection, resets the counter to *0 sur 3 sélectionné*, then loads the new city's list; a fourth pick is reverted, three stay selected and the hidden `role="status"` line announces *Vous avez choisi 3 quartiers, le maximum.* The native multiple is an ordinary list box — no chevron, no `appearance: none` shadow, five rows tall, scrolling, the browser's selected-option highlight — at 390 px as at 1024 px; the single selects keep today's pill and chevron. `mandate/edit.html`'s sector group replaces its checkboxes with production's `#neighborhoodIds` select (`data-city-id`, `data-locations-url`), the combobox when the library is on. The prototype switch: `?slim=off` adds `<meta name="slim-select" content="false">` before the page scripts and leaves today's view untouched when absent. |
 | `index.html`, `mandate.html`, `assets/js/partner-central.js` (#409) | Accepting an offer (*Accepter*) leaves the Espace agent for the mandate it just assigned — production's `/mandates/{id}`, `mandate.html?id=<id>&outcome=accepted` here — where the existing success alert above the contact card reads *Mandat accepté. Le client / Le bailleur / Le vendeur / L'acheteur est prévenu et reçoit vos coordonnées : contactez-le dès maintenant pour démarrer l'accompagnement.* (the party from `partyWords`, never a hard-coded *Le client*), then the contact card (phone, WhatsApp, e-mail) and the *Assigné* panel *Confirmez sa recherche avec le client, puis envoyez-lui le mandat à signer* with *Envoyer au client*: the agent calls the customer, as the customer's e-mail says. An offer accepted earlier in the session is no longer listed under *Mandats proposés* (production returns only PENDING assignments), never replayed as an inline *Mandat accepté* card: that card and its *Voir le mandat et contacter le client* link are gone, and the offers section keeps *Refuser* and the deadline's *Délai expiré* warning. |
 | `telegram.html`, `assets/css/telegram.css`, `assets/js/telegram.js` (#358) | The e-mailed connection **link** replaces the 6-digit code. Step 1 *Demandez votre lien* posts to ask for it (*Recevoir mon lien par e-mail*, demoted to *Recevoir un nouveau lien* once one is sent), the copy saying the link expires in 15 minutes and serves once. Step 2 has no action: the page can't show the token, so it says to open the link where Telegram is installed (and on the phone if the e-mail's button doesn't open). Step 3 is *Appuyez sur Démarrer* in the bot's conversation, and the page says it then shows the connected state. A connected agent sees *Votre compte Telegram est connecté.*, no steps, and a *Déconnecter Telegram* action (danger, not the page's primary) whose warning panel asks *Déconnecter Telegram ?* and says what comes back to e-mail; confirming lands on the not-connected page with *Telegram déconnecté. Vos notifications arrivent de nouveau par e-mail.* Error messages now read *Votre compte Telegram est déjà connecté.* / *L'envoi du lien a échoué. Réessayez dans quelques instants.* No code, no token, and no part of one is ever on the page. |
+| `mandate.html`, `assets/js/partner-central.js`, `assets/css/visit.css` (#425) | The visit another agent hosts on the landlord's listing sits **inside its own match's proposal card**, attached by `matchId` (`CoBrokerageVisitSummary.matchId`), never by agent + listing, and the mandate page's *Visites d'autres agents* section is gone (the Espace agent's block is unchanged). A card carrying one moves to *Visites à venir* like the agent's own client's visit, and its header status tag hides. The read-only block shows the slot, the type (*Sur place* / *Visite vidéo*) and the *En cours* pill once checked in — no listing line (the card is the listing), no second agent card (the card's footer names the organizer), no visit-page link, and never A's customer, note, code, address, report or feedback. A hosted visit with no proposal card (a lingering visit, a listing no longer published) renders nothing, not an error. |
 
 To review #329 (a mandate's documents), with the session fresh (or `&docs=reset` once): `mandate.html?id=301` (a
 seller: *Titre foncier n° 4521 — Bonapriso* *Analysé*, *Facture d'eau — octobre 2026* *En cours d'analyse*, *Carte
@@ -831,6 +832,43 @@ state is read the same way whatever the type, 302 covers a sale's stored rate an
 rental contract with no stored rate (acceptance criterion 10) is server-side and is not sampled — production keeps
 it and shows no commission row; the contract hint's e-mail now follows the mandate (201's *jp.fotso@example.com*)
 instead of the stale *ray@gmail.com*.
+
+To review #425 (a hosted co-brokerage visit inside its proposal card), open `mandate.html?id=203&listing=published`
+(*Propositions et visites*): *Visites à venir* (3) — Clarisse Mbarga's client, the checked-in video visit (*En cours*),
+with her standard card at the bottom; Hervé Mbarga's own confirmed visit, unchanged; Paul Etame's client, a confirmed
+visit (*Sur place*); then *Intéressés* (1) — Nadège Atangana, no visit, its *Intéressé* tag kept; *En attente* (1) —
+Carine Ndongo; *1 refusé* in the outcomes line. No *Visites d'autres agents* section follows the proposals any more.
+The hosted block is the slot, the type and the *En cours* pill only: no listing line, no second agent card, no visit
+link, no customer. The mock's third hosted visit (match `2079`) has no card and renders nowhere. The home page's
+block is untouched: `index.html#co-brokerage-visits-title`. States: `&proposals=none` on the same URL shows the
+section's empty sentence (no card, no hosted block); `mandate.html?id=203` without `&listing=published` has no
+*Propositions et visites* at all; the RENTED / SOLD statuses go with the listing and show it no more.
+
+Journey (UX-1). The landlord's own agent (B), in the field, opens the mandate page to follow its published listing:
+who wants it, what is booked, and when it visits. The story serves that single reading; its risk points are a visit
+shown twice (once as an *Intéressé* card, once in a section of its own) and a listing agent who could mistake another
+agent's visit for one of its own. The fix answers both: the visit lives where the client lives, reads as read-only
+(no action, no link) while the card's organizer footer says whose it is. States (UX-2): default (the groups above),
+empty (the section's existing sentence, unchanged), a listing not PUBLISHED (no *Propositions et visites* at all),
+partial/error (the existing reads failing leave their warning or the section out; a failing hosted read renders the
+cards without the hosted block — nothing breaks the card), denied (another agent's listing stays the read-only lens,
+untouched), loading (none: the prototype is static and every state is server-rendered). Narrow: no horizontal scroll
+at 390 px; the block's type line and its pill wrap, not overflow.
+
+Critique (UX-4). The detector at 390×1000, 768×1000 and 1440×1000 on `mandate.html?id=203&listing=published`: no new
+finding. Its nine warnings are the prototype's own, untouched by this story — the `src`-less agent photo placeholders
+(filled by the script, other cards), the shared `.status-tag` padding (its inset comes from the CSS at render), and
+Montserrat/the Google Fonts link (the brand font, already recorded). Fixed while reviewing: the hosted block first
+put its type on the slot's line; the slot now leads alone and the type line carries the pill, so nothing competes at
+390 px. Left standing: the type is set at `--step-hint` (a visit's secondary fact next to the card's title) and the
+tag sits at the line's end where the width allows — a choice, not a defect.
+
+Assumptions: a proposal card carries at most one hosted visit (the co-brokerage summary is one per visit, the card is
+one per match — a second one on the same match would need its own slot in the block); the hosted block is
+server-rendered in production, the prototype's `fillHostedVisit` only simulates the projection; the checked-in
+sample's slot is the visit's scheduled time, not its check-in time (the summary carries neither a `checkedInAt` nor a
+duration); the co-brokerage read failing shows no warning of its own — the brief's "degrades without breaking the
+card" — and the section's existing visits warning is production's, not this prototype's.
 
 ## Out of scope, never promised here
 

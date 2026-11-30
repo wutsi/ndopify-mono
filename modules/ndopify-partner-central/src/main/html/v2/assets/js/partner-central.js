@@ -2282,7 +2282,7 @@
         return SHORT_DATE_FORMAT.format(new Date(ms));
     }
 
-    // "2 décembre 2026 à 10h30", for the co-brokerage visits block
+    // "2 décembre 2026 à 10h30", for a hosted co-brokerage visit's slot
     function formatVisitAt(ms) {
         var d = new Date(ms);
         return formatDate(ms) + " à " + (d.getHours() < 10 ? "0" : "") + d.getHours() + "h" +
@@ -2674,6 +2674,31 @@
         }
     }
 
+    // The read-only visit another agent hosts on the listing, inside its match's proposal card: the slot, the type,
+    // and "En cours" once checked in. No listing line (the card is the listing), no organizer card (the card's agent
+    // footer names it), no link to the visit page (the listing's agent has none), and never the other agent's
+    // customer, note, code, address, report or feedback.
+    function fillHostedVisit(box, visit) {
+        if (!box) return;
+        if (!visit) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        var video = visit.type === "VIDEO";
+        box.setAttribute("data-state", (visit.status || "CONFIRMED").toLowerCase());
+        $("[data-hosted-visit-when]", box).textContent = formatVisitAt(visit.at);
+        $all("[data-hosted-visit-type-icon]", box).forEach(function (el) {
+            if (el.getAttribute("data-hosted-visit-type-icon") === (video ? "VIDEO" : "ON_SITE")) {
+                el.removeAttribute("hidden");
+            } else {
+                el.setAttribute("hidden", "");
+            }
+        });
+        $("[data-hosted-visit-type]", box).textContent = video ? "Visite vidéo" : "Sur place";
+        $("[data-hosted-visit-progress]", box).hidden = visit.status !== "CHECKED_IN";
+    }
+
     // proposition.html's "Pas pour moi" reasons.
     var REJECTION_LABELS = {
         PRICE: "trop cher",
@@ -2850,49 +2875,72 @@
     // neither its client nor its mandate is on the page, only what the client answered about this listing.
     var LISTING_PROPOSALS = {
         203: [
-            { mandateId: "204", client: "Sandrine Eboa", sentAt: -3, answer: "ACCEPTED", answeredAt: -2,
+            { id: "2041", mandateId: "204", client: "Sandrine Eboa", sentAt: -3, answer: "ACCEPTED", answeredAt: -2,
                 visit: { id: "7301", in: 2, time: "10h00", type: "IN_PERSON", status: "REQUESTED" } },
-            { mandateId: "207", client: "Hervé Mbarga", sentAt: -4, answer: "ACCEPTED", answeredAt: -4,
+            { id: "2071", mandateId: "207", client: "Hervé Mbarga", sentAt: -4, answer: "ACCEPTED", answeredAt: -4,
                 visit: { id: "7302", in: 1, time: "09h30", type: "IN_PERSON", status: "CONFIRMED" } },
-            { otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
+            // Another agent's client, whose search agent organizes a visit on this listing (see HOSTED_LISTING_VISITS).
+            { id: "2033", otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
                 sentAt: -2, answer: "ACCEPTED", answeredAt: -1 },
-            { mandateId: "208", client: "Carine Ndongo", sentAt: -1 },
-            { otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
-                sentAt: -5 },
-            { mandateId: "209", client: "Rodrigue Essomba", sentAt: -6, answer: "REJECTED", answeredAt: -5,
+            // A second hosted visit, from another agent: confirmed.
+            { id: "2044", otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
+                sentAt: -5, answer: "ACCEPTED", answeredAt: -3 },
+            { id: "2061", mandateId: "206", client: "Nadège Atangana", sentAt: -4, answer: "ACCEPTED",
+                answeredAt: -2 },
+            { id: "2081", mandateId: "208", client: "Carine Ndongo", sentAt: -1 },
+            { id: "2091", mandateId: "209", client: "Rodrigue Essomba", sentAt: -6, answer: "REJECTED", answeredAt: -5,
                 reason: "PRICE" }
         ],
         // v2 (#258): the sale of the seller's villa (mandate 301, its listing published by ?listing=published): the
         // two buyers whose search closes with it are the closing wizard's candidates; another agent's buyer is only
         // shown here, never proposed as a counterpart.
         301: [
-            { mandateId: "303", client: "Mireille Tchoumi", sentAt: -6, answer: "ACCEPTED", answeredAt: -4 },
-            { mandateId: "304", client: "Patrice Owona", sentAt: -3, answer: "ACCEPTED", answeredAt: -1 },
-            { otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
+            { id: "3031", mandateId: "303", client: "Mireille Tchoumi", sentAt: -6, answer: "ACCEPTED", answeredAt: -4 },
+            { id: "3041", mandateId: "304", client: "Patrice Owona", sentAt: -3, answer: "ACCEPTED", answeredAt: -1 },
+            { id: "3022", otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
                 sentAt: -5, answer: "ACCEPTED", answeredAt: -2 }
         ]
     };
 
-    // PROTOTYPE: the visits another agent organizes on the landlord's published listing (listing 501 of mandate 203),
-    // from GET /v1/visits/co-brokerage?listing-id=. A is named and contactable; A's customer never is.
-    var CO_BROKERAGE_LISTING_VISITS = [
-        { at: Date.now() + 25 * 60 * 60 * 1000, type: "IN_PERSON", status: "CONFIRMED",
-            agent: { id: "1001", firstName: "Clarisse", lastName: "Mbarga", whatsappNumber: "+237699123456",
-                whatsappDisplay: "+237 6 99 12 34 56" } },
-        { at: Date.now() - 30 * 60 * 1000, type: "VIDEO", status: "CHECKED_IN",
-            agent: { id: "1001", firstName: "Clarisse", lastName: "Mbarga", whatsappNumber: "+237699123456",
-                whatsappDisplay: "+237 6 99 12 34 56" } }
+    // PROTOTYPE: the visits another agent organizes on the landlord's published listing, from
+    // GET /v1/visits/co-brokerage?listing-id=. Each one is attached to its proposal card by its match id
+    // (CoBrokerageVisitSummary.matchId), never by agent + listing. One is checked in (En cours), one is confirmed,
+    // and 2079 has no proposal card on this page (a lingering visit, a listing no longer published): it is never
+    // rendered here, and the Espace agent still lists it.
+    var HOSTED_LISTING_VISITS = [
+        { matchId: "2033", at: Date.now() - 30 * 60 * 1000, type: "VIDEO", status: "CHECKED_IN" },
+        { matchId: "2044", in: 1, time: "14h00", type: "IN_PERSON", status: "CONFIRMED" },
+        { matchId: "2079", in: 2, time: "10h00", type: "IN_PERSON", status: "CONFIRMED" }
     ];
 
-    // The listing's proposals, as PROPOSED matches with their dates (see initialMatchState).
+    // The hosted visit of a match, by id; null when none (or when its card isn't on this page).
+    function hostedVisitOf(matchId) {
+        var found = null;
+        HOSTED_LISTING_VISITS.forEach(function (v) {
+            if (String(v.matchId) === String(matchId)) found = v;
+        });
+        if (!found) return null;
+        return {
+            matchId: found.matchId,
+            at: found.in != null ? atTime(Date.now() + found.in * DAY_MS, found.time) : found.at,
+            type: found.type,
+            status: found.status
+        };
+    }
+
+    // The listing's proposals, as PROPOSED matches with their dates (see initialMatchState), each carrying the
+    // hosted visit attached to it by match id. PROTOTYPE: ?proposals=none shows the section's empty state.
     function listingProposalsOf(mandateId) {
+        if (new URLSearchParams(window.location.search).get("proposals") === "none") return [];
         return (LISTING_PROPOSALS[mandateId] || []).map(function (p) {
             var match = initialMatchState({ initial: p });
+            match.id = p.id;
             match.status = "PROPOSED";
             match.otherAgent = !!p.otherAgent;
             match.agent = p.agent || null;
             match.mandateId = p.mandateId;
             match.client = p.client;
+            match.hostedVisit = hostedVisitOf(p.id);
             // The visit asked on the public portal, with the status it reached on visit.html. Its deadline follows
             // the requested slot in this prototype.
             if (match.visit) {
@@ -2922,14 +2970,17 @@
         $("[data-proposals-empty]", box).hidden = matches.length > 0;
 
         // The requests to confirm first (soonest expiry first), then the visits to come (soonest first), then
-        // interested, then waiting; the latest answer first within each.
+        // interested, then waiting; the latest answer first within each. A hosted visit puts its card in "Visites à
+        // venir", like the agent's own client's visit.
         function rank(m) {
+            if (m.hostedVisit) return 1;
             var answer = answerOf(m);
             if (answer === "VISIT") return (m.visit.status || "REQUESTED") === "REQUESTED" ? 0 : 1;
             return answer === "ACCEPTED" ? 2 : 3;
         }
 
         function sortKey(m) {
+            if (m.hostedVisit) return m.hostedVisit.at;
             var answer = answerOf(m);
             if (answer === "VISIT") {
                 return (m.visit.status || "REQUESTED") === "REQUESTED"
@@ -2940,6 +2991,7 @@
         }
 
         function groupOf(m) {
+            if (m.hostedVisit) return "upcoming";
             var answer = answerOf(m);
             if (answer === "VISIT") return (m.visit.status || "REQUESTED") === "REQUESTED" ? "requested" : "upcoming";
             return answer === "ACCEPTED" ? "interested" : "waiting";
@@ -2964,7 +3016,8 @@
             var item = template.content.firstElementChild.cloneNode(true);
             var answer = answerOf(m) || "NONE";
             var visit = answer === "VISIT" ? m.visit : null;
-            var key = visit && visit.id ? visit.id : (m.mandateId || "other-" + index);
+            var hosted = m.hostedVisit;
+            var key = m.id || (visit && visit.id) || m.mandateId || "other-" + index;
             item.id = "proposal-" + key;
             var title = $(".assignment__type", item);
             var titleId = item.id + "-title";
@@ -2981,7 +3034,7 @@
                 $("[data-proposal-client]", item).textContent = m.client;
             }
             var tag = $("[data-proposal-tag]", item);
-            if (visit) {
+            if (visit || hosted) {
                 // The visit block carries the state: no second tag on the header.
                 tag.hidden = true;
             } else {
@@ -2991,11 +3044,12 @@
                 tag.className = "status-tag status-tag--" + t[1];
             }
             var summary = "Envoyé le " + formatShortDate(m.sentAt);
-            if (m.answeredAt && answer !== "VISIT") {
+            if (m.answeredAt && !visit && !hosted) {
                 summary += " · intéressé le " + formatShortDate(m.answeredAt);
             }
             $("[data-proposal-summary]", item).textContent = summary;
             fillVisit($("[data-proposal-visit]", item), visit, m.otherAgent ? "Client d'un autre agent" : m.client, m.agent);
+            fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
             // Another agent's client: their agent sits in the standard footer, at the bottom of the card.
             var agentCard = $("[data-agent-card]", item);
             agentCard.hidden = !(m.otherAgent && m.agent);
@@ -3017,34 +3071,6 @@
         var line = $("[data-proposal-outcomes]", box);
         line.hidden = outcomes.length === 0;
         line.textContent = outcomes.join(" · ");
-    }
-
-    // The listing agent's *Visites d'autres agents*: A's name, profile and WhatsApp, never A's customer.
-    function renderListingCoBrokerageVisits(mandateId, listing) {
-        var section = $("[data-co-brokerage-visits]");
-        if (!section) return;
-        var published = !!listing && listing.status === "PUBLISHED";
-        section.hidden = !published;
-        if (!published) return;
-        var list = $("[data-co-brokerage-visit-list]", section);
-        var template = $("[data-co-brokerage-visit-template]", section);
-        list.textContent = "";
-        CO_BROKERAGE_LISTING_VISITS.forEach(function (visit) {
-            var item = template.content.firstElementChild.cloneNode(true);
-            $("[data-co-brokerage-at]", item).textContent = formatVisitAt(visit.at);
-            $("[data-co-brokerage-type]", item).textContent = visit.type === "VIDEO" ? "Visite vidéo" : "Sur place";
-            $all("[data-co-brokerage-type-icon]", item).forEach(function (el) {
-                if (el.getAttribute("data-co-brokerage-type-icon") === visit.type) el.removeAttribute("hidden");
-                else el.setAttribute("hidden", "");
-            });
-            $("[data-co-brokerage-progress]", item).hidden = visit.status !== "CHECKED_IN";
-            var listingLink = $("[data-co-brokerage-listing]", item);
-            listingLink.textContent = listing.fields ? listingTitle(listing) : "Appartement 3 chambres · Bonapriso";
-            listingLink.href = "listing.html?id=" + encodeURIComponent(listing.id);
-            fillAgentCard($("[data-agent-card]", item), visit.agent,
-                "mandate.html?id=" + encodeURIComponent(mandateId) + "#co-brokerage-visits-title");
-            list.appendChild(item);
-        });
     }
 
     // PROTOTYPE: a published listing's audience, by mandate id — the page views of its public page
@@ -3625,7 +3651,6 @@
             if (!show) {
                 // Closed or cancelled: its Propositions go with the listing
                 $("[data-listing-proposals]").hidden = true;
-                $("[data-co-brokerage-visits]").hidden = true;
                 return;
             }
             var listing = cardListingOf(id);
@@ -3636,7 +3661,6 @@
             stats.hidden = !listing || listing.status !== "PUBLISHED";
             $("[data-listing-stats-text]", stats).textContent = statsSummary(id);
             renderListingProposals($("[data-listing-proposals]"), id, !!listing && listing.status === "PUBLISHED");
-            renderListingCoBrokerageVisits(id, listing);
             listingCreate.hidden = !!listing;
             listingLink.hidden = !listing;
             var text = $("[data-listing-text]", listingBox);
