@@ -452,9 +452,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   (`document.problem.<code>`, an unknown code the generic one) under the one neutral heading *Ce document n'a pas pu être
   vérifié* (true for every code: `DOCUMENT_INVALID` joins the instructions, `DOCUMENT_UNREADABLE` keeps its reading
   wording). An `expiresAt` before the tenant's today (computed on
-  every read with `TenantFormatter.today`; a piece expiring today is still valid) adds the notice *Pièce expirée le …*,
-  saying whether it was already expired when the AI read it (`DOCUMENT_EXPIRED` is that warning, never an instruction)
-  or has expired since, with its way out — replace its pages, or delete it and add the valid one — and none on a
+  every read with `TenantFormatter.today`; a piece expiring today is still valid) adds the notice *Pièce expirée le …*
+  and its way out — replace its pages, or delete it — the same whether the piece was already expired when the AI read it
+  (`DOCUMENT_EXPIRED` is that warning, never an instruction) or has expired since, and none on a
   CLOSED / CANCELLED mandate, which keeps the whole section readable. No re-analysis and no field correction: replacing
   a page is what sends the document back through the reading. Then a folded *Remplacer* form (multipart `file`,
   `?replaceError=size&page={pageId}` after a multipart

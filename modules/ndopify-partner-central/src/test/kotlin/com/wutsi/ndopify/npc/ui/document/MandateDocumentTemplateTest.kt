@@ -465,10 +465,25 @@ class MandateDocumentTemplateTest {
         val page = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID").param("delete", "1"))
 
         val panel = page.selectFirst("[data-delete-confirm]")!!
-        assertTrue(panel.text().contains("Supprimer ce document ?"))
-        assertTrue(panel.text().contains("Ses 2 pages sont supprimées"))
+        assertEquals("Supprimer ce document ?", panel.selectFirst(".alert__title")?.text()?.replace('\u00A0', ' '))
+        assertEquals(
+            "Ses 2 pages seront supprimées définitivement.",
+            panel.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
         assertEquals("/mandates/301/documents/3103/delete", panel.selectFirst("form")?.attr("action"))
         assertEquals("true", page.selectFirst("[data-delete-open]")?.attr("aria-expanded"))
+    }
+
+    @Test
+    fun `document - the delete confirmation of a one-page piece`() {
+        doReturn(document.copy(pages = document.pages.take(1))).whenever(documentClient).get(MANDATE_ID, DOCUMENT_ID)
+
+        val page = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID").param("delete", "1"))
+
+        assertEquals(
+            "Sa page sera supprimée définitivement.",
+            page.selectFirst("[data-delete-confirm] .alert__title")?.nextElementSibling()?.text(),
+        )
     }
 
     @Test
@@ -517,7 +532,12 @@ class MandateDocumentTemplateTest {
             ).andReturn().response.contentAsString,
         )
 
-        assertNotNull(page.selectFirst("[data-rename-conflict]"))
+        val conflict = page.selectFirst("[data-rename-conflict]")!!
+        assertEquals("Document modifié entre-temps", conflict.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Voici son titre actuel : vérifiez-le, puis enregistrez.",
+            conflict.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
         assertEquals("Titre foncier n° 4521", page.selectFirst("#documentTitle")?.attr("value"))
         assertEquals("3", page.selectFirst("form[data-rename-form] input[name=version]")?.attr("value"))
     }
@@ -597,10 +617,8 @@ class MandateDocumentTemplateTest {
     fun `document - waiting for the reading`() {
         for ((status, text) in listOf(
             DocumentStatus.UPLOADED to
-                "Le document est reçu : sa lecture va commencer. Rien à faire, elle se lance d'elle-même ; ses données " +
-                "apparaîtront ici.",
-            DocumentStatus.EXTRACTING to
-                "La lecture du document est en cours. Ses données apparaîtront ici dès qu'elle sera terminée : rien à faire.",
+                "Document reçu. Sa lecture démarre d'elle-même ; ses données s'afficheront ici.",
+            DocumentStatus.EXTRACTING to "Lecture en cours : ses données s'afficheront ici.",
         )) {
             doReturn(document.copy(status = status, fields = emptyList())).whenever(documentClient).get(MANDATE_ID, DOCUMENT_ID)
 
@@ -697,22 +715,26 @@ class MandateDocumentTemplateTest {
         val notice = page.selectFirst("[data-reading-expired]")!!
 
         assertEquals("Pièce expirée le 12 janv. 2025", notice.selectFirst("[data-expired-title]")?.text())
-        assertEquals("Elle était déjà expirée lors de sa lecture.", notice.selectFirst("[data-expired-when]")?.text())
-        assertTrue(
-            notice.selectFirst("[data-expired-action]")!!.text().replace('\u00A0', ' ')
-                .startsWith("Ajoutez une pièce en cours de validité : remplacez ses pages par celles de la nouvelle pièce"),
+        assertEquals(
+            "Remplacez ses pages par celles d'une pièce valide, ou supprimez-la.",
+            notice.selectFirst("[data-expired-action]")?.text(),
         )
+        assertNull(notice.selectFirst("[data-expired-when]"))
         // The status pill stays Analysé: an expiry is not a status
         assertEquals("Analysé", page.selectFirst("[data-document-status]")?.text()?.replace("Statut : ", ""))
     }
 
     @Test
-    fun `document - expired since its reading`() {
+    fun `document - an expired piece reads the same whether it was already expired or not`() {
         doReturn(document.copy(expiresAt = LocalDate.of(2025, 1, 12))).whenever(documentClient).get(MANDATE_ID, DOCUMENT_ID)
 
         val notice = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID")).selectFirst("[data-reading-expired]")!!
 
-        assertEquals("Elle a expiré depuis sa lecture.", notice.selectFirst("[data-expired-when]")?.text())
+        assertEquals(
+            "Remplacez ses pages par celles d'une pièce valide, ou supprimez-la.",
+            notice.selectFirst("[data-expired-action]")?.text(),
+        )
+        assertNull(notice.selectFirst("[data-expired-when]"))
     }
 
     @Test

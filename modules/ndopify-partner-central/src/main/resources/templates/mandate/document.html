@@ -77,10 +77,8 @@
                         <div>
                             <p class="alert__title" data-expired-title>Pièce expirée le <span
                                     th:text="${reading.expiry.date}">12 janv. 2025</span></p>
-                            <p th:text="${reading.expiry.since}" data-expired-when>Elle était déjà expirée lors de sa
-                                lecture.</p>
-                            <p th:text="${reading.expiry.wayOut}" data-expired-action>Ajoutez une pièce en cours de
-                                validité&nbsp;: remplacez ses pages par celles de la nouvelle pièce.</p>
+                            <p th:text="${reading.expiry.wayOut}" data-expired-action>Remplacez ses pages par celles
+                                d'une pièce valide, ou supprimez-la.</p>
                         </div>
                     </div>
 
@@ -175,10 +173,8 @@
                                  data-rename-conflict>
                                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                                 <div>
-                                    <p class="alert__title">Le document a changé entre-temps</p>
-                                    <p>Il a été modifié depuis que vous l'avez ouvert (dans un autre onglet, par
-                                        exemple). Voici son titre actuel&nbsp;: vérifiez-le, puis enregistrez de
-                                        nouveau.</p>
+                                    <p class="alert__title">Document modifié entre-temps</p>
+                                    <p>Voici son titre actuel&nbsp;: vérifiez-le, puis enregistrez.</p>
                                 </div>
                             </div>
                             <form class="form" method="post" novalidate
@@ -214,9 +210,8 @@
                             <svg th:replace="~{fragments/icon :: warning}"></svg>
                             <div>
                                 <p class="alert__title" tabindex="-1">Supprimer ce document&nbsp;?</p>
-                                <p><span th:text="|Ses ${#lists.size(d.pages)} ${#lists.size(d.pages) > 1 ? 'pages sont' : 'page est'}|">Ses
-                                    2 pages sont</span> supprimées définitivement. Pour le remplacer, ajoutez-le de
-                                    nouveau depuis le mandat.</p>
+                                <p><span th:text="${#lists.size(d.pages) > 1 ? 'Ses ' + #lists.size(d.pages) + ' pages seront supprimées' : 'Sa page sera supprimée'}">Ses
+                                    2 pages seront supprimées</span> définitivement.</p>
                                 <form method="post"
                                       th:action="@{/mandates/{id}/documents/{documentId}/delete(id=${d.mandateId},documentId=${d.id})}"
                                       data-delete-form>

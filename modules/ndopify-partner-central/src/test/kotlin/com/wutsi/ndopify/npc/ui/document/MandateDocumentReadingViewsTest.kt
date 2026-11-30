@@ -21,20 +21,12 @@ import kotlin.test.assertTrue
 class MandateDocumentReadingViewsTest {
     private companion object {
         val TODAY: LocalDate = LocalDate.of(2026, 11, 25)
-        const val WAITING_UPLOADED =
-            "Le document est reçu : sa lecture va commencer. Rien à faire, elle se lance d'elle-même ; ses données " +
-                "apparaîtront ici."
-        const val WAITING_EXTRACTING =
-            "La lecture du document est en cours. Ses données apparaîtront ici dès qu'elle sera terminée : rien à faire."
-        const val ALREADY_EXPIRED = "Elle était déjà expirée lors de sa lecture."
-        const val EXPIRED_SINCE = "Elle a expiré depuis sa lecture."
-        const val FIND_A_VALID_ONE =
-            "Ajoutez une pièce en cours de validité : remplacez ses pages par celles de la nouvelle pièce, ou " +
-                "supprimez-la et ajoutez la nouvelle."
+        const val WAITING_UPLOADED = "Document reçu. Sa lecture démarre d'elle-même ; ses données s'afficheront ici."
+        const val WAITING_EXTRACTING = "Lecture en cours : ses données s'afficheront ici."
+        const val FIND_A_VALID_ONE = "Remplacez ses pages par celles d'une pièce valide, ou supprimez-la."
         const val CLOSED = "Mandat fermé : cette pièce reste consultable telle quelle."
         const val CANCELLED = "Mandat annulé : cette pièce reste consultable telle quelle."
-        const val PROBLEM_OTHER =
-            "Un problème a été signalé sur ce document. Supprimez-le et ajoutez-le de nouveau pour relancer la lecture."
+        const val PROBLEM_OTHER = "Problème signalé : supprimez le document et ajoutez-le de nouveau."
         const val PAGE_MISSING =
             "Il manque une page du document, son verso par exemple. Remplacez la page manquante par une photo, ou " +
                 "supprimez le document et ajoutez-le avec toutes ses pages."
@@ -209,17 +201,17 @@ class MandateDocumentReadingViewsTest {
             doc(expiresAt = LocalDate.of(2025, 1, 12), problemCodes = listOf("DOCUMENT_EXPIRED")),
         )
 
-        assertEquals(DocumentExpiryView("12 janv. 2025", ALREADY_EXPIRED, FIND_A_VALID_ONE), view.expiry)
+        assertEquals(DocumentExpiryView("12 janv. 2025", FIND_A_VALID_ONE), view.expiry)
         // DOCUMENT_EXPIRED is a warning, never an instruction
         assertTrue(view.problems.isEmpty())
         assertFalse(view.noData)
     }
 
     @Test
-    fun `a document expired since its reading says so`() {
-        val view = reading(doc(expiresAt = LocalDate.of(2025, 1, 12)))
+    fun `an expired piece reads the same whether it was already expired or not`() {
+        val since = reading(doc(expiresAt = LocalDate.of(2025, 1, 12)))
 
-        assertEquals(EXPIRED_SINCE, view.expiry?.since)
+        assertEquals(DocumentExpiryView("12 janv. 2025", FIND_A_VALID_ONE), since.expiry)
     }
 
     @Test
