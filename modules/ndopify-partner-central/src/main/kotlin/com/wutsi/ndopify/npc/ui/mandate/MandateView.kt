@@ -67,15 +67,19 @@ data class MandateView(
     val coBrokerage: CoBrokerageView? = null,
 )
 
-/** The *Co-courtage* section: the row's value, its estimate hint, and whether the agent may still change it. */
+/** The *Co-courtage* section: the row's parts, its estimate hint, and whether the agent may still change it. */
 data class CoBrokerageView(
-    /** "50 % — 6,25M FCFA, sur 250M FCFA", or "50 %" without an estimate. */
-    val value: String,
+    /** The share, the estimate and the base it was computed on, each emphasised as the prototype does. */
+    val parts: CoBrokerageParts,
     /** The estimate sentence; null without an estimate. */
     val hint: String?,
     /** The *Modifier* link shows while the mandate is ACTIVE. */
     val editable: Boolean,
-)
+) {
+    /** "50 % — 6,25M FCFA, sur 250M FCFA", or "50 %" without an estimate. */
+    val value: String
+        get() = parts.value
+}
 
 data class StepView(
     val status: String,

@@ -142,8 +142,16 @@
                     <dl class="review">
                         <div class="review__item">
                             <dt class="review__term">Votre co-courtage</dt>
-                            <dd class="review__value co-brokerage__value" th:text="${m.coBrokerage.value}"
-                                data-co-brokerage-value>50&nbsp;% — 6,25M&nbsp;FCFA, sur 250M&nbsp;FCFA</dd>
+                            <dd class="review__value co-brokerage__value" data-co-brokerage-value>
+                                <span class="co-brokerage__share" data-co-brokerage-share
+                                    th:text="${m.coBrokerage.parts.share}">50&nbsp;%</span><span
+                                    th:if="${m.coBrokerage.parts.amount != null}" data-co-brokerage-amount>&nbsp;—&nbsp;<strong
+                                    data-co-brokerage-amount-value
+                                    th:text="${m.coBrokerage.parts.amount}">6,25M&nbsp;FCFA</strong></span><span
+                                    th:if="${m.coBrokerage.parts.base != null}" data-co-brokerage-base>, sur&nbsp;<span
+                                    data-co-brokerage-base-value
+                                    th:text="${m.coBrokerage.parts.base}">250M&nbsp;FCFA</span></span>
+                            </dd>
                         </div>
                     </dl>
                     <div class="hint co-brokerage__hint" th:if="${m.coBrokerage.hint != null}">

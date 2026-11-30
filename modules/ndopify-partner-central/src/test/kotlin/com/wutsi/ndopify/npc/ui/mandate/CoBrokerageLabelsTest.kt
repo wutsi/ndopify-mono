@@ -5,7 +5,6 @@ import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.refdata.dto.Money
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The co-brokerage wording: the share, its estimate and base on the mandate page, and the cards' block. */
@@ -43,6 +42,15 @@ class CoBrokerageLabelsTest {
     }
 
     @Test
+    fun `the row's parts carry the share, the compact amount and the base`() {
+        val parts = CoBrokerageLabels.parts(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")), formatter)
+
+        assertEquals("50 %", parts.share)
+        assertEquals(formatter.compactMoney(6_250_000, "XAF"), parts.amount)
+        assertEquals(formatter.compactMoney(250_000_000, "XAF"), parts.base)
+    }
+
+    @Test
     fun `the cards name whose share it is and lead with the rate`() {
         val offer = CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))
 
@@ -64,6 +72,5 @@ class CoBrokerageLabelsTest {
     fun `the hint names the estimate's base per type`() {
         assertTrue(CoBrokerageLabels.hint(sale = true).startsWith("Estimé sur le prix du mandat"))
         assertTrue(CoBrokerageLabels.hint(sale = false).startsWith("Estimé sur le loyer du mandat"))
-        assertNull(null)
     }
 }

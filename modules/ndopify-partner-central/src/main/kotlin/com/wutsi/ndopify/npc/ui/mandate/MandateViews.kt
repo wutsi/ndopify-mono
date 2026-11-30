@@ -144,7 +144,7 @@ object MandateViews {
                 ?.let { formatter.compactMoney(it.amount, it.currency.ifBlank { mandate.price.currency }) },
             coBrokerage = coBrokerage?.let { offer ->
                 CoBrokerageView(
-                    value = CoBrokerageLabels.value(offer, formatter),
+                    parts = CoBrokerageLabels.parts(offer, formatter),
                     hint = offer.amount?.let { CoBrokerageLabels.hint(sale) },
                     editable = status in MandateRules.ACTIVE,
                 )

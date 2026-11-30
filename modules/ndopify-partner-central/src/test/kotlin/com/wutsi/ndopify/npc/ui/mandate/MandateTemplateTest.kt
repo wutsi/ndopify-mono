@@ -2247,9 +2247,13 @@ class MandateTemplateTest {
             .whenever(mandateClient).coBrokerage(201)
 
         val section = coBrokerageSection()
+        val row = section.selectFirst(".co-brokerage__value")!!
 
         assertEquals("Co-courtage", section.selectFirst("h2")?.text())
-        assertEquals("50 % — 6,25M FCFA, sur 250M FCFA", section.selectFirst(".co-brokerage__value")?.text()?.replace('\u00a0', ' '))
+        assertEquals("50 % — 6,25M FCFA, sur 250M FCFA", row.text().replace('\u00a0', ' '))
+        assertEquals("50 %", row.selectFirst(".co-brokerage__share")?.text())
+        assertEquals("6,25M FCFA", row.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
+        assertEquals("250M FCFA", row.selectFirst("[data-co-brokerage-base-value]")?.text()?.replace('\u00a0', ' '))
         assertEquals(
             "Estimé sur le prix du mandat ; le montant définitif dépend de la vente.",
             section.selectFirst(".co-brokerage__hint")?.text(),
@@ -2263,8 +2267,12 @@ class MandateTemplateTest {
         doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
 
         val section = coBrokerageSection()
+        val row = section.selectFirst(".co-brokerage__value")!!
 
-        assertEquals("50 %", section.selectFirst(".co-brokerage__value")?.text()?.replace('\u00a0', ' '))
+        assertEquals("50 %", row.text().replace('\u00a0', ' '))
+        assertEquals("50 %", row.selectFirst(".co-brokerage__share")?.text())
+        assertNull(row.selectFirst("strong"))
+        assertNull(row.selectFirst("[data-co-brokerage-base]"))
         assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
         assertNull(section.selectFirst(".co-brokerage__hint"))
     }

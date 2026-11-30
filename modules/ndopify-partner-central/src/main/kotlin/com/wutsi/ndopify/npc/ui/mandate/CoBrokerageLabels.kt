@@ -14,22 +14,35 @@ data class CoBrokerageCallout(
 )
 
 /**
+ * The *Co-courtage* row's parts — the share, the estimate and the base it was computed on — so the page can
+ * emphasise each as the prototype does. A whole share reads "50 %"; [amount] and [base] are null together without
+ * an estimate.
+ */
+data class CoBrokerageParts(
+    val share: String,
+    val amount: String? = null,
+    val base: String? = null,
+) {
+    /** "50 % — 6,25M FCFA, sur 250M FCFA"; the share alone without an estimate. */
+    val value: String
+        get() = share + (amount?.let { " — $it" } ?: "") + (base?.let { ", sur $it" } ?: "")
+}
+
+/**
  * The co-brokerage wording: the share, the estimate and the base it was computed on, and whose mandate it is. The
  * amounts go through the tenant's compact money; a whole share reads "50 %".
  */
 object CoBrokerageLabels {
+    /** The row's parts: the share, the compact amount and the compact base. */
+    fun parts(offer: CoBrokerage, formatter: TenantFormatter): CoBrokerageParts =
+        CoBrokerageParts(
+            share = "${offer.rate} %",
+            amount = offer.amount?.let { formatter.compactMoney(it.amount, it.currency) },
+            base = offer.base?.let { formatter.compactMoney(it.amount, it.currency) },
+        )
+
     /** "50 % — 6,25M FCFA, sur 250M FCFA"; the share alone without an estimate. */
-    fun value(offer: CoBrokerage, formatter: TenantFormatter): String {
-        val amount = offer.amount?.let { formatter.compactMoney(it.amount, it.currency) }
-        val base = offer.base?.let { formatter.compactMoney(it.amount, it.currency) }
-        return if (amount == null) {
-            "${offer.rate} %"
-        } else if (base == null) {
-            "${offer.rate} % — $amount"
-        } else {
-            "${offer.rate} % — $amount, sur $base"
-        }
-    }
+    fun value(offer: CoBrokerage, formatter: TenantFormatter): String = parts(offer, formatter).value
 
     /** The estimate sentence, per the mandate's base; null is the section's own when it has no estimate. */
     fun hint(sale: Boolean): String = if (sale) {
