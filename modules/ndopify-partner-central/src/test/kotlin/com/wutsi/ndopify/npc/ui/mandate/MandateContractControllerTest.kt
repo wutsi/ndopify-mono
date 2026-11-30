@@ -98,7 +98,7 @@ class MandateContractControllerTest {
         val result = mvc.perform(get("/mandates/201/contract")).andReturn()
 
         assertEquals("mandate/contract", result.modelAndView?.viewName)
-        assertEquals(MandateContractForm("3", "5000", "5"), model(result)["form"])
+        assertEquals(MandateContractForm("3", "5000", "8,33"), model(result)["form"])
         assertEquals(true, model(result)["resend"])
         assertEquals("ray@gmail.com", model(result)["email"])
     }
@@ -122,6 +122,14 @@ class MandateContractControllerTest {
     }
 
     @Test
+    fun `the send page of a rental shows the 8,33 default`() {
+        val result = mvc.perform(get("/mandates/201/contract")).andReturn()
+
+        assertEquals("mandate/contract", result.modelAndView?.viewName)
+        assertEquals("8,33", (model(result)["form"] as MandateContractForm).commissionRate)
+    }
+
+    @Test
     fun `a sale without a commission is a field error`() {
         doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
 
@@ -130,7 +138,7 @@ class MandateContractControllerTest {
 
         assertEquals("mandate/contract", result.modelAndView?.viewName)
         assertEquals(
-            "Indiquez un pourcentage entier, de 1 à 20 (par exemple 5).",
+            "Indiquez un pourcentage de 1 à 20, avec deux décimales au plus.",
             errors(result)["commissionRate"],
         )
         verify(mandateClient, never()).requestApproval(any(), any())
@@ -144,18 +152,33 @@ class MandateContractControllerTest {
             .andReturn()
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, Money(0, "XAF"), 7))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, Money(0, "XAF"), 7.0))
     }
 
     @Test
-    fun `a rental ignores a commission`() {
+    fun `a rental sends its rate`() {
         doReturn(MANDATE.copy(listingType = ListingType.RENTAL)).whenever(mandateClient).get(201)
 
         val result = mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "7"))
             .andReturn()
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, Money(0, "XAF"), null))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(6, Money(0, "XAF"), 7.0))
+    }
+
+    @Test
+    fun `a wrong rate keeps the answers`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL)).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(form("durationMonths" to "3", "visitFee" to "5000", "commissionRate" to "8,333"))
+            .andReturn()
+
+        assertEquals("mandate/contract", result.modelAndView?.viewName)
+        assertTrue(errors(result).containsKey("commissionRate"), errors(result).toString())
+        val formModel = model(result)["form"] as MandateContractForm
+        assertEquals("3", formModel.durationMonths)
+        assertEquals("5000", formModel.visitFee)
+        assertEquals("8,333", formModel.commissionRate)
     }
 
     @Test
@@ -163,7 +186,7 @@ class MandateContractControllerTest {
         val result = mvc.perform(get("/mandates/201/contract")).andReturn()
 
         assertEquals("mandate/contract", result.modelAndView?.viewName)
-        assertEquals(MandateContractForm("6", "0", "5"), model(result)["form"])
+        assertEquals(MandateContractForm("6", "0", "8,33"), model(result)["form"])
         assertEquals(false, model(result)["resend"])
         assertNull(model(result)["signatureTtlDays"])
     }
@@ -175,7 +198,7 @@ class MandateContractControllerTest {
 
         val result = mvc.perform(get("/mandates/201/contract")).andReturn()
 
-        assertEquals(MandateContractForm("6", "0", "5"), model(result)["form"])
+        assertEquals(MandateContractForm("6", "0", "8,33"), model(result)["form"])
     }
 
     @Test
@@ -211,18 +234,18 @@ class MandateContractControllerTest {
 
     @Test
     fun `send - posts the terms and redirects to the mandate`() {
-        val result = mvc.perform(form("durationMonths" to "3", "visitFee" to "5 000")).andReturn()
+        val result = mvc.perform(form("durationMonths" to "3", "visitFee" to "5 000", "commissionRate" to "8,33")).andReturn()
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
         assertEquals("sent", outcome(result))
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(3, Money(5000, "XAF")))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(3, Money(5000, "XAF"), 8.33))
     }
 
     @Test
     fun `send - sending again says resent`() {
         doReturn(PENDING).whenever(mandateClient).get(201)
 
-        val result = mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn()
+        val result = mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()
 
         assertEquals("resent", outcome(result))
     }
@@ -232,10 +255,10 @@ class MandateContractControllerTest {
         doReturn(PENDING).whenever(mandateClient).get(201)
         doReturn(CONTRACT.copy(durationMonths = 24)).whenever(contractClient).get("c-201")
 
-        val result = mvc.perform(form("durationMonths" to "24", "visitFee" to "0")).andReturn()
+        val result = mvc.perform(form("durationMonths" to "24", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()
 
         assertEquals("resent", outcome(result))
-        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(24, Money(0, "XAF")))
+        verify(mandateClient).requestApproval(201, RequestMandateApprovalRequest(24, Money(0, "XAF"), 8.33))
     }
 
     @Test
@@ -247,10 +270,10 @@ class MandateContractControllerTest {
 
     @Test
     fun `send - invalid terms show the page again`() {
-        val result = mvc.perform(form("durationMonths" to "13", "visitFee" to "abc")).andReturn()
+        val result = mvc.perform(form("durationMonths" to "13", "visitFee" to "abc", "commissionRate" to "8,33")).andReturn()
 
         assertEquals("mandate/contract", result.modelAndView?.viewName)
-        assertEquals(MandateContractForm("13", "abc"), model(result)["form"])
+        assertEquals(MandateContractForm("13", "abc", "8,33"), model(result)["form"])
         assertTrue(errors(result).containsKey("durationMonths"))
         assertTrue(errors(result).containsKey("visitFee"))
         verify(mandateClient, never()).requestApproval(any(), any())
@@ -269,21 +292,21 @@ class MandateContractControllerTest {
     @Test
     fun `send - conflict, server error and e-mail conflict`() {
         doThrow(conflict()).whenever(mandateClient).requestApproval(any(), any())
-        assertEquals("changed", outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn()))
+        assertEquals("changed", outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()))
 
         doThrow(conflict(ErrorCode.CONTRACT_PARTY_MEMBERSHIP_CONFLICT))
             .whenever(mandateClient).requestApproval(any(), any())
         assertEquals(
             "email-conflict",
-            outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn()),
+            outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()),
         )
 
         doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))
             .whenever(mandateClient).requestApproval(any(), any())
-        assertEquals("error", outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn()))
+        assertEquals("error", outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()))
 
         doThrow(ResourceAccessException("down")).whenever(mandateClient).requestApproval(any(), any())
-        assertEquals("error", outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn()))
+        assertEquals("error", outcome(mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()))
     }
 
     @Test
@@ -292,7 +315,7 @@ class MandateContractControllerTest {
         ex.setBodyConvertFunction { throw IllegalStateException("unreadable") }
         doThrow(ex).whenever(mandateClient).requestApproval(any(), any())
 
-        val result = mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn()
+        val result = mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn()
 
         assertEquals("changed", outcome(result))
     }
@@ -303,7 +326,7 @@ class MandateContractControllerTest {
 
         assertEquals(
             "redirect:/login",
-            mvc.perform(form("durationMonths" to "6", "visitFee" to "0")).andReturn().modelAndView?.viewName,
+            mvc.perform(form("durationMonths" to "6", "visitFee" to "0", "commissionRate" to "8,33")).andReturn().modelAndView?.viewName,
         )
     }
 

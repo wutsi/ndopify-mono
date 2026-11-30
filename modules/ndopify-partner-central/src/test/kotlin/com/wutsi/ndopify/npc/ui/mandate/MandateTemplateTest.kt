@@ -300,7 +300,7 @@ class MandateTemplateTest {
     @Test
     fun `a sale's terms show its commission`() {
         doReturn(APPROVED.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
-        doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 7)).whenever(contractClient).get("c-201")
+        doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 7.0)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
 
@@ -316,12 +316,18 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `a rental's terms have no commission`() {
-        doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 7)).whenever(contractClient).get("c-201")
+    fun `a rental's terms show its commission`() {
+        doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 8.33)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
 
-        assertFalse(page.selectFirst("[data-terms-section]")!!.text().contains("Commission"))
+        val section = page.selectFirst("[data-terms-section]")!!
+        assertTrue(section.text().contains("Commission"))
+        assertTrue(section.text().contains("8,33 % du loyer total sur la durée du bail signé"))
+        assertEquals(
+            listOf("Durée", "Commission", "Frais de visite"),
+            section.select(".review__term").map { it.text() }.take(3),
+        )
     }
 
     @Test

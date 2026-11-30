@@ -8,6 +8,7 @@ import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import jakarta.persistence.Version
 import org.hibernate.annotations.TenantId
+import java.math.BigDecimal
 import java.util.Date
 import java.util.UUID
 
@@ -36,8 +37,12 @@ data class ContractEntity(
     val visitFeeAmount: Long = 0, // Per visit, paid to the agent offline; 0 = none
     val visitFeeCurrency: String = "", // Empty on a legacy row: read it as the tenant's
 
-    // The success commission in % of the sale price; null for a rental or a legacy row
+    // The legacy whole-percent column (V17_0): read only, V29_0 moves it to commissionRatePercent
     val commissionRate: Int? = null,
+
+    // The success commission in % of the contract's base (the final sale price, or the signed lease's total rent), two
+    // decimals at most; null on a legacy rental row. V29_0 backfills it from commissionRate
+    val commissionRatePercent: BigDecimal? = null,
     val signatureRequestedAt: Date? = null, // Set by each request for signature, with signatureDeadline
     val signatureDeadline: Date? = null, // Set by each request for signature
     val validFrom: Date? = null, // Set by the last signature, with validUntil
@@ -48,4 +53,8 @@ data class ContractEntity(
     // Optimistic locking: a write based on a stale read fails (409) instead of silently overwriting the change
     @Version
     val version: Long? = null,
-)
+) {
+    // A contract written before V29_0 carries only the legacy whole percentage: read it as the rate
+    val successCommissionRate: BigDecimal?
+        get() = commissionRatePercent ?: commissionRate?.toBigDecimal()
+}

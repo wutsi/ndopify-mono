@@ -119,7 +119,7 @@ class MandateContractTemplateTest {
         assertEquals(12, page.select("select[name=durationMonths] option").size)
         assertEquals("6", page.selectFirst("select[name=durationMonths] option[selected]")?.attr("value"))
         assertEquals("0", page.selectFirst("input[name=visitFee]")?.attr("value"))
-        assertEquals("FCFA", page.selectFirst(".input-unit__suffix")?.text())
+        assertEquals("FCFA", page.select(".input-unit__suffix").last()?.text())
         assertEquals("Envoyer au client", page.selectFirst("button[data-contract-submit]")?.text())
         assertEquals("/mandates/201", page.selectFirst(".back-link a")?.attr("href"))
     }
@@ -191,7 +191,7 @@ class MandateContractTemplateTest {
     @Test
     fun `a sale re-opens on its contract's rate`() {
         doReturn(PENDING.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
-        doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 7)).whenever(contractClient).get("c-201")
+        doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 7.0)).whenever(contractClient).get("c-201")
 
         val page = render("/mandates/201/contract")
 
@@ -199,13 +199,18 @@ class MandateContractTemplateTest {
     }
 
     @Test
-    fun `a rental has no commission field`() {
+    fun `a rental asks for its commission`() {
         doReturn(MANDATE.copy(listingType = ListingType.RENTAL)).whenever(mandateClient).get(201)
 
         val page = render("/mandates/201/contract")
 
-        assertNull(page.selectFirst("input[name=commissionRate]"))
-        assertNull(page.selectFirst(".input-unit--percent"))
+        val input = page.selectFirst("input[name=commissionRate]")!!
+        assertEquals("8,33", input.attr("value"))
+        assertTrue(input.hasAttr("required"))
+        assertFalse(input.hasAttr("disabled"))
+        assertEquals("Commission", page.selectFirst("label[for=commissionRate]")?.text())
+        assertEquals("% du loyer total", text(page.selectFirst(".input-unit--percent .input-unit__suffix")))
+        assertTrue(text(page.selectFirst("#commissionRate-hint"))!!.contains("Du loyer total sur la durée du bail signé"))
     }
 
     @Test
@@ -220,9 +225,27 @@ class MandateContractTemplateTest {
         )
 
         assertEquals(
-            "Indiquez un pourcentage entier, de 1 à 20 (par exemple 5).",
+            "Indiquez un pourcentage de 1 à 20, avec deux décimales au plus.",
             text(page.selectFirst("[data-commission-error]")),
         )
         assertEquals("21", page.selectFirst("input[name=commissionRate]")?.attr("value"))
+    }
+
+    @Test
+    fun `a rental's commission error shows under its field`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL)).whenever(mandateClient).get(201)
+
+        val page = render(
+            post("/mandates/201/contract")
+                .param("durationMonths", "6")
+                .param("visitFee", "0")
+                .param("commissionRate", "8,333"),
+        )
+
+        assertEquals(
+            "Indiquez un pourcentage de 1 à 20, avec deux décimales au plus.",
+            text(page.selectFirst("[data-commission-error]")),
+        )
+        assertEquals("8,333", page.selectFirst("input[name=commissionRate]")?.attr("value"))
     }
 }

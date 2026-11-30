@@ -26,6 +26,7 @@ class ListingRentalTemplateTest {
         "property_type" to "Appartement",
         "city" to "Yaoundé",
         "budget" to "150 000 XAF / mois",
+        "commission" to "8,33 %",
     )
 
     @Test
@@ -97,7 +98,7 @@ class ListingRentalTemplateTest {
             "<b>Mise à jour des informations</b>",
             "sans qu'il soit nécessaire de signer un nouveau mandat",
             "requiert l'accord écrit du Mandant",
-            "1 mois du loyer stipulé dans le bail",
+            "8,33 % du loyer total sur la durée du bail signé",
         ).forEach { text -> assertTrue(html.contains(text), "missing: $text") }
     }
 

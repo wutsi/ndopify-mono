@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.refdata.server.service
 
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
@@ -118,5 +119,16 @@ class TenantFormatterTest {
     @Test
     fun `compact number follows the tenant's decimal separator`() {
         assertEquals("1.5M", TenantFormatter(tenant.copy(locales = listOf("en-CM"))).compactNumber(1_500_000))
+    }
+
+    @Test
+    fun `a rate reads with the tenant's decimal separator, no trailing zeros`() {
+        val formatter = TenantFormatter(tenant)
+
+        assertEquals("8,33", formatter.rate(BigDecimal("8.33")))
+        assertEquals("5", formatter.rate(BigDecimal("5")))
+        assertEquals("8,5", formatter.rate(BigDecimal("8.5")))
+        assertEquals("20", formatter.rate(BigDecimal("20")))
+        assertEquals("8.33", TenantFormatter(tenant.copy(locales = listOf("en-CM"))).rate(BigDecimal("8.33")))
     }
 }

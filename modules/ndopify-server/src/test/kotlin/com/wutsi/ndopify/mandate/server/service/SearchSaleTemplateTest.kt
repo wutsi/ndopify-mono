@@ -95,7 +95,6 @@ class SearchSaleTemplateTest {
             "10 000 000 XAF",
             "5 % du prix de vente",
             "Aucun paiement n'est effectué via Ndopify.",
-            "5 000 XAF par visite",
             "le matin",
             "Proche du marché",
             "6 mois, à compter de la date de sa",

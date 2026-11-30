@@ -411,7 +411,7 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   in the transaction (ids / `contractId` read through projections first): Hibernate doesn't refresh an entity it
   already has when `findByIdForUpdate` locks it, so a check would run on stale values.
   `POST /{id}/request-approval` (ASSIGNED or PENDING_APPROVAL, else 409 `MANDATE_CANNOT_BE_APPROVED`) takes an
-  optional `RequestMandateApprovalRequest` (`durationMonths` 1..36 and a sale's `commissionRate` 1..20, else 400
+  optional `RequestMandateApprovalRequest` (`durationMonths` 1..36 and a `commissionRate` of 1..20 % with two decimals at most, whatever the mandate's type, else 400
   `HTTP_INVALID_PARAMETER`; `visitFee`), applies those terms to the mandate's contract, and moves it to
   `PENDING_APPROVAL`, its content generated and stored,
   and its signature requested, in 3 transactions so that no lock (the tenant's contract sequence, the mandate) is held
@@ -495,10 +495,16 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   the tenant's currency (a blank request currency means it, any other is 400), exposed as `Contract.visitFee`;
   `ContractService.setTerms` applies a mandate's duration (1..36) and fee to a DRAFT / PENDING_SIGNATURE contract
   (409 `CONTRACT_EXPIRED` / `CONTRACT_CANCELLED` / `CONTRACT_ALREADY_SIGNED` otherwise), under the contract's lock.
-  `commissionRate` (`T_CONTRACT`, `V17_0`) is a sale contract's success commission, a whole percentage of its sale
-  price (1..20): required for `SALE_SEARCH` / `SALE_LISTING` and normalised to null for the other types on create,
-  applied with the terms by `setTerms` on those two types only, exposed as `Contract.commissionRate`; a sale mandate
-  sent without one gets `ndopify.mandate.contract.sale-commission-rate` (5). `MandateContractGenerator` picks the
+  `commissionRate` is every mandate contract's success commission, 1..20 % with two decimals at most, of its base (the
+  final sale price, or the signed lease's total rent): stored as `commission_rate_percent` (`DECIMAL(5,2)`, `V29_0`,
+  expand-only: backfilled from the legacy `commission_rate`, read as `successCommissionRate` with the legacy column as
+  fallback; the legacy column and its fallback go with their own story); required for `SEARCH` / `LISTING` /
+  `SALE_SEARCH` / `SALE_LISTING`, null for a `LEASE_AGREEMENT`; applied with the terms by `setTerms`; exposed as
+  `Contract.commissionRate`. A mandate sent without a rate gets `ndopify.mandate.contract.sale-commission-rate` (5)
+  for a sale and `ndopify.mandate.contract.rental-commission-rate` (8.33) for a rental, and a rental stores its rate
+  no longer null. The contract templates word it (`Commission de succès : … du loyer total sur la durée du bail signé`
+  / `… du prix de vente`), never a computed amount, and no template states the visit fee (which stays on the contract
+  row and the mandate page). `MandateContractGenerator` picks the
   document from the mandate's `listingType`: `SALE` gets `mandate/contract/search_sale.mjml` / `listing_sale.mjml`
   (the buyer's, or the seller's, own party owes the commission; only the seller's is exclusive), a rental and a
   legacy `UNKNOWN` keep `search.mjml` / `listing.mjml`.
