@@ -2,6 +2,7 @@ package com.wutsi.ndopify.mandate.server.mail
 
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.FinancingType
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
@@ -84,6 +85,14 @@ internal object MandateMailLabels {
     fun propertyType(type: PropertyType?): String? = type?.let { PROPERTY_TYPES[it] }
 
     fun propertyType(mandate: MandateEntity): String? = propertyType(mandate.propertyType)
+
+    /**
+     * "Co-courtage de l'agent du bien : 50 % — 150K FCFA"; the share alone without an estimate. Never a customer's: the
+     * offer is an arrangement between agents.
+     */
+    fun coBrokerage(offer: CoBrokerage, formatter: TenantFormatter): String =
+        "Co-courtage de l'agent du bien : ${offer.rate} %" +
+            (offer.amount?.let { " — " + formatter.compactMoney(it.amount, it.currency) } ?: "")
 
     // Ex: "500K/mois", "25M": a Telegram line's amount, compact and without currency. The e-mails keep [price].
     fun compactPrice(amount: Long, periodicity: PeriodicityType?, formatter: TenantFormatter): String =

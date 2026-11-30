@@ -3,6 +3,7 @@ package com.wutsi.ndopify.match.server.mail
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.listing.server.service.ListingCoBrokerageService
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.match.server.domain.MatchEntity
@@ -35,6 +36,7 @@ class CoBrokerageMatchMailet(
     private val mailBodyResolver: MailBodyResolver,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
+    private val coBrokerageService: ListingCoBrokerageService,
 ) {
     companion object {
         const val SUBJECT_ONE = "{{tenant_name}}: 1 bien d'un autre agent correspond à vos recherches"
@@ -85,6 +87,7 @@ class CoBrokerageMatchMailet(
                                 formatter,
                             ),
                             "score" to (match.score * 100).roundToInt(),
+                            "co_brokerage" to MandateMailLabels.coBrokerage(coBrokerageService.offer(listing), formatter),
                         ) + contact
                     },
                     "more" to (group.size - MAX_LISTINGS).takeIf { more -> more > 0 },

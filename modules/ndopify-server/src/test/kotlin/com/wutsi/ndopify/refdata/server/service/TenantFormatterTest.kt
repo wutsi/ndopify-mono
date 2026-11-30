@@ -103,6 +103,15 @@ class TenantFormatterTest {
     }
 
     @Test
+    fun `compact money reads the compact amount and the currency`() {
+        val formatter = TenantFormatter(tenant.copy(currencySymbol = "FCFA"))
+
+        assertEquals("150K FCFA", formatter.compactMoney(150_000, "XAF"))
+        assertEquals("6,25M FCFA", formatter.compactMoney(6_250_000, "XAF"))
+        assertEquals("150K EUR", formatter.compactMoney(150_000, "EUR"))
+    }
+
+    @Test
     fun `compact number - the smallest unit that reads under 1000`() {
         val formatter = TenantFormatter(tenant)
 

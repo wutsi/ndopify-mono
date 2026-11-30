@@ -17,7 +17,9 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
+import com.wutsi.ndopify.listing.server.service.ListingCoBrokerageService
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.dto.MatchStatus
@@ -28,6 +30,7 @@ import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.platform.mail.filter.MailFilterNull
 import com.wutsi.ndopify.platform.mail.mockMailImageService
+import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
@@ -49,6 +52,7 @@ class CoBrokerageMatchMailetTest {
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
+    private val coBrokerageService = mock<ListingCoBrokerageService>()
     private val mailet = CoBrokerageMatchMailet(
         tenantService,
         customerService,
@@ -57,6 +61,7 @@ class CoBrokerageMatchMailetTest {
         mailBodyResolver,
         listingImageService,
         imageService,
+        coBrokerageService,
     )
 
     private val tenant = TenantEntity(
@@ -65,6 +70,7 @@ class CoBrokerageMatchMailetTest {
         logoUrl = "https://cdn.ndopify.com/logo.png",
         partnerCentralUrl = "https://pc.ndopify.com",
         currencyCode = "XAF",
+        currencySymbol = "FCFA",
         monetaryFormat = "#,###,##0 FCFA",
     )
     private val searchAgent = AgentEntity(
@@ -133,6 +139,8 @@ class CoBrokerageMatchMailetTest {
         doReturn(customer(11L, "Secret", "Owner", "owner@gmail.com")).whenever(customerService).findByIdOrNull(11L)
         doReturn(ListingImageEntity(id = 7L, url = "https://cdn.ndopify.com/7.jpg")).whenever(listingImageService).cover(any())
         doReturn("<html>matches</html>").whenever(mailBodyResolver).resolve(any(), any())
+        doReturn(CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF")))
+            .whenever(coBrokerageService).offer(any())
     }
 
     @Test
@@ -150,6 +158,7 @@ class CoBrokerageMatchMailetTest {
         assertEquals("https://ik.imagekit.io/key/tr:w-160,h-120,f-jpg,q-75/7.jpg", listing["image_url"])
         assertEquals("90 000 FCFA / mois", listing["price"])
         assertEquals(80, listing["score"])
+        assertEquals("Co-courtage de l'agent du bien : 50 % — 150K FCFA", listing["co_brokerage"])
         assertEquals("John Doe", listing["agent_full_name"])
         assertEquals("https://wa.me/237677889900", listing["agent_whatsapp_url"])
         assertNull(listing["agent_email"])
@@ -246,6 +255,7 @@ class CoBrokerageMatchMailetTest {
                                 "title" to "Villa Bastos",
                                 "price" to "90 000 FCFA / mois",
                                 "score" to 80,
+                                "co_brokerage" to "Co-courtage de l'agent du bien : 50 % — 49,9K FCFA",
                                 "agent_full_name" to "John Doe",
                                 "agent_photo_url" to "https://cdn.ndopify.com/john.jpg",
                                 "agent_whatsapp" to "+237 677 889 900",
@@ -260,6 +270,7 @@ class CoBrokerageMatchMailetTest {
             ),
         )
         assertTrue(html.contains("Villa Bastos"))
+        assertTrue(html.contains("Co-courtage de l&#39;agent du bien : 50 % — 49,9K FCFA"))
         assertTrue(html.contains("John Doe"))
         assertTrue(html.contains("https://wa.me/237677889900"))
         assertTrue(html.contains("https://cdn.ndopify.com/john.jpg"))
