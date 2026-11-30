@@ -55,7 +55,7 @@
     font-weight: 600;
 }
 
-/* The state's one action (add the pieces, open the listing), under the block's text. */
+/* The state's one action (read the documents, open the listing), under the block's text. */
 .alert > div > .ownership__actions {
     margin-top: var(--space-3);
 }
