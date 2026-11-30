@@ -15,6 +15,8 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.mandate.server.service.MandateConversation
 import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
@@ -47,8 +49,18 @@ class VisitNoShowMailetTest {
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
     private val conversationService = mock<MandateConversationService>()
+    private val agentConversationService = mock<AgentConversationService>()
     private val mailet =
-        VisitNoShowMailet(tenantService, mailService, mailBodyResolver, linkTokenService, listingImageService, imageService, conversationService)
+        VisitNoShowMailet(
+            tenantService,
+            mailService,
+            mailBodyResolver,
+            linkTokenService,
+            listingImageService,
+            imageService,
+            conversationService,
+            agentConversationService,
+        )
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -99,6 +111,15 @@ class VisitNoShowMailetTest {
                 references = listOf("mandate-1-1@wutsi.com"),
             ),
         ).whenever(conversationService).of(1L)
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "agent-1-20-1@wutsi.com",
+                null,
+                emptyList(),
+            ),
+        ).whenever(agentConversationService).of(any(), any())
+        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -114,6 +135,7 @@ class VisitNoShowMailetTest {
         assertEquals(listOf("mandate-1-1@wutsi.com"), email.firstValue.references)
         verify(conversationService).of(1L)
         verify(conversationService, never()).recordRoot(any(), any())
+        verify(agentConversationService, never()).of(any(), any())
         assertEquals("Kim Possible", email.firstValue.sender?.displayName)
 
         assertEquals(
@@ -165,12 +187,16 @@ class VisitNoShowMailetTest {
         )
         assertNull(captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }.sender)
         assertEquals(
-            "Ndopify: visite manquée avec Ray Sponsible",
+            "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
             captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }.subject,
         )
-        assertNull(
+        assertEquals(
+            "agent-1-20-1@wutsi.com",
             captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }.messageId,
-            "the agent's copy is not threaded",
+        )
+        assertNull(
+            captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }.inReplyTo,
+            "the agent's copy opens its own conversation",
         )
         val contexts = contexts()
         assertEquals("Je ne me suis pas présenté.", contexts[0]["reason_label"])
@@ -206,6 +232,52 @@ class VisitNoShowMailetTest {
         mailet.send(visit, customer, agent, listing)
 
         verify(conversationService).recordRoot(1L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `the agent's copy opens its own conversation`() {
+        mailet.send(
+            visit.copy(noShowParty = VisitParty.AGENT, noShowReason = VisitNoShowReason.AGENT_ABSENT),
+            customer,
+            agent,
+            listing,
+        )
+
+        val captor = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(captor.capture())
+        val agentEmail = captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", agentEmail.subject)
+        assertEquals("agent-1-20-1@wutsi.com", agentEmail.messageId)
+        assertNull(agentEmail.inReplyTo)
+        assertEquals(emptyList(), agentEmail.references)
+        verify(agentConversationService).recordRoot(20L, 1L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `a later agent no-show e-mail continues the conversation`() {
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "agent-1-20-1-6f0f@wutsi.com",
+                "0101-abc@email.amazonses.com",
+                listOf("0101-abc@email.amazonses.com"),
+            ),
+        ).whenever(agentConversationService).of(20L, 1L)
+
+        mailet.send(
+            visit.copy(noShowParty = VisitParty.AGENT, noShowReason = VisitNoShowReason.AGENT_ABSENT),
+            customer,
+            agent,
+            listing,
+        )
+
+        val captor = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(captor.capture())
+        val agentEmail = captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }
+        assertEquals("agent-1-20-1-6f0f@wutsi.com", agentEmail.messageId)
+        assertEquals("0101-abc@email.amazonses.com", agentEmail.inReplyTo)
+        assertEquals(listOf("0101-abc@email.amazonses.com"), agentEmail.references)
+        verify(agentConversationService, never()).recordRoot(any(), any(), any())
     }
 
     private fun contexts(): List<Map<String, Any?>> {

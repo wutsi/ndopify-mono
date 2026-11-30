@@ -14,6 +14,8 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.mandate.server.service.MandateConversation
 import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
@@ -34,6 +36,7 @@ import java.util.Date
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class VisitExpiredMailetTest {
     private val tenantService = mock<TenantService>()
@@ -43,8 +46,18 @@ class VisitExpiredMailetTest {
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
     private val conversationService = mock<MandateConversationService>()
+    private val agentConversationService = mock<AgentConversationService>()
     private val mailet =
-        VisitExpiredMailet(tenantService, mailService, mailBodyResolver, linkTokenService, listingImageService, imageService, conversationService)
+        VisitExpiredMailet(
+            tenantService,
+            mailService,
+            mailBodyResolver,
+            linkTokenService,
+            listingImageService,
+            imageService,
+            conversationService,
+            agentConversationService,
+        )
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -93,6 +106,15 @@ class VisitExpiredMailetTest {
                 references = listOf("mandate-1-1@wutsi.com"),
             ),
         ).whenever(conversationService).of(1L)
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "agent-1-20-1@wutsi.com",
+                null,
+                emptyList(),
+            ),
+        ).whenever(agentConversationService).of(any(), any())
+        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -107,10 +129,12 @@ class VisitExpiredMailetTest {
         assertEquals(listOf("mandate-1-1@wutsi.com"), captor.allValues[0].references)
         verify(conversationService).of(1L)
         verify(conversationService, never()).recordRoot(any(), any())
-        assertEquals("Ndopify: demande de visite expirée avec Ray Sponsible", captor.allValues[1].subject)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", captor.allValues[1].subject)
         assertEquals("Kim Possible", captor.allValues[0].sender?.displayName)
         assertEquals(null, captor.allValues[1].sender)
-        assertEquals(null, captor.allValues[1].messageId, "the agent's copy is not threaded")
+        assertEquals("agent-1-20-1@wutsi.com", captor.allValues[1].messageId)
+        assertEquals(null, captor.allValues[1].inReplyTo, "the agent's copy opens its own conversation")
+        assertEquals(emptyList(), captor.allValues[1].references)
 
         val customerContext = context("Ray Sponsible")
         assertEquals("02/12/2026", customerContext["requested_date"])
@@ -143,6 +167,42 @@ class VisitExpiredMailetTest {
         mailet.send(visit, customer, agent, listing)
 
         verify(conversationService).recordRoot(1L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `the agent's copy opens its own conversation`() {
+        mailet.send(visit, customer, agent, listing)
+
+        val captor = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(captor.capture())
+        val agentEmail = captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", agentEmail.subject)
+        assertEquals("agent-1-20-1@wutsi.com", agentEmail.messageId)
+        assertNull(agentEmail.inReplyTo)
+        assertEquals(emptyList(), agentEmail.references)
+        verify(agentConversationService).recordRoot(20L, 1L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `a later agent expired e-mail continues the conversation`() {
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "agent-1-20-1-6f0f@wutsi.com",
+                "0101-abc@email.amazonses.com",
+                listOf("0101-abc@email.amazonses.com"),
+            ),
+        ).whenever(agentConversationService).of(20L, 1L)
+
+        mailet.send(visit, customer, agent, listing)
+
+        val captor = argumentCaptor<Email>()
+        verify(mailService, times(2)).send(captor.capture())
+        val agentEmail = captor.allValues.single { it.recipient.email == "kim.possible@gmail.com" }
+        assertEquals("agent-1-20-1-6f0f@wutsi.com", agentEmail.messageId)
+        assertEquals("0101-abc@email.amazonses.com", agentEmail.inReplyTo)
+        assertEquals(listOf("0101-abc@email.amazonses.com"), agentEmail.references)
+        verify(agentConversationService, never()).recordRoot(any(), any(), any())
     }
 
     private fun context(recipient: String): Map<*, *> {
