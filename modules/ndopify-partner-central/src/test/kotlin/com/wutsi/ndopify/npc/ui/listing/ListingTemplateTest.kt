@@ -15,6 +15,7 @@ import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingSectionStatus
 import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -35,6 +36,7 @@ import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.LISTING
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.SENT
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -756,5 +758,39 @@ class ListingTemplateTest {
         assertEquals("Cette annonce n'est pas disponible", page.selectFirst("[data-listing-locked] h1")?.text())
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
         assertNull(page.selectFirst("[data-listing]"))
+    }
+
+    @Test
+    fun `another agent's listing shows the quiet co-brokerage line`() {
+        doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT))
+            .whenever(listingClient).get(501)
+        doReturn(mapOf(501L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))))
+            .whenever(listingClient).coBrokerage(listOf(501L))
+
+        val page = render()
+
+        val line = page.selectFirst("[data-listing-co-brokerage]")!!
+        assertEquals("Co-courtage de l'agent du bien :", line.selectFirst("span")?.text())
+        assertEquals("50 %", line.select("span")[1].text())
+        assertEquals("— 150K FCFA", line.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
+        // A quiet note in the other agent's block, never the card's highlighted block
+        assertNull(page.selectFirst(".co-brokerage-highlight"))
+    }
+
+    @Test
+    fun `another agent's listing without an estimate shows the share alone`() {
+        doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT))
+            .whenever(listingClient).get(501)
+        doReturn(mapOf(501L to CoBrokerage(40))).whenever(listingClient).coBrokerage(listOf(501L))
+
+        val line = render().selectFirst("[data-listing-co-brokerage]")!!
+
+        assertEquals("40 %", line.select("span")[1].text())
+        assertNull(line.selectFirst("strong"))
+    }
+
+    @Test
+    fun `the owner's listing shows no co-brokerage line`() {
+        assertNull(render().selectFirst("[data-listing-co-brokerage]"))
     }
 }

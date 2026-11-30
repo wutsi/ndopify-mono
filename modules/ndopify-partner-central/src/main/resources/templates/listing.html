@@ -79,6 +79,13 @@
                         <span class="status-tag status-tag--info">Bien d'un autre agent</span>
                         <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
                     </p>
+                    <!-- The listing agent's co-brokerage share and estimate (#427): a quiet note of the same block,
+                         never the match card's highlighted one. -->
+                    <p class="listing-origin__co-brokerage" th:if="${l.coBrokerage != null}" data-listing-co-brokerage>
+                        <span th:text="${l.coBrokerage.label}">Co-courtage de l'agent du bien :</span>
+                        <span th:text="${l.coBrokerage.rate}">50 %</span><strong
+                            th:if="${l.coBrokerage.amount != null}" th:text="${l.coBrokerage.amount}">— 150K FCFA</strong>
+                    </p>
                     <p class="listing-public" th:if="${l.publicUrl}" data-listing-public>
                         <a th:href="${l.publicUrl}" target="_blank" rel="noopener" data-listing-public-url>Voir l'annonce en ligne</a>
                         <button type="button" class="btn btn--secondary btn--compact listing-share" data-listing-share hidden

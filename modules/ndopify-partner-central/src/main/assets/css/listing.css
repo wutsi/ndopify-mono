@@ -919,3 +919,11 @@ html:has(.viewer[open]) {
     margin-top: 0.2em;
     color: var(--color-success-fg);
 }
+
+/* #427: the listing agent's co-brokerage share and estimate, in the "Bien d'un autre agent" block. A quiet note: the
+   match cards' highlighted block is another surface. */
+.listing-origin__co-brokerage {
+    margin-top: var(--space-2);
+    font-size: var(--step-hint);
+    overflow-wrap: break-word;
+}

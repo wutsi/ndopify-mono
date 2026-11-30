@@ -21,6 +21,7 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.mandate.Amenity
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
@@ -80,6 +81,7 @@ object ListingViews {
         stats: ListingStats? = null,
         readOnly: Boolean = false,
         agent: AgentCardView? = null,
+        coBrokerage: CoBrokerageCallout? = null,
         backUrl: String = "/mandates/${listing.mandateId}",
         backLabel: String = "← Retour au mandat",
     ): ListingView {
@@ -148,6 +150,7 @@ object ListingViews {
                 null
             },
             agent = agent,
+            coBrokerage = coBrokerage,
             backUrl = backUrl,
             backLabel = backLabel,
         )

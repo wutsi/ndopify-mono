@@ -12,6 +12,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -28,9 +29,11 @@ import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.COMPLETE
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.IMAGES
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.LISTING
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest.Companion.SENT
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.MandateController
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -656,5 +659,42 @@ class ListingControllerTest {
 
         assertEquals("redirect:/mandates/203", result.modelAndView?.viewName)
         assertEquals(MandateController.FAILED, result.flashMap[MandateController.OUTCOME])
+    }
+
+    @Test
+    fun `another agent's listing reads the co-brokerage offer`() {
+        doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT))
+            .whenever(listingClient).get(501)
+        doReturn(mapOf(501L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))))
+            .whenever(listingClient).coBrokerage(listOf(501L))
+
+        val view = model(mvc.perform(get("/listings/501")).andReturn())["listing"] as ListingView
+
+        assertEquals(
+            CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K\u00A0FCFA"),
+            view.coBrokerage,
+        )
+    }
+
+    @Test
+    fun `the owner's listing makes no co-brokerage read`() {
+        doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT)).whenever(listingClient).get(501)
+
+        val view = model(mvc.perform(get("/listings/501")).andReturn())["listing"] as ListingView
+
+        assertNull(view.coBrokerage)
+        verify(listingClient, never()).coBrokerage(any())
+    }
+
+    @Test
+    fun `a failed co-brokerage read leaves the line out`() {
+        doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT))
+            .whenever(listingClient).get(501)
+        doThrow(ResourceAccessException("down")).whenever(listingClient).coBrokerage(listOf(501L))
+
+        val result = mvc.perform(get("/listings/501")).andReturn()
+
+        assertNull(model(result)["locked"])
+        assertNull((model(result)["listing"] as ListingView).coBrokerage)
     }
 }
