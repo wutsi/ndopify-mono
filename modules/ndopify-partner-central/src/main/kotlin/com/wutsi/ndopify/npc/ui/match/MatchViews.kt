@@ -2,11 +2,13 @@ package com.wutsi.ndopify.npc.ui.match
 
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.refdata.dto.Location
@@ -25,7 +27,8 @@ object MatchViews {
      * in [listings] (unpublished meanwhile) is left out; REJECTED and DISMISSED ones are only counted. [visits] maps a
      * match id to its open visit: a requested one leads *À confirmer*, a confirmed or started one *Visites à venir*.
      * [agents] holds the co-brokerage cards' listing agents by id: an unreadable one leaves a null card, which the
-     * footer renders as "un autre agent".
+     * footer renders as "un autre agent". [coBrokerage] holds the listings' offers by listing id, read by the caller
+     * for the co-brokerage matches only: a missing one leaves the card without its block.
      */
     fun section(
         mandate: Mandate,
@@ -36,6 +39,7 @@ object MatchViews {
         today: LocalDate,
         formatter: TenantFormatter,
         agents: Map<Long, Agent> = emptyMap(),
+        coBrokerage: Map<Long, CoBrokerage> = emptyMap(),
     ): MatchSectionView {
         if (matches == null || listings == null) {
             return MatchSectionView(unavailable = true)
@@ -48,7 +52,9 @@ object MatchViews {
             )
         return MatchSectionView(
             matches = ordered.mapNotNull { match ->
-                listings[match.listingId]?.let { view(match, mandate, it, visits[match.id], locations, today, formatter, agents) }
+                listings[match.listingId]?.let { listing ->
+                    view(match, mandate, listing, visits[match.id], locations, today, formatter, agents, coBrokerage)
+                }
             },
             dismissed = matches.count { it.status == MatchStatus.DISMISSED },
             outcomes = MatchRules.outcomes(matches),
@@ -91,12 +97,18 @@ object MatchViews {
         today: LocalDate,
         formatter: TenantFormatter,
         agents: Map<Long, Agent>,
+        coBrokerage: Map<Long, CoBrokerage>,
     ): MatchView {
         val available = listing.availableFrom?.takeIf { it.isAfter(today) }
         return MatchView(
             id = match.id,
             listingId = listing.id,
-            coBrokerage = match.coBrokerage,
+            coBrokerageMatch = match.coBrokerage,
+            coBrokerage = if (match.coBrokerage) {
+                coBrokerage[listing.id]?.let { CoBrokerageLabels.other(it, formatter) }
+            } else {
+                null
+            },
             agent = if (match.coBrokerage) {
                 agents[listing.agentId]
                     ?.let { AgentCardViews.of(it, "/mandates/${mandate.id}#matches-title") }

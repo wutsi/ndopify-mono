@@ -13,6 +13,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateSummary
 import com.wutsi.ndopify.match.dto.Match
@@ -20,6 +21,7 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.mandate.Amenity
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.match.MatchRules
@@ -430,6 +432,9 @@ object ListingViews {
      * [hostedVisits] are visits another agent organizes on this listing for its own clients: each sits in its match's
      * card as [ProposalRow.hostedVisit], read-only, and puts the row under *Visites à venir*; joined by match id only,
      * a match id ≤ 0 and a hosted visit without a matching proposal are ignored.
+     *
+     * [coBrokerage] is the listing's own mandate offer: another agent's client card shows the agent's share and what it
+     * would pay ([ProposalRow.coBrokerage]); an own-client card never does.
      */
     fun clients(
         matches: List<Match>,
@@ -443,6 +448,7 @@ object ListingViews {
         agents: Map<Long, Agent> = emptyMap(),
         back: String? = null,
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
+        coBrokerage: CoBrokerage? = null,
     ): ListingClientsView {
         val hosted = hostedVisits.filter { it.matchId > 0 }.associateBy { it.matchId }
         val own = mandates.filter { it.agentId == agentId }.associateBy { it.id }
@@ -496,6 +502,11 @@ object ListingViews {
                         match.proposedAt?.let { "Envoyé le ${formatter.date(it)}" }.orEmpty()
                     } else {
                         MatchRules.answer(match, formatter).orEmpty()
+                    },
+                    coBrokerage = if (mandate == null) {
+                        coBrokerage?.let { CoBrokerageLabels.own(it, formatter) }
+                    } else {
+                        null
                     },
                     visit = visit,
                     hostedVisit = hostedVisit,

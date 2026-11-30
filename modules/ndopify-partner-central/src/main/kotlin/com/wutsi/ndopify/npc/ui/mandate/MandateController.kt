@@ -388,6 +388,15 @@ class MandateController(
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
         val visitStats = if (matched) VisitStats.of(visits, now) else null
         val listings = matches?.let { listings(mandate, it) }
+        // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
+        // failed read leaves the cards without their block.
+        val coBrokerageOffers = matches
+            ?.filter { it.coBrokerage && it.status in MatchRules.ORDER }
+            ?.map { it.listingId }
+            ?.distinct()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { ids -> lookup("co-brokerage of listings ${ids.size}") { listingClient.coBrokerage(ids) } }
+            .orEmpty()
         val matchAgents = if (matches != null && listings != null) {
             listingAgents(agent, matches, listings, visitAgents)
         } else {
@@ -436,6 +445,7 @@ class MandateController(
                 today(),
                 formatter,
                 matchAgents,
+                coBrokerageOffers,
             ).copy(visitsUnavailable = cards.unavailable)
             model.addAttribute("matchSection", section)
             model.addAttribute("canScheduleVisit", section.matches.any { it.schedulable })
@@ -452,7 +462,7 @@ class MandateController(
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
-        val clients = listing?.let { listingClients(agent, it) }
+        val clients = listing?.let { listingClients(agent, it, coBrokerage) }
         val listingStats = clients?.let {
             ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats)
         }
@@ -830,7 +840,7 @@ class MandateController(
      * [ListingViews.clients]. The hosted visits (`GET /v1/visits/co-brokerage?listing-id=`) are attached to their
      * proposal rows by match id, so the page reads them here, once, and never renders the removed block.
      */
-    private fun listingClients(agent: Agent, listing: Listing): ListingClientsView? {
+    private fun listingClients(agent: Agent, listing: Listing, coBrokerage: CoBrokerage? = null): ListingClientsView? {
         if (listing.status != ListingStatus.PUBLISHED) return null
         val agentId = agent.id
         val candidates = lookup("proposals of listing ${listing.id}") {
@@ -869,6 +879,7 @@ class MandateController(
             agents,
             "/mandates/${listing.mandateId}#proposals-title",
             hostedVisits = hosted,
+            coBrokerage = coBrokerage,
         )
     }
 

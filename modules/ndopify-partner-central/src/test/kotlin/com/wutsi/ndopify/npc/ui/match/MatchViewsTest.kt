@@ -4,9 +4,11 @@ import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures.LISTINGS
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures.LISTING_A
@@ -19,6 +21,7 @@ import com.wutsi.ndopify.npc.ui.match.MatchFixtures.TODAY
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
+import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import kotlin.test.Test
@@ -32,7 +35,8 @@ class MatchViewsTest {
         matches: List<com.wutsi.ndopify.match.dto.Match> = listOf(MATCH_B, MATCH_A, MATCH_C),
         visits: Map<Long, VisitCardView> = emptyMap(),
         agents: Map<Long, Agent> = emptyMap(),
-    ) = MatchViews.section(MANDATE, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents)
+        coBrokerage: Map<Long, CoBrokerage> = emptyMap(),
+    ) = MatchViews.section(MANDATE, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage)
 
     private val listingAgent = ProfileFixtures.AGENT.copy(
         party = ProfileFixtures.AGENT.party.copy(firstName = "Clarisse", lastName = "Mbarga"),
@@ -188,11 +192,29 @@ class MatchViewsTest {
     }
 
     @Test
-    fun `co-brokerage card is flagged for the template`() {
-        val section = section(listOf(MATCH_A.copy(coBrokerage = true), MATCH_B))
+    fun `a co-brokerage match shows the listing agent's share and estimate`() {
+        val section = section(
+            listOf(MATCH_A.copy(coBrokerage = true), MATCH_B),
+            coBrokerage = mapOf(3012L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))),
+        )
 
-        assertTrue(section.matches.first { it.id == 9001L }.coBrokerage)
-        assertFalse(section.matches.first { it.id == 9003L }.coBrokerage)
+        assertEquals(
+            CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K FCFA"),
+            section.matches.first { it.id == 9001L }.coBrokerage,
+        )
+        assertNull(section.matches.first { it.id == 9003L }.coBrokerage)
+    }
+
+    @Test
+    fun `a co-brokerage match without an estimate shows the share alone`() {
+        val section = section(
+            listOf(MATCH_A.copy(coBrokerage = true)),
+            coBrokerage = mapOf(3012L to CoBrokerage(40)),
+        )
+
+        val block = section.matches.single().coBrokerage!!
+        assertEquals("40 %", block.rate)
+        assertNull(block.amount)
     }
 
     @Test

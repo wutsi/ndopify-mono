@@ -17,6 +17,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateSummary
@@ -25,6 +26,7 @@ import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
@@ -858,9 +860,11 @@ class ListingViewsTest {
     private fun clients(
         visits: List<VisitSummary>? = emptyList(),
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
+        coBrokerage: CoBrokerage? = null,
     ) = ListingViews.clients(
         PROPOSALS, SEARCHES, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
         hostedVisits = hostedVisits,
+        coBrokerage = coBrokerage,
     )
 
     @Test
@@ -1329,5 +1333,19 @@ class ListingViewsTest {
                 mapOf(1001L to Location(id = 1001, name = "Bonapriso")),
             ),
         )
+    }
+
+    @Test
+    fun `another agent's client proposal shows your co-brokerage`() {
+        val view = clients(
+            coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
+        ).proposals
+
+        val other = view.rows.first { it.otherAgent }
+        assertEquals(
+            CoBrokerageCallout("Votre co-courtage :", "50 %", "— 6,25M FCFA"),
+            other.coBrokerage,
+        )
+        assertNull(view.rows.filter { !it.otherAgent }.first().coBrokerage)
     }
 }

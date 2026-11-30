@@ -11,10 +11,12 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingImageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.listing.dto.SearchListingStatsResponse
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpEntity
@@ -156,6 +158,24 @@ class NdListingClient(
             .body<SearchListingStatsResponse>()
             ?.stats
             ?.associateBy { it.listingId }
+            ?: emptyMap()
+    }
+
+    /**
+     * The co-brokerage offer of several listings, by listing id — the listing's mandate share and the estimate on its
+     * own figures. An agent-only read; an empty list makes no call.
+     */
+    fun coBrokerage(listingIds: List<Long>): Map<Long, CoBrokerage> {
+        if (listingIds.isEmpty()) return emptyMap()
+        return rest.get()
+            .uri { uri ->
+                listingIds.forEach { uri.queryParam("listing-id", it) }
+                uri.path("/v1/listings/co-brokerage").build()
+            }
+            .retrieve()
+            .body<SearchListingCoBrokerageResponse>()
+            ?.offers
+            ?.associate { it.listingId to it.coBrokerage }
             ?: emptyMap()
     }
 

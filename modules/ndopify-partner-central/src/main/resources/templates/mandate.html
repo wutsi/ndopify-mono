@@ -338,6 +338,20 @@
                                                th:class="|status-tag status-tag--${row.tag.style}|"
                                                th:text="${row.tag.label}" data-proposal-tag>Intéressé</p>
                                         </div>
+                                        <!-- #427: another agent's client only — the listing agent's own share and estimate,
+                                             under the card's title and above the visit, the rate the leading figure. -->
+                                        <div class="co-brokerage-highlight" th:if="${row.coBrokerage != null}"
+                                             th:with="b=${row.coBrokerage}" data-proposal-co-brokerage>
+                                            <span class="co-brokerage-highlight__label" th:text="${b.label}"
+                                                  data-co-brokerage-label>Votre co-courtage :</span>
+                                            <p class="co-brokerage-highlight__value">
+                                                <strong class="co-brokerage-highlight__share" th:text="${b.rate}"
+                                                        data-co-brokerage-share>50 %</strong><span
+                                                    class="co-brokerage-highlight__amount"
+                                                    th:if="${b.amount != null}" th:text="${b.amount}"
+                                                    data-co-brokerage-amount>— 6,25M FCFA</span>
+                                            </p>
+                                        </div>
                                         <th:block th:if="${row.visit != null}">
                                             <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client})}"></div>
                                         </th:block>
@@ -436,6 +450,20 @@
                                                    th:class="|status-tag status-tag--${match.tag.style}|"
                                                    th:text="${match.tag.label}" data-match-tag>Nouveau</p>
                                             </div>
+                                            <!-- The listing agent's co-brokerage (#427): its own share and estimate, under the
+                                                 card's title and above its facts and its visit, the rate the leading figure. -->
+                                            <div class="co-brokerage-highlight" th:if="${match.coBrokerage != null}"
+                                                 th:with="b=${match.coBrokerage}" data-match-co-brokerage>
+                                                <span class="co-brokerage-highlight__label" th:text="${b.label}"
+                                                      data-co-brokerage-label>Co-courtage de l'agent du bien :</span>
+                                                <p class="co-brokerage-highlight__value">
+                                                    <strong class="co-brokerage-highlight__share" th:text="${b.rate}"
+                                                            data-co-brokerage-share>50 %</strong><span
+                                                        class="co-brokerage-highlight__amount"
+                                                        th:if="${b.amount != null}" th:text="${b.amount}"
+                                                        data-co-brokerage-amount>— 150K FCFA</span>
+                                                </p>
+                                            </div>
                                             <dl class="match__facts" data-match-facts>
                                                 <div th:each="fact : ${match.facts}">
                                                     <dt class="visually-hidden" th:text="${fact.first}">Quartier</dt>
@@ -503,7 +531,7 @@
                                                     </div>
                                                 </div>
                                             </th:block>
-                                            <th:block th:if="${match.coBrokerage}">
+                                            <th:block th:if="${match.coBrokerageMatch}">
                                                 <div th:replace="~{fragments/agent-card :: agentCard(${match.agent}, false)}"></div>
                                             </th:block>
                                         </article>

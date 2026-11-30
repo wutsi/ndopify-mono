@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.match
 
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.visit.dto.VisitStatus
@@ -12,7 +13,10 @@ data class FitLine(val full: Boolean, val text: String)
 data class MatchView(
     val id: Long,
     val listingId: Long,
-    val coBrokerage: Boolean = false,
+    /** Another agent's listing: its card footer names that agent, "un autre agent" when it can't be read. */
+    val coBrokerageMatch: Boolean = false,
+    /** A co-brokerage match's figures, in the card's own highlighted block; null on an own-inventory match. */
+    val coBrokerage: CoBrokerageCallout? = null,
     /** The listing agent's standard card at the bottom of a co-brokerage card; null when it can't be read. */
     val agent: AgentCardView? = null,
     val title: String,

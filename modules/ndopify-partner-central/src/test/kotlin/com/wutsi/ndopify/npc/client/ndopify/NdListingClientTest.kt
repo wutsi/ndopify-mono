@@ -3,15 +3,19 @@ package com.wutsi.ndopify.npc.client.ndopify
 import com.wutsi.ndopify.listing.dto.GetListingResponse
 import com.wutsi.ndopify.listing.dto.ImageStatus
 import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingCoBrokerage
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingSection
 import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingImageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.listing.dto.SearchListingStatsResponse
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.refdata.dto.Money
 import org.hamcrest.Matchers
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -30,6 +34,7 @@ import tools.jackson.databind.json.JsonMapper
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class NdListingClientTest {
     private lateinit var server: MockRestServiceServer
@@ -320,6 +325,38 @@ class NdListingClientTest {
 
         assertEquals(2, stats[501]?.interested)
         assertNull(stats[502])
+        server.verify()
+    }
+
+    @Test
+    fun `coBrokerage reads several listings in one call, by id`() {
+        server.expect(requestTo("http://localhost:8080/v1/listings/co-brokerage?listing-id=501&listing-id=502"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    json(
+                        SearchListingCoBrokerageResponse(
+                            listOf(
+                                ListingCoBrokerage(501, CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))),
+                                ListingCoBrokerage(502, CoBrokerage(40)),
+                            ),
+                        ),
+                    ),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val offers = client.coBrokerage(listOf(501, 502))
+
+        assertEquals(50, offers[501]?.rate)
+        assertEquals(150_000, offers[501]?.amount?.amount)
+        assertEquals(40, offers[502]?.rate)
+        server.verify()
+    }
+
+    @Test
+    fun `coBrokerage of no listing makes no call`() {
+        assertTrue(client.coBrokerage(emptyList()).isEmpty())
         server.verify()
     }
 
