@@ -73,12 +73,35 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `get - a sale contract's commission`() {
+    fun `get - a sale contract's rate`() {
         val response = rest.getForEntity("/v1/contracts/c-2", GetContractResponse::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(ContractType.SALE_SEARCH, response.body!!.contract.type)
-        assertEquals(7, response.body!!.contract.commissionRate)
+        assertEquals(7.0, response.body!!.contract.commissionRate)
+    }
+
+    @Test
+    fun `get - a legacy contract reads its rate`() {
+        // c-5 is written by the previous release: the legacy commission_rate only
+        val response = rest.getForEntity("/v1/contracts/c-5", GetContractResponse::class.java)
+
+        assertEquals(7.0, response.body!!.contract.commissionRate)
+    }
+
+    @Test
+    fun `get - a contract's decimal rate`() {
+        // c-6 is a rental: the new column holds 8.33, the legacy one is null
+        val response = rest.getForEntity("/v1/contracts/c-6", GetContractResponse::class.java)
+
+        assertEquals(8.33, response.body!!.contract.commissionRate)
+    }
+
+    @Test
+    fun `get - a rental without a rate has none`() {
+        val response = rest.getForEntity("/v1/contracts/c-3", GetContractResponse::class.java)
+
+        assertNull(response.body!!.contract.commissionRate)
     }
 
     @Test

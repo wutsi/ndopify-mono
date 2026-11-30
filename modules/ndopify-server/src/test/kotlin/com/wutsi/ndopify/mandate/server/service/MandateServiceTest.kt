@@ -89,7 +89,8 @@ class MandateServiceTest {
         approvedNotifier = approvedNotifier,
         originListingResolver = originListingResolver,
         contractDurationMonths = 6,
-        saleCommissionRate = 5,
+        saleCommissionRate = 5.0,
+        rentalCommissionRate = 8.33,
     )
 
     private val day = 24L * 60 * 60 * 1000

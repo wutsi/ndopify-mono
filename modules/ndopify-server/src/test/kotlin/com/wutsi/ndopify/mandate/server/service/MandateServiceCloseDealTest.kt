@@ -46,7 +46,8 @@ class MandateServiceCloseDealTest {
         approvedNotifier = mock(),
         originListingResolver = mock(),
         contractDurationMonths = 6,
-        saleCommissionRate = 5,
+        saleCommissionRate = 5.0,
+        rentalCommissionRate = 8.33,
     )
 
     private val now = 1_800_000_000_000L

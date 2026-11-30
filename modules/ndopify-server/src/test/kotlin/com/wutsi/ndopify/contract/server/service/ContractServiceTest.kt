@@ -29,6 +29,7 @@ import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.transaction.support.TransactionTemplate
+import java.math.BigDecimal
 import java.time.Clock
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -75,25 +76,25 @@ class ContractServiceTest {
     }
 
     @Test
-    fun `create - a sale contract keeps its commission`() {
-        val contract = service.create(request(ContractType.SALE_LISTING, commissionRate = 7))
+    fun `create - a rental keeps its decimal commission`() {
+        val contract = service.create(request(ContractType.SEARCH, commissionRate = 8.33))
 
-        assertEquals(7, contract.commissionRate)
+        assertEquals(BigDecimal("8.33"), contract.successCommissionRate)
     }
 
     @Test
-    fun `create - a sale contract needs a commission`() {
-        val exception = assertFailsWith<BadRequestException> {
-            service.create(request(ContractType.SALE_SEARCH, commissionRate = null))
-        }
+    fun `create - a mandate contract needs a commission`() {
+        for (type in listOf(ContractType.SEARCH, ContractType.SALE_SEARCH)) {
+            val exception = assertFailsWith<BadRequestException> { service.create(request(type, commissionRate = null)) }
 
-        assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, exception.error.code)
-        assertEquals("commissionRate", exception.error.parameter?.name)
+            assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, exception.error.code)
+            assertEquals("commissionRate", exception.error.parameter?.name)
+        }
     }
 
     @Test
     fun `create - an out-of-range commission is 400`() {
-        for (rate in listOf(0, 21)) {
+        for (rate in listOf(0.0, 21.0)) {
             assertEquals("commissionRate", assertFailsWith<BadRequestException> {
                 service.create(request(ContractType.SALE_SEARCH, commissionRate = rate))
             }.error.parameter?.name)
@@ -102,37 +103,40 @@ class ContractServiceTest {
     }
 
     @Test
-    fun `create - a rental ignores the commission`() {
-        val contract = service.create(request(ContractType.SEARCH, commissionRate = 7))
-
-        assertNull(contract.commissionRate)
+    fun `create - more than two decimals is 400`() {
+        assertEquals("commissionRate", assertFailsWith<BadRequestException> {
+            service.create(request(ContractType.SEARCH, commissionRate = 8.333))
+        }.error.parameter?.name)
     }
 
     @Test
-    fun `set terms - a sale's commission, a rental's ignored`() {
-        doReturn(ContractEntity(id = "c-1", status = ContractStatus.DRAFT, type = ContractType.SALE_SEARCH))
-            .whenever(dao).findByIdForUpdate("c-1")
-        assertEquals(7, service.setTerms("c-1", commissionRate = 7).commissionRate)
+    fun `create - a lease agreement ignores the commission`() {
+        val contract = service.create(request(ContractType.LEASE_AGREEMENT, commissionRate = 7.0))
 
+        assertNull(contract.successCommissionRate)
+    }
+
+    @Test
+    fun `set terms - a rental's commission`() {
         doReturn(ContractEntity(id = "c-2", status = ContractStatus.DRAFT, type = ContractType.SEARCH))
             .whenever(dao).findByIdForUpdate("c-2")
-        assertNull(service.setTerms("c-2", commissionRate = 7).commissionRate)
+
+        assertEquals(BigDecimal("8.33"), service.setTerms("c-2", commissionRate = 8.33).successCommissionRate)
     }
 
     @Test
-    fun `set terms - an out-of-range sale commission is 400`() {
+    fun `set terms - an out-of-range or over-precise commission is 400`() {
         doReturn(ContractEntity(id = "c-1", status = ContractStatus.DRAFT, type = ContractType.SALE_LISTING))
             .whenever(dao).findByIdForUpdate("c-1")
 
-        assertEquals("commissionRate", assertFailsWith<BadRequestException> {
-            service.setTerms("c-1", commissionRate = 0)
-        }.error.parameter?.name)
-        assertEquals("commissionRate", assertFailsWith<BadRequestException> {
-            service.setTerms("c-1", commissionRate = 21)
-        }.error.parameter?.name)
+        for (rate in listOf(0.0, 21.0, 8.333)) {
+            assertEquals("commissionRate", assertFailsWith<BadRequestException> {
+                service.setTerms("c-1", commissionRate = rate)
+            }.error.parameter?.name)
+        }
     }
 
-    private fun request(type: ContractType, commissionRate: Int?) = CreateContractRequest(
+    private fun request(type: ContractType, commissionRate: Double?) = CreateContractRequest(
         type = type,
         durationMonths = 6,
         commissionRate = commissionRate,

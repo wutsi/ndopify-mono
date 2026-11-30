@@ -17,6 +17,7 @@ import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
+import java.math.BigDecimal
 
 /**
  * Generates the HTML content of a mandate's contract, from its MJML template under `/mandate/contract/`. Every value
@@ -154,12 +155,10 @@ class MandateContractGenerator(
             "contract_date" to formatter.date(contract.createdAt),
             // Generated before the signature, from which the contract is valid: no dates yet
             "duration_months" to contract.durationMonths,
-            "visit_fee" to contract.visitFeeAmount
-                .takeIf { amount -> amount > 0 }
-                ?.let { amount -> formatter.money(amount, contract.visitFeeCurrency.ifBlank { tenant.currencyCode }) },
-            "has_visit_fee" to (contract.visitFeeAmount > 0),
-            // "5 %": a sale contract states a rate, never an amount; the rental templates don't reference it
-            "commission" to contract.commissionRate?.takeIf { rate -> rate > 0 }?.let { rate -> "$rate %" },
+            // "5 %" / "8,33 %": the templates name the base it applies to, a rate and never an amount
+            "commission" to contract.successCommissionRate
+                ?.takeIf { rate -> rate > BigDecimal.ZERO }
+                ?.let { rate -> "${formatter.rate(rate)} %" },
 
             // Parties
             "tenant_name" to tenant.name,

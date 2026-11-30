@@ -27,6 +27,7 @@ import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import dev.jcputney.mjml.MjmlRenderer
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Date
@@ -207,7 +208,7 @@ class MandateContractGeneratorTest {
             comments = null,
         )
 
-        val html = generator.generate(listing, contract)
+        val html = generator.generate(listing, contract.copy(commissionRatePercent = BigDecimal("8.33")))
 
         listOf(
             "MANDAT EXCLUSIF DE MISE EN LOCATION",
@@ -229,9 +230,9 @@ class MandateContractGeneratorTest {
             "<b>Disponible à partir du</b> : 01/11/2026",
             "Le matin",
             "6 mois, à compter de la date de sa",
-            "Aucun frais de visite.",
+            "Aucun paiement n'est effectué via Ndopify.",
             "EXCLUSIVITÉ",
-            "1 mois du loyer stipulé dans le bail",
+            "8,33 % du loyer total sur la durée du bail signé",
             "VISITE D'ÉVALUATION ET PUBLICATION",
             "sur le site de Ndopify et ses supports de diffusion",
         ).forEach { text -> assertTrue(html.contains(text), "missing: $text") }
@@ -246,38 +247,51 @@ class MandateContractGeneratorTest {
     }
 
     @Test
-    fun `search - states the visit fee and who receives it`() {
-        val html = generator.generate(mandate, contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF"))
-
-        listOf(
-            "Frais de visite",
-            "5 000 XAF par visite, à régler directement à l'Agent (Kim Possible) avant chaque visite.",
-            "Aucun paiement n'est effectué via Ndopify.",
-            "Aucun frais n'est dû pour une visite annulée par l'Agent.",
-        ).forEach { text -> assertTrue(html.contains(text), "missing: $text") }
-    }
-
-    @Test
-    fun `search - no visit fee`() {
-        val html = generator.generate(mandate, contract)
-
-        assertTrue(html.contains("Aucun frais de visite."))
-    }
-
-    @Test
-    fun `listing - the visitors pay the fee, not the owner`() {
+    fun `a rental contract states the commission of the signed lease`() {
+        // The four mandate templates; a rental SEARCH / LISTING and a sale SEARCH / LISTING mandate
         val listing = mandate.copy(mandateType = MandateType.LISTING)
-        val html = generator.generate(listing, contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF"))
+        for ((mandate_, contract_) in listOf(
+            mandate to contract.copy(commissionRatePercent = BigDecimal("8.33")),
+            listing to contract.copy(commissionRatePercent = BigDecimal("8.33")),
+        )) {
+            val html = generator.generate(mandate_, contract_)
 
-        assertTrue(html.contains("à régler par les visiteurs directement à l'Agent"))
-        assertFalse(html.contains("à régler directement à l'Agent (Kim Possible) avant chaque visite"))
+            assertTrue(html.contains("8,33 % du loyer total sur la durée du bail signé"), html)
+            assertFalse(html.contains("1 mois de loyer"), html)
+            assertFalse(html.contains("1 mois du loyer stipulé dans le bail"), html)
+        }
+    }
+
+    @Test
+    fun `no contract states a visit fee`() {
+        // The four templates: a rental SEARCH / LISTING and a sale SEARCH / LISTING mandate
+        val listing = mandate.copy(mandateType = MandateType.LISTING)
+        val saleSearch = mandate.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.UNKNOWN)
+        val saleListing = mandate.copy(
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.SALE,
+            pricePeriodicityType = PeriodicityType.UNKNOWN,
+        )
+        val contracts = listOf(
+            mandate to contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF"),
+            listing to contract.copy(visitFeeAmount = 5000, visitFeeCurrency = "XAF"),
+            saleSearch to contract.copy(commissionRatePercent = BigDecimal("7")),
+            saleListing to contract.copy(commissionRatePercent = BigDecimal("7")),
+        )
+
+        for ((mandate_, contract_) in contracts) {
+            val html = generator.generate(mandate_, contract_)
+
+            assertFalse(html.contains("Frais de visite"), html)
+            assertTrue(html.contains("Aucun paiement n'est effectué via Ndopify."), html)
+        }
     }
 
     @Test
     fun `a sale search uses the sale template and its commission`() {
         val html = generator.generate(
             mandate.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.UNKNOWN),
-            contract.copy(commissionRate = 7),
+            contract.copy(commissionRatePercent = BigDecimal("7")),
         )
 
         listOf(
@@ -289,7 +303,7 @@ class MandateContractGeneratorTest {
         ).forEach { text -> assertTrue(html.contains(text), "missing: $text") }
         listOf(
             "LOCATION",
-            "1 mois de loyer",
+            "1 mois du loyer stipulé dans le bail",
             "Caution",
             "Durée du bail",
             "EXCLUSIVITÉ",
@@ -305,7 +319,7 @@ class MandateContractGeneratorTest {
             pricePeriodicityType = PeriodicityType.UNKNOWN,
         )
 
-        val html = generator.generate(listing, contract.copy(commissionRate = 5))
+        val html = generator.generate(listing, contract.copy(commissionRatePercent = BigDecimal("5")))
 
         listOf(
             "MANDAT EXCLUSIF DE VENTE",
@@ -353,7 +367,7 @@ class MandateContractGeneratorTest {
             pricePeriodicityType = PeriodicityType.UNKNOWN,
         )
 
-        val html = generator.generate(building, contract.copy(commissionRate = 5))
+        val html = generator.generate(building, contract.copy(commissionRatePercent = BigDecimal("5")))
 
         assertTrue(html.contains("<b>Étages</b> : 3"))
         assertTrue(html.contains("<b>Unités</b> : 12"))
@@ -389,7 +403,7 @@ class MandateContractGeneratorTest {
             pricePeriodicityType = PeriodicityType.UNKNOWN,
         )
 
-        val html = generator.generate(building, contract.copy(commissionRate = 5))
+        val html = generator.generate(building, contract.copy(commissionRatePercent = BigDecimal("5")))
 
         assertTrue(html.contains("<b>Étages</b> : 3"))
         assertTrue(html.contains("<b>Unités</b> : 12"))
@@ -407,10 +421,11 @@ class MandateContractGeneratorTest {
 
     @Test
     fun `an unknown listing type keeps the rental template`() {
-        val html = generator.generate(mandate.copy(listingType = ListingType.UNKNOWN), contract.copy(commissionRate = 7))
+        val html = generator.generate(mandate.copy(listingType = ListingType.UNKNOWN), contract.copy(commissionRatePercent = BigDecimal("7")))
 
         assertTrue(html.contains("MANDAT DE RECHERCHE IMMOBILIÈRE (LOCATION)"))
-        assertTrue(html.contains("1 mois de loyer"))
+        assertTrue(html.contains("7 % du loyer total sur la durée du bail signé"))
+        assertFalse(html.contains("1 mois de loyer"))
         assertFalse(html.contains("7 % du prix de vente"))
     }
 

@@ -100,7 +100,9 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         doReturn(storage).whenever(storageProvider).get()
         doReturn(contract1).whenever(contractService).create(any())
         doReturn(contract1).whenever(contractService).findById("c-1")
+        doReturn(contract1).whenever(contractService).findByIdForUpdate("c-1")
         doReturn(contract4).whenever(contractService).findById("c-4")
+        doReturn(contract4).whenever(contractService).findByIdForUpdate("c-4")
         doReturn(HTML).whenever(contractGenerator).generate(any(), any())
         doAnswer { invocation ->
             val path = invocation.getArgument<String>(0)
@@ -149,7 +151,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
 
         // The content is generated from the mandate, stored, and set as the contract's
         val generated = argumentCaptor<MandateEntity>()
-        verify(contractGenerator).generate(generated.capture(), eq(contract1))
+        verify(contractGenerator).generate(generated.capture(), any())
         assertEquals(1L, generated.firstValue.id)
         val path = assertStored("mandates/1/contracts/c-1/")
         verify(contractService).setContent(
@@ -192,7 +194,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
 
         val order = inOrder(contractGenerator, contractService)
         order.verify(contractGenerator).generate(any(), any())
-        order.verify(contractService).setTerms("c-4", 3, Money(5000, "XAF"), null)
+        order.verify(contractService).setTerms("c-4", 3, Money(5000, "XAF"), 8.33)
         order.verify(contractService).setContent(eq("c-4"), any(), any())
         order.verify(contractService).requestSignature("c-4")
     }
@@ -206,7 +208,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val captured = argumentCaptor<CreateContractRequest>()
         verify(contractService).create(captured.capture())
         assertEquals(ContractType.SALE_SEARCH, captured.firstValue.type)
-        assertEquals(5, captured.firstValue.commissionRate) // ndopify.mandate.contract.sale-commission-rate
+        assertEquals(5.0, captured.firstValue.commissionRate) // ndopify.mandate.contract.sale-commission-rate
     }
 
     @Test
@@ -219,7 +221,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
 
         val response = rest.postForEntity(
             "/v1/mandates/7/request-approval",
-            RequestMandateApprovalRequest(durationMonths = 12, commissionRate = 7),
+            RequestMandateApprovalRequest(durationMonths = 12, commissionRate = 7.0),
             Any::class.java,
         )
 
@@ -228,36 +230,57 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val request = argumentCaptor<CreateContractRequest>()
         verify(contractService).create(request.capture())
         assertEquals(ContractType.SALE_LISTING, request.firstValue.type)
-        assertEquals(7, request.firstValue.commissionRate)
+        assertEquals(7.0, request.firstValue.commissionRate)
         assertEquals(12, request.firstValue.durationMonths)
 
         val generated = argumentCaptor<ContractEntity>()
         verify(contractGenerator).generate(any(), generated.capture())
-        assertEquals(7, generated.firstValue.commissionRate)
-        verify(contractService).setTerms("c-7", 12, null, 7)
+        assertEquals(7.0, generated.firstValue.commissionRatePercent?.toDouble())
+        verify(contractService).setTerms("c-7", 12, null, 7.0)
         verify(contractService).requestSignature("c-7")
     }
 
     @Test
-    fun `request approval - a rental keeps no commission`() {
+    fun `request approval - a rental keeps the rate it is sent`() {
         val response = rest.postForEntity(
             "/v1/mandates/1/request-approval",
-            RequestMandateApprovalRequest(commissionRate = 7),
+            RequestMandateApprovalRequest(commissionRate = 7.5),
             Any::class.java,
         )
 
         assertEquals(HttpStatus.OK, response.statusCode)
-
         val captured = argumentCaptor<CreateContractRequest>()
         verify(contractService).create(captured.capture())
         assertEquals(ContractType.SEARCH, captured.firstValue.type)
-        assertNull(captured.firstValue.commissionRate)
-        verify(contractService).setTerms("c-1", null, null, 7) // The service stores no rate on a rental
+        assertEquals(7.5, captured.firstValue.commissionRate)
+        verify(contractService).setTerms("c-1", null, null, 7.5)
     }
 
     @Test
-    fun `request approval - an out-of-range commission is 400`() {
-        for (rate in listOf(0, 21)) {
+    fun `request approval - a rental without a rate gets the default`() {
+        val response = rest.postForEntity("/v1/mandates/1/request-approval", null, Any::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val captured = argumentCaptor<CreateContractRequest>()
+        verify(contractService).create(captured.capture())
+        assertEquals(8.33, captured.firstValue.commissionRate) // ndopify.mandate.contract.rental-commission-rate
+    }
+
+    @Test
+    fun `request approval - a legacy rental re-sent without a rate states and stores the default`() {
+        // c-1 already exists (no rate, written by the previous release): the request omits the rate
+        val response = rest.postForEntity("/v1/mandates/1/request-approval", null, Any::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val generated = argumentCaptor<ContractEntity>()
+        verify(contractGenerator).generate(any(), generated.capture())
+        assertEquals(java.math.BigDecimal("8.33"), generated.firstValue.commissionRatePercent)
+        verify(contractService).setTerms("c-1", null, null, 8.33)
+    }
+
+    @Test
+    fun `request approval - an out-of-range or over-precise commission is 400`() {
+        for (rate in listOf(0.0, 21.0, 8.333)) {
             val response = rest.postForEntity(
                 "/v1/mandates/6/request-approval",
                 RequestMandateApprovalRequest(commissionRate = rate),
@@ -364,6 +387,7 @@ class RequestMandateApprovalEndpointTest : AuthorizationAwareEndpointIntegration
         val contract2 = ContractEntity(id = "c-2")
         doReturn(contract2).whenever(contractService).create(any())
         doReturn(contract2).whenever(contractService).findById("c-2")
+        doReturn(contract2).whenever(contractService).findByIdForUpdate("c-2")
 
         val response = rest.postForEntity("/v1/mandates/2/request-approval", null, Any::class.java)
 

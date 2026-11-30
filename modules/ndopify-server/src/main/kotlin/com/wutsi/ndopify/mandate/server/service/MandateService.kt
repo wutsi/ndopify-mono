@@ -8,6 +8,7 @@ import com.wutsi.ndopify.contract.dto.CreateContractParty
 import com.wutsi.ndopify.contract.dto.CreateContractRequest
 import com.wutsi.ndopify.contract.dto.SetContractRequest
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
+import com.wutsi.ndopify.contract.server.service.CommissionRates
 import com.wutsi.ndopify.contract.server.service.ContractHasher
 import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.customer.dto.CreateCustomerRequest
@@ -59,6 +60,7 @@ import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import java.io.ByteArrayInputStream
+import java.math.BigDecimal
 import java.time.Clock
 import java.time.Duration
 import java.util.Date
@@ -86,8 +88,9 @@ class MandateService(
 
     @param:Value("\${ndopify.mandate.contract.duration-months}") private val contractDurationMonths: Int,
 
-    // The rate a sale contract gets when the request omits it, like the duration's default
-    @param:Value("\${ndopify.mandate.contract.sale-commission-rate}") private val saleCommissionRate: Int,
+    // The rate a contract gets when the request omits it, like the duration's default
+    @param:Value("\${ndopify.mandate.contract.sale-commission-rate}") private val saleCommissionRate: Double,
+    @param:Value("\${ndopify.mandate.contract.rental-commission-rate}") private val rentalCommissionRate: Double,
 ) {
     companion object {
         // New SEARCH mandates a visitor's page may create for one customer in 24 h (attaching to an existing search
@@ -455,9 +458,10 @@ class MandateService(
     /**
      * Sends an ASSIGNED mandate (or a PENDING_APPROVAL one, again) to its customer for approval: it becomes
      * PENDING_APPROVAL, with a contract to sign. [request] confirms the contract's terms (duration 1..36, visit fee,
-     * and for a sale mandate its commission in % of the sale price, 1..20 — anything else is 400
+     * and its commission in % of the base the mandate states, 1..20 with two decimals at most — anything else is 400
      * `HTTP_INVALID_PARAMETER`); null keeps the contract's current ones, or the tenant default for a new one (the
-     * commission's from `ndopify.mandate.contract.sale-commission-rate`). A rental stores no commission. In 3
+     * commission's from `ndopify.mandate.contract.sale-commission-rate` for a sale and
+     * `ndopify.mandate.contract.rental-commission-rate` for a rental). In 3
      * transactions, so that no lock is held while the contract's content is uploaded (creating a contract locks the
      * tenant's contract sequence until commit):
      * 1. Under the contract's lock, then the mandate's (the order of a signature, so that they can't deadlock): its
@@ -473,9 +477,7 @@ class MandateService(
      * Not @Transactional: each step is its own transaction.
      */
     fun requestApproval(id: Long, request: RequestMandateApprovalRequest? = null): MandateEntity {
-        request?.commissionRate?.let { commissionRate ->
-            if (commissionRate !in 1..20) throw invalid("commissionRate")
-        }
+        CommissionRates.of(request?.commissionRate) // 400 HTTP_INVALID_PARAMETER on `commissionRate`, nothing written
         request?.durationMonths?.let { durationMonths ->
             if (durationMonths !in 1..36) throw invalid("durationMonths")
         }
@@ -484,7 +486,7 @@ class MandateService(
             val mandate = findById(id)
             mandate.version to contractGenerator.generate(
                 mandate,
-                contractService.findById(contractId).withTerms(request),
+                contractService.findById(contractId).withTerms(mandate, request),
             )
         }
         val content = html.toByteArray(Charsets.UTF_8)
@@ -698,7 +700,7 @@ class MandateService(
                 },
                 durationMonths = request?.durationMonths ?: contractDurationMonths,
                 visitFee = request?.visitFee,
-                commissionRate = if (sale) request?.commissionRate ?: saleCommissionRate else null,
+                commissionRate = request?.commissionRate ?: defaultCommission(mandate),
                 parties = listOf(
                     CreateContractParty(
                         partyId = customer.party.id ?: -1,
@@ -743,12 +745,26 @@ class MandateService(
         return contract.id
     }
 
+    /** The one rate this send states: the request's, else the contract's own, else the type's default. */
+    private fun commissionRate(
+        mandate: MandateEntity,
+        contract: ContractEntity,
+        request: RequestMandateApprovalRequest?,
+    ): BigDecimal =
+        CommissionRates.of(request?.commissionRate)
+            ?: contract.successCommissionRate
+            ?: CommissionRates.of(defaultCommission(mandate))!!
+
+    /** A sale mandate's contract is a percentage of the final sale price; a rental's, of the signed lease's total rent. */
+    private fun defaultCommission(mandate: MandateEntity): Double =
+        if (mandate.listingType == ListingType.SALE) saleCommissionRate else rentalCommissionRate
+
     /** The contract with the terms being sent, without persisting them: step 2 generates their content, step 3 saves. */
-    private fun ContractEntity.withTerms(request: RequestMandateApprovalRequest?): ContractEntity =
+    private fun ContractEntity.withTerms(mandate: MandateEntity, request: RequestMandateApprovalRequest?): ContractEntity =
         copy(
             durationMonths = request?.durationMonths ?: durationMonths,
             visitFeeAmount = request?.visitFee?.amount ?: visitFeeAmount,
-            commissionRate = request?.commissionRate ?: commissionRate,
+            commissionRatePercent = commissionRate(mandate, this, request),
         )
 
     /** Returns the content's URL. A new path each time: a content being signed is never overwritten. */
@@ -768,7 +784,7 @@ class MandateService(
         url: String,
         contentHash: String,
     ): MandateEntity {
-        contractService.findByIdForUpdate(contractId) // Before the mandate, like a signature
+        val contract = contractService.findByIdForUpdate(contractId) // Before the mandate, like a signature
         val mandate = findByIdForUpdate(id)
         ensureCanBeApproved(mandate)
         if (mandate.version != version) {
@@ -777,8 +793,14 @@ class MandateService(
         }
 
         // With the content, so that a contract still signable never states terms other than these (a signature since
-        // step 1 wins: setTerms then answers 409 and nothing here is saved)
-        contractService.setTerms(contractId, request?.durationMonths, request?.visitFee, request?.commissionRate)
+        // step 1 wins: setTerms then answers 409 and nothing here is saved). The same effective rate the content was
+        // generated from is persisted.
+        contractService.setTerms(
+            contractId,
+            request?.durationMonths,
+            request?.visitFee,
+            commissionRate(mandate, contract, request).toDouble(),
+        )
         contractService.setContent(contractId, SetContractRequest(url = url), contentHash)
         val updated = dao.save(
             mandate.copy(

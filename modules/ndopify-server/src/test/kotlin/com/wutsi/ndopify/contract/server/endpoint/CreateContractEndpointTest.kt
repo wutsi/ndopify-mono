@@ -40,6 +40,7 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     private val request = CreateContractRequest(
         type = ContractType.SEARCH,
         durationMonths = 6,
+        commissionRate = 8.33,
         parties = listOf(
             CreateContractParty(
                 partyId = 100L,
@@ -131,31 +132,33 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `create - stores a sale's commission`() {
+    fun `create - stores a rental's decimal commission`() {
         val response = rest.postForEntity(
             "/v1/contracts",
-            request.copy(type = ContractType.SALE_LISTING, commissionRate = 7),
+            request.copy(type = ContractType.SEARCH, commissionRate = 8.33),
             CreateContractResponse::class.java,
         )
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val contract = dao.findById(response.body!!.contractId).get()
-        assertEquals(ContractType.SALE_LISTING, contract.type)
-        assertEquals(7, contract.commissionRate)
+        assertEquals(ContractType.SEARCH, contract.type)
+        assertEquals(java.math.BigDecimal("8.33"), contract.successCommissionRate)
     }
 
     @Test
-    fun `create - a sale needs a commission`() {
-        assertBadRequest(
-            request.copy(type = ContractType.SALE_SEARCH, commissionRate = null),
-            ErrorCode.HTTP_INVALID_PARAMETER,
-            "commissionRate",
-        )
+    fun `create - a mandate contract needs a commission`() {
+        for (type in listOf(ContractType.SEARCH, ContractType.SALE_SEARCH)) {
+            assertBadRequest(
+                request.copy(type = type, commissionRate = null),
+                ErrorCode.HTTP_INVALID_PARAMETER,
+                "commissionRate",
+            )
+        }
     }
 
     @Test
     fun `create - refuses an out-of-range commission`() {
-        for (rate in listOf(0, 21)) {
+        for (rate in listOf(0.0, 21.0)) {
             assertBadRequest(
                 request.copy(type = ContractType.SALE_SEARCH, commissionRate = rate),
                 ErrorCode.HTTP_INVALID_PARAMETER,
@@ -165,15 +168,15 @@ class CreateContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `create - a rental ignores the commission`() {
+    fun `create - a lease agreement ignores the commission`() {
         val response = rest.postForEntity(
             "/v1/contracts",
-            request.copy(type = ContractType.SEARCH, commissionRate = 7),
+            request.copy(type = ContractType.LEASE_AGREEMENT, commissionRate = 7.0),
             CreateContractResponse::class.java,
         )
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertNull(dao.findById(response.body!!.contractId).get().commissionRate)
+        assertNull(dao.findById(response.body!!.contractId).get().successCommissionRate)
     }
 
     @Test

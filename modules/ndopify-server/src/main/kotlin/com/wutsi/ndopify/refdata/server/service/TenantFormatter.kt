@@ -67,6 +67,13 @@ class TenantFormatter(private val tenant: TenantEntity) {
         }
 
     /**
+     * A percentage with at most two decimals, dropping trailing zeros ("8,33", "5"), in the tenant's locale: a contract's
+     * commission rate is contract text, never a computed amount.
+     */
+    fun rate(value: BigDecimal): String =
+        DecimalFormat("0.##", DecimalFormatSymbols.getInstance(locale)).format(value)
+
+    /**
      * 150K, 1,25M, 1,5G: K with one decimal at most, M and G with two, half-up, trailing zeros dropped. The unit is the
      * smallest whose rounded value reads under 1000 (999 950 → 1M, never 1000K; 999 995 000 → 1G); under 1 000 stays
      * exact and 0 reads 0. In the tenant's locale, so its decimal separator, and without any currency. Built on
