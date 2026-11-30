@@ -2097,6 +2097,7 @@ class MandateTemplateTest {
         assertFalse(readingBlock.text().contains("Pièces manquantes"))
         assertTrue(readingBlock.text().contains("La lecture des pièces est en cours"))
         assertEquals("Voir les documents", readingBlock.selectFirst(".ownership__actions a")!!.text())
+        assertEquals("#documents-title", readingBlock.selectFirst(".ownership__actions a")!!.attr("href"))
         assertNull(reading.selectFirst("[data-ownership-missing]"))
         assertNull(reading.selectFirst(".ownership__head .status-tag"))
 
