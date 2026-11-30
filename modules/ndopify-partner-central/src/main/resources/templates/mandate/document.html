@@ -85,8 +85,8 @@
                     <!-- UPLOADED / EXTRACTING: the reading is automatic, there is nothing to do but wait. -->
                     <div class="hint" th:if="${reading.waiting != null}" data-reading-waiting>
                         <svg th:replace="~{fragments/icon :: clock}"></svg>
-                        <p th:text="${reading.waiting}" data-waiting-text>La lecture du document est en cours. Ses
-                            données apparaîtront ici dès qu'elle sera terminée&nbsp;: rien à faire.</p>
+                        <p th:text="${reading.waiting}" data-waiting-text>Lecture en cours&nbsp;: ses données
+                            s'afficheront ici.</p>
                     </div>
 
                     <!-- EXTRACTED without a field (an older payload): no empty list. -->

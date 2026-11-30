@@ -528,8 +528,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   having no sent date). A `VERIFIED` listing of its own agent is verified but not yet published: its tag reads
   "Vérifiée — publication en cours" (warning) and the *En vérification* panel gives way to one neutral *Publication en
   cours* block above the checklist (`fragments/listing-publication.html`, `ListingView.publicationHold`): the exact
-  body says the publication may take a few minutes and names the mandate's documents as the likely cause, with one
-  action, *Voir les documents du mandat*, to `/mandates/{id}#documents-title`. No ownership is read
+  body says the publication takes a few minutes and points to the mandate's documents if the listing doesn't appear,
+  with one action, *Voir les documents du mandat*, to `/mandates/{id}#documents-title`. No ownership is read
   (`GET /v1/mandates/{id}/ownership` is never called for this page), no owner verification is claimed and no reason is
   listed; the wording holds whether the publication gate is on or off, and every other status and the read-only lens
   render as today. Then PUBLISHED, with no panel: its date in the

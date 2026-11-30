@@ -60,7 +60,7 @@
 
                 <div class="alert alert--error" role="alert" th:if="${error}" data-new-error>
                     <svg th:replace="~{fragments/icon :: close}"></svg>
-                    <p th:text="${error}">Le document n'a pas pu être ajouté.</p>
+                    <p th:text="${error}">Document non ajouté.</p>
                 </div>
 
                 <form class="form" method="post" enctype="multipart/form-data" novalidate

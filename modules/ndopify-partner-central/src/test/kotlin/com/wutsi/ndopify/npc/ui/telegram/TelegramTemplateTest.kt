@@ -100,6 +100,10 @@ class TelegramTemplateTest {
         val alert = page.selectFirst("[data-telegram-sent]")!!
         assertEquals("status", alert.attr("role"))
         assertEquals("Lien envoyé", alert.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Ouvrez-le depuis votre e-mail, sur l'appareil où Telegram est installé. Valable 15 minutes.",
+            alert.selectFirst(".alert__title")?.nextElementSibling()?.text()?.replace('\u00A0', ' '),
+        )
     }
 
     @Test
@@ -109,8 +113,12 @@ class TelegramTemplateTest {
         val page = render(get("/telegram"))
 
         assertEquals(
-            "Votre compte Telegram est connecté.",
+            "Telegram connecté",
             page.selectFirst("[data-telegram-connected] .alert__title")?.text(),
+        )
+        assertEquals(
+            "Vos notifications arrivent sur Telegram, et par e-mail si vous le déconnectez.",
+            page.selectFirst("[data-telegram-connected] .alert__title")?.nextElementSibling()?.text(),
         )
         assertNull(page.selectFirst(".connect-steps"))
         assertNull(page.selectFirst("form[action='/telegram/disconnect']"))
@@ -125,6 +133,10 @@ class TelegramTemplateTest {
 
         val panel = page.selectFirst("[data-telegram-disconnect-confirm]")!!
         assertEquals("Déconnecter Telegram ?", panel.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Vos notifications reviendront par e-mail.",
+            panel.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
         assertEquals("/telegram/disconnect", panel.selectFirst("form")?.attr("action"))
         assertEquals("Annuler", panel.selectFirst("a")?.text())
         assertEquals("/telegram", panel.selectFirst("a")?.attr("href"))

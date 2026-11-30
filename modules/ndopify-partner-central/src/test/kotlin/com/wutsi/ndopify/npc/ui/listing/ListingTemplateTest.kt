@@ -220,7 +220,10 @@ class ListingTemplateTest {
 
         assertEquals("En vérification", page.selectFirst(".mandate-intro .status-tag")?.text())
         assertEquals(listOf("SENT"), page.select("[data-listing-panel]").map { it.attr("data-listing-panel") })
-        assertTrue(page.selectFirst("[data-listing-panel=SENT]")!!.text().contains("Envoyée le 22 oct. 2026."))
+        assertEquals(
+            "Envoyée le 22 oct. 2026. Nous vérifions l'annonce, puis rédigeons son titre et sa description.",
+            page.selectFirst("[data-listing-panel=SENT] .alert__title")?.nextElementSibling()?.text(),
+        )
         assertNull(page.selectFirst("[data-listing-send]"))
         assertEquals(7, page.select("a.checklist__row").size)
     }
@@ -237,8 +240,7 @@ class ListingTemplateTest {
         assertTrue(tag.hasClass("status-tag--hold"))
         assertEquals("Publication en cours", block.selectFirst("h2")!!.text())
         assertEquals(
-            "L'annonce est vérifiée. Sa publication est en cours et peut prendre quelques minutes. " +
-                "Si elle n'apparaît pas, vérifiez les documents du mandat, qui sont la cause probable.",
+            "Quelques minutes. Si l'annonce n'apparaît pas, vérifiez les documents du mandat.",
             block.selectFirst(".listing-publication__intro")!!.text(),
         )
         assertEquals("/mandates/203#documents-title", block.selectFirst("a")!!.attr("href"))
@@ -755,7 +757,11 @@ class ListingTemplateTest {
         val page = render()
 
         assertEquals("Annonce — Ndopify Partner Central", page.title())
-        assertEquals("Cette annonce n'est pas disponible", page.selectFirst("[data-listing-locked] h1")?.text())
+        assertEquals("Annonce inaccessible", page.selectFirst("[data-listing-locked] h1")?.text())
+        assertEquals(
+            "Une annonce se crée depuis le mandat approuvé d'un propriétaire.",
+            page.selectFirst("[data-listing-locked] h1")?.nextElementSibling()?.text(),
+        )
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
         assertNull(page.selectFirst("[data-listing]"))
     }

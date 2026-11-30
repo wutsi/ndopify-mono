@@ -593,7 +593,11 @@ class ListingSectionTemplateTest {
 
         val page = render(get("/listings/501/gps"))
 
-        assertEquals("Cette annonce n'est pas disponible", page.selectFirst("[data-section-locked] h1")?.text())
+        assertEquals("Annonce inaccessible", page.selectFirst("[data-section-locked] h1")?.text())
+        assertEquals(
+            "Une annonce se crée depuis le mandat approuvé d'un propriétaire.",
+            page.selectFirst("[data-section-locked] h1")?.nextElementSibling()?.text(),
+        )
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
         assertNull(page.selectFirst("form[data-section-form]"))
     }

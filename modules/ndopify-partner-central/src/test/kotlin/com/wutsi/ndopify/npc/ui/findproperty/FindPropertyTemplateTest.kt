@@ -981,4 +981,17 @@ class FindPropertyTemplateTest {
 
     private fun value(page: Document, key: String): String =
         page.selectFirst("[data-review-value=$key]")!!.wholeText().trim()
+
+    @Test
+    fun `the phone check says it can't verify the number`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, buildingSale)
+
+        val block = render(get("/find-property?step=contact")).selectFirst("[data-phone-unavailable]")!!
+
+        assertEquals("Vérification du numéro impossible", block.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Vérifiez votre connexion, puis rechargez la page.",
+            block.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+    }
 }
