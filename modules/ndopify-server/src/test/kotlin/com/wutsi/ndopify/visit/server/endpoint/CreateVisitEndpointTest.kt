@@ -49,7 +49,7 @@ class CreateVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         val message = smtp.receivedMessages.single()
         assertEquals("Kim Possible <kim.possible@gmail.com>", message.allRecipients.single().toString())
-        assertEquals("Ndopify: Ray Sponsible demande une visite", message.subject)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", message.subject)
         val body = message.content.toString()
         assertTrue(body.contains("Nice apartment"))
         assertTrue(body.contains(date(1)))

@@ -3,6 +3,7 @@ package com.wutsi.ndopify.mandate.server.mail
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
@@ -22,9 +23,9 @@ class MandateOfferMailet(
     private val locationService: LocationService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
+    private val conversationService: AgentConversationService,
 ) {
     companion object {
-        const val SUBJECT = "{{tenant_name}}: Un nouveau mandat vous est proposé à {{place}}"
         const val TEMPLATE = "/mail/mandate/offer.mjml"
         const val TEMPLATE_LISTING = "/mail/mandate/offer_listing.mjml"
     }
@@ -39,11 +40,14 @@ class MandateOfferMailet(
         val listing = mandate.mandateType == MandateType.LISTING
         // A building sold as a whole is worded by its counts: its rooms are not worded even when the mandate stores them
         val building = MandateMailLabels.building(mandate)
-        mailService.send(
+        val conversation = conversationService.of(agent.id!!, mandate.id!!)
+        val sentMessageId = mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = SUBJECT.replace("{{tenant_name}}", tenant.name)
-                    .replace("{{place}}", MandateMailLabels.place(mandate, city, locationService)),
+                subject = conversation.subject,
+                messageId = conversation.messageId,
+                inReplyTo = conversation.inReplyTo,
+                references = conversation.references,
                 body = mailBodyResolver.resolve(
                     path = if (listing) TEMPLATE_LISTING else TEMPLATE,
                     context = mapOf(
@@ -80,5 +84,8 @@ class MandateOfferMailet(
                 )
             )
         )
+        if (conversation.inReplyTo == null) {
+            conversationService.recordRoot(agent.id!!, mandate.id!!, sentMessageId)
+        }
     }
 }

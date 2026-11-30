@@ -131,7 +131,7 @@ class SignContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         val messages = smtp.receivedMessages
         assertEquals(1, messages.size)
-        assertEquals("Ndopify: Votre mandat à Yaounde est approuvé", messages[0].subject)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 2", messages[0].subject)
         assertEquals("Kim Possible <kim.possible@gmail.com>", messages[0].allRecipients.single().toString())
 
         val body = messages[0].content.toString()

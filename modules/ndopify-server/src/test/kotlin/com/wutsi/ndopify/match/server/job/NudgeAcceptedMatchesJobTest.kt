@@ -28,7 +28,7 @@ class NudgeAcceptedMatchesJobTest : BaseEndpointIntegrationTest() {
 
         assertTrue(smtp.waitForIncomingEmail(5000, 2), "one e-mail per idle accepted match")
         assertEquals(
-            "Ndopify: Ray Sponsible attend une visite",
+            "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
             smtp.receivedMessages.first { it.allRecipients.single().toString().contains("kim.possible") }.subject,
         )
         val body = smtp.receivedMessages.first { it.allRecipients.single().toString().contains("kim.possible") }

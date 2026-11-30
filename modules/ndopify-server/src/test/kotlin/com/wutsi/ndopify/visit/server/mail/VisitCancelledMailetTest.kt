@@ -14,6 +14,8 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.mandate.server.service.MandateConversation
 import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
@@ -46,8 +48,18 @@ class VisitCancelledMailetTest {
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
     private val conversationService = mock<MandateConversationService>()
+    private val agentConversationService = mock<AgentConversationService>()
     private val mailet =
-        VisitCancelledMailet(tenantService, mailService, mailBodyResolver, linkTokenService, listingImageService, imageService, conversationService)
+        VisitCancelledMailet(
+            tenantService,
+            mailService,
+            mailBodyResolver,
+            linkTokenService,
+            listingImageService,
+            imageService,
+            conversationService,
+            agentConversationService,
+        )
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -98,6 +110,15 @@ class VisitCancelledMailetTest {
                 references = listOf("mandate-1-1@wutsi.com"),
             ),
         ).whenever(conversationService).of(1L)
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "agent-1-20-1@wutsi.com",
+                null,
+                emptyList(),
+            ),
+        ).whenever(agentConversationService).of(any(), any())
+        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -107,11 +128,12 @@ class VisitCancelledMailetTest {
         val email = argumentCaptor<Email>()
         verify(mailService, times(1)).send(email.capture())
         assertEquals("kim.possible@gmail.com", email.firstValue.recipient.email)
-        assertEquals("Ndopify: la visite a été annulée", email.firstValue.subject)
-        assertNull(email.firstValue.messageId, "the agent's copy is not threaded")
-        assertNull(email.firstValue.inReplyTo)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", email.firstValue.subject)
+        assertEquals("agent-1-20-1@wutsi.com", email.firstValue.messageId)
+        assertNull(email.firstValue.inReplyTo, "the agent's copy opens its own conversation")
         assertEquals(emptyList<String>(), email.firstValue.references)
         assertNull(email.firstValue.sender)
+        verify(agentConversationService).recordRoot(20L, 1L, "0101-abc@email.amazonses.com")
         assertEquals(
             mapOf(
                 "tenant_logo_url" to "https://cdn.ndopify.com/logo.png",
@@ -146,6 +168,7 @@ class VisitCancelledMailetTest {
         assertEquals(listOf("mandate-1-1@wutsi.com"), email.firstValue.references)
         verify(conversationService).of(1L)
         verify(conversationService, never()).recordRoot(any(), any())
+        verify(agentConversationService, never()).of(any(), any())
         assertEquals("J'ai annulé la visite.", context()["cancelled_by_label"])
         assertEquals("https://www.ndopify.com/visits/1?token=xxx.yyy.zzz", context()["visit_url"])
         assertEquals(false, context()["system_cancelled"])
@@ -203,6 +226,27 @@ class VisitCancelledMailetTest {
         mailet.sendToCustomer(visit.copy(cancelledBy = VisitParty.AGENT), customer, agent, listing)
 
         verify(conversationService).recordRoot(1L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `a later agent cancellation continues the conversation`() {
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1",
+                "agent-1-20-1-6f0f@wutsi.com",
+                "0101-abc@email.amazonses.com",
+                listOf("0101-abc@email.amazonses.com"),
+            ),
+        ).whenever(agentConversationService).of(20L, 1L)
+
+        mailet.sendToAgent(visit, customer, agent, listing)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("agent-1-20-1-6f0f@wutsi.com", email.firstValue.messageId)
+        assertEquals("0101-abc@email.amazonses.com", email.firstValue.inReplyTo)
+        assertEquals(listOf("0101-abc@email.amazonses.com"), email.firstValue.references)
+        verify(agentConversationService, never()).recordRoot(any(), any(), any())
     }
 
     private fun context(): Map<String, Any?> {

@@ -5,11 +5,17 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -28,7 +34,9 @@ class ListingSentBackMailetTest {
     private val locationService = mock<LocationService>()
     private val mailService = mock<MailService>()
     private val mailBodyResolver = mock<MailBodyResolver>()
-    private val mailet = ListingSentBackMailet(tenantService, locationService, mailService, mailBodyResolver)
+    private val conversationService = mock<AgentConversationService>()
+    private val mailet =
+        ListingSentBackMailet(tenantService, locationService, mailService, mailBodyResolver, conversationService)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -42,6 +50,13 @@ class ListingSentBackMailetTest {
         cityId = 2370201L,
         neighborhoodId = 111L,
         errorCodes = listOf(ErrorCode.LISTING_NOT_ENOUGH_IMAGES, ErrorCode.LISTING_OUTSIDE_NEIGHBORHOOD),
+        mandate = MandateEntity(
+            id = 11L,
+            tenantId = 1L,
+            customerId = 10L,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+        ),
     )
     private val agent = AgentEntity(
         id = 20L,
@@ -54,6 +69,15 @@ class ListingSentBackMailetTest {
         doReturn(LocationEntity(id = 2370201L, name = "Yaoundé")).whenever(locationService).findByIdOrNull(2370201L)
         doReturn(LocationEntity(id = 111L, name = "Bastos")).whenever(locationService).findByIdOrNull(111L)
         doReturn("<html>sent back</html>").whenever(mailBodyResolver).resolve(any(), any())
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de location - Ray Sponsible - Mandat 11",
+                "agent-1-20-11@wutsi.com",
+                null,
+                emptyList(),
+            ),
+        ).whenever(conversationService).of(any(), any())
+        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -64,8 +88,42 @@ class ListingSentBackMailetTest {
         verify(mailService).send(email.capture())
         assertEquals("kim.possible@gmail.com", email.firstValue.recipient.email)
         assertEquals("Kim Possible", email.firstValue.recipient.displayName)
-        assertEquals("Ndopify: Votre annonce a été renvoyée pour correction", email.firstValue.subject)
+        assertEquals("Ndopify: Votre mandat de location - Ray Sponsible - Mandat 11", email.firstValue.subject)
         assertEquals("<html>sent back</html>", email.firstValue.body)
+    }
+
+    @Test
+    fun `the sent-back e-mail opens the agent's conversation`() {
+        mailet.send(listing, agent)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("Ndopify: Votre mandat de location - Ray Sponsible - Mandat 11", email.firstValue.subject)
+        assertEquals("agent-1-20-11@wutsi.com", email.firstValue.messageId)
+        assertNull(email.firstValue.inReplyTo)
+        assertEquals(emptyList(), email.firstValue.references)
+        verify(conversationService).recordRoot(20L, 11L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `a later sent-back e-mail continues the conversation`() {
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de location - Ray Sponsible - Mandat 11",
+                "agent-1-20-11-6f0f@wutsi.com",
+                "0101-abc@email.amazonses.com",
+                listOf("0101-abc@email.amazonses.com"),
+            ),
+        ).whenever(conversationService).of(20L, 11L)
+
+        mailet.send(listing, agent)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("agent-1-20-11-6f0f@wutsi.com", email.firstValue.messageId)
+        assertEquals("0101-abc@email.amazonses.com", email.firstValue.inReplyTo)
+        assertEquals(listOf("0101-abc@email.amazonses.com"), email.firstValue.references)
+        verify(conversationService, never()).recordRoot(any(), any(), any())
     }
 
     @Test

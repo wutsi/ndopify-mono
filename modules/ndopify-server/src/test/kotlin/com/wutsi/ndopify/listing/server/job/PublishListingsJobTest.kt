@@ -42,7 +42,7 @@ class PublishListingsJobTest : BaseEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         val message = smtp.receivedMessages.single()
         assertEquals("Kim Possible <kim.possible@gmail.com>", message.allRecipients.single().toString())
-        assertEquals("Ndopify: Votre annonce à Yaoundé est publiée", message.subject)
+        assertEquals("Ndopify: Votre mandat de location - Ray Sponsible - Mandat 1", message.subject)
         assertTrue(message.content.toString().contains("https://www.ndopify.com$url"), "no link to the listing")
     }
 }

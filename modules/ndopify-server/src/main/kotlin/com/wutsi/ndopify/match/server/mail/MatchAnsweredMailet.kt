@@ -3,6 +3,7 @@ package com.wutsi.ndopify.match.server.mail
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.platform.mail.Email
@@ -26,10 +27,9 @@ class MatchAnsweredMailet(
     private val locationService: LocationService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
+    private val conversationService: AgentConversationService,
 ) {
     companion object {
-        const val SUBJECT_ACCEPTED = "{{tenant_name}}: {{customer_name}} a accepté la proposition"
-        const val SUBJECT_REJECTED = "{{tenant_name}}: {{customer_name}} a refusé la proposition"
         const val TEMPLATE = "/mail/match/answered.mjml"
     }
 
@@ -43,12 +43,14 @@ class MatchAnsweredMailet(
         val customerName = customer.party.fullName()
         val formatter = TenantFormatter(tenant)
         val accepted = match.status == MatchStatus.ACCEPTED
-        mailService.send(
+        val conversation = conversationService.of(agent.id!!, mandate.id!!)
+        val sentMessageId = mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = (if (accepted) SUBJECT_ACCEPTED else SUBJECT_REJECTED)
-                    .replace("{{tenant_name}}", tenant.name)
-                    .replace("{{customer_name}}", customerName),
+                subject = conversation.subject,
+                messageId = conversation.messageId,
+                inReplyTo = conversation.inReplyTo,
+                references = conversation.references,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -78,5 +80,8 @@ class MatchAnsweredMailet(
                 ),
             ),
         )
+        if (conversation.inReplyTo == null) {
+            conversationService.recordRoot(agent.id!!, mandate.id!!, sentMessageId)
+        }
     }
 }

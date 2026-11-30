@@ -152,6 +152,15 @@ internal object MandateMailLabels {
         return "$subject · mandat ${mandate.id}"
     }
 
+    // The subject of an agent's conversation about a mandate, fixed at the first e-mail and stored: the customer the
+    // mandate serves, the tenant's name and the mandate number. The product owner approved the customer's name here
+    // (PRIV-13 deviation, 2026-11-29): the recipient is the mandate's own agent.
+    // Ex: "Ndopify: Votre mandat de recherche - Kim Possible - Mandat 12", "Ndopify: Votre mandat de location - …"
+    fun agentConversationSubject(mandate: MandateEntity, customerName: String, tenantName: String): String {
+        val kind = if (mandate.mandateType == MandateType.LISTING) listingType(mandate).lowercase() else "recherche"
+        return "$tenantName: Votre mandat de $kind - $customerName - Mandat ${mandate.id}"
+    }
+
     // Ex: 150 000 FCFA / mois
     fun budget(mandate: MandateEntity, formatter: TenantFormatter): String =
         price(mandate.price, mandate.currencyCode, mandate.pricePeriodicityType, formatter)

@@ -9,6 +9,7 @@ import com.wutsi.ndopify.mandate.dto.GetAssignmentResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.SearchAssignmentResponse
+import com.wutsi.ndopify.mandate.server.dao.AgentConversationRepository
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -26,6 +27,9 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
 
     @Autowired
     private lateinit var jdbc: JdbcTemplate
+
+    @Autowired
+    private lateinit var agentConversationDao: AgentConversationRepository
 
     private fun dispatch(mandateId: Long) =
         rest.postForEntity("/v1/mandates/$mandateId/dispatch", null, DispatchMandateResponse::class.java)
@@ -60,7 +64,16 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
         val messages = smtp.receivedMessages
         assertEquals(1, messages.size)
         assertEquals("John Doe <john.doe@gmail.com>", messages[0].allRecipients.single().toString())
-        assertEquals("Ndopify: Un nouveau mandat vous est proposé à Yaounde", messages[0].subject)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 3", messages[0].subject)
+        assertEquals("<agent-1-30-3@wutsi.com>", messages[0].getHeader("Message-ID")?.first())
+        assertNull(messages[0].getHeader("In-Reply-To")?.first(), "the offer opens the conversation")
+        assertEquals(
+            "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 3",
+            messages[0].getHeader("Thread-Topic")?.first(),
+        )
+        val conversation = agentConversationDao.findByAgentIdAndMandateId(30, 3)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 3", conversation?.subject)
+        assertNull(conversation?.messageId, "GreenMail names no Message-ID")
 
         val body = messages[0].content.toString()
         assertTrue(body.contains("John Doe"), body)

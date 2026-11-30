@@ -921,6 +921,16 @@ entered *after* `TenantContext` is set since Hibernate resolves the tenant when 
 logged, never rethrown. Tests must wait for the mail (`smtp.waitForIncomingEmail`);
 `BaseEndpointIntegrationTest.tearDown` waits for the running async tasks, so a test's mail can't reach the next one.
 
+**E-mail conversations.** A mandate's customer e-mails share the mandate's conversation (`T_MANDATE.conversation_subject` /
+`conversation_message_id`, `MandateConversationService`, #323/#341). An agent's e-mails about a mandate share one
+conversation per (agent, mandate) (`T_AGENT_CONVERSATION`, `AgentConversationService`): the subject is stored at the
+first e-mail actually sent — `<tenant>: Votre mandat de recherche|vente|location - <customer> - Mandat <id>` — and the
+root is the `Message-ID` the relay assigned that first message, or the pinned
+`agent-<tenant>-<agent>-<mandate>@<domain>` until it is captured. Both conversations are opened by the mailet that
+sends the e-mail, never by a notifier or botlet, so a Telegram-only event opens nothing; the subject is never rebuilt.
+The new-matches and co-brokerage match digests and the account e-mails (welcome, KYC, OTP, Telegram link) stay
+standalone. The customer name in the agent subject is a product-owner-approved PRIV-13 deviation (2026-11-29).
+
 **Lock order**: a write that locks both a mandate and its contract locks the **contract first**, the order of a
 signature (`ContractService.sign`, then `MandateService.onContractSigned`): `MandateService.cancel`, `update` and
 request-approval's step (3) (`ContractService.findByIdForUpdate`). The reverse order deadlocks with a last signature.
