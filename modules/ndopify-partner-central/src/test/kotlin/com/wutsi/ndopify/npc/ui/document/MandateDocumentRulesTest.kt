@@ -219,9 +219,38 @@ class MandateDocumentRulesTest {
             page("scan.pdf", mimeType = "application/pdf")
 
         assertEquals(
-            mapOf("files" to MandateDocumentRules.MIXED_SOURCES),
+            mapOf("files" to "Photos ou PDF, pas les deux : choisissez de nouveau les pages."),
             MandateDocumentRules.validateAdd(form(), pages),
         )
+    }
+
+    @Test
+    fun `chooseAgain appends the sentence once to a files error`() {
+        val errors = MandateDocumentRules.chooseAgain(
+            mapOf(
+                "files" to "Un PDF est vide ou endommagé : envoyez des photos.",
+                "type" to "x",
+            ),
+        )
+
+        assertEquals(
+            "Un PDF est vide ou endommagé : envoyez des photos. Choisissez de nouveau les pages.",
+            errors["files"],
+        )
+        assertEquals("x", errors["type"])
+    }
+
+    @Test
+    fun `chooseAgain leaves the missing-page and mixed errors alone`() {
+        assertEquals(
+            MandateDocumentRules.PAGE_REQUIRED,
+            MandateDocumentRules.chooseAgain(mapOf("files" to MandateDocumentRules.PAGE_REQUIRED))["files"],
+        )
+        assertEquals(
+            "Photos ou PDF, pas les deux : choisissez de nouveau les pages.",
+            MandateDocumentRules.chooseAgain(mapOf("files" to MandateDocumentRules.MIXED_SOURCES))["files"],
+        )
+        assertTrue(MandateDocumentRules.chooseAgain(emptyMap()).isEmpty())
     }
 
     @Test
@@ -251,11 +280,26 @@ class MandateDocumentRulesTest {
 
     @Test
     fun `the replacement copy of a kind`() {
-        assertTrue(MandateDocumentRules.replaceHint(DocumentSource.PDF).startsWith("PDF d'une page"))
-        assertTrue(MandateDocumentRules.replaceHint(DocumentSource.IMAGE).startsWith("Photo JPEG"))
+        assertEquals("PDF d'une page, 5\u00A0Mo au plus.", MandateDocumentRules.replaceHint(DocumentSource.PDF))
+        assertEquals(
+            "Photo JPEG, PNG ou WEBP, 5\u00A0Mo au plus.",
+            MandateDocumentRules.replaceHint(DocumentSource.IMAGE),
+        )
         assertTrue(MandateDocumentRules.replaceHint(DocumentSource.UNKNOWN).contains("ou PDF d'une page"))
         assertEquals("Choisissez un PDF d'une page pour cette page.", MandateDocumentRules.replaceRequired(DocumentSource.PDF))
         assertEquals("Choisissez une photo pour cette page.", MandateDocumentRules.replaceRequired(DocumentSource.IMAGE))
+        assertEquals(
+            "Ce document est un PDF : remplacez la page par un PDF d'une page.",
+            MandateDocumentRules.mixedReplace(DocumentSource.PDF),
+        )
+        assertEquals(
+            "Ce document est en photos : remplacez la page par une photo JPEG, PNG ou WEBP.",
+            MandateDocumentRules.mixedReplace(DocumentSource.IMAGE),
+        )
+        assertEquals(
+            "Ce document accepte une photo ou un PDF d'une page : vérifiez le fichier.",
+            MandateDocumentRules.mixedReplace(DocumentSource.UNKNOWN),
+        )
     }
 
     @Test

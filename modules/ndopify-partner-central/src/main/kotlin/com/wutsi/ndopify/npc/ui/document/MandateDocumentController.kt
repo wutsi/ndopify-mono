@@ -117,14 +117,13 @@ class MandateDocumentController(
         enum class PageAction { ADD, REPLACE }
 
         private const val ADD_FAILED =
-            "Le document n'a pas pu être ajouté. Réessayez dans quelques instants : choisissez de nouveau ses pages."
+            "Document non ajouté. Choisissez de nouveau ses pages, puis réessayez."
         private const val RENAME_FAILED = "Le titre n'a pas pu être enregistré. Réessayez dans quelques instants."
         private const val REPLACE_FAILED = "La page n'a pas pu être remplacée. Réessayez dans quelques instants."
 
         // The add's page cap: the document already has 10 pages, whether images or a PDF's expansion.
         const val ADD_TOO_MANY_PAGES =
-            "Ce document dépasse 10 pages une fois les pages du PDF ajoutées : gardez 10 pages au plus. Choisissez " +
-                "de nouveau les pages."
+            "Plus de 10 pages avec celles du PDF : gardez-en 10 au plus."
 
         /**
          * ndopify-server's PDF refusals, worded for each form: an add loses every chosen file, a replacement only its
@@ -132,19 +131,15 @@ class MandateDocumentController(
          * type, a size or an expanded page count.
          */
         private const val ADD_INVALID_FILE =
-            "Un fichier n'a pas pu être ajouté : vérifiez qu'il s'agit d'une photo lisible ou d'un PDF non protégé de " +
-                "10 pages au plus. Choisissez de nouveau les pages."
+            "Un fichier est illisible : choisissez une photo, ou un PDF non protégé de 10 pages au plus."
         private const val ADD_PDF_ENCRYPTED =
-            "Un PDF est protégé par un mot de passe : enregistrez-le sans protection, ou envoyez ses pages en photos. " +
-                "Choisissez de nouveau les pages."
+            "Un PDF est protégé : retirez le mot de passe, ou envoyez des photos."
         private const val ADD_PDF_UNREADABLE =
-            "Un PDF est vide ou endommagé : envoyez ses pages en photos. Choisissez de nouveau les pages."
+            "Un PDF est vide ou endommagé : envoyez des photos."
         private const val ADD_PDF_TOO_MANY_PAGES =
-            "Un PDF fait plus de 10 pages : envoyez ses pages en photos, 10 au plus, ou un PDF plus court. Choisissez " +
-                "de nouveau les pages."
+            "Un PDF dépasse 10 pages : envoyez-en un plus court, ou des photos."
         private const val REPLACE_INVALID_FILE =
-            "Cette page n'a pas pu être remplacée : vérifiez qu'il s'agit d'une photo lisible ou d'un PDF d'une page, " +
-                "non protégé."
+            "Page non remplacée : choisissez une photo lisible ou un PDF d'une page non protégé."
         private const val REPLACE_INVALID_FILE_PDF =
             "Cette page n'a pas pu être remplacée : vérifiez qu'il s'agit d'un PDF d'une page, non protégé."
         private const val REPLACE_PDF_ENCRYPTED =
@@ -663,7 +658,7 @@ class MandateDocumentController(
     ): String {
         model.addAttribute("mandate", view(mandate))
         model.addAttribute("form", form)
-        model.addAttribute("errors", errors)
+        model.addAttribute("errors", MandateDocumentRules.chooseAgain(errors))
         model.addAttribute("error", error)
         model.addAttribute("atLimit", atLimit)
         model.addAttribute("documentsCount", documentsCount)

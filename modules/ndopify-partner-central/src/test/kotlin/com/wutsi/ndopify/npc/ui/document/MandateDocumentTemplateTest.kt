@@ -206,9 +206,16 @@ class MandateDocumentTemplateTest {
         val page = render(get("/mandates/$MANDATE_ID/documents/new"))
 
         val notice = page.selectFirst("[data-new-limit]")!!
-        assertTrue(notice.text().contains("Un mandat peut avoir 5 documents au plus."), notice.text())
-        assertTrue(notice.text().contains("Supprimez un document du mandat pour en ajouter un autre."), notice.text())
-        assertEquals("/mandates/301#documents-title", notice.selectFirst("a")?.attr("href"))
+        assertEquals("5 documents au plus", notice.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Supprimez-en un pour en ajouter un autre.",
+            notice.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+        val link = notice.selectFirst("a")!!
+        assertEquals("Supprimez-en un", link.text())
+        assertEquals("/mandates/301#documents-title", link.attr("href"))
+        assertNotNull(link.attr("data-back-link"))
+        assertFalse(notice.text().contains("Voir les documents du mandat"), notice.text())
         assertNull(page.selectFirst("form[data-new-form]"))
     }
 
@@ -245,7 +252,13 @@ class MandateDocumentTemplateTest {
         )
 
         val alert = page.selectFirst("[data-new-limit-error]")!!
-        assertTrue(alert.text().contains("Un mandat peut avoir 5 documents au plus."), alert.text())
+        assertEquals("Document non ajouté", alert.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Le mandat a déjà 5 documents. Supprimez-en un, puis réessayez.",
+            alert.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+        assertEquals("Supprimez-en un", alert.selectFirst("a")?.text())
+        assertFalse(alert.text().contains("Voir les documents du mandat"), alert.text())
         assertNotNull(page.selectFirst("form[data-new-form]"))
         assertEquals("selected", page.selectFirst("option[value=PASSPORT]")?.attr("selected"))
         assertEquals("Mon passeport", page.selectFirst("input[name=title]")?.attr("value"))
@@ -258,7 +271,7 @@ class MandateDocumentTemplateTest {
         val error = page.selectFirst("#pages-error")!!
         assertFalse(error.hasAttr("hidden"))
         assertEquals(
-            "Ce fichier dépasse 5 Mo : choisissez un fichier plus léger.",
+            "Ce fichier dépasse 5 Mo : choisissez un fichier plus léger. Choisissez de nouveau les pages.",
             error.selectFirst("[data-error-text]")?.text(),
         )
     }
@@ -407,9 +420,7 @@ class MandateDocumentTemplateTest {
         assertEquals("PDF", pill.text().replace("Créé à partir de : ", ""))
         assertEquals("PDF", pill.attr("data-source"))
         assertEquals("application/pdf", page.selectFirst(".doc-page input[type=file]")?.attr("accept"))
-        assertTrue(
-            page.selectFirst(".doc-page .field__hint")!!.text().contains("seul un PDF d'une page remplace cette page"),
-        )
+        assertEquals("PDF d'une page, 5 Mo au plus.", page.selectFirst(".doc-page .field__hint")!!.text())
     }
 
     @Test
@@ -422,7 +433,10 @@ class MandateDocumentTemplateTest {
         val pill = page.selectFirst("[data-document-source]")!!
         assertEquals("Photos", pill.text().replace("Créé à partir de : ", ""))
         assertEquals("image/jpeg,image/png,image/webp", page.selectFirst(".doc-page input[type=file]")?.attr("accept"))
-        assertTrue(page.selectFirst(".doc-page .field__hint")!!.text().contains("une photo remplace cette page"))
+        assertEquals(
+            "Photo JPEG, PNG ou WEBP, 5 Mo au plus.",
+            page.selectFirst(".doc-page .field__hint")!!.text(),
+        )
     }
 
     @Test

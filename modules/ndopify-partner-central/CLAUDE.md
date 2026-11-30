@@ -473,8 +473,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   is never presigned nor attached: an add holding one shrinks its images then posts the form, a PDF replacement posts
   its form, and `MandateDocumentRules`'s checks mirror the server's three PDF codes as this page's French field errors
   (*Un PDF est protégé par un mot de passe…*, *… est vide ou endommagé…*, *… fait plus de 10 pages…* on an add, *Ce PDF
-  fait plusieurs pages…* on a replacement). #369: the add page opened at the cap (a stale tab, a bookmark) shows *Un
-  mandat peut avoir 5 documents au plus.* and the way back instead of the form (nothing posted); its hint names the
+  fait plusieurs pages…* on a replacement). #369: the add page opened at the cap (a stale tab, a bookmark) shows *5
+  documents au plus* and the way back instead of the form (nothing posted); its hint names the
   caps (*5 documents par mandat, 10 pages au plus, soit des photos soit un PDF*); a mixed selection (photos + a PDF, or
   two PDFs) is refused before sending, as is a 6th document on a stale tab. A document's page carries the kind pill
   (*PDF* / *Photos* / *Photos ou PDF* for a grandfathered one) and its folded *Remplacer* takes only that kind (a
