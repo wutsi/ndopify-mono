@@ -39,6 +39,8 @@
                             <td style="padding:4px 0;vertical-align:middle">
                                 <b>{{title}}</b> — {{price}} ({{score}} %)
                                 <br/>
+                                {{co_brokerage}}
+                                <br/>
                                 {{#agent_photo_url}}
                                 <img src="{{agent_photo_url}}" alt="{{agent_full_name}}" width="32" height="32"
                                      style="display:inline-block;width:32px;height:32px;object-fit:cover;border-radius:50%;vertical-align:middle"/>

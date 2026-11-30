@@ -124,6 +124,9 @@ class ContractService(
             ?: throw NotFoundException(error = Error(code = ErrorCode.CONTRACT_NOT_FOUND))
     }
 
+    // One read for several contracts, for a page that shows their rates: never one query per row
+    fun findAllByIds(ids: Collection<String>): List<ContractEntity> = dao.findAllById(ids).toList()
+
     // Read from the table rather than ContractEntity.contractParties, which may be stale right after a signature
     fun findParties(contract: ContractEntity): List<ContractPartyEntity> {
         return partyDao.findByContract(contract)

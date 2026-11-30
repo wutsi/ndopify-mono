@@ -62,6 +62,19 @@ data class MandateView(
 
     /** A sale contract's commission: "7 % du prix de vente"; null without a contract or for a rental. */
     val commission: String?,
+
+    /** The mandate's co-brokerage share and estimate; null when the read failed (no section then). */
+    val coBrokerage: CoBrokerageView? = null,
+)
+
+/** The *Co-courtage* section: the row's parts, its estimate hint, and whether the agent may still change it. */
+data class CoBrokerageView(
+    /** The share, the estimate and the base it was computed on, each emphasised as the prototype does. */
+    val parts: CoBrokerageParts,
+    /** The estimate sentence; null without an estimate. */
+    val hint: String?,
+    /** The *Modifier* link shows while the mandate is ACTIVE. */
+    val editable: Boolean,
 )
 
 data class StepView(

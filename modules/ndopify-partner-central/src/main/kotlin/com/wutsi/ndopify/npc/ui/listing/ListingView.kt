@@ -3,6 +3,7 @@ package com.wutsi.ndopify.npc.ui.listing
 import com.wutsi.ndopify.listing.dto.ListingSection
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
@@ -50,6 +51,8 @@ data class ListingView(
     val published: PublishedListingView? = null,
     /** The listing agent's standard card, read-only lens only; null when it can't be read. */
     val agent: AgentCardView? = null,
+    /** Another agent's read-only sheet: that agent's co-brokerage share and estimate, a quiet note; null otherwise. */
+    val coBrokerage: CoBrokerageCallout? = null,
     /**
      * The return link: the mandate for its agent; for another agent, the search's *Biens correspondants* when a visible
      * match was given, else a same-origin `?back=`, else `/` (the Espace agent).
@@ -104,6 +107,8 @@ data class ProposalRow(
     val otherAgent: Boolean = false,
     /** That agent's standard card; null when it can't be read. */
     val agent: AgentCardView? = null,
+    /** Another agent's client only: the listing agent's own share and what it would pay. */
+    val coBrokerage: CoBrokerageCallout? = null,
     /** "Intéressé", "En attente". */
     val tag: MandateRules.Tag,
     /** "Envoyé le 28 oct. 2026" / "Intéressé le 29 oct. 2026"; for a visit card, the sent date only. */

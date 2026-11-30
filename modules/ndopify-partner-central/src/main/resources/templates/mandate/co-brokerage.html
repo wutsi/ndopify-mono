@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Modifier le co-courtage — Ndopify Partner Central', |Régler la part de votre commission que reçoit l'agent qui conclut l'affaire avec vous.|, false)}"></head>
+<!--/*
+    The mandate's co-brokerage page (MandateCoBrokerageController), reached from the mandate page's Co-courtage
+    "Modifier" link. A mandate condition, not a contract term: one field, one primary action, a plain form that posts
+    without JavaScript (the rules are re-checked server-side), then back to the mandate page with its confirmation.
+
+    "mandate" is the mandate, "form" (MandateCoBrokerageForm) the answer, "errors" its errors per field, "sale" true
+    for a SALE mandate (the commission's base). The share is a whole number from 0 to 50, 50 by default.
+*/-->
+<body data-page="mandate-co-brokerage">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a th:href="@{/mandates/{id}(id=${mandate.id})}" data-back-link>← Retour au mandat</a>
+            </p>
+
+            <div class="page-intro">
+                <h1>Modifier le co-courtage</h1>
+                <p th:if="${sale}">La part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+                <p th:unless="${sale}">La part de votre commission que reçoit l'agent qui conclut la location avec
+                    vous.</p>
+            </div>
+
+            <form class="form" method="post" novalidate
+                  th:action="@{/mandates/{id}/co-brokerage(id=${mandate.id})}" data-co-brokerage-form>
+                <div class="mandate-terms__fields">
+                    <div class="field">
+                        <label class="field__label" for="coBrokerageRate">Co-courtage <span class="visually-hidden">en
+                            pourcentage</span></label>
+                        <div class="input-unit input-unit--percent">
+                            <input class="input" id="coBrokerageRate" name="rate" type="text" inputmode="numeric"
+                                   autocomplete="off" required aria-describedby="coBrokerageRate-hint"
+                                   th:value="${form.rate}"
+                                   th:attr="aria-invalid=${errors['rate'] != null ? 'true' : null}">
+                            <span aria-hidden="true" class="input-unit__suffix">%</span>
+                        </div>
+                        <p class="field__hint" id="coBrokerageRate-hint">Un nombre entier de 0 à 50. Par défaut,
+                            50&nbsp;%.</p>
+                        <p class="field__error" th:if="${errors['rate']}" th:text="${errors['rate']}"
+                           data-co-brokerage-error></p>
+                    </div>
+                </div>
+
+                <div class="hint">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <p>Le co-courtage est une condition entre agents : il n'apparaît pas dans le contrat que signe le
+                        client.</p>
+                </div>
+
+                <div class="form__actions form__actions--end">
+                    <button type="submit" class="btn btn--primary" data-co-brokerage-submit>Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

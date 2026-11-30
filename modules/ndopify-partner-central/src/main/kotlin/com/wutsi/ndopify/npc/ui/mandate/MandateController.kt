@@ -11,6 +11,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -153,6 +154,10 @@ class MandateController(
 
         const val CHANGED = "changed"
         const val FAILED = "error"
+
+        // The co-brokerage page's outcome (MandateCoBrokerageController): its share was saved, or the page was stale
+        const val CO_BROKERAGE_OUTCOME = "coBrokerage"
+        const val CO_BROKERAGE_SAVED = "co-brokerage-saved"
 
         // Request-approval: the customer's e-mail is another member's (ndopify-server's
         // CONTRACT_PARTY_MEMBERSHIP_CONFLICT), it couldn't sign. Not a stale page: the agent must correct it.
@@ -383,6 +388,15 @@ class MandateController(
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
         val visitStats = if (matched) VisitStats.of(visits, now) else null
         val listings = matches?.let { listings(mandate, it) }
+        // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
+        // failed read leaves the cards without their block.
+        val coBrokerageOffers = matches
+            ?.filter { it.coBrokerage && it.status in MatchRules.ORDER }
+            ?.map { it.listingId }
+            ?.distinct()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { ids -> lookup("co-brokerage of listings ${ids.size}") { listingClient.coBrokerage(ids) } }
+            .orEmpty()
         val matchAgents = if (matches != null && listings != null) {
             listingAgents(agent, matches, listings, visitAgents)
         } else {
@@ -390,13 +404,16 @@ class MandateController(
         }
         val listingId = listingId(mandate)
         val listing = listingId?.let { listing(mandate, it) }
+        // The co-brokerage share and its estimate: an arrangement between agents, read with the page's other secondary
+        // reads. Failing, the section is left out.
+        val coBrokerage = lookup("co-brokerage of mandate ${mandate.id}") { mandateClient.coBrokerage(mandate.id) }
         // One lookup for the whole page, the listing's place included.
         val locations = locations(
             mandate,
             listing,
             listings?.values.orEmpty() + visitListings?.values.orEmpty(),
         )
-        val view = view(mandate, locations, listingId)
+        val view = view(mandate, locations, listingId, coBrokerage)
         model.addAttribute("mandate", view)
         model.addAttribute(
             "searchStats",
@@ -428,6 +445,7 @@ class MandateController(
                 today(),
                 formatter,
                 matchAgents,
+                coBrokerageOffers,
             ).copy(visitsUnavailable = cards.unavailable)
             model.addAttribute("matchSection", section)
             model.addAttribute("canScheduleVisit", section.matches.any { it.schedulable })
@@ -444,7 +462,7 @@ class MandateController(
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
-        val clients = listing?.let { listingClients(agent, it) }
+        val clients = listing?.let { listingClients(agent, it, coBrokerage) }
         val listingStats = clients?.let {
             ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats)
         }
@@ -492,6 +510,7 @@ class MandateController(
         (model.getAttribute(MandateDocumentController.OUTCOME) as? String)?.let { outcome ->
             documentOutcome(outcome, model.getAttribute(MandateDocumentController.TITLE) as? String, model)
         }
+        (model.getAttribute(CO_BROKERAGE_OUTCOME) as? String)?.let { outcome -> coBrokerageOutcome(outcome, model) }
         (model.getAttribute(OUTCOME) as? String)?.let { outcome -> outcome(outcome, view, model) }
         (model.getAttribute(VISIT_OUTCOME) as? String)?.let { outcome -> visitOutcome(outcome, model) }
         (model.getAttribute(MatchController.OUTCOME) as? String)?.let { outcome ->
@@ -686,6 +705,25 @@ class MandateController(
         )
     }
 
+    /** The flash outcome of the co-brokerage page ([MandateCoBrokerageController]). */
+    private fun coBrokerageOutcome(outcome: String, model: Model) {
+        val text = when (outcome) {
+            CO_BROKERAGE_SAVED -> "Co-courtage enregistré."
+            CHANGED -> "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer."
+            FAILED -> "Le co-courtage n'a pas pu être modifié."
+            else -> return
+        }
+        model.addAttribute("outcomeText", text)
+        model.addAttribute(
+            "outcomeStyle",
+            when (outcome) {
+                CO_BROKERAGE_SAVED -> "success"
+                FAILED -> "error"
+                else -> "warning"
+            },
+        )
+    }
+
     /**
      * The mandate, if the action still applies to it; else null, with the outcome to show: [CHANGED] when it moved
      * on or is gone, [FAILED] when it can't be loaded.
@@ -751,7 +789,12 @@ class MandateController(
         }
 
     /** Each secondary lookup that fails leaves its lines out: only the mandate itself is required. */
-    private fun view(mandate: Mandate, locations: Map<Long, Location>, listingId: Long?): MandateView =
+    private fun view(
+        mandate: Mandate,
+        locations: Map<Long, Location>,
+        listingId: Long?,
+        coBrokerage: CoBrokerage? = null,
+    ): MandateView =
         MandateViews.of(
             mandate,
             contract(mandate),
@@ -761,6 +804,7 @@ class MandateController(
             clock.millis(),
             formatter(),
             deal(mandate, listingId),
+            coBrokerage,
         )
 
     private fun formatter(): TenantFormatter = TenantFormatter(tenantContext.getTenant())
@@ -796,7 +840,7 @@ class MandateController(
      * [ListingViews.clients]. The hosted visits (`GET /v1/visits/co-brokerage?listing-id=`) are attached to their
      * proposal rows by match id, so the page reads them here, once, and never renders the removed block.
      */
-    private fun listingClients(agent: Agent, listing: Listing): ListingClientsView? {
+    private fun listingClients(agent: Agent, listing: Listing, coBrokerage: CoBrokerage? = null): ListingClientsView? {
         if (listing.status != ListingStatus.PUBLISHED) return null
         val agentId = agent.id
         val candidates = lookup("proposals of listing ${listing.id}") {
@@ -835,6 +879,7 @@ class MandateController(
             agents,
             "/mandates/${listing.mandateId}#proposals-title",
             hostedVisits = hosted,
+            coBrokerage = coBrokerage,
         )
     }
 

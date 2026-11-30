@@ -13,6 +13,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.Mandate
@@ -2237,5 +2238,130 @@ class MandateTemplateTest {
 
         assertTrue(section.text().contains("Vérification indisponible"))
         assertNull(section.selectFirst(".status-tag"))
+    }
+
+    @Test
+    fun `a sale's co-brokerage section reads the share, the estimate, the base and the hint`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+        doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        val section = coBrokerageSection()
+        val row = section.selectFirst(".co-brokerage__value")!!
+
+        assertEquals("Co-courtage", section.selectFirst("h2")?.text())
+        assertEquals("50 % — 6,25M FCFA, sur 250M FCFA", row.text().replace('\u00a0', ' '))
+        assertEquals("50 %", row.selectFirst(".co-brokerage__share")?.text())
+        assertEquals("6,25M FCFA", row.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
+        assertEquals("250M FCFA", row.selectFirst("[data-co-brokerage-base-value]")?.text()?.replace('\u00a0', ' '))
+        assertEquals(
+            "Estimé sur le prix du mandat ; le montant définitif dépend de la vente.",
+            section.selectFirst(".co-brokerage__hint")?.text(),
+        )
+        assertEquals("/mandates/201/co-brokerage", section.selectFirst("a[data-co-brokerage-edit]")?.attr("href"))
+    }
+
+    @Test
+    fun `a closed mandate's co-brokerage has no modifier`() {
+        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
+
+        val section = coBrokerageSection()
+        val row = section.selectFirst(".co-brokerage__value")!!
+
+        assertEquals("50 %", row.text().replace('\u00a0', ' '))
+        assertEquals("50 %", row.selectFirst(".co-brokerage__share")?.text())
+        assertNull(row.selectFirst("strong"))
+        assertNull(row.selectFirst("[data-co-brokerage-base]"))
+        assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
+        assertNull(section.selectFirst(".co-brokerage__hint"))
+    }
+
+    @Test
+    fun `no co-brokerage read renders no section`() {
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-co-brokerage]"))
+    }
+
+    private fun coBrokerageSection() = render(get("/mandates/201")).selectFirst("[data-co-brokerage]")
+        ?: error("no co-brokerage section")
+
+    @Test
+    fun `a co-brokerage match card shows the highlighted block under its title`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, coBrokerage = true))
+        doReturn(mapOf(3012L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))))
+            .whenever(listingClient).coBrokerage(listOf(3012L))
+
+        val card = render(APPROVED).selectFirst("[data-match]")!!
+
+        val block = card.selectFirst(".co-brokerage-highlight")!!
+        assertEquals(
+            "Co-courtage de l'agent du bien :",
+            block.selectFirst(".co-brokerage-highlight__label")?.text(),
+        )
+        assertEquals("50 %", block.selectFirst(".co-brokerage-highlight__share")?.text())
+        assertEquals("— 150K FCFA", block.selectFirst(".co-brokerage-highlight__amount")?.text()?.replace('\u00a0', ' '))
+        // Under the card's title, above its facts and its visit
+        assertEquals("assignment__head", block.previousElementSibling()?.className())
+        assertEquals("match__facts", block.nextElementSibling()?.className())
+    }
+
+    @Test
+    fun `an own-inventory match card has no co-brokerage block`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
+        doReturn(mapOf(3012L to CoBrokerage(50))).whenever(listingClient).coBrokerage(listOf(3012L))
+
+        assertNull(render(APPROVED).selectFirst("[data-match] [data-match-co-brokerage]"))
+    }
+
+    @Test
+    fun `a co-brokerage match without an estimate shows the share alone`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, coBrokerage = true))
+        doReturn(mapOf(3012L to CoBrokerage(40))).whenever(listingClient).coBrokerage(listOf(3012L))
+
+        val block = render(APPROVED).selectFirst("[data-match-co-brokerage]")!!
+
+        assertEquals("40 %", block.selectFirst(".co-brokerage-highlight__share")?.text())
+        assertNull(block.selectFirst(".co-brokerage-highlight__amount"))
+    }
+
+    @Test
+    fun `a listing proposal card shows your co-brokerage, an own-client card none`() {
+        publishedListing()
+        doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+        val other = page.selectFirst("li[data-proposal]:has([data-proposal-protected])")!!
+        val own = page.select("[data-proposal]").first { it.selectFirst("[data-proposal-link]") != null }
+
+        val block = other.selectFirst("[data-proposal-co-brokerage]")!!
+        assertEquals("Votre co-courtage :", block.selectFirst(".co-brokerage-highlight__label")?.text())
+        assertEquals("50 %", block.selectFirst(".co-brokerage-highlight__share")?.text())
+        assertEquals("— 6,25M FCFA", block.selectFirst(".co-brokerage-highlight__amount")?.text()?.replace('\u00a0', ' '))
+        assertEquals("assignment__head", block.previousElementSibling()?.className())
+        assertNull(own.selectFirst("[data-proposal-co-brokerage]"))
+    }
+
+    @Test
+    fun `the co-brokerage outcome is worded on the page`() {
+        val saved = render(get("/mandates/201").flashAttr(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CO_BROKERAGE_SAVED))
+            .selectFirst("[data-mandate-flash]")!!
+        assertEquals("Co-courtage enregistré.", saved.selectFirst("[data-mandate-flash-text]")?.text())
+        assertEquals("alert alert--success", saved.className())
+
+        val failed = render(get("/mandates/201").flashAttr(MandateController.CO_BROKERAGE_OUTCOME, MandateController.FAILED))
+            .selectFirst("[data-mandate-flash]")!!
+        assertEquals("Le co-courtage n'a pas pu être modifié.", failed.selectFirst("[data-mandate-flash-text]")?.text())
+        assertEquals("alert alert--error", failed.className())
+
+        val changed = render(get("/mandates/201").flashAttr(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CHANGED))
+            .selectFirst("[data-mandate-flash]")!!
+        assertEquals(
+            "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer.",
+            changed.selectFirst("[data-mandate-flash-text]")?.text(),
+        )
+        assertEquals("alert alert--warning", changed.className())
     }
 }

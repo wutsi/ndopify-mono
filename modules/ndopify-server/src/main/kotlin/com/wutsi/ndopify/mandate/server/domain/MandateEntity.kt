@@ -47,6 +47,12 @@ data class MandateEntity(
     val contractId: String? = null,
 
     /**
+     * The share of this mandate's own commission a co-broking agent earns, in % (0..50); a mandate condition, not a
+     * contract term — available from creation, and never written into the document the customer signs.
+     */
+    val coBrokerageRate: Int = 50,
+
+    /**
      * The subject of the customer's e-mail conversation about the mandate, set by the first e-mail sent and kept:
      * an edit of the mandate's place or type must never split the conversation.
      */

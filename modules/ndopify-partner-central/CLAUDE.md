@@ -328,7 +328,20 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   *Valable jusqu'au* once signed. "Envoyé le" is the
   contract's `signatureRequestedAt` (`MandateRules.requestedAt`), and the
   days given to sign are its deadline less that date (`MandateRules.signatureTtlDays`): partner-central has no TTL
-  setting of its own, so it can't drift from ndopify-server's `ndopify.contract.signature.ttl-days`. The edit page (`GET|POST /mandates/{id}/edit`, `templates/mandate/edit.html`,
+  setting of its own, so it can't drift from ndopify-server's `ndopify.contract.signature.ttl-days`.
+  **Co-courtage** (#427) is its own section right after the customer's contact card and above the progress: the
+  mandate's share of its own commission a co-broking agent earns (`GET /v1/mandates/{id}/co-brokerage`,
+  `MandateController`'s secondary read — failing, no section), the row's parts — the share, the estimate and the base
+  it was computed on (`CoBrokerageLabels.parts`: compact amounts; the share alone without an estimate), each
+  emphasised as the prototype does (`CoBrokerageView.parts`) — and, with an estimate, the sentence naming the sale or
+  the signed lease (`CoBrokerageLabels.hint`). The
+  *Modifier* link only while the mandate is ACTIVE (`CoBrokerageView.editable`), to `GET|POST /mandates/{id}/co-brokerage`
+  (`MandateCoBrokerageController`, `templates/mandate/co-brokerage.html`, `MandateCoBrokerageForm` /
+  `MandateCoBrokerageRules`): one whole-share field (0..50, 50 by default, one French error, every answer kept, no
+  script), posted to ndopify-server's own co-brokerage action — never the mandate's update, which would cancel a
+  contract out for signature — then back to the mandate page with the `coBrokerage` flash (`saved` → « Co-courtage
+  enregistré. », `changed` / `error`). A closed or cancelled mandate keeps the section read-only. The share is never
+  part of the contract's terms nor of the send page. The edit page (`GET|POST /mandates/{id}/edit`, `templates/mandate/edit.html`,
   `MandateEditForm` / `MandateEditRules`) is only for `MandateRules.EDITABLE` statuses (ASSIGNED, PENDING_APPROVAL),
   re-checked on POST (ndopify-server's update also refuses a signed or closed mandate: 409 `MANDATE_ALREADY_APPROVED` /
   `MANDATE_ALREADY_CLOSED`, shown as `changed`). Saving a PENDING_APPROVAL mandate cancels its contract and puts it back
@@ -575,7 +588,11 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   directions, no verification trail or section links and no send/upload/delete action. It keeps the public place
   (neighbourhood, city, landmark), the note that the agent shares the exact address before the visit, and the
   publishing agent's boxed standard `agent-card` (`ListingView.agent`, no "Publié par", no phone number; unreadable:
-  no card), whose profile link returns to the same listing URL. A `?match=` is only a context hint: a visible
+  no card), whose profile link returns to the same listing URL, and that agent's co-brokerage share and estimate
+  (#427), as a quiet line of the *Bien d'un autre agent* block (`ListingView.coBrokerage`, `CoBrokerageLabels.other`):
+  the label, the rate and the compact amount (the share alone without one); never the match cards' highlighted block.
+  It is read only on the read-only lens (`NdListingClient.coBrokerage(listOf(id))`, a failed read leaving the line out)
+  and shows whether or not the page came from a `?match=`. A `?match=` is only a context hint: a visible
   co-brokerage match of one of the agent's searches sets the return link to `/mandates/{id}#matches-title`; a stale or
   bogus one (another listing's, dismissed, another agent's, a non-search mandate, or a failed read) is ignored. Else a
   valid same-origin `?back=` (the agent profile's card) returns there with "← Retour", else the Espace agent with
@@ -623,6 +640,13 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   (`MatchView.agent`, back to `/mandates/{id}#matches-title`); its visit block never repeats it
   (`MatchViews` clears the visit's card), and an unreadable agent renders "un autre agent". Its title link carries
   `?back=/mandates/{searchMandateId}#matches-title`; an agent-profile listing card carries `?back=` to its profile page.
+  Its card also carries the listing agent's own co-brokerage share and estimate (#427), in a highlighted block under
+  the card's title and above its facts and its visit (`MatchView.coBrokerage`, from the page's one
+  `NdListingClient.coBrokerage(listingIds)` read of its co-brokerage matches; failing, no block): the label
+  *Co-courtage de l'agent du bien*, the rate the leading figure (`.co-brokerage-highlight__share`, a filled badge) and
+  the compact amount beside it, the share alone when it can't be computed. The listing side's *Propositions et
+  visites* card of another agent's client carries the same block, reading *Votre co-courtage* from the mandate's own
+  offer (`ProposalRow.coBrokerage`); an own-client card has none. An own-inventory match shows no block.
 - The Espace agent's *Visites* section (`HomeController`, `ui/visit/`) lists the agent's open visits:
   `GET /v1/visits?agent-id=&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN` (`NdVisitClient.search`,
   `VisitRules.OPEN`), their listings in one `GET /v1/listings?id=` and their customers in one `GET /v1/customers?id=`,

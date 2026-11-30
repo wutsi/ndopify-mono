@@ -18,6 +18,7 @@ import com.wutsi.ndopify.npc.service.security.SignInRequiredException
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.agent.AgentProfileRules
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
+import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateController
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -131,6 +132,15 @@ class ListingController(
             backPath != null -> ListingRules.url(listing.id, backPath)
             else -> "/listings/${listing.id}"
         }
+        // Another agent's sheet: its mandate's co-brokerage share and estimate, a quiet note beside its card. A
+        // failed read only leaves the line out.
+        val coBrokerage = if (readOnly) {
+            lookup("co-brokerage of listing ${listing.id}") { listingClient.coBrokerage(listOf(listing.id)) }
+                ?.get(listing.id)
+                ?.let { CoBrokerageLabels.other(it, formatter()) }
+        } else {
+            null
+        }
         val agentCard = if (readOnly) {
             lookup("listing agent ${listing.agentId}") { agentClient.get(listing.agentId) }
                 ?.let { AgentCardViews.of(it, listingUrl) }
@@ -147,6 +157,7 @@ class ListingController(
             stats,
             readOnly = readOnly,
             agent = agentCard,
+            coBrokerage = coBrokerage,
             backUrl = when {
                 match != null -> "/mandates/${match.mandateId}#matches-title"
                 backPath != null -> backPath

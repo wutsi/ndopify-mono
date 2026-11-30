@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -69,7 +70,55 @@ class MandateViewsTest {
         customer: Customer? = CUSTOMER,
         accepted: AssignmentSummary? = ACCEPTED,
         now: Long = NOW,
-    ) = MandateViews.of(mandate, contract, customer, accepted, NAMES, now, FORMATTER)
+        coBrokerage: CoBrokerage? = null,
+    ) = MandateViews.of(mandate, contract, customer, accepted, NAMES, now, FORMATTER, coBrokerage = coBrokerage)
+
+    @Test
+    fun `a sale's co-brokerage reads its share, amount and base`() {
+        val view = view(
+            PENDING.copy(listingType = ListingType.SALE),
+            coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
+        )
+
+        assertEquals("50 %", view.coBrokerage!!.parts.share)
+        assertEquals(FORMATTER.compactMoney(6_250_000, "XAF"), view.coBrokerage!!.parts.amount)
+        assertEquals(FORMATTER.compactMoney(250_000_000, "XAF"), view.coBrokerage!!.parts.base)
+        assertEquals("Estimé sur le prix du mandat ; le montant définitif dépend de la vente.", view.coBrokerage!!.hint)
+        assertTrue(view.coBrokerage!!.editable)
+    }
+
+    @Test
+    fun `without an estimate the co-brokerage reads the share and no hint`() {
+        val view = view(PENDING, coBrokerage = CoBrokerage(50))
+
+        assertEquals("50 %", view.coBrokerage!!.parts.share)
+        assertNull(view.coBrokerage!!.parts.amount)
+        assertNull(view.coBrokerage!!.parts.base)
+        assertNull(view.coBrokerage!!.hint)
+    }
+
+    @Test
+    fun `a rental's co-brokerage hint names the lease`() {
+        val offer = CoBrokerage(50, Money(49_980, "XAF"), Money(1_200_000, "XAF"))
+        val view = view(APPROVED, coBrokerage = offer)
+
+        assertEquals("Estimé sur le loyer du mandat ; le montant définitif dépend du bail signé.", view.coBrokerage!!.hint)
+    }
+
+    @Test
+    fun `a closed mandate's co-brokerage is read-only`() {
+        val view = view(
+            MANDATE.copy(status = MandateStatus.CLOSED),
+            coBrokerage = CoBrokerage(50),
+        )
+
+        assertFalse(view.coBrokerage!!.editable)
+    }
+
+    @Test
+    fun `no co-brokerage read leaves the section out`() {
+        assertNull(view(PENDING).coBrokerage)
+    }
 
     @Test
     fun assigned() {

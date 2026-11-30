@@ -28,6 +28,7 @@ import com.wutsi.ndopify.listing.server.service.RentalTerms
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
 import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
 import com.wutsi.ndopify.mandate.dto.MandateStatus
@@ -35,6 +36,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
+import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
@@ -91,6 +93,9 @@ class MandateService(
     // The rate a contract gets when the request omits it, like the duration's default
     @param:Value("\${ndopify.mandate.contract.sale-commission-rate}") private val saleCommissionRate: Double,
     @param:Value("\${ndopify.mandate.contract.rental-commission-rate}") private val rentalCommissionRate: Double,
+
+    // A new mandate's share of its own commission a co-broking agent earns, in % (0..50)
+    @param:Value("\${ndopify.mandate.co-brokerage.rate}") private val coBrokerageRate: Int,
 ) {
     companion object {
         // New SEARCH mandates a visitor's page may create for one customer in 24 h (attaching to an existing search
@@ -170,6 +175,41 @@ class MandateService(
         } else {
             Money(contract.visitFeeAmount, contract.visitFeeCurrency)
         }
+    }
+
+    /**
+     * The mandate's co-brokerage offer, estimated on its own figures: its contract's success commission on the base the
+     * mandate names (a sale's price, or a rental's rent × its lease term) times its share. The share alone when one of
+     * them is unknown; never a computed zero for a missing figure.
+     */
+    fun coBrokerage(mandate: MandateEntity): CoBrokerage {
+        val contract = mandate.contractId?.let { contractService.findByIdOrNull(it) }
+        val base = CoBrokerageEstimates.base(mandate.listingType, mandate.price, mandate.leaseTerm, mandate.finalPrice)
+        return CoBrokerageEstimates.of(
+            mandate.coBrokerageRate,
+            contract?.successCommissionRate?.toDouble(),
+            base,
+            mandate.currencyCode,
+        )
+    }
+
+    /**
+     * Sets the mandate's co-brokerage share: 404 MANDATE_NOT_FOUND, 403 MANDATE_ACCESS_DENIED, 409
+     * MANDATE_ALREADY_CLOSED, 400 HTTP_INVALID_PARAMETER (rate outside 0..50), then 409 MANDATE_VERSION_CONFLICT. It is
+     * a mandate condition, not a contract term: the contract keeps its status, its content and its signature request.
+     */
+    @Transactional
+    fun updateCoBrokerage(id: Long, request: UpdateMandateCoBrokerageRequest): MandateEntity {
+        val mandate = findByIdForUpdate(id)
+        access.ensureCanUpdate(mandate)
+        ensureNotClosed(mandate)
+        if (request.rate !in CoBrokerageEstimates.MIN_RATE..CoBrokerageEstimates.MAX_RATE) {
+            throw invalid("rate")
+        }
+        if (request.version != null && request.version != mandate.version) {
+            throw ConflictException(error = Error(code = ErrorCode.MANDATE_VERSION_CONFLICT))
+        }
+        return dao.save(mandate.copy(coBrokerageRate = request.rate, modifiedAt = Date(clock.millis())))
     }
 
     /**
@@ -261,6 +301,7 @@ class MandateService(
         val mandate = dao.save(
             MandateEntity(
                 customerId = customer.id ?: -1,
+                coBrokerageRate = coBrokerageRate,
                 status = MandateStatus.PENDING_ASSIGNMENT,
                 originListingId = origin?.id?.takeIf { origin.published && speaksForCustomer },
                 propertyCategory = criteria.propertyCategory,

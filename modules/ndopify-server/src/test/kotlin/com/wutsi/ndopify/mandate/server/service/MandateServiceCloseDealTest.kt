@@ -48,6 +48,7 @@ class MandateServiceCloseDealTest {
         contractDurationMonths = 6,
         saleCommissionRate = 5.0,
         rentalCommissionRate = 8.33,
+        coBrokerageRate = 50,
     )
 
     private val now = 1_800_000_000_000L

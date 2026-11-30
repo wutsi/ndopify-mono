@@ -4,6 +4,7 @@ import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -58,6 +59,7 @@ object MandateViews {
         now: Long,
         formatter: TenantFormatter,
         deal: MandateDeal? = null,
+        coBrokerage: CoBrokerage? = null,
     ): MandateView {
         fun format(date: Date?): String? = date?.let { formatter.date(it) }
 
@@ -140,6 +142,13 @@ object MandateViews {
             contractDuration = contract?.durationMonths?.takeIf { it > 0 }?.let { "$it mois" },
             visitFee = contract?.visitFee?.takeIf { it.amount > 0 }
                 ?.let { formatter.compactMoney(it.amount, it.currency.ifBlank { mandate.price.currency }) },
+            coBrokerage = coBrokerage?.let { offer ->
+                CoBrokerageView(
+                    parts = CoBrokerageLabels.parts(offer, formatter),
+                    hint = offer.amount?.let { CoBrokerageLabels.hint(sale) },
+                    editable = status in MandateRules.ACTIVE,
+                )
+            },
             commission = contract?.commissionRate
                 ?.takeIf { it > 0 }
                 ?.let { rate ->

@@ -401,7 +401,19 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `contractId` only (a client needing the contract's dates searches `/v1/contracts?id=`), not the terms nor the
   customer's comments. `GET /v1/mandates/{id}` carries `visitFee` (`Money`), read through from the mandate's signed
   contract (`MandateService.visitFee`): no fee when the mandate has no contract, or a legacy contract with a blank
-  currency. `MandateSummary` doesn't carry it. Reads are checked by `MandateEndpoints`, changes by `MandateService` (under the mandate's lock); the server's own
+  currency. `MandateSummary` doesn't carry it. **Co-brokerage** (#427): `T_MANDATE.co_brokerage_rate`
+  (`V30_0`, `INT NOT NULL DEFAULT 50`) is the share of the mandate's own commission a co-broking agent earns — a whole
+  percentage 0..50, `ndopify.mandate.co-brokerage.rate` (50) on creation, a mandate condition and never a contract
+  term: `GET|POST /v1/mandates/{id}/co-brokerage` (`MandateEndpoints`, `CoBrokerage(rate, amount, base)` /
+  `UpdateMandateCoBrokerageRequest(rate, version)`) is its own action, for the assigned agent or an admin (404
+  `MANDATE_NOT_FOUND` → 403 `MANDATE_ACCESS_DENIED` → 409 `MANDATE_ALREADY_CLOSED` → 400 `HTTP_INVALID_PARAMETER`
+  on `rate` → 409 `MANDATE_VERSION_CONFLICT`), under the mandate's lock, and leaves the contract's status, content and
+  signature request untouched (it never goes through `POST /{id}`, which would cancel a PENDING_APPROVAL contract).
+  `MandateService.coBrokerage` is the estimate: the contract's `successCommissionRate` (in %) on the mandate's base — a
+  sale's `finalPrice` once closed else its `price`, a rental's `price` × `leaseTerm` — times the share, in `BigDecimal`
+  rounded once, in `CoBrokerageEstimates`; the amount and the base are null together when a figure is missing (no
+  contract, no price, a rental without a lease term), a share of 0 computing 0. Reads are checked by
+  `MandateEndpoints`, changes by `MandateService` (under the mandate's lock); the server's own
   reads (dispatch, listeners, jobs) aren't. Partner Central has no admin role: admins only exist in the admin console.
   `POST /v1/mandates/{id}` (update) locks the mandate's contract, then the mandate (see *Lock order*), then 409
   `MANDATE_ALREADY_CLOSED` (CLOSED / CANCELLED), `MANDATE_ALREADY_APPROVED`, then `MANDATE_VERSION_CONFLICT` (stale
@@ -575,7 +587,14 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `DELETE /images/{id}`. `GET /stats?listing-id=` aggregates each requested listing's interested clients (its ACCEPTED
   matches, any agent's) and its upcoming/completed visits in the database: one row per distinct id, in request order,
   zeros included, no counters on `ListingEntity`; it needs a token and the agent of every listing (404
-  `LISTING_NOT_FOUND` before 403 `HTTP_ACCESS_DENIED`; 400 `HTTP_MISSING_PARAMETER` without an id). Search, get and the images list are public (`PublicEndpoints.TENANT`), for PUBLISHED, SOLD
+  `LISTING_NOT_FOUND` before 403 `HTTP_ACCESS_DENIED`; 400 `HTTP_MISSING_PARAMETER` without an id).
+  `GET /co-brokerage?listing-id=` (#427) is what another agent earns on those listings:
+  `ListingCoBrokerageService.offers` reads their mandates' contracts in one batch and returns each listing's
+  `ListingCoBrokerage(listingId, CoBrokerage)` — the mandate's share and the estimate on the listing's own base (its
+  price, or its rent × its lease term, falling back to the mandate's). It needs a token and any agent of the tenant
+  (`ListingAccessService.ensureCallerIsAgent`), 404 `LISTING_NOT_FOUND` for an unknown or unreadable listing (checked
+  first), 400 `HTTP_MISSING_PARAMETER` without an id; a customer or the anonymous public is refused (403 / 401), and
+  `Listing`, `ListingSummary` and `Match` never carry the rate. Search, get and the images list are public (`PublicEndpoints.TENANT`), for PUBLISHED, SOLD
   and RENTED listings (`ListingAccessService`): another status is only for an admin or the listing's agent, a 404
   `LISTING_NOT_FOUND` for anybody else (get, images), with or without a token; a search is forced to PUBLISHED but an
   admin's, or an agent's with its own `agent-id`; the images to VERIFIED but for an admin or the listing's agent. The fields aren't trimmed. The changes (create, update, verify, publish, upload or delete a photo) are only
@@ -678,7 +697,9 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   has no viable own match (`existsViableOwnMatch`: PUBLISHED, not `DISMISSED` nor `REJECTED`), against the other
   agents' PUBLISHED listings of the same city and listing type (co-brokerage, `coBrokerage`, `V10_5`). Co-brokerage
   notifications (`V10_6`): the search agent is e-mailed the other agent's listing and contact when the match is
-  created (`CoBrokerageNotificationService.notifySearchAgents`, through `CoBrokerageMatchMailet`). The listing agent
+  created (`CoBrokerageNotificationService.notifySearchAgents`, through `CoBrokerageMatchMailet`), which since #427
+  also states each listing's co-brokerage line (`MandateMailLabels.coBrokerage`: the listing agent's share and, when it
+  can be computed, its compact estimate, `TenantFormatter.compactMoney`). The listing agent
   is told nothing there: it learns a co-agent's interest from the visits and the proposals themselves, never as a
   digest of other agents' searches (the digest, its botlet, mailet and notifier are gone; the
   `T_MATCH.listing_agent_notified_at` column stays unused). Both e-mails ride
