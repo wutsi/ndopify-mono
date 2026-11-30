@@ -276,7 +276,7 @@ below.
 - **The tone says what the reader must do, not which word the label uses:**
 
   | Tone      | Means                                   | Examples                                                                                     |
-    |-----------|-----------------------------------------|----------------------------------------------------------------------------------------------|
+      |-----------|-----------------------------------------|----------------------------------------------------------------------------------------------|
   | `info`    | new, or in progress — nothing to do yet | Assigné, Nouveau, En cours, En cours d'analyse                                               |
   | `warning` | the agent has something to do           | En approbation, À confirmer, À corriger, Absence, Expirée (a match, which can be sent again) |
   | `success` | done, or a positive answer              | Actif, Confirmée, Terminée, Intéressé, Analysé, Vérifié                                      |
@@ -311,9 +311,29 @@ the controller turns into a French sentence and a style:
 - `success` — everything else; `role="status"`.
 
 The flash sits at the top of the section it concerns, is focusable (`tabindex="-1"`, no visible outline on focus) and
-says what happened in one sentence ("Annonce n° 3012 envoyée au client."), never a bare "Succès". `borderColor` isn't
-one of the
-DESIGN.md spec's recognized component sub-tokens (only `backgroundColor`, `textColor`, `typography`, `rounded`,
+says what happened in one sentence ("Annonce n° 3012 envoyée au client."), never a bare "Succès".
+
+#### Message length (mobile first)
+
+Alerts, flashes, banners and field errors are read on a 390px phone, at a glance. Keep them compact:
+
+- **Shape:** an optional title (a noun phrase or past participle, 6 words at most, no final period: "Lien envoyé",
+  "Code bloqué"), then one sentence, about 20 words at most (two lines at 390px). A second sentence only when it is
+  the action.
+- **Order:** what happened, then what to do. Leave out the why unless it changes what the user does, and any detail
+  they don't need to act (it goes in a field hint or the item's page).
+- **The action** is an imperative or a link with the verb ("Contactez le support", "Voir les documents du mandat"), not
+  a description of what the user could do.
+- **No padding:** no apology, no "Veuillez", no "Nous vous informons que", and the body never repeats the title.
+- **Field errors** are one clause that says what to fix ("Saisissez un numéro mobile."), never why the field exists.
+
+| Before                                                                                                                                                                                                 | After                                                                                                         |
+|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| **Publication en cours** — L'annonce est vérifiée. Sa publication est en cours et peut prendre quelques minutes. Si elle n'apparaît pas, vérifiez les documents du mandat, qui sont la cause probable. | **Publication en cours** — Quelques minutes. Si l'annonce n'apparaît pas, vérifiez les documents du mandat.   |
+| **Lien envoyé** — Consultez l'adresse e-mail de votre compte et ouvrez le lien depuis l'appareil où Telegram est installé. Il expire dans 15 minutes et ne peut servir qu'une fois.                    | **Lien envoyé** — Ouvrez-le depuis votre e-mail, sur l'appareil où Telegram est installé. Valable 15 minutes. |
+
+`borderColor` isn't one of the DESIGN.md spec's recognized component sub-tokens (only `backgroundColor`, `textColor`,
+`typography`, `rounded`,
 `padding`, `size`, `height`, `width` are) — the linter will warn on it, but it's kept here anyway since it's the
 most direct way to express a real, source-doc-defined border color per component; don't drop it just to silence
 the warning.
@@ -530,6 +550,8 @@ don't invent styling for these; flag them as missing if needed before the source
 - Don't confirm a destructive action with JavaScript `confirm()`; render the confirmation server-side, with a
   `btn--danger` button that names the action.
 - Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
+- Do keep a message to a short title and one sentence (what happened, then what to do); don't explain the cause or
+  add details the user doesn't need to act — see *Message length*.
 - Don't show a date without its year, except as "Aujourd'hui" / "Demain".
 - Don't re-declare a token's hex in a module stylesheet; alias the token instead.
 - Don't invent new hex values, font sizes, or spacing values — extend the token tables above instead.
