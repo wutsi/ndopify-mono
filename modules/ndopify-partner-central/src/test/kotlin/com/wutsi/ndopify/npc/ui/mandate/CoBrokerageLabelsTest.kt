@@ -35,6 +35,14 @@ class CoBrokerageLabelsTest {
     }
 
     @Test
+    fun `an amount without a base reads the share and the amount`() {
+        assertEquals(
+            "50 % — 150K FCFA",
+            CoBrokerageLabels.value(CoBrokerage(50, Money(150_000, "XAF")), formatter),
+        )
+    }
+
+    @Test
     fun `the cards name whose share it is and lead with the rate`() {
         val offer = CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))
 

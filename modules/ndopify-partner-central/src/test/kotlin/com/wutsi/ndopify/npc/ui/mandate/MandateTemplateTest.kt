@@ -2335,4 +2335,25 @@ class MandateTemplateTest {
         assertEquals("assignment__head", block.previousElementSibling()?.className())
         assertNull(own.selectFirst("[data-proposal-co-brokerage]"))
     }
+
+    @Test
+    fun `the co-brokerage outcome is worded on the page`() {
+        val saved = render(get("/mandates/201").flashAttr(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CO_BROKERAGE_SAVED))
+            .selectFirst("[data-mandate-flash]")!!
+        assertEquals("Co-courtage enregistré.", saved.selectFirst("[data-mandate-flash-text]")?.text())
+        assertEquals("alert alert--success", saved.className())
+
+        val failed = render(get("/mandates/201").flashAttr(MandateController.CO_BROKERAGE_OUTCOME, MandateController.FAILED))
+            .selectFirst("[data-mandate-flash]")!!
+        assertEquals("Le co-courtage n'a pas pu être modifié.", failed.selectFirst("[data-mandate-flash-text]")?.text())
+        assertEquals("alert alert--error", failed.className())
+
+        val changed = render(get("/mandates/201").flashAttr(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CHANGED))
+            .selectFirst("[data-mandate-flash]")!!
+        assertEquals(
+            "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer.",
+            changed.selectFirst("[data-mandate-flash-text]")?.text(),
+        )
+        assertEquals("alert alert--warning", changed.className())
+    }
 }

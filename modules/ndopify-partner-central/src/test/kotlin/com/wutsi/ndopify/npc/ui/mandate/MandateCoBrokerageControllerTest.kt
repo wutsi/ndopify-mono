@@ -106,6 +106,39 @@ class MandateCoBrokerageControllerTest {
     }
 
     @Test
+    fun `an invalid share on a closed mandate goes back to its page`() {
+        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(form("51")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(result))
+    }
+
+    @Test
+    fun `a valid share on a closed mandate is not sent`() {
+        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(form("30")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(result))
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never())
+            .updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), any())
+    }
+
+    @Test
+    fun `an unreachable server goes back with a failure`() {
+        doThrow(org.springframework.web.client.RestClientException("down"))
+            .whenever(mandateClient).updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), any())
+
+        val result = mvc.perform(form("30")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.FAILED, outcome(result))
+    }
+
+    @Test
     fun `a stale share goes back to the mandate page`() {
         val ex = HttpClientErrorException(HttpStatus.CONFLICT)
         ex.setBodyConvertFunction { ErrorResponse(Error(code = ErrorCode.MANDATE_VERSION_CONFLICT)) }
