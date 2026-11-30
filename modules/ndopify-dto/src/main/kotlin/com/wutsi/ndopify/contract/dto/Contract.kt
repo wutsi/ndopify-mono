@@ -15,8 +15,9 @@ data class Contract(
     val durationMonths: Int = 0,
     val visitFee: Money = Money(), // Per visit, paid to the agent offline; 0 = none
 
-    // The success commission in % of the sale price (1..20); a sale mandate only, null otherwise
-    val commissionRate: Int? = null,
+    // The success commission, in % of the base the contract states: the final sale price, or the lease's total rent
+    // over its signed duration (1..20, two decimals at most). Null on a legacy rental row
+    val commissionRate: Double? = null,
     val signatureRequestedAt: Date? = null, // When the signature was last requested
     val signatureDeadline: Date? = null,
     val validFrom: Date? = null,

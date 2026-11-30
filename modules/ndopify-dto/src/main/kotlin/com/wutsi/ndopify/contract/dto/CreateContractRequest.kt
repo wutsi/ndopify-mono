@@ -15,8 +15,8 @@ data class CreateContractRequest(
     // Null = none; the currency is the tenant's, or blank to mean it
     val visitFee: Money? = null,
 
-    // A sale contract's commission in % of the sale price (1..20); ignored by the other types
-    val commissionRate: Int? = null,
+    // A mandate contract's commission in % of its base (1..20, two decimals at most); ignored by a LEASE_AGREEMENT
+    val commissionRate: Double? = null,
 )
 
 data class CreateContractParty(
