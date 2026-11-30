@@ -30,16 +30,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 
 /**
  * Sending a mandate's contract to the customer (`mandate/contract.html`), on its own page rather than a form inline
- * on the mandate page: the agent confirms the terms the customer accepts by signing, the mandate's duration, a sale's
- * commission in % of the sale price, and the visit fee the visitors pay the agent for each visit (offline, Ndopify
- * collecting nothing). Reached from the mandate page's *Envoyer au client* (ASSIGNED) or *Renvoyer* (PENDING_APPROVAL).
+ * on the mandate page: the agent confirms the terms the customer accepts by signing, the mandate's duration, its
+ * commission in % of the base the mandate names (the sale price, or the signed lease's total rent), and the visit fee
+ * the visitors pay the agent for each visit (offline, Ndopify collecting nothing). Reached from the mandate page's
+ * *Envoyer au client* (ASSIGNED) or *Renvoyer* (PENDING_APPROVAL).
  *
  * `GET /mandates/{id}/contract` pre-fills the form from the mandate's current contract (a cancelled one included),
  * else 6 months, no fee and the default commission; a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its
- * page. A rental has no commission field, whatever was sent. `POST` validates
- * the answers ([MandateContractRules]), then sends them with the approval request: the mandate page's `sent` /
- * `resent` outcome, `changed` for a 403 / 404 / 409 (the mandate moved on), `email-conflict` when the customer's
- * address is another account's, `error` for a 5xx.
+ * page. `POST` validates the answers ([MandateContractRules]), then sends them with the approval request: the mandate
+ * page's `sent` / `resent` outcome, `changed` for a 403 / 404 / 409 (the mandate moved on), `email-conflict` when the
+ * customer's address is another account's, `error` for a 5xx.
  *
  * The form posts without any script: the page has no page script, and the rules mirror ndopify-server's.
  */
@@ -78,7 +78,16 @@ class MandateContractController(
             redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.FAILED)
             return back(mandate.id)
         }
-        return render(agent, mandate, contract, MandateContractRules.prefill(contract), emptyMap(), model)
+        val formatter = TenantFormatter(tenantContext.getTenant())
+        val sale = mandate.listingType == ListingType.SALE
+        return render(
+            agent,
+            mandate,
+            contract,
+            MandateContractRules.prefill(contract, formatter.decimalSeparator(), sale),
+            emptyMap(),
+            model,
+        )
     }
 
     @PostMapping

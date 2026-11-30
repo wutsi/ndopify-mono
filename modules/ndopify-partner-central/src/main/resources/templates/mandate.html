@@ -501,10 +501,10 @@
                             <dt class="review__term">Durée</dt>
                             <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
                         </div>
-                        <!-- A sale states its commission, in % of the sale price; a rental has none. -->
+                        <!-- A sale states its commission, in % of the sale price; a rental, in % of the signed lease's total rent; no rate, no row. -->
                         <div class="review__item" th:if="${m.commission}">
                             <dt class="review__term">Commission</dt>
-                            <dd class="review__value" th:text="${m.commission}">7 % du prix de vente</dd>
+                            <dd class="review__value" th:text="${m.commission}">8,33 % du loyer total sur la durée du bail signé</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Frais de visite</dt>

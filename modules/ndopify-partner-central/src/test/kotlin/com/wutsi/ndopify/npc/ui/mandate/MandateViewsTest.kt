@@ -142,14 +142,31 @@ class MandateViewsTest {
     fun `a sale contract shows its commission`() {
         val view = view(
             MANDATE.copy(listingType = ListingType.SALE),
-            contract = CONTRACT.copy(durationMonths = 6, commissionRate = 7),
+            contract = CONTRACT.copy(durationMonths = 6, commissionRate = 7.0),
         )
 
         assertEquals("7 % du prix de vente", view.commission)
     }
 
     @Test
-    fun `a rental has no commission row`() {
+    fun `a rental contract shows its commission`() {
+        val view = view(MANDATE.copy(listingType = ListingType.RENTAL), contract = CONTRACT.copy(commissionRate = 8.33))
+
+        assertEquals("8,33 % du loyer total sur la durée du bail signé", view.commission)
+    }
+
+    @Test
+    fun `a sale's whole commission reads 5 %`() {
+        val view = view(
+            MANDATE.copy(listingType = ListingType.SALE),
+            contract = CONTRACT.copy(commissionRate = 5.0),
+        )
+
+        assertEquals("5 % du prix de vente", view.commission)
+    }
+
+    @Test
+    fun `no rate, no commission row`() {
         val view = view(MANDATE.copy(listingType = ListingType.RENTAL), contract = CONTRACT.copy(commissionRate = null))
 
         assertNull(view.commission)

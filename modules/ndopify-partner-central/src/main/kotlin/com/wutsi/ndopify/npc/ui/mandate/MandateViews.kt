@@ -140,11 +140,16 @@ object MandateViews {
             contractDuration = contract?.durationMonths?.takeIf { it > 0 }?.let { "$it mois" },
             visitFee = contract?.visitFee?.takeIf { it.amount > 0 }
                 ?.let { formatter.compactMoney(it.amount, it.currency.ifBlank { mandate.price.currency }) },
-            commission = if (mandate.listingType == ListingType.SALE) {
-                contract?.commissionRate?.takeIf { it > 0 }?.let { "$it % du prix de vente" }
-            } else {
-                null
-            },
+            commission = contract?.commissionRate
+                ?.takeIf { it > 0 }
+                ?.let { rate ->
+                    MandateRates.format(rate, formatter.decimalSeparator()) + " % " +
+                        if (mandate.listingType == ListingType.SALE) {
+                            "du prix de vente"
+                        } else {
+                            "du loyer total sur la durée du bail signé"
+                        }
+                },
         )
     }
 
