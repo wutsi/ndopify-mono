@@ -121,6 +121,38 @@
                         ne peuvent pas être affichées pour le moment. Réessayez dans quelques instants.</p>
                 </section>
 
+                <!--
+                    The mandate's co-brokerage share (#427): the part of its own commission a co-broking agent earns.
+                    A mandate condition, not a contract term: shown on every status the page shows, with the server's
+                    estimate when a figure is known; the Modifier link only while the mandate is active.
+                -->
+                <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title"
+                         th:if="${m.coBrokerage != null}" data-co-brokerage>
+                    <div class="co-brokerage__head">
+                        <h2 id="co-brokerage-title">Co-courtage</h2>
+                        <a class="btn btn--outline btn--compact" th:if="${m.coBrokerage.editable}"
+                           th:href="@{/mandates/{id}/co-brokerage(id=${m.id})}"
+                           th:attr="aria-label=|Modifier le co-courtage du mandat n° ${m.id}|"
+                           data-co-brokerage-edit>Modifier</a>
+                    </div>
+                    <p class="co-brokerage__intro" th:if="${m.sale}">La part de votre commission que reçoit l'agent qui
+                        conclut la vente avec vous.</p>
+                    <p class="co-brokerage__intro" th:unless="${m.sale}">La part de votre commission que reçoit l'agent
+                        qui conclut la location avec vous.</p>
+                    <dl class="review">
+                        <div class="review__item">
+                            <dt class="review__term">Votre co-courtage</dt>
+                            <dd class="review__value co-brokerage__value" th:text="${m.coBrokerage.value}"
+                                data-co-brokerage-value>50&nbsp;% — 6,25M&nbsp;FCFA, sur 250M&nbsp;FCFA</dd>
+                        </div>
+                    </dl>
+                    <div class="hint co-brokerage__hint" th:if="${m.coBrokerage.hint != null}">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <p th:text="${m.coBrokerage.hint}">Estimé sur le prix du mandat ; le montant définitif dépend de
+                            la vente.</p>
+                    </div>
+                </section>
+
                 <section class="mandate-progress" aria-labelledby="progress-title">
                     <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
 

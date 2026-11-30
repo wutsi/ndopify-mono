@@ -1,0 +1,139 @@
+package com.wutsi.ndopify.npc.ui.mandate
+
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
+import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.refdata.dto.Money
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.HttpStatus
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.HttpServerErrorException
+import org.springframework.web.servlet.view.InternalResourceViewResolver
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** The co-brokerage form page of an active mandate: one field, one action, then back to the mandate page. */
+class MandateCoBrokerageControllerTest {
+    private val currentAgent = mock<CurrentAgent>()
+    private val mandateClient = mock<NdMandateClient>()
+    private lateinit var mvc: MockMvc
+
+    @BeforeEach
+    fun setUp() {
+        doReturn(AGENT).whenever(currentAgent).get()
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+        doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        mvc = MockMvcBuilders.standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient))
+            .setControllerAdvice(HttpClientErrorHandler(mock()))
+            .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .build()
+    }
+
+    private fun model(result: MvcResult) = result.modelAndView!!.model
+
+    private fun outcome(result: MvcResult) = result.flashMap[MandateController.CO_BROKERAGE_OUTCOME]
+
+    private fun form(value: String?): MockHttpServletRequestBuilder {
+        val builder = post("/mandates/201/co-brokerage")
+        value?.let { builder.param("rate", it) }
+        return builder
+    }
+
+    @Test
+    fun `the form opens pre-filled with the share`() {
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("mandate/co-brokerage", result.modelAndView?.viewName)
+        assertEquals(MandateCoBrokerageForm(rate = "50"), model(result)["form"])
+        assertEquals(MANDATE, model(result)["mandate"])
+    }
+
+    @Test
+    fun `a wrong share keeps the answer`() {
+        val result = mvc.perform(form("51")).andReturn()
+
+        assertEquals("mandate/co-brokerage", result.modelAndView?.viewName)
+        assertEquals(mapOf("rate" to "Indiquez un nombre entier de 0 à 50."), model(result)["errors"])
+        assertEquals(MandateCoBrokerageForm(rate = "51"), model(result)["form"])
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never())
+            .updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), any())
+    }
+
+    @Test
+    fun `a valid share is sent to the co-brokerage action`() {
+        val result = mvc.perform(form("30")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.CO_BROKERAGE_SAVED, outcome(result))
+        val request = argumentCaptor<UpdateMandateCoBrokerageRequest>()
+        verify(mandateClient).updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), request.capture())
+        assertEquals(30, request.firstValue.rate)
+        assertEquals(MANDATE.version, request.firstValue.version)
+    }
+
+    @Test
+    fun `a closed mandate goes back to its page`() {
+        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never()).coBrokerage(any())
+    }
+
+    @Test
+    fun `a stale share goes back to the mandate page`() {
+        val ex = HttpClientErrorException(HttpStatus.CONFLICT)
+        ex.setBodyConvertFunction { ErrorResponse(Error(code = ErrorCode.MANDATE_VERSION_CONFLICT)) }
+        doThrow(ex).whenever(mandateClient).updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), any())
+
+        val result = mvc.perform(form("30")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(result))
+    }
+
+    @Test
+    fun `a failed read goes back to the mandate page`() {
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(mandateClient).coBrokerage(201)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.FAILED, outcome(result))
+    }
+
+    @Test
+    fun `an unloadable mandate goes to the message page`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(form("30")).andReturn()
+
+        assertEquals("redirect:/", result.modelAndView?.viewName)
+        assertNull(outcome(result))
+    }
+}

@@ -5,6 +5,7 @@ import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
 import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.Mandate
@@ -17,6 +18,7 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -368,4 +370,46 @@ class NdMandateClientTest {
     }
 
     private fun json(value: Any): String = JsonMapper.builder().build().writeValueAsString(value)
+
+    @Test
+    fun `coBrokerage reads the offer`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/201/co-brokerage"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    """
+                    {"coBrokerage":{"rate":50,"amount":{"amount":625000,"currency":"XAF","periodicity":"UNKNOWN"},"base":{"amount":25000000,"currency":"XAF","periodicity":"UNKNOWN"}}}
+                    """.trimIndent(),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val offer = client.coBrokerage(201)
+
+        assertEquals(50, offer.rate)
+        assertEquals(625_000, offer.amount!!.amount)
+        assertEquals(25_000_000, offer.base!!.amount)
+        server.verify()
+    }
+
+    @Test
+    fun `updateCoBrokerage posts the share and reads the offer back`() {
+        server.expect(requestTo("http://localhost:8080/v1/mandates/201/co-brokerage"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"rate":30,"version":4}"""))
+            .andRespond(
+                withSuccess(
+                    """
+                    {"coBrokerage":{"rate":30,"amount":{"amount":375000,"currency":"XAF","periodicity":"UNKNOWN"},"base":{"amount":25000000,"currency":"XAF","periodicity":"UNKNOWN"}}}
+                    """.trimIndent(),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val offer = client.updateCoBrokerage(201, UpdateMandateCoBrokerageRequest(rate = 30, version = 4))
+
+        assertEquals(CoBrokerage(30), offer.copy(amount = null, base = null))
+        assertEquals(375_000, offer.amount!!.amount)
+        server.verify()
+    }
 }

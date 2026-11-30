@@ -13,6 +13,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.Mandate
@@ -2238,4 +2239,43 @@ class MandateTemplateTest {
         assertTrue(section.text().contains("Vérification indisponible"))
         assertNull(section.selectFirst(".status-tag"))
     }
+
+    @Test
+    fun `a sale's co-brokerage section reads the share, the estimate, the base and the hint`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+        doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        val section = coBrokerageSection()
+
+        assertEquals("Co-courtage", section.selectFirst("h2")?.text())
+        assertEquals("50 % — 6,25M FCFA, sur 250M FCFA", section.selectFirst(".co-brokerage__value")?.text()?.replace('\u00a0', ' '))
+        assertEquals(
+            "Estimé sur le prix du mandat ; le montant définitif dépend de la vente.",
+            section.selectFirst(".co-brokerage__hint")?.text(),
+        )
+        assertEquals("/mandates/201/co-brokerage", section.selectFirst("a[data-co-brokerage-edit]")?.attr("href"))
+    }
+
+    @Test
+    fun `a closed mandate's co-brokerage has no modifier`() {
+        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
+
+        val section = coBrokerageSection()
+
+        assertEquals("50 %", section.selectFirst(".co-brokerage__value")?.text()?.replace('\u00a0', ' '))
+        assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
+        assertNull(section.selectFirst(".co-brokerage__hint"))
+    }
+
+    @Test
+    fun `no co-brokerage read renders no section`() {
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-co-brokerage]"))
+    }
+
+    private fun coBrokerageSection() = render(get("/mandates/201")).selectFirst("[data-co-brokerage]")
+        ?: error("no co-brokerage section")
 }

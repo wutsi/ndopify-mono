@@ -1337,3 +1337,27 @@ h1.alert__title {
 .assignment .agent-card {
     margin-top: var(--space-3);
 }
+
+/* ---------- Co-courtage (#427) ---------- */
+
+/* The mandate page's section: the share and its estimate in the mandate's own words. The match cards' block is
+   another thing (home.css's `.co-brokerage-highlight`), its rate the leading figure. */
+.co-brokerage__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* What the share means, before the row: quiet, one or two lines on a phone. */
+.co-brokerage__intro {
+    font-size: var(--step-hint);
+}
+
+/* "50 % — 6,25M FCFA, sur 250M FCFA": the share first, then the amount; it wraps as words and never scrolls
+   sideways. */
+.co-brokerage__value {
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}

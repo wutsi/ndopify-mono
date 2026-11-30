@@ -2,8 +2,10 @@ package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
 import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
 import com.wutsi.ndopify.mandate.dto.Mandate
@@ -14,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -138,6 +141,28 @@ class NdMandateClient(
     fun requestApproval(id: Long, request: RequestMandateApprovalRequest = RequestMandateApprovalRequest()) {
         rest.post().uri("/v1/mandates/{id}/request-approval", id).body(request).retrieve().toBodilessEntity()
     }
+
+    /**
+     * The mandate's co-brokerage offer (its share and the estimate on its own figures); a missing body is the DTO's
+     * default, which the page reads as the default share.
+     */
+    fun coBrokerage(id: Long): CoBrokerage =
+        rest.get()
+            .uri("/v1/mandates/{id}/co-brokerage", id)
+            .retrieve()
+            .body<GetMandateCoBrokerageResponse>()
+            ?.coBrokerage
+            ?: CoBrokerage()
+
+    /** Sets the mandate's co-brokerage share, its own action: its contract, if any, is untouched. */
+    fun updateCoBrokerage(id: Long, request: UpdateMandateCoBrokerageRequest): CoBrokerage =
+        rest.post()
+            .uri("/v1/mandates/{id}/co-brokerage", id)
+            .body(request)
+            .retrieve()
+            .body<GetMandateCoBrokerageResponse>()
+            ?.coBrokerage
+            ?: CoBrokerage()
 
     fun close(id: Long, request: CloseMandateRequest) {
         rest.post().uri("/v1/mandates/{id}/close", id).body(request).retrieve().toBodilessEntity()

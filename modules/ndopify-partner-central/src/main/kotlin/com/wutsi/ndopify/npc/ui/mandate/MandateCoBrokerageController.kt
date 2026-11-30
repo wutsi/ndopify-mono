@@ -1,0 +1,138 @@
+package com.wutsi.ndopify.npc.ui.mandate
+
+import com.wutsi.ndopify.agent.dto.Agent
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.service.security.SignInRequiredException
+import com.wutsi.ndopify.npc.ui.profile.ProfileRules
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Controller
+import org.springframework.ui.Model
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.RestClientException
+import org.springframework.web.servlet.mvc.support.RedirectAttributes
+
+/**
+ * The co-brokerage page of one of the agent's mandates (`mandate/co-brokerage.html`), reached from the mandate page's
+ * *Modifier*. The agent sets the share of its own commission a co-broking agent earns (a whole number 0..50, 50 by
+ * default): a mandate condition, not a contract term, so the page never shows nor changes the contract.
+ *
+ * `GET /mandates/{id}/co-brokerage` pre-fills the form from the mandate's offer; a mandate that isn't ACTIVE redirects
+ * to its page. `POST` validates the answer ([MandateCoBrokerageRules]), then posts the share to ndopify-server's own
+ * co-brokerage action — never the mandate's update, which would cancel a contract out for signature — and comes back
+ * to the mandate page with [MandateController.CO_BROKERAGE_SAVED]; a 403 / 404 / 409 (the mandate moved on) is
+ * [MandateController.CHANGED], anything else [MandateController.FAILED].
+ *
+ * The form posts without any script: the rules mirror ndopify-server's.
+ */
+@Controller
+@RequestMapping("/mandates/{id}/co-brokerage")
+class MandateCoBrokerageController(
+    private val currentAgent: CurrentAgent,
+    private val mandateClient: NdMandateClient,
+) {
+    companion object {
+        private val LOGGER = LoggerFactory.getLogger(MandateCoBrokerageController::class.java)
+
+        const val VIEW = "mandate/co-brokerage"
+
+        private val CHANGED_STATUSES = setOf(403, 404, 409)
+    }
+
+    @GetMapping
+    fun show(@PathVariable id: String, model: Model, redirect: RedirectAttributes): String {
+        val agent = currentAgent.get() ?: throw SignInRequiredException()
+
+        val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
+        if (mandate.status !in MandateRules.ACTIVE) {
+            return "redirect:/mandates/${mandate.id}"
+        }
+        val offer = lookup("co-brokerage of mandate ${mandate.id}") { mandateClient.coBrokerage(mandate.id) }
+        if (offer == null) {
+            LOGGER.warn("Co-brokerage of mandate ${mandate.id} not readable")
+            redirect.addFlashAttribute(MandateController.CO_BROKERAGE_OUTCOME, MandateController.FAILED)
+            return back(mandate.id)
+        }
+        return render(agent, mandate, MandateCoBrokerageRules.prefill(offer), emptyMap(), model)
+    }
+
+    @PostMapping
+    fun save(
+        @PathVariable id: Long,
+        @ModelAttribute form: MandateCoBrokerageForm,
+        model: Model,
+        redirect: RedirectAttributes,
+    ): String {
+        val agent = currentAgent.get() ?: throw SignInRequiredException()
+
+        val mandate = load(id) ?: return "redirect:/"
+        val errors = MandateCoBrokerageRules.errors(form)
+        if (errors.isNotEmpty()) {
+            if (mandate.status !in MandateRules.ACTIVE) {
+                redirect.addFlashAttribute(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CHANGED)
+                return back(id)
+            }
+            return render(agent, mandate, form, errors, model)
+        }
+        if (mandate.status !in MandateRules.ACTIVE) {
+            redirect.addFlashAttribute(MandateController.CO_BROKERAGE_OUTCOME, MandateController.CHANGED)
+            return back(id)
+        }
+        return act(id, redirect) {
+            mandateClient.updateCoBrokerage(id, MandateCoBrokerageRules.request(form, mandate.version))
+        }
+    }
+
+    private fun render(
+        agent: Agent,
+        mandate: Mandate,
+        form: MandateCoBrokerageForm,
+        errors: Map<String, String>,
+        model: Model,
+    ): String {
+        ProfileRules.header(agent, model)
+        model.addAttribute("mandate", mandate)
+        model.addAttribute("form", form)
+        model.addAttribute("errors", errors)
+        model.addAttribute("sale", mandate.listingType == ListingType.SALE)
+        return VIEW
+    }
+
+    private fun act(id: Long, redirect: RedirectAttributes, call: () -> Unit): String {
+        val outcome =
+            try {
+                call()
+                MandateController.CO_BROKERAGE_SAVED
+            } catch (ex: HttpClientErrorException) {
+                LOGGER.warn("Co-brokerage of mandate $id not saved: ${ex.statusCode}")
+                if (ex.statusCode.value() in CHANGED_STATUSES) MandateController.CHANGED else MandateController.FAILED
+            } catch (ex: RestClientException) {
+                LOGGER.error("Co-brokerage of mandate $id not saved", ex)
+                MandateController.FAILED
+            }
+        redirect.addFlashAttribute(MandateController.CO_BROKERAGE_OUTCOME, outcome)
+        return back(id)
+    }
+
+    /** The mandate, null when it can't be had. */
+    private fun load(id: Long): Mandate? =
+        lookup("mandate $id") { mandateClient.get(id) }
+
+    private fun back(id: Long): String = "redirect:/mandates/$id"
+
+    private fun <T> lookup(what: String, call: () -> T?): T? =
+        try {
+            call()
+        } catch (ex: RestClientException) {
+            LOGGER.warn("No $what: ${ex.message}")
+            null
+        }
+}
