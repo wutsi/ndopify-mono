@@ -2233,6 +2233,20 @@
     // ndopify.contract.signature.ttl-days and ndopify.mandate.contract.duration-months.
     var SIGNATURE_TTL_DAYS = 7;
     var CONTRACT_MONTHS = 6;
+    // ndopify.mandate.contract.sale-commission-rate and .rental-commission-rate (#424): the page's prefilled rate
+    // when the mandate has no contract yet. A sale's commission is a percentage of the final sale price; a rental's,
+    // of the signed lease's total rent over its duration — one month per 12 is 8,33 %.
+    var SALE_COMMISSION_RATE = "5";
+    var RENTAL_COMMISSION_RATE = "8,33";
+    // The contract each sample's mandate carries, as GET /v1/mandates/{id}'s terms read it (#424): only the values
+    // that differ from the defaults (6 months, the type's commission rate, no visit fee). A mandate with a requestedAt
+    // has one; a sample absent here keeps the defaults. 202 is a rental whose contract states 10 %, the "Renvoyer"
+    // case; 302 is a seller's sale at 7 %; 204's rental contract also states a 5 000 FCFA visit fee.
+    var CONTRACT_TERMS = {
+        202: { commissionRate: "10" },
+        204: { visitFee: 5000 },
+        302: { commissionRate: "7" }
+    };
 
     var STATUS_TAGS = {
         ASSIGNED: ["Assigné", "info"],
@@ -2316,6 +2330,43 @@
         var states = mandateStates();
         states[id] = state;
         store.set(KEYS.mandates, JSON.stringify(states));
+    }
+
+    // The contract a mandate carries, as GET /v1/mandates/{id}'s terms read it (#424), or null when it was never
+    // sent: { durationMonths, commissionRate, visitFee }. A rate sent from mandate/contract.html is kept in the
+    // session's state; otherwise the sample's own value, else the type's default. The rate is a string, as typed
+    // ("8,33" or "8.33"), so the page can prefill the contract's field with the agent's own notation.
+    function contractOf(id) {
+        var state = stateOf(id);
+        if (!state.requestedAt) return null;
+        var terms = CONTRACT_TERMS[id] || {};
+        return {
+            durationMonths: state.durationMonths || terms.durationMonths || CONTRACT_MONTHS,
+            commissionRate: state.commissionRate != null ? state.commissionRate
+                : terms.commissionRate != null ? terms.commissionRate : defaultCommissionRate(id),
+            visitFee: state.visitFee != null ? state.visitFee : terms.visitFee || 0
+        };
+    }
+
+    function defaultCommissionRate(id) {
+        return isSale(id) ? SALE_COMMISSION_RATE : RENTAL_COMMISSION_RATE;
+    }
+
+    // "8,33" / "8.33" / "8" → "8,33" / "8,33" / "8": the tenant's rate format (TenantFormatter.rate), at most two
+    // decimals, trailing zeros dropped. Anything unreadable reads as typed.
+    function formatRate(rate) {
+        var n = Number(String(rate).replace(",", "."));
+        return isFinite(n)
+            ? new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n)
+            : String(rate);
+    }
+
+    // A mandate's commission with its base: "8,33 % du loyer total sur la durée du bail signé" on a rental,
+    // "7 % du prix de vente" on a sale. The rental's last two words stay together, so a phone never breaks the
+    // sentence after "bail" and leaves "signé" alone on the row's second line.
+    function commissionLabel(id, rate) {
+        return formatRate(rate) + " % " +
+            (isSale(id) ? "du prix de vente" : "du loyer total sur la durée du bail\u00A0signé");
     }
 
     function partyWords(mandate) {
@@ -3452,6 +3503,28 @@
             line.hidden = false;
         }
 
+        // The contract's terms (#257, #424), the section above the Documents one: absent without a contract, then the
+        // duration, the commission worded for the mandate's type, the visit fee, and the signing dates once signed.
+        function renderTerms(state) {
+            var section = $("[data-terms-section]");
+            var contract = contractOf(id);
+            section.hidden = !contract;
+            if (!contract) return;
+            $("[data-terms-duration]").textContent = contract.durationMonths + " mois";
+            $("[data-terms-commission]").textContent = commissionLabel(id, contract.commissionRate);
+            $("[data-terms-visit-fee]").textContent = contract.visitFee > 0
+                ? formatAmount(contract.visitFee) + "\u00A0FCFA" : "Aucun frais de visite";
+            // Signed only: before, there is no signature date and no end date.
+            var signed = !!state.approvedAt;
+            $("[data-terms-signed]").hidden = !signed;
+            $("[data-terms-valid]").hidden = !signed;
+            if (signed) {
+                $("[data-terms-signed-at]").textContent = formatDate(state.approvedAt);
+                $("[data-terms-valid-until]").textContent =
+                    formatDate(addMonths(state.approvedAt, contract.durationMonths));
+            }
+        }
+
         function render() {
             var state = stateOf(id);
             var closed = state.status === "CLOSED" || state.status === "CANCELLED";
@@ -3534,6 +3607,7 @@
             renderMatches();
             renderMandateStats();
             renderPendingVisit();
+            renderTerms(state);
 
             $("[data-close]").hidden = closed;
             // Before its approval a mandate can't be closed with a lease (409 MANDATE_NOT_APPROVED): only cancelled.
@@ -6640,22 +6714,64 @@
 
     /* ---------- mandate/contract.html ---------- */
 
+    // The commission field's one message, whatever the mistake: MandateContractRules words the server's.
+    var COMMISSION_ERROR = "Indiquez un pourcentage de 1 à 20, avec deux décimales au plus.";
+
+    // 1 to 20, a comma or a dot, two decimals at most — what MandateContractRules accepts, checked again on the page.
+    function validCommission(value) {
+        var typed = String(value).trim();
+        if (!/^\d{1,2}([.,]\d{1,2})?$/.test(typed)) return false;
+        var rate = Number(typed.replace(",", "."));
+        return rate >= 1 && rate <= 20;
+    }
+
     // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
         bindAmount($("#visitFee"));
-        // v2: the mandate's wording (?id=): a sale adds its commission field (a proposal, see contract.html).
-        var id = new URLSearchParams(window.location.search).get("id");
+        // The static page is a rental's form (201, the back link's mandate); ?id= picks the sample and its wording.
+        var id = new URLSearchParams(window.location.search).get("id") || "201";
         if (!MANDATES[id]) return;
         var p = partyWords(MANDATES[id]);
+        var resend = stateOf(id).status === "PENDING_APPROVAL";
         // "le vendeur" → "au vendeur", "l'acheteur" → "à l'acheteur"
         var to = p.the.indexOf("le ") === 0 ? "au " + p.the.slice(3) : "à " + p.the;
         $("[data-contract-title]").textContent = "Envoyer le mandat " + to;
         $("[data-contract-intro]").textContent = "Confirmez les conditions que " + p.the + " acceptera en signant.";
-        $("[data-contract-submit]").textContent = "Envoyer " + to;
+        $("[data-contract-submit]").textContent = resend ? "Renvoyer" : "Envoyer " + to;
+        $("[data-contract-email]").textContent = contactOf(id).email;
         $all("[data-back-link]").forEach(function (a) {
             a.href = "../mandate.html?id=" + encodeURIComponent(id);
         });
+        // A rental words the commission with its own base; every mandate carries the field (#424).
         applyDealWording(isSale(id));
+
+        var form = $("[data-contract-form]");
+        var input = $("#commissionRate");
+        var error = $("[data-commission-error]");
+        // The contract's own rate when it has one, else the type's default (5 % a sale, 8,33 % a rental).
+        var contract = contractOf(id);
+        input.value = contract ? contract.commissionRate : defaultCommissionRate(id);
+        input.addEventListener("input", function () {
+            if (input.getAttribute("aria-invalid") === "true") setFieldError(input, error, null);
+        });
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (!validCommission(input.value)) {
+                setFieldError(input, error, COMMISSION_ERROR);
+                input.focus();
+                return;
+            }
+            // PROTOTYPE: simulates POST /v1/mandates/{id}/contract — the terms are stored on the contract and the
+            // mandate goes back to the client's signature (PENDING_APPROVAL), as production redirects to its page.
+            var next = stateOf(id);
+            next.status = "PENDING_APPROVAL";
+            next.requestedAt = Date.now();
+            next.commissionRate = input.value.trim();
+            next.durationMonths = Number($("#contractDuration").value);
+            next.visitFee = Number(($("#visitFee").value || "").replace(/\D/g, "")) || 0;
+            saveState(id, next);
+            window.location.href = "../mandate.html?id=" + encodeURIComponent(id);
+        });
     }
 
     // For the pages' own scripts (visit.js): the helpers they share with this file.

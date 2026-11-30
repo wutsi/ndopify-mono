@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261126a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261129a">
     <link rel="stylesheet" href="assets/css/listing.css">
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <script src="assets/js/partner-central.js?v=20261128a" defer></script>
+    <script src="assets/js/partner-central.js?v=20261129a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -577,6 +577,42 @@
                             </article>
                         </li>
                     </template>
+                </section>
+
+                <!--
+                    The contract's terms (#257, #424): reference data about the mandate, like the search below, not one
+                    step's action — so they are not repeated in the progress panels. Set when the mandate is sent
+                    (mandate/contract.html), hence absent until a contract exists. *Durée*, the *Commission* — a rate
+                    of the base the mandate states: the final sale price, or the signed lease's total rent on its
+                    duration — then the *Frais de visite*, then the signing dates once signed. A rental words its own
+                    commission (*8,33 % du loyer total sur la durée du bail signé*), a sale keeps *7 % du prix de
+                    vente*; no mandate without a contract shows a commission row. Every row is server-rendered in
+                    production; the script fills the sample's contract.
+                -->
+                <section class="home-section" aria-labelledby="terms-title" data-terms-section hidden>
+                    <h2 id="terms-title">Termes du contrat</h2>
+                    <dl class="review">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" data-terms-duration>6 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value" data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value" data-terms-visit-fee>Aucun frais de visite</dd>
+                        </div>
+                        <div class="review__item" data-terms-signed hidden>
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" data-terms-signed-at></dd>
+                        </div>
+                        <div class="review__item" data-terms-valid hidden>
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" data-terms-valid-until></dd>
+                        </div>
+                    </dl>
                 </section>
 
                 <!--

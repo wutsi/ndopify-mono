@@ -799,8 +799,8 @@ h1.alert__title {
     font-size: var(--step-hint);
 }
 
-/* The contract's terms: one field per line at every width (duration, a sale's commission, the visit fee), so the
-   page reads the same on a phone as on a desktop. */
+/* The contract's terms: one field per line at every width (duration, the commission, the visit fee), so the page
+   reads the same on a phone as on a desktop. */
 .mandate-terms__fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -812,9 +812,10 @@ h1.alert__title {
     padding-right: 4.5rem;
 }
 
-/* A sale's commission is written "% du prix": a longer suffix, so that field keeps more room for the number. */
+/* The commission is written "% du prix" on a sale and "% du loyer total" on a rental (#424): the longer suffix, so
+   that field keeps its number clear of it at every width. */
 .mandate-terms__fields .input-unit--percent .input {
-    padding-right: 7rem;
+    padding-right: 10rem;
 }
 
 /* The end section follows Sa recherche without the sections' separator: its box and a gap set it apart. */

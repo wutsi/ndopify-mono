@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Envoyer le mandat — Ndopify Partner Central</title>
-    <meta name="description" content="Envoyer un mandat au client pour signature : durée, commission d'une vente et frais de visite.">
+    <meta name="description" content="Envoyer un mandat au client pour signature : durée, commission et frais de visite.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="apple-touch-icon" href="../assets/images/icon.png">
@@ -13,34 +13,36 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/find-property.css">
-    <link rel="stylesheet" href="../assets/css/home.css?v=20261122a">
-    <script src="../assets/js/partner-central.js?v=20261122b" defer></script>
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261129a">
+    <script src="../assets/js/partner-central.js?v=20261129a" defer></script>
 </head>
 <!--
     PROTOTYPE: the contract send page (story #201), reached from the mandate page's "Envoyer au client".
     Static copy of templates/mandate/contract.html; the fee formats as typed.
     v2: ?id= picks the mandate's wording (?id=104 once accepted, a buyer's sale search; ?id=301's contract is already
-    signed but shows the seller's form). A SALE mandate adds the "Commission" field, in % of the sale price (#257):
-    the agent types it here, default 5 %, and the contract stores it (commissionRate, next to durationMonths and
-    visitFee). It is per mandate and the buyer's SEARCH contract says the buyer owes it, the seller's LISTING contract
-    the seller; a rental keeps the contract's 1 month of rent, with no field. Only the seller's sale mandate is
-    exclusive, the buyer's carries no exclusivity clause.
+    signed but shows the seller's form). Every mandate carries the "Commission" field (#257, #424), in % of the base
+    the mandate states: a SALE's final sale price ("% du prix", default 5), a RENTAL's total rent over the signed
+    lease ("% du loyer total", default 8,33). The contract stores it (commissionRate, next to durationMonths and
+    visitFee), and the agent types up to two decimals, 1 to 20. It is per mandate and the buyer's SEARCH contract says
+    the buyer owes it, the seller's LISTING contract the seller. Only the seller's sale mandate is exclusive, the
+    buyer's carries no exclusivity clause.
     Samples: 301 (a seller's villa) and 302 (a seller's plot of land) have a signed contract, so the form re-opens
     pre-filled from it — 5 % and 7 %; 104 (a buyer's search) has no contract yet, so it opens at the 5 % default;
-    201 (a rental) has no commission field. The field is written enabled and required, as the server renders a SALE's
-    form: without the script the page still posts it. The script only hides and disables it on a rental
-    (data-sale-only) and checks its value for the agent (a whole number, 1 to 20): MandateContractRules checks it
-    again server-side, the page posting without any script.
+    201 (a renter's search) has no contract either, so it opens at the 8,33 % default; 202 is a rental whose contract
+    states 10 % and whose "Renvoyer" the page shows. The field is written enabled and required, as the server renders
+    it for every mandate: without the script the page still posts it, as the static render of a rental. The script
+    only picks the value from the contract (or the type's default) and checks it for the agent (1 to 20, two decimals
+    at most): MandateContractRules checks it again server-side, the page posting without any script.
 
     Sending a mandate's contract (MandateContractController), on its own page reached from the mandate page's
     "Envoyer au client" (ASSIGNED) or "Renvoyer" (PENDING_APPROVAL). The agent confirms the terms the customer accepts
-    by signing: the duration, a sale's commission and the visit fee the visitors pay the agent for each visit,
-    offline, Ndopify collecting nothing. The form posts without any script: the rules are re-checked server-side.
+    by signing: the duration, the commission and the visit fee the visitors pay the agent for each visit, offline,
+    Ndopify collecting nothing. The form posts without any script: the rules are re-checked server-side.
 
     "mandate" is the mandate, "form" (MandateContractForm) the answers, "errors" its errors per field, "resend"
     true for PENDING_APPROVAL (the button reads "Renvoyer"), "email" the address the contract goes to (may be null),
     "signatureTtlDays" the days given to sign (null before the first send), "months" 1..12 and "currency" the
-    tenant's currency. A rental's commissionRate is null.
+    tenant's currency.
 -->
 <body data-page="mandate-contract">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -83,7 +85,7 @@
             </div>
 
             <form class="form" method="post" novalidate data-contract-form>
-                <!-- The terms, one per line at every width: the duration, a sale's commission, the visit fee. -->
+                <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
                 <div class="mandate-terms__fields">
                     <div class="field">
                         <label class="field__label" for="contractDuration">Durée</label>
@@ -107,21 +109,26 @@
                     </div>
 
                     <!--
-                        v2 (#257): a sale's commission, in % of the sale price its own party owes the agent (the buyer's
-                        SEARCH contract says the buyer owes it, the seller's LISTING contract the seller). Enabled and
-                        required here, as the server renders a SALE's form; the script hides and disables it on a rental,
-                        whose success fee stays the contract's 1 month of rent.
+                        v2 (#257, #424): the commission every mandate carries, in % of the base the mandate states —
+                        the final sale price ("% du prix") or the signed lease's total rent ("% du loyer total") — its
+                        own party owes the agent (the buyer's SEARCH contract says the buyer owes it, the seller's
+                        LISTING contract the seller). Written as a rental, the value 8,33 and this hint, so a rental's
+                        form is the static render; the script takes the sale's wording and every mandate's own rate.
+                        Enabled and required, as the server renders it for every mandate.
                     -->
-                    <div class="field" data-sale-only>
-                        <label class="field__label" for="commissionRate">Commission</label>
+                    <div class="field">
+                        <label class="field__label" for="commissionRate">Commission <span class="visually-hidden">en pourcentage</span></label>
                         <div class="input-unit input-unit--percent">
                             <input class="input" id="commissionRate" name="commissionRate" type="text"
-                                   inputmode="numeric" autocomplete="off" required
-                                   aria-describedby="commissionRate-hint commissionRate-error" value="5">
-                            <span aria-hidden="true" class="input-unit__suffix">% du prix</span>
+                                   inputmode="decimal" autocomplete="off" required
+                                   aria-describedby="commissionRate-hint commissionRate-error" value="8,33">
+                            <span aria-hidden="true" class="input-unit__suffix"
+                                  data-sale-text="% du prix">% du loyer total</span>
                         </div>
-                        <p class="field__hint" id="commissionRate-hint">Du prix de vente final, due seulement si la
-                            vente se conclut grâce à vous. Réglée directement à vous.</p>
+                        <p class="field__hint" id="commissionRate-hint"
+                           data-sale-text="Du prix de vente final, due seulement si la vente se conclut grâce à vous. Réglée directement à vous.">Du
+                            loyer total sur la durée du bail signé, due seulement si le bail se conclut grâce à vous.
+                            Réglée directement à vous.</p>
                         <p class="field__error" id="commissionRate-error" data-commission-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                     </div>
 
@@ -141,8 +148,8 @@
                 <div class="hint">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                     <p>
-                        Le contrat est envoyé par e-mail à <strong>ray@gmail.com</strong>, qui le signe
-                        en ligne.
+                        Le contrat est envoyé par e-mail à <strong data-contract-email>jp.fotso@example.com</strong>, qui
+                        le signe en ligne.
                         <span>Passé le délai de <span>7</span>&nbsp;jours, renvoyez-le&nbsp;: le client a de
                             nouveau ce délai pour le signer.</span>
                         Ndopify ne perçoit aucun paiement.
