@@ -37,11 +37,11 @@ data class ContractEntity(
     val visitFeeAmount: Long = 0, // Per visit, paid to the agent offline; 0 = none
     val visitFeeCurrency: String = "", // Empty on a legacy row: read it as the tenant's
 
-    // The legacy whole-percent column (V17_0): read only, V28_0 moves it to commissionRatePercent
+    // The legacy whole-percent column (V17_0): read only, V29_0 moves it to commissionRatePercent
     val commissionRate: Int? = null,
 
     // The success commission in % of the contract's base (the final sale price, or the signed lease's total rent), two
-    // decimals at most; null on a legacy rental row. V28_0 backfills it from commissionRate
+    // decimals at most; null on a legacy rental row. V29_0 backfills it from commissionRate
     val commissionRatePercent: BigDecimal? = null,
     val signatureRequestedAt: Date? = null, // Set by each request for signature, with signatureDeadline
     val signatureDeadline: Date? = null, // Set by each request for signature
@@ -54,7 +54,7 @@ data class ContractEntity(
     @Version
     val version: Long? = null,
 ) {
-    // A contract written before V28_0 carries only the legacy whole percentage: read it as the rate
+    // A contract written before V29_0 carries only the legacy whole percentage: read it as the rate
     val successCommissionRate: BigDecimal?
         get() = commissionRatePercent ?: commissionRate?.toBigDecimal()
 }

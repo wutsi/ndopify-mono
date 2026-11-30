@@ -496,7 +496,7 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `ContractService.setTerms` applies a mandate's duration (1..36) and fee to a DRAFT / PENDING_SIGNATURE contract
   (409 `CONTRACT_EXPIRED` / `CONTRACT_CANCELLED` / `CONTRACT_ALREADY_SIGNED` otherwise), under the contract's lock.
   `commissionRate` is every mandate contract's success commission, 1..20 % with two decimals at most, of its base (the
-  final sale price, or the signed lease's total rent): stored as `commission_rate_percent` (`DECIMAL(5,2)`, `V28_0`,
+  final sale price, or the signed lease's total rent): stored as `commission_rate_percent` (`DECIMAL(5,2)`, `V29_0`,
   expand-only: backfilled from the legacy `commission_rate`, read as `successCommissionRate` with the legacy column as
   fallback; the legacy column and its fallback go with their own story); required for `SEARCH` / `LISTING` /
   `SALE_SEARCH` / `SALE_LISTING`, null for a `LEASE_AGREEMENT`; applied with the terms by `setTerms`; exposed as
