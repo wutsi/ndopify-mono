@@ -273,9 +273,10 @@
                     A landlord's mandate with its listing published: the clients the listing was sent to, where a
                     search has its Biens correspondants. One card per client who didn't refuse it, grouped by what the
                     agent does next (requests to confirm, visits to come, interested, waiting); the visit they asked
-                    for sits inside that card, and the outcomes line only counts the refused ones. Each opens its
-                    search's mandate page; another agent's client is neither named nor linked (its mandate is
-                    protected) and never gets a visit block.
+                    for and the visit another agent hosts for its own client both sit inside that card, and the
+                    outcomes line only counts the refused ones. Each opens its search's mandate page; another agent's
+                    client is neither named nor linked (its mandate is protected). A hosted visit with no proposal row
+                    is not shown here; the Espace agent still lists it.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
@@ -301,13 +302,28 @@
                                                 <span th:unless="${row.url}" data-proposal-protected><span
                                                         th:text="${row.client}" data-proposal-client>Client d'un autre agent</span></span>
                                             </h3>
-                                            <p th:if="${row.visit == null}"
+                                            <p th:if="${row.visit == null and row.hostedVisit == null}"
                                                th:class="|status-tag status-tag--${row.tag.style}|"
                                                th:text="${row.tag.label}" data-proposal-tag>Intéressé</p>
                                         </div>
                                         <th:block th:if="${row.visit != null}">
                                             <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client})}"></div>
                                         </th:block>
+                                        <div class="visit-detail visit-detail--hosted" th:if="${row.hostedVisit}" th:with="v=${row.hostedVisit}"
+                                             data-proposal-hosted-visit>
+                                            <p class="visit-detail__when">
+                                                <span class="visit-detail__icon" aria-hidden="true">
+                                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                                </span>
+                                                <span th:text="${v.at}" data-hosted-visit-when>dim. 22 novembre 2026 à 10:30</span>
+                                            </p>
+                                            <p class="co-visit-detail__type">
+                                                <svg class="icon" th:unless="${v.video}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-hosted-visit-type-icon="ON_SITE"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
+                                                <svg class="icon" th:if="${v.video}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-hosted-visit-type-icon="VIDEO"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
+                                                <span th:text="${v.typeLabel}" data-hosted-visit-type>Sur place</span>
+                                                <span class="status-tag status-tag--info" th:if="${v.inProgress}" data-hosted-visit-progress>En cours</span>
+                                            </p>
+                                        </div>
                                         <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
                                            th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
                                         <th:block th:if="${row.otherAgent}">
@@ -327,17 +343,6 @@
                         Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
                         signées, il apparaît dans ses <em>Biens correspondants</em>, d'où vous l'envoyez au client.
                     </p>
-                </section>
-
-                <section class="home-section listing-visits" aria-labelledby="co-brokerage-visits-title"
-                         th:if="${!#lists.isEmpty(coBrokerageVisits)}" data-co-brokerage-visits>
-                    <h2 id="co-brokerage-visits-title">Visites d'autres agents</h2>
-                    <p>Un autre agent organise ces visites de votre bien : vous accueillez l'agent et son client sur place.</p>
-                    <ul>
-                        <th:block th:each="v : ${coBrokerageVisits}">
-                            <li th:replace="~{fragments/co-brokerage-visit :: coBrokerageVisit(${v})}"></li>
-                        </th:block>
-                    </ul>
                 </section>
 
                 <!--

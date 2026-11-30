@@ -553,36 +553,71 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `approved - landlord with listing published - hosted visits block`() {
+    fun `approved - landlord with listing published - a hosted visit sits in its proposal card`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         publishedListing()
         doReturn(
             listOf(
                 CoBrokerageVisitSummary(
-                    id = 8001,
-                    listingId = 501,
-                    agentId = VisitFixtures.OTHER_AGENT_ID,
-                    status = VisitStatus.CONFIRMED,
-                    type = VisitType.ON_SITE,
-                    scheduledAt = Date(VisitFixtures.NOW),
+                    id = 8001, listingId = 501, matchId = 9003, agentId = VisitFixtures.OTHER_AGENT_ID,
+                    status = VisitStatus.CHECKED_IN, type = VisitType.VIDEO,
+                    scheduledAt = date("2026-11-22T09:30:00Z"), // 10:30 in the tenant's Africa/Douala
                 ),
             ),
         ).whenever(visitClient).coBrokerageOnListing(501)
-        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+        val card = page.selectFirst("#proposal-9003")!!
+
+        assertNull(card.selectFirst("[data-proposal-tag]"))
+        assertEquals("dim. 22 novembre 2026 à 10:30", card.selectFirst("[data-hosted-visit-when]")?.text())
+        assertEquals("Visite vidéo", card.selectFirst("[data-hosted-visit-type]")?.text())
+        assertEquals("En cours", card.selectFirst("[data-hosted-visit-progress]")?.text())
+        // Read-only and private: no visit page, no second agent card, no customer, no listing line
+        assertNull(card.selectFirst("[data-visit-link]"))
+        assertEquals(1, card.select("[data-agent-card]").size)
+        assertFalse(card.selectFirst("[data-proposal-hosted-visit]")!!.text().contains("Sandrine Eboa"))
+        assertNull(page.selectFirst("[data-co-brokerage-visits]"))
+    }
+
+    @Test
+    fun `a confirmed hosted visit has no en-cours tag and no visit page link`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListing()
+        doReturn(
+            listOf(
+                CoBrokerageVisitSummary(
+                    id = 8001, listingId = 501, matchId = 9003, agentId = VisitFixtures.OTHER_AGENT_ID,
+                    status = VisitStatus.CONFIRMED, type = VisitType.ON_SITE,
+                    scheduledAt = date("2026-11-22T09:30:00Z"),
+                ),
+            ),
+        ).whenever(visitClient).coBrokerageOnListing(501)
+
+        val card = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("#proposal-9003")!!
+
+        assertEquals("Sur place", card.selectFirst("[data-hosted-visit-type]")?.text())
+        assertNull(card.selectFirst("[data-hosted-visit-progress]"))
+        assertNull(card.selectFirst("[data-visit-link]"))
+    }
+
+    @Test
+    fun `a hosted visit with no proposal card renders nowhere`() {
+        publishedListing()
+        doReturn(
+            listOf(
+                CoBrokerageVisitSummary(
+                    id = 8001, listingId = 501, matchId = 9004, agentId = VisitFixtures.OTHER_AGENT_ID,
+                    status = VisitStatus.CONFIRMED, type = VisitType.ON_SITE, scheduledAt = Date(VisitFixtures.NOW),
+                ),
+            ),
+        ).whenever(visitClient).coBrokerageOnListing(501)
 
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
-        val block = page.selectFirst("[data-co-brokerage-visits]")!!
-        val card = block.selectFirst(".co-visit-card")!!
-        assertEquals("co-visit-8001", card.id())
-        assertEquals("Visites d'autres agents", block.selectFirst("#co-brokerage-visits-title")?.text())
-        val footer = card.selectFirst(".agent-card")!!
-        assertEquals("https://cdn.ndopify.com/clarisse.jpg", footer.selectFirst(".agent-card__avatar img")?.attr("src"))
-        assertEquals("Clarisse Mbarga", footer.selectFirst(".agent-card__name")?.text())
-        assertEquals("/agent?id=30&back=/mandates/201%23co-brokerage-visits-title", footer.selectFirst("a.agent-card__name")?.attr("href"))
-        assertEquals("https://wa.me/237699000002", footer.selectFirst("a.agent-card__whatsapp")?.attr("href"))
-        assertFalse(card.text().contains("Avec"))
-        assertFalse(card.text().contains("Sandrine Eboa"))
+        assertNull(page.selectFirst("[data-proposal-hosted-visit]"))
+        assertNull(page.selectFirst("[data-co-brokerage-visits]"))
+        assertNull(page.selectFirst("[data-visits-unavailable]"))
     }
 
     @Test
