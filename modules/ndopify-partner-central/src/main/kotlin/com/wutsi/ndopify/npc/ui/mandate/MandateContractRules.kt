@@ -20,8 +20,6 @@ object MandateContractRules {
 
     const val DEFAULT_SALE_COMMISSION = 5.0
     const val DEFAULT_RENTAL_COMMISSION = 8.33
-    const val MIN_COMMISSION = MandateRates.MIN
-    const val MAX_COMMISSION = MandateRates.MAX
 
     /** The contract's own terms when it has some, else 6 months, no fee and the default commission for the type. */
     fun prefill(contract: Contract?, separator: String, sale: Boolean): MandateContractForm = MandateContractForm(
