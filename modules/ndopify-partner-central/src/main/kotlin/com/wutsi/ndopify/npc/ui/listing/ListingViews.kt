@@ -166,20 +166,30 @@ object ListingViews {
     ): List<ListingVisitView> =
         visits
             .sortedWith(compareBy<CoBrokerageVisitSummary> { it.scheduledAt?.time }.thenBy { it.id })
-            .map { visit ->
-                val agent = agents[visit.agentId]?.let { AgentCardViews.of(it, back) }?.takeIf { it.name.isNotBlank() }
-                val title = listingLabels[visit.listingId]
-                ListingVisitView(
-                    id = visit.id,
-                    at = visit.scheduledAt?.let { VisitSlots.dateTimeLabel(it, tenant, formatter) }.orEmpty(),
-                    typeLabel = VisitRules.typeLabel(visit.type),
-                    inProgress = visit.status == VisitStatus.CHECKED_IN,
-                    agent = agent,
-                    listingTitle = title,
-                    listingUrl = title?.let { "/listings/${visit.listingId}" },
-                    video = visit.type == VisitType.VIDEO,
-                )
+            .map { summary ->
+                val agent = agents[summary.agentId]?.let { AgentCardViews.of(it, back) }?.takeIf { it.name.isNotBlank() }
+                val title = listingLabels[summary.listingId]
+                visit(summary, agent, title, tenant, formatter)
             }
+
+    /** One hosted visit as a card; [agent] and [listingTitle] null for a proposal card (no agent, no listing line). */
+    private fun visit(
+        visit: CoBrokerageVisitSummary,
+        agent: AgentCardView?,
+        listingTitle: String?,
+        tenant: Tenant,
+        formatter: TenantFormatter,
+    ): ListingVisitView =
+        ListingVisitView(
+            id = visit.id,
+            at = visit.scheduledAt?.let { VisitSlots.dateTimeLabel(it, tenant, formatter) }.orEmpty(),
+            typeLabel = VisitRules.typeLabel(visit.type),
+            inProgress = visit.status == VisitStatus.CHECKED_IN,
+            agent = agent,
+            listingTitle = listingTitle,
+            listingUrl = listingTitle?.let { "/listings/${visit.listingId}" },
+            video = visit.type == VisitType.VIDEO,
+        )
 
     /** "Appartement 2 chambres · Bonapriso": the listing's line on the co-brokerage blocks. */
     fun listingLabel(summary: ListingSummary, locations: Map<Long, Location>): String =
@@ -416,6 +426,10 @@ object ListingViews {
      *
      * A stale visit isn't shown, and a visit of another agent's mandate is ignored. [visits] null is the visits'
      * "unavailable": every proposal still shows, without its visit block, and [ListingClientsView.stats] is null.
+     *
+     * [hostedVisits] are visits another agent organizes on this listing for its own clients: each sits in its match's
+     * card as [ProposalRow.hostedVisit], read-only, and puts the row under *Visites à venir*; joined by match id only,
+     * a match id ≤ 0 and a hosted visit without a matching proposal are ignored.
      */
     fun clients(
         matches: List<Match>,
@@ -428,7 +442,9 @@ object ListingViews {
         formatter: TenantFormatter,
         agents: Map<Long, Agent> = emptyMap(),
         back: String? = null,
+        hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
     ): ListingClientsView {
+        val hosted = hostedVisits.filter { it.matchId > 0 }.associateBy { it.matchId }
         val own = mandates.filter { it.agentId == agentId }.associateBy { it.id }
         val names = customers.mapNotNull { customer ->
             val name = listOf(customer.party.firstName, customer.party.lastName).filter { it.isNotBlank() }.joinToString(" ")
@@ -448,14 +464,17 @@ object ListingViews {
             .mapNotNull { visit -> visit.matchId?.let { it to visit } }
             .toMap()
         val visible = matches.filter { it.status in PROPOSAL_ROWS }
+        val interested = matches.count { it.status == MatchStatus.ACCEPTED }
         val rows = visible
             .sortedWith(
-                compareBy<Match> { group(it, byMatch[it.id]).ordinal }
-                    .thenComparator { a, b -> compare(a, b, byMatch) },
+                compareBy<Match> { group(it, byMatch[it.id], hosted[it.id] != null).ordinal }
+                    .thenComparator { a, b -> compare(a, b, byMatch, hosted) },
             )
             .map { match ->
                 val mandate = own[match.mandateId]
                 val visit = byMatch[match.id]
+                // The visit another agent organizes for its own client on this match: read-only, no own visit block.
+                val hostedVisit = hosted[match.id]?.let { this.visit(it, null, null, tenant, formatter) }
                 // Another agent's client: only that agent may be named and linked, never its client nor its mandate.
                 ProposalRow(
                     matchId = match.id,
@@ -473,13 +492,14 @@ object ListingViews {
                         null
                     },
                     tag = MatchRules.tag(match),
-                    sent = if (visit != null) {
+                    sent = if (visit != null || hostedVisit != null) {
                         match.proposedAt?.let { "Envoyé le ${formatter.date(it)}" }.orEmpty()
                     } else {
                         MatchRules.answer(match, formatter).orEmpty()
                     },
                     visit = visit,
-                    group = group(match, visit),
+                    hostedVisit = hostedVisit,
+                    group = group(match, visit, hostedVisit != null),
                 )
             }
         return ListingClientsView(
@@ -489,25 +509,30 @@ object ListingViews {
                 visitsUnavailable = cards.unavailable,
             ),
             stats = VisitStats.of(visits, now),
-            interested = matches.count { it.status == MatchStatus.ACCEPTED },
+            interested = interested,
         )
     }
 
-    private fun group(match: Match, visit: VisitCardView?): ProposalGroup =
+    private fun group(match: Match, visit: VisitCardView?, hosted: Boolean): ProposalGroup =
         when {
             visit?.status == VisitStatus.REQUESTED -> ProposalGroup.REQUESTED
             visit != null && visit.status in setOf(VisitStatus.CONFIRMED, VisitStatus.CHECKED_IN) -> ProposalGroup.UPCOMING
+            hosted -> ProposalGroup.UPCOMING
             match.status == MatchStatus.ACCEPTED -> ProposalGroup.INTERESTED
             else -> ProposalGroup.WAITING
         }
 
     /** Requested visits soonest expiry first, upcoming visits soonest first, the rest latest answer first. */
-    private fun compare(a: Match, b: Match, visits: Map<Long, VisitCardView>): Int =
-        when (group(a, visits[a.id])) {
+    private fun compare(a: Match, b: Match, visits: Map<Long, VisitCardView>, hosted: Map<Long, CoBrokerageVisitSummary>): Int =
+        when (group(a, visits[a.id], hosted[a.id] != null)) {
             ProposalGroup.REQUESTED -> compareNullable(visits[a.id]?.expiresAt, visits[b.id]?.expiresAt)
-            ProposalGroup.UPCOMING -> compareNullable(visits[a.id]?.at, visits[b.id]?.at)
+            ProposalGroup.UPCOMING -> compareNullable(upcomingAt(a.id, visits, hosted), upcomingAt(b.id, visits, hosted))
             else -> compareDescending(a.answeredAt?.time ?: a.proposedAt?.time, b.answeredAt?.time ?: b.proposedAt?.time)
         }
+
+    /** A UPCOMING row's own visit's `at`, or else its hosted visit's `scheduledAt` (epoch ms). */
+    private fun upcomingAt(id: Long, visits: Map<Long, VisitCardView>, hosted: Map<Long, CoBrokerageVisitSummary>): Long? =
+        visits[id]?.at ?: hosted[id]?.scheduledAt?.time
 
     /** Nulls last. */
     private fun compareNullable(a: Long?, b: Long?): Int =

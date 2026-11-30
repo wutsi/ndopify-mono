@@ -840,17 +840,28 @@ class ListingViewsTest {
         )
     }
 
-    private fun clients(visits: List<VisitSummary>? = emptyList()) =
-        ListingViews.clients(
-            PROPOSALS,
-            SEARCHES,
-            CUSTOMERS,
-            visits,
-            ProfileFixtures.AGENT.id,
-            TENANT,
-            VisitFixtures.NOW,
-            formatter,
-        )
+    private fun hosted(
+        matchId: Long = 9002,
+        status: VisitStatus = VisitStatus.CONFIRMED,
+        type: VisitType = VisitType.ON_SITE,
+        id: Long = 8001,
+    ) = CoBrokerageVisitSummary(
+        id = id,
+        listingId = 501,
+        matchId = matchId,
+        agentId = VisitFixtures.OTHER_AGENT_ID,
+        status = status,
+        type = type,
+        scheduledAt = date(2026, 11, 22, 10, 30),
+    )
+
+    private fun clients(
+        visits: List<VisitSummary>? = emptyList(),
+        hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
+    ) = ListingViews.clients(
+        PROPOSALS, SEARCHES, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
+        hostedVisits = hostedVisits,
+    )
 
     @Test
     fun proposals() {
@@ -871,6 +882,49 @@ class ListingViewsTest {
         )
         assertTrue(view.rows.all { it.visit == null })
         assertEquals(listOf("Intéressés", "En attente"), view.groups.map { it.label })
+    }
+
+    @Test
+    fun `a hosted visit sits in its match's card, under visits to come`() {
+        val view = clients(hostedVisits = listOf(hosted())).proposals
+
+        val row = view.rows.first { it.matchId == 9002L }
+        assertEquals(ProposalGroup.UPCOMING, row.group)
+        assertNull(row.visit)
+        assertEquals("dim. 22 novembre 2026 à 10:30", row.hostedVisit?.at)
+        assertEquals("Sur place", row.hostedVisit?.typeLabel)
+        assertFalse(row.hostedVisit!!.inProgress)
+        assertEquals("Envoyé le 28 oct. 2026", row.sent)
+        assertEquals(listOf("Visites à venir", "Intéressés", "En attente"), view.groups.map { it.label })
+    }
+
+    @Test
+    fun `a checked-in hosted visit is in progress, a video one says so`() {
+        val row = clients(hostedVisits = listOf(hosted(status = VisitStatus.CHECKED_IN, type = VisitType.VIDEO)))
+            .proposals.rows.first { it.matchId == 9002L }
+
+        assertTrue(row.hostedVisit!!.inProgress)
+        assertEquals("Visite vidéo", row.hostedVisit?.typeLabel)
+        assertTrue(row.hostedVisit!!.video)
+    }
+
+    @Test
+    fun `each hosted visit joins its own match`() {
+        val view = clients(hostedVisits = listOf(hosted(matchId = 9002), hosted(matchId = 9001, id = 8002)))
+            .proposals
+
+        assertEquals(8001L, view.rows.first { it.matchId == 9002L }.hostedVisit?.id)
+        assertEquals(8002L, view.rows.first { it.matchId == 9001L }.hostedVisit?.id)
+        assertEquals(2, view.rows.count { it.hostedVisit != null })
+    }
+
+    @Test
+    fun `a hosted visit without a proposal row is ignored`() {
+        val result = clients(hostedVisits = listOf(hosted(matchId = -1), hosted(matchId = 9004)))
+
+        assertTrue(result.proposals.rows.all { it.hostedVisit == null })
+        assertEquals(3, result.proposals.rows.size)
+        assertEquals(2, result.interested)
     }
 
     @Test

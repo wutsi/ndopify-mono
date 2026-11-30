@@ -489,11 +489,14 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   *Propositions* while it is open; the summary leads with "1 visite". The visits are read in one
   `GET /v1/visits?listing-id=&agent-id=&status=REQUESTED|CONFIRMED|CHECKED_IN|COMPLETED` by the listing's id; that read
   failing shows the section's "unavailable" and leaves every proposal, and a stale visit or one of another agent's is
-  ignored. The same page renders *Visites d'autres agents* for a `PUBLISHED`/`RENTED`/`SOLD` listing
-  (`MandateController.coBrokerageVisits`, the shared `fragments/co-brokerage-visit.html`):
-  `GET /v1/visits/co-brokerage?listing-id=`, its organizer in the standard `agent-card` footer and never A's customer; a
-  failed read or a DRAFT listing leaves it out. A `CLOSED` listing mandate also resolves its listing (RENTED / SOLD), so the block
-  still shows there; its *Actif* panel stays absent. The activity line replaces the WIP `visitStats` line when it is shown. **Another agent's mandate is protected**: only the agent's own mandates among the
+  ignored. The page no longer renders *Visites d'autres agents*: `listingClients` reads
+  `GET /v1/visits/co-brokerage?listing-id=` once, as a secondary read for a `PUBLISHED` listing, and attaches each
+  hosted visit to its proposal row by `matchId`, under *Visites à venir*, as the read-only slot/type/*En cours* block
+  (no listing line, no second agent card, no visit page, never A's customer); a hosted visit with no proposal row (a
+  `RENTED`/`SOLD` listing, a lingering check-in, a failed matches read) is not shown. A `CLOSED` listing mandate also
+  resolves its listing (RENTED / SOLD), but its *Propositions et visites* section is not built (only a `PUBLISHED`
+  listing has one), so it shows no hosted visit; its *Actif* panel stays absent. The activity line replaces the WIP
+  `visitStats` line when it is shown. **Another agent's mandate is protected**: only the agent's own mandates among the
   matches' are looked up (`NdMandateClient.searchByIds`, `id=&agent-id=`, checked again on `agentId`), and only their
   customers (`NdCustomerClient.search`); any other match is "Client d'un autre agent", never named nor linked, its
   customer never asked of ndopify-server; only that agent (`Match.agentId`, the search's agent) is named, in the standard
@@ -578,7 +581,7 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   valid same-origin `?back=` (the agent profile's card) returns there with "← Retour", else the Espace agent with
   "← Retour à l'espace agent"; own listings still return to their mandate. The listing page has no
   *Visites d'autres agents* block any more (neither does it read `GET /v1/visits/co-brokerage?listing-id=`): that block
-  stays on the Espace agent and the mandate page. A visit page's listing link still carries `?match={matchId}` so a
+  stays on the Espace agent. A visit page's listing link still carries `?match={matchId}` so a
   co-brokerage listing opens with that context.
 - A signed search (APPROVED, SEARCH: `MatchRules.matched`) has *Biens correspondants* on its mandate page: the
   PUBLISHED listings of the agent's inventory ndopify-server matched to it (`ui/match/`, see

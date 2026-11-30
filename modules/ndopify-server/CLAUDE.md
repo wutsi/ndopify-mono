@@ -842,7 +842,8 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   agent (B) never sees it, and neither does a search. Co-brokerage visits: the listing's agent (B) is a read-only backstage
   participant. `GET /v1/visits/co-brokerage?listing-id=` returns only `CONFIRMED`/`CHECKED_IN` visits of another
   agent (`agentId != listing.agent.id`), as `CoBrokerageVisitSummary` (no customer, note, code, address, report or
-  feedback), to the listing's agent only. Without `listing-id`, the same endpoint returns the caller agent's
+  feedback), carrying the visit's `matchId` so Partner Central attaches it to the proposal it was sent as, to the
+  listing's agent only. Without `listing-id`, the same endpoint returns the caller agent's
   `CONFIRMED`/`CHECKED_IN` co-brokerage visits across all its `PUBLISHED`/`RENTED`/`SOLD` listings, soonest first (a
   caller without an agent is 403 `VISIT_ACCESS_DENIED`); a present but blank or non-positive `listing-id` is 400
   `HTTP_INVALID_PARAMETER`, never the agent-wide list; the payload is the same and never A's customer.

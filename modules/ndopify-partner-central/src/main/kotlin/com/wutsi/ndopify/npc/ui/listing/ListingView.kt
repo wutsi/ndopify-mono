@@ -92,7 +92,8 @@ data class ProposalsView(
 /**
  * A client the listing was sent to. Another agent's client is "Client d'un autre agent" with no [url] and no [visit]:
  * that agent's mandate is protected, neither its customer nor its mandate is on the page; only that agent is, in the
- * standard card at the bottom of the row ([agent]). A visit the client asked for sits in the same card, as [visit].
+ * standard card at the bottom of the row ([agent]). A visit the client asked for sits in the card as [visit]; the
+ * visit another agent organizes for its own client sits there as [hostedVisit].
  */
 data class ProposalRow(
     val matchId: Long,
@@ -109,6 +110,8 @@ data class ProposalRow(
     val sent: String,
     /** The visit the client asked for, inside the card that led to it; null without one. */
     val visit: VisitCardView? = null,
+    /** The visit another agent hosts on this listing for that client; null without one. Read-only: no action, no link. */
+    val hostedVisit: ListingVisitView? = null,
     val group: ProposalGroup = ProposalGroup.WAITING,
 )
 
@@ -200,8 +203,8 @@ data class PhotoView(
 )
 
 /**
- * A visit another agent organizes on the owner's listing: the home block and the mandate page (the listing page no
- * longer shows them). Never the customer, the note, the code or the report.
+ * A visit another agent organizes on the owner's listing. Never the customer, the note, the code or the report.
+ * It is the home block's card and, agent- and listing-less, the block inside a proposal card.
  */
 data class ListingVisitView(
     /**

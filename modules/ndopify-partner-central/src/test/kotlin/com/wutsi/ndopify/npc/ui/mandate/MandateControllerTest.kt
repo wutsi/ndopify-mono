@@ -45,7 +45,6 @@ import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.document.DocumentSectionView
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
-import com.wutsi.ndopify.npc.ui.listing.ListingVisitView
 import com.wutsi.ndopify.npc.ui.listing.MandateListingView
 import com.wutsi.ndopify.npc.ui.listing.ProposalGroup
 import com.wutsi.ndopify.npc.ui.listing.ProposalsView
@@ -97,6 +96,7 @@ import java.time.LocalDate
 import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -236,30 +236,42 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `approved landlord - published listing - hosted visits`() {
+    fun `approved landlord - published listing - a hosted visit joins its proposal`() {
         publishedListing()
+        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
         doReturn(
             listOf(
                 CoBrokerageVisitSummary(
-                    id = 8001,
-                    listingId = 501,
-                    agentId = VisitFixtures.OTHER_AGENT_ID,
-                    status = VisitStatus.CONFIRMED,
-                    type = VisitType.ON_SITE,
-                    scheduledAt = Date(VisitFixtures.NOW),
+                    id = 8001, listingId = 501, matchId = 9003, agentId = VisitFixtures.OTHER_AGENT_ID,
+                    status = VisitStatus.CONFIRMED, type = VisitType.ON_SITE, scheduledAt = Date(VisitFixtures.NOW),
                 ),
             ),
         ).whenever(visitClient).coBrokerageOnListing(501)
-        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
+        val proposals = model(result)["listingProposals"] as ProposalsView
+        val row = proposals.rows.first { it.matchId == 9003L }
 
-        @Suppress("UNCHECKED_CAST")
-        val visits = model(result)["coBrokerageVisits"] as List<ListingVisitView>
-        assertEquals("Clarisse Mbarga", visits.single().agent?.name)
-        assertEquals("CM", visits.single().agent?.initials)
-        assertEquals("/agent?id=30&back=/mandates/201%23co-brokerage-visits-title", visits.single().agent?.profileUrl)
+        assertNotNull(row.hostedVisit)
+        assertNull(row.visit)
+        assertNull(row.hostedVisit?.agent)
+        assertEquals("Clarisse Mbarga", row.agent?.name) // the card's footer still names the organizer
+        assertFalse(proposals.visitsUnavailable)
+        assertNull(model(result)["coBrokerageVisits"])
         verify(visitClient).coBrokerageOnListing(501)
+    }
+
+    @Test
+    fun `approved landlord - a failed hosted read leaves every proposal`() {
+        publishedListing()
+        doThrow(ResourceAccessException("down")).whenever(visitClient).coBrokerageOnListing(501)
+
+        val proposals = proposals()!!
+
+        assertEquals(3, proposals.rows.size)
+        assertTrue(proposals.rows.all { it.hostedVisit == null })
+        assertFalse(proposals.visitsUnavailable)
+        assertEquals("mandate", mvc.perform(get("/mandates/201")).andReturn().modelAndView?.viewName)
     }
 
     @Test
@@ -274,93 +286,14 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `approved landlord - hosted visits unavailable`() {
-        publishedListing()
-        doThrow(ResourceAccessException("down")).whenever(visitClient).coBrokerageOnListing(501)
-
-        val result = mvc.perform(get("/mandates/201")).andReturn()
-
-        @Suppress("UNCHECKED_CAST")
-        assertTrue((model(result)["coBrokerageVisits"] as List<ListingVisitView>).isEmpty())
-        assertEquals("mandate", result.modelAndView?.viewName)
-    }
-
-    @Test
-    fun `approved landlord - hosted visits with unreadable locations`() {
-        publishedListing()
-        doReturn(
-            listOf(
-                CoBrokerageVisitSummary(
-                    id = 8001,
-                    listingId = 501,
-                    agentId = VisitFixtures.OTHER_AGENT_ID,
-                    status = VisitStatus.CONFIRMED,
-                    type = VisitType.ON_SITE,
-                    scheduledAt = Date(VisitFixtures.NOW),
-                ),
-            ),
-        ).whenever(visitClient).coBrokerageOnListing(501)
-        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
-        doThrow(ResourceAccessException("down")).whenever(locationClient).search(any())
-
-        val result = mvc.perform(get("/mandates/201")).andReturn()
-
-        @Suppress("UNCHECKED_CAST")
-        val visits = model(result)["coBrokerageVisits"] as List<ListingVisitView>
-        assertEquals(1, visits.size)
-    }
-
-    @Test
-    fun `approved landlord - hosted visits with unreadable agent`() {
-        publishedListing()
-        doReturn(
-            listOf(
-                CoBrokerageVisitSummary(
-                    id = 8001,
-                    listingId = 501,
-                    agentId = VisitFixtures.OTHER_AGENT_ID,
-                    status = VisitStatus.CONFIRMED,
-                    type = VisitType.ON_SITE,
-                    scheduledAt = Date(VisitFixtures.NOW),
-                ),
-            ),
-        ).whenever(visitClient).coBrokerageOnListing(501)
-        doThrow(ResourceAccessException("down")).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
-
-        val result = mvc.perform(get("/mandates/201")).andReturn()
-
-        @Suppress("UNCHECKED_CAST")
-        val visits = model(result)["coBrokerageVisits"] as List<ListingVisitView>
-        assertEquals(1, visits.size)
-        assertNull(visits.single().agent)
-    }
-
-    @Test
-    fun `closed listing mandate - hosted visits of its rented listing`() {
+    fun `closed listing mandate - no proposals and no hosted read`() {
         doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
             .whenever(mandateClient).get(201)
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.RENTED)).whenever(listingClient).get(501)
-        doReturn(
-            listOf(
-                CoBrokerageVisitSummary(
-                    id = 8001,
-                    listingId = 501,
-                    agentId = VisitFixtures.OTHER_AGENT_ID,
-                    status = VisitStatus.CHECKED_IN,
-                    type = VisitType.ON_SITE,
-                    scheduledAt = Date(VisitFixtures.NOW),
-                ),
-            ),
-        ).whenever(visitClient).coBrokerageOnListing(501)
-        doReturn(VisitFixtures.OTHER_AGENT).whenever(agentClient).get(VisitFixtures.OTHER_AGENT_ID)
 
-        val result = mvc.perform(get("/mandates/201")).andReturn()
-
-        @Suppress("UNCHECKED_CAST")
-        val visits = model(result)["coBrokerageVisits"] as List<ListingVisitView>
-        assertEquals(1, visits.size)
-        assertEquals("Clarisse Mbarga", visits.single().agent?.name)
+        assertNull(proposals())
+        verify(visitClient, never()).coBrokerageOnListing(any())
     }
 
     private fun publishedListing() {

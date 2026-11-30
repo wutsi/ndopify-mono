@@ -84,6 +84,7 @@ class VisitMapper {
         CoBrokerageVisitSummary(
             id = visit.id ?: -1,
             listingId = visit.listingId,
+            matchId = visit.matchId,
             agentId = visit.agentId,
             status = visit.status,
             type = visit.type,
