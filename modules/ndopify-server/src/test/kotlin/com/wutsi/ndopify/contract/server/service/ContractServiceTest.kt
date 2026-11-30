@@ -76,6 +76,14 @@ class ContractServiceTest {
     }
 
     @Test
+    fun `findAllByIds - returns the rows it has, ignoring the others`() {
+        doReturn(listOf(ContractEntity(id = "c-1"), ContractEntity(id = "c-2")))
+            .whenever(dao).findAllById(listOf("c-1", "c-2", "c-3"))
+
+        assertEquals(listOf("c-1", "c-2"), service.findAllByIds(listOf("c-1", "c-2", "c-3")).map { it.id })
+    }
+
+    @Test
     fun `create - a rental keeps its decimal commission`() {
         val contract = service.create(request(ContractType.SEARCH, commissionRate = 8.33))
 

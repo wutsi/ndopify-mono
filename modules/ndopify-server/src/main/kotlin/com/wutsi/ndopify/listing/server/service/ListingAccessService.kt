@@ -76,6 +76,18 @@ class ListingAccessService(
     }
 
     /**
+     * The co-brokerage offers are for agents: an authenticated caller whose party is an agent of the tenant — of any
+     * agency, since the offer is what another agent's listing is worth. A customer, or a caller with no party, is 403.
+     */
+    fun ensureCallerIsAgent() {
+        val principal = callerService.getPrincipal()
+        val partyId = callerService.findPartyIdOrNull(principal)
+        if (partyId == null || agentService.findByPartyIdOrNull(partyId) == null) {
+            throw ForbiddenException(error = Error(code = ErrorCode.HTTP_ACCESS_DENIED))
+        }
+    }
+
+    /**
      * Reading who several listings interest, resolving the caller's agent once. An admin, or the agent of every one of
      * them; the caller checks they exist first (404 before 403).
      */

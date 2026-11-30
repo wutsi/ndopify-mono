@@ -13,6 +13,8 @@ import com.wutsi.ndopify.listing.dto.AttachListingImageResponse
 import com.wutsi.ndopify.listing.dto.CreateListingRequest
 import com.wutsi.ndopify.listing.dto.CreateListingResponse
 import com.wutsi.ndopify.listing.dto.GetListingResponse
+import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageRequest
+import com.wutsi.ndopify.listing.dto.SearchListingCoBrokerageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingImageRequest
 import com.wutsi.ndopify.listing.dto.SearchListingImageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingRequest
@@ -22,6 +24,7 @@ import com.wutsi.ndopify.listing.dto.SearchListingStatsResponse
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
 import com.wutsi.ndopify.listing.server.mapper.ListingMapper
 import com.wutsi.ndopify.listing.server.service.ListingAccessService
+import com.wutsi.ndopify.listing.server.service.ListingCoBrokerageService
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.listing.server.service.ListingSectionService
 import com.wutsi.ndopify.listing.server.service.ListingService
@@ -53,6 +56,7 @@ class ListingEndpoints(
     private val sectionService: ListingSectionService,
     private val accessService: ListingAccessService,
     private val statsService: ListingStatsService,
+    private val coBrokerageService: ListingCoBrokerageService,
 ) {
     @GetMapping("/stats")
     fun stats(@ModelAttribute request: SearchListingStatsRequest): SearchListingStatsResponse {
@@ -88,6 +92,32 @@ class ListingEndpoints(
         val listing = service.findById(id)
         accessService.ensureCanRead(listing)
         return GetListingResponse(listing = mapper.toListing(listing, sectionService.summaries(listing)))
+    }
+
+    /**
+     * The co-brokerage offer of several listings, for agents: the listing's mandate share and the estimate on its own
+     * figures. 400 [ErrorCode.HTTP_MISSING_PARAMETER] without an id, 404 [ErrorCode.LISTING_NOT_FOUND] for an unknown
+     * or unreadable listing, 403 [ErrorCode.HTTP_ACCESS_DENIED] for a caller who isn't an agent. The listing itself
+     * stays public: the customer and the anonymous public never receive the rate.
+     */
+    @GetMapping("/co-brokerage")
+    fun coBrokerage(@ModelAttribute request: SearchListingCoBrokerageRequest): SearchListingCoBrokerageResponse {
+        if (request.listingIds.isEmpty()) {
+            throw BadRequestException(
+                error = Error(
+                    code = ErrorCode.HTTP_MISSING_PARAMETER,
+                    parameter = Parameter(name = "listing-id", type = ParameterType.PARAMETER_TYPE_QUERY),
+                )
+            )
+        }
+        val ids = request.listingIds.distinct()
+        val listings = service.findAllByIds(ids)
+        if (listings.size != ids.size) {
+            throw NotFoundException(error = Error(code = ErrorCode.LISTING_NOT_FOUND))
+        }
+        listings.forEach { accessService.ensureCanRead(it) }
+        accessService.ensureCallerIsAgent()
+        return SearchListingCoBrokerageResponse(offers = coBrokerageService.offers(listings))
     }
 
     @PostMapping
