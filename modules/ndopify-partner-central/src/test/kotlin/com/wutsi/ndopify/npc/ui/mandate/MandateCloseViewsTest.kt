@@ -292,7 +292,7 @@ class MandateCloseViewsTest {
     }
 
     @Test
-    fun `recap - a landlord's listing with the buyer's mandate`() {
+    fun `recap - a landlord's listing closing with the client's search`() {
         val listing = ListingViewsTest.COMPLETE.copy(cityId = 100, neighborhoodId = 1001)
 
         val recap = MandateCloseViews.recap(
