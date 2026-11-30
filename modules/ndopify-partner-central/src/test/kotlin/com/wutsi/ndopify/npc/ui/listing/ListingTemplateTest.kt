@@ -770,6 +770,10 @@ class ListingTemplateTest {
         val page = render()
 
         val line = page.selectFirst("[data-listing-co-brokerage]")!!
+        assertEquals(
+            "Co-courtage de l'agent du bien : 50 % — 150K FCFA",
+            line.text().replace('\u00a0', ' '),
+        )
         assertEquals("Co-courtage de l'agent du bien :", line.selectFirst("span")?.text())
         assertEquals("50 %", line.select("span")[1].text())
         assertEquals("— 150K FCFA", line.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
@@ -785,6 +789,7 @@ class ListingTemplateTest {
 
         val line = render().selectFirst("[data-listing-co-brokerage]")!!
 
+        assertEquals("Co-courtage de l'agent du bien : 40 %", line.text().replace('\u00a0', ' '))
         assertEquals("40 %", line.select("span")[1].text())
         assertNull(line.selectFirst("strong"))
     }
