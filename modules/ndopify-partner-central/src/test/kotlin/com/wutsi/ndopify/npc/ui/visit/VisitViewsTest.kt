@@ -138,7 +138,7 @@ class VisitViewsTest {
         )
 
         assertEquals("Visite annulée", page.cancelledTitle)
-        assertEquals("Vous avez annulé la visite le jeu. 5 novembre 2026 à 07:00.", page.cancelledText)
+        assertEquals("Par vous, le jeu. 5 novembre 2026 à 07:00.", page.cancelledText)
     }
 
     @Test
@@ -195,7 +195,7 @@ class VisitViewsTest {
             ),
         )
         assertEquals("Code refusé par le client", refused.noShowTitle)
-        assertEquals("Déclaré par vous : l'absence du client est enregistrée.", refused.noShowText)
+        assertEquals("Absence enregistrée.", refused.noShowText)
 
         val absentVideo = of(
             VisitFixtures.confirmed().copy(
@@ -268,8 +268,7 @@ class VisitViewsTest {
     @Test
     fun `confirmation names the client and the slot`() {
         assertEquals(
-            "Rendez-vous avec Sandrine Eboa le sam. 7 novembre 2026 à 10:30. " +
-                "Le client a reçu la date, l'adresse et son code.",
+            "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
             VisitViews.confirmation(
                 VisitFixtures.date("2026-11-07T09:30:00Z"),
                 VisitFixtures.CUSTOMER,
@@ -281,13 +280,14 @@ class VisitViewsTest {
 
     @Test
     fun `confirmation without the customer says le client`() {
-        assertTrue(
+        assertEquals(
+            "Le client, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
             VisitViews.confirmation(
                 VisitFixtures.date("2026-11-07T09:30:00Z"),
                 null,
                 VisitFixtures.TENANT,
                 VisitFixtures.FORMATTER,
-            ).startsWith("Rendez-vous avec le client le sam. 7 novembre 2026 à 10:30."),
+            ),
         )
     }
 

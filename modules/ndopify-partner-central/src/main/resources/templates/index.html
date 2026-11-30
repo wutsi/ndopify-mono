@@ -192,7 +192,7 @@
                                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                                 <div>
                                     <p class="alert__title">Refuser ce mandat ?</p>
-                                    <p>Il sera proposé à un autre agent et ne vous sera plus proposé.</p>
+                                    <p>Il passera à un autre agent, définitivement.</p>
                                     <form class="assignment__actions" method="post"
                                           th:action="@{/assignments/{id}/decline(id=${a.id})}">
                                         <button type="submit" class="btn btn--primary" data-decline-confirmed>
@@ -219,8 +219,8 @@
                         <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
                         <div>
                             <p class="alert__title">Visite confirmée</p>
-                            <p th:if="${visitOutcomeText}" th:text="${visitOutcomeText}">Rendez-vous avec Sandrine Eboa le sam. 7 novembre 2026 à 10:30. Le client a reçu la date, l'adresse et son code.</p>
-                            <p th:unless="${visitOutcomeText}">Le client a reçu la date, l'adresse et son code.</p>
+                            <p th:if="${visitOutcomeText}" th:text="${visitOutcomeText}">Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.</p>
+                            <p th:unless="${visitOutcomeText}">Date, adresse et code envoyés au client.</p>
                         </div>
                     </div>
                     <div class="alert alert--warning" role="status" th:case="'invalid-slot'" data-visit-outcome>

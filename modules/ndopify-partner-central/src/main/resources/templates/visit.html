@@ -28,11 +28,10 @@
             <div class="alert alert--warning" th:if="${locked != null}" data-visit-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
-                    <h1 class="alert__title">Cette visite n'est pas disponible</h1>
+                    <h1 class="alert__title">Visite indisponible</h1>
                     <p th:if="${locked == 'not-yours'}">Retrouvez les visites de vos clients dans votre
                         <a th:href="@{/#visits-title}">espace agent</a>.</p>
-                    <p th:unless="${locked == 'not-yours'}">Cette visite ne peut pas être affichée pour le moment.
-                        Réessayez dans quelques instants.</p>
+                    <p th:unless="${locked == 'not-yours'}">Réessayez dans quelques instants.</p>
                 </div>
             </div>
 
@@ -311,13 +310,14 @@
                     <div class="alert alert--error" th:if="${checkInLocked}" data-code-locked>
                         <svg th:replace="~{fragments/icon :: close}"></svg>
                         <div>
-                            <p class="alert__title">Code bloqué après 5 essais.</p>
-                            <p>Le code ne peut plus être saisi pour cette visite.
-                                <a th:href="@{mailto:contact@ndopify.com(subject=${'Visite ' + p.id + ' - code bloqué'})}">Contacter le support Ndopify</a>
-                                pour la débloquer.</p>
-                            <p><a th:if="${p.canNoShow}" th:href="@{|/visits/${p.id}?close=no-show#close-title-noshow|}"
-                                   data-locked-noshow>Déclarer le client absent</a><span th:unless="${p.canNoShow}">Si le
-                                client est absent, vous pourrez le signaler à partir de <strong th:text="${p.noShowFrom}">jeu. 5 novembre 2026 à 10:45</strong>.</span></p>
+                            <p class="alert__title">Code bloqué</p>
+                            <p>5 essais échoués.
+                                <a th:href="@{mailto:contact@ndopify.com(subject=${'Visite ' + p.id + ' - code bloqué'})}">Contactez le support</a>
+                                pour débloquer la visite.</p>
+                            <p>Client absent&nbsp;?<th:block th:if="${p.canNoShow}"> <a
+                                    th:href="@{|/visits/${p.id}?close=no-show#close-title-noshow|}"
+                                    data-locked-noshow>Déclarez-le</a>.</th:block><span th:unless="${p.canNoShow}">
+                                Déclarable dès <strong th:text="${p.noShowFrom}">jeu. 5 novembre 2026 à 10:45</strong>.</span></p>
                         </div>
                     </div>
 
@@ -423,8 +423,8 @@
                     <div class="alert alert--warning" th:if="${p.checkInFlagged}" data-distance-far>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
-                            <p class="alert__title">Vous étiez à <span th:text="${p.distance}">820 m</span> du bien au démarrage</p>
-                            <p>La visite sera vérifiée par l'équipe Ndopify. Vous pouvez la terminer normalement.</p>
+                            <p class="alert__title">Démarrée à <span th:text="${p.distance}">820 m</span> du bien</p>
+                            <p>Ndopify la vérifiera. Terminez-la normalement.</p>
                         </div>
                     </div>
                     <p class="visit-distance" th:unless="${p.distanceKnown}" data-distance-none>Votre position n'a pas pu être relevée au démarrage.</p>
@@ -492,9 +492,9 @@
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <div>
                         <h2 class="alert__title" th:text="${p.cancelledTitle}">Visite annulée</h2>
-                        <p th:text="${p.cancelledText}">Vous avez annulé la visite.</p>
+                        <p th:text="${p.cancelledText}">Par vous, le sam. 7 novembre 2026 à 10:30.</p>
                         <p class="review__multiline" th:if="${p.cancellationReason != null}" th:text="${p.cancellationReason}" data-cancel-reason>« Indisponible. »</p>
-                        <p>Visite prévue le <span th:text="${p.plannedAt}">sam. 7 novembre 2026 à 10:30</span>.</p>
+                        <p>Prévue le <span th:text="${p.plannedAt}">sam. 7 novembre 2026 à 10:30</span>.</p>
                     </div>
                 </div>
 
@@ -511,7 +511,7 @@
                     <svg th:replace="~{fragments/icon :: warning}"></svg>
                     <div>
                         <h2 class="alert__title" th:text="${p.noShowTitle}">Client absent</h2>
-                        <p th:text="${p.noShowText}">Déclaré par vous : l'absence du client est enregistrée.</p>
+                        <p th:text="${p.noShowText}">Absence enregistrée.</p>
                         <p>Visite prévue le <span th:text="${p.plannedAt}">sam. 7 novembre 2026 à 10:30</span>.</p>
                     </div>
                 </div>

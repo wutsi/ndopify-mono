@@ -227,6 +227,18 @@ class VisitTemplateTest {
     }
 
     @Test
+    fun `a start far from the listing says who will check it`() {
+        val page = render(checkedIn().copy(checkedInAt = Date(VisitFixtures.NOW - 5 * 60_000)))
+        val alert = panel(page, "CHECKED_IN")!!.selectFirst("[data-distance-far]")!!
+
+        assertEquals("Démarrée à 820 m du bien", alert.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Ndopify la vérifiera. Terminez-la normalement.",
+            alert.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+    }
+
+    @Test
     fun `completed panel`() {
         val page = render(completed())
         val panel = panel(page, "COMPLETED")!!
@@ -253,9 +265,10 @@ class VisitTemplateTest {
         val panel = panel(page, "CANCELLED")!!
 
         assertTrue(panel.text().contains("Visite annulée"))
-        assertTrue(panel.text().contains("Vous avez annulé la visite le jeu. 5 novembre 2026 à 07:00."))
+        assertTrue(panel.text().contains("Par vous, le jeu. 5 novembre 2026 à 07:00."))
         assertTrue(panel.text().contains("« Indisponible. »"))
-        assertTrue(panel.text().contains("sam. 7 novembre 2026 à 10:30"))
+        assertTrue(panel.text().contains("Prévue le sam. 7 novembre 2026 à 10:30."))
+        assertFalse(panel.text().contains("Visite prévue le"))
     }
 
     @Test
@@ -278,7 +291,8 @@ class VisitTemplateTest {
         val panel = panel(page, "NO_SHOW")!!
 
         assertTrue(panel.text().contains("Le client ne répond pas"))
-        assertTrue(panel.text().contains("Déclaré par vous : l'absence du client est enregistrée."))
+        assertEquals("Absence enregistrée.", panel.selectFirst("[data-panel=NO_SHOW] .alert__title")?.nextElementSibling()?.text())
+        assertTrue(panel.text().contains("Visite prévue le"))
     }
 
     @Test
@@ -322,7 +336,7 @@ class VisitTemplateTest {
 
         assertNotNull(page.selectFirst("[data-visit-locked]"))
         assertNull(page.selectFirst("[data-panel]"))
-        assertTrue(page.text().contains("Cette visite n'est pas disponible"))
+        assertEquals("Visite indisponible", page.selectFirst("[data-visit-locked] .alert__title")?.text())
     }
 
     @Test
@@ -331,7 +345,11 @@ class VisitTemplateTest {
 
         val page = render(get("/visits/7001"))
 
-        assertTrue(page.text().contains("ne peut pas être affichée"))
+        assertEquals("Visite indisponible", page.selectFirst("[data-visit-locked] .alert__title")?.text())
+        assertEquals(
+            "Réessayez dans quelques instants.",
+            page.selectFirst("[data-visit-locked] .alert__title")?.nextElementSibling()?.text(),
+        )
     }
 
     @Test
@@ -563,15 +581,37 @@ class VisitTemplateTest {
 
         val panel = panel(render(get("/visits/7001").session(session)), "WINDOW")!!
 
-        assertTrue(panel.text().contains("Code bloqué après 5 essais"))
-        assertTrue(
-            panel.selectFirst("a[href^=mailto:contact@ndopify.com]")!!.attr("href")
-                .startsWith("mailto:contact@ndopify.com"),
+        val locked = panel.selectFirst("[data-code-locked]")!!
+        assertEquals("Code bloqué", locked.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "5 essais échoués. Contactez le support pour débloquer la visite.",
+            locked.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+        assertEquals("Contactez le support", locked.selectFirst("a[href^=mailto:contact@ndopify.com]")?.text())
+        assertEquals(
+            "Client absent ? Déclarez-le.",
+            locked.selectFirst("p:last-child")!!.text().replace('\u00A0', ' '),
         )
         assertEquals(
             "/visits/7001?close=no-show#close-title-noshow",
             panel.selectFirst("[data-locked-noshow]")?.attr("href"),
         )
+    }
+
+    @Test
+    fun `the locked code before the no-show window names when to declare it`() {
+        doReturn(window().copy(scheduledAt = Date(VisitFixtures.NOW + 30 * 60_000))).whenever(visitClient).get(7001)
+        val session = MockHttpSession().apply { setAttribute("npc.visit.code-locked.7001", true) }
+
+        val locked = panel(render(get("/visits/7001").session(session)), "WINDOW")!!
+            .selectFirst("[data-code-locked]")!!
+
+        assertTrue(
+            locked.selectFirst("p:last-child")!!.text().replace('\u00A0', ' ')
+                .startsWith("Client absent ? Déclarable dès "),
+            locked.selectFirst("p:last-child")?.text(),
+        )
+        assertNull(locked.selectFirst("[data-locked-noshow]"))
     }
 
     @Test

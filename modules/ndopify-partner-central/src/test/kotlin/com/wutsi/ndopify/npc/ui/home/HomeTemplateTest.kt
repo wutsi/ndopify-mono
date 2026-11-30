@@ -287,6 +287,10 @@ class HomeTemplateTest {
         val card = render(get("/?decline=7")).selectFirst("[data-assignment]")!!
 
         assertFalse(card.selectFirst("[data-decline-confirm]")!!.hasAttr("hidden"))
+        assertEquals(
+            "Il passera à un autre agent, définitivement.",
+            card.selectFirst("[data-decline-confirm] .alert__title")?.nextElementSibling()?.text(),
+        )
         assertTrue(card.selectFirst("[data-actions]")!!.hasAttr("hidden"))
         assertEquals("/assignments/7/decline", card.selectFirst("[data-decline-confirm] form")?.attr("action"))
         assertEquals("/#assignment-7", card.selectFirst("[data-decline-cancel]")?.attr("href"))
@@ -886,8 +890,7 @@ class HomeTemplateTest {
 
     @Test
     fun `visit confirmation flash`() {
-        val text = "Rendez-vous avec Sandrine Eboa le sam. 7 novembre 2026 à 10:30. " +
-            "Le client a reçu la date, l'adresse et son code."
+        val text = "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client."
         val page = render(
             get("/").flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED)
                 .flashAttr(VisitController.OUTCOME_TEXT, text),
@@ -902,7 +905,7 @@ class HomeTemplateTest {
         val page = render(get("/").flashAttr(VisitController.OUTCOME, VisitController.CONFIRMED))
 
         assertEquals(
-            "Le client a reçu la date, l'adresse et son code.",
+            "Date, adresse et code envoyés au client.",
             page.selectFirst("[data-visit-outcome] p:not(.alert__title)")?.text(),
         )
     }
