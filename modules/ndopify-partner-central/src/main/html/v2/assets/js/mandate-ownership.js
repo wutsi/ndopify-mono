@@ -214,13 +214,20 @@
             item.textContent = copy.MISSING_PIECES[reason.code] || copy.MISSING_OTHER;
             list.appendChild(item);
         });
-        // Without a reason, the piece is being read: the check runs on its own, and there is nothing to add.
+        // With a reason, a required piece has not been added yet: nothing runs until it is, so the block asks for it
+        // (warning). Without one, the piece is being read: the check runs on its own, and there is nothing to add.
         var missing = verdict.reasons.length > 0;
+        $("[data-ownership-pending]", section).className = "alert " + (missing ? "alert--warning" : "alert--info");
+        $("[data-ownership-pending-title]", section).textContent = missing
+            ? "Pièces manquantes"
+            : "Vérification du propriétaire en cours";
+        $('[data-ownership-pending-icon="missing"]', section).hidden = !missing;
+        $('[data-ownership-pending-icon="reading"]', section).hidden = missing;
         list.hidden = !missing;
         $("[data-ownership-pending-text]", section).hidden = missing;
-        var link = $("[data-ownership-pending-link]", section);
-        link.textContent = missing ? "Ajouter ces pièces dans Documents" : "Voir les documents";
-        link.href = "#documents-title";
+        // With a piece missing the alert only says which: the intro's Documents link and the Documents section below
+        // carry the action. While a piece is read, *Voir les documents* is the block's one action.
+        $("[data-ownership-pending-actions]", section).hidden = missing;
     }
 
     function renderFailed(section, verdict) {

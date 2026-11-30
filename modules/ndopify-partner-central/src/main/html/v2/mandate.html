@@ -669,11 +669,13 @@
                     *le titre* / *un document*), while the Documents rows just below show each piece's type, title and
                     status.
 
-                    PENDING: *Vérification du propriétaire en cours*, no error styling and no status pill (the info block
-                    already says it; the pill is VERIFIED / FAILED only): one line per missing piece,
-                    with what counts (*une carte nationale d'identité (recto et verso) ou un passeport* / *un titre
-                    foncier ou un certificat de propriété*), and a link to the Documents section. With no reason (a
-                    piece still UPLOADED or EXTRACTING) the check is in progress and the section says so.
+                    PENDING has two framings, and no status pill either way (the pill is VERIFIED / FAILED only). With a
+                    piece missing it is a warning block, *Pièces manquantes*: one line per missing piece, with what
+                    counts (*une carte nationale d'identité (recto et verso) ou un passeport* / *un titre foncier ou un
+                    certificat de propriété*), and no action of its own — the intro's Documents link and the Documents
+                    section's *Ajouter un document* are the way to fix it. With no reason (a piece still UPLOADED or
+                    EXTRACTING) nothing is missing: the check runs on its own, and an info block, *Vérification du
+                    propriétaire en cours*, says the reading is in progress.
                     VERIFIED: *Propriétaire vérifié* and the hint that a verified owner is what allows publication
                     (#299), with a link to the mandate's listing (the *Actif* panel's read) — no link, and no dead
                     one, when the mandate has no listing yet. No date, since the verdict has none.
@@ -748,21 +750,21 @@
                         </div>
                     </div>
 
-                    <div class="alert alert--info" hidden data-ownership-pending>
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div class="alert alert--warning" hidden data-ownership-pending>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-ownership-pending-icon="missing"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-ownership-pending-icon="reading" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                         <div>
-                            <p class="alert__title">Vérification du propriétaire en cours</p>
+                            <p class="alert__title" data-ownership-pending-title>Pièces manquantes</p>
                             <ul class="ownership__pieces" data-ownership-pending-reasons>
-                                <li>Il manque la pièce d'identité du propriétaire&nbsp;: une carte nationale
-                                    d'identité (recto et verso) ou un passeport, à son nom.</li>
-                                <li>Il manque le document de propriété&nbsp;: un titre foncier ou un certificat de
-                                    propriété, à son nom.</li>
+                                <li>Pièce d'identité&nbsp;: carte nationale d'identité (recto et verso) ou passeport,
+                                    au nom du propriétaire.</li>
+                                <li>Document de propriété&nbsp;: titre foncier ou certificat de propriété, à son nom.</li>
                             </ul>
-                            <p data-ownership-pending-text hidden>La lecture des pièces est en cours&nbsp;: la
-                                vérification se fera d'elle-même dès qu'elles seront analysées.</p>
-                            <p class="ownership__actions">
+                            <p data-ownership-pending-text hidden>La lecture des pièces est en cours. La vérification
+                                suivra automatiquement.</p>
+                            <p class="ownership__actions" hidden data-ownership-pending-actions>
                                 <a class="btn btn--outline btn--compact" href="#documents-title"
-                                   data-ownership-pending-link>Ajouter ces pièces dans Documents</a>
+                                   data-ownership-pending-link>Voir les documents</a>
                             </p>
                         </div>
                     </div>

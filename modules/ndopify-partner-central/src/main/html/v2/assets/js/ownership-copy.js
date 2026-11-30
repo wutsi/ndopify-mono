@@ -18,14 +18,13 @@
     "use strict";
 
     /*
-     * A *_MISSING reason: the piece the verdict found missing, and what counts for it. No error styling: the check
-     * is in progress, and this is what the agent adds.
+     * A *_MISSING reason: the piece the verdict found missing, and what counts for it. Warning styling: nothing can
+     * run until the piece is added, and this is what the agent adds.
      */
     var MISSING_PIECES = {
-        OWNERSHIP_ID_MISSING: "Il manque la pièce d'identité du propriétaire : une carte nationale d'identité " +
-            "(recto et verso) ou un passeport, à son nom.",
-        OWNERSHIP_DOCUMENT_MISSING: "Il manque le document de propriété : un titre foncier ou un certificat de " +
-            "propriété, à son nom."
+        OWNERSHIP_ID_MISSING: "Pièce d'identité : carte nationale d'identité (recto et verso) ou passeport, " +
+            "au nom du propriétaire.",
+        OWNERSHIP_DOCUMENT_MISSING: "Document de propriété : titre foncier ou certificat de propriété, à son nom."
     };
     var MISSING_OTHER = "Une pièce manque pour vérifier le propriétaire : vérifiez les documents du mandat.";
 
