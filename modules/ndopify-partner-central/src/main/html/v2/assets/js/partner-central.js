@@ -2412,14 +2412,16 @@
         return info.amount == null ? text : text + "\u00A0—\u00A0" + formatMoney(info.amount);
     }
 
-    // A card's co-brokerage callout: the label ("Co-courtage de l'agent du bien" / "Votre co-courtage"), the
-    // share, then the compact amount in bold. The amount stays hidden when the base isn't computable.
-    function fillCoBrokerageCallout(callout, info, label) {
-        if (!callout) return;
-        callout.hidden = !info;
+    // A card's co-brokerage highlight: the label ("Co-courtage de l'agent du bien" / "Votre co-courtage"), the
+    // share as the leading figure, then the compact amount beside it. The amount stays hidden when the base isn't
+    // computable. The label keeps its trailing colon, so the block still reads as the approved sentence.
+    function fillCoBrokerageHighlight(block, info, label) {
+        if (!block) return;
+        block.hidden = !info;
         if (!info) return;
-        $("[data-co-brokerage-label]", callout).textContent = label + "\u00A0: " + info.share + "\u00A0%";
-        var amount = $("[data-co-brokerage-amount]", callout);
+        $("[data-co-brokerage-label]", block).textContent = label + "\u00A0:";
+        $("[data-co-brokerage-share]", block).textContent = info.share + "\u00A0%";
+        var amount = $("[data-co-brokerage-amount]", block);
         amount.hidden = info.amount == null;
         if (info.amount != null) amount.textContent = "\u00A0—\u00A0" + formatMoney(info.amount);
     }
@@ -3129,12 +3131,12 @@
             $("[data-proposal-summary]", item).textContent = summary;
             fillVisit($("[data-proposal-visit]", item), visit, m.otherAgent ? "Client d'un autre agent" : m.client, m.agent);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
-            // #427: another agent's client only — the listing mandate's own share and estimate, in an info callout
-            // under the title, above the visit info; an own-client proposal card shows nothing.
+            // #427: another agent's client only — the listing mandate's own share and estimate, in a highlighted
+            // block under the title, above the visit info; an own-client proposal card shows nothing.
             var ownCoBrokerage = $("[data-proposal-co-brokerage]", item);
             if (ownCoBrokerage) {
                 var ownInfo = m.otherAgent && m.agent ? coBrokerageOf(mandateId) : null;
-                fillCoBrokerageCallout(ownCoBrokerage, ownInfo, "Votre co-courtage");
+                fillCoBrokerageHighlight(ownCoBrokerage, ownInfo, "Votre co-courtage");
             }
             // Another agent's client: their agent sits in the standard footer, at the bottom of the card.
             var agentCard = $("[data-agent-card]", item);
@@ -3900,14 +3902,15 @@
             fact(facts, "Quartier", match.neighbourhood + (match.distanceKm
                 ? " (à " + String(match.distanceKm).replace(".", ",") + " km)" : ""));
             // Co-brokerage: the listing agent sits in the standard footer, at the bottom of the card, named once
-            // even when the client's visit is on that same listing. #427: their mandate's share and estimate sit
-            // in an info callout under the title, above the facts and the visit; an own-inventory match shows nothing.
+            // even when the client's visit is on that same listing. #427: their mandate's share and estimate sit in a
+            // highlighted block under the title, above the facts and the visit, the rate the leading figure; an
+            // own-inventory match shows nothing.
             var coBrokerage = $("[data-match-co-brokerage]", item);
             if (coBrokerage) {
                 var coBrokerageInfo = match.coBrokerage && match.coBrokerageShare != null
                     ? { share: match.coBrokerageShare, amount: match.coBrokerageAmount }
                     : null;
-                fillCoBrokerageCallout(coBrokerage, coBrokerageInfo, "Co-courtage de l'agent du bien");
+                fillCoBrokerageHighlight(coBrokerage, coBrokerageInfo, "Co-courtage de l'agent du bien");
             }
             var agentCard = $("[data-agent-card]", item);
             agentCard.hidden = !match.coBrokerage;

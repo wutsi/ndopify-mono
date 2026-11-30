@@ -43,10 +43,12 @@
     ("50 % — 6,25M FCFA, sur 250M FCFA") when the contract's rate and a base are known — a sale's price
     (the final price once closed), a rental's rent × lease term — and the share alone otherwise. "Modifier" opens
     mandate/co-brokerage.html while the mandate is active; a closed or cancelled mandate keeps it read-only. A
-    co-brokerage match card adds an info callout under its title ("Co-courtage de l'agent du bien"), listing.html?id=5001's "Bien d'un autre agent" block the same wording as a quiet line, and a published listing's proposal
-    card for another agent's client the listing agent's own info callout ("Votre co-courtage : 50 % — 6,25M FCFA") under
-    its title, above the visit info; an own-client proposal card shows nothing. ?price=none is the prototype's
-    missing-price state (share alone).
+    co-brokerage match card adds a highlighted block under its title ("Co-courtage de l'agent du bien"), the rate as
+    the leading figure and the amount beside it; listing.html?id=5001's "Bien d'un autre agent" block keeps the same
+    wording as a quiet line, and a published listing's proposal card for another agent's client carries the listing
+    agent's own highlighted block ("Votre co-courtage : 50 % — 6,25M FCFA") under its title, above the visit info; an
+    own-inventory match and an own-client proposal card show nothing. ?price=none is the prototype's missing-price
+    state (share alone).
     v2 (#256): a buyer's land search that requires documents (104) keeps "Documents exigés" among the visible criteria,
     with the note that a land for sale whose seller declared none of them is not proposed (any one is enough).
     ?id=104&amp;documents=none requires none: "Aucun document exigé", no note.
@@ -386,9 +388,9 @@
                     then the visits to come, then interested, then waiting. A refused one isn't listed. A client of
                     another agent's search is "Client d'un autre agent", not a link: that agent's mandate is
                     protected, neither its client nor its mandate shown; only that agent's name, linked to their
-                    profile. #427: that card also carries the listing agent's own co-brokerage callout ("Votre
-                    co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the visit info; an
-                    own client's card shows none. The visit another agent hosts on the listing sits inside its own match's card, under
+                    profile. #427: that card also carries the listing agent's own highlighted co-brokerage block ("Votre
+                    co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the visit info, the
+                    rate as the leading figure; an own client's card shows none. The visit another agent hosts on the listing sits inside its own match's card, under
                     "Visites à venir": its slot, its type and "En cours" once checked in, never A's customer, note,
                     code, address, report or feedback, and no visit-page link. A hosted visit with no proposal card
                     (a listing no longer published, a lingering check-in) isn't shown here; the Espace agent still
@@ -411,13 +413,18 @@
                                             data-proposal-client></span></a></h3>
                                     <p class="status-tag" data-proposal-tag></p>
                                 </div>
-                                <!-- #427: another agent's client only — the listing agent's own share and estimate,
-                                     an info callout under the title and above the visit; an own-client card hides it. -->
-                                <p class="co-brokerage-callout" data-proposal-co-brokerage hidden>
-                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                                    <span class="co-brokerage-callout__text"><span data-co-brokerage-label></span><strong
-                                        data-co-brokerage-amount hidden></strong></span>
-                                </p>
+                                <!-- #427: another agent's client only — the listing agent's own share and estimate
+                                     as a highlighted block under the title and above the visit, the rate the leading
+                                     figure; an own-client card hides it. -->
+                                <div class="co-brokerage-highlight" data-proposal-co-brokerage hidden>
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label></span>
+                                    <p class="co-brokerage-highlight__value">
+                                        <strong class="co-brokerage-highlight__share"
+                                               data-co-brokerage-share></strong><span
+                                            class="co-brokerage-highlight__amount"
+                                            data-co-brokerage-amount hidden></span>
+                                    </p>
+                                </div>
                                 <div class="visit-detail" data-proposal-visit hidden>
                                     <p class="visit-detail__when">
                                         <span class="visit-detail__icon" data-visit-icon aria-hidden="true"></span>
@@ -525,13 +532,18 @@
                                         onglet)</span></a></h3>
                                     <p class="status-tag" data-match-tag></p>
                                 </div>
-                                <!-- #427: the listing agent's share and estimate, an info callout under the title and
-                                     above the facts and the visit. An own-inventory match hides it. -->
-                                <p class="co-brokerage-callout" data-match-co-brokerage hidden>
-                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                                    <span class="co-brokerage-callout__text"><span data-co-brokerage-label></span><strong
-                                        data-co-brokerage-amount hidden></strong></span>
-                                </p>
+                                <!-- #427: the listing agent's share and estimate as a highlighted block under the title
+                                     and above the facts and the visit, the rate the leading figure. An own-inventory
+                                     match hides it. -->
+                                <div class="co-brokerage-highlight" data-match-co-brokerage hidden>
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label></span>
+                                    <p class="co-brokerage-highlight__value">
+                                        <strong class="co-brokerage-highlight__share"
+                                               data-co-brokerage-share></strong><span
+                                            class="co-brokerage-highlight__amount"
+                                            data-co-brokerage-amount hidden></span>
+                                    </p>
+                                </div>
                                 <dl class="match__facts" data-match-facts></dl>
                                 <!-- Sent: one meta line. A sent, unanswered match (or one the client is interested in
                                      but hasn't booked) also offers the link again, inline: the card keeps its height. -->

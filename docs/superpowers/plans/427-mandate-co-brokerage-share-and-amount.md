@@ -4,7 +4,7 @@
 
 **Goal:** A mandate states the share of its own commission a co-broking agent earns (default 50, 0..50), editable from Partner Central, and shows the estimate that share is worth on the mandate's own figures — on the mandate page, both sides of a co-brokerage match, the read-only listing and the co-brokerage e-mail — never in the customer's contract.
 
-**Architecture:** `ndopify-dto` carries a new agent-only `CoBrokerage(rate, amount, base)` contract, its update request and the listing projection DTOs, released first. `ndopify-server` adds the expand-only `T_MANDATE.co_brokerage_rate INT NOT NULL DEFAULT 50` (default `ndopify.mandate.co-brokerage.rate: 50` on creation), one pure `CoBrokerageEstimates` object (the base and the commission × share maths, in `BigDecimal`, rounded once), `GET|POST /v1/mandates/{id}/co-brokerage` for the mandate's agent, `GET /v1/listings/co-brokerage?listing-id=` for any agent reading another agent's listing, and the e-mail line. The `Mandate`, `Match`, `Listing` and `ListingSummary` DTOs are unchanged: the customer and the anonymous public never receive the rate. `ndopify-partner-central` ports the approved prototype: the *Co-courtage* section and its form page, the callout on both match cards, the read-only listing line.
+**Architecture:** `ndopify-dto` carries a new agent-only `CoBrokerage(rate, amount, base)` contract, its update request and the listing projection DTOs, released first. `ndopify-server` adds the expand-only `T_MANDATE.co_brokerage_rate INT NOT NULL DEFAULT 50` (default `ndopify.mandate.co-brokerage.rate: 50` on creation), one pure `CoBrokerageEstimates` object (the base and the commission × share maths, in `BigDecimal`, rounded once), `GET|POST /v1/mandates/{id}/co-brokerage` for the mandate's agent, `GET /v1/listings/co-brokerage?listing-id=` for any agent reading another agent's listing, and the e-mail line. The `Mandate`, `Match`, `Listing` and `ListingSummary` DTOs are unchanged: the customer and the anonymous public never receive the rate. `ndopify-partner-central` ports the approved prototype: the *Co-courtage* section and its form page, the highlighted co-brokerage block on both match cards, the read-only listing line.
 
 **Tech Stack:** Kotlin 2.3, Spring Boot 4, Spring Data JPA + Flyway/MySQL 8, Thymeleaf 3, MJML, JUnit 5 + `kotlin.test`, Mockito-Kotlin, MockMvc + jsoup, the esbuild `partner-central` bundle.
 
@@ -12,11 +12,11 @@
 
 **Approved prototype (on the default branch with this plan — the baseline to port, not to design again):**
 
-- `modules/ndopify-partner-central/src/main/html/v2/mandate.html` — the *Co-courtage* section after the contact card, the match-card and listing-side proposal-card callouts under the card title.
+- `modules/ndopify-partner-central/src/main/html/v2/mandate.html` — the *Co-courtage* section after the contact card, the match-card and listing-side proposal-card highlighted co-brokerage blocks (the rate as the leading figure) under the card title.
 - `modules/ndopify-partner-central/src/main/html/v2/mandate/co-brokerage.html` — the form page.
 - `modules/ndopify-partner-central/src/main/html/v2/listing.html` — the read-only *Bien d'un autre agent* line.
 - `modules/ndopify-partner-central/src/main/html/v2/assets/js/partner-central.js` — samples, states and the prototype arithmetic.
-- `modules/ndopify-partner-central/src/main/html/v2/assets/css/home.css` — `.co-brokerage`, `.co-brokerage-callout`.
+- `modules/ndopify-partner-central/src/main/html/v2/assets/css/home.css` — `.co-brokerage`, `.co-brokerage-highlight`.
 - `modules/ndopify-partner-central/src/main/html/v2/README.md` — the journey, states and critique record.
 
 ## Global Constraints
@@ -34,7 +34,7 @@
 - **DRY-1:** the share's text, the estimate's text and the compact amount live once per module — `CoBrokerageLabels` on the page, `MandateMailLabels.coBrokerage` and the server's `TenantFormatter.compactMoney` in the e-mail.
 - **KISS-1 / YAGNI-1:** no configurable bounds, no per-tenant default, no co-brokerage history, no settlement.
 - **TDD-2 / DOC-3:** every test asserts observable behaviour through the service, the endpoint or the rendered HTML; both modules' `CLAUDE.md` change in the same PR.
-- **WEB-1 / A11Y-5 / DS-1 / DS-5:** the section and the form are server-rendered and post without JavaScript; one French error under the field with the answer kept; the tokens and the prototype's look are ported, not redesigned.
+- **WEB-1 / A11Y-4 / A11Y-5 / DS-1 / DS-2 / DS-5:** the section and the form are server-rendered and post without JavaScript; one French error under the field with the answer kept; the tokens and the prototype's look are ported, not redesigned; the match cards' co-brokerage block carries its emphasis in the label, the type size and the weight, never in colour alone; one named variant serves both cards.
 - **OPS-19:** `ndopify.mandate.co-brokerage.rate` has a documented default (50) and reads from the environment like the other mandate defaults.
 
 ## Review Focus
@@ -43,7 +43,7 @@
 2. **The share is not a contract term.** Changing it on a PENDING_APPROVAL or APPROVED mandate leaves the contract's status, content and signature request untouched, and does not go through the criteria update that cancels it. Pinned by Task 3's `update - a PENDING_APPROVAL mandate keeps its contract` and Task 6's controller test posting to `/co-brokerage`.
 3. **The customer and the anonymous public never see the rate.** `Mandate`, `Match`, `Listing` and `ListingSummary` are unchanged; both new reads are agent-only. Pinned by Task 3's customer/other-agent refusals and Task 4's customer/anonymous refusals.
 4. **The default 50 is stored.** A mandate created after the change carries the configured default, and every pre-existing row reads 50. Pinned by Task 2's create test and Task 3's `get - the default rate of a new mandate`.
-5. **The callout on both sides, nowhere else.** A co-brokerage match shows it on the search card and on the listing-side proposal card; an own-inventory match and an own-client proposal show nothing. Pinned by Task 7's view and template tests.
+5. **The highlighted block on both sides, nowhere else, with the rate leading.** A co-brokerage match shows the block on the search card and on the listing-side proposal card, the rate rendered larger and heavier than the card's facts (the approved appearance) with the amount in the same block; an own-inventory match and an own-client proposal show nothing; the read-only listing line stays the quiet note. Pinned by Task 7's view and template tests.
 6. **A whole share, a compact amount.** The share reads `50 %` (never `50.0`), every amount goes through the tenant's compact money (`6,25M FCFA`, never `6 250 000 FCFA` or a hard-coded *FCFA*). Pinned by Task 5's formatter test and Task 6's `CoBrokerageLabelsTest`.
 7. **The rate's own route.** The share is written only by `POST /v1/mandates/{id}/co-brokerage`; no page posts it to `POST /v1/mandates/{id}`, which would cancel a PENDING_APPROVAL contract. Pinned by Task 3's contract-survival test and Task 6's `a rental's share is sent to the co-brokerage action`.
 
@@ -977,7 +977,7 @@ git commit -m "feat(server): state the co-brokerage offer in the match e-mail" -
 - Consumes: `CoBrokerage`, `UpdateMandateCoBrokerageRequest`, `GetMandateCoBrokerageResponse` (Task 1); the server routes (Task 3); the approved prototype.
 - Produces: `NdMandateClient.coBrokerage(id): CoBrokerage`, `NdMandateClient.updateCoBrokerage(id, request): CoBrokerage`;
   `CoBrokerageLabels.value / hint / own / other`; `MandateView.coBrokerage: CoBrokerageView?`;
-  `MandateViews.of(..., coBrokerage: CoBrokerage? = null)` — consumed by Task 7 (the proposal callout) and the mandate page.
+  `MandateViews.of(..., coBrokerage: CoBrokerage? = null)` — consumed by Task 7 (the proposal card's block) and the mandate page.
 
 - [ ] **Step 1: Write the failing label test**
 
@@ -1000,12 +1000,18 @@ class CoBrokerageLabelsTest {
     }
 
     @Test
-    fun `the cards name whose share it is`() {
+    fun `the cards name whose share it is and lead with the rate`() {
         val offer = CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))
 
-        assertEquals(CoBrokerageCallout("Votre co-courtage : 50 %", "— 150K FCFA"), CoBrokerageLabels.own(offer, formatter))
-        assertEquals(CoBrokerageCallout("Co-courtage de l'agent du bien : 50 %", "— 150K FCFA"), CoBrokerageLabels.other(offer, formatter))
-        assertEquals(CoBrokerageCallout("Co-courtage de l'agent du bien : 40 %", null), CoBrokerageLabels.other(CoBrokerage(40), formatter))
+        assertEquals(CoBrokerageCallout("Votre co-courtage :", "50 %", "— 150K FCFA"), CoBrokerageLabels.own(offer, formatter))
+        assertEquals(
+            CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K FCFA"),
+            CoBrokerageLabels.other(offer, formatter),
+        )
+        assertEquals(
+            CoBrokerageCallout("Co-courtage de l'agent du bien :", "40 %", null),
+            CoBrokerageLabels.other(CoBrokerage(40), formatter),
+        )
     }
 
     @Test
@@ -1128,8 +1134,8 @@ In `NdMandateClient`, after `requestApproval`:
 `CoBrokerageLabels` (package `...npc.ui.mandate`):
 
 ```kotlin
-/** A card's callout: the label and share, then the compact amount in bold; [amount] null without an estimate. */
-data class CoBrokerageCallout(val label: String, val amount: String? = null)
+/** A card's co-brokerage block: the label naming whose share it is, the rate as the leading figure, then the compact amount; [amount] is null without an estimate. */
+data class CoBrokerageCallout(val label: String, val rate: String, val amount: String? = null)
 
 /**
  * The co-brokerage wording: the share, the estimate and the base it was computed on, and whose mandate it is. The
@@ -1151,10 +1157,18 @@ object CoBrokerageLabels {
     }
 
     fun own(offer: CoBrokerage, formatter: TenantFormatter): CoBrokerageCallout =
-        CoBrokerageCallout("Votre co-courtage : ${offer.rate} %", offer.amount?.let { "— " + formatter.compactMoney(it.amount, it.currency) })
+        CoBrokerageCallout(
+            "Votre co-courtage :",
+            "${offer.rate} %",
+            offer.amount?.let { "— " + formatter.compactMoney(it.amount, it.currency) },
+        )
 
     fun other(offer: CoBrokerage, formatter: TenantFormatter): CoBrokerageCallout =
-        CoBrokerageCallout("Co-courtage de l'agent du bien : ${offer.rate} %", offer.amount?.let { "— " + formatter.compactMoney(it.amount, it.currency) })
+        CoBrokerageCallout(
+            "Co-courtage de l'agent du bien :",
+            "${offer.rate} %",
+            offer.amount?.let { "— " + formatter.compactMoney(it.amount, it.currency) },
+        )
 }
 ```
 
@@ -1273,7 +1287,7 @@ git commit -m "feat(npc): show and edit a mandate's co-brokerage share" -m "Refs
 
 ---
 
-### Task 7: Partner Central — the callout on both match cards
+### Task 7: Partner Central — the highlighted co-brokerage block on both match cards
 
 **Files:**
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/client/ndopify/NdListingClient.kt`
@@ -1312,7 +1326,10 @@ fun `a co-brokerage match shows the listing agent's share and estimate`() {
     val section = MatchViews.section(PENDING, listOf(MATCH.copy(coBrokerage = true)), LISTINGS, emptyMap(), LOCATIONS, TODAY,
         FORMATTER, coBrokerage = mapOf(5001L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))))
 
-    assertEquals(CoBrokerageCallout("Co-courtage de l'agent du bien : 50 %", "— 150K FCFA"), section.matches.single().coBrokerage)
+    assertEquals(
+        CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K FCFA"),
+        section.matches.single().coBrokerage,
+    )
 }
 
 @Test
@@ -1324,7 +1341,7 @@ fun `an own-inventory match shows no co-brokerage`() {
 }
 
 @Test
-fun `a co-brokerage match without an estimate shows the share alone`() { /* callout.amount == null */ }
+fun `a co-brokerage match without an estimate shows the share alone`() { /* block.rate == "50 %", block.amount == null */ }
 ```
 
 `ListingViewsTest`:
@@ -1335,15 +1352,19 @@ fun `another agent's client proposal shows your co-brokerage`() {
     val clients = ListingViews.clients(listOf(MATCH.copy(coBrokerage = true, agentId = 201)), emptyList(), emptyList(),
         emptyList(), AGENT_ID, TENANT, NOW, FORMATTER, coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
 
-    assertEquals(CoBrokerageCallout("Votre co-courtage : 50 %", "— 6,25M FCFA"), clients.proposals.rows.single().coBrokerage)
+    assertEquals(
+        CoBrokerageCallout("Votre co-courtage :", "50 %", "— 6,25M FCFA"),
+        clients.proposals.rows.single().coBrokerage,
+    )
 }
 
 @Test
 fun `the agent's own client shows no co-brokerage`() { /* a row whose mandate is the agent's -> coBrokerage null */ }
 ```
 
-`MandateTemplateTest`: the match card's callout sits under the card title, and the proposal card's callout likewise; an
-own-inventory card and an own-client card render none.
+`MandateTemplateTest`: the match card's highlighted block sits under the card title, with `.co-brokerage-highlight__label`
+reading the label, `.co-brokerage-highlight__share` the rate and `.co-brokerage-highlight__amount` the estimate (absent
+without one); the proposal card's block likewise; an own-inventory card and an own-client card render no block.
 
 - [ ] **Step 3: Run them to verify they fail**
 
@@ -1389,18 +1410,22 @@ Expected: FAIL to compile — the new fields and parameter do not exist.
 pass `coBrokerage = coBrokerageOffers` to `MatchViews.section(...)`, and pass the mandate's own `coBrokerage` (read in
 Task 6) to `listingClients(agent, listing, coBrokerage)` → `ListingViews.clients(..., coBrokerage = coBrokerage)`.
 
-- [ ] **Step 5: Add the callout to the match card template**
+- [ ] **Step 5: Add the block to the match card template**
 
-In `templates/mandate.html`, add the prototype's callout (`v2/mandate.html:530-536`) to the match card's template under
-`.assignment__head`: `<p class="co-brokerage-callout" th:if="${match.coBrokerage != null}">` with the info icon, the
-label (`match.coBrokerage.label`) and the amount in `<strong>` (`th:if="${match.coBrokerage.amount != null}"`,
-`match.coBrokerage.amount`).
+In `templates/mandate.html`, add the prototype's block to the match card's template under `.assignment__head` (the
+prototype's `data-match-template`): a `<div class="co-brokerage-highlight" th:if="${match.coBrokerage != null}">` with
+the label (`match.coBrokerage.label` in `.co-brokerage-highlight__label`) and a
+`.co-brokerage-highlight__value` holding the rate in `<strong class="co-brokerage-highlight__share">`
+(`match.coBrokerage.rate`) and the amount in a `<span class="co-brokerage-highlight__amount">` shown only when
+`match.coBrokerage.amount != null`. No icon, no link, no control.
 
-- [ ] **Step 6: Add the callout to the proposal card template and port the CSS**
+- [ ] **Step 6: Add the block to the proposal card template and port the CSS**
 
-Same callout (`v2/mandate.html:416-421`) in the proposal card's template under its `.assignment__head`, reading
-`row.coBrokerage`. Port `.co-brokerage-callout` and its child rules from the prototype's `home.css` into
-`src/main/assets/css/home.css`, with the existing tokens.
+The same block (the prototype's `data-proposals-template`) in the proposal card's template under its
+`.assignment__head`, reading `row.coBrokerage`. Port `.co-brokerage-highlight` and its child rules
+(`__label`, `__value`, `__share`, `__amount`, the 640 px one-line rule) from the prototype's `home.css` into
+`src/main/assets/css/home.css`, with the existing tokens and no new hard-coded value: the rate stays the leading figure
+and the emphasis is carried by the label, the size and the weight, never by colour alone.
 
 - [ ] **Step 7: Run the tests to verify they pass**
 
@@ -1426,7 +1451,7 @@ git commit -m "feat(npc): state the co-brokerage offer on both match cards" -m "
 
 ---
 
-### Task 8: Partner Central — the read-only listing line
+### Task 8: Partner Central — the read-only listing line (deliberately quiet)
 
 **Files:**
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingController.kt:91-165`
@@ -1449,7 +1474,7 @@ git commit -m "feat(npc): state the co-brokerage offer on both match cards" -m "
 @Test
 fun `another agent's listing reads the co-brokerage offer`() {
     // a read-only listing 5001; listingClient.coBrokerage(listOf(5001)) returns CoBrokerage(50, 150K, 1.5M)
-    // -> model listing.coBrokerage == CoBrokerageCallout("Co-courtage de l'agent du bien : 50 %", "— 150K FCFA")
+    // -> model listing.coBrokerage == CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K FCFA")
 }
 
 @Test
@@ -1463,8 +1488,9 @@ fun `a failed co-brokerage read leaves the line out`() {
 }
 ```
 
-`ListingTemplateTest`: the read-only sheet (`?id=5001`) shows the line in the `data-listing-origin` block, with and
-without a `?match=`; an own listing never shows it.
+`ListingTemplateTest`: the read-only sheet (`?id=5001`) shows the line in the `data-listing-origin` block — its label,
+rate and amount as one quiet note, never the card's `.co-brokerage-highlight` block — with and without a `?match=`; an
+own listing never shows it.
 
 - [ ] **Step 2: Run them to verify they fail**
 
@@ -1495,10 +1521,14 @@ In `templates/listing.html`, inside/after the `data-listing-origin` paragraph:
 
 ```html
                     <p class="listing-origin__co-brokerage" th:if="${l.coBrokerage != null}" data-listing-co-brokerage>
-                        <span th:text="${l.coBrokerage.label}">Co-courtage de l'agent du bien : 50 %</span><strong
+                        <span th:text="${l.coBrokerage.label}">Co-courtage de l'agent du bien :</span>
+                        <span th:text="${l.coBrokerage.rate}">50 %</span><strong
                             th:if="${l.coBrokerage.amount != null}" th:text="${l.coBrokerage.amount}">— 150K FCFA</strong>
                     </p>
 ```
+
+The line stays the quiet note of the block: it does not take `.co-brokerage-highlight` nor its styles, since the
+prominence requirement is about the two match cards.
 
 - [ ] **Step 5: Port its CSS**
 
@@ -1543,7 +1573,8 @@ customer and the public refused). In the match paragraph: the e-mail's line.
 
 In `modules/ndopify-partner-central/CLAUDE.md`, the mandate page paragraph: the *Co-courtage* section (after the
 contact card, the estimate's base per type, the *Modifier* form page, ACTIVE only), the match card and listing-side
-proposal callouts (under the title, both figures, the share alone when not computable), the read-only listing line.
+proposal highlighted blocks (under the title, the rate as the leading figure with the amount, the share alone when not
+computable, `.co-brokerage-highlight`), the read-only listing line (quiet, not the block).
 
 - [ ] **Step 3: Verify the server**
 
@@ -1560,8 +1591,9 @@ Expected: BUILD SUCCESS — the asset bundle builds, the unit/template tests and
 Start `ndopify-server` and `ndopify-partner-central`, seed a mandate, and check: the section at 50 % with the sale/rental
 estimate and compact amounts; the form (valid, invalid, no JavaScript); a PENDING_APPROVAL mandate's contract unchanged
 after a share change; a CLOSED mandate read-only; a co-brokerage match card and a listing-side proposal card with the
-callout (share alone when not computable); another agent's published listing with the line, with and without `?match=`;
-the co-brokerage e-mail's line; the customer's match page and the public listing showing no rate.
+highlighted block (the rate leading, share alone when not computable); another agent's published listing with the quiet
+line, with and without `?match=`; the co-brokerage e-mail's line; the customer's match page and the public listing
+showing no rate.
 Expected: AC 1–15 hold.
 
 - [ ] **Step 6: Confirm the migration is expand-only**
@@ -1580,8 +1612,8 @@ git commit -m "docs(server,npc): document a mandate's co-brokerage share" -m "Re
 
 ## Self-Review
 
-- **Spec coverage:** AC 1–2 (default + update) → Tasks 2, 3; AC 3–4 (not a contract term, access) → Task 3; AC 5–8 (the page section, the form, read-only) → Task 6; AC 9–10 (both callouts) → Task 7; AC 11 (read-only listing) → Task 8; AC 12 (e-mail) → Task 5; AC 13 (contract and send page unchanged) → no task touches them (Tasks 3's survival test proves it); AC 14 (DTO release, formatter, compact) → Tasks 1, 5, 6; AC 15 (prototype ported, docs) → Tasks 6–9.
-- **Types:** `Int` for the share, `Long`/`Money` for amounts at the API, `BigDecimal` in the estimate, `Double?` for #424's contract rate; `CoBrokerage`/`CoBrokerageCallout`/`CoBrokerageView` are distinct by role (API, card, page) and named consistently across tasks.
+- **Spec coverage:** AC 1–2 (default + update) → Tasks 2, 3; AC 3–4 (not a contract term, access) → Task 3; AC 5–8 (the page section, the form, read-only) → Task 6; AC 9–10 (both highlighted blocks, the rate leading) → Task 7; AC 11 (read-only listing) → Task 8; AC 12 (e-mail) → Task 5; AC 13 (contract and send page unchanged) → no task touches them (Tasks 3's survival test proves it); AC 14 (DTO release, formatter, compact) → Tasks 1, 5, 6; AC 15 (prototype ported, docs) → Tasks 6–9.
+- **Types:** `Int` for the share, `Long`/`Money` for amounts at the API, `BigDecimal` in the estimate, `Double?` for #424's contract rate; `CoBrokerage`/`CoBrokerageCallout`/`CoBrokerageView` are distinct by role (API, card, page) and named consistently across tasks; `CoBrokerageCallout(label, rate, amount)` keeps the card's label, the leading rate and the compact amount apart, so the template renders each at its own emphasis.
 - **Names used across tasks:** `CoBrokerageEstimates.base/of`, `ListingCoBrokerageService.offers/offer`, `ContractService.findAllByIds`, `ListingAccessService.ensureCallerIsAgent`, `TenantFormatter.compactMoney`, `MandateMailLabels.coBrokerage`, `CoBrokerageLabels.value/hint/own/other`, `MandateCoBrokerageRules.rate/prefill/errors/request`, `MandateView.coBrokerage`, `MatchView.coBrokerage`, `ProposalRow.coBrokerage`, `ListingView.coBrokerage`.
-- **Review Focus mapping:** 1 → Task 3's estimate/endpoint tests, Task 4's listing tests; 2 → Task 3's contract-survival test, Task 6's controller test; 3 → Task 3's customer/other-agent refusals, Task 4's customer/anonymous refusals; 4 → Task 2's create test, Task 3's default; 5 → Task 7's view/template tests; 6 → Task 5's formatter test, Task 6's label test; 7 → Task 3's survival test, Task 6's action test.
+- **Review Focus mapping:** 1 → Task 3's estimate/endpoint tests, Task 4's listing tests; 2 → Task 3's contract-survival test, Task 6's controller test; 3 → Task 3's customer/other-agent refusals, Task 4's customer/anonymous refusals; 4 → Task 2's create test, Task 3's default; 5 → Task 7's view/template tests (the block's label, rate and amount) and Task 8's quiet-line test; 6 → Task 5's formatter test, Task 6's label test; 7 → Task 3's survival test, Task 6's action test.
 - **Proportion:** the plan names the prototype as the markup baseline instead of transcribing it; every step leaves one reasonable action.
