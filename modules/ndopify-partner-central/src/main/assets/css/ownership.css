@@ -1,9 +1,9 @@
 /*
  * Ndopify Partner Central — the owner verification of a LISTING mandate (#298): the *Vérification du propriétaire*
  * section of mandate.html, beside the Documents section (#329).
- * The verdict is one block per state, in the app's existing alert vocabulary: info while the check is in progress,
- * success once the owner is verified, warning when it failed or can't be read (the hue of a document to fix). The
- * status pill beside the title picks the same hue; the alert's title carries the verdict in words.
+ * The verdict is one block per state in the app's existing alert vocabulary — warning when a piece is missing or the
+ * check failed / can't be read, info only while a piece is being read, success once the owner is verified. No rule
+ * changes; the production fragment's classes are the same.
  * Every state is rendered server-side: no rule here depends on JavaScript, and each block is complete on its own.
  * Loaded after document.css; uses partner-central.css's tier-2 semantic tokens only, no new colours.
  */

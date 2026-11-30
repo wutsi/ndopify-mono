@@ -365,9 +365,12 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   Documents section: the verdict `GET /v1/mandates/{id}/ownership` (#297) worded, never re-derived from the documents.
   `NdMandateClient.ownership` reads it with the page's other reads (parallel, joined at the end) only on a LISTING
   mandate in `MandateRules.ACTIVE`; a SEARCH mandate and a CLOSED / CANCELLED one make no call and render no section.
-  The status pill reads *Vérifié* (`VERIFIED`) or *Non vérifié* (`FAILED`), never *En cours*: `PENDING` has none. `PENDING` shows one
-  line per missing piece (`OWNERSHIP_ID_MISSING` / `OWNERSHIP_DOCUMENT_MISSING`, the generic line for another code) or,
-  with no reason, the reading-in-progress sentence, and links to `#documents-title`; `VERIFIED` states that a verified
+  The status pill reads *Vérifié* (`VERIFIED`) or *Non vérifié* (`FAILED`), never *En cours*: `PENDING` has none. `PENDING`
+  with a missing piece is a warning block, *Pièces manquantes*, one line per missing piece (`OWNERSHIP_ID_MISSING` /
+  `OWNERSHIP_DOCUMENT_MISSING`, the generic line for another code), with no action of its own (the intro's Documents
+  link and the Documents section's *Ajouter un document* are the way to fix it); with no reason it is an info block,
+  *Vérification du propriétaire en cours*, with the reading-in-progress sentence and *Voir les documents*. Both link to
+  `#documents-title`. `VERIFIED` states that a verified
   owner is what allows publication (#299) and links `/listings/{id}` when the mandate's listing exists (no dead link
   otherwise); `FAILED` shows one sentence per reason — the piece in bold (*La pièce d'identité* for `OWNERSHIP_ID_*`,
   *Le document de propriété* for `OWNERSHIP_DOCUMENT_*`, *Le titre* for a city mismatch, *Un document* for an unknown
