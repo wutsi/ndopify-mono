@@ -354,6 +354,8 @@ ndopify:
             duration-months: 6             # A mandate's contract is valid for 6 months from its signature
             sale-commission-rate: 5        # A sale mandate's success commission, in % of the sale price
             rental-commission-rate: 8.33   # A rental mandate's success commission, in % of the signed lease's total rent
+        co-brokerage:
+            rate: 50                       # A new mandate's share of its own commission a co-broking agent earns, in %
         document:
             extract:
                 cron: "0 */15 * * * ?"           # Every 15 minutes: documents not read yet, or left EXTRACTING

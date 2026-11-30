@@ -70,7 +70,9 @@ class MandateServiceTest {
     private val originListingResolver = mock<OriginListingResolver>()
     private val partyService = mock<PartyService>()
     private val callerService = mock<CallerService>()
-    private val service = MandateService(
+    private val service = service()
+
+    private fun service(coBrokerageRate: Int = 50) = MandateService(
         dao = dao,
         assignmentDao = assignmentDao,
         clock = clock,
@@ -91,6 +93,7 @@ class MandateServiceTest {
         contractDurationMonths = 6,
         saleCommissionRate = 5.0,
         rentalCommissionRate = 8.33,
+        coBrokerageRate = coBrokerageRate,
     )
 
     private val day = 24L * 60 * 60 * 1000
@@ -187,6 +190,24 @@ class MandateServiceTest {
         assertEquals(ErrorCode.LISTING_NOT_FOUND, ex.error.code)
         verify(customerService, never()).findOrCreate(any())
         verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `create stores the default co-brokerage rate`() {
+        givenCustomer()
+
+        val mandate = service.create(CreateMandateRequest(mandateType = MandateType.SEARCH))
+
+        assertEquals(50, mandate.coBrokerageRate)
+    }
+
+    @Test
+    fun `create stores the configured co-brokerage rate`() {
+        givenCustomer()
+
+        val mandate = service(coBrokerageRate = 40).create(CreateMandateRequest(mandateType = MandateType.SEARCH))
+
+        assertEquals(40, mandate.coBrokerageRate)
     }
 
     private fun givenExistingSearch(mandate: MandateEntity?) {

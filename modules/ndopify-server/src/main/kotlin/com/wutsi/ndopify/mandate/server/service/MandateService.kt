@@ -91,6 +91,9 @@ class MandateService(
     // The rate a contract gets when the request omits it, like the duration's default
     @param:Value("\${ndopify.mandate.contract.sale-commission-rate}") private val saleCommissionRate: Double,
     @param:Value("\${ndopify.mandate.contract.rental-commission-rate}") private val rentalCommissionRate: Double,
+
+    // A new mandate's share of its own commission a co-broking agent earns, in % (0..50)
+    @param:Value("\${ndopify.mandate.co-brokerage.rate}") private val coBrokerageRate: Int,
 ) {
     companion object {
         // New SEARCH mandates a visitor's page may create for one customer in 24 h (attaching to an existing search
@@ -261,6 +264,7 @@ class MandateService(
         val mandate = dao.save(
             MandateEntity(
                 customerId = customer.id ?: -1,
+                coBrokerageRate = coBrokerageRate,
                 status = MandateStatus.PENDING_ASSIGNMENT,
                 originListingId = origin?.id?.takeIf { origin.published && speaksForCustomer },
                 propertyCategory = criteria.propertyCategory,
