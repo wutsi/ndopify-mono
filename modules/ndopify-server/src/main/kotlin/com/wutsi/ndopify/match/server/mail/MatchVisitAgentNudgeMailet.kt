@@ -5,6 +5,7 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -31,9 +32,9 @@ class MatchVisitAgentNudgeMailet(
     private val mailBodyResolver: MailBodyResolver,
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
+    private val conversationService: AgentConversationService,
 ) {
     companion object {
-        const val SUBJECT = "{{tenant_name}}: {{customer_name}} attend une visite"
         const val TEMPLATE = "/mail/match/agent_visit_nudge.mjml"
     }
 
@@ -43,11 +44,14 @@ class MatchVisitAgentNudgeMailet(
         val listing = match.listing
         val customerName = customer.party.fullName()
         val baseUrl = tenant.partnerCentralUrl?.removeSuffix("/")
-        mailService.send(
+        val conversation = conversationService.of(agent.id!!, match.mandate.id!!)
+        val sentMessageId = mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agent.party.fullName()),
-                subject = SUBJECT.replace("{{tenant_name}}", tenant.name)
-                    .replace("{{customer_name}}", customerName),
+                subject = conversation.subject,
+                messageId = conversation.messageId,
+                inReplyTo = conversation.inReplyTo,
+                references = conversation.references,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -70,5 +74,8 @@ class MatchVisitAgentNudgeMailet(
                 ),
             ),
         )
+        if (conversation.inReplyTo == null) {
+            conversationService.recordRoot(agent.id!!, match.mandate.id!!, sentMessageId)
+        }
     }
 }

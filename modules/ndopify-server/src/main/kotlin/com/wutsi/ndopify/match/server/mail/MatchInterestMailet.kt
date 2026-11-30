@@ -7,6 +7,7 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -33,9 +34,9 @@ class MatchInterestMailet(
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
     private val locationService: LocationService,
+    private val conversationService: AgentConversationService,
 ) {
     companion object {
-        const val SUBJECT = "{{tenant_name}}: {{customer_name}} s'intéresse à {{asset}}"
         const val TEMPLATE = "/mail/match/interest.mjml"
     }
 
@@ -48,12 +49,14 @@ class MatchInterestMailet(
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val mandateUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/mandates/${mandate.id}" }
-        mailService.send(
+        val conversation = conversationService.of(agent.id!!, mandate.id!!)
+        val sentMessageId = mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agentName),
-                subject = SUBJECT.replace("{{tenant_name}}", tenant.name)
-                    .replace("{{customer_name}}", customerName)
-                    .replace("{{asset}}", asset),
+                subject = conversation.subject,
+                messageId = conversation.messageId,
+                inReplyTo = conversation.inReplyTo,
+                references = conversation.references,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE,
                     context = mapOf(
@@ -79,6 +82,9 @@ class MatchInterestMailet(
                 ),
             ),
         )
+        if (conversation.inReplyTo == null) {
+            conversationService.recordRoot(agent.id!!, mandate.id!!, sentMessageId)
+        }
     }
 
     // "Bonapriso, Douala", or only what the listing has

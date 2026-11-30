@@ -5,6 +5,7 @@ import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
@@ -15,6 +16,8 @@ import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.party.server.domain.PartyEntity
@@ -36,12 +39,14 @@ class MatchVisitAgentNudgeMailetTest {
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
+    private val conversationService = mock<AgentConversationService>()
     private val mailet = MatchVisitAgentNudgeMailet(
         tenantService,
         mailService,
         mailBodyResolver,
         listingImageService,
         imageService,
+        conversationService,
     )
 
     private val tenant = TenantEntity(
@@ -92,6 +97,15 @@ class MatchVisitAgentNudgeMailetTest {
         doReturn("<html>nudge</html>").whenever(mailBodyResolver).resolve(any(), any())
         doReturn(ListingImageEntity(id = 7L, listingId = 501L, url = "https://cdn.ndopify.com/7.jpg"))
             .whenever(listingImageService).cover(any())
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 204",
+                "agent-1-20-204@wutsi.com",
+                null,
+                emptyList(),
+            ),
+        ).whenever(conversationService).of(any(), any())
+        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -122,8 +136,42 @@ class MatchVisitAgentNudgeMailetTest {
         verify(mailService).send(email.capture())
         assertEquals("kim.possible@gmail.com", email.firstValue.recipient.email)
         assertEquals("Kim Possible", email.firstValue.recipient.displayName)
-        assertEquals("Ndopify: Ray Sponsible attend une visite", email.firstValue.subject)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 204", email.firstValue.subject)
         assertEquals("<html>nudge</html>", email.firstValue.body)
+    }
+
+    @Test
+    fun `the nudge opens the agent's conversation`() {
+        mailet.send(match, customer, agent)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 204", email.firstValue.subject)
+        assertEquals("agent-1-20-204@wutsi.com", email.firstValue.messageId)
+        assertNull(email.firstValue.inReplyTo)
+        assertEquals(emptyList(), email.firstValue.references)
+        verify(conversationService).recordRoot(20L, 204L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `a later nudge e-mail continues the conversation`() {
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 204",
+                "agent-1-20-204-6f0f@wutsi.com",
+                "0101-abc@email.amazonses.com",
+                listOf("0101-abc@email.amazonses.com"),
+            ),
+        ).whenever(conversationService).of(20L, 204L)
+
+        mailet.send(match, customer, agent)
+
+        val email = argumentCaptor<Email>()
+        verify(mailService).send(email.capture())
+        assertEquals("agent-1-20-204-6f0f@wutsi.com", email.firstValue.messageId)
+        assertEquals("0101-abc@email.amazonses.com", email.firstValue.inReplyTo)
+        assertEquals(listOf("0101-abc@email.amazonses.com"), email.firstValue.references)
+        verify(conversationService, never()).recordRoot(any(), any(), any())
     }
 
     @Test
