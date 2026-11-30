@@ -85,6 +85,13 @@
     font-size: var(--step-hint);
 }
 
+/* #427: the listing agent's co-brokerage share and estimate, in the "Bien d'un autre agent" block. */
+.listing-origin__co-brokerage {
+    margin-top: var(--space-2);
+    font-size: var(--step-hint);
+    overflow-wrap: break-word;
+}
+
 /* A compact boxed card: the photo on the left, the name and WhatsApp number on the right. */
 .listing-agent {
     display: grid;

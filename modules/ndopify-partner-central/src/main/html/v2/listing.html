@@ -15,10 +15,10 @@
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
     <link rel="stylesheet" href="assets/css/home.css">
-    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/listing.css?v=20261130a">
     <link rel="stylesheet" href="assets/css/ownership.css">
     <script src="assets/js/ownership-copy.js" defer></script>
-    <script src="assets/js/partner-central.js" defer></script>
+    <script src="assets/js/partner-central.js?v=20261130a" defer></script>
 </head>
 <!--
     v2: the listing of a SALE mandate (create it from mandate.html?id=301, a seller's villa) has the checklist row
@@ -56,6 +56,10 @@
     Any agent: ?id=5001&back=… opens that same read-only sheet from the page named by back (an agent profile's
     card), with "← Retour"; ?id=5001 alone keeps the co-brokerage demo, with "← Retour aux biens correspondants"
     to the search. Own listings keep their mandate's back link.
+    #427: the same read-only sheet adds one line to the "Bien d'un autre agent" block, under its sentence: the
+    listing agent's co-brokerage share and its estimated amount ("Co-courtage de l'agent du bien : 50 % — 150K
+    FCFA"), or the share alone when its mandate's figure isn't computable. It belongs to the listing's mandate, so it
+    reads the same with or without a ?match=; an own listing never shows it.
 -->
 <body data-page="listing">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -112,6 +116,9 @@
                         <span class="status-tag status-tag--info">Bien d'un autre agent</span>
                         <span>Ce bien est publié par un autre agent. Ses coordonnées sont ci-dessous.</span>
                     </p>
+                    <!-- #427: the listing agent's share and estimate. It belongs to the listing's mandate, so it
+                         reads the same with or without a ?match=; an own listing never shows it. -->
+                    <p class="listing-origin__co-brokerage" hidden data-listing-co-brokerage></p>
                     <p class="listing-public" hidden data-listing-public>
                         <a href="#" target="_blank" rel="noopener" data-listing-public-url>Voir l'annonce en ligne</a>
                         <button type="button" class="btn btn--secondary btn--compact listing-share" data-listing-share hidden

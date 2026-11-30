@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Modifier le co-courtage — Ndopify Partner Central</title>
+    <meta name="description" content="Régler la part de votre commission que reçoit l'agent qui conclut l'affaire avec vous.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261130a">
+    <script src="../assets/js/partner-central.js?v=20261130a" defer></script>
+</head>
+<!--
+    PROTOTYPE: the co-brokerage page (story #427), reached from the mandate page's Co-courtage "Modifier" link.
+    Static copy of templates/mandate/co-brokerage.html.
+
+    A mandate states the part of its own commission a co-broking agent earns: a whole number from 0 to 50,
+    50 by default. It is a mandate field, not a contract term — available from creation, independent of whether a
+    contract exists, and never in the document the customer signs. The page is the contract page's pattern: one
+    field, one primary action, a plain form that posts without JavaScript (the rules are re-checked server-side),
+    then back to the mandate page with its confirmation.
+
+    The static markup is 301's form (a seller, 50 %); ?id= picks another sample (202 50 %, 302 40 %, 305 0 %,
+    311 30 %). ?errors=invalid reopens it with one French error under the field and every answer kept: ?value= keeps
+    the typed answer (e.g. ?id=301&errors=invalid&value=51). The script only pre-fills and checks the answer; the
+    wording follows the mandate's type (a sale's commission, a rental's).
+-->
+<body data-page="mandate-co-brokerage">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a href="../mandate.html?id=301" data-back-link>← Retour au mandat</a>
+            </p>
+
+            <div class="page-intro">
+                <h1>Modifier le co-courtage</h1>
+                <p data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous."
+                   data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La
+                    part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+            </div>
+
+            <form class="form" method="post" novalidate data-co-brokerage-form>
+                <div class="mandate-terms__fields">
+                    <div class="field">
+                        <label class="field__label" for="coBrokerageShare">Co-courtage <span class="visually-hidden">en
+                            pourcentage</span></label>
+                        <div class="input-unit">
+                            <input class="input" id="coBrokerageShare" name="coBrokerageShare" type="text"
+                                   inputmode="numeric" autocomplete="off" required
+                                   aria-describedby="coBrokerageShare-hint coBrokerageShare-error" value="50">
+                            <span aria-hidden="true" class="input-unit__suffix">%</span>
+                        </div>
+                        <p class="field__hint" id="coBrokerageShare-hint">Un nombre entier de 0 à 50. Par défaut,
+                            50&nbsp;%.</p>
+                        <p class="field__error" id="coBrokerageShare-error" data-co-brokerage-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </div>
+                </div>
+
+                <div class="hint">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <p>Le co-courtage est une condition entre agents : il n'apparaît pas dans le contrat que signe le
+                        client.</p>
+                </div>
+
+                <div class="form__actions form__actions--end">
+                    <button type="submit" class="btn btn--primary" data-co-brokerage-submit>Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

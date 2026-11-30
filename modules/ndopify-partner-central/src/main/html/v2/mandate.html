@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261129a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261130a">
     <link rel="stylesheet" href="assets/css/listing.css">
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <script src="assets/js/partner-central.js?v=20261129b" defer></script>
+    <script src="assets/js/partner-central.js?v=20261130a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -38,6 +38,15 @@
     "Client"), "Annonce n° … vendue" (not "retirée du marché"), and "Vendu à un autre acheteur" for a deal closed
     without a counterpart; its success notice says "Mandat fermé : félicitations pour cette vente !". A RENTAL mandate
     has a "Location" tag and is otherwise unchanged.
+    v2 (#427): a "Co-courtage" section sits right after the contact card, above "Propositions et visites" / "Biens
+    correspondants": the share of the agent's commission a co-broking agent earns, then the server's estimate
+    ("50 % — 6,25M FCFA, sur 250M FCFA") when the contract's rate and a base are known — a sale's price
+    (the final price once closed), a rental's rent × lease term — and the share alone otherwise. "Modifier" opens
+    mandate/co-brokerage.html while the mandate is active; a closed or cancelled mandate keeps it read-only. A
+    co-brokerage match card adds an info callout under its title ("Co-courtage de l'agent du bien"), listing.html?id=5001's "Bien d'un autre agent" block the same wording as a quiet line, and a published listing's proposal
+    card for another agent's client the listing agent's own info callout ("Votre co-courtage : 50 % — 6,25M FCFA") under
+    its title, above the visit info; an own-client proposal card shows nothing. ?price=none is the prototype's
+    missing-price state (share alone).
     v2 (#256): a buyer's land search that requires documents (104) keeps "Documents exigés" among the visible criteria,
     with the note that a land for sale whose seller declared none of them is not proposed (any one is enough).
     ?id=104&amp;documents=none requires none: "Aucun document exigé", no note.
@@ -200,6 +209,45 @@
                     </div>
                 </section>
 
+                <!--
+                    #427: the mandate's co-brokerage share — the part of its own commission a co-broking agent earns.
+                    A mandate field, not a contract term: it shows on every status, with the server's estimate when a
+                    figure is known (the contract's rate × the base × the share), and the Modifier link only while
+                    the mandate is active (ASSIGNED, PENDING_APPROVAL, APPROVED). The base is a sale's price — the
+                    final price once the deal is closed — or a rental's rent × its lease term. When no contract, no
+                    price or no lease term is known, the row reads the share alone: no amount, no base, never 0 FCFA.
+                    The static markup is 301's render (a seller: 5 % of 250M, 50 % of that); the script re-renders it
+                    for ?id= and the ?price=none state (a mandate whose price is unknown).
+                -->
+                <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
+                    <div class="co-brokerage__head">
+                        <h2 id="co-brokerage-title">Co-courtage</h2>
+                        <a class="btn btn--outline btn--compact" href="mandate/co-brokerage.html?id=301"
+                           aria-label="Modifier le co-courtage" data-co-brokerage-edit>Modifier</a>
+                    </div>
+                    <p class="co-brokerage__intro"
+                       data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous."
+                       data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La
+                        part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+                    <dl class="review">
+                        <div class="review__item">
+                            <dt class="review__term">Votre co-courtage</dt>
+                            <dd class="review__value co-brokerage__value">
+                                <span class="co-brokerage__share" data-co-brokerage-share>50&nbsp;%</span><span
+                                    data-co-brokerage-amount>&nbsp;—&nbsp;<strong
+                                    data-co-brokerage-amount-value>6,25M&nbsp;FCFA</strong></span><span
+                                    data-co-brokerage-base>, sur&nbsp;<span
+                                    data-co-brokerage-base-value>250M&nbsp;FCFA</span></span>
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="hint co-brokerage__hint" data-co-brokerage-hint>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <p data-co-brokerage-hint-text>Estimé sur le prix du mandat ; le montant définitif dépend de la
+                            vente.</p>
+                    </div>
+                </section>
+
                 <section class="mandate-progress" aria-labelledby="progress-title">
                     <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
 
@@ -338,7 +386,9 @@
                     then the visits to come, then interested, then waiting. A refused one isn't listed. A client of
                     another agent's search is "Client d'un autre agent", not a link: that agent's mandate is
                     protected, neither its client nor its mandate shown; only that agent's name, linked to their
-                    profile. The visit another agent hosts on the listing sits inside its own match's card, under
+                    profile. #427: that card also carries the listing agent's own co-brokerage callout ("Votre
+                    co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the visit info; an
+                    own client's card shows none. The visit another agent hosts on the listing sits inside its own match's card, under
                     "Visites à venir": its slot, its type and "En cours" once checked in, never A's customer, note,
                     code, address, report or feedback, and no visit-page link. A hosted visit with no proposal card
                     (a listing no longer published, a lingering check-in) isn't shown here; the Espace agent still
@@ -361,6 +411,13 @@
                                             data-proposal-client></span></a></h3>
                                     <p class="status-tag" data-proposal-tag></p>
                                 </div>
+                                <!-- #427: another agent's client only — the listing agent's own share and estimate,
+                                     an info callout under the title and above the visit; an own-client card hides it. -->
+                                <p class="co-brokerage-callout" data-proposal-co-brokerage hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <span class="co-brokerage-callout__text"><span data-co-brokerage-label></span><strong
+                                        data-co-brokerage-amount hidden></strong></span>
+                                </p>
                                 <div class="visit-detail" data-proposal-visit hidden>
                                     <p class="visit-detail__when">
                                         <span class="visit-detail__icon" data-visit-icon aria-hidden="true"></span>
@@ -468,6 +525,13 @@
                                         onglet)</span></a></h3>
                                     <p class="status-tag" data-match-tag></p>
                                 </div>
+                                <!-- #427: the listing agent's share and estimate, an info callout under the title and
+                                     above the facts and the visit. An own-inventory match hides it. -->
+                                <p class="co-brokerage-callout" data-match-co-brokerage hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <span class="co-brokerage-callout__text"><span data-co-brokerage-label></span><strong
+                                        data-co-brokerage-amount hidden></strong></span>
+                                </p>
                                 <dl class="match__facts" data-match-facts></dl>
                                 <!-- Sent: one meta line. A sent, unanswered match (or one the client is interested in
                                      but hasn't booked) also offers the link again, inline: the card keeps its height. -->

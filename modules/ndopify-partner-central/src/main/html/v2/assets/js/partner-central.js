@@ -1448,7 +1448,9 @@
                 parkings: "0",
                 amenities: ["waterMeter", "electricityMeter", "trackAccessibleByCar", "securityGuard"],
                 price: 120000,
-                movingPeriod: "WITHIN_1_MONTH"
+                movingPeriod: "WITHIN_1_MONTH",
+                // #427: the rental's co-brokerage estimate uses the rent over the lease term (12 × 120 000).
+                leaseTerm: 12
             }
         },
         203: {
@@ -1701,6 +1703,8 @@
             listingType: "SALE",
             createdAt: -9,
             initial: { status: "APPROVED", acceptedAt: -9, requestedAt: -7, approvedAt: -5 },
+            // #427: a non-default co-brokerage share (7 % of 45M, then 40 % of that commission).
+            coBrokerageShare: 40,
             contact: {
                 firstName: "Carine",
                 lastName: "Mbarga",
@@ -1787,6 +1791,8 @@
             // Accepted, its contract not sent yet: the building sample's edit page is reachable (only an ASSIGNED
             // or PENDING_APPROVAL mandate is editable), and "Modifier le mandat" opens it.
             initial: { status: "ASSIGNED", acceptedAt: -18 },
+            // #427: no contract yet, so the section reads "0 %" alone; the sample covers a zero share.
+            coBrokerageShare: 0,
             contact: {
                 firstName: "Jacqueline",
                 lastName: "Ngo Mback",
@@ -1949,6 +1955,8 @@
             createdAt: -40,
             initial: { status: "CANCELLED", acceptedAt: -38, requestedAt: -36, approvedAt: -34, closedAt: -3,
                 cancellationCode: "FOUND_VIA_OTHER_AGENT" },
+            // #427: a cancelled mandate keeps the section readable, without its Modifier link.
+            coBrokerageShare: 30,
             contact: {
                 firstName: "Blaise",
                 lastName: "Nkoulou",
@@ -2352,6 +2360,70 @@
         return isSale(id) ? SALE_COMMISSION_RATE : RENTAL_COMMISSION_RATE;
     }
 
+    /* ---------- Co-brokerage (#427) ---------- */
+
+    // A mandate's co-brokerage share: the percentage of its own commission a co-broking agent earns. A whole
+    // number from 0 to 50, 50 by default; a mandate field, never a clause of the customer's contract.
+    var CO_BROKERAGE_MAX_SHARE = 50;
+    var CO_BROKERAGE_DEFAULT_SHARE = 50;
+
+    function coBrokerageShareOf(id) {
+        var saved = mandateStates()[id];
+        var share = saved && saved.coBrokerageShare != null ? saved.coBrokerageShare
+            : MANDATES[id] && MANDATES[id].coBrokerageShare != null ? MANDATES[id].coBrokerageShare
+                : CO_BROKERAGE_DEFAULT_SHARE;
+        var n = Number(share);
+        return isFinite(n)
+            ? Math.min(CO_BROKERAGE_MAX_SHARE, Math.max(0, Math.round(n)))
+            : CO_BROKERAGE_DEFAULT_SHARE;
+    }
+
+    // The server's estimate: the contract's rate times the mandate's base — its price (the final price / agreed rent
+    // once the deal is closed) times the lease term on a rental — times the share. `amount: null` when a figure is
+    // missing (no contract, no price, no lease term): the page then shows the share alone, never 0 FCFA.
+    function coBrokerageOf(id) {
+        var state = stateOf(id);
+        var fields = fieldsOf(id);
+        var sale = isSale(id);
+        var share = coBrokerageShareOf(id);
+        var contract = contractOf(id);
+        var rate = contract ? Number(String(contract.commissionRate).replace(",", ".")) : NaN;
+        // PROTOTYPE: ?price=none is the state of a mandate whose price isn't known.
+        var noPrice = new URLSearchParams(window.location.search).get("price") === "none";
+        // The final price (the agreed rent on a rental) replaces the mandate's price once the deal is closed.
+        var price = state.finalPrice || (noPrice ? 0 : fields.price || 0);
+        var base = sale ? price : price * (fields.leaseTerm || 0);
+        if (!contract || !isFinite(rate) || !(base > 0)) {
+            return { share: share, amount: null, base: null, sale: sale };
+        }
+        return {
+            share: share,
+            amount: Math.round(base * rate / 100 * share / 100),
+            base: base,
+            sale: sale
+        };
+    }
+
+    // "Co-courtage de l'agent du bien : 50 % — 150K FCFA" for a match card or the read-only listing; the share
+    // alone when no figure is known. The mandate page and the listing agent's proposal card word their own label
+    // ("Votre co-courtage") and show the base on the mandate page.
+    function coBrokerageLine(info, who) {
+        var text = "Co-courtage" + (who ? " " + who : "") + " : " + info.share + "\u00A0%";
+        return info.amount == null ? text : text + "\u00A0—\u00A0" + formatMoney(info.amount);
+    }
+
+    // A card's co-brokerage callout: the label ("Co-courtage de l'agent du bien" / "Votre co-courtage"), the
+    // share, then the compact amount in bold. The amount stays hidden when the base isn't computable.
+    function fillCoBrokerageCallout(callout, info, label) {
+        if (!callout) return;
+        callout.hidden = !info;
+        if (!info) return;
+        $("[data-co-brokerage-label]", callout).textContent = label + "\u00A0: " + info.share + "\u00A0%";
+        var amount = $("[data-co-brokerage-amount]", callout);
+        amount.hidden = info.amount == null;
+        if (info.amount != null) amount.textContent = "\u00A0—\u00A0" + formatMoney(info.amount);
+    }
+
     // "8,33" / "8.33" / "8" → "8,33" / "8,33" / "8": the tenant's rate format (TenantFormatter.rate), at most two
     // decimals, trailing zeros dropped. Anything unreadable reads as typed.
     function formatRate(rate) {
@@ -2484,6 +2556,9 @@
                 id: "9009", listingId: "5001", propertyType: "APARTMENT", rooms: 2, neighbourhood: "Bonapriso",
                 price: 250000, availableIn: 0, score: 0.72, coBrokerage: true,
                 agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
+                // #427: what Clarisse's mandate shares: 50 % of its commission, 150K FCFA (rent 250K × 12,
+                // 10 % of that over the signed lease, then 50 %).
+                coBrokerageShare: 50, coBrokerageAmount: 150000,
                 // The client accepted and asked for a visit: the card names its organizer (Clarisse), never her customer.
                 initial: { status: "PROPOSED", sentAt: -2, answer: "ACCEPTED", answeredAt: -1,
                     visit: { in: 2, time: "14h00", type: "IN_PERSON",
@@ -2534,6 +2609,8 @@
                 id: "9302", listingId: "5021", propertyType: "VILLA", rooms: 4, neighbourhood: "Bonapriso",
                 price: 230000000, availableIn: 30, score: 0.84, coBrokerage: true,
                 agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
+                // #427: another agent's sale whose base can't be computed here: the card reads the share alone.
+                coBrokerageShare: 40, coBrokerageAmount: null,
                 initial: { status: "PROPOSED", sentAt: -4, answer: "ACCEPTED", answeredAt: -2 },
                 fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
                     [true, "4 chambres, comme souhaité"], [false, "Pas disponible avant votre achat"]]
@@ -2873,6 +2950,8 @@
     // A search of the signed-in agent has its client's name and mandate (204 is the only one of this prototype, the
     // others' mandate pages show the locked view). Another agent's search (otherAgent) protects that agent's mandate:
     // neither its client nor its mandate is on the page, only what the client answered about this listing.
+    // #427: an otherAgent card also shows the listing mandate's own co-brokerage share and estimate; an own-client
+    // card shows none.
     var LISTING_PROPOSALS = {
         203: [
             { id: "2041", mandateId: "204", client: "Sandrine Eboa", sentAt: -3, answer: "ACCEPTED", answeredAt: -2,
@@ -3050,6 +3129,13 @@
             $("[data-proposal-summary]", item).textContent = summary;
             fillVisit($("[data-proposal-visit]", item), visit, m.otherAgent ? "Client d'un autre agent" : m.client, m.agent);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
+            // #427: another agent's client only — the listing mandate's own share and estimate, in an info callout
+            // under the title, above the visit info; an own-client proposal card shows nothing.
+            var ownCoBrokerage = $("[data-proposal-co-brokerage]", item);
+            if (ownCoBrokerage) {
+                var ownInfo = m.otherAgent && m.agent ? coBrokerageOf(mandateId) : null;
+                fillCoBrokerageCallout(ownCoBrokerage, ownInfo, "Votre co-courtage");
+            }
             // Another agent's client: their agent sits in the standard footer, at the bottom of the card.
             var agentCard = $("[data-agent-card]", item);
             agentCard.hidden = !(m.otherAgent && m.agent);
@@ -3551,6 +3637,31 @@
             }
         }
 
+        // #427: the mandate's co-brokerage share, with the server's estimate when it can be computed. Shown on every
+        // status; the Modifier link only while the mandate is active (ASSIGNED, PENDING_APPROVAL, APPROVED). The
+        // amount is omitted, with the base, whenever a figure is missing: the row then reads the share alone.
+        function renderCoBrokerage(state) {
+            var section = $("[data-co-brokerage]");
+            if (!section) return;
+            var info = coBrokerageOf(id);
+            var edit = $("[data-co-brokerage-edit]", section);
+            edit.hidden = ACTIVE_STATUSES.indexOf(state.status) === -1;
+            edit.href = "mandate/co-brokerage.html?id=" + encodeURIComponent(id);
+            $("[data-co-brokerage-share]", section).textContent = info.share + "\u00A0%";
+            var amount = $("[data-co-brokerage-amount]", section);
+            var base = $("[data-co-brokerage-base]", section);
+            var hint = $("[data-co-brokerage-hint]", section);
+            amount.hidden = info.amount == null;
+            base.hidden = info.amount == null;
+            hint.hidden = info.amount == null;
+            if (info.amount == null) return;
+            $("[data-co-brokerage-amount-value]", section).textContent = formatMoney(info.amount);
+            $("[data-co-brokerage-base-value]", section).textContent = formatMoney(info.base);
+            $("[data-co-brokerage-hint-text]", section).textContent = info.sale
+                ? "Estimé sur le prix du mandat ; le montant définitif dépend de la vente."
+                : "Estimé sur le loyer du mandat ; le montant définitif dépend du bail\u00A0signé.";
+        }
+
         function render() {
             var state = stateOf(id);
             var closed = state.status === "CLOSED" || state.status === "CANCELLED";
@@ -3634,6 +3745,7 @@
             renderMandateStats();
             renderPendingVisit();
             renderTerms(state);
+            renderCoBrokerage(state);
 
             $("[data-close]").hidden = closed;
             // Before its approval a mandate can't be closed with a lease (409 MANDATE_NOT_APPROVED): only cancelled.
@@ -3788,7 +3900,15 @@
             fact(facts, "Quartier", match.neighbourhood + (match.distanceKm
                 ? " (à " + String(match.distanceKm).replace(".", ",") + " km)" : ""));
             // Co-brokerage: the listing agent sits in the standard footer, at the bottom of the card, named once
-            // even when the client's visit is on that same listing.
+            // even when the client's visit is on that same listing. #427: their mandate's share and estimate sit
+            // in an info callout under the title, above the facts and the visit; an own-inventory match shows nothing.
+            var coBrokerage = $("[data-match-co-brokerage]", item);
+            if (coBrokerage) {
+                var coBrokerageInfo = match.coBrokerage && match.coBrokerageShare != null
+                    ? { share: match.coBrokerageShare, amount: match.coBrokerageAmount }
+                    : null;
+                fillCoBrokerageCallout(coBrokerage, coBrokerageInfo, "Co-courtage de l'agent du bien");
+            }
             var agentCard = $("[data-agent-card]", item);
             agentCard.hidden = !match.coBrokerage;
             if (match.coBrokerage) {
@@ -4084,6 +4204,12 @@
                 ? "Mandat modifié. Renvoyez-le pour que " + p.the + " signe la nouvelle version."
                 : "Mandat modifié.");
             params.delete("saved");
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+        }
+        // Back from mandate/co-brokerage.html: the share was saved (#427).
+        if (params.get("coBrokerage") === "saved") {
+            showFlash("Co-courtage enregistré.");
+            params.delete("coBrokerage");
             window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
         }
 
@@ -4992,6 +5118,10 @@
         status: "PUBLISHED",
         createdAt: Date.now() - 42 * DAY_MS,
         publishedAt: Date.now() - 30 * DAY_MS,
+        // #427: what Clarisse's mandate shares with the agent who brings the deal: 50 % of its commission,
+        // 150K FCFA (250 000 FCFA × 12 months, 10 % of the total rent, then 50 %).
+        coBrokerageShare: 50,
+        coBrokerageAmount: 150000,
         agent: {
             id: "1001", firstName: "Clarisse", lastName: "Mbarga", photoUrl: null,
             whatsappNumber: "+237699123456", whatsappDisplay: "+237 6 99 12 34 56"
@@ -5495,6 +5625,16 @@
             $("[data-listing-meta]").hidden = readOnly;
             $("[data-listing-origin]").hidden = !readOnly;
             $("[data-listing-agent]").hidden = !readOnly;
+            // #427: the listing agent's co-brokerage share and estimate, in the "Bien d'un autre agent" block. The
+            // figure belongs to the listing's mandate, so it reads the same with or without a ?match=.
+            var coBrokerage = $("[data-listing-co-brokerage]");
+            if (coBrokerage) {
+                var coBrokerageInfo = readOnly && listing.coBrokerageShare != null
+                    ? { share: listing.coBrokerageShare, amount: listing.coBrokerageAmount }
+                    : null;
+                coBrokerage.hidden = !coBrokerageInfo;
+                if (coBrokerageInfo) coBrokerage.textContent = coBrokerageLine(coBrokerageInfo, "de l'agent du bien");
+            }
             var tagEl = $("[data-listing-tag]");
             tagEl.textContent = LISTING_TAGS[tag][0] +
                 (listing.status === "PUBLISHED" ? " le " + formatShortDate(listing.publishedAt) : "");
@@ -6798,6 +6938,50 @@
         });
     }
 
+    /* ---------- mandate/co-brokerage.html (#427) ---------- */
+
+    // The field's one message, whatever the mistake: a whole number from 0 to 50.
+    var CO_BROKERAGE_ERROR = "Indiquez un nombre entier de 0 à 50.";
+
+    function initMandateCoBrokerage() {
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get("id") || "301";
+        if (!MANDATES[id]) return;
+        document.title = "Modifier le co-courtage — Ndopify Partner Central";
+        $all("[data-back-link]").forEach(function (a) {
+            a.href = "../mandate.html?id=" + encodeURIComponent(id);
+        });
+        applyDealWording(isSale(id));
+
+        var form = $("[data-co-brokerage-form]");
+        var input = $("#coBrokerageShare");
+        var error = $("[data-co-brokerage-error]");
+        input.value = String(coBrokerageShareOf(id));
+        // PROTOTYPE: ?value= keeps the answer of an invalid submit; ?errors=invalid reopens the form with its error.
+        if (params.get("value") != null) input.value = params.get("value");
+        input.addEventListener("input", function () {
+            if (input.getAttribute("aria-invalid") === "true") setFieldError(input, error, null);
+        });
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var typed = input.value.trim();
+            if (!/^\d{1,2}$/.test(typed) || Number(typed) > CO_BROKERAGE_MAX_SHARE) {
+                setFieldError(input, error, CO_BROKERAGE_ERROR);
+                input.focus();
+                return;
+            }
+            // PROTOTYPE: simulates POST /v1/mandates/{id}/co-brokerage; production redirects to the mandate page.
+            var next = stateOf(id);
+            next.coBrokerageShare = Number(typed);
+            saveState(id, next);
+            window.location.href = "../mandate.html?id=" + encodeURIComponent(id) + "&coBrokerage=saved";
+        });
+        if (params.get("errors") === "invalid") {
+            setFieldError(input, error, CO_BROKERAGE_ERROR);
+            input.focus();
+        }
+    }
+
     // For the pages' own scripts (visit.js): the helpers they share with this file.
     window.NPC = {
         store: store,
@@ -6820,6 +7004,7 @@
         "mandate-edit": initMandateEdit,
         "mandate-close": initMandateClose,
         "mandate-contract": initMandateContract,
+        "mandate-co-brokerage": initMandateCoBrokerage,
         "mandate-visit": initMandateVisit,
         "customer-edit": initCustomerEdit,
         listing: initListing,
