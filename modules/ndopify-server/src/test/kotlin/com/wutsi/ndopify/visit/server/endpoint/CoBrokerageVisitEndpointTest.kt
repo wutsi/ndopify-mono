@@ -22,6 +22,7 @@ class CoBrokerageVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertEquals(HttpStatus.OK, response.statusCode)
         assertEquals(listOf(2L, 1L), response.body!!.visits.map { it.id }) // scheduledAt ascending
         assertEquals(listOf(30L, 30L), response.body!!.visits.map { it.agentId })
+        assertEquals(listOf(50L, 50L), response.body!!.visits.map { it.matchId })
         assertEquals(VisitStatus.CHECKED_IN, response.body!!.visits.first().status)
         assertEquals(VisitType.VIDEO, response.body!!.visits.first().type)
         assertEquals(VisitStatus.CONFIRMED, response.body!!.visits.last().status)
@@ -101,6 +102,7 @@ class CoBrokerageVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertEquals(listOf(2L, 1L, 6L), response.body!!.visits.map { it.id }) // scheduledAt ascending
         assertEquals(listOf(101L, 101L, 102L), response.body!!.visits.map { it.listingId })
         assertEquals(listOf(30L, 30L, 30L), response.body!!.visits.map { it.agentId })
+        assertEquals(listOf(50L, 50L, 50L), response.body!!.visits.map { it.matchId })
         assertEquals(VisitStatus.CHECKED_IN, response.body!!.visits.first().status)
     }
 
