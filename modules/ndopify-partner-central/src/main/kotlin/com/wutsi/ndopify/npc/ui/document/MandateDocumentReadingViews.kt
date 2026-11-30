@@ -14,20 +14,13 @@ import java.time.LocalDate
  * expired before [today]. Only an EXTRACTED document shows field rows: a waiting or failed one never does (#331's
  * criteria 5 and 6), even when its payload still carries fields.
  *
- * `DOCUMENT_EXPIRED` is a warning, not an instruction: it tells the expiry notice the piece was already expired at
- * extraction, and never appears in [DocumentReadingView.problems].
+ * `DOCUMENT_EXPIRED` is a warning, not an instruction: the expiry notice is the same whether the piece was already
+ * expired at extraction or has expired since, and the code never appears in [DocumentReadingView.problems].
  */
 object MandateDocumentReadingViews {
-    private const val WAITING_UPLOADED =
-        "Le document est reçu : sa lecture va commencer. Rien à faire, elle se lance d'elle-même ; ses données " +
-            "apparaîtront ici."
-    private const val WAITING_EXTRACTING =
-        "La lecture du document est en cours. Ses données apparaîtront ici dès qu'elle sera terminée : rien à faire."
-    private const val ALREADY_EXPIRED = "Elle était déjà expirée lors de sa lecture."
-    private const val EXPIRED_SINCE = "Elle a expiré depuis sa lecture."
-    private const val FIND_A_VALID_ONE =
-        "Ajoutez une pièce en cours de validité : remplacez ses pages par celles de la nouvelle pièce, ou " +
-            "supprimez-la et ajoutez la nouvelle."
+    private const val WAITING_UPLOADED = "Document reçu. Sa lecture démarre d'elle-même ; ses données s'afficheront ici."
+    private const val WAITING_EXTRACTING = "Lecture en cours : ses données s'afficheront ici."
+    private const val FIND_A_VALID_ONE = "Remplacez ses pages par celles d'une pièce valide, ou supprimez-la."
     private const val CLOSED = "Mandat fermé : cette pièce reste consultable telle quelle."
     private const val CANCELLED = "Mandat annulé : cette pièce reste consultable telle quelle."
 
@@ -61,11 +54,7 @@ object MandateDocumentReadingViews {
         val expiry = document.expiresAt
             ?.takeIf { it.isBefore(today) }
             ?.let {
-                DocumentExpiryView(
-                    date = formatter.date(it),
-                    since = if (EXPIRED in document.problemCodes) ALREADY_EXPIRED else EXPIRED_SINCE,
-                    wayOut = wayOut(mandate),
-                )
+                DocumentExpiryView(date = formatter.date(it), wayOut = wayOut(mandate))
             }
         val problems = if (document.status == DocumentStatus.FAILED) {
             document.problemCodes

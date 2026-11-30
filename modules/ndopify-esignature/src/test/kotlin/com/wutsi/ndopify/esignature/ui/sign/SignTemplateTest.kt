@@ -210,8 +210,11 @@ class SignTemplateTest {
     fun `expired link names the agent`() {
         val page = render(blocked(SignView.BLOCKED_EXPIRED))
 
-        assertBlocked(page, "Le délai de signature de ce contrat est dépassé.")
-        assertTrue(page.text().contains("Contactez votre agent, Marie Ngo Biyong."))
+        assertBlocked(page, "Délai de signature dépassé")
+        assertEquals(
+            "Ce lien ne permet plus de le signer. Contactez votre agent, Marie Ngo Biyong.",
+            page.select(".alert p")[1].text(),
+        )
         assertNull(page.selectFirst("a[href*=wa.me]"))
     }
 
@@ -219,24 +222,30 @@ class SignTemplateTest {
     fun `expired link without sender`() {
         val page = render(blocked(SignView.BLOCKED_EXPIRED, senderName = null))
 
-        assertBlocked(page, "Le délai de signature de ce contrat est dépassé.")
-        assertTrue(page.text().contains("Contactez la personne qui vous l'a envoyé."))
+        assertBlocked(page, "Délai de signature dépassé")
+        assertEquals(
+            "Ce lien ne permet plus de le signer. Contactez la personne qui vous l'a envoyé.",
+            page.select(".alert p")[1].text(),
+        )
     }
 
     @Test
     fun `cancelled link`() {
         val page = render(blocked(SignView.BLOCKED_CANCELLED))
 
-        assertBlocked(page, "Ce contrat a été annulé.")
-        assertTrue(page.text().contains("Contactez votre agent, Marie Ngo Biyong."))
+        assertBlocked(page, "Contrat annulé")
+        assertEquals(
+            "Plus rien à signer. Une erreur ? Contactez votre agent, Marie Ngo Biyong.",
+            page.select(".alert p")[1].text(),
+        )
     }
 
     @Test
     fun `not required link`() {
         val page = render(blocked(SignView.BLOCKED_NOT_REQUIRED))
 
-        assertBlocked(page, "Votre signature n'est pas requise pour ce contrat.")
-        assertTrue(page.text().contains("Il n'y a rien à faire de votre côté."))
+        assertBlocked(page, "Signature non requise")
+        assertEquals("Rien à faire de votre côté.", page.select(".alert p")[1].text())
     }
 
     @Test
@@ -251,8 +260,8 @@ class SignTemplateTest {
     fun `not yours link has the logout form`() {
         val page = render(SignView(step = SignView.STEP_BLOCKED, blocked = SignView.BLOCKED_NOT_YOURS))
 
-        assertEquals("Ce contrat n'a pas été envoyé à cette adresse.", page.selectFirst(".alert__title")?.text())
-        assertTrue(page.text().contains("Identifiez-vous avec l'adresse e-mail à laquelle vous avez reçu ce lien."))
+        assertEquals("Adresse non reconnue", page.selectFirst(".alert__title")?.text())
+        assertEquals("Identifiez-vous avec l'adresse qui a reçu ce lien.", page.select(".alert p")[1].text())
         assertEquals("Utiliser une autre adresse", page.selectFirst("form[action=/sign/cp-1/logout] button")?.text())
         assertNull(page.selectFirst("input[name=consent]"))
         assertFalse(page.html().contains("MNDT-"))

@@ -50,9 +50,11 @@ object MandateDocumentRules {
     const val NOT_A_PAGE =
         "Ce fichier n'est ni une photo ni un PDF : choisissez une photo JPEG, PNG ou WEBP, ou un PDF."
     const val PDF_TOO_LARGE = "Ce PDF dépasse 5 Mo : choisissez un PDF plus léger, ou envoyez une photo."
-    const val MIXED_SOURCES =
-        "Un document contient soit des photos, soit un PDF, jamais les deux : choisissez de nouveau les pages."
+    const val MIXED_SOURCES = "Photos ou PDF, pas les deux : choisissez de nouveau les pages."
     const val DOCUMENT_LIMIT = "Un mandat peut avoir 5 documents au plus."
+
+    /** What the add form adds once to a files refusal: the chosen files are lost when the form comes back. */
+    const val CHOOSE_AGAIN = "Choisissez de nouveau les pages."
     private const val IMAGE_TOO_LARGE =
         "Cette image dépasse 5 Mo : reprenez la photo, ou choisissez une image plus légère."
 
@@ -86,12 +88,8 @@ object MandateDocumentRules {
 
     /** What the replacement form says it expects, by the document's kind. */
     fun replaceHint(source: DocumentSource): String = when (source) {
-        DocumentSource.PDF ->
-            "PDF d'une page, 5\u00a0Mo au plus. Ce document a été créé à partir d'un PDF\u00a0: seul un PDF d'une " +
-                "page remplace cette page."
-        DocumentSource.IMAGE ->
-            "Photo JPEG, PNG ou WEBP, 5\u00a0Mo au plus. Ce document a été créé à partir de photos\u00a0: une photo " +
-                "remplace cette page."
+        DocumentSource.PDF -> "PDF d'une page, 5\u00a0Mo au plus."
+        DocumentSource.IMAGE -> "Photo JPEG, PNG ou WEBP, 5\u00a0Mo au plus."
         DocumentSource.UNKNOWN ->
             "Photo JPEG, PNG ou WEBP, ou PDF d'une page, 5\u00a0Mo au plus. Le fichier prend la place de cette page."
     }
@@ -105,11 +103,8 @@ object MandateDocumentRules {
 
     /** A replacement of the other kind, by the document's kind. */
     fun mixedReplace(source: DocumentSource): String = when (source) {
-        DocumentSource.PDF ->
-            "Ce document a été créé à partir d'un PDF : remplacez cette page par un PDF d'une page, pas par une photo."
-        DocumentSource.IMAGE ->
-            "Ce document a été créé à partir de photos : remplacez cette page par une photo JPEG, PNG ou WEBP, pas " +
-                "par un PDF."
+        DocumentSource.PDF -> "Ce document est un PDF : remplacez la page par un PDF d'une page."
+        DocumentSource.IMAGE -> "Ce document est en photos : remplacez la page par une photo JPEG, PNG ou WEBP."
         DocumentSource.UNKNOWN -> "Ce document accepte une photo ou un PDF d'une page : vérifiez le fichier."
     }
 
@@ -136,6 +131,18 @@ object MandateDocumentRules {
         }
         if (fileError != null) errors["files"] = fileError
         return errors
+    }
+
+    /**
+     * The add form's errors with [CHOOSE_AGAIN] appended to a files error: every re-render after a post loses the
+     * chosen files, so the agent is told once, under the field, to pick them again. [PAGE_REQUIRED] already asks for a
+     * page and [MIXED_SOURCES] carries its own "choisissez de nouveau les pages" (the script shows it too, with no
+     * post), so neither takes the suffix.
+     */
+    fun chooseAgain(errors: Map<String, String>): Map<String, String> {
+        val files = errors["files"] ?: return errors
+        val said = files == PAGE_REQUIRED || files == MIXED_SOURCES
+        return if (said) errors else errors + ("files" to "$files $CHOOSE_AGAIN")
     }
 
     /** The rename form's errors, by field: a title is required there, unlike the add form (where blank means the type). */

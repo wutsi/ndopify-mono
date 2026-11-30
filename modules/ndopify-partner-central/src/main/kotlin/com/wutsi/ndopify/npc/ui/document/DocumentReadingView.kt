@@ -15,11 +15,11 @@ data class DocumentReadingView(
 )
 
 /**
- * The expiry notice: [date] in the tenant's `dateFormat`, [since] saying whether the piece was already expired when
- * the AI read it (`DOCUMENT_EXPIRED`), and [wayOut] naming what the agent can do — nothing on a closed or cancelled
- * mandate, which stays readable as it is.
+ * The expiry notice: [date] in the tenant's `dateFormat` and [wayOut] naming what the agent can do — nothing on a
+ * closed or cancelled mandate, which stays readable as it is. Whether the piece was already expired when the AI read it
+ * changes nothing on the page, so it isn't carried.
  */
-data class DocumentExpiryView(val date: String, val since: String, val wayOut: String)
+data class DocumentExpiryView(val date: String, val wayOut: String)
 
 /** One field of the reading: its French label and its value formatted by kind. The confidence is never shown. */
 data class DocumentFieldRowView(val label: String, val value: String)

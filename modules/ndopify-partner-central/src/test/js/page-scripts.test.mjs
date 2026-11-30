@@ -544,8 +544,7 @@ test("mandate documents, document page: a PDF replacement posts the form, never 
 
 /* ---------- #369: the mandate's caps and a document's kind ---------- */
 
-const MIXED_SOURCES = "Un document contient soit des photos, soit un PDF, jamais les deux : choisissez de nouveau " +
-    "les pages.";
+const MIXED_SOURCES = "Photos ou PDF, pas les deux : choisissez de nouveau les pages.";
 
 function submit(form) {
     return form.dispatchEvent(new form.ownerDocument.defaultView.Event("submit", { bubbles: true, cancelable: true }));
@@ -588,7 +587,7 @@ test("mandate documents, add: a stale tab at the cap refuses the 6th document", 
     assert.equal(submit(form), false, "the browser must not post the form");
     const limit = page.document.querySelector("[data-new-limit-error]");
     assert.equal(limit.hidden, false);
-    assert.match(limit.textContent, /Un mandat peut avoir 5 documents au plus\./);
+    assert.match(limit.textContent, /Document non ajouté\s*Le mandat a déjà 5 documents\./);
 });
 
 test("mandate documents, document page: a PDF document refuses a photo replacement", async () => {
@@ -600,7 +599,7 @@ test("mandate documents, document page: a PDF document refuses a photo replaceme
     assert.equal(submit(form), false, "the browser must not post the form");
     assert.equal(
         form.querySelector("[data-error-text]").textContent,
-        "Ce document a été créé à partir d'un PDF : remplacez cette page par un PDF d'une page, pas par une photo."
+        "Ce document est un PDF : remplacez la page par un PDF d'une page."
     );
 });
 
@@ -616,8 +615,7 @@ test("mandate documents, document page: an image document refuses a PDF replacem
     assert.equal(submit(form), false, "the browser must not post the form");
     assert.equal(
         form.querySelector("[data-error-text]").textContent,
-        "Ce document a été créé à partir de photos : remplacez cette page par une photo JPEG, PNG ou WEBP, pas " +
-            "par un PDF."
+        "Ce document est en photos : remplacez la page par une photo JPEG, PNG ou WEBP."
     );
 });
 

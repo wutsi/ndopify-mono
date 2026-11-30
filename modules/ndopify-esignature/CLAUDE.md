@@ -53,7 +53,7 @@ the sign or verify page may show (see the rules below) needs a template test ass
   lowercased; `resend=true` reuses the pending one) sends a code and records a `PendingSignature` (this link's
   `contractPartyId`, e-mail, expiry) in the session, and `?step=code` only shows while it's there for **this** link;
   `POST /verify` reads the e-mail from it (never the form) and authenticates with `ApplicationCode.E_SIGNATURE`.
-  A 404 `USER_NOT_FOUND` (OTP) or 409 `AUTH_ACCESS_DENIED` (auth) is "Aucun contrat n'a été envoyé à cette adresse".
+  A 404 `USER_NOT_FOUND` (OTP) or 409 `AUTH_ACCESS_DENIED` (auth) is "Aucun contrat pour cette adresse".
   Both `/otp` and `/verify` answer a locked account's 409 `AUTH_ACCOUNT_LOCKED` with the wait
   (`OtpLockMessage.locked`, from `error.data.lockedUntil`), and a wrong code with the attempts it leaves
   (`OtpLockMessage.invalid`, from `error.data.remainingAttempts`). The intro step answers a refused code request

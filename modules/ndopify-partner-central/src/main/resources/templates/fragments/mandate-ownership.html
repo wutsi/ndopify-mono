@@ -26,8 +26,9 @@
   path, URL or other extracted value.
 
   A VERIFIED verdict an admin overrode (#377) reads as its own state: the pill says *Vérifiée par Ndopify* and the
-  intro drops its documents clause (both built by the view), and the success block adds that Ndopify verified the
-  owner after review — never that the documents passed. It shows no reason, date, admin identity nor admin reason.
+  intro drops its documents clause (both built by the view), and the success block reads *Par Ndopify, après examen :
+  l'annonce peut être publiée.* in place of the publication hint — never that the documents passed. It shows no
+  reason, date, admin identity nor admin reason.
 */-->
 <section th:fragment="ownership(section)" class="home-section ownership" aria-labelledby="ownership-title">
     <div class="ownership__head">
@@ -44,8 +45,7 @@
         <svg th:replace="~{fragments/icon :: warning}"></svg>
         <div>
             <p class="alert__title">Vérification indisponible</p>
-            <p>La vérification du propriétaire ne peut pas être affichée pour le moment. Rechargez la page dans
-                quelques instants.</p>
+            <p>Rechargez la page dans quelques instants.</p>
         </div>
     </div>
 
@@ -93,9 +93,9 @@
         <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
         <div>
             <p class="alert__title">Propriétaire vérifié</p>
-            <p th:if="${section.overriddenText}" th:text="${section.overriddenText}" data-ownership-overridden>
-                Ndopify a vérifié le propriétaire après examen de sa situation.</p>
-            <p>Un propriétaire vérifié est ce qui permet de publier l'annonce.</p>
+            <p th:if="${section.overriddenText}" th:text="${section.overriddenText}" data-ownership-overridden>Par
+                Ndopify, après examen : l'annonce peut être publiée.</p>
+            <p th:unless="${section.overriddenText}">Un propriétaire vérifié est ce qui permet de publier l'annonce.</p>
             <p class="ownership__actions" th:if="${section.listingId != null}">
                 <a class="btn btn--primary btn--compact"
                    th:href="@{/listings/{id}(id=${section.listingId})}">Voir l'annonce</a>
@@ -116,8 +116,8 @@
                     <dd data-location-document-locality th:text="${section.location.places.documentLocality}">Bonabéri</dd>
                 </div>
             </dl>
-            <p th:text="${section.location.text}">La localité du titre n'a pas pu être rattachée à une ville connue :
-                vérifiez que le titre et le mandat désignent le même bien.</p>
+            <p th:text="${section.location.text}">Localité du titre inconnue : vérifiez que le titre et le mandat
+                désignent le même bien.</p>
             <p><a href="#documents-title" th:text="${section.location.action}">Vérifier le titre dans Documents</a></p>
         </div>
     </div>

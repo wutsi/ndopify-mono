@@ -227,7 +227,7 @@ class KycTemplateTest {
 
         val page = render(get("/kyc"))
 
-        assertNotNull(page.selectFirst("[data-status=pending]"))
+        val pending = page.selectFirst("[data-status=pending]")!!
         assertNull(page.selectFirst("[data-status=verified]"))
         assertNull(page.selectFirst("form[data-kyc-form]"))
         assertNull(page.selectFirst(".progress"))
@@ -236,6 +236,8 @@ class KycTemplateTest {
         assertEquals(listOf("done", "current", "todo"), steps.map { it.attr("data-state") })
         assertNull(steps[0].selectFirst(".tracker__mark svg"))
         assertEquals("Terminé", steps[0].selectFirst(".tracker__mark .visually-hidden")?.text())
+        assertEquals("Documents reçus", pending.selectFirst(".alert__title")?.text())
+        assertEquals("L'équipe Ndopify les analyse.", pending.selectFirst(".alert__title")?.nextElementSibling()?.text())
         assertNull(steps[1].selectFirst(".tracker__mark .visually-hidden"))
         assertNull(steps[2].selectFirst(".tracker__mark .visually-hidden"))
     }

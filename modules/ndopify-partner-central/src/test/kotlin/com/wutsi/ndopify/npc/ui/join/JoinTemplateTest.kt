@@ -400,4 +400,15 @@ class JoinTemplateTest {
     }
 
     private fun form(page: Document) = page.select("form[data-join-form]").single()
+
+    @Test
+    fun `the phone check says it can't verify the number`() {
+        val block = render(get("/join?step=identity")).selectFirst("[data-phone-unavailable]")!!
+
+        assertEquals("Vérification du numéro impossible", block.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "Vérifiez votre connexion, puis rechargez la page.",
+            block.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+    }
 }

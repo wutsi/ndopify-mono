@@ -57,7 +57,7 @@
                 <div class="alert alert--warning" th:if="${view.blocked == 'expired'}">
                     <th:block th:replace="~{::warning-icon}"></th:block>
                     <div>
-                        <p class="alert__title">Le délai de signature de ce contrat est dépassé.</p>
+                        <p class="alert__title">Délai de signature dépassé</p>
                         <p>Ce lien ne permet plus de le signer.
                             <th:block th:replace="~{::contact(${view.senderName})}"></th:block></p>
                     </div>
@@ -66,8 +66,8 @@
                 <div class="alert alert--warning" th:if="${view.blocked == 'cancelled'}">
                     <th:block th:replace="~{::warning-icon}"></th:block>
                     <div>
-                        <p class="alert__title">Ce contrat a été annulé.</p>
-                        <p>Il n'y a plus rien à signer. Si vous pensez qu'il s'agit d'une erreur&nbsp;:
+                        <p class="alert__title">Contrat annulé</p>
+                        <p>Plus rien à signer. Une erreur&nbsp;?
                             <th:block th:replace="~{::contact(${view.senderName})}"></th:block></p>
                     </div>
                 </div>
@@ -75,8 +75,8 @@
                 <div class="alert alert--info" th:if="${view.blocked == 'not-required'}">
                     <th:block th:replace="~{::info-icon}"></th:block>
                     <div>
-                        <p class="alert__title">Votre signature n'est pas requise pour ce contrat.</p>
-                        <p>Il n'y a rien à faire de votre côté.</p>
+                        <p class="alert__title">Signature non requise</p>
+                        <p>Rien à faire de votre côté.</p>
                     </div>
                 </div>
 
@@ -92,8 +92,8 @@
                     <div class="alert alert--warning">
                         <th:block th:replace="~{::warning-icon}"></th:block>
                         <div>
-                            <p class="alert__title">Ce contrat n'a pas été envoyé à cette adresse.</p>
-                            <p>Identifiez-vous avec l'adresse e-mail à laquelle vous avez reçu ce lien.</p>
+                            <p class="alert__title">Adresse non reconnue</p>
+                            <p>Identifiez-vous avec l'adresse qui a reçu ce lien.</p>
                         </div>
                     </div>
                     <form method="post" th:action="@{/sign/{id}/logout(id=${contractPartyId})}">

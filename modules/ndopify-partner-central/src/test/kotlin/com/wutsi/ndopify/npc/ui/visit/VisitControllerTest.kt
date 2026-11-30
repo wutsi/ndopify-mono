@@ -281,8 +281,7 @@ class VisitControllerTest {
         assertEquals("/#visits-title", result.response.redirectedUrl)
         assertEquals(VisitController.CONFIRMED, outcome(result))
         assertEquals(
-            "Rendez-vous avec Sandrine Eboa le sam. 7 novembre 2026 à 10:30. " +
-                "Le client a reçu la date, l'adresse et son code.",
+            "Sandrine Eboa, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
             result.flashMap[VisitController.OUTCOME_TEXT],
         )
     }
@@ -335,8 +334,7 @@ class VisitControllerTest {
 
         assertEquals(VisitController.CONFIRMED, outcome(result))
         assertEquals(
-            "Rendez-vous avec le client le sam. 7 novembre 2026 à 10:30. " +
-                "Le client a reçu la date, l'adresse et son code.",
+            "Le client, sam. 7 novembre 2026 à 10:30. Date, adresse et code envoyés au client.",
             result.flashMap[VisitController.OUTCOME_TEXT],
         )
     }

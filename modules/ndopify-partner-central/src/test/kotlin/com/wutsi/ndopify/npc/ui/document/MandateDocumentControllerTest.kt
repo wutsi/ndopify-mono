@@ -174,7 +174,8 @@ class MandateDocumentControllerTest {
             .andReturn()
 
         assertEquals(
-            "« IMG_2041.jpg » dépasse 5 Mo : reprenez la photo, ou choisissez une image plus légère.",
+            "« IMG_2041.jpg » dépasse 5 Mo : reprenez la photo, ou choisissez une image plus légère. " +
+                "Choisissez de nouveau les pages.",
             (model(result)["errors"] as Map<*, *>)["files"],
         )
         assertEquals("Titre foncier lot 12", (model(result)["form"] as AddDocumentForm).title)
@@ -255,7 +256,10 @@ class MandateDocumentControllerTest {
             .perform(multipart("/mandates/$MANDATE_ID/documents").file(photo()).param("type", DocumentType.PASSPORT.name))
             .andReturn()
 
-        assertEquals(mapOf("files" to MandateDocumentRules.MIXED_SOURCES), model(result)["errors"])
+        assertEquals(
+            mapOf("files" to "Photos ou PDF, pas les deux : choisissez de nouveau les pages."),
+            model(result)["errors"],
+        )
     }
 
     @Test
@@ -269,7 +273,10 @@ class MandateDocumentControllerTest {
             .andReturn()
 
         assertEquals(
-            mapOf("files" to MandateDocumentController.ADD_TOO_MANY_PAGES),
+            mapOf(
+                "files" to "Plus de 10 pages avec celles du PDF : gardez-en 10 au plus. " +
+                    "Choisissez de nouveau les pages.",
+            ),
             model(result)["errors"],
         )
     }
@@ -358,7 +365,7 @@ class MandateDocumentControllerTest {
 
         val result = mvc.perform(request).andReturn()
 
-        assertEquals(mapOf("files" to "10 pages au plus."), model(result)["errors"])
+        assertEquals(mapOf("files" to "10 pages au plus. Choisissez de nouveau les pages."), model(result)["errors"])
     }
 
     @Test
@@ -403,7 +410,10 @@ class MandateDocumentControllerTest {
             .andReturn()
 
         assertEquals(
-            mapOf("files" to "« scan.pdf » dépasse 5 Mo : choisissez un PDF plus léger, ou envoyez ses pages en photos."),
+            mapOf(
+                "files" to "« scan.pdf » dépasse 5 Mo : choisissez un PDF plus léger, ou envoyez ses pages en photos. " +
+                    "Choisissez de nouveau les pages.",
+            ),
             model(result)["errors"],
         )
         verify(documentClient, never()).upload(any(), any(), anyOrNull(), any())
@@ -413,13 +423,11 @@ class MandateDocumentControllerTest {
     fun `add - the server's pdf codes map to the french pages error`() {
         val messages = mapOf(
             ErrorCode.MANDATE_DOCUMENT_PDF_ENCRYPTED to
-                "Un PDF est protégé par un mot de passe : enregistrez-le sans protection, ou envoyez ses pages en " +
-                "photos. Choisissez de nouveau les pages.",
+                "Un PDF est protégé : retirez le mot de passe, ou envoyez des photos. Choisissez de nouveau les pages.",
             ErrorCode.MANDATE_DOCUMENT_PDF_UNREADABLE to
-                "Un PDF est vide ou endommagé : envoyez ses pages en photos. Choisissez de nouveau les pages.",
+                "Un PDF est vide ou endommagé : envoyez des photos. Choisissez de nouveau les pages.",
             ErrorCode.MANDATE_DOCUMENT_PDF_TOO_MANY_PAGES to
-                "Un PDF fait plus de 10 pages : envoyez ses pages en photos, 10 au plus, ou un PDF plus court. " +
-                "Choisissez de nouveau les pages.",
+                "Un PDF dépasse 10 pages : envoyez-en un plus court, ou des photos. Choisissez de nouveau les pages.",
         )
         for ((code, message) in messages) {
             val ex = HttpClientErrorException(HttpStatus.BAD_REQUEST)
@@ -449,7 +457,10 @@ class MandateDocumentControllerTest {
         val result = mvc.perform(get("/mandates/$MANDATE_ID/documents/new").param("error", "too-large")).andReturn()
 
         assertEquals(MandateDocumentController.VIEW_NEW, result.modelAndView?.viewName)
-        assertEquals(mapOf("files" to MandateDocumentController.TOO_LARGE), model(result)["errors"])
+        assertEquals(
+            mapOf("files" to "Ce fichier dépasse 5 Mo : choisissez un fichier plus léger. Choisissez de nouveau les pages."),
+            model(result)["errors"],
+        )
     }
 
     @Test
@@ -480,7 +491,13 @@ class MandateDocumentControllerTest {
             .perform(multipart("/mandates/$MANDATE_ID/documents").file(photo()).param("type", DocumentType.PASSPORT.name))
             .andReturn()
 
-        assertNotNull((model(result)["errors"] as Map<*, *>)["files"])
+        assertEquals(
+            mapOf(
+                "files" to "Un fichier est illisible : choisissez une photo, ou un PDF non protégé de 10 pages " +
+                    "au plus. Choisissez de nouveau les pages.",
+            ),
+            model(result)["errors"],
+        )
     }
 
     @Test
@@ -506,7 +523,11 @@ class MandateDocumentControllerTest {
             .andReturn()
 
         assertEquals(MandateDocumentController.VIEW_NEW, result.modelAndView?.viewName)
-        assertNotNull(model(result)["error"])
+        assertEquals(
+            "Document non ajouté. Choisissez de nouveau ses pages, puis réessayez.",
+            model(result)["error"],
+        )
+        assertNull((model(result)["errors"] as Map<*, *>)["files"])
     }
 
     @Test
@@ -518,7 +539,11 @@ class MandateDocumentControllerTest {
             .andReturn()
 
         assertEquals(MandateDocumentController.VIEW_NEW, result.modelAndView?.viewName)
-        assertNotNull(model(result)["error"])
+        assertEquals(
+            "Document non ajouté. Choisissez de nouveau ses pages, puis réessayez.",
+            model(result)["error"],
+        )
+        assertNull((model(result)["errors"] as Map<*, *>)["files"])
     }
 
     @Test
@@ -1289,8 +1314,7 @@ class MandateDocumentControllerTest {
         assertEquals(MandateDocumentController.VIEW_DOCUMENT, result.modelAndView?.viewName)
         assertEquals(
             mapOf(
-                page2.id to "Cette page n'a pas pu être remplacée : vérifiez qu'il s'agit d'une photo lisible ou d'un " +
-                    "PDF d'une page, non protégé.",
+                page2.id to "Page non remplacée : choisissez une photo lisible ou un PDF d'une page non protégé.",
             ),
             model(result)["replaceErrors"],
         )

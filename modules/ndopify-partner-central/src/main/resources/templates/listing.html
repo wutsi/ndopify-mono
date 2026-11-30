@@ -58,8 +58,8 @@
             <div class="alert alert--warning" th:if="${locked}" data-listing-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
-                    <h1 class="alert__title">Cette annonce n'est pas disponible</h1>
-                    <p>Une annonce se crée depuis un mandat de bailleur approuvé, dans votre espace agent.</p>
+                    <h1 class="alert__title">Annonce inaccessible</h1>
+                    <p>Une annonce se crée depuis le mandat approuvé d'un propriétaire.</p>
                 </div>
             </div>
 
@@ -148,8 +148,8 @@
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <div>
                         <p class="alert__title">En vérification</p>
-                        <p>Envoyée le <span th:text="${l.sentAt}">22 oct. 2026</span>. Nous vérifions l'annonce et les photos,
-                            puis rédigeons son titre et sa description à partir de votre visite.</p>
+                        <p>Envoyée le <span th:text="${l.sentAt}">22 oct. 2026</span>. Nous vérifions l'annonce, puis
+                            rédigeons son titre et sa description.</p>
                     </div>
                 </div>
                 <div class="alert alert--warning" th:if="${l.panel == 'TO_FIX'}" data-listing-panel="TO_FIX">

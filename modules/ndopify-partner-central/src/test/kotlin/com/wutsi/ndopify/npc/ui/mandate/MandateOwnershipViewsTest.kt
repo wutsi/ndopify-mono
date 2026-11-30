@@ -105,7 +105,7 @@ class MandateOwnershipViewsTest {
         assertEquals("Vérifiée par Ndopify", view.tagLabel)
         assertEquals("success", view.tagStyle)
         assertTrue(view.overridden)
-        assertEquals("Ndopify a vérifié le propriétaire après examen de sa situation.", view.overriddenText)
+        assertEquals("Par Ndopify, après examen : l'annonce peut être publiée.", view.overriddenText)
         assertEquals(
             "Ndopify vérifie que le vendeur est bien le propriétaire du bien.",
             view.intro,
@@ -256,8 +256,7 @@ class MandateOwnershipViewsTest {
 
         assertEquals(OwnershipPlacesView("Yaounde", "Bonabéri"), view.location!!.places)
         assertEquals(
-            "La localité du titre n'a pas pu être rattachée à une ville connue : vérifiez que le titre et le mandat " +
-                "désignent le même bien.",
+            "Localité du titre inconnue : vérifiez que le titre et le mandat désignent le même bien.",
             view.location!!.text,
         )
         assertEquals("Vérifier le titre dans Documents", view.location!!.action)

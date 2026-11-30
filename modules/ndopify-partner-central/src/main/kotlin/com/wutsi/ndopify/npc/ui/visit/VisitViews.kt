@@ -153,7 +153,7 @@ object VisitViews {
             cancelledText = cancelledAt?.let {
                 when {
                     byAgent && wasRequest -> "Vous avez refusé la demande le ${date(it, tenant, formatter)}."
-                    byAgent -> "Vous avez annulé la visite le ${date(it, tenant, formatter)}."
+                    byAgent -> "Par vous, le ${date(it, tenant, formatter)}."
                     wasRequest -> "$customerFirstName a annulé sa demande le ${date(it, tenant, formatter)}."
                     else -> "$customerFirstName a annulé la visite le ${date(it, tenant, formatter)}."
                 }
@@ -190,9 +190,11 @@ object VisitViews {
     }
 
     /** The home queue's confirmation, after a successful schedule: who, when, and what the client received. */
-    fun confirmation(at: Date, customer: Customer?, tenant: Tenant, formatter: TenantFormatter): String =
-        "Rendez-vous avec ${who(customer)} le ${VisitSlots.dateTimeLabel(at, tenant, formatter)}. " +
-            "Le client a reçu la date, l'adresse et son code."
+    fun confirmation(at: Date, customer: Customer?, tenant: Tenant, formatter: TenantFormatter): String {
+        val client = who(customer).replaceFirstChar { it.uppercase() }
+        return "$client, ${VisitSlots.dateTimeLabel(at, tenant, formatter)}. " +
+            "Date, adresse et code envoyés au client."
+    }
 
     /** The listing's "type rooms" and its neighbourhood, else its city; null without a listing. */
     private fun title(listing: Listing?, locations: Map<Long, Location>): String? {
@@ -262,7 +264,7 @@ object VisitViews {
         if (visit.noShowParty == VisitParty.AGENT) {
             "Vous n'avez pas démarré la visite : elle est comptée comme une absence de votre part."
         } else {
-            "Déclaré par vous : l'absence du client est enregistrée."
+            "Absence enregistrée."
         }
 
     private fun date(at: Date, tenant: Tenant, formatter: TenantFormatter): String =

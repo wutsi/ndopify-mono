@@ -189,7 +189,7 @@ class MandateCloseViewsTest {
 
         assertEquals("15M\u00a0FCFA", recap.price)
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé et l'annonce est marquée vendue. Cette action est définitive.",
+            "Le mandat n° 201 sera fermé, l'annonce marquée vendue. Définitif.",
             recap.note,
         )
     }
@@ -202,7 +202,7 @@ class MandateCloseViewsTest {
         val recap = MandateCloseViews.recap(owner, 9002, selected, false, null, null, emptyMap(), 15_000_000, FORMATTER)
 
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est marquée vendue et le mandat de l'acheteur est fermé. Cette action est définitive.",
+            "Le mandat n° 201 et le mandat de l'acheteur seront fermés, l'annonce marquée vendue. Définitif.",
             recap.note,
         )
     }
@@ -214,7 +214,7 @@ class MandateCloseViewsTest {
         val recap = MandateCloseViews.recap(sale, 9001, null, false, null, null, emptyMap(), 15_000_000, FORMATTER)
 
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est marquée vendue et le mandat du vendeur est fermé. Cette action est définitive.",
+            "Le mandat n° 201 et le mandat du vendeur seront fermés, l'annonce marquée vendue. Définitif.",
             recap.note,
         )
     }
@@ -286,7 +286,29 @@ class MandateCloseViewsTest {
         assertEquals("Ray Sponsible", recap.client)
         assertEquals("240K\u00a0FCFA / mois", recap.price)
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est retirée du marché et le mandat du bailleur est fermé. Cette action est définitive.",
+            "Le mandat n° 201 et le mandat du bailleur seront fermés, l'annonce retirée du marché. Définitif.",
+            recap.note,
+        )
+    }
+
+    @Test
+    fun `recap - a landlord's listing closing with the client's search`() {
+        val listing = ListingViewsTest.COMPLETE.copy(cityId = 100, neighborhoodId = 1001)
+
+        val recap = MandateCloseViews.recap(
+            MANDATE.copy(mandateType = MandateType.LISTING),
+            matchId = 9001,
+            selected = null,
+            outside = false,
+            listing = listing,
+            customer = null,
+            locations = MatchFixtures.LOCATIONS,
+            amount = 240000,
+            formatter = FORMATTER,
+        )
+
+        assertEquals(
+            "Le mandat n° 201 et la recherche du client seront fermés, l'annonce retirée du marché. Définitif.",
             recap.note,
         )
     }
@@ -311,7 +333,7 @@ class MandateCloseViewsTest {
         assertEquals("Un client hors de vos recherches", recap.client)
         assertEquals("150K\u00a0FCFA / mois", recap.price)
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé et l'annonce est retirée du marché. Cette action est définitive.",
+            "Le mandat n° 201 sera fermé, l'annonce retirée du marché. Définitif.",
             recap.note,
         )
     }
@@ -334,7 +356,7 @@ class MandateCloseViewsTest {
         assertEquals("Ray Sponsible", recap.client)
         assertEquals("240K\u00a0FCFA / mois", recap.price)
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé. Aucune annonce n'est retirée du marché. Cette action est définitive.",
+            "Le mandat n° 201 sera fermé, aucune annonce retirée du marché. Définitif.",
             recap.note,
         )
     }
@@ -356,7 +378,7 @@ class MandateCloseViewsTest {
         assertEquals("Un bien", recap.property)
         assertEquals("Ray Sponsible", recap.client)
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est retirée du marché et le mandat du bailleur est fermé. Cette action est définitive.",
+            "Le mandat n° 201 et le mandat du bailleur seront fermés, l'annonce retirée du marché. Définitif.",
             recap.note,
         )
     }

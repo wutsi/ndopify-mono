@@ -27,8 +27,7 @@
     var PDF_TYPE = "application/pdf";
     var ACCEPTED_TYPES = IMAGE_TYPES.concat([PDF_TYPE]);
     // #369: one document is photos or one PDF, never both nor two PDFs.
-    var MIXED_SOURCES = "Un document contient soit des photos, soit un PDF, jamais les deux : choisissez de nouveau " +
-        "les pages.";
+    var MIXED_SOURCES = "Photos ou PDF, pas les deux : choisissez de nouveau les pages.";
 
     function $(selector, root) {
         return (root || document).querySelector(selector);
@@ -81,12 +80,10 @@
     // #369: the replacement of the other kind, by the document's source (UNKNOWN takes either).
     function mixedReplace(source) {
         if (source === "PDF") {
-            return "Ce document a été créé à partir d'un PDF : remplacez cette page par un PDF d'une page, pas par " +
-                "une photo.";
+            return "Ce document est un PDF : remplacez la page par un PDF d'une page.";
         }
         if (source === "IMAGE") {
-            return "Ce document a été créé à partir de photos : remplacez cette page par une photo JPEG, PNG ou " +
-                "WEBP, pas par un PDF.";
+            return "Ce document est en photos : remplacez la page par une photo JPEG, PNG ou WEBP.";
         }
         return "Ce document accepte une photo ou un PDF d'une page : vérifiez le fichier.";
     }

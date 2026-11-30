@@ -18,9 +18,9 @@
   "form" keeps the type and the title when the form comes back; "errors" are per field (type, title, files) and
   "error" is the generic one (a 5xx). "mandate" (MandateView) gives the number and the back link.
   #369: a mandate holds 5 documents at most, a document 10 pages at most and is either photos or one PDF. The hint
-  names all three. At the cap ("atLimit") the page shows the notice and a way back instead of the form (nothing is
-  posted); the server's 400 MANDATE_DOCUMENT_LIMIT_REACHED ("limitError") renders the form again with the cap error
-  and the type/title kept. "documentsCount" travels on the form for the script's stale-tab check.
+  names all three. At the cap ("atLimit") the page shows *5 documents au plus* and a way back instead of the form
+  (nothing is posted); the server's 400 MANDATE_DOCUMENT_LIMIT_REACHED ("limitError") renders the form again as
+  *Document non ajouté*, keeping the type and the title. "documentsCount" travels on the form for the script's stale-tab check.
 */-->
 <body data-page="mandate-document-new">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -38,10 +38,9 @@
             <div class="alert alert--info" th:if="${atLimit}" data-new-limit>
                 <svg th:replace="~{fragments/icon :: info}"></svg>
                 <div>
-                    <p class="alert__title">Un mandat peut avoir 5 documents au plus.</p>
-                    <p>Supprimez un document du mandat pour en ajouter un autre.</p>
+                    <p class="alert__title">5 documents au plus</p>
                     <p><a class="alert__link" th:href="@{/mandates/{id}#documents-title(id=${mandate.id})}"
-                          data-back-link>Voir les documents du mandat</a></p>
+                          data-back-link>Supprimez-en un</a> pour en ajouter un autre.</p>
                 </div>
             </div>
 
@@ -52,16 +51,16 @@
                      data-new-limit-error>
                     <svg th:replace="~{fragments/icon :: close}"></svg>
                     <div>
-                        <p class="alert__title">Un mandat peut avoir 5 documents au plus.</p>
-                        <p>Le document n'a pas été ajouté. Supprimez un document du mandat pour en ajouter un autre.</p>
-                        <p><a class="alert__link" th:href="@{/mandates/{id}#documents-title(id=${mandate.id})}"
-                              data-back-link>Voir les documents du mandat</a></p>
+                        <p class="alert__title">Document non ajouté</p>
+                        <p>Le mandat a déjà 5 documents. <a class="alert__link"
+                              th:href="@{/mandates/{id}#documents-title(id=${mandate.id})}"
+                              data-back-link>Supprimez-en un</a>, puis réessayez.</p>
                     </div>
                 </div>
 
                 <div class="alert alert--error" role="alert" th:if="${error}" data-new-error>
                     <svg th:replace="~{fragments/icon :: close}"></svg>
-                    <p th:text="${error}">Le document n'a pas pu être ajouté.</p>
+                    <p th:text="${error}">Document non ajouté.</p>
                 </div>
 
                 <form class="form" method="post" enctype="multipart/form-data" novalidate

@@ -231,7 +231,11 @@ class ListingPhotoTemplateTest {
 
         val page = render()
 
-        assertEquals("Cette annonce n'est pas disponible", page.selectFirst("[data-section-locked] h1")?.text())
+        assertEquals("Annonce inaccessible", page.selectFirst("[data-section-locked] h1")?.text())
+        assertEquals(
+            "Une annonce se crée depuis le mandat approuvé d'un propriétaire.",
+            page.selectFirst("[data-section-locked] h1")?.nextElementSibling()?.text(),
+        )
         assertNull(page.selectFirst("[data-photos]"))
     }
 }

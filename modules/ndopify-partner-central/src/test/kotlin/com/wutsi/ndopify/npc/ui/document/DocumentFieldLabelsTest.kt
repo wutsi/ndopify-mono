@@ -75,15 +75,15 @@ class DocumentFieldLabelsTest {
     @Test
     fun `an unknown or missing code falls back`() {
         assertEquals(
-            "Un problème a été signalé sur ce document. Supprimez-le et ajoutez-le de nouveau pour relancer la lecture.",
+            "Problème signalé : supprimez le document et ajoutez-le de nouveau.",
             labels.instruction("DOCUMENT_BACK_MISSING"),
         )
         assertEquals(
-            "Un problème a été signalé sur ce document. Supprimez-le et ajoutez-le de nouveau pour relancer la lecture.",
+            "Problème signalé : supprimez le document et ajoutez-le de nouveau.",
             labels.instruction(null),
         )
         assertEquals(
-            "Un problème a été signalé sur ce document. Supprimez-le et ajoutez-le de nouveau pour relancer la lecture.",
+            "Problème signalé : supprimez le document et ajoutez-le de nouveau.",
             labels.instruction("  "),
         )
     }

@@ -21,8 +21,7 @@ class DocumentFieldLabels(private val messages: MessageSource) {
 
         /** Last resorts only: the bundle's `document.field.unknown` / `document.problem.unknown` are the real texts. */
         private const val FIELD_UNKNOWN = "Autre donnée"
-        private const val PROBLEM_UNKNOWN =
-            "Un problème a été signalé sur ce document. Supprimez-le et ajoutez-le de nouveau pour relancer la lecture."
+        private const val PROBLEM_UNKNOWN = "Problème signalé : supprimez le document et ajoutez-le de nouveau."
     }
 
     /** A field key's French label: the bundle's `document.field.<key>`, else its `document.field.unknown`. */

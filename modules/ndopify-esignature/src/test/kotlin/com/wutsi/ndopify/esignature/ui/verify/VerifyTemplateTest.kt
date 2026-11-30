@@ -81,7 +81,12 @@ class VerifyTemplateTest {
     fun invalid() {
         val page = render(VerifyView(valid = false))
 
-        assertEquals("Cette signature n'est pas valide.", page.selectFirst("#invalid-title")?.text())
+        assertEquals("Signature non valide", page.selectFirst("#invalid-title")?.text())
+        assertEquals(
+            "Aucune signature Ndopify ne correspond à ce QR code : le document a été modifié, " +
+                "ou n'a pas été signé sur Ndopify.",
+            page.selectFirst("#invalid-title")?.nextElementSibling()?.text(),
+        )
         assertNull(page.selectFirst("dl.review"))
         assertNull(page.selectFirst("#valid-title"))
         assertNull(page.selectFirst("a[download]"))
