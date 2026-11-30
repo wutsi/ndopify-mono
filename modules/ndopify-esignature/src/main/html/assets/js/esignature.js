@@ -38,7 +38,7 @@
         codeRateLimited: function (minutes) {
             return "Trop de demandes de code. Réessayez dans " + minutes + (minutes > 1 ? " minutes." : " minute.");
         },
-        emailUnknown: "Aucun contrat n'a été envoyé à cette adresse. Utilisez l'adresse e-mail à laquelle vous avez reçu ce lien.",
+        emailUnknown: "Aucun contrat pour cette adresse. Utilisez celle qui a reçu ce lien.",
         codeSent: "Un nouveau code a été envoyé. Il remplace le précédent.",
         sending: "Envoi du code…",
         verifying: "Vérification…",

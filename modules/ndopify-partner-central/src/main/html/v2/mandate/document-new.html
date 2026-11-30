@@ -47,7 +47,7 @@
     (password), ?errors=pdf-unreadable (empty or damaged), ?errors=pdf-pages (over 10 pages), ?errors=server (a 5xx:
     the form again with a generic error).
     #369: a mandate holds 5 documents at most, a document 10 pages at most and is either photos or one PDF. The hint
-    names all three. At the cap the page shows the notice ("Un mandat peut avoir 5 documents au plus.") and a way back
+    names all three. At the cap the page shows the notice ("5 documents au plus", #433) and a way back
     instead of the form (the same page, not a redirect; nothing is posted). The server's two new refusals keep the type
     and title: ?errors=mixed (photos and a PDF, or two PDFs, in one request) and ?errors=pages (over 10 pages once the
     PDF is expanded) are the pages field's errors; ?errors=limit (the mandate's 5th document was added meanwhile) is a
@@ -109,9 +109,9 @@
             <div class="alert alert--info" data-new-limit>
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                 <div>
-                    <p class="alert__title">Un mandat peut avoir 5 documents au plus.</p>
-                    <p>Supprimez un document du mandat pour en ajouter un autre.</p>
-                    <p><a class="alert__link" href="../mandate.html?id=301#documents-title" data-back-link>Voir les documents du mandat</a></p>
+                    <p class="alert__title">5 documents au plus</p>
+                    <p><a class="alert__link" href="../mandate.html?id=301#documents-title" data-back-link>Supprimez-en un</a>
+                        pour en ajouter un autre.</p>
                 </div>
             </div>
 
@@ -121,9 +121,9 @@
                 <div class="alert alert--error" tabindex="-1" hidden data-new-limit-error>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     <div>
-                        <p class="alert__title">Un mandat peut avoir 5 documents au plus.</p>
-                        <p>Le document n'a pas été ajouté. Supprimez un document du mandat pour en ajouter un autre.</p>
-                        <p><a class="alert__link" href="../mandate.html?id=301#documents-title" data-back-link>Voir les documents du mandat</a></p>
+                        <p class="alert__title">Document non ajouté</p>
+                        <p>Le mandat a déjà 5 documents. <a class="alert__link" href="../mandate.html?id=301#documents-title"
+                           data-back-link>Supprimez-en un</a>, puis réessayez.</p>
                     </div>
                 </div>
 
@@ -131,8 +131,8 @@
                 <div class="alert alert--error" tabindex="-1" hidden data-new-server-error>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     <div>
-                        <p class="alert__title">Le document n'a pas pu être ajouté</p>
-                        <p>Réessayez dans quelques instants&nbsp;: choisissez de nouveau ses pages.</p>
+                        <p class="alert__title">Document non ajouté</p>
+                        <p>Choisissez de nouveau ses pages, puis réessayez.</p>
                     </div>
                 </div>
 

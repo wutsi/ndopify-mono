@@ -150,9 +150,9 @@
             <div class="alert alert--warning" hidden data-mandate-locked>
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                 <div>
-                    <h1 class="alert__title">Ce mandat n'est pas disponible</h1>
-                    <p>Le détail d'un mandat et les coordonnées du client se débloquent lorsque vous acceptez le
-                        mandat depuis votre espace agent.</p>
+                    <h1 class="alert__title">Mandat non accepté</h1>
+                    <p><a href="index.html#mandates-title">Acceptez-le depuis votre espace agent</a> pour voir le
+                        détail et le client.</p>
                 </div>
             </div>
 
@@ -696,9 +696,9 @@
                     sentence alone — *Ndopify vérifie que le vendeur est bien le propriétaire du bien.* — never the
                     documents clause (#402 makes that clause the section's intro for the other states), since the
                     documents didn't decide it; and the block says
-                    Ndopify verified the owner after review (*Propriétaire vérifié* / *Ndopify a vérifié le
-                    propriétaire après examen de sa situation.*) — never that the documents passed — then keeps the
-                    publication hint and the listing link unchanged. It shows no date, no reason, no admin identity
+                    Ndopify verified the owner after review (*Propriétaire vérifié* / *Par Ndopify, après examen :
+                    l'annonce peut être publiée.*, #433: one sentence with the publication hint) — never that the
+                    documents passed — then keeps the listing link unchanged. It shows no date, no reason, no admin identity
                     and no admin reason: the verdict carries none of them. The non-overridden VERIFIED state, and
                     every other state, is unchanged.
                     FAILED: *Propriétaire non vérifié*, one short sentence per reason code (#402): the piece in bold
@@ -757,8 +757,7 @@
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
                             <p class="alert__title">Vérification indisponible</p>
-                            <p>La vérification du propriétaire ne peut pas être affichée pour le moment. Rechargez la
-                                page dans quelques instants.</p>
+                            <p>Rechargez la page dans quelques instants.</p>
                         </div>
                     </div>
 
@@ -821,8 +820,7 @@
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <div>
                             <p class="alert__title">Propriétaire vérifié</p>
-                            <p>Ndopify a vérifié le propriétaire après examen de sa situation.</p>
-                            <p>Un propriétaire vérifié est ce qui permet de publier l'annonce.</p>
+                            <p>Par Ndopify, après examen&nbsp;: l'annonce peut être publiée.</p>
                             <p class="ownership__actions" hidden data-ownership-listing-actions>
                                 <a class="btn btn--primary btn--compact" data-ownership-listing>Voir l'annonce</a>
                             </p>
@@ -849,8 +847,8 @@
                                     <dd data-location-document-locality>Bonabéri</dd>
                                 </div>
                             </dl>
-                            <p>La localité du titre n'a pas pu être rattachée à une ville connue&nbsp;: vérifiez que le
-                                titre et le mandat désignent le même bien.</p>
+                            <p>Localité du titre inconnue&nbsp;: vérifiez que le titre et le mandat désignent le même
+                                bien.</p>
                             <p><a href="#documents-title">Vérifier le titre dans Documents</a></p>
                         </div>
                     </div>
@@ -922,8 +920,7 @@
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
                             <p class="alert__title">Documents indisponibles</p>
-                            <p>Les documents de ce mandat ne peuvent pas être affichés pour le moment. Rechargez la
-                                page dans quelques instants.</p>
+                            <p>Rechargez la page dans quelques instants.</p>
                         </div>
                     </div>
 
@@ -1062,7 +1059,7 @@
                     <form id="cancel-form" class="form mandate-close__form" method="post" novalidate hidden
                           data-close-form="cancel">
                         <h2 class="mandate-panel__title">Annuler le mandat</h2>
-                        <p data-sale-text="Le mandat s'arrête sans vente. Cette action est définitive.">Le mandat s'arrête sans bail. Cette action est définitive.</p>
+                        <p data-sale-text="Le mandat s'arrêtera sans vente. Définitif.">Le mandat s'arrêtera sans bail. Définitif.</p>
 
                         <fieldset class="choices" aria-describedby="cancellationCode-error">
                             <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>

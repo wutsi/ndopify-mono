@@ -53,7 +53,7 @@
         high accuracy; over 50 m asks to take it again outside; never required: without it, or without JS, the
         hidden inputs stay empty and the visit still starts; its distance to the listing is recorded, over 300 m
         flagged for review). A wrong code: "Code incorrect. Il vous reste N essais."; after 5, the check-in is
-        locked for good, with "Contacter le support Ndopify". From + 15 min, one quiet "Un problème avec cette
+        locked for good, with "Contactez le support". From + 15 min, one quiet "Un problème avec cette
         visite ?" trigger opens "Le client est absent ou ne répond pas" or "Je ne peux pas assurer cette visite",
         each with its consequence before the form (#no-show: Client absent / Code refusé; the client's absence is
         recorded, with the agent's position).
@@ -114,7 +114,7 @@
             <div class="alert alert--warning" hidden data-visit-locked>
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                 <div>
-                    <h1 class="alert__title">Cette visite n'est pas disponible</h1>
+                    <h1 class="alert__title">Visite indisponible</h1>
                     <p>Retrouvez les visites de vos clients dans votre <a href="index.html#visits-title">espace agent</a>.</p>
                 </div>
             </div>
@@ -400,11 +400,11 @@
                     <div class="alert alert--error" hidden data-code-locked>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                         <div>
-                            <p class="alert__title">Code bloqué après 5 essais.</p>
-                            <p>Le code ne peut plus être saisi pour cette visite.
-                                <a href="mailto:contact@ndopify.com">Contacter le support Ndopify</a> pour la débloquer.</p>
-                            <p>Si le client est absent, <a href="#no-show" data-locked-noshow>signalez-le</a><span
-                                data-locked-later>&nbsp;à partir de <span data-v="noShowFrom"></span>.</span></p>
+                            <p class="alert__title">Code bloqué</p>
+                            <p>5 essais échoués. <a href="mailto:contact@ndopify.com">Contactez le support</a> pour
+                                débloquer la visite.</p>
+                            <p>Client absent&nbsp;? <a href="#no-show" data-locked-noshow>Déclarez-le</a><span
+                                data-locked-later>Déclarable dès <span data-v="noShowFrom"></span>.</span></p>
                         </div>
                     </div>
 
@@ -488,8 +488,8 @@
                     <div class="alert alert--warning" hidden data-distance-far>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
-                            <p class="alert__title">Vous étiez à <span data-v="distance"></span> du bien au démarrage</p>
-                            <p>La visite sera vérifiée par l'équipe Ndopify. Vous pouvez la terminer normalement.</p>
+                            <p class="alert__title">Démarrée à <span data-v="distance"></span> du bien</p>
+                            <p>Ndopify la vérifiera. Terminez-la normalement.</p>
                         </div>
                     </div>
                     <p class="visit-distance" hidden data-distance-none>Votre position n'a pas pu être relevée au démarrage.</p>
@@ -557,7 +557,7 @@
                         <h2 class="alert__title" data-v="cancelTitle"></h2>
                         <p data-v="cancelText"></p>
                         <p class="review__multiline" data-cancel-reason data-v="cancellationReason"></p>
-                        <p>Visite prévue le <span data-v="plannedAt"></span>.</p>
+                        <p>Prévue le <span data-v="plannedAt"></span>.</p>
                     </div>
                 </div>
 

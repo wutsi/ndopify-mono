@@ -64,8 +64,10 @@
         IMAGE: { tag: "Photos", accept: IMAGE_TYPES.join(","), expects: "une photo" },
         PDF: { tag: "PDF", accept: PDF_TYPE, expects: "un PDF d'une page" }
     };
-    var MIXED_SOURCES = "Un document contient soit des photos, soit un PDF : gardez un seul PDF, ou seulement " +
-        "des photos.";
+    var MIXED_SOURCES = "Photos ou PDF, pas les deux : choisissez de nouveau les pages.";
+    // #433: said once by the Pages field after a refused add (the chosen files are lost after a post), never inside
+    // each message; MIXED_SOURCES carries its own short version.
+    var CHOOSE_AGAIN = "Choisissez de nouveau les pages.";
 
     // The French names of #328's MandateDocumentLabels, in DocumentType order (UNKNOWN never shown).
     var TYPES = {
@@ -199,8 +201,7 @@
         EXTRACTION_FAILED: "La lecture du document a échoué. Remplacez ses pages, ou supprimez le document et " +
             "ajoutez-le de nouveau pour relancer la lecture."
     };
-    var PROBLEM_OTHER = "Un problème a été signalé sur ce document. Supprimez-le et ajoutez-le de nouveau pour " +
-        "relancer la lecture.";
+    var PROBLEM_OTHER = "Problème signalé : supprimez le document et ajoutez-le de nouveau.";
 
     /*
      * PROTOTYPE: GET /v1/mandates/{id}/documents, newest first; a page's "Voir" opens its preview page
@@ -856,23 +857,19 @@
         // 5 documents (a form-level notice, not a pages field's error).
         var keptType = listing ? "LAND_TITLE" : "PAY_SLIP";
         var keptTitle = listing ? "Titre foncier lot 12" : "Bulletin de paie — octobre 2026";
+        // #433: the messages are the server's (MandateDocumentController / MandateDocumentRules); the Pages field
+        // adds CHOOSE_AGAIN once after them, except for the mixed selection, which says it itself.
         var pageErrors = {
             "file": "« titre-foncier.docx » n'est ni une photo ni un PDF : choisissez une photo JPEG, PNG ou WEBP, " +
-                "ou un PDF. Choisissez de nouveau les pages.",
-            "size": "« IMG_2041.jpg » dépasse 5 Mo : reprenez la photo, ou choisissez une image plus légère. " +
-                "Choisissez de nouveau les pages.",
+                "ou un PDF.",
+            "size": "« IMG_2041.jpg » dépasse 5 Mo : reprenez la photo, ou choisissez une image plus légère.",
             "pdf-size": "« titre-foncier.pdf » dépasse 5 Mo : choisissez un PDF plus léger, ou envoyez ses pages en " +
-                "photos. Choisissez de nouveau les pages.",
-            "pdf-protected": "« acte-de-vente.pdf » est protégé par un mot de passe : enregistrez-le sans " +
-                "protection, ou envoyez ses pages en photos. Choisissez de nouveau les pages.",
-            "pdf-unreadable": "« scan-2026.pdf » est vide ou endommagé : envoyez ses pages en photos. Choisissez de " +
-                "nouveau les pages.",
-            "pdf-pages": "« dossier-complet.pdf » fait plus de 10 pages : envoyez ses pages en photos, 10 au plus, " +
-                "ou un PDF plus court. Choisissez de nouveau les pages.",
-            "mixed": "Un document contient soit des photos, soit un PDF, jamais les deux : choisissez de nouveau " +
-                "les pages.",
-            "pages": "Ce document dépasse 10 pages une fois les pages du PDF ajoutées : gardez 10 pages au plus. " +
-                "Choisissez de nouveau les pages."
+                "photos.",
+            "pdf-protected": "Un PDF est protégé : retirez le mot de passe, ou envoyez des photos.",
+            "pdf-unreadable": "Un PDF est vide ou endommagé : envoyez des photos.",
+            "pdf-pages": "Un PDF dépasse 10 pages : envoyez-en un plus court, ou des photos.",
+            "mixed": MIXED_SOURCES,
+            "pages": "Plus de 10 pages avec celles du PDF : gardez-en 10 au plus."
         };
         if (errors === "missing") {
             title.value = listing ? "Lot 12" : "Octobre 2026";
@@ -887,7 +884,7 @@
         } else if (Object.prototype.hasOwnProperty.call(pageErrors, errors)) {
             select.value = keptType;
             title.value = keptTitle;
-            showError(pagesError, pageErrors[errors]);
+            showError(pagesError, pageErrors[errors] + (errors === "mixed" ? "" : " " + CHOOSE_AGAIN));
         } else if (errors === "server") {
             select.value = keptType;
             title.value = keptTitle;
@@ -1247,25 +1244,19 @@
         $("[data-reading-expired]", section).hidden = !expired;
         if (expired) {
             $("[data-expired-title]", section).textContent = "Pièce expirée le " + formatDate(doc.expiresAt);
-            $("[data-expired-when]", section).textContent = codes.indexOf("DOCUMENT_EXPIRED") !== -1
-                ? "Elle était déjà expirée lors de sa lecture."
-                : "Elle a expiré depuis sa lecture.";
             // Read-only: no action of this story's own, and none of replacing on a closed or cancelled mandate.
             $("[data-expired-action]", section).textContent = readOnly
                 ? (statusOf(id) === "CLOSED" ? "Mandat fermé" : "Mandat annulé") +
                     " : cette pièce reste consultable telle quelle."
-                : "Ajoutez une pièce en cours de validité : remplacez ses pages par celles de la nouvelle pièce, " +
-                    "ou supprimez-la et ajoutez la nouvelle.";
+                : "Remplacez ses pages par celles d'une pièce valide, ou supprimez-la.";
         }
 
         var waitingBox = $("[data-reading-waiting]", section);
         waitingBox.hidden = !waiting;
         if (waiting) {
             $("[data-waiting-text]", section).textContent = doc.status === "UPLOADED"
-                ? "Le document est reçu : sa lecture va commencer. Rien à faire, elle se lance d'elle-même ; ses " +
-                    "données apparaîtront ici."
-                : "La lecture du document est en cours. Ses données apparaîtront ici dès qu'elle sera terminée : " +
-                    "rien à faire.";
+                ? "Document reçu. Sa lecture démarre d'elle-même ; ses données s'afficheront ici."
+                : "Lecture en cours : ses données s'afficheront ici.";
         }
 
         $("[data-reading-empty]", section).hidden = !(doc.status === "EXTRACTED" && !fields.length);
@@ -1308,19 +1299,16 @@
         var accept = kind ? kind.accept : ACCEPTED_TYPES.join(",");
         var hint = kind
             ? (doc.source === "PDF"
-                ? "PDF d'une page, 5\u00a0Mo au plus. Ce document a été créé à partir d'un PDF\u00a0: seul un PDF " +
-                    "d'une page remplace cette page."
-                : "Photo JPEG, PNG ou WEBP, 5\u00a0Mo au plus. Ce document a été créé à partir de photos\u00a0: " +
-                    "une photo remplace cette page.")
+                ? "PDF d'une page, 5\u00a0Mo au plus."
+                : "Photo JPEG, PNG ou WEBP, 5\u00a0Mo au plus.")
             : "Photo JPEG, PNG ou WEBP, ou PDF d'une page, 5\u00a0Mo au plus. Le fichier prend la place de cette page.";
         var emptyMessage = kind
             ? "Choisissez " + kind.expects + " pour cette page."
             : "Choisissez la nouvelle page : une photo ou un PDF.";
         var mixedMessage = doc.source === "PDF"
-            ? "Ce document a été créé à partir d'un PDF : remplacez cette page par un PDF d'une page, pas par une photo."
+            ? "Ce document est un PDF : remplacez la page par un PDF d'une page."
             : doc.source === "IMAGE"
-                ? "Ce document a été créé à partir de photos : remplacez cette page par une photo JPEG, PNG ou WEBP, " +
-                    "pas par un PDF."
+                ? "Ce document est en photos : remplacez la page par une photo JPEG, PNG ou WEBP."
                 : "Ce document accepte une photo ou un PDF d'une page : vérifiez le fichier.";
         // A multi-page, protected, unreadable or over-5-Mo PDF is ndopify-server's refusal, worded here (#366). On a
         // PDF document (#369) the way out is a PDF, never a photo, which that document refuses.
@@ -1504,8 +1492,8 @@
         open.href = self + "&delete=1";
         cancel.href = self;
         $("[data-delete-pages]").textContent = doc.pages.length > 1
-            ? "Ses " + doc.pages.length + " pages sont supprimées"
-            : "Sa page est supprimée";
+            ? "Ses " + doc.pages.length + " pages seront supprimées"
+            : "Sa page sera supprimée";
 
         function show(visible) {
             confirm.hidden = !visible;

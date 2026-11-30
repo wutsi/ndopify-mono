@@ -4314,9 +4314,8 @@
         var mandate = MANDATES[id];
         var state = stateOf(id);
         if (CUSTOMER_EDITABLE_STATUSES.indexOf(state.status) === -1) {
-            $("[data-customer-locked-title]").textContent = "Ce mandat ne peut plus être modifié";
-            $("[data-customer-locked-text]").textContent = "Un mandat fermé ou annulé ne change plus : les " +
-                "coordonnées du client restent celles du dernier échange.";
+            $("[data-customer-locked-title]").textContent = "Mandat non modifiable";
+            $("[data-customer-locked-text]").textContent = "Il est fermé ou annulé.";
             lockedBox.hidden = false;
             return;
         }
@@ -4592,8 +4591,8 @@
         var state = stateOf(id);
         // Source doc: no edit once approved.
         if (EDITABLE_STATUSES.indexOf(state.status) === -1) {
-            $("[data-edit-locked-title]").textContent = "Ce mandat ne peut plus être modifié";
-            $("[data-edit-locked-text]").textContent = "Un mandat approuvé par le client ne se modifie plus.";
+            $("[data-edit-locked-title]").textContent = "Mandat non modifiable";
+            $("[data-edit-locked-text]").textContent = "Le client l'a approuvé.";
             $("[data-edit-locked]").hidden = false;
             return;
         }
@@ -6682,29 +6681,29 @@
 
             // What confirming does: this mandate, the listing, the deal's other mandate when the agent owns it. Another
             // agent's listing stays on the market with its own mandate: never claimed as withdrawn here.
+            // #433: what will happen, in the future, ending "Définitif." (MandateCloseViews says the same).
             var note;
+            var closes = ["Le mandat n° " + id];
+            var listingNote = "";
             if (owner) {
-                var actions = ["le mandat n° " + id + " est fermé"];
-                if (listing) actions.push(sale ? "l'annonce n° " + listing.id + " est marquée vendue"
-                    : "l'annonce n° " + listing.id + " est retirée du marché");
-                if (client && searchId) actions.push(sale
-                    ? "le mandat de l'acheteur " + client.client + " n° " + searchId + " est fermé"
-                    : "la recherche de " + client.client + " est fermée");
-                note = "À la confirmation : " + actions.join(", ") + ".";
-            } else if (sale && match && match.coBrokerage) {
-                note = "À la confirmation : le mandat n° " + id + " est fermé. L'annonce n° " + match.listingId +
-                    " reste sur le marché : elle est gérée par " +
-                    (match.agent && match.agent.name ? match.agent.name : "un autre agent") + ".";
-            } else if (match) {
-                note = "À la confirmation : le mandat n° " + id + " est fermé, l'annonce n° " + match.listingId +
-                    (sale ? " est marquée vendue" : " est retirée du marché") + (counterpart
-                        ? " et le mandat " + (sale ? "du vendeur" : "du bailleur") + " n° " + counterpart + " est fermé"
-                        : " et le mandat " + (sale ? "du vendeur" : "du bailleur") + " est fermé") + ".";
-            } else {
-                note = "À la confirmation : le mandat n° " + id + " est fermé. Le bien n'étant pas de vos annonces, " +
-                    "aucune annonce n'est retirée du marché.";
+                if (client && searchId) closes.push(sale
+                    ? "le mandat de l'acheteur " + client.client + " n° " + searchId
+                    : "la recherche de " + client.client);
+                if (listing) listingNote = "l'annonce n° " + listing.id + (sale ? " marquée vendue" : " retirée du marché");
+            } else if (match && !(sale && match.coBrokerage)) {
+                closes.push("le mandat " + (sale ? "du vendeur" : "du bailleur") + (counterpart ? " n° " + counterpart : ""));
+                listingNote = "l'annonce n° " + match.listingId + (sale ? " marquée vendue" : " retirée du marché");
             }
-            $("[data-recap-note]", form).textContent = note + " Cette action est définitive.";
+            note = closes.join(" et ") + (closes.length > 1 ? " seront fermés" : " sera fermé");
+            if (!owner && sale && match && match.coBrokerage) {
+                note += " ; l'annonce n° " + match.listingId + ", gérée par " +
+                    (match.agent && match.agent.name ? match.agent.name : "un autre agent") + ", reste sur le marché";
+            } else if (listingNote) {
+                note += ", " + listingNote;
+            } else if (!owner) {
+                note += ", aucune annonce retirée du marché";
+            }
+            $("[data-recap-note]", form).textContent = note + ". Définitif.";
         }
 
         function render() {

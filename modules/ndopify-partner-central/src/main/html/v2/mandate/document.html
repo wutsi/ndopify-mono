@@ -151,9 +151,9 @@
                         DOCUMENT_FIELD_LOW_CONFIDENCE, EXPIRY_DATE_UNREADABLE, EXTRACTION_FAILED); an unknown code
                         reads the generic instruction. The heading is neutral for every code — "Ce document n'a pas pu
                         être vérifié" (#402) — and the instruction says what to correct. No field row.
-                      - expiresAt before today (tenant clock): the notice "Pièce expirée le …", saying whether it was
-                        already expired when it was read (the DOCUMENT_EXPIRED warning) or has expired since, and the
-                        way out (replace its pages, or delete it and add the valid one). DOCUMENT_EXPIRED is a warning,
+                      - expiresAt before today (tenant clock): the notice "Pièce expirée le …" and the way out
+                        (#433: one sentence, "Remplacez ses pages par celles d'une pièce valide, ou supprimez-la.";
+                        whether it was already expired when read no longer changes the copy). DOCUMENT_EXPIRED is a warning,
                         never an instruction.
                     The whole section is server-rendered (it works without JavaScript); on a CLOSED / CANCELLED mandate
                     it stays readable, with no action of its own ("ce document reste consultable, sans modification").
@@ -166,17 +166,15 @@
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
                             <p class="alert__title" data-expired-title>Pièce expirée le 12/01/2025</p>
-                            <p data-expired-when>Elle était déjà expirée lors de sa lecture.</p>
-                            <p data-expired-action>Ajoutez une pièce en cours de validité&nbsp;: remplacez ses pages par
-                                celles de la nouvelle pièce, ou supprimez-la et ajoutez la nouvelle.</p>
+                            <p data-expired-action>Remplacez ses pages par celles d'une pièce valide, ou
+                                supprimez-la.</p>
                         </div>
                     </div>
 
                     <!-- UPLOADED / EXTRACTING: the reading is automatic, there is nothing to do but wait. -->
                     <div class="hint" data-reading-waiting hidden>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                        <p data-waiting-text>La lecture du document est en cours. Ses données apparaîtront ici dès
-                            qu'elle sera terminée&nbsp;: rien à faire.</p>
+                        <p data-waiting-text>Lecture en cours&nbsp;: ses données s'afficheront ici.</p>
                     </div>
 
                     <!-- EXTRACTED without fields (an older payload): no empty list. -->
@@ -256,7 +254,7 @@
                                         <input class="input input--file" id="page-1-file" name="file" type="file"
                                                accept="application/pdf"
                                                aria-describedby="page-1-file-hint page-1-file-error">
-                                        <p class="field__hint" id="page-1-file-hint">PDF d'une page, 5&nbsp;Mo au plus. Ce document a été créé à partir d'un PDF&nbsp;: seul un PDF d'une page remplace cette page.</p>
+                                        <p class="field__hint" id="page-1-file-hint">PDF d'une page, 5&nbsp;Mo au plus.</p>
                                         <p class="field__error" id="page-1-file-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                                     </div>
                                     <button type="submit" class="btn btn--primary btn--compact">Remplacer la page</button>
@@ -279,7 +277,7 @@
                                         <input class="input input--file" id="page-2-file" name="file" type="file"
                                                accept="application/pdf"
                                                aria-describedby="page-2-file-hint page-2-file-error">
-                                        <p class="field__hint" id="page-2-file-hint">PDF d'une page, 5&nbsp;Mo au plus. Ce document a été créé à partir d'un PDF&nbsp;: seul un PDF d'une page remplace cette page.</p>
+                                        <p class="field__hint" id="page-2-file-hint">PDF d'une page, 5&nbsp;Mo au plus.</p>
                                         <p class="field__error" id="page-2-file-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                                     </div>
                                     <button type="submit" class="btn btn--primary btn--compact">Remplacer la page</button>
@@ -322,9 +320,8 @@
                             <div class="alert alert--warning" tabindex="-1" hidden data-rename-conflict>
                                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                                 <div>
-                                    <p class="alert__title">Le document a changé entre-temps</p>
-                                    <p>Il a été modifié depuis que vous l'avez ouvert (dans un autre onglet, par
-                                        exemple). Voici son titre actuel&nbsp;: vérifiez-le, puis enregistrez de nouveau.</p>
+                                    <p class="alert__title">Document modifié entre-temps</p>
+                                    <p>Voici son titre actuel&nbsp;: vérifiez-le, puis enregistrez.</p>
                                 </div>
                             </div>
                             <!-- Production: POST /mandates/301/documents/3103 (UpdateMandateDocumentRequest: title, version). -->
@@ -354,8 +351,7 @@
                             <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                             <div>
                                 <p class="alert__title" tabindex="-1">Supprimer ce document&nbsp;?</p>
-                                <p><span data-delete-pages>Ses 2 pages sont supprimées</span> définitivement. Pour le
-                                    remplacer, ajoutez-le de nouveau depuis le mandat.</p>
+                                <p><span data-delete-pages>Ses 2 pages seront supprimées</span> définitivement.</p>
                                 <!-- Production: POST /mandates/301/documents/3103/delete. -->
                                 <form method="post" action="/mandates/301/documents/3103/delete" data-delete-form>
                                     <div class="assignment__actions">

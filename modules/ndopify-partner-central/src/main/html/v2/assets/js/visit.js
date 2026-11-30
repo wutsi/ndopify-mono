@@ -620,8 +620,7 @@
             saveVisit(v.id, { status: "CONFIRMED", scheduledAt: slot, scheduledOn: Date.now() });
             showVisitOutcome(
                 "Visite confirmée",
-                "Rendez-vous avec " + v.client.name + " le " + formatAt(slot) +
-                    ". Le client a reçu la date, l'adresse et son code."
+                v.client.name + ", " + formatAt(slot) + ". Date, adresse et code envoyés au client."
             );
             renderHomeVisits(section);
             if (window.NpcHome) window.NpcHome.updateIntro();
@@ -1310,7 +1309,7 @@
             var request = v.cancelledFrom === "REQUESTED";
             var byAgent = v.cancelledBy === "AGENT";
             text("cancelTitle", request ? (byAgent ? "Demande refusée" : "Demande annulée") : "Visite annulée");
-            text("cancelText", (byAgent ? (request ? "Vous avez refusé la demande" : "Vous avez annulé la visite")
+            text("cancelText", (byAgent ? (request ? "Vous avez refusé la demande" : "Par vous,")
                 : v.firstName + (request ? " a annulé sa demande" : " a annulé la visite")) + " le " +
                 formatAt(v.cancelledAt) + ".");
             $("[data-cancel-reason]").hidden = !v.cancellationReason;
@@ -1330,7 +1329,7 @@
                 : v.noShowReason === "CODE_REFUSED" ? "Code refusé par le client"
                     : v.video ? "Le client ne répond pas" : "Client absent");
             text("noShowText", agent ? "Vous n'avez pas démarré la visite : elle est comptée comme une absence de votre part."
-                : "Déclaré par vous le " + formatAt(v.noShowAt) + " : l'absence du client est enregistrée.");
+                : "Absence enregistrée le " + formatAt(v.noShowAt) + ".");
             var d = v.noShowDistanceMeters;
             $("[data-noshow-distance]").hidden = agent;
             text("noShowDistance", d === null || d === undefined ? "Votre position n'a pas pu être relevée."

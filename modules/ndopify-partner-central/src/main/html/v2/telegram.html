@@ -67,8 +67,8 @@
                 </svg>
                 <div>
                     <p class="alert__title">Lien envoyé</p>
-                    <p>Consultez l'adresse e-mail de votre compte et ouvrez le lien depuis l'appareil où Telegram est
-                        installé. Il expire dans 15&nbsp;minutes et ne peut servir qu'une fois.</p>
+                    <p>Ouvrez-le depuis votre e-mail, sur l'appareil où Telegram est installé. Valable
+                        15&nbsp;minutes.</p>
                 </div>
             </div>
 
@@ -80,9 +80,8 @@
                               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                     <div>
-                        <p class="alert__title">Votre compte Telegram est connecté.</p>
-                        <p>Vos notifications Ndopify arrivent dans votre conversation Telegram. Si vous déconnectez,
-                            elles reviennent par e-mail.</p>
+                        <p class="alert__title">Telegram connecté</p>
+                        <p>Vos notifications arrivent sur Telegram, et par e-mail si vous le déconnectez.</p>
                     </div>
                 </div>
 
@@ -107,8 +106,7 @@
                     </svg>
                     <div>
                         <p class="alert__title" tabindex="-1">Déconnecter Telegram&nbsp;?</p>
-                        <p>Vos notifications reviendront par e-mail. Vous pourrez reconnecter un autre chat avec un
-                            nouveau&nbsp;lien.</p>
+                        <p>Vos notifications reviendront par e-mail.</p>
                         <!-- Production: POST /telegram/disconnect removes the link; ?connected=1&outcome=disconnected comes back. -->
                         <form method="post" action="/telegram/disconnect">
                             <div class="connect-confirm__actions">
