@@ -171,7 +171,7 @@ class SignControllerTest {
         assertEquals("sign", result.modelAndView?.viewName)
         assertEquals(SignView.STEP_INTRO, view(result).step)
         assertEquals("other@gmail.com", model(result)["email"])
-        assertEquals(SignController.EMAIL_UNKNOWN, model(result)["error"])
+        assertEquals("Aucun contrat pour cette adresse. Utilisez celle qui a reçu ce lien.", model(result)["error"])
         assertEquals(CONTRACT_PARTY_ID, model(result)["contractPartyId"])
         assertNull(session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
     }
@@ -563,8 +563,7 @@ class SignControllerTest {
                 assertEquals("sign", result.modelAndView?.viewName, code)
                 assertEquals(SignView.STEP_SIGN, view(result).step, code)
                 assertEquals(
-                    "Votre signature n'a pas pu être enregistrée : le contrat était en cours de mise à jour. " +
-                        "Réessayez dans quelques instants.",
+                    "Signature non enregistrée. Réessayez dans quelques instants.",
                     model(result)["error"],
                     code,
                 )

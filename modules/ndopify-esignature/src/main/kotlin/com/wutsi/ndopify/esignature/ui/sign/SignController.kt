@@ -69,7 +69,7 @@ class SignController(
         const val VIEW = "sign"
 
         const val EMAIL_UNKNOWN =
-            "Aucun contrat n'a été envoyé à cette adresse. Utilisez l'adresse e-mail à laquelle vous avez reçu ce lien."
+            "Aucun contrat pour cette adresse. Utilisez celle qui a reçu ce lien."
         const val OTP_FAILED = "Le code n'a pas pu être envoyé. Vérifiez votre connexion, puis réessayez."
         const val CODE_EXPIRED = "Ce code a expiré. Demandez-en un nouveau ci-dessous."
         const val CODE_ALREADY_USED = "Ce code a déjà été utilisé. Demandez-en un nouveau ci-dessous."
@@ -79,7 +79,7 @@ class SignController(
         const val SIGN_FAILED = "Votre signature n'a pas pu être enregistrée. Vérifiez votre connexion, puis réessayez."
         const val CONTENT_CHANGED = "Le contrat a été modifié depuis son affichage : relisez-le avant de signer."
         const val SIGN_BUSY =
-            "Votre signature n'a pas pu être enregistrée : le contrat était en cours de mise à jour. Réessayez dans quelques instants."
+            "Signature non enregistrée. Réessayez dans quelques instants."
 
         // The contract can no longer be signed by this party, or already is: the done step says which
         private val SIGN_SETTLED = setOf(403, 404, 409)
