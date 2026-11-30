@@ -393,17 +393,17 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   which named a piece the agent never uploaded — with no per-reason action, instruction list or button: the intro sentence *À partir des pièces
   de la section Documents.* (the link) is the section's one way to the fix. The verdict carries no date and no document, so the section shows neither a date nor a document's id,
   type, title, page, path or storage URL. #376 adds the verdict's city comparison — `UNRESOLVED` is a neutral `.hint`
-  under the state's block (whatever the status) with *Ville du mandat* / *Localité du titre*, *La localité du titre
-  n'a pas pu être rattachée à une ville connue : vérifiez que le titre et le mandat désignent le même bien.* and
+  under the state's block (whatever the status) with *Ville du mandat* / *Localité du titre*, *Localité du titre
+  inconnue : vérifiez que le titre et le mandat désignent le même bien.* and
   *Vérifier le titre dans Documents* (to `#documents-title`); a blank place reads *non précisée*, both blank hide it;
   `MISMATCH` is the `OWNERSHIP_PROPERTY_MISMATCH` reason with the two places inside *Le titre désigne un bien à …*;
   `MATCH` and `UNKNOWN` show nothing. Those two places are the section's only property data: no document id, type,
   title, page, path, URL or other extracted value. A failed read (5xx, network, 403/404) or an `UNKNOWN` status only
   makes the section say *Vérification indisponible*; every other section renders as before. No script: every state is
   server-rendered. #377 adds the overridden `VERIFIED` state: the pill reads *Vérifiée par Ndopify* (success), the
-  intro drops its *à partir des pièces de la section Documents* clause, and the success block adds *Ndopify a vérifié
-  le propriétaire après examen de sa situation.* after *Propriétaire vérifié* — never that the documents passed; the
-  publication hint and the listing link are unchanged, and it shows no reason, date, admin identity nor admin reason
+  intro drops its *à partir des pièces de la section Documents* clause, and the success block reads *Par Ndopify,
+  après examen : l'annonce peut être publiée.* in place of the publication hint — never that the documents passed; the
+  listing link is unchanged, and it shows no reason, date, admin identity nor admin reason
   (the verdict carries `overridden` only). The non-overridden state reads as today.
   `src/main/assets/css/ownership.css` (after `document.css` in `build-assets.mjs`) lays it out.
   Prototype: `src/main/html/v2/mandate.html` (approved 2026-11-27).
@@ -472,8 +472,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `POST …/pages/{pageId}/attach` (then `GET …/pages/{pageId}/saved`) and opens the delete confirmation in place. A PDF
   is never presigned nor attached: an add holding one shrinks its images then posts the form, a PDF replacement posts
   its form, and `MandateDocumentRules`'s checks mirror the server's three PDF codes as this page's French field errors
-  (*Un PDF est protégé par un mot de passe…*, *… est vide ou endommagé…*, *… fait plus de 10 pages…* on an add, *Ce PDF
-  fait plusieurs pages…* on a replacement). #369: the add page opened at the cap (a stale tab, a bookmark) shows *5
+  (*Un PDF est protégé : retirez le mot de passe…*, *… est vide ou endommagé…*, *Un PDF dépasse 10 pages…* on an add,
+  *Ce PDF fait plusieurs pages…* on a replacement). #369: the add page opened at the cap (a stale tab, a bookmark) shows *5
   documents au plus* and the way back instead of the form (nothing posted); its hint names the
   caps (*5 documents par mandat, 10 pages au plus, soit des photos soit un PDF*); a mixed selection (photos + a PDF, or
   two PDFs) is refused before sending, as is a 6th document on a stale tab. A document's page carries the kind pill

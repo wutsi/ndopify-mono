@@ -135,8 +135,9 @@ object MandateDocumentRules {
 
     /**
      * The add form's errors with [CHOOSE_AGAIN] appended to a files error: every re-render after a post loses the
-     * chosen files, so the agent is told once, under the field, to pick them again. [PAGE_REQUIRED] and
-     * [MIXED_SOURCES] already say it, and `mandate-document.js` shows the mixed one without a post.
+     * chosen files, so the agent is told once, under the field, to pick them again. [PAGE_REQUIRED] already asks for a
+     * page and [MIXED_SOURCES] carries its own "choisissez de nouveau les pages" (the script shows it too, with no
+     * post), so neither takes the suffix.
      */
     fun chooseAgain(errors: Map<String, String>): Map<String, String> {
         val files = errors["files"] ?: return errors

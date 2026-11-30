@@ -309,7 +309,10 @@ class SignControllerTest {
 
     @Test
     fun `no e-signature access`() {
-        assertVerifyError(ErrorCode.AUTH_ACCESS_DENIED, SignController.EMAIL_UNKNOWN)
+        assertVerifyError(
+            ErrorCode.AUTH_ACCESS_DENIED,
+            "Aucun contrat pour cette adresse. Utilisez celle qui a reçu ce lien.",
+        )
     }
 
     @Test

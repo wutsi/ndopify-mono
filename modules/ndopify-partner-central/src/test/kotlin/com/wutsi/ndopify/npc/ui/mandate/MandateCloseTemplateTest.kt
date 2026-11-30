@@ -413,8 +413,10 @@ class MandateCloseTemplateTest {
             confirm.select(".close-recap .review__term").map { it.text() },
         )
         assertEquals("15M FCFA", text(confirm.selectFirst("[data-recap-rent]")))
-        assertTrue(text(confirm.selectFirst("[data-recap-note]"))!!.contains("l'annonce marquée vendue"))
-        assertTrue(text(confirm.selectFirst("[data-recap-note]"))!!.contains("le mandat de l'acheteur seront fermés"))
+        assertEquals(
+            "Le mandat n° 201 et le mandat de l'acheteur seront fermés, l'annonce marquée vendue. Définitif.",
+            text(confirm.selectFirst("[data-recap-note]")),
+        )
     }
 
     @Test

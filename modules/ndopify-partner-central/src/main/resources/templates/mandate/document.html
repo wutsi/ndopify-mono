@@ -9,8 +9,9 @@
   tab, #372) and its folded *Remplacer* form. Nothing of a page's path nor any storage URL is ever in the HTML.
   #331 adds what was read between the header and the pages: the fields it read (labelled and formatted, in the
   server's order), the hint while it reads, one instruction per problem code of a FAILED document and the notice of an
-  expired piece (MandateDocumentReadingViews, the "reading" model attribute). No confidence is shown, and a
-  DOCUMENT_EXPIRED warning is the notice's, never an instruction.
+  expired piece (MandateDocumentReadingViews, the "reading" model attribute). No confidence is shown; the notice
+  reads the same whether the piece was already expired when it was read or has expired since, and DOCUMENT_EXPIRED is
+  never an instruction.
   A page is replaced by an image or a PDF of one page (a multi-page, protected or unreadable PDF comes back as the
   field's error): an image is sent straight to the storage, a PDF posts this form, ndopify-server rendering its page.
   Then *Renommer* (the title and the version the page was loaded with; a blank or over-100 title is a field error,
