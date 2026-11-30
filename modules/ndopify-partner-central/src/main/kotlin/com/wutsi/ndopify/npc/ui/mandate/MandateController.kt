@@ -34,7 +34,6 @@ import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingClientsView
 import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
-import com.wutsi.ndopify.npc.ui.listing.ListingVisitView
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.match.MatchController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
@@ -49,7 +48,6 @@ import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
 import com.wutsi.ndopify.refdata.dto.Location
-import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -173,9 +171,6 @@ class MandateController(
 
         // Not a reason the agent can choose: UNKNOWN is no answer, EXPIRED is the server's own.
         private val CANCELLATION_CODES = MandateRules.CANCELLATION_LABELS.keys
-
-        // The listings that still host visits: their owner sees *Visites d'autres agents*.
-        private val HOSTED_STATUSES = setOf(ListingStatus.PUBLISHED, ListingStatus.RENTED, ListingStatus.SOLD)
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -395,17 +390,7 @@ class MandateController(
         }
         val listingId = listingId(mandate)
         val listing = listingId?.let { listing(mandate, it) }
-        // The hosted visits read starts here, before the page's other secondary reads, and is joined at the end.
-        val hostedVisits = listing
-            ?.takeIf { it.status in HOSTED_STATUSES }
-            ?.let { hosted ->
-                parallel.async {
-                    lookup("co-brokerage visits of listing ${hosted.id}") {
-                        visitClient.coBrokerageOnListing(hosted.id)
-                    }
-                }
-            }
-        // One lookup for the whole page, the listing's place included: the hosted block reuses it.
+        // One lookup for the whole page, the listing's place included.
         val locations = locations(
             mandate,
             listing,
@@ -460,16 +445,6 @@ class MandateController(
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
         val clients = listing?.let { listingClients(agent, it) }
-        val coBrokerage = if (hostedVisits != null && listing != null) {
-            val hosted = try {
-                hostedVisits.join()
-            } catch (ex: Exception) {
-                null
-            }
-            coBrokerageVisits(mandate, listing, hosted.orEmpty(), locations)
-        } else {
-            emptyList()
-        }
         val listingStats = clients?.let {
             ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats)
         }
@@ -478,7 +453,6 @@ class MandateController(
             ListingViews.forMandate(mandate, listingId, listing, formatter(), listingStats),
         )
         model.addAttribute("listingProposals", clients?.proposals)
-        model.addAttribute("coBrokerageVisits", coBrokerage)
         pendingVisit = clients?.proposals?.let { proposals ->
             PendingVisit.of(
                 proposals.rows.mapNotNull { row ->
@@ -819,7 +793,8 @@ class MandateController(
      *
      * The visits are read by listing id (agent-scoped) and are secondary: failing, every proposal row still shows,
      * without its visit block, and the section says the visits are unavailable. A stale visit is ignored by
-     * [ListingViews.clients].
+     * [ListingViews.clients]. The hosted visits (`GET /v1/visits/co-brokerage?listing-id=`) are attached to their
+     * proposal rows by match id, so the page reads them here, once, and never renders the removed block.
      */
     private fun listingClients(agent: Agent, listing: Listing): ListingClientsView? {
         if (listing.status != ListingStatus.PUBLISHED) return null
@@ -835,6 +810,10 @@ class MandateController(
                 visitClient.searchByListings(agentId, VisitRules.COUNTED, listOf(listing.id), limit = 100)
             }
         }
+        // Secondary: failing, every proposal still shows, without its hosted block and without a warning of its own.
+        val hosted = lookup("hosted visits of listing ${listing.id}") {
+            visitClient.coBrokerageOnListing(listing.id)
+        } ?: emptyList()
         // Secondary: the agents of the other agents' searches, named on their clients' cards.
         val own = candidates.mapNotNull { it.mandate }.filter { it.agentId == agentId }.map { it.id }.toSet()
         val agents = otherAgents(
@@ -855,29 +834,7 @@ class MandateController(
             TenantFormatter(tenant),
             agents,
             "/mandates/${listing.mandateId}#proposals-title",
-        )
-    }
-
-    /**
-     * The other agents' visits on the mandate's listing, soonest first, with their agents read in parallel and the
-     * page's location names. Secondary: a failed visits read leaves the block out; an unreadable agent keeps its row as
-     * "un autre agent".
-     */
-    private fun coBrokerageVisits(
-        mandate: Mandate,
-        listing: Listing,
-        visits: List<CoBrokerageVisitSummary>,
-        locations: Map<Long, Location>,
-    ): List<ListingVisitView> {
-        if (visits.isEmpty()) return emptyList()
-        val agents = VisitAgents.ofCoBrokerage(agentClient, parallel, visits)
-        return ListingViews.visits(
-            visits,
-            agents,
-            tenantContext.getTenant(),
-            TenantFormatter(tenantContext.getTenant()),
-            "/mandates/${mandate.id}#co-brokerage-visits-title",
-            mapOf(listing.id to ListingViews.listingLabel(listing, locations)),
+            hostedVisits = hosted,
         )
     }
 
