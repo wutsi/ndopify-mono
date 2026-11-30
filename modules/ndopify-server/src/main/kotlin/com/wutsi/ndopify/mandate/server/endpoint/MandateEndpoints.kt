@@ -12,6 +12,7 @@ import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
 import com.wutsi.ndopify.mandate.dto.DispatchMandateResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateCoBrokerageResponse
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -20,6 +21,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsRequest
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
+import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.mandate.server.mapper.MandateMapper
 import com.wutsi.ndopify.mandate.server.service.MandateAccessService
@@ -84,6 +86,28 @@ class MandateEndpoints(
         val mandate = service.findById(id)
         access.ensureCanReadAsCustomerOrAgent(mandate) // The customer reads its own mandate too
         return GetMandateResponse(mandate = mapper.toMandate(mandate, service.visitFee(mandate)))
+    }
+
+    /**
+     * The mandate's co-brokerage offer, for its agent (or an admin): the share and the estimate on its own figures.
+     * Never the customer's: the offer is an arrangement between agents, and the contract it derives from states the
+     * full commission.
+     */
+    @GetMapping("/{id}/co-brokerage")
+    fun coBrokerage(@PathVariable id: Long): GetMandateCoBrokerageResponse {
+        val mandate = service.findById(id)
+        access.ensureCanUpdate(mandate)
+        return GetMandateCoBrokerageResponse(service.coBrokerage(mandate))
+    }
+
+    /** Sets the mandate's co-brokerage share; its contract, if any, is untouched. */
+    @PostMapping("/{id}/co-brokerage")
+    fun updateCoBrokerage(
+        @PathVariable id: Long,
+        @RequestBody @Valid request: UpdateMandateCoBrokerageRequest,
+    ): GetMandateCoBrokerageResponse {
+        val mandate = service.updateCoBrokerage(id, request)
+        return GetMandateCoBrokerageResponse(service.coBrokerage(mandate))
     }
 
     /**
