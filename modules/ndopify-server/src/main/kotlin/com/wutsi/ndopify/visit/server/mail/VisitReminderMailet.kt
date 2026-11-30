@@ -5,6 +5,7 @@ import com.wutsi.ndopify.agent.server.mail.AgentMailContext
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.mandate.server.service.MandateConversationService
 import com.wutsi.ndopify.match.server.service.MatchLinkTokenService
 import com.wutsi.ndopify.platform.image.ImageService
@@ -40,9 +41,9 @@ class VisitReminderMailet(
     private val listingImageService: ListingImageService,
     private val imageService: ImageService,
     private val conversationService: MandateConversationService,
+    private val agentConversationService: AgentConversationService,
 ) {
     companion object {
-        const val SUBJECT_AGENT = "{{tenant_name}}: rappel de la visite avec {{customer_name}}"
         const val TEMPLATE_CUSTOMER = "/mail/visit/reminder.mjml"
         const val TEMPLATE_AGENT = "/mail/visit/reminder_agent.mjml"
     }
@@ -105,12 +106,15 @@ class VisitReminderMailet(
         val customerName = customer.party.fullName()
         val agentName = agent.party.fullName()
         val agentUrl = tenant.partnerCentralUrl?.removeSuffix("/")?.let { "$it/visits/${visit.id}" }
+        val agentConversation = agentConversationService.of(agent.id!!, visit.mandateId)
 
-        mailService.send(
+        val sentMessageId = mailService.send(
             Email(
                 recipient = Receipient(email = agent.party.email, displayName = agentName),
-                subject = SUBJECT_AGENT.replace("{{tenant_name}}", tenant.name)
-                    .replace("{{customer_name}}", customerName),
+                subject = agentConversation.subject,
+                messageId = agentConversation.messageId,
+                inReplyTo = agentConversation.inReplyTo,
+                references = agentConversation.references,
                 body = mailBodyResolver.resolve(
                     path = TEMPLATE_AGENT,
                     context = mapOf(
@@ -130,6 +134,9 @@ class VisitReminderMailet(
                 ),
             ),
         )
+        if (agentConversation.inReplyTo == null) {
+            agentConversationService.recordRoot(agent.id!!, visit.mandateId, sentMessageId)
+        }
     }
 
     private fun listingTitle(listing: ListingEntity): String =
