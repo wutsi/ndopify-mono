@@ -31,7 +31,7 @@ class SentBackListingsJobTest : BaseEndpointIntegrationTest() {
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no e-mail received")
         val message = smtp.receivedMessages.single()
         assertEquals("Kim Possible <kim.possible@gmail.com>", message.allRecipients.single().toString())
-        assertEquals("Ndopify: Votre annonce a été renvoyée pour correction", message.subject)
+        assertEquals("Ndopify: Votre mandat de location - Ray Sponsible - Mandat 2", message.subject)
         // MJML HTML-encodes the French copy: read the text, not the markup
         val content = Jsoup.parse(message.content.toString()).text()
         assertTrue(content.contains("n° 101 — Bastos, Yaoundé"))

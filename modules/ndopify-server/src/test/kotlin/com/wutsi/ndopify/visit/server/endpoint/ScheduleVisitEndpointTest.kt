@@ -53,7 +53,9 @@ class ScheduleVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertTrue(customerBody.contains("https://www.ndopify.com/visits/1?token="))
 
         val agentMessage = messages.single { it.allRecipients.single().toString() == "Kim Possible <kim.possible@gmail.com>" }
-        assertEquals("Ndopify: visite confirmée avec Ray Sponsible", agentMessage.subject)
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1", agentMessage.subject)
+        assertEquals("<agent-1-20-1@wutsi.com>", agentMessage.getHeader("Message-ID")?.first())
+        assertNull(agentMessage.getHeader("In-Reply-To")?.first(), "the confirmation opens the agent's conversation")
         val agentBody = agentMessage.content.toString()
         assertTrue(agentBody.contains("+237 6 00 00 00 01"))
         assertTrue(agentBody.contains("Demandez le code de visite"))
