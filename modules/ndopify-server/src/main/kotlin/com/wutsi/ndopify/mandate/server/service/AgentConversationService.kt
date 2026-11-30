@@ -7,9 +7,13 @@ import com.wutsi.ndopify.mandate.server.domain.AgentConversationEntity
 import com.wutsi.ndopify.mandate.server.mail.MandateMailLabels
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import java.util.UUID
 
 /** One agent's conversation about one mandate: its fixed subject and this message's threading ids (no angle brackets). */
@@ -29,10 +33,11 @@ data class AgentConversation(
  * message) or the pinned root when none was captured. One row per (agent, mandate): two agents offered the same
  * mandate have two conversations, and one agent following two customers has two.
  *
- * `of` locks the mandate row: it is the only first-message creation point, and the lock serializes two e-mails racing
- * for the same mandate; the unique (agent_id, mandate_id) key is the backstop. The mail itself is sent by the caller
- * after `of` returns, so no SMTP call is made under the lock. Runs in its own transaction so the subject is committed
- * before the message reaches an inbox.
+ * The unique (agent_id, mandate_id) key serializes two e-mails racing for the same mandate: the loser's insert fails
+ * on it, and it then reads the winner's row and continues from it. The row is created and committed in its own
+ * transaction before this method returns, so the subject is durable before the caller sends the message without the
+ * method locking the mandate: a caller's own transaction may hold a foreign-key lock on that mandate (a match insert,
+ * ex), and a nested write lock would wait on it forever. The mail itself is sent by the caller after `of` returns.
  */
 @Service
 class AgentConversationService(
@@ -41,13 +46,37 @@ class AgentConversationService(
     private val customerService: CustomerService,
     private val tenantService: TenantService,
     private val mailService: MailService,
+    transactionManager: PlatformTransactionManager,
 ) {
+    private val newTransaction = TransactionTemplate(transactionManager)
+        .apply { propagationBehavior = PROPAGATION_REQUIRES_NEW }
+
+    fun of(agentId: Long, mandateId: Long): AgentConversation =
+        try {
+            newTransaction.execute { open(agentId, mandateId) }!!
+        } catch (ex: DataIntegrityViolationException) {
+            // Another e-mail stored the pair between the read and the insert: its row is the conversation to follow
+            val row = newTransaction.execute { dao.findByAgentIdAndMandateId(agentId, mandateId) } ?: throw ex
+            continueFrom(row)
+        }
+
+    /**
+     * Stores the id the relay assigned the conversation's first message, once. `null` (a relay that named none) writes
+     * nothing. Runs in its own transaction on purpose: the message may already be in the agent's inbox, so the caller's
+     * later rollback must not erase the root the next messages will reference. A lost race leaves the first recorded id
+     * in place (CAS).
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    fun of(agentId: Long, mandateId: Long): AgentConversation {
-        val mandate = mandateDao.findByIdForUpdate(mandateId)
-            ?: throw IllegalStateException("Mandate#$mandateId not found")
+    fun recordRoot(agentId: Long, mandateId: Long, messageId: String?) {
+        if (messageId == null) return
+        dao.markMessageId(agentId, mandateId, messageId)
+    }
+
+    private fun open(agentId: Long, mandateId: Long): AgentConversation {
         dao.findByAgentIdAndMandateId(agentId, mandateId)?.let { return continueFrom(it) }
 
+        val mandate = mandateDao.findById(mandateId).orElse(null)
+            ?: throw IllegalStateException("Mandate#$mandateId not found")
         val customer = customerService.findByIdOrNull(mandate.customerId)
             ?: throw IllegalStateException("Customer#${mandate.customerId} not found")
         val tenant = tenantService.findByIdOrNull(mandate.tenantId!!)
@@ -60,19 +89,7 @@ class AgentConversationService(
                 subject = subject,
             ),
         )
-        return root(saved, mandate.tenantId!!)
-    }
-
-    /**
-     * Stores the id the relay assigned the conversation's first message, once. `null` (a relay that named none) writes
-     * nothing. Runs in its own transaction on purpose: the message may already be in the agent's inbox, so the caller's
-     * later rollback must not erase the root the next messages will reference. A lost race leaves the first recorded id
-     * in place (CAS).
-     */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    fun recordRoot(agentId: Long, mandateId: Long, messageId: String?) {
-        if (messageId == null) return
-        dao.markMessageId(agentId, mandateId, messageId)
+        return root(saved, mandate.tenantId)
     }
 
     private fun root(row: AgentConversationEntity, tenantId: Long) = AgentConversation(

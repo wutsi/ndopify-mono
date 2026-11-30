@@ -21,9 +21,16 @@ import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.MailService
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.TransactionStatus
+import org.springframework.transaction.support.SimpleTransactionStatus
+import java.util.Optional
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -33,7 +40,13 @@ class AgentConversationServiceTest {
     private val customerService = mock<CustomerService>()
     private val tenantService = mock<TenantService>()
     private val mailService = mock<MailService>()
-    private val service = AgentConversationService(dao, mandateDao, customerService, tenantService, mailService)
+    private val transactionManager = object : PlatformTransactionManager {
+        override fun getTransaction(definition: TransactionDefinition?) = SimpleTransactionStatus()
+        override fun commit(status: TransactionStatus) {}
+        override fun rollback(status: TransactionStatus) {}
+    }
+    private val service =
+        AgentConversationService(dao, mandateDao, customerService, tenantService, mailService, transactionManager)
 
     private val mandate = MandateEntity(
         id = 12L,
@@ -49,7 +62,7 @@ class AgentConversationServiceTest {
 
     @BeforeTest
     fun setUp() {
-        doReturn(mandate).whenever(mandateDao).findByIdForUpdate(12L)
+        doReturn(Optional.of(mandate)).whenever(mandateDao).findById(12L)
         doReturn(customer).whenever(customerService).findByIdOrNull(10L)
         doReturn(TenantEntity(id = 1L, name = "Ndopify")).whenever(tenantService).findByIdOrNull(1L)
         doReturn("wutsi.com").whenever(mailService).fromDomain
@@ -136,8 +149,8 @@ class AgentConversationServiceTest {
 
     @Test
     fun `a listing mandate names the sale`() {
-        doReturn(mandate.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE))
-            .whenever(mandateDao).findByIdForUpdate(12L)
+        doReturn(Optional.of(mandate.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE)))
+            .whenever(mandateDao).findById(12L)
         doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
 
         service.of(20L, 12L)
@@ -149,8 +162,8 @@ class AgentConversationServiceTest {
 
     @Test
     fun `a listing mandate names the rental`() {
-        doReturn(mandate.copy(mandateType = MandateType.LISTING, listingType = ListingType.RENTAL))
-            .whenever(mandateDao).findByIdForUpdate(12L)
+        doReturn(Optional.of(mandate.copy(mandateType = MandateType.LISTING, listingType = ListingType.RENTAL)))
+            .whenever(mandateDao).findById(12L)
         doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
 
         service.of(20L, 12L)
@@ -177,8 +190,8 @@ class AgentConversationServiceTest {
     @Test
     fun `two mandates of one agent have two subjects`() {
         val other = mandate.copy(id = 13L)
-        doReturn(mandate).whenever(mandateDao).findByIdForUpdate(12L)
-        doReturn(other).whenever(mandateDao).findByIdForUpdate(13L)
+        doReturn(Optional.of(mandate)).whenever(mandateDao).findById(12L)
+        doReturn(Optional.of(other)).whenever(mandateDao).findById(13L)
         doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
         doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 13L)
 
@@ -196,5 +209,64 @@ class AgentConversationServiceTest {
 
         verify(dao).markMessageId(20L, 12L, "0101-abc@email.amazonses.com")
         verify(dao, times(1)).markMessageId(any(), any(), any())
+    }
+
+    @Test
+    fun `the loser of two first e-mails follows the winner's row`() {
+        doReturn(
+            null,
+            AgentConversationEntity(
+                id = 2L,
+                tenantId = 1L,
+                agentId = 20L,
+                mandateId = 12L,
+                subject = "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 12",
+            ),
+        ).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
+        doAnswer { throw DataIntegrityViolationException("duplicate") }.whenever(dao).save(any())
+
+        val conversation = service.of(20L, 12L)
+
+        assertEquals("Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 12", conversation.subject)
+        assertEquals("agent-1-20-12@wutsi.com", conversation.inReplyTo)
+    }
+
+    @Test
+    fun `an unknown mandate fails`() {
+        doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
+        doReturn(Optional.empty<MandateEntity>()).whenever(mandateDao).findById(12L)
+
+        assertFailsWith<IllegalStateException> { service.of(20L, 12L) }
+    }
+
+    @Test
+    fun `a mandate without its customer fails`() {
+        doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
+        doReturn(null).whenever(customerService).findByIdOrNull(10L)
+
+        assertFailsWith<IllegalStateException> { service.of(20L, 12L) }
+    }
+
+    @Test
+    fun `a mandate without its tenant fails`() {
+        doReturn(null).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
+        doReturn(null).whenever(tenantService).findByIdOrNull(1L)
+
+        assertFailsWith<IllegalStateException> { service.of(20L, 12L) }
+    }
+
+    @Test
+    fun `a stored row without a tenant fails`() {
+        doReturn(
+            AgentConversationEntity(
+                id = 1L,
+                tenantId = null,
+                agentId = 20L,
+                mandateId = 12L,
+                subject = "s",
+            ),
+        ).whenever(dao).findByAgentIdAndMandateId(20L, 12L)
+
+        assertFailsWith<IllegalStateException> { service.of(20L, 12L) }
     }
 }
