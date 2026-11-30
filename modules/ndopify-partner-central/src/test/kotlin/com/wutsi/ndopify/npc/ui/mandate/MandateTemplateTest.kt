@@ -2073,14 +2073,33 @@ class MandateTemplateTest {
     fun `the owner verification renders its states`() {
         doReturn(OwnershipVerification(OwnershipVerificationStatus.PENDING, listOf(reason("OWNERSHIP_ID_MISSING"))))
             .whenever(mandateClient).ownership(201)
-        val pending = verificationSection()
+        val missing = verificationSection()
 
-        assertTrue(pending.text().contains("Vérification du propriétaire"))
-        assertTrue(pending.text().contains("Vérification du propriétaire en cours"))
-        assertTrue(pending.text().contains("Il manque la pièce d'identité du propriétaire"))
-        // No status pill while the check is still running: the info block says it.
-        assertNull(pending.selectFirst(".ownership__head .status-tag"))
-        assertEquals("#documents-title", pending.selectFirst("a[href='#documents-title']")!!.attr("href"))
+        assertTrue(missing.text().contains("Vérification du propriétaire"))
+        val missingBlock = missing.selectFirst("[data-ownership-missing]")!!
+        assertTrue(missingBlock.hasClass("alert--warning"))
+        assertFalse(missingBlock.hasClass("alert--info"))
+        assertTrue(missingBlock.text().contains("Pièces manquantes"))
+        assertFalse(missingBlock.text().contains("Vérification du propriétaire en cours"))
+        assertTrue(missingBlock.text().contains("Pièce d'identité : carte nationale d'identité"))
+        assertNull(missingBlock.selectFirst(".ownership__actions"))
+        assertEquals("#documents-title", missing.selectFirst("a[href='#documents-title']")!!.attr("href"))
+        assertNull(missing.selectFirst("[data-ownership-pending]"))
+        assertNull(missing.selectFirst(".ownership__head .status-tag"))
+
+        doReturn(OwnershipVerification(OwnershipVerificationStatus.PENDING)).whenever(mandateClient).ownership(201)
+        val reading = verificationSection()
+
+        val readingBlock = reading.selectFirst("[data-ownership-pending]")!!
+        assertTrue(readingBlock.hasClass("alert--info"))
+        assertFalse(readingBlock.hasClass("alert--warning"))
+        assertTrue(readingBlock.text().contains("Vérification du propriétaire en cours"))
+        assertFalse(readingBlock.text().contains("Pièces manquantes"))
+        assertTrue(readingBlock.text().contains("La lecture des pièces est en cours"))
+        assertEquals("Voir les documents", readingBlock.selectFirst(".ownership__actions a")!!.text())
+        assertEquals("#documents-title", readingBlock.selectFirst(".ownership__actions a")!!.attr("href"))
+        assertNull(reading.selectFirst("[data-ownership-missing]"))
+        assertNull(reading.selectFirst(".ownership__head .status-tag"))
 
         doReturn(OwnershipVerification(OwnershipVerificationStatus.VERIFIED)).whenever(mandateClient).ownership(201)
         val verified = verificationSection()

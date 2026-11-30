@@ -8,9 +8,12 @@
   server for a SEARCH one.
 
   The verdict carries no date and no document: the section shows neither, names the check's kind, and never renders a
-  document's id, type, title, page, path, storage URL or extracted value. PENDING is info-styled, with one line per
-  missing piece (or the reading-in-progress sentence when a piece is still being read) and a link to the Documents
-  section; its status pill is absent (the info block already says the check is running); VERIFIED is success-styled,
+  document's id, type, title, page, path, storage URL or extracted value. PENDING with a piece missing is
+  warning-styled (`data-ownership-missing`, title *Pièces manquantes*, one line per missing piece, no action of its
+  own — the intro's Documents link and the Documents section's *Ajouter un document* are the way to fix it); PENDING
+  with no reason is info-styled (`data-ownership-pending`, title *Vérification du propriétaire en cours*, the
+  reading-in-progress sentence and *Voir les documents* to `#documents-title`); its status pill is absent in both (the
+  block already says what is happening); VERIFIED is success-styled,
   says a verified owner is what allows publication (#299), and links the mandate's listing when it has one (never a
   dead link); FAILED is warning-styled, one sentence per reason (the piece in bold, its cause — a missing piece reads
   as not added yet — the mismatch's two places inline), and the intro links the Documents section where the agent
@@ -46,19 +49,29 @@
         </div>
     </div>
 
-    <div class="alert alert--info" th:if="${section.status.name() == 'PENDING'}" data-ownership-pending>
+    <div class="alert alert--warning"
+         th:if="${section.status.name() == 'PENDING' and not #lists.isEmpty(section.missing)}"
+         data-ownership-missing>
+        <svg th:replace="~{fragments/icon :: warning}"></svg>
+        <div>
+            <p class="alert__title">Pièces manquantes</p>
+            <ul class="ownership__pieces">
+                <li th:each="piece : ${section.missing}" th:text="${piece}">Pièce d'identité : carte nationale
+                    d'identité (recto et verso) ou passeport, au nom du propriétaire.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="alert alert--info"
+         th:if="${section.status.name() == 'PENDING' and #lists.isEmpty(section.missing)}"
+         data-ownership-pending>
         <svg th:replace="~{fragments/icon :: info}"></svg>
         <div>
             <p class="alert__title">Vérification du propriétaire en cours</p>
-            <ul class="ownership__pieces" th:unless="${#lists.isEmpty(section.missing)}"
-                data-ownership-pending-reasons>
-                <li th:each="piece : ${section.missing}" th:text="${piece}">Il manque la pièce d'identité du
-                    propriétaire.</li>
-            </ul>
             <p th:if="${section.waiting}" th:text="${section.waiting}">La lecture des pièces est en cours.</p>
             <p class="ownership__actions" th:if="${section.documentsLabel}">
                 <a class="btn btn--outline btn--compact" href="#documents-title"
-                   th:text="${section.documentsLabel}">Ajouter ces pièces dans Documents</a>
+                   th:text="${section.documentsLabel}">Voir les documents</a>
             </p>
         </div>
     </div>

@@ -37,14 +37,31 @@ class MandateOwnershipViewsTest {
         assertNull(view.tagStyle)
         assertEquals(
             listOf(
-                "Il manque la pièce d'identité du propriétaire : une carte nationale d'identité (recto et verso) " +
-                    "ou un passeport, à son nom.",
-                "Il manque le document de propriété : un titre foncier ou un certificat de propriété, à son nom.",
+                "Pièce d'identité : carte nationale d'identité (recto et verso) ou passeport, " +
+                    "au nom du propriétaire.",
+                "Document de propriété : titre foncier ou certificat de propriété, à son nom.",
             ),
             view.missing,
         )
-        assertEquals("Ajouter ces pièces dans Documents", view.documentsLabel)
+        assertNull(view.documentsLabel)
         assertNull(view.waiting)
+        assertTrue(view.reasons.isEmpty())
+    }
+
+    @Test
+    fun `pending with an unknown reason code names the generic missing piece, never the reading sentence`() {
+        val view = MandateOwnershipViews.section(
+            mandate,
+            OwnershipVerification(PENDING, listOf(reason("OWNERSHIP_UNKNOWN_CHECK"))),
+            listingId = null,
+        )
+
+        assertEquals(
+            listOf("Une pièce manque pour vérifier le propriétaire : vérifiez les documents du mandat."),
+            view.missing,
+        )
+        assertNull(view.waiting)
+        assertNull(view.documentsLabel)
         assertTrue(view.reasons.isEmpty())
     }
 
@@ -56,7 +73,7 @@ class MandateOwnershipViewsTest {
         assertNull(view.tagStyle)
         assertTrue(view.missing.isEmpty())
         assertEquals(
-            "La lecture des pièces est en cours : la vérification se fera d'elle-même dès qu'elles seront analysées.",
+            "La lecture des pièces est en cours. La vérification suivra automatiquement.",
             view.waiting,
         )
         assertEquals("Voir les documents", view.documentsLabel)
