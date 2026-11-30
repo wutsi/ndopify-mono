@@ -22,7 +22,7 @@
             </span>
             <span class="badge badge--state" data-state-badge th:if="${state}" th:text="${state}">Vous intéresse</span>
         </p>
-        <button class="btn btn-outline listing__share" data-share hidden type="button" th:if="${share}">
+        <button class="btn btn-secondary listing__share" data-share hidden type="button" th:if="${share}">
             <svg aria-hidden="true" class="icon"><use href="#i-share"/></svg><span class="listing__share-label">Partager</span>
         </button>
     </div>
