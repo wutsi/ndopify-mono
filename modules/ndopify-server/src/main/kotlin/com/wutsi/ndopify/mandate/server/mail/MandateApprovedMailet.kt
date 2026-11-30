@@ -5,6 +5,7 @@ import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.MailService
@@ -21,9 +22,9 @@ class MandateApprovedMailet(
     private val locationService: LocationService,
     private val mailService: MailService,
     private val mailBodyResolver: MailBodyResolver,
+    private val conversationService: AgentConversationService,
 ) {
     companion object {
-        const val SUBJECT = "{{tenant_name}}: Votre mandat à {{city}} est approuvé"
         const val TEMPLATE = "/mail/mandate/approved.mjml"
         const val TEMPLATE_LISTING = "/mail/mandate/approved_listing.mjml"
     }
@@ -35,10 +36,14 @@ class MandateApprovedMailet(
         val fullName = party.fullName()
         val formatter = TenantFormatter(tenant)
         val listing = mandate.mandateType == MandateType.LISTING
-        mailService.send(
+        val conversation = conversationService.of(agent.id!!, mandate.id!!)
+        val sentMessageId = mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = SUBJECT.replace("{{tenant_name}}", tenant.name).replace("{{city}}", city),
+                subject = conversation.subject,
+                messageId = conversation.messageId,
+                inReplyTo = conversation.inReplyTo,
+                references = conversation.references,
                 body = mailBodyResolver.resolve(
                     path = if (listing) TEMPLATE_LISTING else TEMPLATE,
                     context = mapOf(
@@ -66,5 +71,8 @@ class MandateApprovedMailet(
                 )
             )
         )
+        if (conversation.inReplyTo == null) {
+            conversationService.recordRoot(agent.id!!, mandate.id!!, sentMessageId)
+        }
     }
 }
