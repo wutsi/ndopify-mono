@@ -49,6 +49,23 @@ class MandateOwnershipViewsTest {
     }
 
     @Test
+    fun `pending with an unknown reason code names the generic missing piece, never the reading sentence`() {
+        val view = MandateOwnershipViews.section(
+            mandate,
+            OwnershipVerification(PENDING, listOf(reason("OWNERSHIP_UNKNOWN_CHECK"))),
+            listingId = null,
+        )
+
+        assertEquals(
+            listOf("Une pièce manque pour vérifier le propriétaire : vérifiez les documents du mandat."),
+            view.missing,
+        )
+        assertNull(view.waiting)
+        assertNull(view.documentsLabel)
+        assertTrue(view.reasons.isEmpty())
+    }
+
+    @Test
     fun `pending with no reason is in flight`() {
         val view = MandateOwnershipViews.section(mandate, OwnershipVerification(PENDING), null)
 
