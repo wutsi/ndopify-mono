@@ -331,9 +331,10 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   setting of its own, so it can't drift from ndopify-server's `ndopify.contract.signature.ttl-days`.
   **Co-courtage** (#427) is its own section right after the customer's contact card and above the progress: the
   mandate's share of its own commission a co-broking agent earns (`GET /v1/mandates/{id}/co-brokerage`,
-  `MandateController`'s secondary read — failing, no section), the row's value `50 % — 6,25M FCFA, sur 250M FCFA`
-  (`CoBrokerageLabels.value`: the server's estimate, compact amounts, the base it was computed on; the share alone
-  without one) and, with an estimate, the sentence naming the sale or the signed lease (`CoBrokerageLabels.hint`). The
+  `MandateController`'s secondary read — failing, no section), the row's parts — the share, the estimate and the base
+  it was computed on (`CoBrokerageLabels.parts`: compact amounts; the share alone without an estimate), each
+  emphasised as the prototype does (`CoBrokerageView.parts`) — and, with an estimate, the sentence naming the sale or
+  the signed lease (`CoBrokerageLabels.hint`). The
   *Modifier* link only while the mandate is ACTIVE (`CoBrokerageView.editable`), to `GET|POST /mandates/{id}/co-brokerage`
   (`MandateCoBrokerageController`, `templates/mandate/co-brokerage.html`, `MandateCoBrokerageForm` /
   `MandateCoBrokerageRules`): one whole-share field (0..50, 50 by default, one French error, every answer kept, no

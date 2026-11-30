@@ -22,11 +22,7 @@ data class CoBrokerageParts(
     val share: String,
     val amount: String? = null,
     val base: String? = null,
-) {
-    /** "50 % — 6,25M FCFA, sur 250M FCFA"; the share alone without an estimate. */
-    val value: String
-        get() = share + (amount?.let { " — $it" } ?: "") + (base?.let { ", sur $it" } ?: "")
-}
+)
 
 /**
  * The co-brokerage wording: the share, the estimate and the base it was computed on, and whose mandate it is. The
@@ -40,9 +36,6 @@ object CoBrokerageLabels {
             amount = offer.amount?.let { formatter.compactMoney(it.amount, it.currency) },
             base = offer.base?.let { formatter.compactMoney(it.amount, it.currency) },
         )
-
-    /** "50 % — 6,25M FCFA, sur 250M FCFA"; the share alone without an estimate. */
-    fun value(offer: CoBrokerage, formatter: TenantFormatter): String = parts(offer, formatter).value
 
     /** The estimate sentence, per the mandate's base; null is the section's own when it has no estimate. */
     fun hint(sale: Boolean): String = if (sale) {

@@ -5,41 +5,12 @@ import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.refdata.dto.Money
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The co-brokerage wording: the share, its estimate and base on the mandate page, and the cards' block. */
 class CoBrokerageLabelsTest {
     private val formatter = TenantFixtures.FORMATTER
-
-    @Test
-    fun `the value reads the share, the compact amount and the base`() {
-        assertEquals(
-            "50 % — 6,25M FCFA, sur 250M FCFA",
-            CoBrokerageLabels.value(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")), formatter),
-        )
-    }
-
-    @Test
-    fun `without an estimate the value reads the share alone`() {
-        assertEquals("50 %", CoBrokerageLabels.value(CoBrokerage(50), formatter))
-        assertEquals("0 %", CoBrokerageLabels.value(CoBrokerage(0), formatter))
-    }
-
-    @Test
-    fun `a zero share with a base reads a zero estimate`() {
-        assertEquals(
-            "0 % — 0 FCFA, sur 25M FCFA",
-            CoBrokerageLabels.value(CoBrokerage(0, Money(0, "XAF"), Money(25_000_000, "XAF")), formatter),
-        )
-    }
-
-    @Test
-    fun `an amount without a base reads the share and the amount`() {
-        assertEquals(
-            "50 % — 150K FCFA",
-            CoBrokerageLabels.value(CoBrokerage(50, Money(150_000, "XAF")), formatter),
-        )
-    }
 
     @Test
     fun `the row's parts carry the share, the compact amount and the base`() {
@@ -48,6 +19,34 @@ class CoBrokerageLabelsTest {
         assertEquals("50 %", parts.share)
         assertEquals(formatter.compactMoney(6_250_000, "XAF"), parts.amount)
         assertEquals(formatter.compactMoney(250_000_000, "XAF"), parts.base)
+    }
+
+    @Test
+    fun `without an estimate the parts leave the amount and the base out`() {
+        val parts = CoBrokerageLabels.parts(CoBrokerage(50), formatter)
+
+        assertEquals("50 %", parts.share)
+        assertNull(parts.amount)
+        assertNull(parts.base)
+        assertEquals("0 %", CoBrokerageLabels.parts(CoBrokerage(0), formatter).share)
+    }
+
+    @Test
+    fun `a zero share with a base carries a zero estimate`() {
+        val parts = CoBrokerageLabels.parts(CoBrokerage(0, Money(0, "XAF"), Money(25_000_000, "XAF")), formatter)
+
+        assertEquals("0 %", parts.share)
+        assertEquals(formatter.compactMoney(0, "XAF"), parts.amount)
+        assertEquals(formatter.compactMoney(25_000_000, "XAF"), parts.base)
+    }
+
+    @Test
+    fun `an amount without a base carries the amount alone`() {
+        val parts = CoBrokerageLabels.parts(CoBrokerage(50, Money(150_000, "XAF")), formatter)
+
+        assertEquals("50 %", parts.share)
+        assertEquals(formatter.compactMoney(150_000, "XAF"), parts.amount)
+        assertNull(parts.base)
     }
 
     @Test

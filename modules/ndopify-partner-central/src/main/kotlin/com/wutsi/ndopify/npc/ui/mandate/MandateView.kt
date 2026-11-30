@@ -75,11 +75,7 @@ data class CoBrokerageView(
     val hint: String?,
     /** The *Modifier* link shows while the mandate is ACTIVE. */
     val editable: Boolean,
-) {
-    /** "50 % — 6,25M FCFA, sur 250M FCFA", or "50 %" without an estimate. */
-    val value: String
-        get() = parts.value
-}
+)
 
 data class StepView(
     val status: String,

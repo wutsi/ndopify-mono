@@ -80,7 +80,9 @@ class MandateViewsTest {
             coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
         )
 
-        assertEquals("50 % — 6,25M FCFA, sur 250M FCFA", view.coBrokerage!!.value)
+        assertEquals("50 %", view.coBrokerage!!.parts.share)
+        assertEquals(FORMATTER.compactMoney(6_250_000, "XAF"), view.coBrokerage!!.parts.amount)
+        assertEquals(FORMATTER.compactMoney(250_000_000, "XAF"), view.coBrokerage!!.parts.base)
         assertEquals("Estimé sur le prix du mandat ; le montant définitif dépend de la vente.", view.coBrokerage!!.hint)
         assertTrue(view.coBrokerage!!.editable)
     }
@@ -89,7 +91,9 @@ class MandateViewsTest {
     fun `without an estimate the co-brokerage reads the share and no hint`() {
         val view = view(PENDING, coBrokerage = CoBrokerage(50))
 
-        assertEquals("50 %", view.coBrokerage!!.value)
+        assertEquals("50 %", view.coBrokerage!!.parts.share)
+        assertNull(view.coBrokerage!!.parts.amount)
+        assertNull(view.coBrokerage!!.parts.base)
         assertNull(view.coBrokerage!!.hint)
     }
 
