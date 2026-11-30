@@ -181,6 +181,14 @@ Logo and icon assets checked into this repo, under `src/main/html/assets/images/
   and form validation — never mixed across statuses. The source doc lists a single value per status/text/border
   row (no distinct dark-theme values), i.e. there is no separate dark-theme palette defined yet.
 
+### Tokens in CSS
+
+The token names above are canonical: a stylesheet declares each value once, as `--<token>` (`--background-info:
+#dbeafe`, `--spacing-lg`, `--rounded-full`). A module may give a token a semantic alias that points at it
+(Partner Central's `--color-info-bg: var(--background-info)`), and its rules may use either name — but an alias never
+re-declares a hex, and no module adds a new set of names. A value missing from the table is added to the table first
+(see *Do's and Don'ts*), never to one stylesheet.
+
 ## Typography
 
 - **Headings:** `Lora`, weight 700 (bold) — sizes H1 `3.2rem`, H2 `2.4rem`, H3 `1.6rem`, H4 `1.2rem`.
@@ -217,12 +225,12 @@ fill to define its edge. The source doc defines no radius for tables or cards �
 
 ### Buttons
 
-| Variant   | Background           | Text         | Border                     | Elevation    |
-|-----------|----------------------|--------------|----------------------------|--------------|
-| Primary   | Primary              | White        | none                       | Primary glow |
-| Secondary | Background/Secondary | Text/Default | none                       | none         |
-| Outline   | transparent          | Text/Default | `1px solid` Border/Default | none         |
-| Disabled  | Background/Disabled  | Text/Disabled | none                      | none         |
+| Variant   | Background           | Text          | Border                     | Elevation    |
+|-----------|----------------------|---------------|----------------------------|--------------|
+| Primary   | Primary              | White         | none                       | Primary glow |
+| Secondary | Background/Secondary | Text/Default  | none                       | none         |
+| Outline   | transparent          | Text/Default  | `1px solid` Border/Default | none         |
+| Disabled  | Background/Disabled  | Text/Disabled | none                       | none         |
 
 All variants share button typography and `lg`/`xl` padding, and are pill-shaped. On hover, the primary variant
 darkens to `#111184` background with white text (`button-primary-hover`). The source doc does not define hover
@@ -233,10 +241,78 @@ A disabled button of any variant (`disabled` attribute or `aria-disabled="true"`
 primary glow marks the active call to action). The source doc doesn't say whether a disabled Outline button keeps
 its border; drop it, since the fill already outlines the shape. Don't fade an enabled variant with `opacity` instead.
 
-### Alerts / status badges
+Established implementation variants (not in the source doc):
+
+- **Danger (`btn--danger`):** white on `text-error` (`#8b0000`, 10:1), darkened on hover. Only for a destructive or
+  irreversible action — cancel a mandate or a visit, refuse a request, declare an absence, delete a document,
+  disconnect Telegram. See *Destructive actions* below.
+- **Compact (`btn--compact`):** any variant, smaller padding and the hint font size, no glow. For a secondary action
+  inside a card or a line (*Ajouter un document*, the WhatsApp button beside a number) — never the page's main call to
+  action.
+- **Inline link button (`link-button--inline`):** a `<button type="submit">` styled as a link, for a one-word action on
+  a card's status line (*Renvoyer le lien*). It's exempt from the 44px target so the card keeps its height; use it only
+  inside a line of text, never as a standalone action.
+
+### Destructive actions
+
+Never a JavaScript `confirm()`. A destructive action takes two steps, both working without JavaScript:
+
+1. A link (often `btn--danger`) to the same page with a query parameter and an anchor (`?end=cancel#end-title`,
+   `?disconnect=1`), which renders the confirmation server-side: what will happen, and what can't be undone.
+2. A `btn--danger` submit that names the action ("Confirmer l'annulation", "Déconnecter Telegram", "Supprimer"),
+   never "OK" or "Oui", next to a non-danger way back.
+
+The result comes back as an outcome flash (below).
+
+### Status badges
+
+A status badge is a small pill that names an item's state in words. Partner Central's class is `.status-tag`
+(`--info`, `--success`, `--warning`, `--error`, `--neutral`, plus `--type` and `--hold`), the public web app's is
+`.badge` (`--info`, `--success`, `--warning`, `--state`); a new variant uses its module's class, with the tone names
+below.
+
+- **Style:** `rounded/full`, a `1px solid` border, the hint font size (`0.875rem`), weight 600, `nowrap`; the
+  status's background / text / border triad. `--neutral` is ink on the page background with the strong border.
+- **The tone says what the reader must do, not which word the label uses:**
+
+  | Tone      | Means                                   | Examples                                                                                     |
+    |-----------|-----------------------------------------|----------------------------------------------------------------------------------------------|
+  | `info`    | new, or in progress — nothing to do yet | Assigné, Nouveau, En cours, En cours d'analyse                                               |
+  | `warning` | the agent has something to do           | En approbation, À confirmer, À corriger, Absence, Expirée (a match, which can be sent again) |
+  | `success` | done, or a positive answer              | Actif, Confirmée, Terminée, Intéressé, Analysé, Vérifié                                      |
+  | `neutral` | over, nothing left to do                | Fermé, Annulé(e), Expirée (a visit), En attente (the customer's move)                        |
+  | `error`   | a failure                               | outcome flashes only — never a status badge                                                  |
+
+  So the same word can take two tones: an expired match is `warning` (re-sendable), an expired visit `neutral`.
+- **Kind badges:** `--type` (Vente / Location) says what the item is, not its state: an ink keyline (`text-default`
+  border and text on white), never a status colour. A time marker such as *Expirée* on a document sits beside the
+  status the same way.
+- **One status badge per item**, plus at most one kind badge. Never two status colours side by side.
+- **Labels** are short French words: a past participle for a state (Confirmée, Analysé), "À + infinitif" for a pending
+  action (À confirmer, À corriger). Never the raw enum value, and never *En cours* for a state the server didn't
+  report (an unknown or not-yet-read state has no badge).
+- **Wrapping:** a badge never wraps, except `--hold`, whose label is a sentence (it wraps within the page instead of
+  widening it).
+- **Not colour alone:** the badge always carries its text; never a coloured dot or border without words.
+- The tones and labels live in the view rules (`MandateRules.Tag(label, style)`, `MatchRules`, `VisitRules`,
+  `MandateDocumentLabels`), never in a template.
+
+### Alerts and outcome flashes
 
 Each status (success, info, warning, error) pairs its background and text tokens; add the matching border token
-(e.g. `border-success` with `alert-success`) when a bordered treatment is needed. `borderColor` isn't one of the
+(e.g. `border-success` with `alert-success`) when a bordered treatment is needed.
+
+An action is post-redirect-get: it redirects back to the page with an outcome (a flash attribute, ex: `OUTCOME`), which
+the controller turns into a French sentence and a style:
+
+- `error` — the action failed (`FAILED`); `role="alert"`.
+- `warning` — nothing was done because the page was out of date (`CHANGED`, a 409) or the action was refused for now
+  (rate limited, too early); the sentence says what to do (reload, wait).
+- `success` — everything else; `role="status"`.
+
+The flash sits at the top of the section it concerns, is focusable (`tabindex="-1"`, no visible outline on focus) and
+says what happened in one sentence ("Annonce n° 3012 envoyée au client."), never a bare "Succès". `borderColor` isn't
+one of the
 DESIGN.md spec's recognized component sub-tokens (only `backgroundColor`, `textColor`, `typography`, `rounded`,
 `padding`, `size`, `height`, `width` are) — the linter will warn on it, but it's kept here anyway since it's the
 most direct way to express a real, source-doc-defined border color per component; don't drop it just to silence
@@ -259,6 +335,49 @@ the warning.
   sub-tokens, same caveat as `borderColor` above: kept anyway since it's the most direct expression of a real,
   source-doc-defined rule. Don't invent the rest of the card's styling (background/border/padding/radius); fall
   back to plain text on the page background until the source doc is completed.
+- **Content order on a list card (established pattern, Partner Central's mandate, match and visit cards):** the title
+  is the link to the item; then one line of facts joined by " · " (score · quartier · **loyer en bref**, the amount in
+  bold and short, see *Displaying values*); then the badges; then at most one line of status text ("Envoyé le …"),
+  which may carry an inline link button. A card is for phones first: what doesn't fit those lines (description,
+  remarks, the full address) is on the item's page, not wrapped onto the card.
+
+### Displaying values
+
+Every value shown to a user goes through the module's `TenantFormatter` (tenant's locale, time zone, formats and
+currency) — never a hard-coded pattern, separator or "FCFA". Which method depends on what the value is:
+
+- **Amounts, displayed: short.** `compactMoney` — "80K FCFA", "152,5K FCFA", "1,25M FCFA", "1,5G FCFA": K with one
+  decimal at most, M and G with two, rounded half-up, trailing zeros dropped, the tenant's decimal separator; the unit
+  is the smallest that reads under 1000 (999 950 → "1M", never "1000K"); under 1 000 the amount is exact ("750 FCFA").
+  A page script that shows an amount (ex: a live price preview) formats it the same way, reading the separator from
+  `data-decimal-separator`, never re-deriving it. A period follows with " / mois".
+- **Amounts, edited: in full.** An amount input shows and accepts the whole number ("10 000 FCFA", see *Form fields ›
+  Amount*), pre-filled with `#numbers.formatInteger(value, 1, 'WHITESPACE')` — never the short form.
+- **Amounts in a contract, an offer to sign or any legal text: in full**, never short.
+- **Counts and areas:** `count` — the tenant's `numberFormat`, no decimals, a non-breaking thousands space ("1 200
+  m²"). Never the K/M/G form, which is for money only.
+- **Dates:** the tenant's `dateFormat`, always with the year, never shortened to fit a phone. Within a few days of the
+  tenant's today (`formatter.today(clock)`, its time zone, never the server's), a relative label may replace the date:
+  "Aujourd'hui", "Demain", "Aujourd'hui · 10:30". A date with its weekday uses `date(date, pattern)` in the tenant's
+  locale ("sam. 7 novembre 2026 à 10:30").
+- **Phone numbers:** shown in the international format (see *Form fields › Phone number › Display*) as a `tel:` link,
+  with a WhatsApp button beside it (`btn--compact`, `https://wa.me/<digits>`, the E.164 digits without the `+`). The
+  customer replies to the agent on WhatsApp, so a contact block leads with it; no `mailto:` reply path.
+
+### Live regions
+
+A change a script makes without a page load (a status that updates, a list reloaded, "Envoi en cours…", a link copied)
+is announced through one `<p class="visually-hidden" role="status">` per region, present in the server-rendered page
+(empty) and named by a `data-*-status` attribute (ex: `data-share-status`). An error the script reports uses
+`role="alert"` instead. Never announce through a `title`, a toast that disappears, or colour alone.
+
+### Empty states
+
+A list that can be empty says, in one or two sentences, why it is empty and what happens or what to do next —
+"Aucune visite prévue. Quand un client demande à visiter un bien que vous lui avez envoyé, …"; "Aucun de vos biens ne
+correspond à cette recherche pour le moment. Dès qu'une de vos annonces …". Never "Aucun résultat" alone. When the
+section couldn't be read (the server failed), it says so instead ("indisponible pour le moment") — an error is not an
+empty list.
 
 ### Form fields
 
@@ -404,6 +523,15 @@ don't invent styling for these; flag them as missing if needed before the source
 - Don't let "Suivant" submit an incomplete step: keep it `aria-disabled` until the step's `[required]` fields are
   filled — and don't render it inactive from the server, or the step can't be posted without JavaScript.
 - Don't mix a status's background with a different status's text or border color.
+- Do show an amount short (`compactMoney`, "245K FCFA") on a page or a card, and in full in an input or a contract;
+  don't use the K/M/G form for anything but money.
+- Do pick a badge's tone by what the reader must do (*Status badges*); don't give a status badge the `error` tone, and
+  don't put two status badges on one item.
+- Don't confirm a destructive action with JavaScript `confirm()`; render the confirmation server-side, with a
+  `btn--danger` button that names the action.
+- Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
+- Don't show a date without its year, except as "Aujourd'hui" / "Demain".
+- Don't re-declare a token's hex in a module stylesheet; alias the token instead.
 - Don't invent new hex values, font sizes, or spacing values — extend the token tables above instead.
 - Do stack checkbox/radio option groups vertically (one option per row); don't reintroduce a horizontal/auto-fit
   grid for them.

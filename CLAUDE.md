@@ -191,6 +191,9 @@ The detail is in each module's `CLAUDE.md`; these hold across modules:
   party is the contract party's). No admin bypass, nobody signs on another's behalf — never add one.
 - **Formatting**: dates and amounts shown to users (pages, e-mails, contracts) go through the module's
   `TenantFormatter` (tenant's formats, locale, time zone, currency symbol), never a hard-coded pattern or "FCFA".
+- **Design system**: `DESIGN.md` (root) holds the design tokens, the components and the display rules (short amounts,
+  badge tones, outcome flashes, destructive actions, contact links) of every web app and prototype — the tokens DS-1
+  binds to. A UI rule shared by several web apps goes there, not in a module's `CLAUDE.md`.
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the prototype: never serve it, and
   never delete or "clean up" anything in it. Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: a change to `ndopify-dto` needs a DTO release before the modules using it can be deployed (see

@@ -45,6 +45,8 @@ references:
   web_principles: .claude/references/engineering/web-principles.md
   operations_principles: .claude/references/engineering/operations-principles.md
   privacy_principles: .claude/references/engineering/privacy-principles.md
+  # Project-specific: the design tokens, components and display rules of every web app and prototype.
+  design_system: DESIGN.md
 
 prototype:
   dir: "<module>/src/main/html"
