@@ -5,6 +5,8 @@ import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.mail.Email
@@ -34,10 +36,10 @@ class ListingPublishedMailet(
     private val mailBodyResolver: MailBodyResolver,
     @Lazy private val listingImageService: ListingImageService,
     private val imageService: ImageService,
+    private val conversationService: AgentConversationService,
 ) {
     companion object {
         const val SUBJECT_CUSTOMER = "{{tenant_name}}: Votre bien à {{city}} est en ligne"
-        const val SUBJECT_AGENT = "{{tenant_name}}: Votre annonce à {{city}} est publiée"
         const val TEMPLATE_CUSTOMER = "/mail/listing/published_customer.mjml"
         const val TEMPLATE_AGENT = "/mail/listing/published_agent.mjml"
     }
@@ -58,22 +60,28 @@ class ListingPublishedMailet(
             "sale" to (listing.listingType == ListingType.SALE),
         )
 
-        send(tenant, agent.party, SUBJECT_AGENT, TEMPLATE_AGENT, city, context)
+        val conversation = conversationService.of(agent.id!!, listing.mandate.id!!)
+        val sentMessageId = send(tenant, agent.party, conversation, TEMPLATE_AGENT, context)
+        if (conversation.inReplyTo == null) {
+            conversationService.recordRoot(agent.id!!, listing.mandate.id!!, sentMessageId)
+        }
     }
 
     private fun send(
         tenant: TenantEntity,
         party: PartyEntity,
-        subject: String,
+        conversation: AgentConversation,
         template: String,
-        city: String,
         context: Map<String, Any?>,
-    ) {
+    ): String? {
         val fullName = party.fullName()
-        mailService.send(
+        return mailService.send(
             Email(
                 recipient = Receipient(email = party.email, displayName = fullName),
-                subject = subject.replace("{{tenant_name}}", tenant.name).replace("{{city}}", city),
+                subject = conversation.subject,
+                messageId = conversation.messageId,
+                inReplyTo = conversation.inReplyTo,
+                references = conversation.references,
                 body = mailBodyResolver.resolve(
                     path = template,
                     context = context + ("recipient_name" to fullName),
