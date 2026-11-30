@@ -84,8 +84,6 @@ data class ProposalsView(
     val outcomes: String? = null,
     /** The visits couldn't be read: every card stays, without its visit block. */
     val visitsUnavailable: Boolean = false,
-    /** The clients who accepted it (its ACCEPTED matches), including another agent's. */
-    val interested: Int = 0,
 ) {
     val groups: List<ProposalGroupView>
         get() = rows.groupBy { it.group }.map { ProposalGroupView(it.key.label, it.value) }

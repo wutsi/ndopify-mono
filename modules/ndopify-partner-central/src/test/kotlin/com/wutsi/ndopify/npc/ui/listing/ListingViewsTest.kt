@@ -920,12 +920,11 @@ class ListingViewsTest {
 
     @Test
     fun `a hosted visit without a proposal row is ignored`() {
-        val view = clients(hostedVisits = listOf(hosted(matchId = -1), hosted(matchId = 9004)))
-            .proposals
+        val result = clients(hostedVisits = listOf(hosted(matchId = -1), hosted(matchId = 9004)))
 
-        assertTrue(view.rows.all { it.hostedVisit == null })
-        assertEquals(3, view.rows.size)
-        assertEquals(2, view.interested)
+        assertTrue(result.proposals.rows.all { it.hostedVisit == null })
+        assertEquals(3, result.proposals.rows.size)
+        assertEquals(2, result.interested)
     }
 
     @Test

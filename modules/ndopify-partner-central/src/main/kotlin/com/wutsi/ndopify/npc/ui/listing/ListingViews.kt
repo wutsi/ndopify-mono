@@ -507,7 +507,6 @@ object ListingViews {
                 rows = rows,
                 outcomes = MatchRules.outcomes(matches),
                 visitsUnavailable = cards.unavailable,
-                interested = interested,
             ),
             stats = VisitStats.of(visits, now),
             interested = interested,
