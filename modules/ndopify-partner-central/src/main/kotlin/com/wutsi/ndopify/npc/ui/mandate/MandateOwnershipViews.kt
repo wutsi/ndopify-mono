@@ -15,19 +15,18 @@ import com.wutsi.ndopify.mandate.dto.OwnershipVerificationStatus
  * The copy is the prototype's: one sentence per failed reason, the piece in bold and its cause, a generic line for a
  * code this page doesn't know yet. A missing piece reads as not added yet, never as a failed check. The how to fix it
  * lives on the document page; the intro links the Documents section. Only `VERIFIED` and `FAILED` carry a status pill:
- * `PENDING` already has its info block, and a pill *En cours* on a mandate with no document yet said nothing.
+ * `PENDING` has no pill; its block already says whether pieces are missing or being read, and a pill *En cours* on a
+ * mandate with no document yet said nothing.
  */
 object MandateOwnershipViews {
     private const val MISSING_ID =
-        "Il manque la pièce d'identité du propriétaire : une carte nationale d'identité (recto et verso) ou un " +
-            "passeport, à son nom."
+        "Pièce d'identité : carte nationale d'identité (recto et verso) ou passeport, au nom du propriétaire."
     private const val MISSING_DOCUMENT =
-        "Il manque le document de propriété : un titre foncier ou un certificat de propriété, à son nom."
+        "Document de propriété : titre foncier ou certificat de propriété, à son nom."
     private const val MISSING_OTHER =
         "Une pièce manque pour vérifier le propriétaire : vérifiez les documents du mandat."
     private const val WAITING =
-        "La lecture des pièces est en cours : la vérification se fera d'elle-même dès qu'elles seront analysées."
-    private const val ADD_DOCUMENTS = "Ajouter ces pièces dans Documents"
+        "La lecture des pièces est en cours. La vérification suivra automatiquement."
     private const val SEE_DOCUMENTS = "Voir les documents"
 
     private const val OVERRIDDEN_TAG = "Vérifiée par Ndopify"
@@ -106,11 +105,7 @@ object MandateOwnershipViews {
             intro = intro,
             missing = if (pending && !waiting) verification.reasons.map(::missing) else emptyList(),
             waiting = if (waiting) WAITING else null,
-            documentsLabel = when {
-                !pending -> null
-                waiting -> SEE_DOCUMENTS
-                else -> ADD_DOCUMENTS
-            },
+            documentsLabel = if (waiting) SEE_DOCUMENTS else null,
             reasons = if (status == OwnershipVerificationStatus.FAILED) {
                 verification.reasons.map { reason(reason = it, mismatchPlaces = mismatchPlaces) }
             } else {
