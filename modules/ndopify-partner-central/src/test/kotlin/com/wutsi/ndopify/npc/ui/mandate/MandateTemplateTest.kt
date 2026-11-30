@@ -1062,7 +1062,11 @@ class MandateTemplateTest {
 
         val page = render(get("/mandates/201"))
 
-        assertEquals("Ce mandat n'est pas disponible", page.selectFirst("[data-mandate-locked] h1")?.text())
+        assertEquals("Mandat non accepté", page.selectFirst("[data-mandate-locked] h1")?.text())
+        val body = page.selectFirst("[data-mandate-locked] p")!!
+        assertEquals("Acceptez-le depuis votre espace agent pour voir le détail et le client.", body.text())
+        assertEquals("Acceptez-le depuis votre espace agent", body.selectFirst("a")?.text())
+        assertEquals("/#mandates-title", body.selectFirst("a")?.attr("href"))
         assertNull(page.selectFirst("[data-mandate]"))
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
     }
@@ -1127,6 +1131,7 @@ class MandateTemplateTest {
         assertFalse(form.hasAttr("hidden"))
         assertEquals("/mandates/201/cancel", form.attr("action"))
         assertEquals("Annuler le mandat", form.selectFirst("h2")?.text())
+        assertEquals("Le mandat s'arrêtera sans bail. Définitif.", form.selectFirst("h2")?.nextElementSibling()?.text())
         assertEquals("Confirmer l'annulation", form.selectFirst("button[type=submit]")?.text())
         assertEquals("btn btn--danger", form.selectFirst("button[type=submit]")?.className())
         assertEquals(
@@ -1134,6 +1139,18 @@ class MandateTemplateTest {
             form.select("input[name=cancellationCode]").map { it.attr("value") },
         )
         assertNull(form.selectFirst("input[name=finalPrice]"))
+    }
+
+    @Test
+    fun `cancel form - a sale says sans vente`() {
+        doReturn(APPROVED.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+
+        val form = render(get("/mandates/201?end=cancel")).selectFirst("form[data-end-form=cancel]")!!
+
+        assertEquals(
+            "Le mandat s'arrêtera sans vente. Définitif.",
+            form.selectFirst("h2")?.nextElementSibling()?.text(),
+        )
     }
 
     @Test
@@ -1954,6 +1971,10 @@ class MandateTemplateTest {
         val section = page.selectFirst("[data-documents]")!!
 
         assertEquals("Documents indisponibles", section.selectFirst("[data-documents-unavailable] h1, [data-documents-unavailable] .alert__title")?.text())
+        assertEquals(
+            "Rechargez la page dans quelques instants.",
+            section.selectFirst("[data-documents-unavailable] .alert__title")?.nextElementSibling()?.text(),
+        )
         assertNull(section.selectFirst("[data-documents-list]"))
         assertNull(section.selectFirst(".documents__count"))
         assertEquals(
@@ -2049,7 +2070,10 @@ class MandateTemplateTest {
         assertTrue(hint.text().contains("Localité du titre"))
         assertTrue(hint.text().contains("Douala"))
         assertTrue(hint.text().contains("Bonabéri"))
-        assertTrue(hint.text().contains("La localité du titre n'a pas pu être rattachée à une ville connue"))
+        assertEquals(
+            "Localité du titre inconnue : vérifiez que le titre et le mandat désignent le même bien.",
+            hint.selectFirst("p")?.text(),
+        )
         assertEquals("#documents-title", hint.selectFirst("a[href='#documents-title']")!!.attr("href"))
         assertEquals("Vérifié", verificationSection().selectFirst(".status-tag")!!.text())
     }
@@ -2211,8 +2235,11 @@ class MandateTemplateTest {
 
         assertEquals("Vérifiée par Ndopify", section.selectFirst(".status-tag")!!.text())
         assertTrue(section.text().contains("Propriétaire vérifié"))
-        assertTrue(section.text().contains("Ndopify a vérifié le propriétaire après examen de sa situation."))
-        assertTrue(section.text().contains("Un propriétaire vérifié est ce qui permet de publier l'annonce."))
+        assertEquals(
+            "Par Ndopify, après examen : l'annonce peut être publiée.",
+            section.selectFirst("[data-ownership-overridden]")?.text(),
+        )
+        assertFalse(section.text().contains("Un propriétaire vérifié est ce qui permet de publier l'annonce."))
         assertFalse(section.text().contains("à partir des pièces de la section Documents"))
         assertFalse(Regex("\\d{2}/\\d{2}/\\d{4}").containsMatchIn(section.text()))
         assertTrue(section.select("a[href^='/listings']").isEmpty())
@@ -2237,6 +2264,10 @@ class MandateTemplateTest {
         val section = verificationSection()
 
         assertTrue(section.text().contains("Vérification indisponible"))
+        assertEquals(
+            "Rechargez la page dans quelques instants.",
+            section.selectFirst("[data-ownership-unavailable] .alert__title")?.nextElementSibling()?.text(),
+        )
         assertNull(section.selectFirst(".status-tag"))
     }
 

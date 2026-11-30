@@ -225,7 +225,7 @@ class MandateCloseTemplateTest {
         assertEquals("Ray Sponsible", text(page.selectFirst("[data-recap-client]")))
         assertEquals("240K FCFA / mois", text(page.selectFirst("[data-recap-rent]")))
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est retirée du marché et le mandat du bailleur est fermé. Cette action est définitive.",
+            "Le mandat n° 201 et le mandat du bailleur seront fermés, l'annonce retirée du marché. Définitif.",
             text(page.selectFirst("[data-recap-note]")),
         )
         val form = page.selectFirst("form[action=/mandates/201/close/confirm]")!!
@@ -248,7 +248,7 @@ class MandateCloseTemplateTest {
         assertEquals("Sandrine Eboa", text(page.selectFirst("[data-recap-client]")))
         assertEquals("150K FCFA / mois", text(page.selectFirst("[data-recap-rent]")))
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est retirée du marché et la recherche du client est fermée. Cette action est définitive.",
+            "Le mandat n° 201 et la recherche du client seront fermés, l'annonce retirée du marché. Définitif.",
             text(page.selectFirst("[data-recap-note]")),
         )
     }
@@ -267,7 +267,7 @@ class MandateCloseTemplateTest {
         assertEquals("Ray Sponsible", text(page.selectFirst("[data-recap-client]")))
         assertEquals("240K FCFA / mois", text(page.selectFirst("[data-recap-rent]")))
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé. Aucune annonce n'est retirée du marché. Cette action est définitive.",
+            "Le mandat n° 201 sera fermé, aucune annonce retirée du marché. Définitif.",
             text(page.selectFirst("[data-recap-note]")),
         )
     }
@@ -285,7 +285,7 @@ class MandateCloseTemplateTest {
         assertEquals("Un bien", text(page.selectFirst("[data-recap-property]")))
         assertEquals("Ray Sponsible", text(page.selectFirst("[data-recap-client]")))
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé. Aucune annonce n'est retirée du marché. Cette action est définitive.",
+            "Le mandat n° 201 sera fermé, aucune annonce retirée du marché. Définitif.",
             text(page.selectFirst("[data-recap-note]")),
         )
     }
@@ -301,7 +301,7 @@ class MandateCloseTemplateTest {
         )
 
         assertEquals(
-            "À la confirmation : le mandat n° 201 est fermé, l'annonce est retirée du marché et le mandat du bailleur est fermé. Cette action est définitive.",
+            "Le mandat n° 201 et le mandat du bailleur seront fermés, l'annonce retirée du marché. Définitif.",
             text(page.selectFirst("[data-recap-note]")),
         )
     }
@@ -413,8 +413,8 @@ class MandateCloseTemplateTest {
             confirm.select(".close-recap .review__term").map { it.text() },
         )
         assertEquals("15M FCFA", text(confirm.selectFirst("[data-recap-rent]")))
-        assertTrue(text(confirm.selectFirst("[data-recap-note]"))!!.contains("l'annonce est marquée vendue"))
-        assertTrue(text(confirm.selectFirst("[data-recap-note]"))!!.contains("le mandat de l'acheteur est fermé"))
+        assertTrue(text(confirm.selectFirst("[data-recap-note]"))!!.contains("l'annonce marquée vendue"))
+        assertTrue(text(confirm.selectFirst("[data-recap-note]"))!!.contains("le mandat de l'acheteur seront fermés"))
     }
 
     @Test

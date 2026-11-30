@@ -30,15 +30,14 @@ object MandateOwnershipViews {
     private const val SEE_DOCUMENTS = "Voir les documents"
 
     private const val OVERRIDDEN_TAG = "Vérifiée par Ndopify"
-    private const val OVERRIDDEN_TEXT = "Ndopify a vérifié le propriétaire après examen de sa situation."
+    private const val OVERRIDDEN_TEXT = "Par Ndopify, après examen : l'annonce peut être publiée."
 
     private const val ID_CHECK = "La pièce d'identité"
     private const val DOCUMENT_CHECK = "Le document de propriété"
     private const val TITLE_CHECK = "Le titre"
 
     private const val LOCATION_HINT =
-        "La localité du titre n'a pas pu être rattachée à une ville connue : vérifiez que le titre et le mandat " +
-            "désignent le même bien."
+        "Localité du titre inconnue : vérifiez que le titre et le mandat désignent le même bien."
     private const val LOCATION_ACTION = "Vérifier le titre dans Documents"
     private const val UNKNOWN_PLACE = "non précisée"
     private const val PROPERTY_MISMATCH = "OWNERSHIP_PROPERTY_MISMATCH"

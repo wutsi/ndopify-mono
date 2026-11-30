@@ -496,8 +496,8 @@ class MandateEditTemplateTest {
     fun `locked - approved`() {
         val page = render(APPROVED)
 
-        assertEquals("Ce mandat ne peut plus être modifié", page.selectFirst("[data-edit-locked] h1")?.text())
-        assertEquals("Un mandat approuvé par le client ne se modifie plus.", page.selectFirst("[data-edit-locked] p")?.text())
+        assertEquals("Mandat non modifiable", page.selectFirst("[data-edit-locked] h1")?.text())
+        assertEquals("Le client l'a approuvé.", page.selectFirst("[data-edit-locked] p")?.text())
         assertNull(page.selectFirst("form[data-edit-form]"))
         assertEquals("/mandates/201", page.selectFirst(".back-link a")?.attr("href"))
     }
@@ -508,9 +508,9 @@ class MandateEditTemplateTest {
 
         val page = render(get("/mandates/201/edit"))
 
-        assertEquals("Ce mandat n'est pas disponible", page.selectFirst("[data-edit-locked] h1")?.text())
+        assertEquals("Mandat indisponible", page.selectFirst("[data-edit-locked] h1")?.text())
         assertEquals(
-            "Vous ne pouvez modifier que vos mandats, tant qu'ils ne sont pas approuvés par le client.",
+            "Vous ne modifiez que vos mandats non approuvés.",
             page.selectFirst("[data-edit-locked] p")?.text(),
         )
     }

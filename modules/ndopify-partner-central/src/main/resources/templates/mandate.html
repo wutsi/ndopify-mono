@@ -46,9 +46,9 @@
             <div class="alert alert--warning" th:if="${locked}" data-mandate-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
-                    <h1 class="alert__title">Ce mandat n'est pas disponible</h1>
-                    <p>Le détail d'un mandat et les coordonnées du client se débloquent lorsque vous acceptez le
-                        mandat depuis votre espace agent.</p>
+                    <h1 class="alert__title">Mandat non accepté</h1>
+                    <p><a th:href="@{/#mandates-title}">Acceptez-le depuis votre espace agent</a> pour voir le détail
+                        et le client.</p>
                 </div>
             </div>
 
@@ -669,7 +669,8 @@
                           th:action="@{/mandates/{id}/cancel(id=${m.id})}"
                           th:attr="hidden=${end == 'cancel'} ? null : 'hidden'" data-end-form="cancel">
                         <h2 class="mandate-panel__title" th:id="${end == 'cancel'} ? 'end-title' : null">Annuler le mandat</h2>
-                        <p>Le mandat s'arrête sans bail. Cette action est définitive.</p>
+                        <p th:text="${m.sale} ? 'Le mandat s\'arrêtera sans vente. Définitif.' : 'Le mandat s\'arrêtera sans bail. Définitif.'">Le
+                            mandat s'arrêtera sans bail. Définitif.</p>
                         <fieldset class="choices" aria-describedby="cancellationCode-error"
                                   th:attr="aria-invalid=${errors['cancellationCode'] != null ? 'true' : null}">
                             <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>

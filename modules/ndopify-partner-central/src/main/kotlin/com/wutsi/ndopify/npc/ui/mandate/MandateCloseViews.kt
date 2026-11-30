@@ -269,18 +269,14 @@ object MandateCloseViews {
      */
     private fun note(owner: Boolean, sale: Boolean, hasMatch: Boolean, id: Long): String = when {
         owner && sale && hasMatch ->
-            "À la confirmation : le mandat n° $id est fermé, l'annonce est marquée vendue et le mandat de l'acheteur est fermé. Cette action est définitive."
-        owner && sale ->
-            "À la confirmation : le mandat n° $id est fermé et l'annonce est marquée vendue. Cette action est définitive."
+            "Le mandat n° $id et le mandat de l'acheteur seront fermés, l'annonce marquée vendue. Définitif."
+        owner && sale -> "Le mandat n° $id sera fermé, l'annonce marquée vendue. Définitif."
         owner && hasMatch ->
-            "À la confirmation : le mandat n° $id est fermé, l'annonce est retirée du marché et la recherche du client est fermée. Cette action est définitive."
-        owner ->
-            "À la confirmation : le mandat n° $id est fermé et l'annonce est retirée du marché. Cette action est définitive."
+            "Le mandat n° $id et la recherche du client seront fermés, l'annonce retirée du marché. Définitif."
+        owner -> "Le mandat n° $id sera fermé, l'annonce retirée du marché. Définitif."
         sale && hasMatch ->
-            "À la confirmation : le mandat n° $id est fermé, l'annonce est marquée vendue et le mandat du vendeur est fermé. Cette action est définitive."
-        hasMatch ->
-            "À la confirmation : le mandat n° $id est fermé, l'annonce est retirée du marché et le mandat du bailleur est fermé. Cette action est définitive."
-        else ->
-            "À la confirmation : le mandat n° $id est fermé. Aucune annonce n'est retirée du marché. Cette action est définitive."
+            "Le mandat n° $id et le mandat du vendeur seront fermés, l'annonce marquée vendue. Définitif."
+        hasMatch -> "Le mandat n° $id et le mandat du bailleur seront fermés, l'annonce retirée du marché. Définitif."
+        else -> "Le mandat n° $id sera fermé, aucune annonce retirée du marché. Définitif."
     }
 }

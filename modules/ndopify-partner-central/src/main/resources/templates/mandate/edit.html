@@ -28,12 +28,12 @@
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div th:switch="${locked}">
                     <th:block th:case="'approved'">
-                        <h1 class="alert__title">Ce mandat ne peut plus être modifié</h1>
-                        <p>Un mandat approuvé par le client ne se modifie plus.</p>
+                        <h1 class="alert__title">Mandat non modifiable</h1>
+                        <p>Le client l'a approuvé.</p>
                     </th:block>
                     <th:block th:case="*">
-                        <h1 class="alert__title">Ce mandat n'est pas disponible</h1>
-                        <p>Vous ne pouvez modifier que vos mandats, tant qu'ils ne sont pas approuvés par le client.</p>
+                        <h1 class="alert__title">Mandat indisponible</h1>
+                        <p>Vous ne modifiez que vos mandats non approuvés.</p>
                     </th:block>
                 </div>
             </div>
