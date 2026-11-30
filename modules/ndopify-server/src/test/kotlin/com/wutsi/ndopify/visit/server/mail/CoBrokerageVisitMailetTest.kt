@@ -6,12 +6,18 @@ import com.nhaarman.mockitokotlin2.atLeastOnce
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.service.ListingImageService
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.AgentConversation
+import com.wutsi.ndopify.mandate.server.service.AgentConversationService
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.mail.Email
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
@@ -39,7 +45,9 @@ class CoBrokerageVisitMailetTest {
     private val mailBodyResolver = mock<MailBodyResolver>()
     private val listingImageService = mock<ListingImageService>()
     private val imageService = mockMailImageService()
-    private val mailet = CoBrokerageVisitMailet(tenantService, mailService, mailBodyResolver, listingImageService, imageService)
+    private val conversationService = mock<AgentConversationService>()
+    private val mailet =
+        CoBrokerageVisitMailet(tenantService, mailService, mailBodyResolver, listingImageService, imageService, conversationService)
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -66,7 +74,18 @@ class CoBrokerageVisitMailetTest {
         whatsappNumber = "+237699000001",
     )
 
-    private val listing = ListingEntity(id = 101L, title = "Villa Bastos", agent = listingAgent)
+    private val listing = ListingEntity(
+        id = 101L,
+        title = "Villa Bastos",
+        agent = listingAgent,
+        mandate = MandateEntity(
+            id = 11L,
+            tenantId = 1L,
+            customerId = 11L,
+            mandateType = MandateType.LISTING,
+            listingType = ListingType.RENTAL,
+        ),
+    )
     private val visit = VisitEntity(
         id = 1L,
         tenantId = 1L,
@@ -85,6 +104,15 @@ class CoBrokerageVisitMailetTest {
         doReturn(ListingImageEntity(id = 7L, url = "https://cdn.ndopify.com/7.jpg")).whenever(listingImageService).cover(any())
         doReturn(tenant).whenever(tenantService).findById(1L)
         doReturn("<html>co-brokerage</html>").whenever(mailBodyResolver).resolve(any(), any())
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de location - Alice Martin - Mandat 11",
+                "agent-1-30-11@wutsi.com",
+                null,
+                emptyList(),
+            ),
+        ).whenever(conversationService).of(any(), any())
+        doReturn("0101-abc@email.amazonses.com").whenever(mailService).send(any())
     }
 
     @Test
@@ -94,7 +122,11 @@ class CoBrokerageVisitMailetTest {
         val email = email("john.doe@gmail.com")
         assertEquals("John Doe", email.recipient.displayName)
         assertEquals("Kim Possible", email.sender?.displayName)
-        assertEquals("Ndopify: visite de votre bien confirmée", email.subject)
+        assertEquals("Ndopify: Votre mandat de location - Alice Martin - Mandat 11", email.subject)
+        assertEquals("agent-1-30-11@wutsi.com", email.messageId)
+        assertNull(email.inReplyTo, "the listing agent's copy opens its own conversation")
+        assertEquals(emptyList(), email.references)
+        verify(conversationService).recordRoot(30L, 11L, "0101-abc@email.amazonses.com")
 
         val context = context(CoBrokerageVisitMailet.TEMPLATE_CONFIRMED)
         assertEquals("Villa Bastos", context["listing_title"])
@@ -115,6 +147,56 @@ class CoBrokerageVisitMailetTest {
     }
 
     @Test
+    fun `a later confirmation continues the conversation`() {
+        doReturn(
+            AgentConversation(
+                "Ndopify: Votre mandat de location - Alice Martin - Mandat 11",
+                "agent-1-30-11-6f0f@wutsi.com",
+                "0101-abc@email.amazonses.com",
+                listOf("0101-abc@email.amazonses.com"),
+            ),
+        ).whenever(conversationService).of(30L, 11L)
+
+        mailet.sendConfirmed(visit, listing, searchAgent)
+
+        val email = email("john.doe@gmail.com")
+        assertEquals("agent-1-30-11-6f0f@wutsi.com", email.messageId)
+        assertEquals("0101-abc@email.amazonses.com", email.inReplyTo)
+        assertEquals(listOf("0101-abc@email.amazonses.com"), email.references)
+        verify(conversationService, never()).recordRoot(any(), any(), any())
+    }
+
+    @Test
+    fun `the reminder uses the listing's conversation`() {
+        mailet.sendReminder(visit, listing, searchAgent)
+
+        val email = email("john.doe@gmail.com")
+        assertEquals("Ndopify: Votre mandat de location - Alice Martin - Mandat 11", email.subject)
+        assertEquals("agent-1-30-11@wutsi.com", email.messageId)
+        verify(conversationService).recordRoot(30L, 11L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `the cancellation uses the listing's conversation`() {
+        mailet.sendCancelled(visit.copy(cancelledBy = VisitParty.AGENT), listing, searchAgent)
+
+        val email = email("john.doe@gmail.com")
+        assertEquals("Ndopify: Votre mandat de location - Alice Martin - Mandat 11", email.subject)
+        assertEquals("agent-1-30-11@wutsi.com", email.messageId)
+        verify(conversationService).recordRoot(30L, 11L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
+    fun `the no-show uses the listing's conversation`() {
+        mailet.sendNoShow(visit.copy(noShowReason = VisitNoShowReason.CUSTOMER_ABSENT), listing, searchAgent)
+
+        val email = email("john.doe@gmail.com")
+        assertEquals("Ndopify: Votre mandat de location - Alice Martin - Mandat 11", email.subject)
+        assertEquals("agent-1-30-11@wutsi.com", email.messageId)
+        verify(conversationService).recordRoot(30L, 11L, "0101-abc@email.amazonses.com")
+    }
+
+    @Test
     fun `confirmed - VIDEO tells B the customer is remote`() {
         mailet.sendConfirmed(visit.copy(type = VisitType.VIDEO), listing, searchAgent)
 
@@ -127,7 +209,7 @@ class CoBrokerageVisitMailetTest {
     fun `reminder - the same facts, the reminder template`() {
         mailet.sendReminder(visit, listing, searchAgent)
 
-        assertEquals("Ndopify: rappel de la visite de votre bien", email("john.doe@gmail.com").subject)
+        assertEquals("Ndopify: Votre mandat de location - Alice Martin - Mandat 11", email("john.doe@gmail.com").subject)
         val context = context(CoBrokerageVisitMailet.TEMPLATE_REMINDER)
         assertEquals("Villa Bastos", context["listing_title"])
         assertEquals("https://partner.ndopify.com/#co-visit-1", context["visit_url"])
@@ -142,7 +224,7 @@ class CoBrokerageVisitMailetTest {
             searchAgent,
         )
 
-        assertEquals("Ndopify: la visite de votre bien est annulée", email("john.doe@gmail.com").subject)
+        assertEquals("Ndopify: Votre mandat de location - Alice Martin - Mandat 11", email("john.doe@gmail.com").subject)
         val context = context(CoBrokerageVisitMailet.TEMPLATE_CANCELLED)
         assertEquals("J'ai annulé la visite.", context["cancelled_by_label"])
         assertNull(context["cancellation_reason"])
