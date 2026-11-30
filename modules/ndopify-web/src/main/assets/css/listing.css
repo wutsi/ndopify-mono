@@ -31,6 +31,8 @@
 }
 .listing__head h1 { font-size: var(--h2-size); margin-bottom: var(--space-md); }
 .listing__badges { display: flex; flex-wrap: wrap; gap: var(--space-md); margin: 0; }
+/* Light blue (btn-secondary), like Partner Central's share button: on the white page the fill sets it apart where
+   an outline did not. */
 .listing__share { margin-left: auto; flex-shrink: 0; }
 /* Icon only below 640px, so the badges keep their line; the label stays for screen readers */
 @media (max-width: 639px) {
