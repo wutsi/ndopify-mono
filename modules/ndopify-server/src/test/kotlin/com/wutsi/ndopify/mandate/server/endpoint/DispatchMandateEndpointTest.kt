@@ -104,6 +104,34 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
+    fun `too many expired offers - moved to manual assignment`() {
+        val response = dispatch(11)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertNull(response.body!!.assignmentId)
+        assertEquals(listOf(111L, 112L, 113L), assignments(11).map { it.id }.sorted()) // no new PENDING offer
+
+        val mandate = rest.getForEntity("/v1/mandates/11", GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.MANUAL_ASSIGNMENT, mandate.status)
+    }
+
+    @Test
+    fun `expired and declined offers under the limit - offered`() {
+        val response = dispatch(12)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val assignmentId = response.body!!.assignmentId
+        assertNotNull(assignmentId)
+
+        // Agent 20 declined it and let it expire: agent 30 gets it
+        val assignment = rest.getForEntity("/v1/assignments/$assignmentId", GetAssignmentResponse::class.java)
+            .body!!.assignment
+        assertEquals(30L, assignment.agentId)
+        val mandate = rest.getForEntity("/v1/mandates/12", GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
+    }
+
+    @Test
     fun `already assigned - nothing offered`() {
         val response = dispatch(4)
 

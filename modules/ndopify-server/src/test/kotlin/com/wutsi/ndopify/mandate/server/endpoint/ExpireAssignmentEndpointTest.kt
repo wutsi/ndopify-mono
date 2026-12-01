@@ -5,6 +5,8 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.GetAssignmentResponse
+import com.wutsi.ndopify.mandate.dto.GetMandateResponse
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.SearchAssignmentResponse
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.http.HttpStatus
@@ -48,6 +50,17 @@ class ExpireAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
         assertEquals(30L, pending(1).single().agentId)
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         assertEquals("John Doe <john.doe@gmail.com>", smtp.receivedMessages.single().allRecipients.single().toString())
+    }
+
+    @Test
+    fun `the third expired offer - moved to manual assignment`() {
+        rest.postForEntity("/v1/assignments/6/expire", null, Any::class.java)
+        awaitAsyncTasks() // Re-dispatched after commit
+
+        assertTrue(pending(4).isEmpty())
+        val mandate = rest.getForEntity("/v1/mandates/4", GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.MANUAL_ASSIGNMENT, mandate.status)
+        assertTrue(smtp.receivedMessages.isEmpty(), "no offer e-mailed")
     }
 
     @Test
