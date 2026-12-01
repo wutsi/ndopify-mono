@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261130a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261130b">
     <link rel="stylesheet" href="assets/css/listing.css">
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <script src="assets/js/partner-central.js?v=20261130a" defer></script>
+    <script src="assets/js/partner-central.js?v=20261130b" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -49,6 +49,12 @@
     agent's own highlighted block ("Votre co-courtage : 50 % — 6,25M FCFA") under its title, above the visit info; an
     own-inventory match and an own-client proposal card show nothing. ?price=none is the prototype's missing-price
     state (share alone).
+    v2 (#440): once the listing of a LISTING mandate is published (?listing=published on 301 / 203), the share is
+    frozen — no "Modifier", the estimate still read, and the hint says so ("Le co-courtage est figé depuis la
+    publication de l'annonce."). A SEARCH mandate, an unpublished listing and a CLOSED / CANCELLED mandate keep
+    today's render. The section's row no longer carries a bottom border: the status section's top border is the one
+    separator. The match / proposal rate is no longer a filled badge — it sits at the card's fact size, bold, with the
+    compact amount beside it.
     v2 (#256): a buyer's land search that requires documents (104) keeps "Documents exigés" among the visible criteria,
     with the note that a land for sale whose seller declared none of them is not proposed (any one is enough).
     ?id=104&amp;documents=none requires none: "Aucun document exigé", no note.

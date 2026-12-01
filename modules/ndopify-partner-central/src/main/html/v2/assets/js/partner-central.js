@@ -3642,12 +3642,25 @@
         // #427: the mandate's co-brokerage share, with the server's estimate when it can be computed. Shown on every
         // status; the Modifier link only while the mandate is active (ASSIGNED, PENDING_APPROVAL, APPROVED). The
         // amount is omitted, with the base, whenever a figure is missing: the row then reads the share alone.
+        //
+        // #440: a LISTING mandate whose listing is published freezes the share (the server answers 409
+        // MANDATE_CO_BROKERAGE_LOCKED): no Modifier, and the hint says it is frozen — with an amount, it keeps the
+        // "reste une estimation" caveat. A SEARCH mandate, an unpublished listing and a CLOSED / CANCELLED mandate
+        // keep today's render and hint.
+        function coBrokerageFrozen(state) {
+            if (MANDATES[id].party !== "bailleur") return false;
+            if (ACTIVE_STATUSES.indexOf(state.status) === -1) return false;
+            var listing = cardListingOf(id);
+            return !!listing && listing.status === "PUBLISHED" && !!listing.publishedAt;
+        }
+
         function renderCoBrokerage(state) {
             var section = $("[data-co-brokerage]");
             if (!section) return;
             var info = coBrokerageOf(id);
+            var frozen = coBrokerageFrozen(state);
             var edit = $("[data-co-brokerage-edit]", section);
-            edit.hidden = ACTIVE_STATUSES.indexOf(state.status) === -1;
+            edit.hidden = frozen || ACTIVE_STATUSES.indexOf(state.status) === -1;
             edit.href = "mandate/co-brokerage.html?id=" + encodeURIComponent(id);
             $("[data-co-brokerage-share]", section).textContent = info.share + "\u00A0%";
             var amount = $("[data-co-brokerage-amount]", section);
@@ -3655,13 +3668,18 @@
             var hint = $("[data-co-brokerage-hint]", section);
             amount.hidden = info.amount == null;
             base.hidden = info.amount == null;
-            hint.hidden = info.amount == null;
-            if (info.amount == null) return;
-            $("[data-co-brokerage-amount-value]", section).textContent = formatMoney(info.amount);
-            $("[data-co-brokerage-base-value]", section).textContent = formatMoney(info.base);
-            $("[data-co-brokerage-hint-text]", section).textContent = info.sale
-                ? "Estimé sur le prix du mandat ; le montant définitif dépend de la vente."
-                : "Estimé sur le loyer du mandat ; le montant définitif dépend du bail\u00A0signé.";
+            if (info.amount != null) {
+                $("[data-co-brokerage-amount-value]", section).textContent = formatMoney(info.amount);
+                $("[data-co-brokerage-base-value]", section).textContent = formatMoney(info.base);
+            }
+            var hintText = frozen
+                ? "Le co-courtage est figé depuis la publication de l'annonce" +
+                    (info.amount == null ? "." : " ; le montant reste une estimation.")
+                : info.amount == null ? null : info.sale
+                    ? "Estimé sur le prix du mandat ; le montant définitif dépend de la vente."
+                    : "Estimé sur le loyer du mandat ; le montant définitif dépend du bail\u00A0signé.";
+            hint.hidden = hintText == null;
+            if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }
 
         function render() {
@@ -6940,7 +6958,7 @@
         });
     }
 
-    /* ---------- mandate/co-brokerage.html (#427) ---------- */
+    /* ---------- mandate/co-brokerage.html (#427, preview #440) ---------- */
 
     // The field's one message, whatever the mistake: a whole number from 0 to 50.
     var CO_BROKERAGE_ERROR = "Indiquez un nombre entier de 0 à 50.";
@@ -6955,12 +6973,51 @@
         });
         applyDealWording(isSale(id));
 
+        // #440: the current offer above the field — the share, its compact amount and base when the server can
+        // compute them, or the share alone (never "0 FCFA" nor "null"). The basis sentence is applyDealWording's
+        // (a sale's final price, a rental's total rent over its duration).
+        var current = coBrokerageOf(id);
+        $("[data-current-share]").textContent = current.share + "\u00A0%";
+        var currentAmount = $("[data-current-amount]");
+        var currentBase = $("[data-current-base]");
+        currentAmount.hidden = current.amount == null;
+        currentBase.hidden = current.amount == null;
+        if (current.amount != null) {
+            currentAmount.textContent = "\u00A0—\u00A0" + formatMoney(current.amount);
+            currentBase.textContent = ", sur\u00A0" + formatMoney(current.base);
+        }
+
         var form = $("[data-co-brokerage-form]");
         var input = $("#coBrokerageShare");
         var error = $("[data-co-brokerage-error]");
         input.value = String(coBrokerageShareOf(id));
         // PROTOTYPE: ?value= keeps the answer of an invalid submit; ?errors=invalid reopens the form with its error.
         if (params.get("value") != null) input.value = params.get("value");
+        // #440 follow-up: the new estimate as the agent types, in addition to the saved offer. It is derived from
+        // the current server estimate — its amount and share — so no commission rate is invented:
+        // newAmount = currentAmount × newShare / currentShare, rounded to the whole unit. Without a current
+        // amount/base, with a current share of 0 or with a typed 0, the typed share alone (never "0 FCFA" nor
+        // "NaN"). Hidden as long as the field is empty or not a whole number 0..50.
+        var preview = $("[data-co-brokerage-preview]");
+        var previewShare = $("[data-preview-share]", preview);
+        var previewAmount = $("[data-preview-amount]", preview);
+        function renderPreview() {
+            var typed = input.value.trim();
+            if (!/^\d{1,2}$/.test(typed) || Number(typed) > CO_BROKERAGE_MAX_SHARE) {
+                preview.hidden = true;
+                return;
+            }
+            var rate = Number(typed);
+            preview.hidden = false;
+            previewShare.textContent = rate + "\u00A0%";
+            var amount = current.amount != null && current.share > 0 && rate > 0
+                ? Math.round(current.amount * rate / current.share)
+                : null;
+            previewAmount.hidden = amount == null;
+            if (amount != null) previewAmount.textContent = "\u00A0—\u00A0" + formatMoney(amount);
+        }
+        input.addEventListener("input", renderPreview);
+        renderPreview();
         input.addEventListener("input", function () {
             if (input.getAttribute("aria-invalid") === "true") setFieldError(input, error, null);
         });

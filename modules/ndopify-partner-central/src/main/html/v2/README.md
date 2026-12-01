@@ -63,6 +63,7 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `telegram.html`, `assets/css/telegram.css`, `assets/js/telegram.js` (#358) | The e-mailed connection **link** replaces the 6-digit code. Step 1 *Demandez votre lien* posts to ask for it (*Recevoir mon lien par e-mail*, demoted to *Recevoir un nouveau lien* once one is sent), the copy saying the link expires in 15 minutes and serves once. Step 2 has no action: the page can't show the token, so it says to open the link where Telegram is installed (and on the phone if the e-mail's button doesn't open). Step 3 is *Appuyez sur Démarrer* in the bot's conversation, and the page says it then shows the connected state. A connected agent sees *Votre compte Telegram est connecté.*, no steps, and a *Déconnecter Telegram* action (danger, not the page's primary) whose warning panel asks *Déconnecter Telegram ?* and says what comes back to e-mail; confirming lands on the not-connected page with *Telegram déconnecté. Vos notifications arrivent de nouveau par e-mail.* Error messages now read *Votre compte Telegram est déjà connecté.* / *L'envoi du lien a échoué. Réessayez dans quelques instants.* No code, no token, and no part of one is ever on the page. |
 | `mandate.html`, `assets/js/partner-central.js`, `assets/css/visit.css` (#425) | The visit another agent hosts on the landlord's listing sits **inside its own match's proposal card**, attached by `matchId` (`CoBrokerageVisitSummary.matchId`), never by agent + listing, and the mandate page's *Visites d'autres agents* section is gone (the Espace agent's block is unchanged). A card carrying one moves to *Visites à venir* like the agent's own client's visit, and its header status tag hides. The read-only block shows the slot, the type (*Sur place* / *Visite vidéo*) and the *En cours* pill once checked in — no listing line (the card is the listing), no second agent card (the card's footer names the organizer), no visit-page link, and never A's customer, note, code, address, report or feedback. A hosted visit with no proposal card (a lingering visit, a listing no longer published) renders nothing, not an error. |
 | `mandate.html`, `mandate/co-brokerage.html`, `listing.html`, `assets/js/partner-central.js`, `assets/css/home.css`, `assets/css/listing.css` (#427) | A mandate states its **co-brokerage share** and shows the estimated amount. A new *Co-courtage* section sits right after the contact card, above *Propositions et visites* / *Biens correspondants*: the share (a whole number 0–50, 50 by default), then the server's estimate when the contract's rate and a base are known — a sale's price (the final price once closed), a rental's rent × its lease term — as *50 % — 6,25M FCFA, sur 250M FCFA* (the amount and the base in the tenant's compact money format, K/M/G, never a full grouped number), with the hint *Estimé sur le prix du mandat ; le montant définitif dépend de la vente.* (or *du bail signé*); the share alone when no contract, price or lease term is known (never 0 FCFA). *Modifier* opens `mandate/co-brokerage.html` while the mandate is active (Assigné, En approbation, Actif) and is absent on a closed or cancelled mandate, whose section stays readable. The page is one field (*Co-courtage*, whole number 0–50), one *Enregistrer* action, a plain form that posts without JavaScript, and returns to the mandate page with *Co-courtage enregistré.*; an invalid answer reopens it with one French error and the answer kept. A co-brokerage match card adds its own highlighted block under its title, above the facts and the visit: the label *Co-courtage de l'agent du bien :*, then the share as the leading figure in a filled badge (*50 %*) and the compact amount beside it (*— 150K FCFA*), or the share alone when not computable; an own-inventory match and a failed co-brokerage read show no block (no separate error line). `listing.html?id=5001`'s *Bien d'un autre agent* block keeps the same wording as a quiet line, with or without a `?match=` — deliberately not the card's block. A published listing's *Propositions et visites* card for another agent's client (301's 3022, 203's 2033/2044) carries the listing agent's own highlighted block under its title, above the visit info, the rate leading: *Votre co-courtage : 50 % — 6,25M FCFA* (or the share alone); an own-client proposal card shows nothing. Revision 2026-11-30: the rate was a subdued info line; it is now the card's leading figure (`.co-brokerage-highlight`, one named variant used by both cards). Not a contract term: `mandate/contract.html` is unchanged. |
+| `mandate.html`, `mandate/co-brokerage.html`, `assets/js/partner-central.js`, `assets/css/home.css` (#440) | The share **freezes once the mandate's listing is published**. On a LISTING mandate whose listing is published (`?listing=published` on 301 / 203), the *Co-courtage* section is read-only: no *Modifier*, the share and estimate still read, and the hint says *Le co-courtage est figé depuis la publication de l'annonce* (then *; le montant reste une estimation* when an amount is shown). A SEARCH mandate, an unpublished listing and a CLOSED / CANCELLED mandate keep their existing states; a direct `mandate/co-brokerage.html` URL on a frozen mandate redirects to the mandate page in production (409 `MANDATE_CO_BROKERAGE_LOCKED`), which this static prototype records in its note instead. The form page repeats the current offer above its field — *Votre co-courtage actuel*, the share, the compact amount and base (*50 % — 6,25M FCFA, sur 250M FCFA*), then one sentence: *Votre part s'applique au prix final de la transaction.* (sale) or *… au total des loyers sur la durée de la location.* (rental); without an estimate the share alone, never *0 FCFA* nor *null*. As the field changes, a live *Nouveau co-courtage (estimation)* line adds the new amount, derived from the current amount and share (`newAmount = currentAmount × newRate ÷ currentRate`, rounded to the whole unit) — the share alone when there is no current amount/base, the current share is 0 or the typed share is 0, never `0 FCFA` nor `NaN`; it is hidden while the field is empty or not a whole number 0..50. The row's `.review__item` loses its bottom border, leaving the status section's top border as the only separator. The match / proposal `.co-brokerage-highlight__share` drops its filled `--step-h4` badge: same size as the card's facts, bold 700, the compact amount beside it, the label still naming whose share it is. `listing.html`'s *Bien d'un autre agent* line is unchanged. |
 
 To review #329 (a mandate's documents), with the session fresh (or `&docs=reset` once): `mandate.html?id=301` (a
 seller: *Titre foncier n° 4521 — Bonapriso* *Analysé*, *Facture d'eau — octobre 2026* *En cours d'analyse*, *Carte
@@ -890,11 +891,11 @@ listing's quiet line are unchanged. One URL per state:
 | `mandate.html?id=301&coBrokerage=saved` | The confirmation *Co-courtage enregistré.* above the contact card. |
 | `mandate/co-brokerage.html?id=301` | The form, pre-filled *50*; `?id=302` reads 40, `?id=305` 0, `?id=311` 30 (a direct URL only: production redirects a non-active mandate to its page). |
 | `mandate/co-brokerage.html?id=301&errors=invalid&value=51` | The one French error *Indiquez un nombre entier de 0 à 50.* under the field, `aria-invalid`, focus on the field, *51* kept. |
-| `mandate.html?id=204` | The co-brokerage match card (9009): a highlighted block under the card title, above the facts and the visit — the label *Co-courtage de l'agent du bien :*, then the rate *50 %* as the leading figure in a filled info badge, then the amount *— 150K FCFA*; Clarisse Mbarga's footer at the bottom; the own-inventory cards show no block. |
-| `mandate.html?id=303` | The other co-brokerage match (9302): the same highlighted block under the title, the rate *40 %* alone in its badge, no amount — its base not computable. |
+| `mandate.html?id=204` | The co-brokerage match card (9009): a highlighted block under the card title, above the facts and the visit — the label *Co-courtage de l'agent du bien :*, then the rate *50 %* at the card's fact size and bold (#440: no badge), the amount *— 150K FCFA* beside it; Clarisse Mbarga's footer at the bottom; the own-inventory cards show no block. |
+| `mandate.html?id=303` | The other co-brokerage match (9302): the same highlighted block under the title, the rate *40 %* alone, same size and weight, no amount — its base not computable. |
 | `listing.html?id=5001` / `?id=5001&match=9009` | Another agent's published listing: the same wording as a quiet line in the *Bien d'un autre agent* block, deliberately not the card's highlighted block, with or without the match. |
-| `mandate.html?id=301&listing=published` | The published villa's *Propositions et visites*: the card of another agent's client (3022, Paul Etame, *Client d'un autre agent*) shows the highlighted block under its title, above the visit info — *Votre co-courtage :*, the rate *50 %* leading, then *— 6,25M FCFA*; the own-client cards (3031, 3041) show no block. |
-| `mandate.html?id=203&listing=published` | The published rental's proposal cards for other agents (2033 Clarisse Mbarga, 2044 Paul Etame): the same highlighted block, the rate *50 %* alone in its badge — the share alone, its mandate has no lease term; the own-client cards (2041, 2071, 2061, 2081) show no block. |
+| `mandate.html?id=301&listing=published` | The published villa's *Propositions et visites*: the card of another agent's client (3022, Paul Etame, *Client d'un autre agent*) shows the highlighted block under its title, above the visit info — *Votre co-courtage :*, the rate *50 %* bold, then *— 6,25M FCFA*; the own-client cards (3031, 3041) show no block. |
+| `mandate.html?id=203&listing=published` | The published rental's proposal cards for other agents (2033 Clarisse Mbarga, 2044 Paul Etame): the same highlighted block, the rate *50 %* alone, same size and weight — the share alone, its mandate has no lease term; the own-client cards (2041, 2071, 2061, 2081) show no block. |
 
 Submit the form for real: change 301's 50 to 30, *Enregistrer*, and the mandate page shows *30 % — 3,75M FCFA*
 with *Co-courtage enregistré.*; the session then keeps it. Closing 301 with `mandate/close.html` uses the final price
@@ -908,11 +909,11 @@ the sample like the rest of the mandate page (its no-JS render). At 390 px the r
 the value, the amount and the base wrap as words, and no page scrolls sideways; at 768 and 1440 px the row reads label
 left, value right. The *Modifier* link is the only action, 44 px, with the accessible name *Modifier le co-courtage*;
 the match and proposal blocks are `.co-brokerage-highlight` under their card's title (above the facts / visit), not
-info callouts: the label on its own line, then the rate in a filled info badge and the amount beside it; the listing
-line is the one quiet note in its *Bien d'un autre agent* block; neither is a link or a button. At 390 px the block is
-two tight lines (label, then figure) inside the card, no page scrolls sideways and the cards stay a compact list; from
-640 px up the label and the figure share one line, label left, figure right. The rate is two type steps above the
-card's facts (`--step-h4` against their `--step-hint`) and 700 against their 400/600 — the label and the size carry
+info callouts: the label on its own line, then the rate in the card's fact size and bold, the amount beside it; the
+listing line is the one quiet note in its *Bien d'un autre agent* block; neither is a link or a button. At 390 px the
+block is two tight lines (label, then figure) inside the card, no page scrolls sideways and the cards stay a compact
+list; from 640 px up the label and the figure share one line, label left, figure right. Since #440 the rate is at the
+card's fact size (`--step-hint`), 700 against their 400/600, and the amount at 600 — the label and the weight carry
 the emphasis, never the colour alone.
 
 Journey (UX-1). The agent — in the field, on a phone — weighs a co-brokerage before proposing or accepting another
@@ -924,7 +925,8 @@ listing, *Votre co-courtage* on the listing agent's own proposal card — while 
 own-client proposal card stay silent (there is no co-brokerage to price). Revision 2026-11-30: on the two match /
 proposal cards the rate is now the leading figure, not a secondary line, so an agent scanning a list of properties
 sees what the collaboration is worth before the card's facts; the read-only listing line deliberately stays quiet (it
-is not a match card). The module's journey map (2026-10-11) covers login and KYC only; this mandate-follow-up flow is
+is not a match card). #440 toned that figure down to the card's fact size and weight — a fact, not a badge; see its
+record below. The module's journey map (2026-10-11) covers login and KYC only; this mandate-follow-up flow is
 taken from the story brief, and the map owner should add it from this note.
 
 States (UX-2). Default (share + amount + base + hint); no amount (share alone: no contract 201/104/305, no lease term
@@ -952,10 +954,12 @@ size down, scoped to this page in `home.css` (`[data-page="mandate-co-brokerage"
 stays as it is. Revision 2026-11-30, fixed: the card's muted info callout is replaced by `.co-brokerage-highlight` —
 the rate is a filled info badge at `--step-h4` / 700, the amount at `--step-body` / 700, the label at `--step-hint` /
 600 — so the share reads before the facts; the block keeps the info pair (8.5:1) and its emphasis is never colour
-alone (the label text, the size and the weight). At 390 px it is two lines and the card still scans as a list; at 768
-and 1440 it is one line, and no page scrolls sideways. Left standing: the warnings listed above, the prototype's own,
-untouched by this story. The static file pass additionally reports the `src`-less images and the status pills: false
-positives, as the script fills and reveals those images and the pills' inset comes from their CSS at render.
+alone (the label text, the size and the weight). #440 replaced that badge with the card's fact size (`--step-hint`),
+the rate 700 and the amount 600, so the emphasis is the label and the weight. At 390 px it is two lines and the card
+still scans as a list; at 768 and 1440 it is one line, and no page scrolls sideways. Left standing: the warnings
+listed above, the prototype's own, untouched by this story. The static file pass additionally reports the `src`-less
+images and the status pills: false positives, as the script fills and reveals those images and the pills' inset comes
+from their CSS at render.
 
 Assumptions: the share is the mandate's own field, default 50, whole number 0–50, and production computes the
 estimate — this prototype's script mirrors the server's arithmetic on the sample's stored rate and base and invents
@@ -976,6 +980,89 @@ customer, a contract nor a rate. The card block is one named variant (`.co-broke
 and proposal cards, and the label's colon and the amount's em dash are kept, so it still reads as the approved
 sentence; the read-only listing line is deliberately not that block. A failed co-brokerage read yields the same
 render as an own-inventory match (no block), since the block only exists when the match carries a share.
+
+To review #440 (a mandate's co-brokerage share freezes once its listing is published), start on
+`mandate.html?id=301&listing=published`: the *Co-courtage* section stays readable but loses *Modifier*, and its hint
+reads *Le co-courtage est figé depuis la publication de l'annonce ; le montant reste une estimation.* One URL per
+state:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=301` | Sale, listing not published: today's editable section, *Modifier* (Actif), unchanged. |
+| `mandate.html?id=301&listing=published` | Sale, listing published: frozen section — no *Modifier*, *50 % — 6,25M FCFA, sur 250M FCFA*, the frozen hint with the estimate clause. |
+| `mandate.html?id=203&listing=published` | Rental, listing published: the same frozen section, *50 %* alone (its mandate has no lease term), the frozen hint without the estimate clause. |
+| `mandate.html?id=201` / `?id=204` | SEARCH mandates: no listing, editable (204 still reads *50 %* alone), unchanged. |
+| `mandate.html?id=311` | Cancelled sale search: read-only, no *Modifier* and no frozen hint (today's state). |
+| `mandate/co-brokerage.html?id=301` | Sale form: *Votre co-courtage actuel* — *50 % — 6,25M FCFA, sur 250M FCFA* — then *Votre part s'applique au prix final de la transaction.*; the field opens on *50*, and the live *Nouveau co-courtage (estimation)* line reads *50 % — 6,25M FCFA*. |
+| `mandate/co-brokerage.html?id=301&value=30` | The same form with *30* typed: the current line stays *50 % — 6,25M FCFA, sur 250M FCFA*; the live line reads *Nouveau co-courtage (estimation) 30 % — 3,75M FCFA*. |
+| `mandate/co-brokerage.html?id=202` | Rental form: *50 % — 72K FCFA, sur 1,44M FCFA* then *Votre part s'applique au total des loyers sur la durée de la location.*; the field opens on *50*, the live line *50 % — 72K FCFA*; with `&value=30` it reads *30 % — 43,2K FCFA*. |
+| `mandate/co-brokerage.html?id=305` | No contract, zero share: *0 %* alone, no amount nor base (the sale sentence stays); the field opens on *0*, and the live line reads *0 %* alone; `&value=30` reads *30 %* alone — never *0 FCFA*. |
+| `mandate/co-brokerage.html?id=204` | No contract, SEARCH rental: *50 %* alone (the rental sentence stays); the live line shows the typed share alone, no amount. |
+| `mandate/co-brokerage.html?id=301&errors=invalid&value=51` | The one French error *Indiquez un nombre entier de 0 à 50.*, `aria-invalid`, focus on the field, *51* kept; the live line is hidden (*51* is not a valid share). |
+| `mandate/co-brokerage.html?id=301&value=` | An empty field: the saved current line stays, the live line is hidden. |
+| `mandate.html?id=204` | Match card 9009: the rate *50 %* at the card's fact size and bold, the compact amount *— 150K FCFA* beside it, in the info block; no badge; own-inventory cards no block. |
+| `mandate.html?id=303` | Match card 9302: *40 %* alone, same tone, no amount. |
+| `mandate.html?id=301&listing=published` | Proposal card 3022: *Votre co-courtage : 50 % — 6,25M FCFA*, same tone; own-client cards no block. |
+| `mandate.html?id=203&listing=published` | Proposal cards 2033 / 2044: *Votre co-courtage : 50 %* alone, same tone; own-client cards no block. |
+| `listing.html?id=5001` / `?id=5001&match=9009` | Another agent's published listing: the *Bien d'un autre agent* line still reads *Co-courtage de l'agent du bien : 50 % — 150K FCFA*, with or without the match — unchanged, verified against the request. |
+
+A direct form URL on a frozen mandate is production's redirect to the mandate page (409 `MANDATE_CO_BROKERAGE_LOCKED`);
+the static prototype keeps rendering the form, since it has no server. The form's current line is read-only: typing a
+new share never changes it, only the live *Nouveau co-courtage (estimation)* line; *Enregistrer* still simulates the
+post and returns to the mandate page. With JavaScript off the form is still a plain form, the saved current offer is
+the static render, and the live line stays hidden; the section is production's server render, which this prototype
+fills from the sample like its other JS-rendered sections.
+
+Journey (UX-1). The agent — in the field, on a phone — has just published the landlord's listing. The co-brokerage is
+now a commitment it can no longer move, and the page must read as settled, not as an invitation to edit: the share and
+its estimate stay visible, the *Modifier* link is gone, and one sentence says why. The form answers the other half of
+the question — what the share is worth before the agent changes it — with the current share, its compact amount and
+base, then the one sentence naming what it applies to (a sale's final price, a rental's total rent over its
+duration). And as the agent tries a new value, the live *Nouveau co-courtage (estimation)* line shows what that value
+would be worth, before the save: the agent can weigh 30 % against 50 % without leaving the page. Emotional risk: an
+agent who changes a share after publication and loses the change without understanding why (the server's 409 would
+look arbitrary on a page that still offered the link), and a figure read as a promise (the estimate wording keeps that
+honest, both in the saved line and in the live one). The module's journey map (2026-10-11) covers login and KYC only;
+this mandate-follow-up flow follows the story brief, and the map owner should add it from this note.
+
+States (UX-2). Default (301 without `?listing=published`: the editable section, unchanged); frozen with an amount
+(301 published) and frozen without one (203 published); SEARCH mandates 201 / 204 (editable, no listing); cancelled
+311 (read-only, no frozen hint); the form's sale (301), rental (202), share alone (305 / 204) and error; the live
+preview at the pre-filled value, a changed value (*30*), a typed *0*, with no current amount/base, and hidden for
+empty / invalid input; the match card with an amount (9009) and with the share alone (9302); the proposal card with an
+amount (3022) and alone (2033 / 2044), none on an own-inventory / own-client card; the listing line with and without
+`?match=`, unchanged.
+Narrow: 390 px, 768 and 1440; no horizontal scroll. No loading state: the section and the form are server-rendered in
+production. Denied: the frozen section and a closed / cancelled mandate have no action.
+
+Critique (UX-4). The detector at 390×844, 768×1024 and 1440×900 on `mandate.html?id=301&listing=published`,
+`?id=203&listing=published`, `?id=204`, `?id=303`, `mandate/co-brokerage.html?id=301`, `?value=30`, `?id=202`,
+`?id=202&value=30` and `?id=305&value=30`: no new finding. Its warnings are the prototype's own, untouched by this
+story — the `src`-less agent photo placeholders (filled by the script), the shared `.status-tag` inset (its padding
+comes from the CSS at render), Montserrat / the Google Fonts link (the brand font, already recorded) and white on
+`--primary` at 4.1:1 (DESIGN.md's token, recorded by #358/#424). The rendered checks confirmed the row's single
+separator below the hint, the form's current line wrapping as words at 390 px, the live line reading as one extra
+label/value pair inside the same panel at 390, 768 and 1440 px (the field stays inside the column, no horizontal
+scroll), and the card block reading as a line of facts rather than a badge. Keyboard and screen reader: the frozen
+section adds no focusable element and removes the *Modifier* link, so its focus order is shorter; the form's back
+link, field and *Enregistrer* are unchanged, and the current and live lines are plain text before the field, not
+controls. The read-only panel uses the default text on `--color-surface-alt` (well above 4.5:1); the info block keeps
+its 8.5:1 pair. Left standing: those prototype warnings, untouched.
+
+Assumptions: the prototype infers the frozen state from a published listing — `?listing=published` on 301 / 203, or a
+session listing whose status is `PUBLISHED` with a `publishedAt` — mirroring the server's 409
+`MANDATE_CO_BROKERAGE_LOCKED`; production reads it with the mandate. A CLOSED / CANCELLED mandate never shows the
+frozen hint, even if its listing is still published, because the brief keeps its existing state. The form's current
+line is the saved share and the same estimate as the mandate page, not the value being typed; the field still opens on
+the saved share. The live line is derived from that same server estimate — its amount and share, never an invented
+commission rate: `newAmount = currentAmount × newShare ÷ currentShare`, rounded to the whole currency unit. Without a
+current amount/base, with a current share of 0, or with a typed 0, it shows the typed share alone (no amount) — never
+`0 FCFA` nor `NaN`; it is hidden while the field is empty or not a whole number 0..50, so a 51 reopened by the error
+state has no live line. The preview is a script enhancement: with JavaScript off the saved current line is the static
+render and the live line stays hidden. The form's amount and base use the tenant's compact money format
+(`compactMoney`: K/M/G), never a full grouped number, and a missing figure is the share alone — never `0 FCFA` nor
+`null`. `listing.html`'s line was verified against the request and needed no change. `mandate/contract.html`, the send
+page and the e-mail are untouched.
 
 ## Out of scope, never promised here
 

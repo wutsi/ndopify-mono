@@ -5,4 +5,4 @@ the module docs and the rule sets. Writing, format, promotion: see *Memory* unde
 
 ## Lessons
 
-<!-- empty: no correction has met the criteria yet -->
+- 2026-11-30 · [analyst] An issue body can restate an already-merged story's acceptance criteria verbatim; diff its Original request against the merged baseline before grooming — nearly planned #427's shipped feature again instead of #440's four-item delta. (#440)

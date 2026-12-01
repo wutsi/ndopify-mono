@@ -13,18 +13,27 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/find-property.css">
-    <link rel="stylesheet" href="../assets/css/home.css?v=20261130a">
-    <script src="../assets/js/partner-central.js?v=20261130a" defer></script>
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261130b">
+    <script src="../assets/js/partner-central.js?v=20261130b" defer></script>
 </head>
 <!--
-    PROTOTYPE: the co-brokerage page (story #427), reached from the mandate page's Co-courtage "Modifier" link.
-    Static copy of templates/mandate/co-brokerage.html.
+    PROTOTYPE: the co-brokerage page (story #427, revised by #440), reached from the mandate page's Co-courtage
+    "Modifier" link while the mandate is editable. Static copy of templates/mandate/co-brokerage.html.
 
     A mandate states the part of its own commission a co-broking agent earns: a whole number from 0 to 50,
     50 by default. It is a mandate field, not a contract term — available from creation, independent of whether a
     contract exists, and never in the document the customer signs. The page is the contract page's pattern: one
     field, one primary action, a plain form that posts without JavaScript (the rules are re-checked server-side),
     then back to the mandate page with its confirmation.
+
+    #440: above the field, the page repeats the current share, its compact amount and base, then one sentence saying
+    where the share applies (a sale's final price, a rental's total rent over its duration). Without an estimate it
+    reads the share alone, never "0 FCFA" nor "null". As the field changes, a second read-only line, "Nouveau
+    co-courtage (estimation)", derives the new amount from the current one (current amount × new share ÷ current
+    share, rounded); with no current amount/base, a current share of 0 or a typed 0 it shows the typed share alone,
+    and it stays hidden for an empty or invalid field. In production a direct URL on a frozen mandate — a LISTING
+    mandate whose listing is published — redirects to the mandate page (409 MANDATE_CO_BROKERAGE_LOCKED); this
+    static prototype cannot redirect server-side, so the URL still renders here.
 
     The static markup is 301's form (a seller, 50 %); ?id= picks another sample (202 50 %, 302 40 %, 305 0 %,
     311 30 %). ?errors=invalid reopens it with one French error under the field and every answer kept: ?value= keeps
@@ -71,6 +80,34 @@
                 <p data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous."
                    data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La
                     part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+            </div>
+
+            <!--
+                #440: the current offer, read-only, above the field. The share with its compact amount and base when
+                the server can compute them (never "0 FCFA" nor "null": the share alone otherwise), then one sentence
+                naming where the share applies — a sale's final price, or a rental's total rent over its duration.
+                The script fills it from the same sample as the mandate page.
+            -->
+            <div class="co-brokerage-current" data-co-brokerage-current>
+                <p class="co-brokerage-current__label">Votre co-courtage actuel</p>
+                <p class="co-brokerage-current__value"><strong class="co-brokerage-current__share"
+                        data-current-share>50&nbsp;%</strong><span class="co-brokerage-current__amount"
+                        data-current-amount>&nbsp;—&nbsp;6,25M&nbsp;FCFA</span><span class="co-brokerage-current__base"
+                        data-current-base>, sur&nbsp;250M&nbsp;FCFA</span></p>
+                <!--
+                    #440 follow-up: the new estimate as the field changes, derived from the current offer's amount
+                    and share. Hidden until the field holds a valid whole number 0..50; the share alone when there is
+                    no current amount/base or no current rate — never "0 FCFA" nor "NaN".
+                -->
+                <div class="co-brokerage-current__preview" data-co-brokerage-preview hidden>
+                    <p class="co-brokerage-current__label">Nouveau co-courtage (estimation)</p>
+                    <p class="co-brokerage-current__value"><strong class="co-brokerage-current__share"
+                            data-preview-share>50&nbsp;%</strong><span class="co-brokerage-current__amount"
+                            data-preview-amount>&nbsp;—&nbsp;6,25M&nbsp;FCFA</span></p>
+                </div>
+                <p class="co-brokerage-current__basis" data-sale-text="Votre part s'applique au prix final de la transaction."
+                   data-rental-text="Votre part s'applique au total des loyers sur la durée de la location.">Votre part
+                    s'applique au prix final de la transaction.</p>
             </div>
 
             <form class="form" method="post" novalidate data-co-brokerage-form>
