@@ -132,6 +132,40 @@ class DispatchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() 
     }
 
     @Test
+    fun `nobody new left - offered again to the agent whose offer expired`() {
+        val response = dispatch(13)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val assignmentId = response.body!!.assignmentId
+        assertNotNull(assignmentId)
+
+        // Agent 30 declined it, agent 20 let it expire once: agent 20 is offered it again
+        val assignment = rest.getForEntity("/v1/assignments/$assignmentId", GetAssignmentResponse::class.java)
+            .body!!.assignment
+        assertEquals(13L, assignment.mandateId)
+        assertEquals(20L, assignment.agentId)
+        assertEquals(AssignmentStatus.PENDING, assignment.status)
+
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received") // sent asynchronously
+        assertEquals(
+            "Kim Possible <kim.possible@gmail.com>",
+            smtp.receivedMessages.single().allRecipients.single().toString(),
+        )
+    }
+
+    @Test
+    fun `re-offers used up - nothing offered`() {
+        val response = dispatch(14)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertNull(response.body!!.assignmentId)
+        assertEquals(listOf(141L, 142L, 143L), assignments(14).map { it.id }.sorted()) // no new PENDING offer
+
+        val mandate = rest.getForEntity("/v1/mandates/14", GetMandateResponse::class.java).body!!.mandate
+        assertEquals(MandateStatus.PENDING_ASSIGNMENT, mandate.status)
+    }
+
+    @Test
     fun `already assigned - nothing offered`() {
         val response = dispatch(4)
 

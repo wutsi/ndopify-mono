@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/ExpireAssignmentEndpoint.sql"])
@@ -48,6 +49,20 @@ class ExpireAssignmentEndpointTest : AuthorizationAwareEndpointIntegrationTest()
 
         // Agent 20 let it expire: never offered it again
         assertEquals(30L, pending(1).single().agentId)
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
+        assertEquals("John Doe <john.doe@gmail.com>", smtp.receivedMessages.single().allRecipients.single().toString())
+    }
+
+    @Test
+    fun `the only agent left let it expire - offered to it again`() {
+        rest.postForEntity("/v1/assignments/52/expire", null, Any::class.java)
+        awaitAsyncTasks() // Re-dispatched after commit
+
+        // Agent 20 declined it: agent 30, whose offer just expired, is offered it again
+        val reoffer = pending(5).single()
+        assertEquals(30L, reoffer.agentId)
+        assertNotEquals(52L, reoffer.id)
+        assertStatus(52, AssignmentStatus.EXPIRED)
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         assertEquals("John Doe <john.doe@gmail.com>", smtp.receivedMessages.single().allRecipients.single().toString())
     }
