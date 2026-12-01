@@ -26,6 +26,9 @@ interface ListingRepository : CrudRepository<ListingEntity, Long>, JpaSpecificat
 
     fun findByMandate(mandate: MandateEntity): ListingEntity?
 
+    // #440: the co-brokerage share freezes once the mandate's listing has ever been published
+    fun existsByMandateIdAndPublishedAtIsNotNull(mandateId: Long): Boolean
+
     fun findByStatusAndMandateStatusIn(
         status: ListingStatus,
         mandateStatuses: List<MandateStatus>,

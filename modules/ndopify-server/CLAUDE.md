@@ -406,9 +406,15 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   percentage 0..50, `ndopify.mandate.co-brokerage.rate` (50) on creation, a mandate condition and never a contract
   term: `GET|POST /v1/mandates/{id}/co-brokerage` (`MandateEndpoints`, `CoBrokerage(rate, amount, base)` /
   `UpdateMandateCoBrokerageRequest(rate, version)`) is its own action, for the assigned agent or an admin (404
-  `MANDATE_NOT_FOUND` → 403 `MANDATE_ACCESS_DENIED` → 409 `MANDATE_ALREADY_CLOSED` → 400 `HTTP_INVALID_PARAMETER`
-  on `rate` → 409 `MANDATE_VERSION_CONFLICT`), under the mandate's lock, and leaves the contract's status, content and
-  signature request untouched (it never goes through `POST /{id}`, which would cancel a PENDING_APPROVAL contract).
+  `MANDATE_NOT_FOUND` → 403 `MANDATE_ACCESS_DENIED` → 409 `MANDATE_ALREADY_CLOSED` → 409
+  `MANDATE_CO_BROKERAGE_LOCKED` on a LISTING mandate whose listing has a `published_at` (#440) → 400
+  `HTTP_INVALID_PARAMETER` on `rate` → 409 `MANDATE_VERSION_CONFLICT`), under the mandate's lock, and leaves the
+  contract's status, content and signature request untouched (it never goes through `POST /{id}`, which would cancel
+  a PENDING_APPROVAL contract). The lock keys on `published_at != null` (ever published: PUBLISHED, SOLD and RENTED
+  alike), and comes from the listing domain through the mandate's `MandateListingPublication` interface, implemented
+  by `ListingMandatePublication` over `ListingRepository.existsByMandateIdAndPublishedAtIsNotNull`: the mandate never
+  depends on the listing one, and the write stores nothing. A SEARCH mandate, and a LISTING mandate whose listing is
+  unpublished or absent, stay editable; the listing projection and the co-brokerage e-mail are unchanged.
   `MandateService.coBrokerage` is the estimate: the contract's `successCommissionRate` (in %) on the mandate's base — a
   sale's `finalPrice` once closed else its `price`, a rental's `price` × `leaseTerm` — times the share, in `BigDecimal`
   rounded once, in `CoBrokerageEstimates`; the amount and the base are null together when a figure is missing (no

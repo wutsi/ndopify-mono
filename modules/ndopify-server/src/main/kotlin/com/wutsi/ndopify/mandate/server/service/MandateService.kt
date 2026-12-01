@@ -87,6 +87,7 @@ class MandateService(
     private val access: MandateAccessService,
     private val approvedNotifier: MandateApprovedNotifier,
     private val originListingResolver: OriginListingResolver,
+    private val listingPublication: MandateListingPublication,
 
     @param:Value("\${ndopify.mandate.contract.duration-months}") private val contractDurationMonths: Int,
 
@@ -195,14 +196,18 @@ class MandateService(
 
     /**
      * Sets the mandate's co-brokerage share: 404 MANDATE_NOT_FOUND, 403 MANDATE_ACCESS_DENIED, 409
-     * MANDATE_ALREADY_CLOSED, 400 HTTP_INVALID_PARAMETER (rate outside 0..50), then 409 MANDATE_VERSION_CONFLICT. It is
-     * a mandate condition, not a contract term: the contract keeps its status, its content and its signature request.
+     * MANDATE_ALREADY_CLOSED, 409 MANDATE_CO_BROKERAGE_LOCKED (a LISTING mandate whose listing is published), 400
+     * HTTP_INVALID_PARAMETER (rate outside 0..50), then 409 MANDATE_VERSION_CONFLICT. It is a mandate condition, not a
+     * contract term: the contract keeps its status, its content and its signature request.
      */
     @Transactional
     fun updateCoBrokerage(id: Long, request: UpdateMandateCoBrokerageRequest): MandateEntity {
         val mandate = findByIdForUpdate(id)
         access.ensureCanUpdate(mandate)
         ensureNotClosed(mandate)
+        if (mandate.mandateType == MandateType.LISTING && listingPublication.isPublished(mandate.id!!)) {
+            throw ConflictException(error = Error(code = ErrorCode.MANDATE_CO_BROKERAGE_LOCKED))
+        }
         if (request.rate !in CoBrokerageEstimates.MIN_RATE..CoBrokerageEstimates.MAX_RATE) {
             throw invalid("rate")
         }

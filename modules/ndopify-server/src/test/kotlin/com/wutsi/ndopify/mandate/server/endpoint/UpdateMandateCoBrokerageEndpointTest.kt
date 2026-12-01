@@ -137,6 +137,44 @@ class UpdateMandateCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrati
     }
 
     @Test
+    fun `update - a published listing is 409`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/10/co-brokerage",
+            UpdateMandateCoBrokerageRequest(rate = 20, version = 0),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_CO_BROKERAGE_LOCKED, response.body!!.error.code)
+        assertEquals(50, mandateDao.findById(10).get().coBrokerageRate)
+    }
+
+    @Test
+    fun `update - a published listing refuses an invalid share with the lock`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/10/co-brokerage",
+            UpdateMandateCoBrokerageRequest(rate = 51),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_CO_BROKERAGE_LOCKED, response.body!!.error.code)
+    }
+
+    @Test
+    fun `update - an unpublished listing still stores the share`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/11/co-brokerage",
+            UpdateMandateCoBrokerageRequest(rate = 30, version = 0),
+            GetMandateCoBrokerageResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(30, response.body!!.coBrokerage.rate)
+        assertEquals(30, mandateDao.findById(11).get().coBrokerageRate)
+    }
+
+    @Test
     fun `update - another agent is 403`() {
         // Mandate 8 is agent 30's; the caller is agent 20
         val response = rest.postForEntity(

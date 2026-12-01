@@ -68,6 +68,7 @@ class MandateServiceTest {
     private val contractService = mock<ContractService>()
     private val approvedNotifier = mock<MandateApprovedNotifier>()
     private val originListingResolver = mock<OriginListingResolver>()
+    private val listingPublication = mock<MandateListingPublication>()
     private val partyService = mock<PartyService>()
     private val callerService = mock<CallerService>()
     private val service = service()
@@ -90,6 +91,7 @@ class MandateServiceTest {
         access = mock(),
         approvedNotifier = approvedNotifier,
         originListingResolver = originListingResolver,
+        listingPublication = listingPublication,
         contractDurationMonths = 6,
         saleCommissionRate = 5.0,
         rentalCommissionRate = 8.33,
