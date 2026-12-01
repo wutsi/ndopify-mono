@@ -136,7 +136,7 @@ class MatcherTest {
 
     @Test
     fun `listing A`() {
-        assertScore(listOf(1.0, 1.0, 1.0, 0.67, 1.0, 1.0), 0.95, score(search, listingA))
+        assertScore(listOf(1.0, 1.0, 1.0, 0.67, 1.0, 1.0), 0.967, score(search, listingA))
         assertEquals(1.0, score(search, listingA)?.type)
     }
 
@@ -146,7 +146,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.9, result.type, DELTA)
-        assertEquals(0.855, result.total, DELTA) // 0.95 * 0.9
+        assertEquals(0.87, result.total, DELTA) // 0.967 * 0.9 (rental weights)
     }
 
     @Test
@@ -155,7 +155,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.85, result.type, DELTA)
-        assertEquals(0.8075, result.total, DELTA)
+        assertEquals(0.822, result.total, DELTA)
     }
 
     @Test
@@ -164,7 +164,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.8, result.type, DELTA)
-        assertEquals(0.76, result.total, DELTA)
+        assertEquals(0.773, result.total, DELTA)
     }
 
     @Test
@@ -176,7 +176,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(1.0, result.type, DELTA)
-        assertEquals(0.95, result.total, DELTA)
+        assertEquals(0.967, result.total, DELTA)
     }
 
     @Test
@@ -214,7 +214,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.85, result.type, DELTA)
-        assertEquals(0.8075, result.total, DELTA)
+        assertEquals(0.822, result.total, DELTA)
     }
 
     @Test
@@ -289,7 +289,7 @@ class MatcherTest {
 
     @Test
     fun `listing C`() {
-        assertScore(listOf(1.0, 1.0, 0.3, 0.33, 0.5, 1.0), 0.745, score(search, listingC))
+        assertScore(listOf(1.0, 1.0, 0.3, 0.33, 0.5, 1.0), 0.778, score(search, listingC))
     }
 
     @Test
@@ -311,7 +311,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.8, result.type, DELTA)
-        assertEquals(0.76, result.total, DELTA) // 0.95 * 0.8
+        assertEquals(0.773, result.total, DELTA) // 0.967 * 0.8 (rental weights)
     }
 
     @Test
@@ -320,7 +320,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.7, result.rooms, DELTA)
-        assertEquals(0.724, result.total, DELTA) // 0.905 * 0.8
+        assertEquals(0.737, result.total, DELTA) // 0.922 * 0.8 (rental weights)
     }
 
     @Test
@@ -344,7 +344,7 @@ class MatcherTest {
 
         assertNotNull(result)
         assertEquals(0.8, result.type, DELTA)
-        assertEquals(0.76, result.total, DELTA)
+        assertEquals(0.773, result.total, DELTA)
     }
 
     @Test
@@ -841,5 +841,124 @@ class MatcherTest {
 
         assertFalse(score.building)
         assertEquals(0.85, score.type, DELTA)
+    }
+
+    // A rental pair whose every other partial is 1.0: no amenity requested, available in time
+    private val leaseSearch = search.copy(generatorSet = false, securedFenced = false, waterTank = false)
+
+    private fun lease(searched: Int?, listed: Int?, mandate: Int? = null): MatchScore = score(
+        leaseSearch.copy(leaseTerm = searched),
+        listingA.copy(leaseTerm = listed, mandate = listingA.mandate.copy(leaseTerm = mandate)),
+    )!!
+
+    @Test
+    fun `rental lease term - same term scores one`() {
+        val score = lease(12, 12)
+
+        assertEquals(1.0, score.leaseTerm, 1e-9)
+        assertTrue(score.rental)
+        assertEquals(1.0, score.total, 1e-9)
+    }
+
+    @Test
+    fun `rental lease term - half the term`() {
+        val score = lease(12, 6)
+
+        assertEquals(0.5, score.leaseTerm, 1e-9)
+        assertEquals(1.0 - 0.05 * 0.5, score.total, 1e-9)
+    }
+
+    @Test
+    fun `rental lease term - twice the term`() {
+        assertEquals(0.5, lease(12, 24).leaseTerm, 1e-9)
+    }
+
+    @Test
+    fun `rental lease term - shortest against a year`() {
+        assertEquals(1.0 / 12, lease(1, 12).leaseTerm, 1e-9)
+    }
+
+    @Test
+    fun `rental lease term - listing falls back to its mandate`() {
+        assertEquals(0.5, lease(12, null, mandate = 6).leaseTerm, 1e-9)
+        assertEquals(1.0, lease(12, 12, mandate = 6).leaseTerm, 1e-9) // its own term wins
+    }
+
+    @Test
+    fun `rental lease term - missing term is neutral`() {
+        assertEquals(1.0, lease(null, 12).leaseTerm, 1e-9)
+        assertEquals(1.0, lease(12, null).leaseTerm, 1e-9)
+        assertEquals(1.0, lease(0, 12).leaseTerm, 1e-9)
+        assertEquals(1.0, lease(12, -3).leaseTerm, 1e-9)
+        assertEquals(1.0, lease(null, null).total, 1e-9)
+
+        val listing = listingA.copy(leaseTerm = 1, mandate = listingA.mandate.copy(leaseTerm = 1))
+        assertNull(rule(leaseSearch.copy(leaseTerm = 24), listing))
+    }
+
+    @Test
+    fun `rental weights - amenities weigh a tenth`() {
+        val score = score(leaseSearch.copy(generatorSet = true), listingA)!!
+
+        assertEquals(0.0, score.amenities, 1e-9)
+        assertEquals(0.90, score.total, 1e-9)
+    }
+
+    @Test
+    fun `rental weights sum to one`() {
+        assertEquals(
+            1.0,
+            Matcher.WEIGHT_NEIGHBORHOOD + Matcher.WEIGHT_PRICE + Matcher.WEIGHT_ROOMS +
+                Matcher.WEIGHT_RENTAL_AMENITIES + Matcher.WEIGHT_AVAILABILITY + Matcher.WEIGHT_FURNITURE +
+                Matcher.WEIGHT_LEASE_TERM,
+            1e-9,
+        )
+    }
+
+    @Test
+    fun `sale pair ignores lease terms`() {
+        val saleSearch = leaseSearch.copy(
+            listingType = ListingType.SALE,
+            price = 50_000_000,
+            pricePeriodicityType = PeriodicityType.NONE,
+            waterTank = true,
+        )
+        val saleListing = listingA.copy(
+            listingType = ListingType.SALE,
+            price = 45_000_000,
+            pricePeriodicityType = PeriodicityType.NONE,
+        )
+        val withTerms = score(
+            saleSearch.copy(leaseTerm = 12),
+            saleListing.copy(leaseTerm = 6, mandate = saleListing.mandate.copy(leaseTerm = 6)),
+        )!!
+        val withoutTerms = score(saleSearch, saleListing)!!
+
+        assertEquals(1.0, withTerms.leaseTerm, 1e-9)
+        assertFalse(withTerms.rental)
+        assertEquals(withoutTerms.total, withTerms.total, 1e-9)
+        assertEquals(1.0, withTerms.total, 1e-9) // today's six weights, waterTank found
+
+        val building = matcher.score(
+            buildingSearch.copy(leaseTerm = 12),
+            building(units = 10, levels = 3).copy(leaseTerm = 6),
+            distances,
+            TODAY,
+        )!!
+        assertEquals(1.0, building.leaseTerm, 1e-9)
+        assertFalse(building.rental)
+        assertEquals(1.0, building.total, 1e-9)
+    }
+
+    @Test
+    fun `interest score carries the lease term`() {
+        val score = matcher.scoreInterest(
+            leaseSearch.copy(leaseTerm = 12),
+            listingA.copy(leaseTerm = 3),
+            distances,
+            TODAY,
+        )!!
+
+        assertEquals(0.25, score.leaseTerm, 1e-9)
     }
 }

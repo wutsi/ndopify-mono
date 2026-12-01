@@ -7,6 +7,10 @@ package com.wutsi.ndopify.match.server.service
  *
  * A building sold as a whole ([building]) is scored on its units and its levels instead of its rooms, amenities and
  * furniture, which it has none of: its total switches to the building weights, and those three partials stay neutral.
+ *
+ * A rental pair ([rental]) adds the closeness of its lease terms ([leaseTerm], 1.0 for any other pair): its total
+ * switches to the rental weights, where amenities weigh [Matcher.WEIGHT_RENTAL_AMENITIES] and the lease term
+ * [Matcher.WEIGHT_LEASE_TERM]. [building] takes precedence, though a building pair is always a sale.
  */
 data class MatchScore(
     val neighborhood: Double,
@@ -21,6 +25,8 @@ data class MatchScore(
     val units: Double = 1.0,
     val levels: Double = 1.0,
     val building: Boolean = false,
+    val leaseTerm: Double = 1.0,
+    val rental: Boolean = false,
 ) {
     val total: Double
         get() = (
@@ -30,6 +36,14 @@ data class MatchScore(
                     Matcher.WEIGHT_UNITS * units +
                     Matcher.WEIGHT_LEVELS * levels +
                     Matcher.WEIGHT_AVAILABILITY * availability
+            } else if (rental) {
+                Matcher.WEIGHT_NEIGHBORHOOD * neighborhood +
+                    Matcher.WEIGHT_PRICE * price +
+                    Matcher.WEIGHT_ROOMS * rooms +
+                    Matcher.WEIGHT_RENTAL_AMENITIES * amenities +
+                    Matcher.WEIGHT_AVAILABILITY * availability +
+                    Matcher.WEIGHT_FURNITURE * furniture +
+                    Matcher.WEIGHT_LEASE_TERM * leaseTerm
             } else {
                 Matcher.WEIGHT_NEIGHBORHOOD * neighborhood +
                     Matcher.WEIGHT_PRICE * price +
