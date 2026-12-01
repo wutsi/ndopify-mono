@@ -487,12 +487,16 @@ included). `GET /v1/kyc/cases` returns the newest case first.
 
   **Dispatch.** `MandateDispatcher.dispatch(mandateId)` offers a `PENDING_ASSIGNMENT` mandate, exclusively and for
   `ttl-minutes`, to its best-scoring candidate (verified agents of its city; not the customer; not an agent who
-  declined / ignored it; under `max-load`; fewer than `max-pending` (3) PENDING offers, so an agent who doesn't answer
-  isn't flooded), scored on neighbourhood match (incl. nearby ones of the same city, via
+  declined it; not an agent who ignored it, unless nobody new is left — then the agent whose offer expired most
+  recently is offered it again, at most `expired-fallback.max-reoffers` (1) times, under the same filters, first one
+  passing them, no scoring (`source=fallback_expired` in the `OFFER` / `DISPATCH_SUMMARY` logs, `primary` otherwise;
+  `expired-fallback.enabled` turns it off); under `max-load`; fewer than `max-pending` (3) PENDING offers, so an agent
+  who doesn't answer isn't flooded), scored on neighbourhood match (incl. nearby ones of the same city, via
   `searchNearest(parentId)`), rotation (`lastAssignedAt`, set on offer), `AgentEntity.rating`, acceptance rate and
   load. A mandate with an origin listing first offers it to that listing's agent, which bypasses the ranking (scored
   alone) but not the hard filters — verified, the mandate's city, not the customer, no DECLINED / EXPIRED offer on it,
-  under `max-load` / `max-pending`; a failing filter, or an unknown listing, falls back to the ranking. No offer at night (`DispatchHours`, tenant's `timeZone`), whose hours also pause the TTL; past
+  under `max-load` / `max-pending`; a failing filter, or an unknown listing, falls back to the ranking (in the
+  expired-offer fallback, it has no priority: ordered by its expiry like the others). No offer at night (`DispatchHours`, tenant's `timeZone`), whose hours also pause the TTL; past
   `manual-after-days`, or once it has `manual-after-expirations` (3) EXPIRED offers (per mandate, all agents together,
   DECLINED not counted; checked before the night, never while an offer is PENDING), it moves the mandate to
   `MANUAL_ASSIGNMENT` instead (`MandateManualAssignmentEvent` with its `reason`, `OVERDUE` / `MAX_EXPIRATIONS`, and

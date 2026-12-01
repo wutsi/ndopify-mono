@@ -23,6 +23,7 @@ INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
 
 -- 1: already offered   3: waiting   4: assigned to agent 20, so agent 30 is the idle one   5: waiting for too long
 -- 11: 3 expired offers   12: 2 expired offers and 1 declined, under the limit   9: other tenant
+-- 13: agent 30 declined, agent 20 let it expire once   14: agent 30 declined, agent 20 let it expire twice
 -- (6 and 7 are inserted by `query count does not grow with the number of candidates`)
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, city_id, property_type,
@@ -34,6 +35,8 @@ INSERT INTO T_MANDATE(
     (5, 1, 10, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', '2020-01-01 00:00:00', '2020-01-01 00:00:00'),
     (11, 1, 10, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NOW(), NOW()),
     (12, 1, 10, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NOW(), NOW()),
+    (13, 1, 10, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NOW(), NOW()),
+    (14, 1, 10, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NOW(), NOW()),
     (9, 2, 90, null, 'PENDING_ASSIGNMENT', 'TENANT', 'SEARCH', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', NOW(), NOW());
 
 INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
@@ -43,4 +46,9 @@ INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, cre
     (113, 1, 11, 20, 'EXPIRED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
     (121, 1, 12, 20, 'EXPIRED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
     (122, 1, 12, 20, 'EXPIRED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
-    (123, 1, 12, 20, 'DECLINED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00');
+    (123, 1, 12, 20, 'DECLINED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
+    (131, 1, 13, 30, 'DECLINED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
+    (132, 1, 13, 20, 'EXPIRED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
+    (141, 1, 14, 30, 'DECLINED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
+    (142, 1, 14, 20, 'EXPIRED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00'),
+    (143, 1, 14, 20, 'EXPIRED', 0.8, NOW(), NOW(), '2020-01-01 00:00:00');

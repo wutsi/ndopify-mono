@@ -14,12 +14,31 @@ enum class DispatchReason {
     MAX_EXPIRATIONS_MANUAL,
 }
 
-/** Why [MandateDispatcher] passed an agent over. The candidate filters report the first rule they hit. */
+/**
+ * Why [MandateDispatcher] passed an agent over. The candidate filters report the first rule they hit. In-memory only
+ * (logs, diagnostics, tests), never persisted.
+ *
+ * - [DECLINED]: declined the mandate; never offered it again.
+ * - [EXPIRED]: let an offer on the mandate expire; left out of the first pass, but can be offered it again by the
+ *   fallback (`expired-fallback`).
+ * - [MAX_REOFFERS]: let it expire more than `expired-fallback.max-reoffers` times; not offered it again.
+ */
 enum class CandidateRuleOut {
     SELF,
-    DECLINED_OR_EXPIRED,
+    DECLINED,
     AT_CAPACITY,
     MAX_PENDING,
+    EXPIRED,
+    MAX_REOFFERS,
+}
+
+/**
+ * Which pass of [MandateDispatcher] found the offered agent: the ranking ([PRIMARY]), or the fallback over the agents
+ * whose offer on the mandate expired ([FALLBACK_EXPIRED]). Logged lowercase, never persisted.
+ */
+enum class OfferSource {
+    PRIMARY,
+    FALLBACK_EXPIRED,
 }
 
 /** A candidate that passed the filters, with its total score and the value of each factor, for logs only. */
@@ -43,7 +62,11 @@ data class DispatchDiagnostics(
 
 /** The outcome of [MandateDispatcher.dispatchResult]. */
 sealed interface DispatchResult {
-    data class Offered(val assignment: AssignmentEntity, val diagnostics: DispatchDiagnostics) : DispatchResult
+    data class Offered(
+        val assignment: AssignmentEntity,
+        val diagnostics: DispatchDiagnostics,
+        val source: OfferSource = OfferSource.PRIMARY,
+    ) : DispatchResult
 
     data class Skipped(
         val reason: DispatchReason,

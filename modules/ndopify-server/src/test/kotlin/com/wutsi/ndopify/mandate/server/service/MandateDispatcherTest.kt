@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.mandate.server.service
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
@@ -36,6 +39,7 @@ import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
 import java.time.LocalDateTime
@@ -44,6 +48,7 @@ import java.util.Date
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -81,6 +86,7 @@ class MandateDispatcherTest {
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = mock<Clock>()
     private val originListingResolver = mock<OriginListingResolver>()
+    private val kvLogger = DefaultKVLogger()
 
     // Noon in Douala: daytime
     private var now = time("2026-10-15T12:00")
@@ -98,7 +104,11 @@ class MandateDispatcherTest {
     private var nearby = listOf<AgentEntity>() // What the neighbourhood search returns
     private var nearest = listOf(N3 to 1.5, N4 to 0.6) // What searchNearest returns (never the mandate's own)
 
-    private fun dispatcher(jitter: Double = 0.0) = MandateDispatcher(
+    private fun dispatcher(
+        jitter: Double = 0.0,
+        expiredFallbackEnabled: Boolean = true,
+        maxReoffers: Int = 1,
+    ) = MandateDispatcher(
         assignmentDao = assignmentDao,
         mandateDao = mandateDao,
         agentService = agentService,
@@ -108,11 +118,13 @@ class MandateDispatcherTest {
         tenantService = tenantService,
         eventPublisher = eventPublisher,
         clock = clock,
-        logger = DefaultKVLogger(),
+        logger = kvLogger,
         originListingResolver = originListingResolver,
         ttlMinutes = 60,
         manualAfterDays = 3,
         manualAfterExpirations = 3,
+        expiredFallbackEnabled = expiredFallbackEnabled,
+        maxReoffers = maxReoffers,
         maxLoad = 5,
         maxPending = 3,
         nearbyRadiusKm = 3.0,
@@ -379,7 +391,7 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `candidates - agents who declined or ignored the mandate are never offered it again`() {
+    fun `candidates - agents who declined or ignored the mandate come after a new agent`() {
         inCity = listOf(agent(20), agent(30), agent(40, neighborhoodIds = listOf(N9)))
         doReturn(
             listOf(
@@ -395,10 +407,9 @@ class MandateDispatcherTest {
     }
 
     @Test
-    fun `candidates - all declined or ignored - nothing offered`() {
+    fun `candidates - all declined - nothing offered`() {
         inCity = listOf(agent(20))
-        doReturn(listOf(AssignmentEntity(mandate = mandate, agentId = 20, status = AssignmentStatus.EXPIRED)))
-            .whenever(assignmentDao).findByMandateAndStatusIn(any(), any())
+        history(declined(20))
 
         assertNothingOffered(dispatcher().dispatch(MANDATE_ID))
     }
@@ -1043,13 +1054,35 @@ class MandateDispatcherTest {
     @Test
     fun `dispatch result - a declined agent is reported before self`() {
         inCity = listOf(agent(20, partyId = CUSTOMER_PARTY_ID), agent(30, neighborhoodIds = listOf(N9)))
-        doReturn(listOf(AssignmentEntity(mandate = mandate, agentId = 20, status = AssignmentStatus.EXPIRED)))
-            .whenever(assignmentDao).findByMandateAndStatusIn(any(), any())
+        history(declined(20))
 
         val offered = offered(result())
 
-        assertEquals(1, offered.diagnostics.excluded[CandidateRuleOut.DECLINED_OR_EXPIRED])
+        assertEquals(1, offered.diagnostics.excluded[CandidateRuleOut.DECLINED])
         assertNull(offered.diagnostics.excluded[CandidateRuleOut.SELF])
+    }
+
+    @Test
+    fun `dispatch result - an expired agent is reported as EXPIRED`() {
+        inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
+        history(expiredAt(20, now - HOUR))
+
+        val offered = offered(result())
+
+        assertEquals(30L, offered.assignment.agentId)
+        assertEquals(1, offered.diagnostics.excluded[CandidateRuleOut.EXPIRED])
+        assertEquals(OfferSource.PRIMARY, offered.source)
+    }
+
+    @Test
+    fun `dispatch result - a declined agent with an expired offer is reported as DECLINED`() {
+        inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
+        history(expiredAt(20, now - HOUR), declined(20))
+
+        val offered = offered(result())
+
+        assertEquals(1, offered.diagnostics.excluded[CandidateRuleOut.DECLINED])
+        assertNull(offered.diagnostics.excluded[CandidateRuleOut.EXPIRED])
     }
 
     @Test
@@ -1062,5 +1095,278 @@ class MandateDispatcherTest {
 
         assertEquals(1, offered.diagnostics.excluded[CandidateRuleOut.AT_CAPACITY])
         assertNull(offered.diagnostics.excluded[CandidateRuleOut.MAX_PENDING])
+    }
+
+    // --- Fallback: offered again to the agents whose offer expired
+
+    private fun history(vararg rows: AssignmentEntity) {
+        doReturn(rows.toList()).whenever(assignmentDao).findByMandateAndStatusIn(any(), any())
+    }
+
+    private fun expiredAt(agentId: Long, at: Long) =
+        AssignmentEntity(mandate = mandate, agentId = agentId, status = AssignmentStatus.EXPIRED, modifiedAt = Date(at))
+
+    private fun declined(agentId: Long) =
+        AssignmentEntity(mandate = mandate, agentId = agentId, status = AssignmentStatus.DECLINED, modifiedAt = Date(now))
+
+    @Test
+    fun `fallback - a new agent comes first`() {
+        // The expired agent covers the mandate's neighbourhood, the new one doesn't: still the new one
+        inCity = listOf(agent(20), agent(30, neighborhoodIds = listOf(N9)))
+        history(expiredAt(20, now - HOUR))
+
+        val offered = offered(result())
+
+        assertEquals(30L, offered.assignment.agentId)
+        assertEquals(OfferSource.PRIMARY, offered.source)
+    }
+
+    @Test
+    fun `fallback - the most recent expiry is offered again`() {
+        val agent30 = agent(30)
+        inCity = listOf(agent(20), agent30)
+        history(expiredAt(20, now - 2 * HOUR), expiredAt(30, now - HOUR))
+
+        val offered = offered(result())
+
+        assertEquals(30L, offered.assignment.agentId)
+        assertEquals(OfferSource.FALLBACK_EXPIRED, offered.source)
+        assertEquals(AssignmentStatus.PENDING, offered.assignment.status)
+        assertEquals(Date(now + 60 * 60_000L), offered.assignment.expiresAt)
+        assertEquals(listOf(30L), offered.diagnostics.eligible.map { it.agent.id })
+        verify(agentService).markAssigned(eq(agent30), any())
+        verify(eventPublisher).publishEvent(AssignmentCreatedEvent(99L, TENANT_ID))
+    }
+
+    @Test
+    fun `fallback - the agents are looked up by id, verified, in the mandate's city`() {
+        val inCityAgents = listOf(agent(20), agent(30))
+        inCity = emptyList() // Cut off by the city search
+        history(expiredAt(20, now - 2 * HOUR), expiredAt(30, now - HOUR))
+        doAnswer { inv ->
+            val request = inv.getArgument<SearchAgentRequest>(0)
+            if (request.ids.isEmpty()) emptyList() else inCityAgents.filter { it.id in request.ids }
+        }.whenever(agentService).search(any(), any())
+
+        val offered = offered(result())
+
+        assertEquals(30L, offered.assignment.agentId)
+        val byIds = searchRequests().single { it.ids.isNotEmpty() }
+        assertEquals(listOf(30L, 20L), byIds.ids) // Most recent expiry first
+        assertEquals(listOf(KycStatus.VERIFIED), byIds.kycStatus)
+        assertEquals(CITY_ID, byIds.cityId)
+        assertEquals(2, byIds.limit)
+    }
+
+    @Test
+    fun `fallback - an agent who declined is never re-offered`() {
+        inCity = listOf(agent(20))
+        history(declined(20))
+
+        assertEquals(DispatchReason.NO_CANDIDATE, skipped())
+        verify(assignmentDao, never()).save(any())
+    }
+
+    @Test
+    fun `fallback - an agent who declined after an expiry is never re-offered`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR), declined(20))
+
+        val result = result() as DispatchResult.Skipped
+
+        assertEquals(DispatchReason.NO_CANDIDATE, result.reason)
+        assertEquals(1, result.diagnostics?.excluded?.get(CandidateRuleOut.DECLINED))
+        verify(assignmentDao, never()).save(any())
+    }
+
+    @Test
+    fun `fallback - once re-offered, not a third time`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - 3 * HOUR), expiredAt(20, now - HOUR))
+
+        val result = result() as DispatchResult.Skipped
+
+        assertEquals(DispatchReason.NO_CANDIDATE, result.reason)
+        assertEquals(1, result.diagnostics?.excluded?.get(CandidateRuleOut.MAX_REOFFERS))
+        assertTrue(searchRequests().none { it.ids.isNotEmpty() }) // Nobody to look up
+        verify(assignmentDao, never()).save(any())
+    }
+
+    @Test
+    fun `fallback - re-offers used up, the next expiry is offered`() {
+        inCity = listOf(agent(20), agent(30))
+        history(expiredAt(20, now - 3 * HOUR), expiredAt(20, now - HOUR), expiredAt(30, now - 2 * HOUR))
+
+        val offered = offered(result())
+
+        assertEquals(30L, offered.assignment.agentId)
+        assertEquals(OfferSource.FALLBACK_EXPIRED, offered.source)
+    }
+
+    @Test
+    fun `fallback - max-reoffers is configurable`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - 3 * HOUR), expiredAt(20, now - HOUR))
+
+        val offered = offered(dispatcher(maxReoffers = 2).dispatchResult(MANDATE_ID))
+
+        assertEquals(20L, offered.assignment.agentId)
+    }
+
+    @Test
+    fun `fallback - the most recent expiry at capacity is skipped`() {
+        inCity = listOf(agent(20), agent(30))
+        history(expiredAt(20, now - 2 * HOUR), expiredAt(30, now - HOUR))
+        loads(30L to 5L)
+
+        assertEquals(20L, offered(result()).assignment.agentId)
+    }
+
+    @Test
+    fun `fallback - the most recent expiry with too many offers unanswered is skipped`() {
+        inCity = listOf(agent(20), agent(30))
+        history(expiredAt(20, now - 2 * HOUR), expiredAt(30, now - HOUR))
+        doReturn(offers(30, pending = 3)).whenever(assignmentDao).countByAgentIds(any())
+
+        assertEquals(20L, offered(result()).assignment.agentId)
+    }
+
+    @Test
+    fun `fallback - every expired agent at capacity - nothing offered`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+        loads(20L to 5L)
+
+        assertEquals(DispatchReason.NO_CANDIDATE, skipped())
+        verify(assignmentDao, never()).save(any())
+    }
+
+    @Test
+    fun `fallback - the customer is never re-offered`() {
+        inCity = listOf(agent(20, partyId = CUSTOMER_PARTY_ID))
+        history(expiredAt(20, now - HOUR))
+
+        assertEquals(DispatchReason.NO_CANDIDATE, skipped())
+        verify(assignmentDao, never()).save(any())
+    }
+
+    @Test
+    fun `fallback - an agent no longer verified or in the mandate's city is skipped`() {
+        // The search by id only returns the verified agents of the mandate's city: 30 is no longer one
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - 2 * HOUR), expiredAt(30, now - HOUR))
+
+        assertEquals(20L, offered(result()).assignment.agentId)
+    }
+
+    @Test
+    fun `fallback - disabled`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+
+        val result = dispatcher(expiredFallbackEnabled = false).dispatchResult(MANDATE_ID) as DispatchResult.Skipped
+
+        assertEquals(DispatchReason.NO_CANDIDATE, result.reason)
+        assertEquals(1, result.diagnostics?.excluded?.get(CandidateRuleOut.EXPIRED))
+        assertTrue(searchRequests().none { it.ids.isNotEmpty() })
+        verify(assignmentDao, never()).save(any())
+        verify(agentService, never()).markAssigned(any(), any())
+        verify(eventPublisher, never()).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `fallback - disabled, an agent past its re-offers is still reported as EXPIRED`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - 3 * HOUR), expiredAt(20, now - HOUR))
+
+        val result = dispatcher(expiredFallbackEnabled = false).dispatchResult(MANDATE_ID) as DispatchResult.Skipped
+
+        assertEquals(1, result.diagnostics?.excluded?.get(CandidateRuleOut.EXPIRED))
+        assertNull(result.diagnostics?.excluded?.get(CandidateRuleOut.MAX_REOFFERS))
+    }
+
+    @Test
+    fun `fallback - the origin's agent has no priority`() {
+        givenOrigin(77L)
+        inCity = listOf(agent(20), agent(77))
+        history(expiredAt(77, now - 2 * HOUR), expiredAt(20, now - HOUR))
+
+        assertEquals(20L, offered(result()).assignment.agentId)
+    }
+
+    @Test
+    fun `fallback - runs after the max expirations check`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+        expired(3)
+
+        assertEquals(DispatchReason.MAX_EXPIRATIONS_MANUAL, skipped())
+        verify(assignmentDao, never()).save(any())
+    }
+
+    @Test
+    fun `fallback - never at night`() {
+        now = time("2026-10-15T22:00")
+        mandate = mandate.copy(createdAt = Date(now - HOUR))
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+
+        assertEquals(DispatchReason.NIGHT, skipped())
+    }
+
+    // The dispatcher's log lines, while the block runs
+    private fun captureLog(block: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger(MandateDispatcher::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            block()
+        } finally {
+            logger.detachAppender(appender)
+        }
+        return appender.list.map { it.formattedMessage }
+    }
+
+    @Test
+    fun `fallback - a re-offer is logged with source=fallback_expired`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+
+        val lines = captureLog { offered(result()) }
+
+        val offer = lines.single { "- OFFER " in it }
+        assertTrue(offer.contains(" source=fallback_expired"), offer)
+        val summary = lines.single { "- DISPATCH_SUMMARY " in it }
+        assertTrue(summary.contains(" source=fallback_expired"), summary)
+        assertTrue(summary.contains(" fallback_excluded={}"), summary)
+        assertTrue(kvLogger.toString().contains("offer_source=fallback_expired"), kvLogger.toString())
+    }
+
+    @Test
+    fun `fallback - a first-pass offer is logged with source=primary`() {
+        inCity = listOf(agent(20), agent(30))
+        history(expiredAt(20, now - HOUR))
+
+        val lines = captureLog { offered(result()) }
+
+        val offer = lines.single { "- OFFER " in it }
+        assertTrue(offer.contains(" source=primary"), offer)
+        val summary = lines.single { "- DISPATCH_SUMMARY " in it }
+        assertTrue(summary.contains(" source=primary"), summary)
+        assertFalse(summary.contains("fallback_excluded"), summary)
+        assertTrue(kvLogger.toString().contains("offer_source=primary"), kvLogger.toString())
+    }
+
+    @Test
+    fun `fallback - nothing to re-offer is logged with the fallback's rule-outs`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+        loads(20L to 5L)
+
+        val lines = captureLog { assertEquals(DispatchReason.NO_CANDIDATE, skipped()) }
+
+        val summary = lines.single { "- DISPATCH_SUMMARY " in it }
+        assertTrue(summary.contains(" fallback_excluded={AT_CAPACITY=1}"), summary)
+        assertTrue(summary.contains(" offered=false"), summary)
     }
 }

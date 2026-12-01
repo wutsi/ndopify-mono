@@ -344,6 +344,9 @@ ndopify:
             nearby-max-neighborhoods: 20   # Only the nearest ones (searchNearest returns them nearest first)
             manual-after-days: 3           # Without an agent after 3 days, the mandate goes to MANUAL_ASSIGNMENT
             manual-after-expirations: 3    # After 3 expired offers (any agents), the mandate goes to MANUAL_ASSIGNMENT
+            expired-fallback: # Nobody new left: offered again to the agent whose offer expired most recently
+                enabled: true    # Off: as before. Remove once the post-launch numbers decide whether it stays
+                max-reoffers: 1  # An agent is re-offered a mandate at most once
             night: # No offer, and the TTL is paused, from start to end (tenant's local time)
                 start: "06:59" # In local environment, start end end almost the same intentionally, to test the night logic
                 end: "07:00"

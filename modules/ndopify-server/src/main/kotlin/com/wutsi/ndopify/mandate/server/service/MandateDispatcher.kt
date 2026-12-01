@@ -54,6 +54,9 @@ class MandateDispatcher(
     @param:Value("\${ndopify.mandate.assignment.ttl-minutes}") private val ttlMinutes: Long,
     @param:Value("\${ndopify.mandate.assignment.manual-after-days}") private val manualAfterDays: Long,
     @param:Value("\${ndopify.mandate.assignment.manual-after-expirations}") private val manualAfterExpirations: Long,
+    // Remove once the post-launch numbers (source=fallback_expired offers and their acceptance) decide whether it stays
+    @param:Value("\${ndopify.mandate.assignment.expired-fallback.enabled}") private val expiredFallbackEnabled: Boolean,
+    @param:Value("\${ndopify.mandate.assignment.expired-fallback.max-reoffers}") private val maxReoffers: Int,
     @param:Value("\${ndopify.mandate.assignment.max-load}") private val maxLoad: Int,
     @param:Value("\${ndopify.mandate.assignment.max-pending}") private val maxPending: Long,
     @param:Value("\${ndopify.mandate.assignment.nearby-radius-km}") private val nearbyRadiusKm: Double,
@@ -93,7 +96,8 @@ class MandateDispatcher(
     /**
      * Offers the mandate to the best candidate. Returns the PENDING assignment, or null when the mandate
      * isn't waiting for an agent, already has a pending offer, is moved to MANUAL_ASSIGNMENT (too old, or too many
-     * expired offers), it's night, or it has no candidate left.
+     * expired offers), it's night, or it has no candidate left (nobody new, and nobody whose offer expired at most
+     * `max-reoffers` times).
      */
     @Transactional
     fun dispatch(mandateId: Long): AssignmentEntity? = dispatchResult(mandateId).assignmentOrNull
@@ -151,33 +155,53 @@ class MandateDispatcher(
         }
 
         val distances = distances(mandate)
-        val excludeIds = assignmentDao.findByMandateAndStatusIn(
+        val history = assignmentDao.findByMandateAndStatusIn(
             mandate,
             listOf(AssignmentStatus.DECLINED, AssignmentStatus.EXPIRED),
-        ).map { it.agentId }.toSet()
+        )
+        // A decline is final. An expired offer isn't a refusal: out of the first pass, but the fallback's pool
+        val declinedIds = history.filter { it.status == AssignmentStatus.DECLINED }.map { it.agentId }.toSet()
+        val expiredByAgent = history.filter { it.status == AssignmentStatus.EXPIRED }.groupBy { it.agentId }
+        val excludeIds = declinedIds + expiredByAgent.keys
         val customer = customerService.findById(mandate.customerId)
         val excluded = mutableMapOf<CandidateRuleOut, Int>()
         // A mandate seeded from a listing is offered to that listing's agent first: it knows the property
         val preferred = preferredCandidate(mandate, distances, excludeIds, customer, excluded)
-        val candidates = findCandidates(mandate, distances, excludeIds, customer)
+        val candidates = findCandidates(mandate, distances, declinedIds, expiredByAgent, customer)
         candidates.excluded.forEach { (reason, count) -> excluded.merge(reason, count, Int::plus) }
         val scored = if (preferred != null) listOf(preferred) else score(mandate, candidates.eligible, distances, excluded)
-        val best = scored.maxByOrNull { it.total }
-        val diagnostics = DispatchDiagnostics(candidates.searched, excluded, scored)
+        val primary = scored.maxByOrNull { it.total }
+
+        // Nobody new left: offered again to the agent whose offer expired most recently, at most max-reoffers times
+        // per agent. Each re-offer that expires counts toward manual-after-expirations, which stops the loop
+        val fallbackExcluded = mutableMapOf<CandidateRuleOut, Int>()
+        val fallbackRan = primary == null && expiredFallbackEnabled
+        val fallback = if (fallbackRan) {
+            fallbackCandidate(mandate, distances, declinedIds, expiredByAgent, customer, fallbackExcluded)
+        } else {
+            null
+        }
+        val best = primary ?: fallback
+        val source = if (primary == null) OfferSource.FALLBACK_EXPIRED else OfferSource.PRIMARY
+        val eligible = if (fallbackRan) listOfNotNull(fallback) else scored
+        val sourceName = source.name.lowercase()
+        val fallbackLog = if (fallbackRan) " fallback_excluded=$fallbackExcluded" else ""
+        val diagnostics = DispatchDiagnostics(candidates.searched, excluded, eligible)
         if (best == null) {
             logger.add("no_candidate", true)
             LOGGER.info(
                 ">>> Mandate#$mandateId - DISPATCH_SUMMARY candidates=${candidates.searched} " +
-                    "excluded=$excluded eligible=0 offered=false",
+                    "excluded=$excluded$fallbackLog eligible=0 offered=false",
             )
             return skip(mandateId, DispatchReason.NO_CANDIDATE, diagnostics = diagnostics)
         }
 
         logger.add("agent_id", best.agent.id)
         logger.add("agent_full_name", best.agent.party.fullName())
+        logger.add("offer_source", sourceName)
         val runnerUp = scored.filter { it.agent.id != best.agent.id }.maxByOrNull { it.total }
         LOGGER.info(
-            ">>> Mandate#$mandateId - OFFER agent_id=${best.agent.id} score=${best.total}" +
+            ">>> Mandate#$mandateId - OFFER agent_id=${best.agent.id} score=${best.total} source=$sourceName" +
                 (
                     runnerUp?.let {
                         " runner_up=${it.agent.id}/${it.total} margin=${best.total - it.total}"
@@ -185,8 +209,8 @@ class MandateDispatcher(
                     ),
         )
         LOGGER.info(
-            ">>> Mandate#$mandateId - DISPATCH_SUMMARY candidates=${candidates.searched} excluded=$excluded " +
-                "eligible=${scored.size} offered=true agent_id=${best.agent.id}",
+            ">>> Mandate#$mandateId - DISPATCH_SUMMARY candidates=${candidates.searched} excluded=$excluded" +
+                "$fallbackLog eligible=${eligible.size} offered=true agent_id=${best.agent.id} source=$sourceName",
         )
 
         val assignment = assignmentDao.save(
@@ -209,7 +233,7 @@ class MandateDispatcher(
 
         // Notifies the agent asynchronously, after commit
         eventPublisher.publishEvent(AssignmentCreatedEvent(assignment.id!!, mandate.tenantId))
-        return DispatchResult.Offered(assignment, diagnostics)
+        return DispatchResult.Offered(assignment, diagnostics, source)
     }
 
     // Logs why nothing was offered. Expected races stay at DEBUG; the actionable reasons are at INFO
@@ -256,7 +280,8 @@ class MandateDispatcher(
     private fun findCandidates(
         mandate: MandateEntity,
         distances: Map<Long, Double>,
-        excludeIds: Set<Long>,
+        declinedIds: Set<Long>,
+        expiredByAgent: Map<Long, List<AssignmentEntity>>,
         customer: CustomerEntity,
     ): CandidatePool {
         // Always in the mandate's city. The 2nd search makes sure the agents covering the mandate's or a nearby
@@ -288,9 +313,13 @@ class MandateDispatcher(
         val eligible = mutableListOf<AgentEntity>()
         val excluded = mutableMapOf<CandidateRuleOut, Int>()
         merged.forEach { agent ->
-            // Same single `&&` as before: a declined customer only reports DECLINED_OR_EXPIRED
+            // The first rule hit is reported: DECLINED wins over EXPIRED, both over SELF
+            val expired = expiredByAgent[agent.id].orEmpty()
             val reason = when {
-                agent.id in excludeIds -> CandidateRuleOut.DECLINED_OR_EXPIRED
+                agent.id in declinedIds -> CandidateRuleOut.DECLINED
+                expired.isNotEmpty() && expiredFallbackEnabled && expired.size > maxReoffers ->
+                    CandidateRuleOut.MAX_REOFFERS
+                expired.isNotEmpty() -> CandidateRuleOut.EXPIRED
                 agent.party.id == customer.party.id -> CandidateRuleOut.SELF
                 else -> null
             }
@@ -332,6 +361,47 @@ class MandateDispatcher(
         }
         // The same caps as any candidate: at capacity or too many offers, it's dropped and the ranking decides
         return score(mandate, listOf(agent), distances, excluded).firstOrNull()
+    }
+
+    // The fallback's candidate: the agents whose offer on the mandate expired, who never declined it, and within their
+    // max-reoffers, most recent expiry first. Looked up by id, not taken from the city search, so that an agent the
+    // search cuts off is still re-offered; the same hard filters and caps as any candidate. The first one passing them
+    // is offered: no scoring decides between them. Null: nobody to re-offer
+    private fun fallbackCandidate(
+        mandate: MandateEntity,
+        distances: Map<Long, Double>,
+        declinedIds: Set<Long>,
+        expiredByAgent: Map<Long, List<AssignmentEntity>>,
+        customer: CustomerEntity,
+        fallbackExcluded: MutableMap<CandidateRuleOut, Int>,
+    ): CandidateScore? {
+        val pool = expiredByAgent
+            .filter { (agentId, expired) -> agentId !in declinedIds && expired.size <= maxReoffers }
+            .entries
+            .sortedByDescending { (_, expired) -> expired.maxOf { it.modifiedAt.time } }
+            .map { it.key }
+        if (pool.isEmpty()) {
+            return null
+        }
+
+        val found = agentService.search(
+            SearchAgentRequest(
+                ids = pool,
+                kycStatus = listOf(KycStatus.VERIFIED),
+                cityId = mandate.cityId,
+                limit = pool.size,
+            ),
+            AgentService.SORT_LEAST_RECENTLY_ASSIGNED,
+        ).associateBy { it.id }
+        val agents = pool.mapNotNull { found[it] }.filter { agent ->
+            val self = agent.party.id == customer.party.id
+            if (self) {
+                fallbackExcluded.merge(CandidateRuleOut.SELF, 1, Int::plus)
+            }
+            !self
+        }
+        // score() keeps the pool's order, and drops the agents at max-load / max-pending
+        return score(mandate, agents, distances, fallbackExcluded).firstOrNull()
     }
 
     private fun score(
