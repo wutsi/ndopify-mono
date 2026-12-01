@@ -172,6 +172,14 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   *Louer / Acheter*; `?type=SALE|RENTAL` preselects it. `GET /find-property` without a `step` is the entry point
   and starts a new run: it drops the session's `PendingMandate` and `SubmittedMandate`, so a previous run's answers
   are never shown (every in-run URL, *Précédent* included, carries its `step`).
+  The contact step asks the required *Nationalité* (#448) after *Nom*: a native select (no slim-select) from
+  `ui/mandate/Nationalities` — the tenant's country first, then every `Locale.getISOCountries()` code by its French
+  name in French collation, nothing preselected — with the hint « Votre nationalité aide votre agent à adapter son
+  accompagnement. Seul l'agent chargé de votre demande la voit. »; a missing or hand-edited unknown code is « Indiquez
+  votre nationalité. » under the field and in the step's error summary (`[data-error-summary]`, a one-off of the
+  contact step of both wizards, not a DESIGN.md component: one link per error to its field, in the step's order,
+  rendered only when the step has errors, focused by the page script), every other answer kept. The session keeps the
+  normalized code, the review lists *Nationalité : France* and the request sends it (`CreateMandateRequest.nationality`).
   A 400 `EMAIL_ADDRESS_INVALID` at the review comes back to the contact step, the e-mail field flagged with « Cette
   adresse email n'est pas valide. » and every answer kept; any other refusal keeps *Envoi impossible pour le moment.*
   A purchase drops the *Chambre* type, offers *Terrain* under both usages (residential and commercial) with a required
@@ -201,7 +209,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   validates (`OfferPropertyRules`, the only validation a listing gets) into the session's `PendingListing`, and the
   review submits it as a LISTING mandate for the chosen project (`listingType`, required on the first step and
   preselected from `?type=SALE|RENTAL`) in the tenant's currency (`NdMandateClient` → `POST /v1/mandates`), then
-  shows the confirmation while a `SubmittedMandate` is in the session. A 400 `EMAIL_ADDRESS_INVALID` at the review
+  shows the confirmation while a `SubmittedMandate` is in the session. Its contact step asks the same required
+  *Nationalité*, hint and error summary as *Trouver un bien*'s (#448), and the review's contact lines list it after the
+  name. A 400 `EMAIL_ADDRESS_INVALID` at the review
   comes back to the contact step, the e-mail field flagged with « Cette adresse email n'est pas valide. » and every
   answer kept; any other refusal keeps *Envoi impossible pour le moment.* `GET /offer-property` without a `step` is the
   entry point and starts a new run, dropping the session's `PendingListing` and `SubmittedMandate` like *Trouver un
@@ -267,7 +277,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   past `expiresAt`), their mandates in one search (`GET /v1/mandates?offered-to=`, skipped without offer; an offer
   whose mandate isn't returned is left out, a failure is the section's "unavailable"), turned into `Mandate`s by
   `ui/mandate/MandateSummaries` for the labels, and the location names in one lookup, into `AssignmentView`s (`AssignmentViews`): no customer
-  data (no id, no comments) before acceptance. `AssignmentController` posts `POST /assignments/{id}/accept|decline`:
+  data (no id, no comments, never the nationality) before acceptance; the one customer attribute is the *Expat* badge
+  (#448, `AssignmentView.expat` from `MandateSummary.expat`), on the left of the card's CTA row (`.assignment__cta`,
+  outside `[data-actions]`, so it stays while the decline confirmation is open). `AssignmentController` posts `POST /assignments/{id}/accept|decline`:
   accepting reads `GET /v1/assignments/{id}` for its `mandateId`, accepts, and redirects to `/mandates/{mandateId}`
   with the mandate page's `outcome=accepted`; a failed read (403/404/409 → `closed`, else `error`) or a missing
   mandate id does not accept the offer. Declining goes back to `/#assignments-title` with `assignment=declined`; the
@@ -379,11 +391,19 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   checked. A rental's budget group (search or listing) also asks its *Durée du bail*, required, 1 to 12 months
   (`RentalTerms`, #445): a rental mandate created without one can't be saved until the agent picks it, and the error
   opens the group; a sale never shows it and sends its stored value. The other rental terms (deposit, advance,
-  availability, notice) travel unchanged. The mandate page lists a rental's *Durée du bail* among its visible
-  criteria, right after the date. The customer's contact block (`.contact-card`) is unboxed and read-only: role ("Client" / "Bailleur"), full
-  name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact WhatsApp button
-  beside it, and the e-mail as a `mailto:` link. It has no "Modifier" link and no edit page: only the customer updates
-  its own details (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
+  availability, notice) travel unchanged. The mandate page lists a rental's *Durée du bail* among its visible criteria,
+  right after the date. The edit page's last folded group is *Nationalité* (#448, `id="nationality-group"`): the
+  wizards' list (`Nationalities`), preselected, with *Non renseignée* as an option only while the mandate has none
+  (kept, it sends null, which ndopify-server reads as "keep"; a nationality is corrected, never cleared), the hint « La
+  correction ne vaut que pour ce mandat. », and a hand-edited unknown code as the group's error; it changes this mandate
+  only, never the customer's other mandates. The customer's contact block (`.contact-card`) is unboxed: role ("Client" /
+  "Bailleur"), full name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact
+  WhatsApp button beside it, the e-mail as a `mailto:` link, then *Nationalité : Cameroun* (`MandateView.nationality`,
+  *Non renseignée* without one) with the *Expat* badge (`status-tag--profile`) when ndopify-server's `Mandate.expat`
+  says so — never recomputed here, never in the mandate header; the line hides with the card. While the mandate is
+  `MandateRules.EDITABLE` the card has a *Modifier* link to `/mandates/{id}/edit#nationality-group` (`mandate.js` opens
+  that group), for this mandate's own fields such as the nationality; the customer's names, e-mail and number still
+  change only through the customer (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
   `src/main/assets/js/mandate.js` only enhances the mandate and its edit page (`data-page` `mandate` / `mandate-edit`):
   the edit page's neighbourhoods are a native multiple select (`size="5"`, at most 3, the read-only city fixed by
   `data-city-id`) enhanced by slim-select unless it is off or unavailable (#406, `window.NdUtil.locations`).

@@ -22,6 +22,7 @@ const FIXTURES = "target/script-fixtures";
  * options.slim:  injects a fake window.SlimSelect (never the CDN library), returned as `slim` — the constructions.
  * options.meta:  "false" turns the slim-select <meta> of a fixture that renders it off, as a deployment would.
  * options.fetch: the /locations stub. It must be in place before DOMContentLoaded, where the pages fetch.
+ * options.url:   the page's URL (its hash, ex: the edit page's #nationality-group), localhost:8081/ by default.
  */
 async function load(name, options = {}) {
     const file = `${FIXTURES}/${name}.html`;
@@ -35,7 +36,7 @@ async function load(name, options = {}) {
     virtualConsole.on("jsdomError", (error) => errors.push(error.message));
     let slim = null;
     const dom = new JSDOM(html, {
-        url: "http://localhost:8081/",
+        url: options.url || "http://localhost:8081/",
         runScripts: "dangerously",
         virtualConsole,
         beforeParse(window) {
@@ -43,6 +44,8 @@ async function load(name, options = {}) {
             window.matchMedia = (query) => ({
                 matches: false, media: query, addEventListener() {}, removeEventListener() {}
             });
+            // ... nor scrollIntoView (the edit page's #nationality-group scrolls to its group)
+            if (!window.Element.prototype.scrollIntoView) window.Element.prototype.scrollIntoView = function () {};
             // ... nor DataTransfer, which the documents' add form uses to carry its chosen pages into the native input
             window.DataTransfer = function () {
                 this.items = { add() {} };
@@ -164,12 +167,22 @@ const ALL_FIXTURES = [
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
     "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit",
     /* #445: a rental's edit page, with its lease-term select. */
-    "mandate-edit-rental"
+    "mandate-edit-rental",
+    /* #448: the two contact steps sent back without a nationality, with their error summary. */
+    "find-contact-errors", "offer-contact-errors"
 ];
 
 for (const name of ALL_FIXTURES) {
     test(`${name}: the page scripts load without an error`, async () => {
         assert.deepEqual((await load(name)).errors, []);
+    });
+}
+
+for (const name of ["find-contact-errors", "offer-contact-errors"]) {
+    test(`${name}: the contact step opens on its error summary (#448)`, async () => {
+        const { document, errors } = await load(name);
+        assert.deepEqual(errors, []);
+        assert.equal(document.activeElement, document.querySelector("[data-error-summary]"));
     });
 }
 
@@ -957,6 +970,20 @@ test("mandate-edit: a rental's budget summary follows the chosen lease term", as
 
     assert.equal(text(), "250K FCFA / mois · Dans 1 à 3 mois · 6 mois");
     assert.deepEqual(page.errors, []);
+});
+
+test("mandate-edit: #nationality-group opens the Nationalité group on its select (#448)", async () => {
+    const { document, errors } = await load("mandate-edit", { url: "http://localhost:8081/mandates/201/edit#nationality-group" });
+    assert.deepEqual(errors, []);
+    const group = document.querySelector("[data-edit-group=nationality]");
+    assert.equal(group.open, true);
+    assert.equal(document.activeElement, document.querySelector("#nationality"));
+});
+
+test("mandate-edit: the Nationalité group stays folded without its hash (#448)", async () => {
+    const { document, errors } = await load("mandate-edit");
+    assert.deepEqual(errors, []);
+    assert.equal(document.querySelector("[data-edit-group=nationality]").open, false);
 });
 
 test("mandate-edit: the chosen neighbourhoods stay selected", async () => {

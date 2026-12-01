@@ -217,6 +217,24 @@ class AssignmentViewsTest {
     }
 
     @Test
+    fun `an expat customer's offer`() {
+        assertTrue(AssignmentViews.of(ASSIGNMENT, MANDATE.copy(expat = true), NAMES, NOW, FORMATTER).expat)
+    }
+
+    @Test
+    fun `a non-expat or unknown`() {
+        assertFalse(AssignmentViews.of(ASSIGNMENT, MANDATE.copy(expat = false), NAMES, NOW, FORMATTER).expat)
+        assertFalse(AssignmentViews.of(ASSIGNMENT, MANDATE.copy(nationality = null), NAMES, NOW, FORMATTER).expat)
+    }
+
+    @Test
+    fun `the offer never carries the nationality`() {
+        val view = AssignmentViews.of(ASSIGNMENT, MANDATE.copy(nationality = "FR", expat = true), NAMES, NOW, FORMATTER)
+
+        assertFalse(view.toString().contains("FR,") || view.toString().contains("France"))
+    }
+
+    @Test
     fun `comments and customer are never shown`() {
         val view = AssignmentViews.of(ASSIGNMENT, MANDATE, NAMES, NOW, FORMATTER)
 

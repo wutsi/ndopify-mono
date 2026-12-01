@@ -1579,6 +1579,35 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `edit posts the nationality`() {
+        mvc.perform(edit("nationality" to "fr")).andReturn()
+
+        val request = argumentCaptor<UpdateMandateRequest>()
+        verify(mandateClient).update(com.nhaarman.mockitokotlin2.eq(201L), request.capture())
+        assertEquals("FR", request.firstValue.nationality)
+    }
+
+    @Test
+    fun `edit - a version conflict keeps the posted nationality`() {
+        doReturn(PENDING.copy(version = 5, nationality = "CM")).whenever(mandateClient).get(201)
+        doThrow(conflict(ErrorCode.MANDATE_VERSION_CONFLICT)).whenever(mandateClient).update(any(), any())
+
+        val result = mvc.perform(edit("version" to "4", "nationality" to "FR")).andReturn()
+
+        assertEquals("mandate/edit", result.modelAndView?.viewName)
+        assertEquals("FR", answers(result).nationality)
+    }
+
+    @Test
+    fun `edit form lists the nationalities, the tenant's country first`() {
+        val result = mvc.perform(get("/mandates/201/edit")).andReturn()
+
+        @Suppress("UNCHECKED_CAST")
+        val options = model(result)["nationalities"] as List<Nationalities.Option>
+        assertEquals("CM", options.first().code)
+    }
+
+    @Test
     fun `save - other conflict - error`() {
         doThrow(conflict(ErrorCode.MANDATE_NOT_APPROVED)).whenever(mandateClient).update(any(), any())
 

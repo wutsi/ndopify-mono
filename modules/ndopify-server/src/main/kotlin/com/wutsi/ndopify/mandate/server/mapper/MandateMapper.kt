@@ -3,12 +3,23 @@ package com.wutsi.ndopify.mandate.server.mapper
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateSummary
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.MandateNationality
 import com.wutsi.ndopify.refdata.dto.Money
 import org.springframework.stereotype.Service
 
+/**
+ * The mandate's API views. [Mandate.expat] and [MandateSummary.expat] are derived from the nationality and
+ * [tenantCountry] ([MandateNationality.isExpat]); the nationality itself is only in [Mandate], and only when
+ * [withNationality] (the caller may see it, `MandateAccessService.canSeeNationality`).
+ */
 @Service
 class MandateMapper {
-    fun toMandate(entity: MandateEntity, visitFee: Money = Money()): Mandate {
+    fun toMandate(
+        entity: MandateEntity,
+        visitFee: Money = Money(),
+        tenantCountry: String? = null,
+        withNationality: Boolean = false,
+    ): Mandate {
         return Mandate(
             id = entity.id ?: -1,
             customerId = entity.customerId,
@@ -54,6 +65,8 @@ class MandateMapper {
             movingPeriod = entity.movingPeriod,
             availableFrom = entity.availableFrom,
             preferredContactPeriod = entity.preferredContactPeriod,
+            nationality = entity.nationality.takeIf { withNationality },
+            expat = MandateNationality.isExpat(entity.nationality, tenantCountry),
             comments = entity.comments,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
@@ -69,7 +82,7 @@ class MandateMapper {
         )
     }
 
-    fun toMandateSummary(entity: MandateEntity): MandateSummary {
+    fun toMandateSummary(entity: MandateEntity, tenantCountry: String? = null): MandateSummary {
         return MandateSummary(
             id = entity.id ?: -1,
             customerId = entity.customerId,
@@ -102,6 +115,7 @@ class MandateMapper {
             price = toPrice(entity),
             movingPeriod = entity.movingPeriod,
             availableFrom = entity.availableFrom,
+            expat = MandateNationality.isExpat(entity.nationality, tenantCountry),
             contractId = entity.contractId,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,

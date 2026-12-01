@@ -754,6 +754,101 @@ class FindPropertyTemplateTest {
     }
 
     @Test
+    fun `contact step asks the nationality`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = null))
+
+        val page = render(get("/find-property?step=contact"))
+
+        val select = assertNotNull(page.selectFirst("select#nationality[name=nationality][required][autocomplete=country]"))
+        assertEquals("Nationalité", page.selectFirst("label[for=nationality]")?.text())
+        val options = select.select("option")
+        assertEquals("", options.first()!!.attr("value"))
+        assertEquals("Choisissez un pays", options.first()!!.text())
+        assertEquals("CM", options[1].attr("value"))
+        assertEquals("Cameroun", options[1].text())
+        assertTrue(select.select("option[selected]").isEmpty())
+        assertTrue(select.attr("aria-describedby").split(" ").contains("nationality-hint"))
+        assertEquals(
+            "Votre nationalité aide votre agent à adapter son accompagnement. Seul l'agent chargé de votre demande la voit.",
+            page.selectFirst("#nationality-hint")?.text(),
+        )
+        assertTrue(page.selectFirst("#nationality-error")!!.hasAttr("hidden"))
+        assertNull(page.selectFirst("[data-error-summary]"))
+    }
+
+    @Test
+    fun `contact without a nationality shows its error next to the field and in the summary`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = null))
+
+        val page = render(
+            post("/find-property/contact")
+                .param("firstName", "Ray")
+                .param("lastName", "Sponsible")
+                .param("email", "ray@gmail.com")
+                .param("whatsappNumber", "+237670000001")
+                .param("preferredContactPeriod", "MORNING"),
+        )
+
+        val error = assertNotNull(page.selectFirst("#nationality-error"))
+        assertFalse(error.hasAttr("hidden"))
+        assertEquals("Indiquez votre nationalité.", error.text())
+        assertEquals("true", page.selectFirst("#nationality")?.attr("aria-invalid"))
+        val summary = assertNotNull(page.selectFirst("[data-step=contact] > [data-error-summary]"))
+        assertEquals("-1", summary.attr("tabindex"))
+        assertEquals("Une réponse à corriger", summary.selectFirst(".alert__title")?.text())
+        val link = summary.select(".error-summary__list a").single()
+        assertEquals("#nationality", link.attr("href"))
+        assertEquals("Indiquez votre nationalité.", link.text())
+        assertEquals("Ray", page.selectFirst("#firstName")?.attr("value"))
+        assertEquals("ray@gmail.com", page.selectFirst("#email")?.attr("value"))
+        assertTrue(page.selectFirst("input[name=preferredContactPeriod][value=MORNING]")!!.hasAttr("checked"))
+        ScriptFixtures.write("find-contact-errors", page)
+    }
+
+    @Test
+    fun `the contact summary lists every error in the step's order`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = null))
+
+        val page = render(post("/find-property/contact").param("email", "ray@gmail.com"))
+
+        val summary = page.selectFirst("[data-error-summary]")!!
+        assertEquals("5 réponses à corriger", summary.selectFirst(".alert__title")?.text())
+        assertEquals(
+            listOf("#firstName", "#lastName", "#nationality", "#whatsappNumber", "#preferredContactPeriod-error"),
+            summary.select(".error-summary__list a").map { it.attr("href") },
+        )
+    }
+
+    @Test
+    fun `an unknown nationality comes back unselected`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+
+        val page = render(
+            post("/find-property/contact")
+                .param("firstName", "Ray")
+                .param("lastName", "Sponsible")
+                .param("nationality", "XX")
+                .param("email", "ray@gmail.com")
+                .param("whatsappNumber", "+237670000001")
+                .param("preferredContactPeriod", "MORNING"),
+        )
+
+        assertEquals("Indiquez votre nationalité.", page.selectFirst("#nationality-error")?.text())
+        assertTrue(page.select("#nationality option[selected]").isEmpty())
+    }
+
+    @Test
+    fun `the review lists the nationality and Modifier keeps it selected`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = "FR"))
+
+        val review = render(get("/find-property?step=review"))
+        assertTrue(value(review, "contact").contains("Nationalité\u00a0: France"))
+
+        val contact = render(get("/find-property?step=contact&returnTo=review"))
+        assertEquals(listOf("FR"), contact.select("#nationality option[selected]").map { it.attr("value") })
+    }
+
+    @Test
     fun returningShowsBackToReview() {
         session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
 

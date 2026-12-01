@@ -37,6 +37,7 @@ object AssignmentViews {
             remaining = remaining(assignment.expiresAt.time - now),
             urgent = assignment.expiresAt.time - now < URGENT,
             details = details(mandate, owner),
+            expat = mandate.expat,
         )
     }
 

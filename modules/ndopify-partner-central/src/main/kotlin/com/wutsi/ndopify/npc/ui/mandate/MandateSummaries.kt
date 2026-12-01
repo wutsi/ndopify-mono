@@ -45,5 +45,7 @@ object MandateSummaries {
             availableFrom = summary.availableFrom,
             createdAt = summary.createdAt,
             modifiedAt = summary.modifiedAt,
+            // The offer card's Expat badge (#448); a summary never carries the nationality itself.
+            expat = summary.expat,
         )
 }

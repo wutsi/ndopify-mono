@@ -29,7 +29,9 @@ import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.mandate.server.service.MandateStatsService
 import com.wutsi.ndopify.mandate.server.service.OwnershipVerdictService
 import com.wutsi.ndopify.platform.endpoint.OpsEndpoint
+import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.platform.util.http.ClientIp
+import com.wutsi.ndopify.refdata.server.service.TenantService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.validation.Valid
@@ -53,12 +55,14 @@ class MandateEndpoints(
     private val mapper: MandateMapper,
     private val statsService: MandateStatsService,
     private val ownershipService: OwnershipVerdictService,
+    private val tenantService: TenantService,
 ) {
     @GetMapping
     fun search(@ModelAttribute request: SearchMandateRequest): SearchMandateResponse {
         val restricted = access.restrict(request.copy(limit = OffsetLimitPageRequest.limit(request.limit)))
+        val country = tenantCountry()
         return SearchMandateResponse(
-            mandates = service.search(restricted).map { mandate -> mapper.toMandateSummary(mandate) }
+            mandates = service.search(restricted).map { mandate -> mapper.toMandateSummary(mandate, country) }
         )
     }
 
@@ -85,7 +89,14 @@ class MandateEndpoints(
     fun get(@PathVariable id: Long): GetMandateResponse {
         val mandate = service.findById(id)
         access.ensureCanReadAsCustomerOrAgent(mandate) // The customer reads its own mandate too
-        return GetMandateResponse(mandate = mapper.toMandate(mandate, service.visitFee(mandate)))
+        return GetMandateResponse(
+            mandate = mapper.toMandate(
+                entity = mandate,
+                visitFee = service.visitFee(mandate),
+                tenantCountry = tenantCountry(),
+                withNationality = access.canSeeNationality(mandate), // Never the agent it's only offered to
+            )
+        )
     }
 
     /**
@@ -176,4 +187,6 @@ class MandateEndpoints(
     fun close(@PathVariable id: Long, @RequestBody request: CloseMandateRequest) {
         service.close(id, request)
     }
+
+    private fun tenantCountry(): String? = TenantContext.get()?.let { id -> tenantService.findById(id).countryCode }
 }

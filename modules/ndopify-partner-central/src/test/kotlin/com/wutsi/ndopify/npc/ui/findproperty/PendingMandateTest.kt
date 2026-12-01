@@ -34,6 +34,7 @@ class PendingMandateTest {
             leaseTerm = 12,
             firstName = "Ray",
             lastName = "Sponsible",
+            nationality = "CM",
             email = "ray@gmail.com",
             whatsappNumber = "+237670000001",
             preferredContactPeriod = ContactPeriodType.EVENING,
@@ -158,6 +159,22 @@ class PendingMandateTest {
     @Test
     fun missingBudgetStopsAtBudget() {
         assertEquals("budget", COMPLETE.copy(priceAmount = null).firstIncompleteStep())
+    }
+
+    @Test
+    fun `contact step is incomplete without a nationality`() {
+        assertFalse(COMPLETE.copy(nationality = null).isComplete("contact"))
+        assertEquals("contact", COMPLETE.copy(nationality = null).firstIncompleteStep())
+    }
+
+    @Test
+    fun `contact step is incomplete with an unknown nationality`() {
+        assertFalse(COMPLETE.copy(nationality = "XX").isComplete("contact"))
+    }
+
+    @Test
+    fun `toRequest sends the nationality`() {
+        assertEquals("FR", COMPLETE.copy(nationality = "FR").toCreateMandateRequest("XAF").nationality)
     }
 
     @Test

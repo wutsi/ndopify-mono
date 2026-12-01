@@ -357,6 +357,44 @@ class MandateEditRulesTest {
     }
 
     @Test
+    fun `request sends the chosen nationality`() {
+        assertEquals("FR", MandateEditRules.request(FORM.copy(nationality = "fr"), MANDATE).nationality)
+    }
+
+    @Test
+    fun `request keeps the nationality on Non renseignée`() {
+        assertNull(MandateEditRules.request(FORM.copy(nationality = ""), MANDATE.copy(nationality = "CM")).nationality)
+    }
+
+    @Test
+    fun `errors flags an unknown nationality`() {
+        val errors = MandateEditRules.errors(FORM.copy(nationality = "XX"), MANDATE, FORMATTER)
+
+        assertEquals("Indiquez votre nationalité.", errors["nationality"])
+        assertEquals("nationality", MandateEditRules.GROUPS.filterValues { "nationality" in it }.keys.single())
+    }
+
+    @Test
+    fun `errors accepts no nationality`() {
+        assertFalse("nationality" in MandateEditRules.errors(FORM.copy(nationality = ""), MANDATE, FORMATTER))
+        assertFalse("nationality" in MandateEditRules.errors(FORM.copy(nationality = "CM"), MANDATE, FORMATTER))
+    }
+
+    @Test
+    fun `of - the mandate's nationality`() {
+        assertEquals("FR", MandateEditForm.of(MANDATE.copy(nationality = "FR")).nationality)
+        assertEquals("", MandateEditForm.of(MANDATE.copy(nationality = null)).nationality)
+    }
+
+    @Test
+    fun `the nationality group's summary`() {
+        val summaries = { form: MandateEditForm -> MandateEditRules.summaries(form, MANDATE, emptyList(), FORMATTER) }
+
+        assertEquals("France", summaries(FORM.copy(nationality = "FR"))["nationality"])
+        assertEquals("Non renseignée", summaries(FORM.copy(nationality = ""))["nationality"])
+    }
+
+    @Test
     fun `errors - valid`() {
         assertEquals(emptyMap(), MandateEditRules.errors(FORM, MANDATE, FORMATTER))
         assertEquals(emptyMap(), MandateEditRules.errors(FORM.copy(propertyType = "ANY"), MANDATE, FORMATTER))

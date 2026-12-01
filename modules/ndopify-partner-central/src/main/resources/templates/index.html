@@ -178,14 +178,22 @@
                                 </div>
                             </details>
 
-                            <div class="assignment__actions" data-actions th:attr="hidden=${confirming} ? 'hidden' : null">
-                                <form method="post" th:action="@{/assignments/{id}/accept(id=${a.id})}" data-accept-form>
-                                    <button type="submit"
-                                            th:class="|btn ${iter.index == 0 ? 'btn--primary' : 'btn--secondary'}|"
-                                            data-accept>Accepter</button>
-                                </form>
-                                <a class="btn btn--outline" data-decline
-                                   th:href="@{|/?decline=${a.id}#assignment-${a.id}|}">Refuser</a>
+                            <!--/* #448: the customer is an expat (MandateSummary.expat): the Expat profile badge on the
+                                 left of the CTA row, Accepter / Refuser on the right; below 640px it wraps onto its own
+                                 line above the full-width buttons. Only the actions are [data-actions], so the badge
+                                 stays when they hide. No country, no name nor contact before acceptance; no badge for
+                                 a customer of the tenant's country or without a nationality. */-->
+                            <div class="assignment__cta">
+                                <p class="assignment__profile" th:if="${a.expat}"><span class="visually-hidden">Profil du client&nbsp;: </span><span class="status-tag status-tag--profile">Expat</span></p>
+                                <div class="assignment__actions" data-actions th:attr="hidden=${confirming} ? 'hidden' : null">
+                                    <form method="post" th:action="@{/assignments/{id}/accept(id=${a.id})}" data-accept-form>
+                                        <button type="submit"
+                                                th:class="|btn ${iter.index == 0 ? 'btn--primary' : 'btn--secondary'}|"
+                                                data-accept>Accepter</button>
+                                    </form>
+                                    <a class="btn btn--outline" data-decline
+                                       th:href="@{|/?decline=${a.id}#assignment-${a.id}|}">Refuser</a>
+                                </div>
                             </div>
                             <div class="alert alert--warning assignment__confirm" data-decline-confirm
                                  th:attr="hidden=${confirming} ? null : 'hidden'">

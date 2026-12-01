@@ -132,6 +132,7 @@ object MandateViews {
             clientLabel = dealLine.clientLabel,
             outside = dealLine.outside,
             contact = customer?.let { contact(mandate, it) },
+            nationality = NationalityView(Nationalities.name(mandate.nationality), mandate.expat),
             keyCriteria = key,
             moreCriteria = more,
             titleDocumentsRequired = mandate.mandateType == MandateType.SEARCH &&

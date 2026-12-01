@@ -23,7 +23,13 @@ import kotlin.test.assertTrue
 
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/SearchMandateEndpoint.sql"])
 class SearchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
-    override val roles = arrayOf(RoleCode.ADMIN)
+    companion object {
+        private const val OFFERED_AGENT_USER_ID = 16L
+    }
+
+    // Admin, but for user 16: agent 30, offered mandate 1
+    override val roles: Array<String>
+        get() = if (userId == OFFERED_AGENT_USER_ID) arrayOf("ROLE_USER") else arrayOf(RoleCode.ADMIN)
 
     @Autowired
     private lateinit var jdbc: JdbcTemplate
@@ -171,6 +177,30 @@ class SearchMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val all = countQueries { search("limit=100") }
 
         assertEquals(one, all)
+    }
+
+    @Test
+    fun `offered-to returns expat without the nationality`() {
+        userId = OFFERED_AGENT_USER_ID
+
+        val mandates = search("offered-to=30")
+
+        assertEquals(listOf(1L), mandates.map { it.id })
+        assertTrue(mandates[0].expat)
+        val body = rest.getForEntity("/v1/mandates?offered-to=30", String::class.java).body!!
+        assertFalse(body.contains("nationality"))
+        assertFalse(body.contains("\"FR\""))
+    }
+
+    @Test
+    fun `offered-to returns no expat for a tenant-country or unknown nationality`() {
+        userId = OFFERED_AGENT_USER_ID
+
+        jdbc.update("UPDATE T_MANDATE SET nationality = 'CM' WHERE id = 1")
+        assertFalse(search("offered-to=30")[0].expat)
+
+        jdbc.update("UPDATE T_MANDATE SET nationality = NULL WHERE id = 1")
+        assertFalse(search("offered-to=30")[0].expat)
     }
 
     private fun search(query: String) =

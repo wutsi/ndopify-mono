@@ -8,6 +8,7 @@ import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -102,5 +103,21 @@ class MandateMapperTest {
         assertEquals(42L, mandate.dealMatchId)
         assertTrue(mandate.dealOutside)
         assertEquals(3L, mandate.version)
+    }
+
+    @Test
+    fun `nationality only when the caller may see it`() {
+        val entity = MandateEntity(id = 1L, nationality = "FR")
+
+        assertEquals("FR", mapper.toMandate(entity, tenantCountry = "CM", withNationality = true).nationality)
+        assertNull(mapper.toMandate(entity, tenantCountry = "CM", withNationality = false).nationality)
+        assertTrue(mapper.toMandate(entity, tenantCountry = "CM", withNationality = false).expat)
+    }
+
+    @Test
+    fun `summary carries expat`() {
+        assertTrue(mapper.toMandateSummary(MandateEntity(id = 1L, nationality = "FR"), "CM").expat)
+        assertFalse(mapper.toMandateSummary(MandateEntity(id = 1L, nationality = "CM"), "CM").expat)
+        assertFalse(mapper.toMandateSummary(MandateEntity(id = 1L), "CM").expat)
     }
 }

@@ -937,8 +937,45 @@ class MandateTemplateTest {
         assertFalse(card.selectFirst("a[data-contact=whatsapp]")!!.hasClass("btn--primary"))
         // The e-mail
         assertEquals("mailto:ray@gmail.com", card.selectFirst("a[data-contact=email]")?.attr("href"))
-        assertNull(card.selectFirst("[data-contact-edit]"))
         assertNull(card.selectFirst(".listing-agent__photo"))
+    }
+
+    @Test
+    fun `contact - the nationality of the tenant's country has no badge`() {
+        val card = render(PENDING.copy(nationality = "CM", expat = false)).selectFirst(".contact-card")!!
+
+        assertEquals("Nationalité : Cameroun", card.selectFirst(".contact-card__nationality")?.text()?.replace('\u00a0', ' '))
+        assertNull(card.selectFirst(".status-tag--profile"))
+    }
+
+    @Test
+    fun `contact - an expat's nationality carries the Expat badge, in the card only`() {
+        val page = render(PENDING.copy(nationality = "FR", expat = true))
+
+        val line = page.selectFirst(".contact-card .contact-card__nationality")!!
+        assertEquals("France", line.selectFirst("[data-contact=nationality]")?.text())
+        assertEquals("Expat", line.select(".status-tag--profile").single().text())
+        assertEquals(1, page.select(".status-tag--profile").size)
+        assertNull(page.selectFirst(".mandate-intro .status-tag--profile"))
+    }
+
+    @Test
+    fun `contact - a mandate without a nationality reads Non renseignée`() {
+        val card = render(PENDING.copy(nationality = null, expat = false)).selectFirst(".contact-card")!!
+
+        assertEquals("Nationalité : Non renseignée", card.selectFirst(".contact-card__nationality")?.text()?.replace('\u00a0', ' '))
+        assertNull(card.selectFirst(".status-tag--profile"))
+    }
+
+    @Test
+    fun `contact - Modifier opens the edit page while the mandate is editable`() {
+        for (status in listOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL)) {
+            val edit = render(PENDING.copy(status = status)).selectFirst(".contact-card [data-contact-actions] [data-contact-edit]")
+            assertEquals("/mandates/201/edit#nationality-group", edit?.attr("href"), "for $status")
+            assertEquals("Modifier la nationalité du client", edit?.attr("aria-label"))
+            assertEquals("Modifier", edit?.text())
+        }
+        assertNull(render(APPROVED).selectFirst("[data-contact-edit]"))
     }
 
     @Test

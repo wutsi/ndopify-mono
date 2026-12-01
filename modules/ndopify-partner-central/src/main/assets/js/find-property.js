@@ -18,7 +18,8 @@
  * - WhatsApp: intl-tel-input formats it and posts E.164 ("+237677123456");
  * - comments: a live "N sur 500 caractères" counter;
  * - "Suivant" stays inactive until every required field of the step is filled (the server still validates them);
- * - the review's submit button can't be pressed twice.
+ * - the review's submit button can't be pressed twice;
+ * - a contact step the server sent back with errors focuses its error summary (#448).
  */
 (function () {
     "use strict";
@@ -551,6 +552,9 @@
         });
 
         var refresh = initNext(form);
+        // #448: a step the server sent back with errors (the contact step) opens on its summary, read first.
+        var summary = $("[data-error-summary]", form);
+        if (summary) summary.focus();
         var phones = [];
         initPhones(form).then(function (fields) {
             phones = fields;

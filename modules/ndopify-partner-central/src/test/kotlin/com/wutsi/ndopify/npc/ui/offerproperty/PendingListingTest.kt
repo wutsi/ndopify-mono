@@ -38,6 +38,7 @@ class PendingListingTest {
             amenities = setOf("waterMeter"),
             firstName = "Ray",
             lastName = "Sponsible",
+            nationality = "CM",
             email = "ray@gmail.com",
             whatsappNumber = "+237670000001",
             preferredContactPeriod = ContactPeriodType.MORNING,
@@ -150,6 +151,21 @@ class PendingListingTest {
         assertEquals("contact", step(COMPLETE.copy(email = "nope")))
         assertEquals("contact", step(COMPLETE.copy(whatsappNumber = null)))
         assertEquals("contact", step(COMPLETE.copy(preferredContactPeriod = null)))
+    }
+
+    @Test
+    fun `contact step is incomplete without a nationality`() {
+        assertEquals("contact", step(COMPLETE.copy(nationality = null)))
+    }
+
+    @Test
+    fun `contact step is incomplete with an unknown nationality`() {
+        assertEquals("contact", step(COMPLETE.copy(nationality = "XX")))
+    }
+
+    @Test
+    fun `toRequest sends the nationality`() {
+        assertEquals("FR", COMPLETE.copy(nationality = "FR").toCreateMandateRequest("XAF").nationality)
     }
 
     @Test

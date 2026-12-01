@@ -251,6 +251,56 @@ class CreateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
     }
 
+    @Test
+    fun `stores the nationality`() {
+        val response = rest.postForEntity("/v1/mandates", request.copy(nationality = "FR"), CreateMandateResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("FR", dao.findById(response.body!!.mandateId).get().nationality)
+    }
+
+    @Test
+    fun `normalizes the nationality`() {
+        val response = rest.postForEntity("/v1/mandates", request.copy(nationality = " fr"), CreateMandateResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("FR", dao.findById(response.body!!.mandateId).get().nationality)
+    }
+
+    @Test
+    fun `stores no nationality when blank or missing`() {
+        val blank = rest.postForEntity("/v1/mandates", request.copy(nationality = ""), CreateMandateResponse::class.java)
+        val missing = rest.postForEntity(
+            "/v1/mandates",
+            request.copy(email = "other.visitor@gmail.com", nationality = null),
+            CreateMandateResponse::class.java,
+        )
+
+        assertNull(dao.findById(blank.body!!.mandateId).get().nationality)
+        assertNull(dao.findById(missing.body!!.mandateId).get().nationality)
+    }
+
+    @Test
+    fun `rejects an unknown nationality`() {
+        val before = dao.count()
+        listOf("XX", "FRA").forEach { code ->
+            val response = rest.postForEntity("/v1/mandates", request.copy(nationality = code), ErrorResponse::class.java)
+
+            assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+            assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
+            assertEquals("nationality", response.body?.error?.parameter?.name)
+        }
+        assertEquals(before, dao.count())
+    }
+
+    @Test
+    fun `takes the nationality from the request on an origin listing`() {
+        val response = rest.postForEntity("/v1/mandates", visitor.copy(nationality = "NG"), CreateMandateResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("NG", dao.findById(response.body!!.mandateId).get().nationality)
+    }
+
     // What the public listing page posts: the contact, the moving period and the origin listing, no criterion
     private val visitor = CreateMandateRequest(
         propertyCategory = PropertyCategory.COMMERCIAL, // tampered
