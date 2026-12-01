@@ -32,9 +32,11 @@ import java.time.LocalDate
  *
  * "Pourquoi ce logement ?" only says what is true and was searched: one line per criterion fully met (score 1.0) that
  * the mandate sets (the neighbourhood when the listing is inside a searched one, `distanceKm == 0`), and the searched
- * amenities, matched or missing. The flash (`answer`: `accepted` / `rejected`, set by the answer's
- * redirect) is only shown when the match is in that state, so a hand-typed `?answer=` says nothing false. The page says
- * the agent is told of the answer: ndopify-server notifies it when the match is answered (Telegram, else e-mail).
+ * amenities, matched or missing. A rental's lease term (#446) is listed, after the availability, only when the
+ * listing's own term ([Listing.leaseTerm], not its mandate's) is the one searched: it never says something false.
+ * The flash (`answer`: `accepted` / `rejected`, set by the answer's redirect) is only shown when the match is in that
+ * state, so a hand-typed `?answer=` says nothing false. The page says the agent is told of the answer: ndopify-server
+ * notifies it when the match is answered (Telegram, else e-mail).
  *
  * The visit block appears once the match is ACCEPTED: the open visit when one exists, otherwise the request form when
  * the mandate is approved. An UNAVAILABLE match still shows its open visit when the listing went away after the
@@ -273,6 +275,9 @@ object MatchPages {
                     ?.takeIf { match.furnitureScore == 1.0 && mandate.furnitureType != null }
                     ?.let { "$it, comme demandé" },
                 availability,
+                mandate.leaseTerm
+                    ?.takeIf { !sale && match.leaseTermScore == 1.0 && listing.leaseTerm == it }
+                    ?.let { "Bail de $it mois, comme demandé" },
             )
         }.map { FitReason(it) }
     }
