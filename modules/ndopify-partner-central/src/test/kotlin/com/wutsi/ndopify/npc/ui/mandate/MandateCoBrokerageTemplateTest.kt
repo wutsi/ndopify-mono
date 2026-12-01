@@ -1,16 +1,21 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
+import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.junit.jupiter.api.AfterEach
@@ -25,13 +30,17 @@ import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Renders `templates/mandate/co-brokerage.html` through [MandateCoBrokerageController] with a real Thymeleaf engine. */
 class MandateCoBrokerageTemplateTest {
     private val currentAgent = mock<CurrentAgent>()
     private val mandateClient = mock<NdMandateClient>()
+    private val listingClient = mock<NdListingClient>()
+    private val tenantContext = mock<TenantContext>()
     private lateinit var mvc: MockMvc
 
     @BeforeEach
@@ -41,6 +50,8 @@ class MandateCoBrokerageTemplateTest {
         doReturn(MANDATE).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
             .whenever(mandateClient).coBrokerage(201)
+        doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
+        doReturn(null).whenever(listingClient).findIdByMandate(any(), any())
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -56,7 +67,7 @@ class MandateCoBrokerageTemplateTest {
             characterEncoding = "UTF-8"
         }
         mvc = MockMvcBuilders
-            .standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient))
+            .standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient, listingClient, tenantContext))
             .setControllerAdvice(SignedInAdvice())
             .setViewResolvers(viewResolver)
             .build()
@@ -103,5 +114,48 @@ class MandateCoBrokerageTemplateTest {
             "La part de votre commission que reçoit l'agent qui conclut la vente avec vous.",
             page.selectFirst(".page-intro p")?.text(),
         )
+    }
+
+    @Test
+    fun `the page repeats the current offer and names the sale's basis`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+
+        val page = render(get("/mandates/201/co-brokerage"))
+        val panel = page.selectFirst("[data-co-brokerage-current]")!!
+
+        assertEquals("Votre co-courtage actuel", panel.selectFirst(".co-brokerage-current__label")?.text())
+        assertEquals(
+            "50 % — 6,25M FCFA (sur 250M FCFA)",
+            panel.selectFirst(".co-brokerage-current__value")?.text()?.replace('\u00A0', ' '),
+        )
+        assertEquals(
+            "Votre part s'applique au prix final de la transaction.",
+            panel.selectFirst(".co-brokerage-current__basis")?.text(),
+        )
+        assertTrue(page.selectFirst("[data-co-brokerage-preview]")!!.hasAttr("hidden"))
+        assertEquals("FCFA", page.body().attr("data-currency"))
+        assertEquals(",", page.body().attr("data-decimal-separator"))
+    }
+
+    @Test
+    fun `a rental's page names the total rent over the rental's duration`() {
+        val panel = render(get("/mandates/201/co-brokerage")).selectFirst("[data-co-brokerage-current]")!!
+
+        assertEquals(
+            "Votre part s'applique au total des loyers sur la durée de la location.",
+            panel.selectFirst(".co-brokerage-current__basis")?.text(),
+        )
+    }
+
+    @Test
+    fun `without an estimate the current offer reads the share alone`() {
+        doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
+
+        val panel = render(get("/mandates/201/co-brokerage")).selectFirst("[data-co-brokerage-current]")!!
+
+        assertEquals("50 %", panel.selectFirst(".co-brokerage-current__share")?.text())
+        assertNull(panel.selectFirst("[data-current-amount]"))
+        assertNull(panel.selectFirst("[data-current-base]"))
+        assertFalse(panel.text().contains("0 FCFA"))
     }
 }

@@ -793,8 +793,8 @@ class MandateController(
         mandate: Mandate,
         locations: Map<Long, Location>,
         listingId: Long?,
-        coBrokerage: CoBrokerage? = null,
-        listingPublished: Boolean = false,
+        coBrokerage: CoBrokerage?,
+        listingPublished: Boolean,
     ): MandateView =
         MandateViews.of(
             mandate,

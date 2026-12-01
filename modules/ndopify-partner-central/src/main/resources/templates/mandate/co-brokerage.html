@@ -9,7 +9,8 @@
     "mandate" is the mandate, "form" (MandateCoBrokerageForm) the answer, "errors" its errors per field, "sale" true
     for a SALE mandate (the commission's base). The share is a whole number from 0 to 50, 50 by default.
 */-->
-<body data-page="mandate-co-brokerage">
+<body data-page="mandate-co-brokerage"
+      th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
@@ -22,6 +23,32 @@
                 <p th:if="${sale}">La part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
                 <p th:unless="${sale}">La part de votre commission que reçoit l'agent qui conclut la location avec
                     vous.</p>
+            </div>
+
+            <!--
+                #440: the current offer, read-only, above the field — the share with its compact amount and base when
+                the server could compute them (the share alone otherwise, never "0 FCFA"), then one sentence naming
+                where the share applies. The preview is the script enhancement of the new estimate.
+            -->
+            <div class="co-brokerage-current" th:if="${parts != null}" data-co-brokerage-current
+                 th:attr="data-current-amount-value=${offer?.amount?.amount}, data-current-rate-value=${offer?.rate}">
+                <p class="co-brokerage-current__label">Votre co-courtage actuel</p>
+                <p class="co-brokerage-current__value"><strong class="co-brokerage-current__share"
+                        data-current-share th:text="${parts.share}">50&nbsp;%</strong><span
+                        class="co-brokerage-current__amount" data-current-amount th:if="${parts.amount != null}">&nbsp;—&nbsp;<span
+                        th:text="${parts.amount}">6,25M&nbsp;FCFA</span></span><span class="co-brokerage-current__base"
+                        data-current-base th:if="${parts.base != null}"> (sur&nbsp;<span
+                        th:text="${parts.base}">250M&nbsp;FCFA</span>)</span></p>
+                <div class="co-brokerage-current__preview" data-co-brokerage-preview hidden>
+                    <p class="co-brokerage-current__label">Nouveau co-courtage (estimation)</p>
+                    <p class="co-brokerage-current__value"><strong class="co-brokerage-current__share"
+                            data-preview-share></strong><span class="co-brokerage-current__amount"
+                            data-preview-amount hidden></span></p>
+                </div>
+                <p class="co-brokerage-current__basis" th:if="${sale}">Votre part s'applique au prix final de la
+                    transaction.</p>
+                <p class="co-brokerage-current__basis" th:unless="${sale}">Votre part s'applique au total des loyers sur
+                    la durée de la location.</p>
             </div>
 
             <form class="form" method="post" novalidate

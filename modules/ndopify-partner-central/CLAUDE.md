@@ -345,7 +345,10 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `MandateCoBrokerageRules`): one whole-share field (0..50, 50 by default, one French error, every answer kept, no
   script), posted to ndopify-server's own co-brokerage action — never the mandate's update, which would cancel a
   contract out for signature — then back to the mandate page with the `coBrokerage` flash (`saved` → « Co-courtage
-  enregistré. », `changed` / `error`). A closed or
+  enregistré. », `changed` / `error`). #440: above the field the page repeats the current offer (the share, the compact
+  amount and the base in parentheses, `CoBrokerageLabels.parts`) and one sentence naming where the share applies — a
+  sale's final transaction price, or a rental's total rent over the rental's duration; the share alone without an
+  estimate. A direct URL on a frozen mandate (or a failed listing read) goes back to the mandate page. A closed or
   cancelled mandate keeps the section read-only. The share is never
   part of the contract's terms nor of the send page. The edit page (`GET|POST /mandates/{id}/edit`, `templates/mandate/edit.html`,
   `MandateEditForm` / `MandateEditRules`) is only for `MandateRules.EDITABLE` statuses (ASSIGNED, PENDING_APPROVAL),
