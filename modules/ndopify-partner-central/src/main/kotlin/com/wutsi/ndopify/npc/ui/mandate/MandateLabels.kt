@@ -218,7 +218,8 @@ object MandateLabels {
 
     /**
      * The mandate's criteria as term → value rows, in the prototype's order (`criteriaOf`): sector, amount and moving
-     * date first (a card's three facts), the category and the type (with them, the page's key criteria), then the
+     * date first (a card's three facts), a rental's *Durée du bail* when it has one (after the three facts, so a card
+     * never shows it, #445), the category and the type (with them, the page's key criteria), then the
      * follow-up questions that apply to the type (a residential type asks its furniture, sale and rental alike), the
      * amenities by group, and the comments. A purchase adds the buyer's financing and its documents: what a search
      * requires (or none), what a listing's owner declared (only when there are some).
