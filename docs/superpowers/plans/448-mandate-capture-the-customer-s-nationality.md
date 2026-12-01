@@ -25,7 +25,7 @@
 | AC-8, AC-9 | Task 2: `UpdateMandateEndpointTest` `keeps the nationality when the update omits it`, `changes only this mandate's nationality` |
 | AC-10, AC-11, AC-11b, AC-12 | Task 5: `MandateViewsTest`, `MandateTemplateTest` |
 | AC-13, AC-14 | Task 5: `MandateEditRulesTest`, `MandateEditTemplateTest`, `MandateControllerTest` |
-| AC-15 | Task 5: `MandateSummariesTest` `keeps expat`, `AssignmentViewsTest`, `HomeTemplateTest` `offer card shows only the Expat badge` |
+| AC-15 | Task 5: `MandateSummariesTest` `keeps expat`, `AssignmentViewsTest`, `HomeTemplateTest` `offer card shows only the Expat badge`, `Expat badge sits in the CTA row`, `Expat badge stays while confirming a decline` |
 | AC-16 | Task 2: `GetMandateEndpointTest` `hides the nationality from the offered agent`, `SearchMandateEndpointTest` `offered-to returns expat without the nationality`, `MandateAccessServiceTest` `canSeeNationality` |
 
 **Approved prototype (on the default branch with this plan; the baseline to port, not to design again):**
@@ -34,7 +34,7 @@
 - `modules/ndopify-partner-central/src/main/html/v2/offer-property.html` — the same, for *Proposer un bien*.
 - `modules/ndopify-partner-central/src/main/html/v2/mandate.html` — the contact card's *Nationalité* line, the *Expat* badge and the *Modifier* link (`?id=203` Cameroun, `?id=202` France + *Expat*, `?id=201` *Non renseignée*).
 - `modules/ndopify-partner-central/src/main/html/v2/mandate/edit.html` — the *Nationalité* group (`?id=202` pre-selected, `?id=208` *Non renseignée*).
-- `modules/ndopify-partner-central/src/main/html/v2/index.html` — the *Mandats proposés* offer card with the *Expat* badge (an expat sample and one without).
+- `modules/ndopify-partner-central/src/main/html/v2/index.html` — the *Mandats proposés* offer card with the *Expat* badge in its CTA row (`.assignment__cta`: the badge on the left, *Accepter* / *Refuser* on the right, wrapping above the full-width buttons below 640 px; revision approved by the user 2026-12-01), an expat sample (103) and ones without.
 - `modules/ndopify-partner-central/src/main/html/v2/assets/css/{find-property,home}.css` — the error summary, the nationality line and `status-tag--profile`.
 - `modules/ndopify-partner-central/src/main/html/v2/README.md` — the #448 record: states, journey note, critique.
 
@@ -63,7 +63,7 @@
   - The error sits next to the field and in the summary at the top of the step, and every other answer is kept.
 - **A11Y-4 / DS-1 / DS-2:**
   - *Expat* is the new kind badge `status-tag--profile`: a filled ink pill (`text-default` background, white text), the same shape and size as `status-tag--type`.
-  - It always carries its word, never colour alone. On the mandate page it appears beside the *Nationalité* line in the contact card, never in the mandate header. On the offer card it appears where the approved prototype puts it.
+  - It always carries its word, never colour alone. On the mandate page it appears beside the *Nationalité* line in the contact card, never in the mandate header. On the offer card it sits in the CTA row (`.assignment__cta`), left of the actions, and wraps above them below 640 px; it is never in the card's title row.
   - It is added to `DESIGN.md` under *Status badges* → *Kind badges*: a filled ink variant for a customer attribute, never a status colour, always with its text.
 - **DS-5:** port the approved prototype's markup, copy and CSS. Do not design them again.
 - **WEB-5:** French UI. Country names come from `Locale.of("", code).getDisplayCountry(Locale.FRENCH)`, sorted with `Collator.getInstance(Locale.FRENCH)`.
@@ -227,9 +227,9 @@
 - Modify: `ui/mandate/MandateEditForm.kt` (`nationality: String = ""`), `ui/mandate/MandateEditRules.kt` (`errors`: `Nationalities.error` only when the form's value is non-blank; `request`: `nationality = Nationalities.normalize(form.nationality)`, so a kept *Non renseignée* sends null = keep)
 - Modify: `src/main/resources/templates/mandate.html` (contact card: the *Nationalité* line, the `status-tag--profile` *Expat* badge, the *Modifier* link to `/mandates/{id}/edit` while `MandateRules.EDITABLE`), `templates/mandate/edit.html` (the *Nationalité* group: the options, the pre-selection, *Non renseignée* only when the mandate has none, the hint « La correction ne vaut que pour ce mandat. »)
 - Modify: `src/main/assets/css/home.css` (`.status-tag--profile` and the nationality line, ported from the prototype's `home.css`, tokens only)
-- Modify: `DESIGN.md` (*Status badges* → *Kind badges*: `--profile`, a filled ink kind badge for a customer attribute, e.g. *Expat*; never a status colour; always its text; at most one beside the attribute it qualifies, never in an item's header)
+- Modify: `DESIGN.md` (*Status badges* → *Kind badges*: `--profile`, a filled ink kind badge for a customer attribute, e.g. *Expat*; never a status colour; always its text; at most one, beside the attribute it qualifies — or, on a card that shows no such attribute (the offer card), on the left of its CTA row, wrapping above the buttons below 640 px — never in an item's header)
 - Modify: `modules/ndopify-partner-central/CLAUDE.md` (the contact card now has a *Modifier* link to the edit page while editable, for this mandate's own fields such as the nationality; the customer's names, e-mail and number still change only through the customer, `POST /v1/mandates/{id}/customer`)
-- Modify also: `ui/mandate/MandateSummaries.kt` (copy `expat` into the `Mandate` it builds), `ui/home/AssignmentView` / `AssignmentViews` (`expat: Boolean` from the offer's mandate), `templates/index.html` (the offer card's *Expat* badge, ported from `v2/index.html`)
+- Modify also: `ui/mandate/MandateSummaries.kt` (copy `expat` into the `Mandate` it builds), `ui/home/AssignmentView` / `AssignmentViews` (`expat: Boolean` from the offer's mandate), `templates/index.html` (the offer card's CTA row, ported from `v2/index.html`: a new `div.assignment__cta` wraps `p.assignment__profile` — rendered only when `expat`, a visually hidden *Profil du client :* then `span.status-tag.status-tag--profile` *Expat* — and the existing `div.assignment__actions[data-actions]`, which keeps its `hidden` while `confirming`; the badge sits outside `[data-actions]`, so neither the server's `hidden` nor `home.js` hides it, and `home.js` needs no change), `src/main/assets/css/home.css` (the `.assignment__cta` rules ported from the prototype's `home.css`, scoped under `.assignment__cta` so the `.assignment__actions` of `mandate.html` and `mandate/document.html` are untouched)
 - Test: `MandateViewsTest`, `MandateTemplateTest`, `MandateEditRulesTest`, `MandateEditTemplateTest`, `MandateControllerTest`, `MandateSummariesTest`, `ui/home/AssignmentViewsTest`, `ui/home/HomeTemplateTest`
 
 **Interfaces:**
@@ -241,7 +241,9 @@
   - `AssignmentViewsTest` (AC-15): `an expat customer's offer` → `expat == true`; `a non-expat or unknown` → false. The view still carries no customer name, id, contact, nationality code or comments.
   - `HomeTemplateTest` (AC-15):
     - `offer card shows only the Expat badge`: an offer with `expat` renders one `.status-tag--profile` reading *Expat* inside the *Mandats proposés* card, and the card's text contains no country name (neither *France* nor *Cameroun*), no customer name and no e-mail or phone.
-    - `offer card has no badge for a non-expat`: an offer without `expat` renders no `.status-tag--profile`.
+    - `Expat badge sits in the CTA row`: the card has one `.assignment__cta` whose children are, in order, `p.assignment__profile` (holding the badge) and `div.assignment__actions[data-actions]` (holding *Accepter* and *Refuser*); the badge is not inside `[data-actions]` and not in the card's title row.
+    - `Expat badge stays while confirming a decline`: with `confirming` true, `[data-actions]` carries `hidden` and `.assignment__cta .status-tag--profile` is still rendered, with no `hidden` on it or on `.assignment__profile`.
+    - `offer card has no badge for a non-expat`: an offer without `expat` renders no `.status-tag--profile` and no `.assignment__profile`; `.assignment__cta` still wraps `[data-actions]`.
   - `MandateTemplateTest`:
     - The contact card reads *Nationalité : Cameroun* with no `.status-tag--profile`.
     - It reads *Nationalité : France* and `.status-tag--profile` with the text *Expat*, inside `.contact-card`, and no `.status-tag--profile` in the mandate header.
@@ -273,7 +275,7 @@
 - [ ] **Step 2: Walk the flows with JavaScript disabled at 390 px.**
   - Submit *Trouver un bien*'s contact step empty: the summary and the field error show, and the other answers are kept.
   - Finish with *France* and the review shows it.
-  - As another agent offered the mandate, see only *Expat* on the offer card.
+  - As another agent offered the mandate, see only *Expat* on the offer card, left of *Accepter* / *Refuser* at 1024 px and on its own line above the full-width buttons at 390 px; it stays after *Refuser* opens the confirmation.
   - Accept it, open the mandate page and see *Nationalité : France* with *Expat*.
   - Change the nationality to *Cameroun* on the edit page; the badge leaves.
   - Do the same with *Proposer un bien*.

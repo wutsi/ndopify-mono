@@ -338,6 +338,31 @@
     }
 }
 
+/* #448: the offer's CTA row. The customer's profile badge (Expat) sits on the left and the actions on the right;
+   below 640px the row wraps, the badge on its own line above the full-width buttons. Only the actions carry
+   [data-actions], so hiding them on accept / decline-confirm leaves the badge in place. Without a badge the
+   actions fill the row and stay right-aligned, as before. */
+.assignment__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.assignment__cta .assignment__profile {
+    margin: 0;
+}
+
+.assignment__cta .assignment__actions {
+    flex: 1 1 100%;
+}
+
+@media (min-width: 640px) {
+    .assignment__cta .assignment__actions {
+        flex: 1 1 auto;
+    }
+}
+
 /* Decline confirmation: a warning box, the buttons right-aligned like the card's. */
 .assignment__confirm > div {
     flex: 1;

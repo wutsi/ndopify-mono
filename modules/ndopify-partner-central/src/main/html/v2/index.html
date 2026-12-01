@@ -319,11 +319,6 @@
                                     <span>Il reste <strong data-timer-value>38 min</strong></span>
                                 </p>
                             </div>
-                            <!-- #448: the customer is an expat (a nationality other than the tenant's): the Expat
-                                 profile badge, alone on its line under the title — never in the title row beside the
-                                 kind badge. No country, no name nor contact before acceptance; no line at all for a
-                                 customer of the tenant's country (101, 104) or without a nationality (102). -->
-                            <p class="assignment__profile"><span class="visually-hidden">Profil du client&nbsp;: </span><span class="status-tag status-tag--profile">Expat</span></p>
                             <dl class="assignment__facts">
                                 <div>
                                     <dt>Secteurs</dt>
@@ -365,9 +360,18 @@
                                 </div>
                             </details>
 
-                            <div class="assignment__actions" data-actions>
-                                <button type="button" class="btn btn--primary" data-accept>Accepter</button>
-                                <button type="button" class="btn btn--outline" data-decline>Refuser</button>
+                            <!-- #448: the customer is an expat (a nationality other than the tenant's): the Expat
+                                 profile badge on the left of the CTA row, Accepter / Refuser on the right; below
+                                 640px it wraps onto its own line above the full-width buttons. Only the actions are
+                                 [data-actions], so the badge stays when they hide. No country, no name nor contact
+                                 before acceptance; no badge for a customer of the tenant's country (101, 104) or
+                                 without a nationality (102). -->
+                            <div class="assignment__cta">
+                                <p class="assignment__profile"><span class="visually-hidden">Profil du client&nbsp;: </span><span class="status-tag status-tag--profile">Expat</span></p>
+                                <div class="assignment__actions" data-actions>
+                                    <button type="button" class="btn btn--primary" data-accept>Accepter</button>
+                                    <button type="button" class="btn btn--outline" data-decline>Refuser</button>
+                                </div>
                             </div>
                             <div class="alert alert--warning assignment__confirm" hidden data-decline-confirm>
                                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
