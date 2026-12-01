@@ -35,6 +35,7 @@ import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingClientsView
 import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
+import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.match.MatchController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
@@ -346,6 +347,8 @@ class MandateController(
         model.addAttribute("amenityLabels", MandateLabels.AMENITY_LABELS)
         model.addAttribute("movingPeriodLabels", MandateLabels.byName(MandateLabels.MOVE_IN_LABELS))
         model.addAttribute("movingLegend", MandateEditRules.movingLegend(mandate))
+        model.addAttribute("leaseTermShown", MandateEditRules.showsLeaseTerm(mandate))
+        model.addAttribute("leaseMonths", RentalTerms.LEASE_MONTHS)
         model.addAttribute("summaries", MandateEditRules.summaries(answers, mandate, neighborhoods.map { it.name }, formatter()))
         model.addAttribute(
             "openGroups",

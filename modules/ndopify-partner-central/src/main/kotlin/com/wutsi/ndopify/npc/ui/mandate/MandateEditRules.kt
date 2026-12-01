@@ -9,6 +9,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
+import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.offerproperty.OfferPropertyRules
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
@@ -20,6 +21,9 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  *
  * The page asks the questions [FindPropertyRules] gives the chosen type (#304). A question it doesn't show keeps the
  * mandate's stored answer: only a shown answer is saved, so a hidden field never wipes what the agent already said.
+ *
+ * A rental's budget group also asks its lease term ([showsLeaseTerm], #445), required and 1 to 12 months
+ * ([RentalTerms.leaseTerm]): a rental mandate created before the wizards asked it can't be saved until it has one.
  */
 object MandateEditRules {
     private const val MAX_AREA_DIGITS = 7
@@ -32,7 +36,7 @@ object MandateEditRules {
         "sector" to listOf("neighborhoodIds"),
         "property" to listOf("propertyCategory", "propertyType", "rooms", "levels", "units", "furnitureType", "parkings", "area"),
         "amenities" to emptyList(),
-        "budget" to listOf("priceAmount", "movingPeriod"),
+        "budget" to listOf("priceAmount", "movingPeriod", "leaseTerm"),
         "comments" to listOf("comments"),
     )
 
@@ -79,6 +83,9 @@ object MandateEditRules {
                 else -> "Indiquez la date d'emménagement."
             })
                 .takeIf { FindPropertyRules.movingPeriod(form.movingPeriod, null) != null },
+            RentalTerms.leaseTerm(RentalTerms.parseMonths(form.leaseTerm))
+                ?.takeIf { showsLeaseTerm(mandate) }
+                ?.let { "leaseTerm" to it },
             FindPropertyRules.comments(form.comments?.trim())?.let { "comments" to it },
         ).toMap()
     }
@@ -87,7 +94,8 @@ object MandateEditRules {
      * The whole search, as ndopify-server's update replaces it: the form's answers, "Indifférent" as null, and every
      * question the page doesn't show for the type as the mandate's stored answer (#304) — a hidden field must never
      * wipe what the mandate already says. The documents go to the mandate's own list (a listing's ownership, a search's
-     * requirement); the rest (city, listing type, currency, lease terms) the mandate's.
+     * requirement); a rental's lease term is the form's ([showsLeaseTerm]), a sale's the mandate's stored one; the rest
+     * (city, listing type, currency, the other rental terms: deposit, advance, availability, notice) the mandate's.
      */
     fun request(form: MandateEditForm, mandate: Mandate): UpdateMandateRequest {
         val type = type(form)
@@ -131,7 +139,7 @@ object MandateEditRules {
             securityDeposit = mandate.securityDeposit,
             advanceRent = mandate.advanceRent,
             availableFrom = mandate.availableFrom,
-            leaseTerm = mandate.leaseTerm,
+            leaseTerm = if (showsLeaseTerm(mandate)) RentalTerms.parseMonths(form.leaseTerm) else mandate.leaseTerm,
             noticePeriod = mandate.noticePeriod,
             movingPeriod = form.movingPeriod ?: MovingPeriod.UNKNOWN,
             comments = form.comments?.trim()?.ifEmpty { null },
@@ -158,6 +166,8 @@ object MandateEditRules {
         val units = count(form.units).takeIf { building && it != null && it > 0 }
         val amenities = form.amenities.distinct().size
         val price = FindPropertyRules.parseAmount(form.priceAmount)?.takeIf { it > 0 }
+        val lease = RentalTerms.parseMonths(form.leaseTerm)
+            ?.takeIf { showsLeaseTerm(mandate) && RentalTerms.leaseTerm(it) == null }
         val comments = form.comments?.trim().orEmpty()
         // A sale's amount is a one-off price or budget: no " / mois".
         val sale = FindPropertyRules.isSale(mandate.listingType)
@@ -182,6 +192,7 @@ object MandateEditRules {
             "budget" to listOfNotNull(
                 price?.let { formatter.compactMoney(it) + if (sale) "" else " / mois" } ?: "Montant à indiquer",
                 MandateLabels.MOVE_IN_LABELS[form.movingPeriod],
+                lease?.let { "$it mois" },
             ).joinToString(" · "),
             "comments" to when {
                 comments.isEmpty() -> "Aucune"
@@ -197,6 +208,9 @@ object MandateEditRules {
         FindPropertyRules.isSale(mandate.listingType) -> "Quand souhaitez-vous acheter ?"
         else -> "Date d'emménagement souhaitée"
     }
+
+    /** Whether the page asks the lease term: a rental's, search or listing alike; a sale has none (#445). */
+    fun showsLeaseTerm(mandate: Mandate): Boolean = !FindPropertyRules.isSale(mandate.listingType)
 
     /** Whether the page asks the rooms: a home that isn't a studio or a room, and not a building sold as a whole. */
     fun showsRooms(form: MandateEditForm, mandate: Mandate): Boolean =

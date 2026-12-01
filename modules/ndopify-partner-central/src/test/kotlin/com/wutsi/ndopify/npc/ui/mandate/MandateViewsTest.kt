@@ -473,6 +473,15 @@ class MandateViewsTest {
     }
 
     @Test
+    fun `criteria - a rental's lease term stays visible, after the date`() {
+        val view = view(MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12))
+
+        assertEquals("Durée du bail" to "12 mois", view.keyCriteria[3])
+        assertEquals("Type de bien" to "Maison, 3 chambres", view.keyCriteria[4])
+        assertTrue(view.moreCriteria.none { it.first == "Durée du bail" })
+    }
+
+    @Test
     fun `criteria - one room, no comments`() {
         val view = view(MANDATE.copy(rooms = "1", comments = null))
 

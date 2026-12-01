@@ -36,6 +36,7 @@ class MandateEditRulesTest {
             amenities = listOf("waterWell", "securityGuard"),
             priceAmount = "150 000",
             movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            leaseTerm = "12",
             comments = "  Près d'une école  ",
         )
 
@@ -170,7 +171,55 @@ class MandateEditRulesTest {
         )
         assertEquals(
             "150K FCFA / mois · Dans moins d'1 mois",
+            text(MandateEditRules.summaries(FORM.copy(leaseTerm = null), MANDATE, listOf("Bonapriso"), FORMATTER)["budget"]),
+        )
+    }
+
+    @Test
+    fun `a rental requires its lease term, 1 to 12 months`() {
+        val rentals = listOf(
+            MANDATE.copy(listingType = ListingType.RENTAL),
+            MANDATE.copy(listingType = ListingType.RENTAL, mandateType = MandateType.LISTING),
+        )
+        for (mandate in rentals) {
+            assertNull(MandateEditRules.errors(FORM, mandate, FORMATTER)["leaseTerm"])
+            listOf(null, "", "0", "13", "abc").forEach {
+                assertEquals(
+                    "Indiquez la durée du bail.",
+                    MandateEditRules.errors(FORM.copy(leaseTerm = it), mandate, FORMATTER)["leaseTerm"],
+                    "${mandate.mandateType} leaseTerm=$it",
+                )
+            }
+        }
+        assertNull(MandateEditRules.errors(FORM.copy(leaseTerm = null), SALE_SEARCH, FORMATTER)["leaseTerm"])
+        assertNull(MandateEditRules.errors(FORM.copy(leaseTerm = null), SALE_LISTING, FORMATTER)["leaseTerm"])
+    }
+
+    @Test
+    fun `a lease-term error opens the budget group`() {
+        assertTrue("leaseTerm" in MandateEditRules.GROUPS.getValue("budget"))
+    }
+
+    @Test
+    fun `a rental sends the posted lease term, a sale its stored one`() {
+        assertEquals(6, MandateEditRules.request(FORM.copy(leaseTerm = "6"), MANDATE.copy(leaseTerm = 12)).leaseTerm)
+        assertNull(MandateEditRules.request(FORM.copy(leaseTerm = "6"), SALE_SEARCH).leaseTerm)
+        assertEquals(9, MandateEditRules.request(FORM.copy(leaseTerm = "6"), SALE_SEARCH.copy(leaseTerm = 9)).leaseTerm)
+    }
+
+    @Test
+    fun `a rental's budget summary ends with its lease term`() {
+        assertEquals(
+            "150K FCFA / mois · Dans moins d'1 mois · 12 mois",
             text(MandateEditRules.summaries(FORM, MANDATE, listOf("Bonapriso"), FORMATTER)["budget"]),
+        )
+        assertEquals(
+            "150K FCFA / mois · Dans moins d'1 mois",
+            text(MandateEditRules.summaries(FORM.copy(leaseTerm = "13"), MANDATE, listOf("Bonapriso"), FORMATTER)["budget"]),
+        )
+        assertFalse(
+            MandateEditRules.summaries(FORM.copy(priceAmount = "15 000 000"), SALE_SEARCH, listOf("Bonapriso"), FORMATTER)
+                .getValue("budget").contains("12 mois"),
         )
     }
 

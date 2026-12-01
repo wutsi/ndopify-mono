@@ -140,6 +140,10 @@ class MandateEditTemplateTest {
     @Test
     fun `renders the edit page the page-script test runs mandate js on`() {
         ScriptFixtures.write("mandate-edit", render(get("/mandates/201/edit")))
+        ScriptFixtures.write(
+            "mandate-edit-rental",
+            render(MandateCardsTest.MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = null)),
+        )
     }
 
     @Test
@@ -369,7 +373,8 @@ class MandateEditTemplateTest {
                 .param("rooms", "3")
                 .param("furnitureType", "ANY")
                 .param("priceAmount", "150000")
-                .param("movingPeriod", "WITHIN_1_MONTH"),
+                .param("movingPeriod", "WITHIN_1_MONTH")
+                .param("leaseTerm", "12"),
         )
 
         assertEquals(
@@ -401,6 +406,69 @@ class MandateEditTemplateTest {
             ?.replace('\u00a0', ' ')
             ?.replace('\u202f', ' ')
         assertEquals("15M FCFA · Dans 1 à 3 mois", budget)
+        // #445: a sale has no lease term.
+        assertNull(form.selectFirst("#leaseTerm"))
+    }
+
+    @Test
+    fun `a rental's budget group asks its lease term, preselected`() {
+        val page = render(MandateCardsTest.MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12))
+
+        val budget = page.selectFirst("form[data-edit-form] details[data-edit-group=budget]")!!
+        val select = assertNotNull(budget.selectFirst("select#leaseTerm[name=leaseTerm][required]"))
+        assertEquals("Durée du bail", budget.selectFirst("label[for=leaseTerm]")?.text())
+        assertEquals(listOf("Choisissez une durée") + (1..12).map { "$it mois" }, select.select("option").map { it.text() })
+        assertEquals(listOf("12"), select.select("option[selected]").map { it.attr("value") })
+        // After the moving period.
+        assertEquals(
+            listOf("movingPeriod", "leaseTerm"),
+            budget.select("[data-group=movingPeriod], [data-group=leaseTerm]").map { it.attr("data-group") },
+        )
+        assertEquals(
+            "250K FCFA / mois · Dans 1 à 3 mois · 12 mois",
+            budget.selectFirst("[data-group-value]")?.text()?.replace('\u00a0', ' ')?.replace('\u202f', ' '),
+        )
+    }
+
+    @Test
+    fun `a landlord's rental asks its lease term too`() {
+        val page = render(
+            MandateCardsTest.MANDATE.copy(mandateType = MandateType.LISTING, listingType = ListingType.RENTAL, leaseTerm = 2),
+        )
+
+        assertEquals(listOf("2"), page.select("#leaseTerm option[selected]").map { it.attr("value") })
+    }
+
+    @Test
+    fun `a rental created before the lease term opens on no choice`() {
+        val page = render(MandateCardsTest.MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = null))
+
+        assertEquals(listOf(""), page.select("#leaseTerm option[selected]").map { it.attr("value") })
+    }
+
+    @Test
+    fun `a rental saved without a lease term shows the error in the opened budget group`() {
+        doReturn(MandateCardsTest.MANDATE.copy(listingType = ListingType.RENTAL)).whenever(mandateClient).get(201)
+
+        val page = render(
+            post("/mandates/201/edit")
+                .param("neighborhoodIds", BONAPRISO.toString())
+                .param("propertyCategory", "RESIDENTIAL")
+                .param("propertyType", "HOUSE")
+                .param("rooms", "3")
+                .param("furnitureType", "ANY")
+                .param("parkings", "1")
+                .param("priceAmount", "150000")
+                .param("movingPeriod", "WITHIN_1_MONTH")
+                .param("leaseTerm", ""),
+        )
+
+        val budget = page.selectFirst("details[data-edit-group=budget]")!!
+        assertTrue(budget.hasAttr("open"))
+        assertFalse(page.selectFirst("details[data-edit-group=property]")!!.hasAttr("open"))
+        assertEquals("true", budget.selectFirst("#leaseTerm")?.attr("aria-invalid"))
+        assertFalse(budget.selectFirst("#leaseTerm-error")!!.hasAttr("hidden"))
+        assertEquals("Indiquez la durée du bail.", budget.selectFirst("#leaseTerm-error")?.text())
     }
 
     @Test

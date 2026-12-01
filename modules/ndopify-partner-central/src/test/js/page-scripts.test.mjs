@@ -162,7 +162,9 @@ const ALL_FIXTURES = [
     "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
     "mandate-co-brokerage", "mandate-contract",
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
-    "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit"
+    "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit",
+    /* #445: a rental's edit page, with its lease-term select. */
+    "mandate-edit-rental"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -938,6 +940,23 @@ test("join-area: the city select is never disabled while its list loads", async 
     assert.equal(citySelect.disabled, false, "a disabled select is dropped from the POST");
     assert.deepEqual(labels(citySelect), ["Chargement des villes…"]);
     assert.equal(citySelect.getAttribute("aria-invalid"), null);
+});
+
+test("mandate-edit: a rental's budget summary follows the chosen lease term", async () => {
+    const { fetch } = stubLocations({});
+    const page = await load("mandate-edit-rental", { fetch });
+    const summary = page.document.querySelector('[data-edit-group="budget"] [data-group-value]');
+    const lease = page.document.querySelector("#leaseTerm");
+
+    const text = () => summary.textContent.replace(/[\u00a0\u202f]/g, " ");
+
+    // An old rental mandate has no lease term yet: the summary leaves it out.
+    assert.equal(text(), "250K FCFA / mois · Dans 1 à 3 mois");
+    lease.value = "6";
+    lease.dispatchEvent(new page.window.Event("change", { bubbles: true }));
+
+    assert.equal(text(), "250K FCFA / mois · Dans 1 à 3 mois · 6 mois");
+    assert.deepEqual(page.errors, []);
 });
 
 test("mandate-edit: the chosen neighbourhoods stay selected", async () => {

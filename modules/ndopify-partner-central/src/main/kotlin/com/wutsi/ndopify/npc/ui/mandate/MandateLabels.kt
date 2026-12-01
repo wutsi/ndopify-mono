@@ -250,6 +250,8 @@ object MandateLabels {
                 mandate.availableFrom?.takeIf { owner }?.let { "Dès le " + formatter.date(it) }
                     ?: MOVE_IN_LABELS[mandate.movingPeriod] ?: NONE
                 ),
+            // A rental's lease term (#445), right after the date; a sale, or a rental created before #445, has none.
+            mandate.leaseTerm?.takeIf { !sale }?.let { LEASE_TERM to "$it mois" },
             "Catégorie" to (category(mandate.propertyCategory) ?: NONE),
             "Type de propriété" to (PROPERTY_TYPE_LABELS[mandate.propertyType] ?: "Indifférent"),
             mandate.levels?.takeIf { building }?.let { "Étages" to it.toString() },
@@ -272,4 +274,7 @@ object MandateLabels {
     }
 
     private const val NONE = "—"
+
+    /** The mandate page's lease-term row, kept among its visible criteria ([MandateViews]). */
+    const val LEASE_TERM = "Durée du bail"
 }

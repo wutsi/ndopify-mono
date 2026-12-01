@@ -130,6 +130,13 @@ class MandateCardsTest {
     }
 
     @Test
+    fun `a rental's card facts leave its lease term out`() {
+        val card = card(mandate = MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12))
+
+        assertEquals(listOf("Secteurs", "Budget", "Emménagement"), card.facts.map { it.first })
+    }
+
+    @Test
     fun `a rental card is unchanged`() {
         assertFalse(card().sale)
     }
