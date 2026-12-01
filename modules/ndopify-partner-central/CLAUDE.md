@@ -661,7 +661,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   proposal ndopify-server expired unanswered, counted "1 sans réponse"). `MatchViews` → `MatchView` (cards in `MatchRules.ORDER`,
   best score first within each status) and `MatchRules`: tags, the client's answer ("Envoyé le …" or, interested,
   "Intéressé le …": the latest step only), and "Pourquoi ce bien ?", the partial scores of ndopify-server's `Matcher` in words (neighbourhood, price,
-  rooms, amenities when some were asked, availability, furniture when asked; a building sale's card words its
+  rooms, amenities when some were asked, availability, furniture when asked, and last a rental's lease term when the
+  search states one — *Bail de 12 mois, comme demandé*, *Bail de 6 mois au lieu de 12*, or *Durée du bail non précisée*
+  when the listing (nor its mandate: `ListingSummary.leaseTerm`) states none, #446; a building sale's card words its
   *unités* and *étages* instead, and its title is *Immeuble · 12 unités · 3 étages*). An ACTIVE or EXPIRED card (`MatchRules.ACTIONABLE`) is sent to the client
   (again, for an expired one) or set aside by `MatchController`, `POST /mandates/{mandateId}/matches/{matchId}/propose|dismiss`, which reads the match
   first: one of another mandate than the URL's or no longer ACTIVE / EXPIRED is `changed` without any call (no second e-mail on

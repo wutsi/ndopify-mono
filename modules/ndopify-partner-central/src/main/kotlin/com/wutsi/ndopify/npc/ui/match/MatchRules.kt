@@ -2,6 +2,7 @@ package com.wutsi.ndopify.npc.ui.match
 
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
@@ -86,9 +87,10 @@ object MatchRules {
     }
 
     /**
-     * "Pourquoi ce bien ?": neighbourhood, price, rooms, amenities (only when some were asked), availability and
-     * furniture (only when asked), from the match's partial scores, which ndopify-server's `Matcher` computes. A
-     * building sold as a whole reads its units and its étages instead of its rooms, amenities and furniture.
+     * "Pourquoi ce bien ?": neighbourhood, price, rooms, amenities (only when some were asked), availability,
+     * furniture (only when asked) and, last, a rental's lease term (only when the search states one), from the match's
+     * partial scores, which ndopify-server's `Matcher` computes. A building sold as a whole reads its units and its
+     * étages instead of its rooms, amenities and furniture.
      */
     fun fit(match: Match, mandate: Mandate, listing: ListingSummary): List<FitLine> {
         if (FindPropertyRules.buildingSale(mandate.listingType, mandate.propertyType)) {
@@ -108,6 +110,7 @@ object MatchRules {
             amenities(match, mandate),
             availability(match, FindPropertyRules.isSale(mandate.listingType)),
             furniture(match, mandate, listing),
+            leaseTerm(match, mandate, listing),
         )
     }
 
@@ -142,6 +145,9 @@ object MatchRules {
 
     /** "3 étages", "1 étage". */
     fun levels(count: Int): String = "$count " + plural(count, "étage", "étages")
+
+    /** "12 mois", "1 mois": *mois* is invariable. */
+    fun months(count: Int): String = "$count mois"
 
     private fun neighborhood(match: Match): FitLine =
         when {
@@ -187,6 +193,24 @@ object MatchRules {
         val count = listing.levels ?: return FitLine(false, "Nombre d'étages non précisé")
         val text = levels(count)
         return if (match.levelsScore >= FULL) FitLine(true, "$text, comme demandé") else FitLine(false, "$text au lieu de $searched")
+    }
+
+    /**
+     * A rental's lease term (#446): no line on a sale, nor when the search states none; a listing that states none (nor
+     * its mandate) says so. [ListingSummary.leaseTerm] is the listing's own term, else its mandate's, as the matcher
+     * reads it.
+     */
+    private fun leaseTerm(match: Match, mandate: Mandate, listing: ListingSummary): FitLine? {
+        if (mandate.listingType != ListingType.RENTAL) {
+            return null
+        }
+        val searched = mandate.leaseTerm?.takeIf { it > 0 } ?: return null
+        val listed = listing.leaseTerm?.takeIf { it > 0 } ?: return FitLine(false, "Durée du bail non précisée")
+        return if (match.leaseTermScore >= FULL) {
+            FitLine(true, "Bail de ${months(listed)}, comme demandé")
+        } else {
+            FitLine(false, "Bail de ${months(listed)} au lieu de $searched")
+        }
     }
 
     private fun type(match: Match, mandate: Mandate, listing: ListingSummary): FitLine? {

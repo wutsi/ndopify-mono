@@ -443,4 +443,57 @@ class MatchRulesTest {
 
     private fun date(year: Int, month: Int, day: Int): Date =
         Date.from(ZonedDateTime.of(year, month, day, 12, 0, 0, 0, ZoneId.of("Africa/Douala")).toInstant())
+
+    private fun leaseFit(searched: Int?, listed: Int?, score: Double, listingType: ListingType = ListingType.RENTAL) =
+        MatchRules.fit(
+            MATCH_A.copy(leaseTermScore = score),
+            MANDATE.copy(listingType = listingType, leaseTerm = searched),
+            LISTING_A.copy(leaseTerm = listed),
+        )
+
+    private fun List<FitLine>.leaseLines() = filter { it.text.startsWith("Bail") || it.text.startsWith("Durée du bail") }
+
+    @Test
+    fun `fit - rental same lease term`() {
+        assertEquals(FitLine(true, "Bail de 12 mois, comme demandé"), leaseFit(12, 12, 1.0).last())
+    }
+
+    @Test
+    fun `fit - rental other lease term`() {
+        assertEquals(FitLine(false, "Bail de 6 mois au lieu de 12"), leaseFit(12, 6, 0.5).last())
+    }
+
+    @Test
+    fun `fit - rental listing without lease term`() {
+        assertEquals(FitLine(false, "Durée du bail non précisée"), leaseFit(12, null, 1.0).last())
+    }
+
+    @Test
+    fun `fit - rental one month`() {
+        assertEquals(FitLine(false, "Bail de 1 mois au lieu de 12"), leaseFit(12, 1, 1.0 / 12).last())
+    }
+
+    @Test
+    fun `fit - rental search without lease term`() {
+        assertEquals(emptyList(), leaseFit(null, 12, 1.0).leaseLines())
+    }
+
+    @Test
+    fun `fit - sale has no lease line`() {
+        assertEquals(emptyList(), leaseFit(12, 12, 1.0, ListingType.SALE).leaseLines())
+        assertEquals(
+            emptyList(),
+            MatchRules.fit(
+                MATCH_A,
+                buildingSearch.copy(leaseTerm = 12),
+                building(units = 10, levels = 3).copy(leaseTerm = 12),
+            ).leaseLines(),
+        )
+    }
+
+    @Test
+    fun months() {
+        assertEquals("1 mois", MatchRules.months(1))
+        assertEquals("12 mois", MatchRules.months(12))
+    }
 }
