@@ -407,6 +407,15 @@
     color: var(--color-fg);
 }
 
+/* #448: a profile badge says what the customer is ("Expat"), not a state: a filled ink pill, white text (about 20:1
+   on text-default), never a status colour. It sits in the contact card, beside "Nationalité : <pays>", never in the
+   mandate header, which keeps its one kind badge. */
+.status-tag--profile {
+    border-color: var(--color-fg);
+    background: var(--color-fg);
+    color: var(--color-bg);
+}
+
 /* The whole card opens the mandate: the title's link covers it. */
 .mandate-card {
     position: relative;
@@ -1139,6 +1148,14 @@ h1.alert__title {
     align-items: center;
     gap: var(--space-2);
     overflow-wrap: break-word;
+}
+
+/* #448: the nationality, then its "Expat" badge (the badge drops to the next line rather than squeezing a long
+   country name). The line keeps the phone and e-mail lines' 44px rhythm, though it holds no link. */
+.contact-card__nationality {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    min-height: var(--target);
 }
 
 /* "Voir tous les critères": folded under the key facts. */

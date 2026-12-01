@@ -41,6 +41,14 @@
  * months with an empty first option and nothing preselected, no "Indifférent"; a missing or hand-edited value outside
  * 1–12 reads "Indiquez la durée du bail." The review adds "Bail de N mois" under the monthly budget. A purchase never
  * shows it and sends null.
+ *
+ * #448 — step "Vos coordonnées" asks the customer's nationality (CreateMandateRequest.nationality, ISO 3166-1
+ * alpha-2): a required native select, the tenant's country (Cameroun) first, then every other country by its French
+ * name in French alphabetical order, nothing preselected; the select's options are the list (countryName). A missing
+ * or unknown code reads "Indiquez votre nationalité." under the field and in the step's error summary — the summary
+ * lists every visible error of the step as a link to its field, opened by "Suivant" or by the server's re-render
+ * (?sample=nationality-missing), and follows the errors as they are fixed. The review lists "Nationalité : France" in
+ * the contact block. ?sample=contact opens the step blank, ?sample=nationality-expat the review with France.
  */
 (function () {
     "use strict";
@@ -51,6 +59,9 @@
     var LEASE_MISSING = "Indiquez la durée du bail.";
     // #445 PROTOTYPE: set by a ?sample= that opens the budget step as the server re-renders it after a refused POST.
     var sampleLeaseError = false;
+    // #448 PROTOTYPE: set by ?sample=nationality-missing, the contact step as the server re-renders a refused POST.
+    var sampleNationalityError = false;
+    var NATIONALITY_MISSING = "Indiquez votre nationalité.";
     var MAX_NEIGHBORHOODS = 3;
     var MAX_COMMENTS = 500;
     var CURRENCY = "XAF";
@@ -511,6 +522,27 @@
                 email: "b.fouda@gmial.com", firstName: "", lastName: "", whatsappNumber: null,
                 preferredContactPeriod: null
             }
+        },
+        // #448: the contact step blank, as a first visit renders it: "Nationalité" on "Choisissez un pays".
+        contact: {
+            step: "contact",
+            answers: {
+                firstName: "", lastName: "", nationality: null, email: "", whatsappNumber: null,
+                preferredContactPeriod: null
+            }
+        },
+        // #448: the same step posted without a nationality (or with a hand-edited unknown code): it opens as the
+        // server re-renders it — "Indiquez votre nationalité." under the field and in the summary on top (focused),
+        // the select back on "Choisissez un pays", every other answer kept.
+        "nationality-missing": {
+            step: "contact",
+            nationalityError: true,
+            answers: { nationality: "XX" }
+        },
+        // #448: the review of a customer whose nationality isn't the tenant's: "Nationalité : France".
+        "nationality-expat": {
+            step: "revue",
+            answers: { nationality: "FR" }
         }
     };
 
@@ -529,6 +561,7 @@
             financingType: "CASH",
             firstName: "Bertrand",
             lastName: "Fouda",
+            nationality: "CM",
             email: "b.fouda@example.com",
             whatsappNumber: "+237690334455",
             preferredContactPeriod: "AFTERNOON"
@@ -547,6 +580,7 @@
             store.remove(KEYS.done);
         }
         sampleLeaseError = !!SAMPLES[name].leaseError;
+        sampleNationalityError = !!SAMPLES[name].nationalityError;
         // #380: the refusal stays on screen until the address itself is corrected and saved.
         if (SAMPLES[name].emailInvalid && loadAnswers().email === answers.email) {
             store.set(KEYS.emailInvalid, "1");
@@ -586,6 +620,52 @@
             errorEl.hidden = true;
             target.removeAttribute("aria-invalid");
         }
+        renderErrorSummary(errorEl.closest(".step"), false);
+    }
+
+    // #448: the French name of a country code, read from the contact step's select (its options are the list);
+    // "" for a blank or unknown code — the server refuses one too.
+    function countryName(code) {
+        var select = document.getElementById("nationality");
+        if (!code || !select) return "";
+        for (var i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === code) return select.options[i].textContent.trim();
+        }
+        return "";
+    }
+
+    /*
+     * #448: a step's error summary (the contact step has one): a link per visible field error, in the step's order,
+     * to its field. [open] shows it (on "Suivant", on the server's re-render); otherwise it only follows the errors
+     * while it is shown, and hides once none is left. Returns the summary when it is shown.
+     */
+    function renderErrorSummary(slide, open) {
+        var box = slide ? slide.querySelector("[data-error-summary]") : null;
+        if (!box || (box.hidden && !open)) return null;
+        var list = box.querySelector("[data-error-summary-list]");
+        var errors = $all(".field__error", slide).filter(function (el) {
+            return !el.hidden && !el.closest("[hidden]");
+        });
+        list.textContent = "";
+        errors.forEach(function (el) {
+            var name = el.id.replace(/-error$/, "");
+            var target = document.getElementById(name) || slide.querySelector('[name="' + name + '"]');
+            var item = document.createElement("li");
+            var link = document.createElement("a");
+            link.href = "#" + (target && target.id ? target.id : el.id);
+            link.textContent = el.querySelector("[data-error-text]").textContent;
+            link.addEventListener("click", function (event) {
+                if (!target) return;
+                event.preventDefault();
+                target.focus();
+            });
+            item.appendChild(link);
+            list.appendChild(item);
+        });
+        box.querySelector("[data-error-summary-title]").textContent = errors.length > 1
+            ? errors.length + " réponses à corriger" : "Une réponse à corriger";
+        box.hidden = errors.length === 0;
+        return box.hidden ? null : box;
     }
 
     // aria-disabled (not the disabled attribute) keeps buttons in the tab order so their
@@ -904,7 +984,8 @@
                     (isSale(a) || leaseValid(a.leaseTerm));
             case "contact":
                 return !!a.firstName && !!a.lastName && EMAIL_PATTERN.test(a.email || "") &&
-                    /^\+[1-9]\d{6,14}$/.test(a.whatsappNumber || "") && !!PERIOD_LABELS[a.preferredContactPeriod];
+                    /^\+[1-9]\d{6,14}$/.test(a.whatsappNumber || "") && !!PERIOD_LABELS[a.preferredContactPeriod] &&
+                    !!countryName(a.nationality);
             default:
                 return false;
         }
@@ -968,6 +1049,8 @@
             leaseTerm: isSale(a) ? null : a.leaseTerm,
             firstName: a.firstName,
             lastName: a.lastName,
+            // #448: CreateMandateRequest.nationality, ISO 3166-1 alpha-2.
+            nationality: a.nationality,
             email: a.email,
             whatsappNumber: a.whatsappNumber,
             preferredContactPeriod: a.preferredContactPeriod,
@@ -1481,6 +1564,9 @@
 
         firstName.value = answers.firstName || "";
         lastName.value = answers.lastName || "";
+        // #448: an unknown saved code (hand-edited) leaves the select on "Choisissez un pays".
+        var nationality = $("#nationality");
+        nationality.value = countryName(answers.nationality) ? answers.nationality : "";
         email.value = answers.email || "";
         comments.value = answers.comments || "";
         setChecked("preferredContactPeriod", answers.preferredContactPeriod);
@@ -1502,10 +1588,34 @@
         });
 
         return {
-            onShow: showServerEmailError,
+            onShow: function () {
+                showServerEmailError();
+                // #448 PROTOTYPE: the server's re-render of a POST without a nationality (or an unknown code): the
+                // field flagged, the summary on top and focused, every other answer kept.
+                if (sampleNationalityError) {
+                    sampleNationalityError = false;
+                    setFieldError(nationality, $("#nationality-error"), NATIONALITY_MISSING);
+                }
+                var summary = renderErrorSummary(nationality.closest(".step"), true);
+                if (summary) {
+                    window.setTimeout(function () {
+                        summary.focus();
+                    }, 0);
+                }
+            },
             fields: [
                 textField(firstName, "Saisissez votre prénom.", nameValidity),
                 textField(lastName, "Saisissez votre nom.", nameValidity),
+                {
+                    target: nationality,
+                    error: $("#nationality-error"),
+                    touched: function () {
+                        return nationality.value !== "";
+                    },
+                    validate: function () {
+                        return countryName(nationality.value) ? "" : NATIONALITY_MISSING;
+                    }
+                },
                 textField(email, "Saisissez votre adresse email.", emailValidity),
                 phoneField($("#whatsappNumber"), phone, "Saisissez votre numéro WhatsApp."),
                 radioField("preferredContactPeriod", "Indiquez quand votre agent peut vous contacter.")
@@ -1514,6 +1624,7 @@
                 return {
                     firstName: firstName.value.trim(),
                     lastName: lastName.value.trim(),
+                    nationality: nationality.value || null,
                     email: email.value.trim().toLowerCase(),
                     whatsappNumber: phone.e164(),
                     preferredContactPeriod: checkedValue("preferredContactPeriod"),
@@ -1584,7 +1695,7 @@
                 movingPeriod: MOVE_IN_LABELS[a.movingPeriod] || "",
                 financing: FINANCING_LABELS[a.financingType] || "",
                 contact: isStepComplete("contact", a)
-                    ? [a.firstName + " " + a.lastName, a.email, formatPhone(a.whatsappNumber),
+                    ? [a.firstName + " " + a.lastName, "Nationalité\u00A0: " + countryName(a.nationality), a.email, formatPhone(a.whatsappNumber),
                         "Contact " + PERIOD_LABELS[a.preferredContactPeriod]].join("\n")
                     : ""
             };
@@ -1795,6 +1906,8 @@
                 setFieldError(field.target, field.error, message);
                 if (message && !firstInvalid) firstInvalid = field;
             });
+            // #448: the step's error summary (contact step) lists what is left to correct, or hides.
+            renderErrorSummary(slideAt(index), true);
             if (firstInvalid) {
                 var focusable = firstInvalid.target.matches("input, select, textarea, [tabindex]")
                     ? firstInvalid.target

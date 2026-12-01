@@ -191,8 +191,9 @@
                     <!--
                         Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
                         then the number (tel:, as phones expect of a number) with its WhatsApp button beside it, then
-                        the e-mail. "Modifier" corrects a mistyped detail until the mandate is closed: the correction
-                        shows on all of the customer's mandates.
+                        the e-mail, then the nationality. #448: "Modifier" opens mandate/edit.html on its Nationalité
+                        group (#nationality-group), for this mandate only, and shows only while that page is open
+                        (Assigné, En approbation).
                     -->
                     <div class="contact-card">
                         <p class="contact-card__headline">
@@ -208,6 +209,20 @@
                         <p class="contact-card__line contact-card__email" data-contact-email-line>
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>
                             <span><span class="visually-hidden">Adresse e-mail&nbsp;: </span><a data-contact="email"></a></span>
+                        </p>
+                        <!--
+                            #448: the nationality given with this mandate (Mandate.nationality), by its French name.
+                            The tenant's country reads "Nationalité : Cameroun", no badge; another country adds the
+                            "Expat" profile badge (status-tag--profile: a filled ink pill that describes the customer,
+                            not a state — never a status colour, and in words; the header keeps its one kind badge); a mandate created before #448 reads "Non renseignée",
+                            no badge. Static markup: 301's render (Cameroun). ?id=202 is a French customer, ?id=201 a
+                            mandate without one. The country is read on this page only; the offer card (index.html) shows
+                            the Expat badge alone, and no other card, e-mail or Telegram message shows either.
+                        -->
+                        <p class="contact-card__line contact-card__nationality" data-contact-nationality-line>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            <span>Nationalité&nbsp;: <span data-contact="nationality">Cameroun</span></span>
+                            <span class="status-tag status-tag--profile" data-contact-expat hidden>Expat</span>
                         </p>
                         <p class="contact-card__actions" data-contact-actions>
                             <a class="btn btn--primary btn--compact" data-contact-schedule hidden>Planifier une

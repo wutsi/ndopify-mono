@@ -2022,6 +2022,44 @@
         }
     };
 
+    /*
+     * #448: the nationality given with each mandate (Mandate.nationality, ISO 3166-1 alpha-2), kept in its "fields"
+     * as UpdateMandateRequest names it: a mandate's own value, never the customer's (another mandate of the same
+     * customer keeps its own). 202's customer and offer 103's are French (expats: 103's card on index.html shows the
+     * Expat badge), 102, 201 and 208 were created before #448 and have none ("Non renseignée"); every other one is
+     * Cameroonian. 104 lives in France but is Cameroonian: the phone's
+     * country says nothing about the nationality.
+     */
+    var TENANT_COUNTRY = "CM";
+    var NATIONALITY_SAMPLES = { 103: "FR", 202: "FR", 102: null, 201: null, 208: null };
+    Object.keys(MANDATES).forEach(function (id) {
+        var f = MANDATES[id].fields;
+        if (f.nationality !== undefined) return;
+        f.nationality = Object.prototype.hasOwnProperty.call(NATIONALITY_SAMPLES, id)
+            ? NATIONALITY_SAMPLES[id] : TENANT_COUNTRY;
+    });
+
+    // #448: the French names of the countries the prototype lists — the subset the wizards' and the edit page's
+    // selects carry (production: Locale.getISOCountries(), Locale.FRENCH display names, a French Collator).
+    var COUNTRY_NAMES = {
+        CM: "Cameroun", ZA: "Afrique du Sud", DZ: "Algérie", DE: "Allemagne", BE: "Belgique", BJ: "Bénin",
+        BF: "Burkina Faso", CA: "Canada", CN: "Chine", CG: "Congo-Brazzaville", CD: "Congo-Kinshasa",
+        CI: "Côte d’Ivoire", ES: "Espagne", US: "États-Unis", FR: "France", GA: "Gabon", GH: "Ghana",
+        GQ: "Guinée équatoriale", IN: "Inde", IT: "Italie", LB: "Liban", ML: "Mali", MA: "Maroc", NE: "Niger",
+        NG: "Nigeria", CF: "République centrafricaine", GB: "Royaume-Uni", RU: "Russie", SN: "Sénégal",
+        CH: "Suisse", TD: "Tchad", TG: "Togo", TN: "Tunisie", ZW: "Zimbabwe"
+    };
+
+    // "Cameroun", "France", or "Non renseignée" for none (a mandate created before #448) or an unknown code.
+    function nationalityLabel(code) {
+        return (code && COUNTRY_NAMES[code]) || "Non renseignée";
+    }
+
+    // Expat is derived, never stored: a known nationality other than the tenant's country.
+    function isExpat(code) {
+        return !!code && !!COUNTRY_NAMES[code] && code !== TENANT_COUNTRY;
+    }
+
     /* ---------- v2: sale or rental (Mandate.listingType) ---------- */
 
     // A SALE mandate: a buyer's search or a seller's property. Everything else is a RENTAL, as before.
@@ -3509,11 +3547,18 @@
         mail.href = c.email ? "mailto:" + c.email : "";
         mail.textContent = c.email || "";
         mail.setAttribute("aria-label", c.email ? "Adresse e-mail : " + c.email : "");
-        // Modifier and its row disappear together when the mandate is terminal.
+        // #448: the mandate's nationality (not the customer's), and the "Expat" profile badge when it isn't the
+        // tenant's country; "Non renseignée", no badge, for a mandate created before.
+        var nationality = fieldsOf(id).nationality;
+        $('[data-contact="nationality"]').textContent = nationalityLabel(nationality);
+        $("[data-contact-expat]").hidden = !isExpat(nationality);
+        // #448: Modifier corrects the mandate's nationality, on the mandate's edit page (this mandate only), opened
+        // on its Nationalité group. It shows only while that page is open (Assigné, En approbation), and its row
+        // disappears with it. customer-edit.html stays in the prototype tree, no longer linked from here.
         var edit = $("[data-contact-edit]");
-        var editable = CUSTOMER_EDITABLE_STATUSES.indexOf(stateOf(id).status) !== -1;
-        edit.href = "mandate/customer-edit.html?id=" + encodeURIComponent(id);
-        edit.setAttribute("aria-label", "Modifier les coordonnées " + p.of);
+        var editable = EDITABLE_STATUSES.indexOf(stateOf(id).status) !== -1;
+        edit.href = "mandate/edit.html?id=" + encodeURIComponent(id) + "#nationality-group";
+        edit.setAttribute("aria-label", "Modifier la nationalité " + p.of);
         edit.hidden = !editable;
         $("[data-contact-actions]").hidden = !editable;
 
@@ -4721,6 +4766,20 @@
         $('[data-group="leaseTerm"]', form).hidden = sale;
         field("leaseTerm").value = f.leaseTerm == null ? "" : String(f.leaseTerm);
         field("comments").value = f.comments || "";
+        // #448: the mandate's nationality, preselected. "Non renseignée" is an option only while the mandate has none
+        // (created before #448): once set, a nationality is corrected, never cleared.
+        var unsetNationality = $("[data-nationality-unset]", form);
+        if (f.nationality && COUNTRY_NAMES[f.nationality]) unsetNationality.remove();
+        field("nationality").value = f.nationality && COUNTRY_NAMES[f.nationality] ? f.nationality : "";
+        // #448: reached from the contact card's Modifier (#nationality-group), the group opens unfolded.
+        if (window.location.hash === "#nationality-group") {
+            var nationalityGroup = $('[data-edit-group="nationality"]', form);
+            nationalityGroup.open = true;
+            window.setTimeout(function () {
+                nationalityGroup.scrollIntoView({ block: "start" });
+                field("nationality").focus({ preventScroll: true });
+            }, 0);
+        }
 
         /* Dependent fields */
         var neighborhoodSelect = $("#neighborhoodIds", form);
@@ -4957,6 +5016,10 @@
             comments: function () {
                 var text = field("comments").value.trim();
                 return text ? (text.length > 40 ? text.slice(0, 40) + "…" : text) : "Aucune";
+            },
+            // #448: "France", or "Non renseignée"; the badge is the mandate page's, not the summary's.
+            nationality: function () {
+                return nationalityLabel(field("nationality").value);
             }
         };
 
@@ -5089,7 +5152,9 @@
                 movingPeriod: checked("movingPeriod"),
                 // #445: a rental saves the chosen lease term; a sale keeps its stored value (null).
                 leaseTerm: visible("leaseTerm") ? leaseTermOf(field("leaseTerm").value) : stored("leaseTerm"),
-                comments: field("comments").value.trim() || null
+                comments: field("comments").value.trim() || null,
+                // #448: the chosen country; "Non renseignée" kept saves none (the server keeps a missing value).
+                nationality: field("nationality").value || stored("nationality")
             };
             // #304: the documents of a sale, saved into the mandate's own field (ownershipDocuments for a landlord's
             // property, titleDocuments for a client's search); a rental keeps whatever the mandate already had.

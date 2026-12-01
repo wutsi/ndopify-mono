@@ -62,6 +62,9 @@
     ?id=201&errors=1 opens that page as the server re-renders the refused POST (the group open, the error shown).
     PROTOTYPE: ?id=101 to 103 once accepted, 201, 202, 208, 209, 210, 305 or 310; any other mandate, or one approved
     since, shows the locked view.
+    #448: a "Nationalité" group, last: the mandate's nationality, preselected (same list and order as the wizards), or
+    "Non renseignée" for a mandate created before #448, which keeping saves as none. ?id=202 (France), ?id=201 / 208
+    (none).
     The changes are kept in the session (KEYS.mandates, the mandate's "fields").
 -->
 <body data-page="mandate-edit">
@@ -364,6 +367,67 @@
                                 <div class="field">
                                     <label class="field__label" for="comments">Autres précisions <span class="field__optional">(facultatif)</span></label>
                                     <textarea class="input input--textarea" id="comments" name="comments" rows="4" maxlength="500"></textarea>
+                                </div>
+                        </div>
+                    </details>
+
+                    <!-- #448: the nationality given with this mandate (UpdateMandateRequest.nationality), corrected
+                         for this mandate only — never the customer's other mandates. Same list and order as the two
+                         wizards (the tenant's country first, then the French alphabetical order), preselected. A
+                         mandate created before #448 has none: the select opens on "Non renseignée", and keeping it
+                         saves nothing (the server keeps a missing value). Production renders that option only for
+                         such a mandate: once set, a nationality can be corrected, not cleared. ?id=202 is preselected
+                         on France, ?id=201 and ?id=208 open on "Non renseignée". The contact card's Modifier
+                         (mandate.html) links here with #nationality-group, which opens the group. -->
+                    <details class="edit-group" data-edit-group="nationality" id="nationality-group">
+                        <summary>
+                            <span class="edit-group__title">Nationalité</span>
+                            <span class="edit-group__value" data-group-value></span>
+                        </summary>
+                        <div class="edit-group__body">
+                                <div class="field">
+                                    <label class="field__label" for="nationality">Nationalité</label>
+                                    <select class="input select" id="nationality" name="nationality" aria-describedby="nationality-hint">
+                                        <option value="" data-nationality-unset>Non renseignée</option>
+                                        <option value="CM">Cameroun</option>
+                                        <option value="ZA">Afrique du Sud</option>
+                                        <option value="DZ">Algérie</option>
+                                        <option value="DE">Allemagne</option>
+                                        <option value="BE">Belgique</option>
+                                        <option value="BJ">Bénin</option>
+                                        <option value="BF">Burkina Faso</option>
+                                        <option value="CA">Canada</option>
+                                        <option value="CN">Chine</option>
+                                        <option value="CG">Congo-Brazzaville</option>
+                                        <option value="CD">Congo-Kinshasa</option>
+                                        <option value="CI">Côte d’Ivoire</option>
+                                        <option value="ES">Espagne</option>
+                                        <option value="US">États-Unis</option>
+                                        <option value="FR">France</option>
+                                        <option value="GA">Gabon</option>
+                                        <option value="GH">Ghana</option>
+                                        <option value="GQ">Guinée équatoriale</option>
+                                        <option value="IN">Inde</option>
+                                        <option value="IT">Italie</option>
+                                        <option value="LB">Liban</option>
+                                        <option value="ML">Mali</option>
+                                        <option value="MA">Maroc</option>
+                                        <option value="NE">Niger</option>
+                                        <option value="NG">Nigeria</option>
+                                        <option value="CF">République centrafricaine</option>
+                                        <option value="GB">Royaume-Uni</option>
+                                        <option value="RU">Russie</option>
+                                        <option value="SN">Sénégal</option>
+                                        <option value="CH">Suisse</option>
+                                        <option value="TD">Tchad</option>
+                                        <option value="TG">Togo</option>
+                                        <option value="TN">Tunisie</option>
+                                        <option value="ZW">Zimbabwe</option>
+                                    </select>
+                                </div>
+                                <div class="hint" id="nationality-hint">
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p>La correction ne vaut que pour ce mandat.</p>
                                 </div>
                         </div>
                     </details>

@@ -94,6 +94,9 @@
                 with a budget ("15M FCFA", no "/ mois") and "Achat prévu" instead of "Emménagement".
                 v2 (#276): the type badge is a status-tag of the type variant (an ink keyline, not a status colour) and
                 both a sale and a rental carry it.
+                #448: an offer whose customer is an expat (103, French) carries the filled "Expat" profile badge on its
+                own line under the title; nothing else about the customer shows before acceptance. 101 and 104
+                (Cameroonian) and 102 (no nationality) have none.
             -->
             <p class="visually-hidden" role="status" data-assignments-status></p>
             <section class="home-section" aria-labelledby="assignments-title" data-assignments-section>
@@ -316,6 +319,11 @@
                                     <span>Il reste <strong data-timer-value>38 min</strong></span>
                                 </p>
                             </div>
+                            <!-- #448: the customer is an expat (a nationality other than the tenant's): the Expat
+                                 profile badge, alone on its line under the title — never in the title row beside the
+                                 kind badge. No country, no name nor contact before acceptance; no line at all for a
+                                 customer of the tenant's country (101, 104) or without a nationality (102). -->
+                            <p class="assignment__profile"><span class="visually-hidden">Profil du client&nbsp;: </span><span class="status-tag status-tag--profile">Expat</span></p>
                             <dl class="assignment__facts">
                                 <div>
                                     <dt>Secteurs</dt>

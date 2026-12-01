@@ -68,3 +68,31 @@
 .count-fields[hidden] {
     display: none;
 }
+
+/* #448: a step's error summary (the contact step's), on top of the step: the error alert, one link per answer to
+   correct, each a 44px row so a thumb lands on it; focused on the server's re-render, without a visible outline. */
+.error-summary {
+    margin-bottom: var(--space-4);
+}
+
+.error-summary:focus {
+    outline: none;
+}
+
+.error-summary[hidden] {
+    display: none;
+}
+
+.error-summary__list {
+    margin: 0;
+    padding-inline-start: var(--space-4);
+}
+
+.error-summary__list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
