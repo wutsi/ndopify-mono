@@ -14,7 +14,8 @@
  *   slim-select over the mandate's city (GET /locations, at most 3) or a native multiple select without it,
  *   amounts formatted as typed, and the implied
  *   rate a sale's price makes (per m² for a plot, per unit for a building; display only);
- * - contract page: the visit fee formatted as typed, like the closing page's rent;
+ * - contract page: the visit fee formatted as typed, like the closing page's rent, and the commission's estimate
+ *   updated as the rate is typed (display only);
  * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
  *   saved line never changes);
  * - closing page: the agreed rent formatted as typed, the same way.
@@ -547,6 +548,32 @@
     // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
         bindAmount($("#visitFee"));
+        initCommissionEstimate();
+    }
+
+    // The commission in money as the rate is typed: the rate (1..20, two decimals at most, a comma or a dot — what
+    // MandateRates accepts) of the base the page renders (data-commission-base: a sale's price, a rental's rent × its
+    // lease term). Hidden for an invalid rate, never "0 FCFA" nor "NaN"; the page renders none without a base.
+    function initCommissionEstimate() {
+        var input = $("#commissionRate");
+        var estimate = $("[data-commission-estimate]");
+        if (!input || !estimate) return;
+        var base = Number(estimate.getAttribute("data-commission-base"));
+        var amount = $("[data-commission-estimate-amount]", estimate);
+        if (!(base > 0) || !amount) return;
+        function render() {
+            var typed = input.value.trim();
+            var rate = /^\d{1,2}([.,]\d{1,2})?$/.test(typed) ? Number(typed.replace(",", ".")) : NaN;
+            if (!(rate >= 1 && rate <= 20)) {
+                estimate.hidden = true;
+                return;
+            }
+            amount.textContent = window.NdUtil.compactNumber(Math.round(base * rate / 100), decimalSeparator()) +
+                "\u00a0" + currency();
+            estimate.hidden = false;
+        }
+        input.addEventListener("input", render);
+        render();
     }
 
     /* ---------- mandate/co-brokerage.html (#440) ---------- */

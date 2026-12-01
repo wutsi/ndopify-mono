@@ -160,7 +160,7 @@ const ALL_FIXTURES = [
     "offer-property", "offer-terms-sale", "offer-features-residential-sale", "offer-features-commercial-sale",
     "offer-features-residential-rental", "find-property-residential-sale", "find-budget-building-sale",
     "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
-    "mandate-co-brokerage",
+    "mandate-co-brokerage", "mandate-contract",
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
     "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit"
 ];
@@ -184,6 +184,30 @@ test("mandate, co-brokerage: the new estimate is previewed as the share is typed
     input.value = "51";
     input.dispatchEvent(new document.defaultView.Event("input"));
     assert.equal(preview.hidden, true);
+});
+
+test("mandate, contract: the commission in money follows the typed rate", async () => {
+    const { document, errors } = await load("mandate-contract");
+    assert.deepEqual(errors, []);
+    const input = document.querySelector("#commissionRate");
+    const estimate = document.querySelector("[data-commission-estimate]");
+    const amount = () => document.querySelector("[data-commission-estimate-amount]").textContent.replace(/\u00A0/g, " ");
+    assert.equal(estimate.hidden, false);
+    assert.equal(amount(), "12,5M FCFA");
+    const typed = (value) => {
+        input.value = value;
+        input.dispatchEvent(new document.defaultView.Event("input"));
+    };
+    typed("7,5");
+    assert.equal(estimate.hidden, false);
+    assert.equal(amount(), "18,75M FCFA");
+    typed("21");
+    assert.equal(estimate.hidden, true);
+    typed("abc");
+    assert.equal(estimate.hidden, true);
+    typed("3");
+    assert.equal(estimate.hidden, false);
+    assert.equal(amount(), "7,5M FCFA");
 });
 
 test("offer-property, terms: the price is grouped by thousands as it is typed", async () => {

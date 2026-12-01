@@ -41,7 +41,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * page's `sent` / `resent` outcome, `changed` for a 403 / 404 / 409 (the mandate moved on), `email-conflict` when the
  * customer's address is another account's, `error` for a 5xx.
  *
- * The form posts without any script: the page has no page script, and the rules mirror ndopify-server's.
+ * Under the commission, the estimate in money ([MandateContractRules.base] / [MandateContractRules.estimate], compact
+ * amounts): rendered with the form's rate, left out without a base, hidden for an invalid rate. `mandate.js` updates it
+ * as the rate is typed (display only); the visit fee is formatted as typed. The form posts without any script, and the
+ * rules mirror ndopify-server's.
  */
 @Controller
 @RequestMapping("/mandates/{id}/contract")
@@ -138,7 +141,16 @@ class MandateContractController(
         model.addAttribute("email", email(mandate, contract))
         model.addAttribute("signatureTtlDays", MandateRules.signatureTtlDays(contract))
         model.addAttribute("months", MandateContractRules.months(contract))
-        model.addAttribute("currency", TenantFormatter(tenantContext.getTenant()).currency())
+        val formatter = TenantFormatter(tenantContext.getTenant())
+        model.addAttribute("currency", formatter.currency())
+        model.addAttribute("decimalSeparator", formatter.decimalSeparator())
+        val base = MandateContractRules.base(mandate)
+        model.addAttribute("commissionBase", base)
+        model.addAttribute("commissionBaseLabel", base?.let { formatter.compactMoney(it) })
+        model.addAttribute(
+            "commissionEstimate",
+            MandateContractRules.estimate(form.commissionRate, base)?.let { formatter.compactMoney(it) },
+        )
         return VIEW
     }
 

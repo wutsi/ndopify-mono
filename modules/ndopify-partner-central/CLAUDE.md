@@ -314,7 +314,7 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   without JS via `GET /mandates/{id}?end=cancel` (ignored when the button wouldn't show) and comes back with its
   errors. Sending the contract has its own page too (`GET|POST /mandates/{id}/contract`,
   `MandateContractController`, `templates/mandate/contract.html`, `MandateContractForm` / `MandateContractRules`),
-  reached from *Envoyer au client* (ASSIGNED) / *Renvoyer* (PENDING_APPROVAL): the agent confirms *Durée* (1–12,
+  reached from *Envoyer au client* (ASSIGNED) / *Renvoyer* (PENDING_APPROVAL): the agent confirms *Durée du mandat* (1–12,
   default 6; a contract set through the API outside that range keeps its own value as an extra option), a *Commission*
   on every mandate (1–20 % with two decimals, in % of the sale price or of the total rent of the lease actually signed,
   default 5 for a sale and 8,33 for a rental, suffix `% du prix` / `% du loyer total` and hint per type) and *Frais de
@@ -322,7 +322,11 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   contract exists but can't be read — then submits `RequestMandateApprovalRequest`; its outcomes are `sent` /
   `resent`, `changed` (403/404/409), `email-conflict` for the 409 `CONTRACT_PARTY_MEMBERSHIP_CONFLICT` (the customer's
   e-mail is another account's) and `error`, and a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its page.
-  It works without JS. The mandate page's *Termes du contrat* section (once a contract exists) shows the duration, a
+  It works without JS. Under the commission, *Soit environ 12,5M FCFA (sur 250M FCFA).*: the rate in money on the
+  base `MandateContractRules.base` mirrors from ndopify-server's `CoBrokerageEstimates.base` (a sale's price, a
+  rental's rent × its lease term), rendered with the form's rate (`MandateContractRules.estimate`, compact amounts),
+  not rendered without a base, hidden for an invalid rate, and updated by `mandate.js` as the rate is typed (display
+  only, never sent). The mandate page's *Termes du contrat* section (once a contract exists) shows the duration, a
   commission row worded for the mandate's type (`7 % du prix de vente`, or `8,33 % du loyer total sur la durée du bail
   signé` on a rental; no row when there is no rate) and the fee (`Aucun frais de visite` when 0), then *Signé le* /
   *Valable jusqu'au* once signed. "Envoyé le" is the

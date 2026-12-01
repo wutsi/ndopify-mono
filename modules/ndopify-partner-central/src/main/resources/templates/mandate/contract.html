@@ -11,9 +11,13 @@
     "mandate" is the mandate, "form" (MandateContractForm) the answers, "errors" its errors per field, "resend"
     true for PENDING_APPROVAL (the button reads "Renvoyer"), "sale" true for a SALE mandate (the commission's base),
     "email" the address the contract goes to (may be null), "signatureTtlDays" the days given to sign (null before the
-    first send), "months" 1..12 and "currency" the tenant's currency.
+    first send), "months" 1..12, "currency" the tenant's currency and "decimalSeparator" its decimal separator.
+    "commissionBase" is the commission's base (a sale's price, a rental's rent × its lease term; null without one),
+    "commissionBaseLabel" it in short, "commissionEstimate" the form's rate of it in short (null for an invalid rate):
+    the estimate line under the commission, which "mandate.js" updates as the rate is typed.
 */-->
-<body data-page="mandate-contract">
+<body data-page="mandate-contract"
+      th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
@@ -31,7 +35,7 @@
                 <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
                 <div class="mandate-terms__fields">
                     <div class="field">
-                        <label class="field__label" for="contractDuration">Durée</label>
+                        <label class="field__label" for="contractDuration">Durée du mandat</label>
                         <select class="input select" id="contractDuration" name="durationMonths"
                                 aria-describedby="contractDuration-hint"
                                 th:attr="aria-invalid=${errors['durationMonths'] != null ? 'true' : null}">
@@ -56,10 +60,17 @@
                                   th:text="${sale} ? '% du prix' : '% du loyer total'">% du loyer total</span>
                         </div>
                         <p class="field__hint" id="commissionRate-hint" th:if="${sale}">Du prix de vente final, due
-                            seulement si la vente se conclut grâce à vous. Réglée directement à vous.</p>
+                            seulement si la vente se conclut.</p>
                         <p class="field__hint" id="commissionRate-hint" th:unless="${sale}">Du loyer total sur la durée
-                            du bail signé, due seulement si le bail se conclut grâce à vous. Réglée directement à
-                            vous.</p>
+                            du bail signé.</p>
+                        <!-- The commission in money (display only), on the form's rate; none without a base, hidden
+                             for an invalid rate. mandate.js updates it as the rate is typed. -->
+                        <p class="field__hint commission-estimate" data-commission-estimate
+                           th:if="${commissionBase != null}" th:hidden="${commissionEstimate == null}"
+                           th:attr="data-commission-base=${commissionBase}">Soit environ <strong
+                                data-commission-estimate-amount th:text="${commissionEstimate}">12,5M&nbsp;FCFA</strong><span
+                                data-commission-estimate-base> (sur&nbsp;<span
+                                th:text="${commissionBaseLabel}">250M&nbsp;FCFA</span>)</span>.</p>
                         <p class="field__error" th:if="${errors['commissionRate']}" th:text="${errors['commissionRate']}"
                            data-commission-error></p>
                     </div>

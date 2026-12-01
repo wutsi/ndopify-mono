@@ -9,6 +9,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
@@ -115,6 +116,7 @@ class MandateContractTemplateTest {
         val page = render("/mandates/201/contract")
 
         assertEquals("Envoyer le mandat au client", page.selectFirst("h1")?.text())
+        assertEquals("Durée du mandat", page.selectFirst("label[for=contractDuration]")?.text())
         assertEquals("/mandates/201/contract", page.selectFirst("form[data-contract-form]")?.attr("action"))
         assertEquals(12, page.select("select[name=durationMonths] option").size)
         assertEquals("6", page.selectFirst("select[name=durationMonths] option[selected]")?.attr("value"))
@@ -185,7 +187,10 @@ class MandateContractTemplateTest {
         assertFalse(input.hasAttr("disabled"))
         assertEquals("Commission", page.selectFirst("label[for=commissionRate]")?.text())
         assertEquals("% du prix", text(page.selectFirst(".input-unit--percent .input-unit__suffix")))
-        assertTrue(text(page.selectFirst("#commissionRate-hint"))!!.contains("Du prix de vente final"))
+        assertEquals(
+            "Du prix de vente final, due seulement si la vente se conclut.",
+            text(page.selectFirst("#commissionRate-hint")),
+        )
     }
 
     @Test
@@ -210,7 +215,7 @@ class MandateContractTemplateTest {
         assertFalse(input.hasAttr("disabled"))
         assertEquals("Commission", page.selectFirst("label[for=commissionRate]")?.text())
         assertEquals("% du loyer total", text(page.selectFirst(".input-unit--percent .input-unit__suffix")))
-        assertTrue(text(page.selectFirst("#commissionRate-hint"))!!.contains("Du loyer total sur la durée du bail signé"))
+        assertEquals("Du loyer total sur la durée du bail signé.", text(page.selectFirst("#commissionRate-hint")))
     }
 
     @Test
@@ -247,5 +252,64 @@ class MandateContractTemplateTest {
             text(page.selectFirst("[data-commission-error]")),
         )
         assertEquals("8,333", page.selectFirst("input[name=commissionRate]")?.attr("value"))
+    }
+
+    @Test
+    fun `a sale shows its commission in money`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE, price = Money(250_000_000, "XAF")))
+            .whenever(mandateClient).get(201)
+
+        val page = render("/mandates/201/contract")
+
+        val estimate = page.selectFirst("[data-commission-estimate]")!!
+        assertFalse(estimate.hasAttr("hidden"))
+        assertEquals("250000000", estimate.attr("data-commission-base"))
+        assertEquals("Soit environ 12,5M FCFA (sur 250M FCFA).", text(estimate))
+        assertEquals("FCFA", page.body().attr("data-currency"))
+        assertEquals(",", page.body().attr("data-decimal-separator"))
+    }
+
+    @Test
+    fun `a rental's commission is on its rent over the lease term`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL, price = Money(120_000, "XAF"), leaseTerm = 12))
+            .whenever(mandateClient).get(201)
+
+        val page = render("/mandates/201/contract")
+
+        assertEquals("Soit environ 120K FCFA (sur 1,44M FCFA).", text(page.selectFirst("[data-commission-estimate]")))
+    }
+
+    @Test
+    fun `no commission in money without a base`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = null)).whenever(mandateClient).get(201)
+
+        val page = render("/mandates/201/contract")
+
+        assertNull(page.selectFirst("[data-commission-estimate]"))
+    }
+
+    @Test
+    fun `an invalid rate hides the commission in money`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE, price = Money(250_000_000, "XAF")))
+            .whenever(mandateClient).get(201)
+
+        val page = render(
+            post("/mandates/201/contract")
+                .param("durationMonths", "6")
+                .param("visitFee", "0")
+                .param("commissionRate", "21"),
+        )
+
+        val estimate = page.selectFirst("[data-commission-estimate]")!!
+        assertTrue(estimate.hasAttr("hidden"))
+        assertEquals("250000000", estimate.attr("data-commission-base"))
+    }
+
+    @Test
+    fun `the page is the fixture of the page-script test`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE, price = Money(250_000_000, "XAF")))
+            .whenever(mandateClient).get(201)
+
+        ScriptFixtures.write("mandate-contract", render("/mandates/201/contract"))
     }
 }
