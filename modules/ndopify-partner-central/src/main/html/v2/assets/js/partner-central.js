@@ -1504,7 +1504,9 @@
                 parkings: "1",
                 amenities: ["waterTank", "generatorSet", "securedFenced"],
                 price: 250000,
-                movingPeriod: "WITHIN_3_MONTHS"
+                movingPeriod: "WITHIN_3_MONTHS",
+                // #446: the searched lease term, read against each match's listing in "Pourquoi ce bien ?"
+                leaseTerm: 12
             }
         },
         // A few more active mandates, so the card list has more than one page's worth (see MANDATE_PAGE_SIZE).
@@ -2479,6 +2481,9 @@
     // PROTOTYPE: GET /v1/matches?mandate-id= (best score first), with the listing of each. Only an APPROVED SEARCH
     // mandate has matches (the matcher runs when it's signed): 204 has them now, 201 once its signature is simulated.
     // availableIn: days from now (0: available now). fit: the partial scores of Matcher, as words, true when full.
+    // #446: a rental search that states a lease term (204, 12 months) ends its fit with the lease line — "Bail de 12
+    // mois, comme demandé", "Bail de 6 mois au lieu de 12", or "Durée du bail non précisée" when the listing (nor its
+    // mandate) states none; a search without a term (201) and a sale (303, 304, 306) have none. Scores are not recomputed.
     var MATCHES = {
         204: [
             // Sent 3 days ago; the client asked for a visit on ndopify-web's proposition.html (visit 7001 of visit.js,
@@ -2490,7 +2495,8 @@
                     visit: { in: 5, time: "10h30", type: "IN_PERSON" } },
                 fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"], [true, "3 chambres, comme demandé"],
                     [false, "2 équipements sur 3 : Clôturé et sécurisé, Citerne. Manque : Groupe électrogène"],
-                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             {
                 id: "9002", listingId: "3027", propertyType: "APARTMENT", rooms: 2, neighbourhood: "Bonapriso",
@@ -2499,14 +2505,16 @@
                     [false, "2 chambres, une de moins que demandé"],
                     [false, "1 équipement sur 3 : Clôturé et sécurisé. Manque : Groupe électrogène, Citerne"],
                     [false, "Disponible moins d'un mois après la date d'emménagement"],
-                    [true, "Non meublé, comme demandé"]]
+                    [true, "Non meublé, comme demandé"],
+                    [false, "Durée du bail non précisée"]]
             },
             {
                 id: "9003", listingId: "3041", propertyType: "APARTMENT", rooms: 4, neighbourhood: "Bonanjo",
                 distanceKm: 1.5, price: 265000, availableIn: 0, score: 0.58,
                 fit: [[false, "À 1,5 km du secteur recherché"], [false, "6 % au-dessus du budget"],
                     [false, "4 chambres, une de plus que demandé"], [true, "Les 3 équipements demandés"],
-                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"],
+                    [false, "Bail de 6 mois au lieu de 12"]]
             },
             // Sent to the client 3 days ago, answered on the public portal (ndopify-web's proposition.html): its visit
             // is confirmed (visit 7004 of visit.js).
@@ -2517,7 +2525,8 @@
                     visit: { in: 2, time: "10h00", type: "IN_PERSON" } },
                 fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"], [true, "3 chambres, comme demandé"],
                     [false, "2 équipements sur 3. Manque : Groupe électrogène"],
-                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             {
                 id: "9005", listingId: "2990", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
@@ -2525,7 +2534,8 @@
                 initial: { status: "PROPOSED", sentAt: -3, answer: "REJECTED", answeredAt: -3, reason: "PRICE" },
                 fit: [[true, "Dans le secteur recherché"], [false, "8 % au-dessus du budget"],
                     [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
-                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             {
                 id: "9006", listingId: "3002", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonanjo",
@@ -2535,7 +2545,8 @@
                     visit: { in: 3, time: "18h00", type: "VIDEO" } },
                 fit: [[false, "À 0,8 km du secteur recherché"], [true, "Dans le budget"],
                     [true, "3 chambres, comme demandé"], [false, "1 équipement sur 3 : Citerne"],
-                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             // The landlord's listing of mandate 203 (see cardListingOf): liked despite its price, so that closing
             // this search on it also closes the landlord's mandate, the deal's other side.
@@ -2545,7 +2556,8 @@
                 initial: { status: "PROPOSED", sentAt: -2, answer: "ACCEPTED", answeredAt: -1 },
                 fit: [[true, "Dans le secteur recherché"], [false, "20 % au-dessus du budget"],
                     [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
-                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             // Sent 2 days ago, no answer yet: the agent can e-mail the link again, the status left as is.
             {
@@ -2554,7 +2566,8 @@
                 initial: { status: "PROPOSED", sentAt: -2 },
                 fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"], [true, "3 chambres, comme demandé"],
                     [false, "2 équipements sur 3 : Clôturé et sécurisé. Manque : Groupe électrogène"],
-                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             // Co-brokerage: another agent's published listing (Clarisse Mbarga's, see agent.js). Its card opens the
             // read-only listing page, with that agent's contact instead of a customer.
@@ -2572,7 +2585,8 @@
                             whatsappNumber: "+237699123456", whatsappDisplay: "+237 6 99 12 34 56" } } },
                 fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
                     [false, "2 chambres, une de moins que demandé"], [true, "Les 3 équipements demandés"],
-                    [true, "Disponible dès maintenant"], [false, "Meublé : le client le veut vide"]]
+                    [true, "Disponible dès maintenant"], [false, "Meublé : le client le veut vide"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             },
             // Sent 9 days ago, never answered: expired by the server after 7 days (MatchJobs.expire), to send again.
             {
@@ -2581,7 +2595,8 @@
                 initial: { status: "EXPIRED", sentAt: -9 },
                 fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
                     [true, "3 chambres, comme demandé"], [false, "2 équipements sur 3. Manque : Citerne"],
-                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"]]
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
             }
         ],
         201: [

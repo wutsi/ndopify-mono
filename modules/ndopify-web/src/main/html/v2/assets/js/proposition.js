@@ -17,6 +17,11 @@
   var SALE = new URLSearchParams(location.search).get('sale') === '1' || BUILDING;
   if (SALE) KEY += '.sale';
   if (BUILDING) KEY += '.building';
+  // v2 (#446): ?lease=other is a rental whose lease term differs from the searched one (or is missing on either side):
+  // the fit has no lease line. The markup's default is the matching term.
+  if (new URLSearchParams(location.search).get('lease') === 'other') {
+    document.querySelectorAll('[data-lease-fit]').forEach(function (line) { line.remove(); });
+  }
   var STATES = {
     accepted: 'ACCEPTED', 'accepted-no-visit': 'ACCEPTED_NO_VISIT', 'visit-requested': 'VISIT_REQUESTED', rejected: 'REJECTED', expired: 'EXPIRED',
     unavailable: 'UNAVAILABLE'

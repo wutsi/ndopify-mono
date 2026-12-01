@@ -146,6 +146,10 @@
                     <li><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>3 chambres, comme demandé</li>
                     <li><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>Non meublé, comme demandé</li>
                     <li><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span>Disponible le 1<sup>er</sup> décembre 2026, avant votre emménagement</span></li>
+                    <!-- #446: only when the listing's lease term equals the searched one (a full leaseTermScore and both
+                         terms stated); a different or a missing term has no line here, never on a sale.
+                         ?lease=other shows that state. -->
+                    <li data-lease-fit><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>Bail de 12 mois, comme demandé</li>
                 </ul>
                 <ul class="check-list proposal__fit" data-sale-only data-property-only hidden>
                     <li><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>À Bonapriso, le quartier que vous cherchez</li>

@@ -1114,6 +1114,45 @@ terms read together; the edit page labels it *Durée du bail* for both parties. 
 for the server's re-render after a refused POST; production validates in `FindPropertyRules` / `OfferPropertyRules` /
 `MandateEditRules` from the shared `RentalTerms` list.
 
+To review #446 (the matcher reads a rental's lease term), open `mandate.html?id=204` (a signed rental search, now
+with a 12-month term) and unfold *Pourquoi ce bien ?* on its cards. One state per card:
+
+| URL / card | State |
+|---|---|
+| `mandate.html?id=204`, most cards (9001, 9004, 9009…) | Default, equal terms: the fit ends with *Bail de 12 mois, comme demandé*, check icon (`match__fit-item--full`), spoken *Oui : …*. |
+| `mandate.html?id=204`, card 9003 (Bonanjo, 4 chambres) | Different term: *Bail de 6 mois au lieu de 12*, the gap icon, spoken *En partie : …* — the wording of the units/levels lines (*N au lieu de M*). |
+| `mandate.html?id=204`, card 9002 (2 chambres, 200K) | Listing without a term (none of its own, none on its mandate): *Durée du bail non précisée*, gap — like *Nombre d'unités non précisé*. |
+| `mandate.html?id=201` (sign it in the walk-through) | Search without a term (201 predates #445): its matches 9101/9102 have no lease line. |
+| `mandate.html?id=303` / `?id=304` / `?id=306` | Sale (villa, building): no lease line. |
+| Any of the above at 390 px | Narrow: the line is one row (the longest, *Durée du bail non précisée*, ~26 characters); nothing scrolls sideways at 390, 768 or 1440 px. |
+
+Empty, error, loading and denied: those of the match section, unchanged (no matches, the server's error, the
+server-rendered page, a non-signed search without the section).
+
+Journey (UX-1). The search agent, on a phone between visits, unfolds *Pourquoi ce bien ?* to decide whether a match is
+worth sending. The lease term is a contract condition the client chose on *Trouver un bien* (#445); a 6-month lease
+for a client who wants 12 is a reason the client may refuse, and the emotional risk is the agent sending it blind and
+looking careless. The line names both terms so the agent can say it before sending. The module's journey map
+(2026-10-11) covers login and KYC only; this follows the story brief.
+
+States (UX-2): as the table — equal, different, listing without a term, search without a term, sale, narrow.
+
+Placement: last, after the furniture line. The order reads the property first (place, price, rooms, type, amenities),
+then its occupancy (availability, furniture), then the contract's condition; and the line weighs 0.05, the lightest
+partial with furniture, so it closes the list. `MatchRules.fit` appends `leaseTerm(…)` after `furniture(…)` for a
+rental only (never in the building-sale branch).
+
+Critique (UX-4). Rendered at 390, 768 and 1440 px and run through the detector on `mandate.html`: no finding on the
+fit list; what it reports is the prototype's own (Montserrat, the status tags' tight inset, the template's empty
+`<img>` placeholders). The line reuses the fit item, its two icons and its spoken prefix — no new component, no new
+token.
+
+Assumptions: mandate 204 gains `leaseTerm: 12` in the fixtures (its *Critères* now read *Durée du bail : 12 mois*, and
+its co-brokerage reads an amount, as #445 did for 207); the 204 listings' terms are implied by their fit lines only. The
+scores are not recomputed for the rental weights. In this prototype the cards are script-rendered from a `<template>`,
+as every match card already is; production renders the line server-side from `MatchRules.fit`, so it is there without
+JavaScript. Months read *1 mois* / *N mois* (invariable).
+
 ## Out of scope, never promised here
 
 As in the MVP, plus, for sales: title-deed checks, buyer vetting or solvency, valuation, the deed of sale and the

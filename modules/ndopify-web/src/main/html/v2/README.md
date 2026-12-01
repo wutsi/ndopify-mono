@@ -58,6 +58,27 @@ prototype's submit stays simulated (it never posts — production answers again 
 is unchanged). At 320 px and 390 px the sentence wraps under the e-mail without pushing the fields; at 1024 px the
 popup is centred and the same line takes one row.
 
+The lease term in *Pourquoi ce logement ?* (#446): the rental list ends with *Bail de 12 mois, comme demandé*
+(check) only when the listing's term equals the searched one; a different term, a term missing on either side and a
+sale have no line — a renter is told what fits, never argued with about what doesn't (Partner Central's card carries
+the gaps). The line is static markup, last after the availability (the property, its occupancy, then the contract's
+condition), the rental list's own `li`; `?lease=other` is the prototype's switch that removes it.
+
+| URL | State |
+|---|---|
+| `proposition.html` | Default, equal terms: six reasons, *Bail de 12 mois, comme demandé* last. The static render. |
+| `proposition.html?lease=other` | Different term, or none on the listing or the search: five reasons, no lease line. |
+| `proposition.html?sale=1` / `?building=1` | Sale: no lease line. |
+| any of the above at 390 px | Narrow: one column, the line on one row; from 768 px the two columns read three even rows. |
+
+Empty, error, loading: the page's existing states (`?state=expired`, `?state=unavailable`…), unchanged. The rental,
+villa and building lists are a grid (`.check-list`), so their `hidden` attribute didn't hide them: the rental page
+showed the building's reasons under its own. `.proposal__fit[hidden] { display: none; }` (proposition.css) fixes that
+in the prototype; production renders one list only.
+
+Critique: rendered at 390, 768 and 1440 px and run through the detector; nothing on the list (its reports are the
+page's own: Montserrat, the flat h2/h3/h4 sizes). No new component, icon or token.
+
 ## Reviewing the sale states
 
 - Goal picker and landing pages: `index.html`, `louer.html`, `acheter.html`, `bailleur.html`, `vendre.html`,

@@ -44,6 +44,8 @@
   .proposal__chevron { transition: none; }
 }
 .proposal__fit { margin: 0 0 var(--space-md); font-size: 0.9375rem; }
+/* #446: .check-list is a grid, so the variants' lists (rental, villa, building) need this to stay hidden. */
+.proposal__fit[hidden] { display: none; }
 @media (min-width: 768px) {
   .proposal__fit { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-xl); }
 }
