@@ -1532,7 +1532,12 @@
                 area: 70,
                 amenities: ["waterMeter", "electricityMeter", "trackAccessibleByCar"],
                 price: 180000,
-                movingPeriod: "WITHIN_1_MONTH"
+                movingPeriod: "WITHIN_1_MONTH",
+                // #447: a renter's search with a lease term and some terms (no notice: its row is left out of the
+                // contract page's "Ce que le client signera").
+                securityDeposit: 2,
+                advanceRent: 3,
+                leaseTerm: 12
             }
         },
         206: {
@@ -1587,7 +1592,10 @@
                 securityDeposit: 3,
                 advanceRent: 6,
                 // #445: a landlord's 2-month lease, which its listing (sample 707) inherits.
-                leaseTerm: 2
+                // #447: its notice and availability date, as listing.mjml prints them.
+                leaseTerm: 2,
+                noticePeriod: 3,
+                availableFrom: isoDate(Date.now() + 30 * 24 * 60 * 60 * 1000)
             }
         },
         // #275: rental mandates stored before land stopped being let. Their saved Terrain stays readable and
@@ -6971,14 +6979,141 @@
         return rate >= 1 && rate <= 20;
     }
 
+    // #447: the contract templates' own words for the moving period (MandateContractGenerator), not the mandate
+    // page's "Dans moins de 1 mois".
+    var CONTRACT_MOVING_LABELS = {
+        WITHIN_1_MONTH: "Dans moins d'1 mois",
+        WITHIN_3_MONTHS: "Dans 1 à 3 mois",
+        AFTER_3_MONTHS: "Dans plus de 3 mois"
+    };
+
+    // An amount as a contract prints it: in full, never short ("150 000 FCFA"). PROTOTYPE: fr-FR grouping and FCFA;
+    // production's TenantFormatter (monetaryFormat, currency symbol).
+    function contractMoney(amount) {
+        return Number(amount || 0).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, "\u00A0") + "\u00A0FCFA";
+    }
+
+    // "Ce que le client signera" (#447): the identity line and the [term, value, hint?] rows of the mandate's terms,
+    // in the order and words of the contract template the mandate's type picks (search.mjml, listing.mjml,
+    // search_sale.mjml, listing_sale.mjml). An unset optional term is left out; a rental's missing lease term is
+    // "non précisée" with its hint. [noCustomer] / [noLocations] are the PROTOTYPE's ?customer=unavailable /
+    // ?locations=unavailable: the identity line then leaves the name / the place out.
+    function contractPreviewOf(id, noCustomer, noLocations) {
+        var f = fieldsOf(id);
+        var owner = MANDATES[id].party === "bailleur";
+        var type = f.propertyType && f.propertyType !== "ANY" ? PROPERTY_TYPE_LABELS[f.propertyType]
+            : "Tout type de bien";
+        var identity = [type];
+        if (!noLocations) {
+            var n = f.neighbourhoods || [];
+            identity.push(f.city + (n.length ? " — " + n.join(", ") : ""));
+        }
+        var contact = noCustomer ? null : contactOf(id);
+        if (contact) identity.push(contactName(contact).replace(/ /g, "\u00A0"));
+        var rows = [];
+        if (isSale(id)) {
+            rows.push([owner ? "Prix de vente demandé" : "Budget maximum", contractMoney(f.price)]);
+            return { identity: identity, rows: rows };
+        }
+        rows.push([owner ? "Loyer demandé" : "Loyer maximum", contractMoney(f.price) + " / mois"]);
+        function months(value) {
+            return value + "\u00A0mois";
+        }
+        if (f.securityDeposit > 0) rows.push(["Caution", months(f.securityDeposit)]);
+        if (f.advanceRent > 0) rows.push(["Avance sur loyer", months(f.advanceRent)]);
+        rows.push(f.leaseTerm > 0 ? ["Durée du bail", months(f.leaseTerm)]
+            : ["Durée du bail", "non précisée", "Sans durée du bail, la commission ne peut pas être estimée\u00A0: " +
+                "modifiez le mandat pour\u00A0l'indiquer."]);
+        if (f.noticePeriod > 0) rows.push(["Préavis", months(f.noticePeriod)]);
+        if (owner) {
+            if (f.availableFrom) {
+                rows.push(["Disponible à partir du", formatShortDate(new Date(f.availableFrom + "T00:00").getTime())]);
+            }
+        } else if (CONTRACT_MOVING_LABELS[f.movingPeriod]) {
+            rows.push(["Emménagement souhaité", CONTRACT_MOVING_LABELS[f.movingPeriod]]);
+        }
+        return { identity: identity, rows: rows };
+    }
+
+    function renderContractPreview(id, resend, params) {
+        var preview = contractPreviewOf(id, params.get("customer") === "unavailable",
+            params.get("locations") === "unavailable");
+        $("[data-preview-identity]").textContent = preview.identity.join(" · ");
+        var list = $("[data-preview-terms]");
+        list.textContent = "";
+        preview.rows.forEach(function (row) {
+            var item = document.createElement("div");
+            item.className = "review__item";
+            var term = document.createElement("dt");
+            term.className = "review__term";
+            term.textContent = row[0];
+            var value = document.createElement("dd");
+            value.className = "review__value";
+            value.textContent = row[1];
+            if (row[2]) {
+                var hint = document.createElement("p");
+                hint.className = "contract-preview__hint";
+                hint.textContent = row[2];
+                value.appendChild(hint);
+            }
+            item.appendChild(term);
+            item.appendChild(value);
+            list.appendChild(item);
+        });
+        var edit = $("[data-preview-edit]");
+        edit.href = "edit.html?id=" + encodeURIComponent(id);
+        // On PENDING_APPROVAL only: saving the edit page cancels the contract out for signature (server side).
+        $("[data-preview-warning]").hidden = !resend;
+        if (resend) edit.setAttribute("aria-describedby", "contract-preview-warning");
+        else edit.removeAttribute("aria-describedby");
+    }
+
+    // #447: the outcome flash at the top of the page, as MandateController words it: sent / resent are success
+    // (role="status"), email-conflict / error are error (role="alert").
+    function showContractFlash(tone, text) {
+        var flash = $("[data-contract-flash]");
+        flash.className = "alert alert--" + tone;
+        flash.setAttribute("role", tone === "error" ? "alert" : "status");
+        $all("[data-contract-flash-icon]", flash).forEach(function (icon) {
+            icon.hidden = icon.getAttribute("data-contract-flash-icon") !== tone;
+        });
+        $("[data-contract-flash-text]", flash).textContent = text;
+        flash.hidden = false;
+        flash.focus();
+    }
+
     // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
         bindAmount($("#visitFee"));
         // The static page is a rental's form (201, the back link's mandate); ?id= picks the sample and its wording.
-        var id = new URLSearchParams(window.location.search).get("id") || "201";
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get("id") || "201";
         if (!MANDATES[id]) return;
         var p = partyWords(MANDATES[id]);
+        // #447: sending lands back here (production's redirect to /mandates/{id}/contract with the outcome). Opened
+        // by URL, ?outcome=sent / resent first puts the sample in PENDING_APPROVAL, as the send would have.
+        var outcome = params.get("outcome");
+        if ((outcome === "sent" || outcome === "resent") && stateOf(id).status !== "PENDING_APPROVAL") {
+            var sent = stateOf(id);
+            sent.status = "PENDING_APPROVAL";
+            sent.requestedAt = Date.now();
+            saveState(id, sent);
+        }
         var resend = stateOf(id).status === "PENDING_APPROVAL";
+        renderContractPreview(id, resend, params);
+        var email = contactOf(id).email;
+        var flashes = {
+            sent: ["success", "Mandat envoyé à " + email + " pour signature."],
+            resent: ["success", "Mandat renvoyé à " + email + " pour signature."],
+            "email-conflict": ["error", "L'adresse e-mail " + p.of + " est déjà utilisée par un autre compte\u00A0: " +
+                "corrigez-la avant de demander sa signature."],
+            error: ["error", "Action impossible pour le moment. Réessayez dans quelques instants."]
+        };
+        if (flashes[outcome]) {
+            showContractFlash(flashes[outcome][0], flashes[outcome][1]);
+            params.delete("outcome");
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+        }
         // "le vendeur" → "au vendeur", "l'acheteur" → "à l'acheteur"
         var to = p.the.indexOf("le ") === 0 ? "au " + p.the.slice(3) : "à " + p.the;
         $("[data-contract-title]").textContent = "Envoyer le mandat " + to;
@@ -7031,7 +7166,7 @@
                 return;
             }
             // PROTOTYPE: simulates POST /v1/mandates/{id}/contract — the terms are stored on the contract and the
-            // mandate goes back to the client's signature (PENDING_APPROVAL), as production redirects to its page.
+            // mandate goes back to the client's signature (PENDING_APPROVAL); production redirects to this page (#447).
             var next = stateOf(id);
             next.status = "PENDING_APPROVAL";
             next.requestedAt = Date.now();
@@ -7039,7 +7174,9 @@
             next.durationMonths = Number($("#contractDuration").value);
             next.visitFee = Number(($("#visitFee").value || "").replace(/\D/g, "")) || 0;
             saveState(id, next);
-            window.location.href = "../mandate.html?id=" + encodeURIComponent(id);
+            // #447: back to this page with its outcome, no longer to the mandate page.
+            window.location.href = "contract.html?id=" + encodeURIComponent(id) + "&outcome=" +
+                (resend ? "resent" : "sent");
         });
     }
 

@@ -819,6 +819,95 @@ h1.alert__title {
     padding-right: 10rem;
 }
 
+/* #447: what the customer signs, read-only, above the editable terms. A quiet surface like the co-brokerage page's
+   current offer: context for the answers below, not an alert. Rows stack label over value on a phone and sit side by
+   side from 640px, as the mandate page's; a value wraps inside its own column, never shortened. */
+.contract-preview {
+    margin-bottom: var(--space-4);
+    padding: var(--space-3);
+    background: var(--color-surface-alt);
+}
+
+.contract-preview > * + * {
+    margin-top: var(--space-2);
+}
+
+.contract-preview__title {
+    font-size: var(--step-h4);
+}
+
+/* The identity is the summary under the title, in body weight: the bold terms below carry the scan. */
+.contract-preview__identity {
+    margin-top: var(--space-1);
+    line-height: 1.5;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+}
+
+.contract-preview > .review {
+    margin-top: var(--space-3);
+}
+
+.contract-preview .review__item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+}
+
+.contract-preview .review__item:first-child {
+    padding-top: 0;
+}
+
+.contract-preview .review__value {
+    overflow-wrap: break-word;
+}
+
+.contract-preview__hint {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+    line-height: 1.5;
+    text-wrap: pretty;
+}
+
+.contract-preview__edit {
+    margin-top: var(--space-1);
+}
+
+/* The PENDING_APPROVAL caveat of "Modifier le mandat": one line in the warning text tone, an icon with it (never
+   colour alone), no box — it is a consequence to read before leaving, not an outcome. */
+.contract-preview__warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin-top: 0;
+    color: var(--color-warning-fg);
+    font-size: var(--step-hint);
+    line-height: 1.5;
+}
+
+.contract-preview__warning[hidden] {
+    display: none;
+}
+
+@media (min-width: 640px) {
+    .contract-preview .review__item {
+        grid-template-columns: 12rem minmax(0, 1fr);
+        gap: var(--space-3);
+    }
+}
+
+[data-contract-flash] {
+    margin-bottom: var(--space-4);
+}
+
+[data-contract-flash] p {
+    text-wrap: pretty;
+}
+
+[data-contract-flash]:focus {
+    outline: none;
+}
+
 /* The end section follows Sa recherche without the sections' separator: its box and a gap set it apart. */
 .home-section + .mandate-close {
     margin-top: var(--space-4);

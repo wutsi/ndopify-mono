@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Envoyer le mandat — Ndopify Partner Central</title>
-    <meta name="description" content="Envoyer un mandat au client pour signature : durée, commission et frais de visite.">
+    <meta name="description" content="Envoyer un mandat au client pour signature : ce que le client signera, durée, commission et frais de visite.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="apple-touch-icon" href="../assets/images/icon.png">
@@ -13,8 +13,8 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/find-property.css">
-    <link rel="stylesheet" href="../assets/css/home.css?v=20261129a">
-    <script src="../assets/js/partner-central.js?v=20261201a" defer></script>
+    <link rel="stylesheet" href="../assets/css/home.css?v=20261201b">
+    <script src="../assets/js/partner-central.js?v=20261201b" defer></script>
 </head>
 <!--
     PROTOTYPE: the contract send page (story #201), reached from the mandate page's "Envoyer au client".
@@ -84,6 +84,72 @@
                 <p data-contract-intro>Confirmez les conditions que le client acceptera en signant.</p>
             </div>
 
+            <!--
+                #447: the outcome of the last send, at the top of the page. Sending ("Envoyer au client" / "Renvoyer")
+                now lands back here, not on the mandate page: production redirects to /mandates/{id}/contract with
+                the mandate page's outcome and wording — "sent" / "resent" (success, role="status"),
+                "email-conflict" / "error" (error, role="alert"). "changed" (the mandate moved on) still lands on the
+                mandate page. One flash, its tone and icon set by the outcome. PROTOTYPE: ?outcome=sent|resent|
+                email-conflict|error picks it (sent / resent also put the mandate in PENDING_APPROVAL), then the URL
+                drops it, as after a post-redirect-get.
+            -->
+            <div class="alert alert--success" role="status" tabindex="-1" hidden data-contract-flash>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-contract-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-contract-flash-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <p data-contract-flash-text></p>
+            </div>
+
+            <!--
+                #447: what the customer signs, read-only, above the editable terms. The mandate's terms exactly as
+                the contract templates print them (ndopify-server's mandate/contract/*.mjml, MandateContractGenerator):
+                their labels, in their order, and full amounts (DESIGN.md: an amount in a contract is never short).
+                - The identity line first: the property type ("Tout type de bien" without one) · the city — the
+                  neighbourhoods · the customer's full name. The customer unreadable: no name; the locations
+                  unreadable: no city nor neighbourhoods.
+                - SEARCH · RENTAL (search.mjml): Loyer maximum, then Caution, Avance sur loyer, Durée du bail,
+                  Préavis, Emménagement souhaité. LISTING · RENTAL (listing.mjml): Loyer demandé, then the same four,
+                  then Disponible à partir du (the tenant's date format, with the year). SEARCH · SALE: Budget
+                  maximum alone; LISTING · SALE: Prix de vente demandé alone, a building sale too. No periodicity on
+                  a sale.
+                - A term the mandate leaves unset (deposit, advance, notice null or 0, no moving period, no
+                  availability date) is left out, as in the contract — except a rental's lease term: "non précisée"
+                  and the hint, the commission estimate below staying absent.
+                - Never the amenities, rooms, parkings, area, levels, units, contact period nor remarks: the
+                  "← Retour au mandat" link above covers them.
+                - "Modifier le mandat" opens the edit page (/mandates/{id}/edit), unchanged: it still returns to the
+                  mandate page. On PENDING_APPROVAL only, the one-line warning under it (aria-describedby).
+                The static render is 201: a renter's search with no lease term (so no commission estimate below).
+            -->
+            <section class="contract-preview" aria-labelledby="contract-preview-title" data-contract-preview>
+                <h2 class="contract-preview__title" id="contract-preview-title">Ce que le client signera</h2>
+                <p class="contract-preview__identity" data-preview-identity>Maison · Douala — Kotto, Logpom ·
+                    Jean-Pierre&nbsp;Fotso</p>
+                <dl class="review" data-preview-terms>
+                    <div class="review__item">
+                        <dt class="review__term">Loyer maximum</dt>
+                        <dd class="review__value">250&nbsp;000&nbsp;FCFA / mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Durée du bail</dt>
+                        <dd class="review__value">non précisée
+                            <p class="contract-preview__hint">Sans durée du bail, la commission ne peut pas être
+                                estimée&nbsp;: modifiez le mandat pour&nbsp;l'indiquer.</p>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Emménagement souhaité</dt>
+                        <dd class="review__value">Dans 1 à 3 mois</dd>
+                    </div>
+                </dl>
+                <p class="contract-preview__edit">
+                    <a class="review__edit" href="edit.html?id=201" data-preview-edit>Modifier le mandat</a>
+                </p>
+                <p class="contract-preview__warning" id="contract-preview-warning" hidden data-preview-warning>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <span>Modifier le mandat annule le contrat envoyé&nbsp;: vous devrez le&nbsp;renvoyer.</span>
+                </p>
+            </section>
+
             <form class="form" method="post" novalidate data-contract-form>
                 <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
                 <div class="mandate-terms__fields">
@@ -133,10 +199,11 @@
                             price, a rental's rent × its lease term. Shown by default, rendered with the form's rate
                             (the BFF renders it server-side from data-commission-base, so it reads without a script);
                             the script updates it as the rate is typed and hides it for an invalid rate. Not rendered
-                            without a base (a rental with no lease term, no price). The prototype's static copy is
-                            the rental default (8,33 % of 250K FCFA); the script picks the sample's.
+                            without a base (a rental with no lease term, no price). #447: the static copy is 201's
+                            render, a rental with no lease term, so it is hidden (the preview above says why); the
+                            script shows the sample's when it has a base (?id=202, 205, 207, 104, 305…).
                         -->
-                        <p class="field__hint commission-estimate" data-commission-estimate>Soit
+                        <p class="field__hint commission-estimate" data-commission-estimate hidden>Soit
                             environ <strong data-commission-estimate-amount>20K&nbsp;FCFA</strong><span
                                 data-commission-estimate-base> (sur&nbsp;250K&nbsp;FCFA)</span>.</p>
                         <p class="field__error" id="commissionRate-error" data-commission-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
