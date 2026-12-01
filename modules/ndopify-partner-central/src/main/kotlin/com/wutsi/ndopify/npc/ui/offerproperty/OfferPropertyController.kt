@@ -16,6 +16,7 @@ import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.login.LoginController
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -333,13 +334,16 @@ class OfferPropertyController(
         val answers = pending.copy(
             firstName = form.firstName.trim(),
             lastName = form.lastName.trim(),
+            nationality = Nationalities.normalize(form.nationality),
             email = form.email.trim().lowercase(),
             whatsappNumber = JoinRules.normalizePhone(form.whatsappNumber),
             preferredContactPeriod = form.preferredContactPeriod,
         )
+        // In the step's order: the template's error summary lists them so.
         val errors = errors(
             "firstName" to JoinRules.firstName(answers.firstName),
             "lastName" to JoinRules.lastName(answers.lastName),
+            "nationality" to Nationalities.error(answers.nationality),
             "email" to JoinRules.email(answers.email),
             "whatsappNumber" to JoinRules.whatsappNumber(answers.whatsappNumber),
             "preferredContactPeriod" to OfferPropertyRules.preferredContactPeriod(answers.preferredContactPeriod),
@@ -513,6 +517,9 @@ class OfferPropertyController(
             model.addAttribute("showsArea", shows { OfferPropertyRules.needsArea(category, it, answers.listingType) })
             model.addAttribute("showsCounts", shows { OfferPropertyRules.buildingSale(answers.listingType, it) })
         }
+        if (step == STEP_CONTACT) {
+            model.addAttribute("nationalities", Nationalities.options(tenantContext.getTenant().countryCode))
+        }
         if (step == STEP_AMENITIES) {
             // The owner's wording, as the listing's (road access: one radio, in the mandates' wording)
             model.addAttribute("amenityLabels", MandateLabels.AMENITY_LABELS + ListingViews.AMENITY_LABELS)
@@ -623,6 +630,7 @@ class OfferPropertyController(
     private fun contactLines(answers: PendingListing): List<String> =
         listOfNotNull(
             "${answers.firstName.orEmpty()} ${answers.lastName.orEmpty()}".trim().ifEmpty { null },
+            Nationalities.name(answers.nationality)?.let { "Nationalité\u00a0: $it" },
             answers.email,
             answers.whatsappNumber,
             MandateLabels.CONTACT_PERIOD_LABELS[answers.preferredContactPeriod]?.let { "Contact $it" },

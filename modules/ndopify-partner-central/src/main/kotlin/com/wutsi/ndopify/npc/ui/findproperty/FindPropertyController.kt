@@ -13,6 +13,7 @@ import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.login.LoginController
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Tenant
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -303,14 +304,17 @@ class FindPropertyController(
         val answers = pending.copy(
             firstName = form.firstName.trim(),
             lastName = form.lastName.trim(),
+            nationality = Nationalities.normalize(form.nationality),
             email = form.email.trim().lowercase(),
             whatsappNumber = JoinRules.normalizePhone(form.whatsappNumber),
             preferredContactPeriod = form.preferredContactPeriod,
             comments = form.comments.trim(),
         )
+        // In the step's order: the template's error summary lists them so.
         val errors = errors(
             "firstName" to JoinRules.firstName(answers.firstName),
             "lastName" to JoinRules.lastName(answers.lastName),
+            "nationality" to Nationalities.error(answers.nationality),
             "email" to JoinRules.email(answers.email),
             "whatsappNumber" to JoinRules.whatsappNumber(answers.whatsappNumber),
             "preferredContactPeriod" to FindPropertyRules.preferredContactPeriod(answers.preferredContactPeriod),
@@ -457,6 +461,9 @@ class FindPropertyController(
         if (step == STEP_AMENITIES) {
             model.addAttribute("amenityLabels", MandateLabels.AMENITY_LABELS)
         }
+        if (step == STEP_CONTACT) {
+            model.addAttribute("nationalities", Nationalities.options(tenantContext.getTenant().countryCode))
+        }
         if (step == STEP_REVIEW) {
             model.addAttribute("categoryLabel", MandateLabels.project(answers.propertyCategory, answers.listingType))
             model.addAttribute("propertyLabel", propertyLabel(answers))
@@ -474,6 +481,7 @@ class FindPropertyController(
                 answers.titleDocuments.takeIf { answers.isSale() }?.let { MandateLabels.titleDocuments(it) },
             )
             model.addAttribute("contactPeriodLabel", MandateLabels.CONTACT_PERIOD_LABELS[answers.preferredContactPeriod])
+            model.addAttribute("nationalityLabel", Nationalities.name(answers.nationality))
             model.addAttribute("amenityLabels", MandateLabels.AMENITY_LABELS.filterKeys { answers.has(it) }.values.toList())
         }
         return VIEW

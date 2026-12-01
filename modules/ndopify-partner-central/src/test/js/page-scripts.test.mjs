@@ -164,12 +164,22 @@ const ALL_FIXTURES = [
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
     "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit",
     /* #445: a rental's edit page, with its lease-term select. */
-    "mandate-edit-rental"
+    "mandate-edit-rental",
+    /* #448: the two contact steps sent back without a nationality, with their error summary. */
+    "find-contact-errors", "offer-contact-errors"
 ];
 
 for (const name of ALL_FIXTURES) {
     test(`${name}: the page scripts load without an error`, async () => {
         assert.deepEqual((await load(name)).errors, []);
+    });
+}
+
+for (const name of ["find-contact-errors", "offer-contact-errors"]) {
+    test(`${name}: the contact step opens on its error summary (#448)`, async () => {
+        const { document, errors } = await load(name);
+        assert.deepEqual(errors, []);
+        assert.equal(document.activeElement, document.querySelector("[data-error-summary]"));
     });
 }
 

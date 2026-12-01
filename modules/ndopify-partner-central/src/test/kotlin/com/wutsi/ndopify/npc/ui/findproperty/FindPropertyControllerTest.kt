@@ -25,6 +25,7 @@ import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.npc.ui.offerproperty.PendingListing
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.LocationType
@@ -1120,6 +1121,7 @@ class FindPropertyControllerTest {
             post("/find-property/contact").session(session)
                 .param("firstName", " Ray ")
                 .param("lastName", "Sponsible")
+                .param("nationality", "CM")
                 .param("email", "Ray@Gmail.com ")
                 .param("whatsappNumber", "00237 670 00 00 01")
                 .param("preferredContactPeriod", "MORNING")
@@ -1151,6 +1153,75 @@ class FindPropertyControllerTest {
             errors(result)["whatsappNumber"]
         )
         assertEquals("Indiquez quand votre agent peut vous contacter.", errors(result)["preferredContactPeriod"])
+    }
+
+    @Test
+    fun `contact without a nationality comes back with its error`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = null))
+
+        val result = mvc.perform(
+            post("/find-property/contact").session(session)
+                .param("firstName", "Ray")
+                .param("lastName", "Sponsible")
+                .param("email", "ray@gmail.com")
+                .param("whatsappNumber", "+237670000001")
+                .param("preferredContactPeriod", "MORNING"),
+        ).andReturn()
+
+        assertEquals("find-property", result.modelAndView?.viewName)
+        assertEquals("contact", model(result)["step"])
+        assertEquals(mapOf("nationality" to "Indiquez votre nationalité."), errors(result))
+        val answers = model(result)["answers"] as PendingMandate
+        assertEquals("Ray", answers.firstName)
+        assertEquals("ray@gmail.com", answers.email)
+        assertNull(pending()?.nationality)
+    }
+
+    @Test
+    fun `contact with an unknown nationality comes back with its error`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+
+        val result = mvc.perform(
+            post("/find-property/contact").session(session)
+                .param("firstName", "Ray")
+                .param("lastName", "Sponsible")
+                .param("nationality", "XX")
+                .param("email", "ray@gmail.com")
+                .param("whatsappNumber", "+237670000001")
+                .param("preferredContactPeriod", "MORNING"),
+        ).andReturn()
+
+        assertEquals("contact", model(result)["step"])
+        assertEquals("Indiquez votre nationalité.", errors(result)["nationality"])
+        assertEquals("CM", pending()?.nationality)
+    }
+
+    @Test
+    fun `contact stores the normalized nationality`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = null))
+
+        mvc.perform(
+            post("/find-property/contact").session(session)
+                .param("firstName", "Ray")
+                .param("lastName", "Sponsible")
+                .param("nationality", " fr")
+                .param("email", "ray@gmail.com")
+                .param("whatsappNumber", "+237670000001")
+                .param("preferredContactPeriod", "MORNING"),
+        ).andReturn()
+
+        assertEquals("FR", pending()?.nationality)
+    }
+
+    @Test
+    fun `the contact step lists the nationalities, the tenant's country first`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete)
+
+        val result = mvc.perform(get("/find-property?step=contact").session(session)).andReturn()
+
+        @Suppress("UNCHECKED_CAST")
+        val options = model(result)["nationalities"] as List<Nationalities.Option>
+        assertEquals("CM", options.first().code)
     }
 
     @Test
@@ -1200,6 +1271,7 @@ class FindPropertyControllerTest {
         assertEquals(MandateType.SEARCH, request.firstValue.mandateType)
         assertEquals("XAF", request.firstValue.price.currency)
         assertEquals(listOf(1001L, 1002L), request.firstValue.neighbourhoodIds)
+        assertEquals("CM", request.firstValue.nationality)
         assertNull(pending())
         val submitted = session.getAttribute(SubmittedMandate.SESSION_ATTRIBUTE) as SubmittedMandate
         assertEquals("ray@gmail.com", submitted.email)
@@ -1232,6 +1304,18 @@ class FindPropertyControllerTest {
 
         assertEquals("redirect:/find-property?step=budget", result.modelAndView?.viewName)
         verify(mandateClient, never()).create(any())
+    }
+
+    @Test
+    fun `review submits the nationality`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(nationality = "FR"))
+        doReturn(CreateMandateResponse(mandateId = 42)).whenever(mandateClient).create(any())
+
+        mvc.perform(post("/find-property/review").session(session)).andReturn()
+
+        val request = argumentCaptor<CreateMandateRequest>()
+        verify(mandateClient).create(request.capture())
+        assertEquals("FR", request.firstValue.nationality)
     }
 
     @Test

@@ -505,6 +505,23 @@
                     <legend class="visually-hidden" th:text="|Étape ${stepNumber} sur ${stepCount} : vos coordonnées|">
                         Étape 6 sur 7 : vos coordonnées</legend>
                     <h3 aria-hidden="true">Comment votre agent peut-il vous joindre&nbsp;?</h3>
+                    <!--/* #448: the step's error summary, after a refused POST (WEB-1, A11Y-5): one link per field in
+                         error, to that field, in the step's order. A one-off of this step, not a DESIGN.md component.
+                         Focused on load by find-property.js (tabindex="-1"); without JS it is the first thing in the
+                         step. No role="alert": the focus announces it once, as the outcome flashes do. */-->
+                    <div class="alert alert--error error-summary" data-error-summary tabindex="-1"
+                         th:if="${!errors.isEmpty()}">
+                        <svg th:replace="~{fragments/icon :: close}"></svg>
+                        <div>
+                            <p class="alert__title" data-error-summary-title
+                               th:text="${errors.size() > 1} ? |${errors.size()} réponses à corriger| : 'Une réponse à corriger'">
+                                Une réponse à corriger</p>
+                            <ul class="error-summary__list" data-error-summary-list>
+                                <li th:each="entry : ${errors}"><a th:href="${entry.key == 'preferredContactPeriod'} ? '#preferredContactPeriod-error' : |#${entry.key}|"
+                                                                   th:text="${entry.value}">Indiquez votre nationalité.</a></li>
+                            </ul>
+                        </div>
+                    </div>
                     <div class="field">
                         <label class="field__label" for="firstName">Prénom</label>
                         <input aria-describedby="firstName-error" autocapitalize="words" autocomplete="given-name"
@@ -520,6 +537,29 @@
                                th:attr="aria-invalid=${errors['lastName'] != null ? 'true' : null}"
                                th:value="${answers.lastName}" type="text">
                         <p th:replace="~{:: error('lastName')}"></p>
+                    </div>
+                    <!--/* #448: the customer's nationality, an ISO 3166-1 alpha-2 code, required. A native select (no
+                         slim-select, no script): the tenant's country first, then every other country by its French
+                         name in French alphabetical order (Nationalities), nothing preselected on a first visit. A
+                         missing or hand-edited unknown code reads "Indiquez votre nationalité." here and in the
+                         summary. The hint says why it is asked and who sees it (PRIV-1, PRIV-22). */-->
+                    <div class="field">
+                        <label class="field__label" for="nationality">Nationalité</label>
+                        <select aria-describedby="nationality-hint nationality-error" autocomplete="country"
+                                class="input select" id="nationality" name="nationality" required
+                                th:attr="aria-invalid=${errors['nationality'] != null ? 'true' : null}">
+                            <option value="">Choisissez un pays</option>
+                            <option th:each="country : ${nationalities}" th:selected="${country.code == answers.nationality}"
+                                    th:text="${country.name}" th:value="${country.code}">Cameroun</option>
+                        </select>
+                        <div class="hint" id="nationality-hint">
+                            <svg th:replace="~{fragments/icon :: info}"></svg>
+                            <div>
+                                <p>Votre nationalité aide votre agent à adapter son accompagnement. Seul l'agent chargé de
+                                    votre demande la voit.</p>
+                            </div>
+                        </div>
+                        <p th:replace="~{:: error('nationality')}"></p>
                     </div>
                     <div class="field">
                         <label class="field__label" for="email">Adresse email</label>
@@ -711,7 +751,8 @@
                             <dt class="review__term">Vos coordonnées</dt>
                             <dd class="review__value">
                                 <p data-review-value="contact"><span
-                                        th:text="|${answers.firstName} ${answers.lastName}|">Ray Sponsible</span><br><span
+                                        th:text="|${answers.firstName} ${answers.lastName}|">Ray Sponsible</span><br><span>Nationalité&nbsp;: <span
+                                        th:text="${nationalityLabel}">France</span></span><br><span
                                         th:text="${answers.email}">ray@gmail.com</span><br><span data-phone
                                         th:text="${answers.whatsappNumber}">+237677123456</span><br><span
                                         th:text="|Contact ${contactPeriodLabel}|">Contact le soir</span></p>

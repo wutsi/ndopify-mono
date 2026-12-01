@@ -13,6 +13,7 @@ import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.join.JoinRules
 import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.mandate.Amenity
+import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import java.io.Serializable
@@ -60,6 +61,8 @@ data class PendingMandate(
     val leaseTerm: Int? = null,
     val firstName: String? = null,
     val lastName: String? = null,
+    /** The customer's nationality, an ISO 3166-1 alpha-2 code ([Nationalities]); required on the contact step. */
+    val nationality: String? = null,
     val email: String? = null,
     val whatsappNumber: String? = null,
     val preferredContactPeriod: ContactPeriodType? = null,
@@ -110,6 +113,7 @@ data class PendingMandate(
         FindPropertyController.STEP_CONTACT -> listOf(
             JoinRules.firstName(firstName),
             JoinRules.lastName(lastName),
+            Nationalities.error(nationality),
             JoinRules.email(email),
             JoinRules.whatsappNumber(whatsappNumber),
             FindPropertyRules.preferredContactPeriod(preferredContactPeriod),
@@ -182,6 +186,7 @@ data class PendingMandate(
             leaseTerm = leaseTerm.takeIf { !sale },
             firstName = firstName.orEmpty(),
             lastName = lastName.orEmpty(),
+            nationality = nationality,
             email = email.orEmpty(),
             whatsappNumber = whatsappNumber.orEmpty(),
             preferredContactPeriod = preferredContactPeriod,

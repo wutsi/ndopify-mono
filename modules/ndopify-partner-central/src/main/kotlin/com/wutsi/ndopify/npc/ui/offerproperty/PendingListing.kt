@@ -10,6 +10,7 @@ import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.join.JoinRules
 import com.wutsi.ndopify.npc.ui.listing.RentalTerms
+import com.wutsi.ndopify.npc.ui.mandate.Nationalities
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import java.io.Serializable
@@ -51,6 +52,8 @@ data class PendingListing(
     val amenities: Set<String> = emptySet(),
     val firstName: String? = null,
     val lastName: String? = null,
+    /** The owner's nationality, an ISO 3166-1 alpha-2 code ([Nationalities]); required on the contact step. */
+    val nationality: String? = null,
     val email: String? = null,
     val whatsappNumber: String? = null,
     val preferredContactPeriod: ContactPeriodType? = null,
@@ -103,6 +106,7 @@ data class PendingListing(
         OfferPropertyRules.STEP_CONTACT -> listOf(
             JoinRules.firstName(firstName),
             JoinRules.lastName(lastName),
+            Nationalities.error(nationality),
             JoinRules.email(email),
             JoinRules.whatsappNumber(whatsappNumber),
             OfferPropertyRules.preferredContactPeriod(preferredContactPeriod),
@@ -174,6 +178,7 @@ data class PendingListing(
             availableFrom = availableFrom,
             firstName = firstName.orEmpty(),
             lastName = lastName.orEmpty(),
+            nationality = nationality,
             email = email.orEmpty(),
             whatsappNumber = whatsappNumber.orEmpty(),
             preferredContactPeriod = preferredContactPeriod,

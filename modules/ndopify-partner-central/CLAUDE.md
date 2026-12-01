@@ -172,6 +172,14 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   *Louer / Acheter*; `?type=SALE|RENTAL` preselects it. `GET /find-property` without a `step` is the entry point
   and starts a new run: it drops the session's `PendingMandate` and `SubmittedMandate`, so a previous run's answers
   are never shown (every in-run URL, *Précédent* included, carries its `step`).
+  The contact step asks the required *Nationalité* (#448) after *Nom*: a native select (no slim-select) from
+  `ui/mandate/Nationalities` — the tenant's country first, then every `Locale.getISOCountries()` code by its French
+  name in French collation, nothing preselected — with the hint « Votre nationalité aide votre agent à adapter son
+  accompagnement. Seul l'agent chargé de votre demande la voit. »; a missing or hand-edited unknown code is « Indiquez
+  votre nationalité. » under the field and in the step's error summary (`[data-error-summary]`, a one-off of the
+  contact step of both wizards, not a DESIGN.md component: one link per error to its field, in the step's order,
+  rendered only when the step has errors, focused by the page script), every other answer kept. The session keeps the
+  normalized code, the review lists *Nationalité : France* and the request sends it (`CreateMandateRequest.nationality`).
   A 400 `EMAIL_ADDRESS_INVALID` at the review comes back to the contact step, the e-mail field flagged with « Cette
   adresse email n'est pas valide. » and every answer kept; any other refusal keeps *Envoi impossible pour le moment.*
   A purchase drops the *Chambre* type, offers *Terrain* under both usages (residential and commercial) with a required
@@ -201,7 +209,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   validates (`OfferPropertyRules`, the only validation a listing gets) into the session's `PendingListing`, and the
   review submits it as a LISTING mandate for the chosen project (`listingType`, required on the first step and
   preselected from `?type=SALE|RENTAL`) in the tenant's currency (`NdMandateClient` → `POST /v1/mandates`), then
-  shows the confirmation while a `SubmittedMandate` is in the session. A 400 `EMAIL_ADDRESS_INVALID` at the review
+  shows the confirmation while a `SubmittedMandate` is in the session. Its contact step asks the same required
+  *Nationalité*, hint and error summary as *Trouver un bien*'s (#448), and the review's contact lines list it after the
+  name. A 400 `EMAIL_ADDRESS_INVALID` at the review
   comes back to the contact step, the e-mail field flagged with « Cette adresse email n'est pas valide. » and every
   answer kept; any other refusal keeps *Envoi impossible pour le moment.* `GET /offer-property` without a `step` is the
   entry point and starts a new run, dropping the session's `PendingListing` and `SubmittedMandate` like *Trouver un
