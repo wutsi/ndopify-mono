@@ -32,6 +32,9 @@ data class ListingSummary(
     val pricePeriodicityType: PeriodicityType = PeriodicityType.UNKNOWN,
     val availableFrom: LocalDate? = null,
 
+    /** In months: the listing's own, else its mandate's. */
+    val leaseTerm: Int? = null,
+
     val title: String? = null,
     val summary: String? = null,
     val url: String? = null,

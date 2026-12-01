@@ -22,6 +22,9 @@ data class Match(
 
     /** Closeness of the building's storeys (étages); 1.0 when either side states none, or for any other pair. */
     val levelsScore: Double = 1.0,
+
+    /** Closeness of a rental's lease terms, shorter / longer; 1.0 when either side states none, or for any other pair. */
+    val leaseTermScore: Double = 1.0,
     val amenitiesScore: Double = 0.0,
     val availabilityScore: Double = 0.0,
     val furnitureScore: Double = 0.0,
