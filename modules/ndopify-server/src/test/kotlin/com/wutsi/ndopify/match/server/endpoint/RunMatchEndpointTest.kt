@@ -36,8 +36,8 @@ class RunMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         val matches = rest.getForEntity("/v1/matches?mandate-id=1", SearchMatchResponse::class.java).body!!.matches
         assertEquals(listOf(101L, 103L, 102L), matches.map { it.listingId }) // A, C, B
-        assertEquals(0.95, matches[0].score, 0.005)
-        assertEquals(0.745, matches[1].score, 0.005)
+        assertEquals(0.967, matches[0].score, 0.005) // Rental weights: amenities 0.10, lease term 0.05 (#446)
+        assertEquals(0.778, matches[1].score, 0.005)
         assertEquals(0.58, matches[2].score, 0.01)
 
         // What explains them: B is in a nearby neighbourhood, A and C lack amenities searched
@@ -75,6 +75,25 @@ class RunMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals("2026-10-01 10:00", notifiedAt[101L]) // A: re-scored, the agent was already told
         assertNull(notifiedAt[102L]) // B and C: new
         assertNull(notifiedAt[103L])
+    }
+
+    @Test
+    fun `re-score with the lease term`() {
+        // A 12-month search, A offering 6 months, and A already matched before the lease term counted
+        jdbc.update("UPDATE T_MANDATE SET lease_term=12 WHERE id=1")
+        jdbc.update("UPDATE T_LISTING SET lease_term=6 WHERE id=101")
+        jdbc.update(
+            "INSERT INTO T_MATCH(tenant_id, mandate_id, listing_id, agent_id, status, score, listing_price, lease_term_score) " +
+                "VALUES (1, 1, 101, 20, 'ACTIVE', 0.9, 240000, 1)"
+        )
+
+        rest.postForEntity("/v1/matches/run?mandate-id=1", null, RunMatchResponse::class.java)
+
+        val matches = rest.getForEntity("/v1/matches?mandate-id=1", SearchMatchResponse::class.java).body!!.matches
+        val a = matches.first { it.listingId == 101L }
+        assertEquals(0.5, a.leaseTermScore, 1e-9)
+        assertEquals(0.967 - 0.05 * 0.5, a.score, 0.005)
+        assertEquals(1.0, matches.first { it.listingId == 102L }.leaseTermScore, 1e-9) // B states no term
     }
 
     @Test

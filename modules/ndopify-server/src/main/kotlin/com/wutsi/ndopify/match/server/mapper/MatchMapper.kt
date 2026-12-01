@@ -21,6 +21,7 @@ class MatchMapper {
             roomsScore = entity.roomsScore,
             unitsScore = entity.unitsScore,
             levelsScore = entity.levelsScore,
+            leaseTermScore = entity.leaseTermScore,
             amenitiesScore = entity.amenitiesScore,
             availabilityScore = entity.availabilityScore,
             furnitureScore = entity.furnitureScore,

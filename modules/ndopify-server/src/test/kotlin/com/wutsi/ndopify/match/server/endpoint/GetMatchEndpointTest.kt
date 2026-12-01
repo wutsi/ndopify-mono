@@ -29,6 +29,7 @@ class GetMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(0.5, match.amenitiesScore)
         assertEquals(1.0, match.availabilityScore)
         assertEquals(1.0, match.furnitureScore)
+        assertEquals(1.0, match.leaseTermScore) // The column's default: not re-scored since #446
         assertEquals(101L, match.listingId)
         assertEquals(20L, match.agentId)
         assertEquals(160000L, match.listingPrice)
