@@ -74,5 +74,8 @@ data class CreateMandateRequest(
     @get:NotEmpty val whatsappNumber: String = "",
     val preferredContactPeriod: ContactPeriodType? = null,
 
+    /** The customer's nationality, an ISO 3166-1 alpha-2 code ("CM"); null when not given. */
+    val nationality: String? = null,
+
     val comments: String? = null,
 )

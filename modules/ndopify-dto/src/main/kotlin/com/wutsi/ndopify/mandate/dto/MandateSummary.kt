@@ -52,6 +52,12 @@ data class MandateSummary(
     val movingPeriod: MovingPeriod = MovingPeriod.UNKNOWN,
     val availableFrom: LocalDate? = null,
 
+    /**
+     * True when the customer's nationality is known and isn't the tenant's country; derived by the server, never
+     * stored.
+     */
+    val expat: Boolean = false,
+
     val contractId: String? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),

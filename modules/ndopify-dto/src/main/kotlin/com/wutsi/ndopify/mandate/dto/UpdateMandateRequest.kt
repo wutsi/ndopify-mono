@@ -62,6 +62,9 @@ data class UpdateMandateRequest(
     val movingPeriod: MovingPeriod = MovingPeriod.UNKNOWN,
     val availableFrom: LocalDate? = null,
 
+    /** The corrected nationality, an ISO 3166-1 alpha-2 code; null keeps the mandate's. */
+    val nationality: String? = null,
+
     val comments: String? = null,
 
     // The Mandate.version the update is based on: 409 MANDATE_VERSION_CONFLICT if the mandate changed since. Null: not

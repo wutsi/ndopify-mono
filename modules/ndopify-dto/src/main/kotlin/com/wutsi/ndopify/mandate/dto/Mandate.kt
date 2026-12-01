@@ -79,6 +79,18 @@ data class Mandate(
 
     val preferredContactPeriod: ContactPeriodType? = null,
 
+    /**
+     * The customer's nationality, an ISO 3166-1 alpha-2 code ("CM"); null when not given, and null for an agent only
+     * offered the mandate.
+     */
+    val nationality: String? = null,
+
+    /**
+     * True when the customer's nationality is known and isn't the tenant's country; derived by the server, never
+     * stored.
+     */
+    val expat: Boolean = false,
+
     val comments: String? = null,
 
     val createdAt: Date = Date(),
