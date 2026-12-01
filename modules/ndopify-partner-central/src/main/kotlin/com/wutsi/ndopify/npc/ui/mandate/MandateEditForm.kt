@@ -32,6 +32,8 @@ data class MandateEditForm(
     // A rental's lease term in months, as posted (text: a hand-edited value gets the field's error); null for a sale
     val leaseTerm: String? = null,
     val comments: String? = null,
+    // The mandate's nationality (#448), an ISO 3166-1 alpha-2 code; "" for "Non renseignée", which keeps the stored one
+    val nationality: String = "",
     // The version of the mandate the page was loaded with: ndopify-server refuses the save if it changed since
     val version: Long? = null,
 ) {
@@ -56,6 +58,7 @@ data class MandateEditForm(
                 movingPeriod = mandate.movingPeriod,
                 leaseTerm = mandate.leaseTerm?.toString(),
                 comments = mandate.comments,
+                nationality = mandate.nationality.orEmpty(),
                 version = mandate.version,
             )
         }

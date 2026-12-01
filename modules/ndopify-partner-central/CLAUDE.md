@@ -277,7 +277,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   past `expiresAt`), their mandates in one search (`GET /v1/mandates?offered-to=`, skipped without offer; an offer
   whose mandate isn't returned is left out, a failure is the section's "unavailable"), turned into `Mandate`s by
   `ui/mandate/MandateSummaries` for the labels, and the location names in one lookup, into `AssignmentView`s (`AssignmentViews`): no customer
-  data (no id, no comments) before acceptance. `AssignmentController` posts `POST /assignments/{id}/accept|decline`:
+  data (no id, no comments, never the nationality) before acceptance; the one customer attribute is the *Expat* badge
+  (#448, `AssignmentView.expat` from `MandateSummary.expat`), on the left of the card's CTA row (`.assignment__cta`,
+  outside `[data-actions]`, so it stays while the decline confirmation is open). `AssignmentController` posts `POST /assignments/{id}/accept|decline`:
   accepting reads `GET /v1/assignments/{id}` for its `mandateId`, accepts, and redirects to `/mandates/{mandateId}`
   with the mandate page's `outcome=accepted`; a failed read (403/404/409 → `closed`, else `error`) or a missing
   mandate id does not accept the offer. Declining goes back to `/#assignments-title` with `assignment=declined`; the
@@ -389,11 +391,19 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   checked. A rental's budget group (search or listing) also asks its *Durée du bail*, required, 1 to 12 months
   (`RentalTerms`, #445): a rental mandate created without one can't be saved until the agent picks it, and the error
   opens the group; a sale never shows it and sends its stored value. The other rental terms (deposit, advance,
-  availability, notice) travel unchanged. The mandate page lists a rental's *Durée du bail* among its visible
-  criteria, right after the date. The customer's contact block (`.contact-card`) is unboxed and read-only: role ("Client" / "Bailleur"), full
-  name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact WhatsApp button
-  beside it, and the e-mail as a `mailto:` link. It has no "Modifier" link and no edit page: only the customer updates
-  its own details (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
+  availability, notice) travel unchanged. The mandate page lists a rental's *Durée du bail* among its visible criteria,
+  right after the date. The edit page's last folded group is *Nationalité* (#448, `id="nationality-group"`): the
+  wizards' list (`Nationalities`), preselected, with *Non renseignée* as an option only while the mandate has none
+  (kept, it sends null, which ndopify-server reads as "keep"; a nationality is corrected, never cleared), the hint « La
+  correction ne vaut que pour ce mandat. », and a hand-edited unknown code as the group's error; it changes this mandate
+  only, never the customer's other mandates. The customer's contact block (`.contact-card`) is unboxed: role ("Client" /
+  "Bailleur"), full name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact
+  WhatsApp button beside it, the e-mail as a `mailto:` link, then *Nationalité : Cameroun* (`MandateView.nationality`,
+  *Non renseignée* without one) with the *Expat* badge (`status-tag--profile`) when ndopify-server's `Mandate.expat`
+  says so — never recomputed here, never in the mandate header; the line hides with the card. While the mandate is
+  `MandateRules.EDITABLE` the card has a *Modifier* link to `/mandates/{id}/edit#nationality-group` (`mandate.js` opens
+  that group), for this mandate's own fields such as the nationality; the customer's names, e-mail and number still
+  change only through the customer (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
   `src/main/assets/js/mandate.js` only enhances the mandate and its edit page (`data-page` `mandate` / `mandate-edit`):
   the edit page's neighbourhoods are a native multiple select (`size="5"`, at most 3, the read-only city fixed by
   `data-city-id`) enhanced by slim-select unless it is off or unavailable (#406, `window.NdUtil.locations`).

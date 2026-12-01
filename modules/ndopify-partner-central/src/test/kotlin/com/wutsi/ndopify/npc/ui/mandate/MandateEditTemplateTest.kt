@@ -162,7 +162,7 @@ class MandateEditTemplateTest {
         assertEquals("3", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         assertEquals("post", form.attr("method"))
         assertEquals(
-            listOf("sector", "property", "amenities", "budget", "comments"),
+            listOf("sector", "property", "amenities", "budget", "comments", "nationality"),
             form.select("details.edit-group").map { it.attr("data-edit-group") },
         )
         assertTrue(form.select("details.edit-group").none { it.hasAttr("open") })
@@ -203,6 +203,59 @@ class MandateEditTemplateTest {
         assertEquals("Près d'une école", form.selectFirst("textarea[name=comments]")?.text())
         assertEquals("/mandates/201", form.selectFirst(".form__actions a")?.attr("href"))
         assertEquals("Enregistrer", form.selectFirst(".form__actions button[type=submit]")?.text())
+    }
+
+    @Test
+    fun `the nationality is pre-selected, with no Non renseignée`() {
+        val page = render(MANDATE.copy(nationality = "FR"))
+
+        val group = page.selectFirst("details#nationality-group[data-edit-group=nationality]")!!
+        assertEquals("France", group.selectFirst("[data-group-value]")?.text())
+        val select = group.selectFirst("select#nationality[name=nationality]")!!
+        assertEquals("Nationalité", group.selectFirst("label[for=nationality]")?.text())
+        assertEquals(listOf("FR"), select.select("option[selected]").map { it.attr("value") })
+        assertNull(select.selectFirst("option[value='']"))
+        assertEquals("CM", select.selectFirst("option")?.attr("value"))
+        assertEquals("Cameroun", select.selectFirst("option")?.text())
+        assertTrue(select.attr("aria-describedby").split(" ").contains("nationality-hint"))
+        assertEquals("La correction ne vaut que pour ce mandat.", page.selectFirst("#nationality-hint")?.text())
+    }
+
+    @Test
+    fun `a mandate without a nationality opens on Non renseignée`() {
+        val page = render(MANDATE.copy(nationality = null))
+
+        val select = page.selectFirst("select#nationality")!!
+        val unset = select.selectFirst("option")!!
+        assertEquals("", unset.attr("value"))
+        assertEquals("Non renseignée", unset.text())
+        assertTrue(unset.hasAttr("selected"))
+        assertEquals(1, select.select("option[selected]").size)
+        assertEquals("CM", select.select("option")[1].attr("value"))
+        assertEquals("Non renseignée", page.selectFirst("[data-edit-group=nationality] [data-group-value]")?.text())
+    }
+
+    @Test
+    fun `an unknown nationality opens its group with the error`() {
+        val page = render(
+            post("/mandates/201/edit")
+                .param("version", "0")
+                .param("propertyCategory", "RESIDENTIAL")
+                .param("propertyType", "HOUSE")
+                .param("rooms", "3")
+                .param("furnitureType", "ANY")
+                .param("parkings", "ANY")
+                .param("priceAmount", "250000")
+                .param("movingPeriod", "WITHIN_3_MONTHS")
+                .param("neighborhoodIds", BONAPRISO.toString())
+                .param("nationality", "XX"),
+        )
+
+        val group = page.selectFirst("[data-edit-group=nationality]")!!
+        assertTrue(group.hasAttr("open"))
+        assertEquals("Indiquez votre nationalité.", group.selectFirst("#nationality-error")?.text())
+        assertFalse(group.selectFirst("#nationality-error")!!.hasAttr("hidden"))
+        assertEquals("true", group.selectFirst("#nationality")?.attr("aria-invalid"))
     }
 
     @Test
@@ -536,7 +589,7 @@ class MandateEditTemplateTest {
         assertNull(form.selectFirst("[data-group=parkings]"))
         assertNull(form.selectFirst("[data-edit-group=amenities]"))
         assertEquals(
-            listOf("sector", "property", "budget", "comments"),
+            listOf("sector", "property", "budget", "comments", "nationality"),
             form.select("details.edit-group").map { it.attr("data-edit-group") },
         )
         val summary = form.selectFirst("[data-edit-group=property] [data-group-value]")?.text()
@@ -601,7 +654,7 @@ class MandateEditTemplateTest {
         assertTrue(form.select("[data-rental-categories]").isEmpty())
         assertNotNull(form.selectFirst("[data-group=propertyType] [data-tenant-only]"))
         assertNotNull(form.selectFirst("[data-rate]"))
-        assertEquals(5, form.select("[data-edit-group] [data-group-value]").size)
+        assertEquals(6, form.select("[data-edit-group] [data-group-value]").size)
         assertEquals(DOUALA.toString(), form.selectFirst("[data-city-id]")?.attr("data-city-id"))
         assertNotNull(form.selectFirst("[data-group=rooms]"))
         assertNotNull(form.selectFirst("[data-group=furnitureType]"))

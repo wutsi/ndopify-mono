@@ -10,7 +10,8 @@
  * - mandate page, *Biens correspondants*: "Écarter" / "Annuler" toggle the confirmation in place (?dismiss= without
  *   JS), "Envoyer au client" and "Confirmer" can't post twice;
  * - edit page: the types of the chosen category only, the follow-up questions the shared rule table says the type
- *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the neighbourhoods a
+ *   asks (#304, window.NdUtil.propertyRules), each folded group's summary kept up to date, the Nationalité group
+ *   opened on #nationality-group (#448, the contact card's Modifier), the neighbourhoods a
  *   slim-select over the mandate's city (GET /locations, at most 3) or a native multiple select without it,
  *   amounts formatted as typed, and the implied
  *   rate a sale's price makes (per m² for a plot, per unit for a building; display only);
@@ -424,6 +425,12 @@
                 var text = form.elements.comments.value.trim();
                 if (!text) return "Aucune";
                 return text.length > SUMMARY_LENGTH ? text.slice(0, SUMMARY_LENGTH) + "…" : text;
+            },
+            // #448: the chosen country's name as the server wrote it, or "Non renseignée".
+            nationality: function () {
+                var select = form.elements.nationality;
+                var option = select && select.options[select.selectedIndex];
+                return option && option.value ? option.textContent.trim() : "Non renseignée";
             }
         };
 
@@ -466,6 +473,14 @@
         if (invalid) {
             var input = invalid.matches("input, textarea, select") ? invalid : $("input, textarea, select", invalid);
             if (input) input.focus();
+        } else if (window.location.hash === "#nationality-group") {
+            // #448: reached from the contact card's Modifier, the Nationalité group opens on its select.
+            var nationality = $("[data-edit-group=nationality]", form);
+            if (nationality) {
+                nationality.open = true;
+                nationality.scrollIntoView({ block: "start" });
+                form.elements.nationality.focus({ preventScroll: true });
+            }
         }
     }
 

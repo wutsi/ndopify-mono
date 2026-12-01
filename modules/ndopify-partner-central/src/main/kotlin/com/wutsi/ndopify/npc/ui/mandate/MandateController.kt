@@ -349,6 +349,10 @@ class MandateController(
         model.addAttribute("movingLegend", MandateEditRules.movingLegend(mandate))
         model.addAttribute("leaseTermShown", MandateEditRules.showsLeaseTerm(mandate))
         model.addAttribute("leaseMonths", RentalTerms.LEASE_MONTHS)
+        // #448: the wizards' list; "Non renseignée" only while the mandate has none (a nationality is corrected, never
+        // cleared).
+        model.addAttribute("nationalities", Nationalities.options(tenantContext.getTenant().countryCode))
+        model.addAttribute("nationalityUnset", Nationalities.name(mandate.nationality) == null)
         model.addAttribute("summaries", MandateEditRules.summaries(answers, mandate, neighborhoods.map { it.name }, formatter()))
         model.addAttribute(
             "openGroups",

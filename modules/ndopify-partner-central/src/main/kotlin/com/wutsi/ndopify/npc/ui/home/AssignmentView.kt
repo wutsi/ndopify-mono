@@ -25,4 +25,9 @@ data class AssignmentView(
     val urgent: Boolean,
     /** The "Voir les détails" rows: term → value. */
     val details: List<Pair<String, String>>,
+    /**
+     * The customer is an expat (`MandateSummary.expat`, ndopify-server's rule): the card's *Expat* badge (#448). The
+     * only customer attribute before acceptance — never the nationality itself.
+     */
+    val expat: Boolean = false,
 )

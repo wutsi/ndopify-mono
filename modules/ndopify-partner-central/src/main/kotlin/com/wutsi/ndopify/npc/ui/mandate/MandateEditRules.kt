@@ -38,6 +38,7 @@ object MandateEditRules {
         "amenities" to emptyList(),
         "budget" to listOf("priceAmount", "movingPeriod", "leaseTerm"),
         "comments" to listOf("comments"),
+        "nationality" to listOf("nationality"),
     )
 
     fun errors(form: MandateEditForm, mandate: Mandate, formatter: TenantFormatter): Map<String, String> {
@@ -87,6 +88,8 @@ object MandateEditRules {
                 ?.takeIf { showsLeaseTerm(mandate) }
                 ?.let { "leaseTerm" to it },
             FindPropertyRules.comments(form.comments?.trim())?.let { "comments" to it },
+            // Optional here ("Non renseignée" keeps the stored one): only a hand-edited unknown code is refused.
+            form.nationality.takeIf { it.isNotBlank() }?.let { Nationalities.error(it) }?.let { "nationality" to it },
         ).toMap()
     }
 
@@ -143,6 +146,8 @@ object MandateEditRules {
             noticePeriod = mandate.noticePeriod,
             movingPeriod = form.movingPeriod ?: MovingPeriod.UNKNOWN,
             comments = form.comments?.trim()?.ifEmpty { null },
+            // "Non renseignée" (blank) sends null: ndopify-server keeps the stored nationality (#448).
+            nationality = Nationalities.normalize(form.nationality),
             version = form.version,
         )
     }
@@ -199,6 +204,7 @@ object MandateEditRules {
                 comments.length > SUMMARY_LENGTH -> comments.take(SUMMARY_LENGTH) + "…"
                 else -> comments
             },
+            "nationality" to (Nationalities.name(form.nationality) ?: "Non renseignée"),
         )
     }
 

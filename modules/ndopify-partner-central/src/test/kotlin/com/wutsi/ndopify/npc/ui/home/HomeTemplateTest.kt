@@ -227,6 +227,61 @@ class HomeTemplateTest {
     }
 
     @Test
+    fun `offer card shows only the Expat badge`() {
+        doReturn(listOf(MandateSummariesTest.summary(MANDATE.copy(expat = true)))).whenever(mandateClient).offered(AGENT.id)
+
+        val card = render(get("/")).selectFirst("[data-assignment]")!!
+
+        val badge = card.select(".status-tag--profile").single()
+        assertEquals("Expat", badge.text())
+        assertEquals("Profil du client : Expat", badge.parent()!!.text().replace('\u00a0', ' '))
+        val text = card.text()
+        assertFalse(text.contains("France"))
+        assertFalse(text.contains("Cameroun"))
+        assertFalse(text.contains("677"))
+        assertFalse(text.contains("@"))
+    }
+
+    @Test
+    fun `Expat badge sits in the CTA row`() {
+        doReturn(listOf(MandateSummariesTest.summary(MANDATE.copy(expat = true)))).whenever(mandateClient).offered(AGENT.id)
+
+        val card = render(get("/")).selectFirst("[data-assignment]")!!
+
+        val cta = card.select(".assignment__cta").single()
+        val children = cta.children()
+        assertEquals(2, children.size)
+        assertTrue(children[0].`is`("p.assignment__profile"))
+        assertNotNull(children[0].selectFirst(".status-tag--profile"))
+        assertTrue(children[1].`is`("div.assignment__actions[data-actions]"))
+        assertNotNull(children[1].selectFirst("[data-accept]"))
+        assertNotNull(children[1].selectFirst("[data-decline]"))
+        assertNull(card.selectFirst("[data-actions] .status-tag--profile"))
+        assertNull(card.selectFirst(".assignment__head .status-tag--profile"))
+    }
+
+    @Test
+    fun `Expat badge stays while confirming a decline`() {
+        doReturn(listOf(MandateSummariesTest.summary(MANDATE.copy(expat = true)))).whenever(mandateClient).offered(AGENT.id)
+
+        val card = render(get("/?decline=7")).selectFirst("[data-assignment]")!!
+
+        assertTrue(card.selectFirst("[data-actions]")!!.hasAttr("hidden"))
+        val badge = assertNotNull(card.selectFirst(".assignment__cta .status-tag--profile"))
+        assertFalse(badge.hasAttr("hidden"))
+        assertFalse(card.selectFirst(".assignment__profile")!!.hasAttr("hidden"))
+    }
+
+    @Test
+    fun `offer card has no badge for a non-expat`() {
+        val card = render(get("/")).selectFirst("[data-assignment]")!!
+
+        assertNull(card.selectFirst(".status-tag--profile"))
+        assertNull(card.selectFirst(".assignment__profile"))
+        assertNotNull(card.selectFirst(".assignment__cta > [data-actions]"))
+    }
+
+    @Test
     fun `triage header shows the day and the work waiting`() {
         val page = render(get("/"))
 

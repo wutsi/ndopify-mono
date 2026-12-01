@@ -267,9 +267,9 @@ The result comes back as an outcome flash (below).
 ### Status badges
 
 A status badge is a small pill that names an item's state in words. Partner Central's class is `.status-tag`
-(`--info`, `--success`, `--warning`, `--error`, `--neutral`, plus `--type` and `--hold`), the public web app's is
-`.badge` (`--info`, `--success`, `--warning`, `--state`); a new variant uses its module's class, with the tone names
-below.
+(`--info`, `--success`, `--warning`, `--error`, `--neutral`, plus `--type`, `--profile` and `--hold`), the public web
+app's is `.badge` (`--info`, `--success`, `--warning`, `--state`); a new variant uses its module's class, with the tone
+names below.
 
 - **Style:** `rounded/full`, a `1px solid` border, the hint font size (`0.875rem`), weight 600, `nowrap`; the
   status's background / text / border triad. `--neutral` is ink on the page background with the strong border.
@@ -286,8 +286,13 @@ below.
   So the same word can take two tones: an expired match is `warning` (re-sendable), an expired visit `neutral`.
 - **Kind badges:** `--type` (Vente / Location) says what the item is, not its state: an ink keyline (`text-default`
   border and text on white), never a status colour. A time marker such as *Expirée* on a document sits beside the
-  status the same way.
-- **One status badge per item**, plus at most one kind badge. Never two status colours side by side.
+  status the same way. `--profile` (*Expat*, #448) says what the **customer** is: a filled ink pill (`text-default`
+  background and border, white text), the same shape and size as `--type`, never a status colour and always with its
+  word. At most one, beside the attribute it qualifies (the contact card's *Nationalité* line) — or, on a card that
+  shows no such attribute (the offer card), on the left of its CTA row, wrapping above the buttons below 640 px —
+  never in an item's header or title row.
+- **One status badge per item**, plus at most one `--type` badge and one `--profile` badge, never side by side. Never
+  two status colours side by side.
 - **Labels** are short French words: a past participle for a state (Confirmée, Analysé), "À + infinitif" for a pending
   action (À confirmer, À corriger). Never the raw enum value, and never *En cours* for a state the server didn't
   report (an unknown or not-yet-read state has no badge).

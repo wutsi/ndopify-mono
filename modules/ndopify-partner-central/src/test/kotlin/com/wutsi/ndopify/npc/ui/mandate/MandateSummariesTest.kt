@@ -15,7 +15,9 @@ import java.time.LocalDate
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MandateSummariesTest {
     companion object {
@@ -56,6 +58,7 @@ class MandateSummariesTest {
                 contractId = mandate.contractId,
                 createdAt = mandate.createdAt,
                 modifiedAt = mandate.modifiedAt,
+                expat = mandate.expat,
             )
 
         // Every field a summary has, none left to its default
@@ -103,6 +106,12 @@ class MandateSummariesTest {
     }
 
     @Test
+    fun `keeps expat`() {
+        assertTrue(MandateSummaries.toMandate(summary(MANDATE.copy(expat = true))).expat)
+        assertFalse(MandateSummaries.toMandate(summary(MANDATE.copy(expat = false))).expat)
+    }
+
+    @Test
     fun `without contract`() {
         assertNull(MandateSummaries.toMandate(summary(MANDATE.copy(contractId = null))).contractId)
     }
@@ -113,6 +122,7 @@ class MandateSummariesTest {
 
         assertNull(mandate.comments)
         assertNull(mandate.securityDeposit)
+        assertNull(MandateSummaries.toMandate(summary(MANDATE.copy(nationality = "FR"))).nationality)
         assertEquals(0, mandate.version)
     }
 }

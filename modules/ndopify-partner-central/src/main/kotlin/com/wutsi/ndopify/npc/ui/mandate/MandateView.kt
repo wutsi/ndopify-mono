@@ -43,6 +43,8 @@ data class MandateView(
     val outside: String?,
     /** Null when the customer can't be loaded. */
     val contact: ContactView?,
+    /** The nationality given with this mandate, a line of the contact card (hidden with it). */
+    val nationality: NationalityView = NationalityView(null, false),
     /**
      * Sector, amount, moving date, type (with its rooms), comments, and a purchase's required documents (shown with the
      * documents note): always visible.
@@ -75,6 +77,15 @@ data class CoBrokerageView(
     val hint: String?,
     /** The *Modifier* link shows while the mandate is ACTIVE. */
     val editable: Boolean,
+)
+
+/**
+ * The mandate's nationality (#448): its French name, null when not given ("Non renseignée"), and ndopify-server's
+ * [expat] flag (`Mandate.expat`), never recomputed here: the *Expat* badge beside the line.
+ */
+data class NationalityView(
+    val name: String?,
+    val expat: Boolean,
 )
 
 data class StepView(

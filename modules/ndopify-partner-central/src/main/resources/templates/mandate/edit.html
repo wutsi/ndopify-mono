@@ -348,6 +348,35 @@
                         </div>
                     </details>
 
+                    <!-- #448: the nationality given with this mandate (UpdateMandateRequest.nationality), corrected
+                         for this mandate only, never the customer's other mandates. Same list and order as the two
+                         wizards (Nationalities: the tenant's country first, then the French alphabetical order),
+                         preselected. "Non renseignée" is an option only for a mandate that has none (created before
+                         #448), and keeping it saves nothing: ndopify-server keeps a missing value. The contact card's
+                         Modifier links here with #nationality-group, which mandate.js opens. -->
+                    <details class="edit-group" data-edit-group="nationality" id="nationality-group" th:attr="open=${#sets.contains(openGroups, 'nationality')} ? 'open' : null">
+                        <summary>
+                            <span class="edit-group__title">Nationalité</span>
+                            <span class="edit-group__value" data-group-value th:text="${summaries['nationality']}"></span>
+                        </summary>
+                        <div class="edit-group__body">
+                            <div class="field">
+                                <label class="field__label" for="nationality">Nationalité</label>
+                                <select class="input select" id="nationality" name="nationality" aria-describedby="nationality-hint nationality-error"
+                                        th:attr="aria-invalid=${errors['nationality'] != null ? 'true' : null}">
+                                    <option value="" th:if="${nationalityUnset}" th:selected="${#strings.isEmpty(answers.nationality)}">Non renseignée</option>
+                                    <option th:each="country : ${nationalities}" th:value="${country.code}" th:text="${country.name}"
+                                            th:selected="${#strings.equalsIgnoreCase(country.code, answers.nationality)}">Cameroun</option>
+                                </select>
+                                <p class="field__error" id="nationality-error" th:hidden="${errors['nationality'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['nationality']}"></span></p>
+                            </div>
+                            <div class="hint" id="nationality-hint">
+                                <svg th:replace="~{fragments/icon :: info}"></svg>
+                                <p>La correction ne vaut que pour ce mandat.</p>
+                            </div>
+                        </div>
+                    </details>
+
                     <div class="form__actions">
                         <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${mandate.id})}" data-back-link>Annuler</a>
                         <button type="submit" class="btn btn--primary" data-edit-submit>Enregistrer</button>

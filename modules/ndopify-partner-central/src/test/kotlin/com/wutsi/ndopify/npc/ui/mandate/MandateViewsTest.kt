@@ -85,6 +85,21 @@ class MandateViewsTest {
     )
 
     @Test
+    fun `nationality of the tenant country`() {
+        assertEquals(NationalityView("Cameroun", false), view(PENDING.copy(nationality = "CM", expat = false)).nationality)
+    }
+
+    @Test
+    fun `nationality of an expat`() {
+        assertEquals(NationalityView("France", true), view(PENDING.copy(nationality = "FR", expat = true)).nationality)
+    }
+
+    @Test
+    fun `nationality not given`() {
+        assertEquals(NationalityView(null, false), view(PENDING.copy(nationality = null)).nationality)
+    }
+
+    @Test
     fun `a sale's co-brokerage reads its share, amount and base`() {
         val view = view(
             PENDING.copy(listingType = ListingType.SALE),
