@@ -44,6 +44,11 @@ object CoBrokerageLabels {
         "Estimé sur le loyer du mandat ; le montant définitif dépend du bail\u00A0signé."
     }
 
+    /** The frozen row's hint, once the listing is published; the estimate's caveat stays when an amount is shown. */
+    fun frozen(hasAmount: Boolean): String =
+        "Le co-courtage est figé depuis la publication de l'annonce" +
+            if (hasAmount) " ; le montant reste une estimation." else "."
+
     /** The listing-side card: the mandate agent's own share, and what it would pay. */
     fun own(offer: CoBrokerage, formatter: TenantFormatter): CoBrokerageCallout =
         CoBrokerageCallout(

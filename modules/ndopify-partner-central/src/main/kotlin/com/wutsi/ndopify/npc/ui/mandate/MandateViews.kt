@@ -48,7 +48,8 @@ object MandateViews {
 
     /**
      * [contract], [customer] and [accepted] (the mandate's accepted offer) are null when the mandate has none or they
-     * can't be loaded: the lines that need them are left out.
+     * can't be loaded: the lines that need them are left out. [listingPublished] freezes the co-brokerage share of a
+     * LISTING mandate whose listing was published (#440).
      */
     fun of(
         mandate: Mandate,
@@ -60,6 +61,7 @@ object MandateViews {
         formatter: TenantFormatter,
         deal: MandateDeal? = null,
         coBrokerage: CoBrokerage? = null,
+        listingPublished: Boolean = false,
     ): MandateView {
         fun format(date: Date?): String? = date?.let { formatter.date(it) }
 
@@ -145,8 +147,12 @@ object MandateViews {
             coBrokerage = coBrokerage?.let { offer ->
                 CoBrokerageView(
                     parts = CoBrokerageLabels.parts(offer, formatter),
-                    hint = offer.amount?.let { CoBrokerageLabels.hint(sale) },
-                    editable = status in MandateRules.ACTIVE,
+                    hint = if (status in MandateRules.ACTIVE && listingPublished) {
+                        CoBrokerageLabels.frozen(offer.amount != null)
+                    } else {
+                        offer.amount?.let { CoBrokerageLabels.hint(sale) }
+                    },
+                    editable = status in MandateRules.ACTIVE && !listingPublished,
                 )
             },
             commission = contract?.commissionRate

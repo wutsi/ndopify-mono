@@ -71,7 +71,18 @@ class MandateViewsTest {
         accepted: AssignmentSummary? = ACCEPTED,
         now: Long = NOW,
         coBrokerage: CoBrokerage? = null,
-    ) = MandateViews.of(mandate, contract, customer, accepted, NAMES, now, FORMATTER, coBrokerage = coBrokerage)
+        listingPublished: Boolean = false,
+    ) = MandateViews.of(
+        mandate,
+        contract,
+        customer,
+        accepted,
+        NAMES,
+        now,
+        FORMATTER,
+        coBrokerage = coBrokerage,
+        listingPublished = listingPublished,
+    )
 
     @Test
     fun `a sale's co-brokerage reads its share, amount and base`() {
@@ -113,6 +124,46 @@ class MandateViewsTest {
         )
 
         assertFalse(view.coBrokerage!!.editable)
+    }
+
+    @Test
+    fun `a published listing freezes the share and words the hint`() {
+        val view = view(
+            APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE),
+            coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
+            listingPublished = true,
+        )
+
+        assertFalse(view.coBrokerage!!.editable)
+        assertTrue(view.coBrokerage!!.hint!!.startsWith("Le co-courtage est figé"))
+    }
+
+    @Test
+    fun `a closed mandate with a published listing keeps its estimate hint`() {
+        val view = view(
+            APPROVED.copy(
+                status = MandateStatus.CLOSED,
+                mandateType = MandateType.LISTING,
+                listingType = ListingType.SALE,
+            ),
+            coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
+            listingPublished = true,
+        )
+
+        assertFalse(view.coBrokerage!!.editable)
+        assertEquals("Estimé sur le prix du mandat ; le montant définitif dépend de la vente.", view.coBrokerage!!.hint)
+    }
+
+    @Test
+    fun `an unpublished listing keeps the share editable`() {
+        val view = view(
+            APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE),
+            coBrokerage = CoBrokerage(50),
+            listingPublished = false,
+        )
+
+        assertTrue(view.coBrokerage!!.editable)
+        assertNull(view.coBrokerage!!.hint)
     }
 
     @Test
