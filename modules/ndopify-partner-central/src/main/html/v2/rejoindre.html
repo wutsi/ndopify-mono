@@ -284,6 +284,24 @@
                 <legend class="visually-hidden">Étape 4 sur 5 : votre numéro Mobile Money</legend>
                 <h3 aria-hidden="true">Comment souhaitez-vous être payé&nbsp;?</h3>
                 <p>Ndopify vous paie directement sur votre compte Mobile Money.</p>
+                <!-- #454: the accepted operators, static (never the typed number's operator), just above the field so
+                     they are seen before typing. Each logo is decorative (alt=""): the operator's name is the text
+                     beside it, read once. -->
+                <div class="momo-operators">
+                    <p class="momo-operators__lead" id="momo-operators-title">Comptes acceptés&nbsp;:</p>
+                    <ul aria-labelledby="momo-operators-title" class="momo-operators__list">
+                        <li class="momo-operators__item">
+                            <img alt="" class="momo-operators__logo" height="32"
+                                 src="assets/images/mobile-money-mtn.png" width="32">
+                            <span>MTN Mobile Money</span>
+                        </li>
+                        <li class="momo-operators__item">
+                            <img alt="" class="momo-operators__logo" height="32"
+                                 src="assets/images/mobile-money-orange.png" width="32">
+                            <span>Orange Money</span>
+                        </li>
+                    </ul>
+                </div>
                 <div class="field">
                     <label class="field__label" for="mobileMoneyNumber">Numéro Mobile Money</label>
                     <input aria-describedby="mobileMoneyNumber-error" autocomplete="tel" class="input" id="mobileMoneyNumber" required
@@ -309,7 +327,6 @@
                         <circle cx="10" cy="6.25" fill="currentColor" r="1"/>
                     </svg>
                     <div>
-                        <p>MTN Mobile Money ou Orange Money.</p>
                         <p>Le compte doit être à votre nom&nbsp;: lors de la vérification, nous comparons le nom du
                             titulaire avec celui de votre carte nationale d'identité.</p>
                     </div>
