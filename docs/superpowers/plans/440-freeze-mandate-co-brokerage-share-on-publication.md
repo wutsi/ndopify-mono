@@ -30,6 +30,7 @@
 - **KISS-1 / YAGNI-1:** no new endpoint, no new DTO field, no per-tenant lock flag, no history table, no settlement.
 - **TDD-2 / TDD-3:** every test asserts observable behaviour through the endpoint, the service, the rendered HTML or the jsdom page; the repository's `kotlin.test`, mockito-kotlin, MockMvc + jsoup and `node:test` conventions.
 - **WEB-1 / WEB-5 / A11Y-4 / A11Y-5:** the mandate page and the form post without JavaScript; the live preview is an enhancement; amounts go through `TenantFormatter` / `NdUtil.compactNumber`; the frozen hint and the card rate carry meaning in text and weight, never colour alone; the form keeps its one French error.
+- **WEB-5 / DRY-1:** wherever the base accompanies the share, it reads in parentheses — `40 % — 57,6K FCFA (sur 1,44M FCFA)`, never `, sur …` — on the mandate row and the form page's current offer. The match / proposal cards and the read-only listing line carry no base.
 - **DS-1 / DS-2 / DS-5:** the approved prototype's tokens and its named `.co-brokerage-current` / `.co-brokerage-highlight` variants are ported, not redesigned.
 - **DOC-3:** both modules' `CLAUDE.md` change in the same PR as the behaviour.
 - **OPS-1:** the form page's listing read uses the existing `NdListingClient` (bounded by `RestConfiguration`); no new client or timeout.
@@ -273,6 +274,7 @@ git commit -m "feat(server): freeze a mandate's co-brokerage share once its list
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateView.kt:70-78`
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt:53-63,145-151`
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateController.kt:405-416,792-808`
+- Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html:142-156` (the row's base in parentheses)
 - Modify: `modules/ndopify-partner-central/src/main/assets/css/home.css` (the `.co-brokerage` / `.co-brokerage-highlight` block)
 - Modify: `modules/ndopify-partner-central/CLAUDE.md` (the **Co-courtage** paragraph)
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/CoBrokerageLabelsTest.kt`
@@ -361,6 +363,9 @@ fun `a published listing's co-brokerage has no modifier and the frozen hint`() {
 }
 ```
 
+Also update the existing `a sale's co-brokerage section reads the share, the estimate, the base and the hint` test: its row
+now reads `50 % — 6,25M FCFA (sur 250M FCFA)` (the base in parentheses, not `, sur …`).
+
 - [ ] **Step 3: Run the tests to verify they fail**
 
 Run: `mvn -q -pl modules/ndopify-partner-central -am test -Dtest='CoBrokerageLabelsTest,MandateViewsTest,MandateTemplateTest'`
@@ -408,8 +413,9 @@ In `src/main/assets/css/home.css`, under the co-brokerage block:
   `font: 600 var(--step-hint) / 1.4 var(--font-body); overflow-wrap: break-word;`.
 - Keep the rest of the block (the info surface, the label, the flex layout) as it is.
 
-The template's markup already uses those classes and the `m.coBrokerage.hint` line, so `templates/mandate.html` needs no
-change. The prototype's `assets/css/home.css` is the exact baseline.
+In `templates/mandate.html`, the row keeps its markup and classes; change the base separators so the base reads in
+parentheses: `, sur&nbsp;` becomes ` (sur&nbsp;` and a closing `)` follows the base value. The row then reads
+`50 % — 6,25M FCFA (sur 250M FCFA)`. The prototype's `assets/css/home.css` and `mandate.html` are the exact baseline.
 
 - [ ] **Step 6: Run the tests to verify they pass**
 
@@ -525,7 +531,7 @@ fun `the page repeats the current offer and names the sale's basis`() {
 
     assertEquals("Votre co-courtage actuel", panel.selectFirst(".co-brokerage-current__label")?.text())
     assertEquals(
-        "50 % — 6,25M FCFA, sur 250M FCFA",
+        "50 % — 6,25M FCFA (sur 250M FCFA)",
         panel.selectFirst(".co-brokerage-current__value")?.text()?.replace('\u00A0', ' '),
     )
     assertEquals(
@@ -614,8 +620,8 @@ panel above the form, as the prototype's `mandate/co-brokerage.html` does:
             data-current-share th:text="${parts.share}">50&nbsp;%</strong><span class="co-brokerage-current__amount"
             data-current-amount th:if="${parts.amount != null}">&nbsp;—&nbsp;<span
             th:text="${parts.amount}">6,25M FCFA</span></span><span class="co-brokerage-current__base"
-            data-current-base th:if="${parts.base != null}">, sur&nbsp;<span
-            th:text="${parts.base}">250M FCFA</span></span></p>
+            data-current-base th:if="${parts.base != null}"> (sur&nbsp;<span
+            th:text="${parts.base}">250M FCFA</span>)</span></p>
     <div class="co-brokerage-current__preview" data-co-brokerage-preview hidden>
         <p class="co-brokerage-current__label">Nouveau co-courtage (estimation)</p>
         <p class="co-brokerage-current__value"><strong class="co-brokerage-current__share" data-preview-share></strong><span

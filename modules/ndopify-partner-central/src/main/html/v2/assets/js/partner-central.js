@@ -6984,7 +6984,7 @@
         currentBase.hidden = current.amount == null;
         if (current.amount != null) {
             currentAmount.textContent = "\u00A0—\u00A0" + formatMoney(current.amount);
-            currentBase.textContent = ", sur\u00A0" + formatMoney(current.base);
+            currentBase.textContent = " (sur\u00A0" + formatMoney(current.base) + ")";
         }
 
         var form = $("[data-co-brokerage-form]");
