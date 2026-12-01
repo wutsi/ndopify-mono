@@ -31,6 +31,7 @@ class PendingMandateTest {
             amenities = setOf("waterMeter", "securityGuard"),
             priceAmount = 150_000,
             movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            leaseTerm = 12,
             firstName = "Ray",
             lastName = "Sponsible",
             email = "ray@gmail.com",
@@ -277,6 +278,36 @@ class PendingMandateTest {
 
         assertTrue(pending.isComplete("property"))
         assertFalse(pending.copy(area = null).isComplete("property"))
+    }
+
+    @Test
+    fun `a rental budget requires a lease term of 1 to 12 months`() {
+        listOf(null, 0, 13).forEach {
+            val pending = COMPLETE.copy(leaseTerm = it)
+            assertFalse(pending.isComplete("budget"), "leaseTerm=$it")
+            assertEquals("budget", pending.firstIncompleteStep(), "leaseTerm=$it")
+        }
+        assertTrue(COMPLETE.copy(leaseTerm = 2).isComplete("budget"))
+    }
+
+    @Test
+    fun `a sale budget needs no lease term`() {
+        val sale = COMPLETE.copy(
+            listingType = ListingType.SALE,
+            priceAmount = 10_000_000,
+            financingType = FinancingType.CASH,
+            leaseTerm = null,
+        )
+
+        assertTrue(sale.isComplete("budget"))
+    }
+
+    @Test
+    fun `only a rental sends its lease term`() {
+        assertEquals(2, COMPLETE.copy(leaseTerm = 2).toCreateMandateRequest("XAF").leaseTerm)
+
+        val sale = COMPLETE.copy(listingType = ListingType.SALE, financingType = FinancingType.CASH, leaseTerm = 6)
+        assertNull(sale.toCreateMandateRequest("XAF").leaseTerm)
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.wutsi.ndopify.mandate.dto.FinancingType
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.join.JoinRules
+import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.mandate.Amenity
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -32,6 +33,10 @@ import java.io.Serializable
  * `financingType` and `titleDocuments` are the buyer's brief for a purchase: a rental never sends them, and every
  * purchase keeps the documents it declares, whatever its type. The price per m² the budget step shows is derived on
  * the page and is never an answer here.
+ *
+ * `leaseTerm` is a rental's required lease term, 1 to 12 months ([RentalTerms.leaseTerm], #445): a rental budget
+ * without one is incomplete, so a session started before the question existed goes back to the budget step instead of
+ * submitting a rental without a term. A purchase never sends it, even when a stale answer lingers here.
  */
 data class PendingMandate(
     val propertyCategory: PropertyCategory? = null,
@@ -52,6 +57,7 @@ data class PendingMandate(
     val priceAmount: Long? = null,
     val movingPeriod: MovingPeriod? = null,
     val financingType: FinancingType? = null,
+    val leaseTerm: Int? = null,
     val firstName: String? = null,
     val lastName: String? = null,
     val email: String? = null,
@@ -98,7 +104,8 @@ data class PendingMandate(
         FindPropertyController.STEP_BUDGET ->
             FindPropertyRules.isPriceAmount(priceAmount, listingType) &&
                 FindPropertyRules.movingPeriod(movingPeriod, listingType) == null &&
-                FindPropertyRules.financingType(financingType, listingType) == null
+                FindPropertyRules.financingType(financingType, listingType) == null &&
+                (isSale() || RentalTerms.leaseTerm(leaseTerm) == null)
 
         FindPropertyController.STEP_CONTACT -> listOf(
             JoinRules.firstName(firstName),
@@ -171,6 +178,8 @@ data class PendingMandate(
                 periodicity = if (sale) PeriodicityType.NONE else PeriodicityType.MONTHLY,
             ),
             movingPeriod = movingPeriod ?: MovingPeriod.UNKNOWN,
+            // A rental's lease term; a purchase never sends one, whatever the session holds.
+            leaseTerm = leaseTerm.takeIf { !sale },
             firstName = firstName.orEmpty(),
             lastName = lastName.orEmpty(),
             email = email.orEmpty(),

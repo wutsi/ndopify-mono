@@ -9,6 +9,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyController.Companion.STEPS
 import com.wutsi.ndopify.npc.ui.join.JoinRules
+import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.login.LoginController
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
@@ -278,10 +279,12 @@ class FindPropertyController(
             priceAmount = FindPropertyRules.parseAmount(form.priceAmount),
             movingPeriod = form.movingPeriod,
             financingType = form.financingType,
+            leaseTerm = RentalTerms.parseMonths(form.leaseTerm).takeIf { !pending.isSale() },
         )
         val errors = errors(
             "priceAmount" to FindPropertyRules.priceAmount(answers.priceAmount, formatter(), pending.listingType),
             "movingPeriod" to FindPropertyRules.movingPeriod(answers.movingPeriod, pending.listingType),
+            "leaseTerm" to RentalTerms.leaseTerm(answers.leaseTerm).takeIf { !pending.isSale() },
             "financingType" to FindPropertyRules.financingType(answers.financingType, pending.listingType),
         )
         return save(STEP_BUDGET, answers, errors, returnTo, session, model)
@@ -441,6 +444,7 @@ class FindPropertyController(
             model.addAttribute("decimalSeparator", formatter().decimalSeparator())
             model.addAttribute("movingPeriodLabels", MandateLabels.byName(MandateLabels.MOVE_IN_LABELS))
             model.addAttribute("financingLabels", MandateLabels.byName(MandateLabels.FINANCING_LABELS))
+            model.addAttribute("leaseMonths", RentalTerms.LEASE_MONTHS)
             model.addAttribute(
                 "moveInLabel",
                 when {
@@ -530,6 +534,7 @@ class FindPropertyController(
     private fun priceLabel(answers: PendingMandate): String? =
         listOfNotNull(
             answers.priceAmount?.let { formatter().compactMoney(it) + if (answers.isSale()) "" else " par mois" },
+            answers.leaseTerm?.takeIf { !answers.isSale() }?.let(RentalTerms::leaseTermLabel),
             priceRateLabel(answers),
         ).joinToString("\n").ifEmpty { null }
 
