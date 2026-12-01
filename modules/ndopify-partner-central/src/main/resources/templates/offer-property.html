@@ -219,6 +219,19 @@
                         </select>
                         <p th:replace="~{:: error('securityDeposit')}"></p>
                     </div>
+                    <!--/* #445: a rental's lease term, required, 1 to 12 months (RentalTerms.LEASE_MONTHS); nothing
+                         preselected. A sale never shows it and sends leaseTerm = null. */-->
+                    <div class="field" th:unless="${sale}">
+                        <label class="field__label" for="leaseTerm">Durée du bail</label>
+                        <select aria-describedby="leaseTerm-error" class="input select" id="leaseTerm" name="leaseTerm"
+                                required th:attr="aria-invalid=${errors['leaseTerm'] != null ? 'true' : null}">
+                            <option th:selected="${answers.leaseTerm == null}" value="">Choisissez une durée</option>
+                            <option th:each="months : ${leaseMonths}"
+                                    th:selected="${answers.leaseTerm != null and answers.leaseTerm == months}"
+                                    th:text="|${months} mois|" th:value="${months}">12 mois</option>
+                        </select>
+                        <p th:replace="~{:: error('leaseTerm')}"></p>
+                    </div>
                     <div class="field">
                         <label class="field__label" for="availableFrom">Disponible à partir du</label>
                         <input aria-describedby="availableFrom-error" class="input input--date" id="availableFrom"

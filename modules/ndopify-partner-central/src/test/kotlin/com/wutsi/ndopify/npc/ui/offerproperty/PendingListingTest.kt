@@ -28,6 +28,7 @@ class PendingListingTest {
             priceAmount = 150_000,
             advanceRent = 3,
             securityDeposit = 2,
+            leaseTerm = 12,
             availableFrom = TODAY.plusDays(10),
             propertyType = "APARTMENT",
             furnitureType = "UNFURNISHED",
@@ -202,6 +203,27 @@ class PendingListingTest {
         assertEquals("ray@gmail.com", request.email)
         assertEquals("+237670000001", request.whatsappNumber)
         assertEquals(ContactPeriodType.MORNING, request.preferredContactPeriod)
+    }
+
+    @Test
+    fun `a rental's terms require a lease term of 1 to 12 months`() {
+        listOf(null, 0, 13).forEach {
+            val pending = COMPLETE.copy(leaseTerm = it)
+            assertFalse(pending.isComplete("terms", TODAY), "leaseTerm=$it")
+            assertEquals("terms", step(pending), "leaseTerm=$it")
+        }
+        assertTrue(COMPLETE.copy(leaseTerm = 2).isComplete("terms", TODAY))
+    }
+
+    @Test
+    fun `a sale's terms need no lease term`() {
+        assertTrue(buildingSale.copy(leaseTerm = null).isComplete("terms", TODAY))
+    }
+
+    @Test
+    fun `only a rental sends its lease term`() {
+        assertEquals(2, COMPLETE.copy(leaseTerm = 2).toCreateMandateRequest("XAF").leaseTerm)
+        assertNull(buildingSale.copy(leaseTerm = 6).toCreateMandateRequest("XAF").leaseTerm)
     }
 
     @Test

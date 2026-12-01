@@ -254,6 +254,7 @@ class OfferPropertyTemplateTest {
         assertEquals("FCFA", page.selectFirst(".input-unit__suffix")?.text())
         assertNull(page.selectFirst("select[name=advanceRent]"))
         assertNull(page.selectFirst("select[name=securityDeposit]"))
+        assertNull(page.selectFirst("#leaseTerm"))
         assertNotNull(page.selectFirst("input[name=availableFrom]"))
     }
 
@@ -265,6 +266,31 @@ class OfferPropertyTemplateTest {
         assertEquals("FCFA / mois", page.selectFirst(".input-unit__suffix")?.text())
         assertNotNull(page.selectFirst("select[name=advanceRent]"))
         assertNotNull(page.selectFirst("select[name=securityDeposit]"))
+    }
+
+    @Test
+    fun `a rental terms step asks the lease term after the deposit`() {
+        session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete.copy(leaseTerm = null))
+
+        val page = render(get("/offer-property?step=terms"))
+
+        val select = assertNotNull(page.selectFirst("select#leaseTerm[name=leaseTerm][required]"))
+        assertEquals("Durée du bail", page.selectFirst("label[for=leaseTerm]")?.text())
+        assertEquals(listOf("Choisissez une durée") + (1..12).map { "$it mois" }, select.select("option").map { it.text() })
+        assertEquals(listOf(""), select.select("option[selected]").map { it.attr("value") })
+        assertEquals(
+            listOf("securityDeposit", "leaseTerm", "availableFrom"),
+            page.select("#securityDeposit, #leaseTerm, #availableFrom").map { it.id() },
+        )
+    }
+
+    @Test
+    fun `a rental terms step keeps the chosen lease term`() {
+        session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete.copy(leaseTerm = 12))
+
+        val page = render(get("/offer-property?step=terms"))
+
+        assertEquals(listOf("12"), page.select("#leaseTerm option[selected]").map { it.attr("value") })
     }
 
     @Test
@@ -353,6 +379,9 @@ class OfferPropertyTemplateTest {
         assertTrue(error.selectFirst("[data-error-text]")!!.text().isNotBlank())
         assertEquals("true", page.selectFirst("input[name=priceAmount]")?.attr("aria-invalid"))
         assertTrue(page.select("#securityDeposit-error").first()!!.hasAttr("hidden").not())
+        assertEquals("true", page.selectFirst("#leaseTerm")?.attr("aria-invalid"))
+        assertEquals("Indiquez la durée du bail.", page.selectFirst("#leaseTerm-error")?.text())
+        assertFalse(page.selectFirst("#leaseTerm-error")!!.hasAttr("hidden"))
     }
 
     @Test
@@ -802,6 +831,10 @@ class OfferPropertyTemplateTest {
         assertEquals("Bastos, Yaoundé", value(page, "location"))
         assertTrue(value(page, "terms").contains("par mois"))
         assertTrue(value(page, "terms").contains("Caution de 2 mois"))
+        val lines = value(page, "terms").lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val deposit = lines.indexOf("Caution de 2 mois")
+        assertEquals("Bail de 12 mois", lines[deposit + 1])
+        assertTrue(lines[deposit + 2].startsWith("Disponible dès"))
         assertFalse(value(page, "terms").contains("FCFA/m²"))
         assertTrue(value(page, "property").startsWith("Appartement"))
         assertEquals("Route bitumée, Compteur d'eau", value(page, "amenities"))
