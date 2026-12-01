@@ -105,6 +105,9 @@ object ErrorCode {
     val MANDATE_CANNOT_BE_APPROVED = "$PREFIX:mandate:cannot-be-approved"
     val MANDATE_ALREADY_APPROVED = "$PREFIX:mandate:already-approved"
     val MANDATE_ALREADY_CLOSED = "$PREFIX:mandate:already-closed"
+
+    /** A listing mandate's co-brokerage share is frozen once its listing is published (#440). */
+    val MANDATE_CO_BROKERAGE_LOCKED = "$PREFIX:mandate:co-brokerage-locked"
     val MANDATE_RATE_LIMITED = "$PREFIX:mandate:rate-limited"
     val MANDATE_VERSION_CONFLICT = "$PREFIX:mandate:version-conflict"
 
