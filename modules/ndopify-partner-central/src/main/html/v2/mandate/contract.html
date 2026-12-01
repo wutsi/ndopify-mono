@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/find-property.css">
     <link rel="stylesheet" href="../assets/css/home.css?v=20261129a">
-    <script src="../assets/js/partner-central.js?v=20261129a" defer></script>
+    <script src="../assets/js/partner-central.js?v=20261201a" defer></script>
 </head>
 <!--
     PROTOTYPE: the contract send page (story #201), reached from the mandate page's "Envoyer au client".
@@ -88,7 +88,7 @@
                 <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
                 <div class="mandate-terms__fields">
                     <div class="field">
-                        <label class="field__label" for="contractDuration">Durée</label>
+                        <label class="field__label" for="contractDuration">Durée du mandat</label>
                         <select class="input select" id="contractDuration" name="durationMonths"
                                 aria-describedby="contractDuration-hint">
                             <option value="1">1 mois</option>
@@ -126,9 +126,19 @@
                                   data-sale-text="% du prix">% du loyer total</span>
                         </div>
                         <p class="field__hint" id="commissionRate-hint"
-                           data-sale-text="Du prix de vente final, due seulement si la vente se conclut grâce à vous. Réglée directement à vous.">Du
-                            loyer total sur la durée du bail signé, due seulement si le bail se conclut grâce à vous.
-                            Réglée directement à vous.</p>
+                           data-sale-text="Du prix de vente final, due seulement si la vente se conclut.">Du
+                            loyer total sur la durée du bail signé.</p>
+                        <!--
+                            The commission in money (display only): the rate on the base the server names — a sale's
+                            price, a rental's rent × its lease term. Shown by default, rendered with the form's rate
+                            (the BFF renders it server-side from data-commission-base, so it reads without a script);
+                            the script updates it as the rate is typed and hides it for an invalid rate. Not rendered
+                            without a base (a rental with no lease term, no price). The prototype's static copy is
+                            the rental default (8,33 % of 250K FCFA); the script picks the sample's.
+                        -->
+                        <p class="field__hint commission-estimate" data-commission-estimate>Soit
+                            environ <strong data-commission-estimate-amount>20K&nbsp;FCFA</strong><span
+                                data-commission-estimate-base> (sur&nbsp;250K&nbsp;FCFA)</span>.</p>
                         <p class="field__error" id="commissionRate-error" data-commission-error hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                     </div>
 

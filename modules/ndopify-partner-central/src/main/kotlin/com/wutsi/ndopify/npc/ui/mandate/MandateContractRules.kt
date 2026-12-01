@@ -1,8 +1,12 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.contract.dto.Contract
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.refdata.dto.Money
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * The rules of the mandate contract page: pre-fill it from the current contract, check its fields and turn the
@@ -66,6 +70,33 @@ object MandateContractRules {
             visitFee = Money(amount(form.visitFee) ?: 0, currency),
             commissionRate = MandateRates.parse(form.commissionRate),
         )
+
+    /**
+     * The commission's base, for the page's estimate: a sale's price, a rental's rent × its lease term — the base
+     * ndopify-server's `CoBrokerageEstimates.base` computes (the final price once a deal is closed). Null when the
+     * price is unknown or a rental has no lease term: the page then shows no estimate.
+     */
+    fun base(mandate: Mandate): Long? {
+        val price = (mandate.finalPrice ?: mandate.price.amount).takeIf { it > 0 } ?: return null
+        if (mandate.listingType == ListingType.SALE) {
+            return price
+        }
+        val months = mandate.leaseTerm?.takeIf { it > 0 } ?: return null
+        return price * months
+    }
+
+    /**
+     * The commission in money, display only: [rate] (as typed) of [base], rounded half-up to the whole unit. Null
+     * without a base or for a rate [MandateRates.parse] refuses. `mandate.js` recomputes it as the rate is typed.
+     */
+    fun estimate(rate: String, base: Long?): Long? {
+        if (base == null) return null
+        val value = MandateRates.parse(rate) ?: return null
+        return BigDecimal.valueOf(value)
+            .multiply(BigDecimal.valueOf(base))
+            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+            .toLong()
+    }
 
     // "5 000" -> 5000; blank -> 0; anything that isn't a whole, positive amount -> null (a decimal stays one)
     private fun amount(value: String): Long? {

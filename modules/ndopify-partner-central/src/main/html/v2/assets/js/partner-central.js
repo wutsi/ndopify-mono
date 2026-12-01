@@ -6935,8 +6935,31 @@
         // The contract's own rate when it has one, else the type's default (5 % a sale, 8,33 % a rental).
         var contract = contractOf(id);
         input.value = contract ? contract.commissionRate : defaultCommissionRate(id);
+
+        // The commission in money as the agent types: the typed rate on the mandate's base — a sale's price, a
+        // rental's rent × its lease term, as the co-brokerage estimate (CoBrokerageEstimates.base). PROTOTYPE: the
+        // base comes from the sample; the served page reads it from data-commission-base. Hidden without a base or
+        // for a rate outside 1..20 (never "0 FCFA" nor "NaN").
+        var estimate = $("[data-commission-estimate]");
+        var fields = fieldsOf(id);
+        var noPrice = new URLSearchParams(window.location.search).get("price") === "none";
+        var price = noPrice ? 0 : fields.price || 0;
+        var base = isSale(id) ? price : price * (fields.leaseTerm || 0);
+        function renderEstimate() {
+            if (!(base > 0) || !validCommission(input.value)) {
+                estimate.hidden = true;
+                return;
+            }
+            var rate = Number(input.value.trim().replace(",", "."));
+            $("[data-commission-estimate-amount]", estimate).textContent = formatMoney(Math.round(base * rate / 100));
+            $("[data-commission-estimate-base]", estimate).textContent = " (sur " + formatMoney(base) + ")";
+            estimate.hidden = false;
+        }
+        renderEstimate();
+
         input.addEventListener("input", function () {
             if (input.getAttribute("aria-invalid") === "true") setFieldError(input, error, null);
+            renderEstimate();
         });
         form.addEventListener("submit", function (event) {
             event.preventDefault();
