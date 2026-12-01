@@ -142,6 +142,11 @@ data class MandateEntity(
     val availableFrom: LocalDate? = null,
 
     val preferredContactPeriod: ContactPeriodType? = null,
+
+    // The customer's nationality given with this mandate (ISO 3166-1 alpha-2), never the customer's: see
+    // MandateNationality
+    val nationality: String? = null,
+
     val comments: String? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),

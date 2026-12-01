@@ -70,6 +70,20 @@ class MandateAccessService(
     }
 
     /**
+     * Whether the caller may read the customer's nationality on the mandate (PRIV: the purpose is the mandate's agent's
+     * work with its customer): an admin, the mandate's agent, or its customer. Not the agent it's only offered to,
+     * which reads the derived expat flag alone.
+     */
+    fun canSeeNationality(mandate: MandateEntity): Boolean {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            return true
+        }
+        val agentId = findAgentId(principal)
+        return (agentId != null && mandate.agentId == agentId) || isCustomer(mandate)
+    }
+
+    /**
      * For what only the mandate's customer itself may do (ex: answer a match its agent proposed): the caller's party
      * must be the customer's, whatever its application. No admin bypass, and the agent can't act for its customer.
      */

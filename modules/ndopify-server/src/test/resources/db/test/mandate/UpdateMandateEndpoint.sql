@@ -68,3 +68,6 @@ INSERT INTO T_MANDATE(
 INSERT INTO T_MANDATE_NEIGHBORHOOD(mandate_id, neighborhood_id) VALUES
     (1, 111),
     (1, 222);
+
+-- 1 and 6: two mandates of customer 10, each with its own nationality
+UPDATE T_MANDATE SET nationality = 'CM' WHERE id IN (1, 6);

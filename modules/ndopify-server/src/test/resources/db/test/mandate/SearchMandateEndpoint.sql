@@ -53,3 +53,16 @@ INSERT INTO T_MANDATE_NEIGHBORHOOD(mandate_id, neighborhood_id) VALUES
     (1, 222),
     (2, 222),
     (3, 333);
+
+-- User 16: agent 30, offered mandate 1 (PENDING), whose customer is French (tenant: CM)
+INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
+    (300, 1, 'john.doe@gmail.com', 'John', 'Doe');
+INSERT INTO T_USER (id, email, deleted, created_at) VALUES
+    (16, 'john.doe@gmail.com', false, '2024-06-10 00:00:00');
+INSERT INTO T_MEMBERSHIP (id, tenant_id, user_id, party_id, deleted) VALUES
+    (16, 1, 16, 300, false);
+INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
+    (30, 1, 300, 2370201);
+INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
+    (1, 1, 1, 30, 'PENDING', 0.8, '2024-06-10 00:00:00', '2024-06-10 00:00:00', '2099-01-01 00:00:00');
+UPDATE T_MANDATE SET nationality = 'FR' WHERE id = 1;

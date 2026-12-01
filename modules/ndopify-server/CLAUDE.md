@@ -415,6 +415,20 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   by `ListingMandatePublication` over `ListingRepository.existsByMandateIdAndPublishedAtIsNotNull`: the mandate never
   depends on the listing one, and the write stores nothing. A SEARCH mandate, and a LISTING mandate whose listing is
   unpublished or absent, stay editable; the listing projection and the co-brokerage e-mail are unchanged.
+  **Nationality** (#448): `T_MANDATE.nationality` (`V31_0`, `VARCHAR(2) NULL`, no backfill) is the customer's
+  nationality given with that mandate, an ISO 3166-1 alpha-2 code — stored on the mandate only, never on
+  `T_CUSTOMER` / `T_PARTY`, so correcting it on one mandate never changes the customer's others. `MandateNationality`
+  owns the rules: `normalize` trims and upper-cases it (blank = none) and refuses a code outside
+  `Locale.getISOCountries()` — 400 `HTTP_INVALID_PARAMETER` on `nationality`, checked on create right after the
+  e-mail (before `LISTING_NOT_FOUND` / `MANDATE_RATE_LIMITED`) and on update with the rental terms (before any lock);
+  `isExpat` (known code ≠ the tenant's `countryCode`, ignoring case; a tenant with no country calls nobody an expat)
+  is derived, never stored. Optional on the server (the public web's interest form sends none); on create it always
+  comes from the request, never from an origin listing; on update a missing or blank value keeps the stored one (the
+  agent corrects it, never clears it). `Mandate.expat` and `MandateSummary.expat` are filled by `MandateMapper` from the
+  tenant's country (`MandateEndpoints`, one tenant read per request); the code itself is only on `Mandate`, and only
+  for an admin, the mandate's agent or its customer (`MandateAccessService.canSeeNationality`): the agent it's only
+  offered to (PENDING) reads `expat` with `nationality = null`, and `MandateSummary` never has the code. It is
+  personal data: never in a log, an error message, an e-mail, a Telegram message or the contract.
   `MandateService.coBrokerage` is the estimate: the contract's `successCommissionRate` (in %) on the mandate's base — a
   sale's `finalPrice` once closed else its `price`, a rental's `price` × `leaseTerm` — times the share, in `BigDecimal`
   rounded once, in `CoBrokerageEstimates`; the amount and the base are null together when a figure is missing (no

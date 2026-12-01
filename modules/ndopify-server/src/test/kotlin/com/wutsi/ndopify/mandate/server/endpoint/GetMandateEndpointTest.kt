@@ -82,6 +82,40 @@ class GetMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(Money(5000, "XAF"), mandate.visitFee)
         assertNull(mandate.dealMatchId)
         assertFalse(mandate.dealOutside)
+        assertNull(mandate.nationality) // Created before the nationality was asked
+        assertFalse(mandate.expat)
+    }
+
+    @Test
+    fun `returns the nationality and expat`() {
+        userId = 15L // Agent 20, the mandate's
+
+        val expat = get(3)
+        assertEquals("FR", expat.nationality)
+        assertTrue(expat.expat)
+
+        val local = get(4)
+        assertEquals("CM", local.nationality)
+        assertFalse(local.expat)
+    }
+
+    @Test
+    fun `hides the nationality from the offered agent`() {
+        userId = 16L // Agent 30, only offered mandate 3
+
+        val mandate = get(3)
+
+        assertNull(mandate.nationality)
+        assertTrue(mandate.expat)
+    }
+
+    @Test
+    fun `returns the nationality to the customer and to an admin`() {
+        userId = 13L
+        assertEquals("FR", get(3).nationality)
+
+        userId = USER_ID
+        assertEquals("FR", get(3).nationality)
     }
 
     @Test
@@ -119,4 +153,7 @@ class GetMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
     }
+
+    private fun get(id: Long) =
+        rest.getForEntity("/v1/mandates/$id", GetMandateResponse::class.java).body!!.mandate
 }

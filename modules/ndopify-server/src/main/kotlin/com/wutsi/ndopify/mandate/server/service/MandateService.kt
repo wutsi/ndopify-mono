@@ -219,7 +219,10 @@ class MandateService(
 
     /**
      * Creates the mandate. The contact e-mail is checked first (`EMAIL_ADDRESS_INVALID` when SES rates it
-     * undeliverable, before `LISTING_NOT_FOUND` and `MANDATE_RATE_LIMITED`), so a refused address writes nothing. The
+     * undeliverable), then the customer's nationality (400 `HTTP_INVALID_PARAMETER` on `nationality` when it isn't an
+     * ISO 3166-1 alpha-2 code; see [MandateNationality]), both before `LISTING_NOT_FOUND` and `MANDATE_RATE_LIMITED`,
+     * so a refused address or code writes nothing. A missing or blank nationality stores none, and it always comes
+     * from the request, never from an origin listing: it is a contact fact, not a criterion. The
      * purchase answers are the buyer's brief: a rental keeps no financing, and a sale of any
      * type keeps its documents (empty is a valid answer). The seller's ownership documents are the seller's brief in
      * the same way: any sale keeps them, a rental has none, and they filter nothing. A building sold as a whole
@@ -234,6 +237,7 @@ class MandateService(
     @Transactional
     fun create(request: CreateMandateRequest, clientIp: String? = null): MandateEntity {
         emailVerification.ensureDeliverable(request.email, clientIp)
+        val nationality = nationality(request.nationality)
         validateRentalTerms(request.securityDeposit, request.advanceRent)
         // A mandate seeded from a listing takes its criteria and budget from the listing, never from the request: the
         // public page can't be turned into an arbitrary search
@@ -348,6 +352,7 @@ class MandateService(
                 movingPeriod = request.movingPeriod,
                 availableFrom = request.availableFrom,
                 preferredContactPeriod = request.preferredContactPeriod,
+                nationality = nationality,
                 comments = request.comments,
                 createdAt = now,
                 modifiedAt = now,
@@ -377,11 +382,14 @@ class MandateService(
      * contract is locked before the mandate. The purchase answers are kept the same way as on create: no financing for
      * a rental, documents for any sale; the seller's ownership documents are kept for any sale too and filter nothing.
      * A building sale keeps its storeys and its units, and any other type clears them. The implied price
-     * per m² is never stored.
+     * per m² is never stored. The nationality is checked with the rental terms, before any lock (400
+     * `HTTP_INVALID_PARAMETER` on `nationality`, see [MandateNationality]); a missing or blank one keeps the mandate's,
+     * so a client that doesn't send it never wipes it. It changes this mandate only, never the customer's others.
      */
     @Transactional
     fun update(id: Long, request: UpdateMandateRequest): MandateEntity {
         validateRentalTerms(request.securityDeposit, request.advanceRent)
+        val nationality = nationality(request.nationality)
         val contractId = dao.findContractIdById(id)
         contractId?.let { contractService.findByIdForUpdate(it) }
 
@@ -454,6 +462,7 @@ class MandateService(
                 noticePeriod = request.noticePeriod,
                 movingPeriod = request.movingPeriod,
                 availableFrom = request.availableFrom,
+                nationality = nationality ?: mandate.nationality,
                 comments = request.comments,
                 modifiedAt = Date(clock.millis()),
             )
@@ -708,6 +717,12 @@ class MandateService(
     private fun validateRentalTerms(securityDeposit: Int?, advanceRent: Int?) {
         if (!RentalTerms.isValid(securityDeposit)) throw invalid("securityDeposit")
         if (!RentalTerms.isValid(advanceRent)) throw invalid("advanceRent")
+    }
+
+    private fun nationality(value: String?): String? = try {
+        MandateNationality.normalize(value)
+    } catch (_: IllegalArgumentException) {
+        throw invalid("nationality")
     }
 
     private fun invalid(name: String) = BadRequestException(

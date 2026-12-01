@@ -70,3 +70,26 @@ INSERT INTO T_CONTRACT(id, tenant_id, number, type, status, duration_months, vis
 VALUES ('c-1', 1, 'MNDT-2024-000001', 'SEARCH', 'SIGNED', 6, 5000, 'XAF', '2024-05-20 00:00:00');
 
 UPDATE T_MANDATE SET contract_id = 'c-1' WHERE id = 1;
+
+-- The nationality's readers. Users 15 and 16: agents 20 and 30. Customer 10 (user 13) is French on mandate 3, assigned
+-- to agent 20 and offered to agent 30 (PENDING); Cameroonian (the tenant's country) on mandate 4. Mandate 1 has none.
+INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
+    (200, 1, 'kim.possible@gmail.com', 'Kim', 'Possible'),
+    (300, 1, 'john.doe@gmail.com', 'John', 'Doe');
+INSERT INTO T_USER (id, email, deleted, created_at) VALUES
+    (15, 'kim.possible@gmail.com', false, '2024-06-10 00:00:00'),
+    (16, 'john.doe@gmail.com', false, '2024-06-10 00:00:00');
+INSERT INTO T_MEMBERSHIP (id, tenant_id, user_id, party_id, deleted) VALUES
+    (15, 1, 15, 200, false),
+    (16, 1, 16, 300, false);
+INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
+    (20, 1, 200, 2370201),
+    (30, 1, 300, 2370201);
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, city_id, property_type,
+    rooms, price, price_periodicity_type, currency_code, nationality, created_at, modified_at
+) VALUES
+    (3, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 'FR', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    (4, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 'CM', '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
+    (3, 1, 3, 30, 'PENDING', 0.8, '2024-06-10 00:00:00', '2024-06-10 00:00:00', '2099-01-01 00:00:00');

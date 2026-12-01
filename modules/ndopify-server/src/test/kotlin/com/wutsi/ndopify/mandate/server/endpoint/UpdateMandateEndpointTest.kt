@@ -163,6 +163,48 @@ class UpdateMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `changes the nationality`() {
+        val response = rest.postForEntity("/v1/mandates/1", request.copy(nationality = " fr"), Any::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals("FR", dao.findById(1L).get().nationality)
+    }
+
+    @Test
+    fun `keeps the nationality when the update omits it`() {
+        val missing = rest.postForEntity("/v1/mandates/1", request.copy(nationality = null), Any::class.java)
+        val blank = rest.postForEntity("/v1/mandates/1", request.copy(nationality = ""), Any::class.java)
+
+        assertEquals(HttpStatus.OK, missing.statusCode)
+        assertEquals(HttpStatus.OK, blank.statusCode)
+        assertEquals("CM", dao.findById(1L).get().nationality)
+    }
+
+    @Test
+    fun `changes only this mandate's nationality`() {
+        rest.postForEntity("/v1/mandates/1", request.copy(nationality = "FR"), Any::class.java)
+
+        assertEquals("FR", dao.findById(1L).get().nationality)
+        assertEquals("CM", dao.findById(6L).get().nationality) // The same customer's other mandate
+    }
+
+    @Test
+    fun `rejects an unknown nationality`() {
+        listOf("XX", "FRA").forEach { code ->
+            val response = rest.postForEntity("/v1/mandates/1", request.copy(nationality = code), ErrorResponse::class.java)
+
+            assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+            assertEquals(ErrorCode.HTTP_INVALID_PARAMETER, response.body?.error?.code)
+            assertEquals("nationality", response.body?.error?.parameter?.name)
+        }
+
+        val mandate = dao.findById(1L).get()
+        assertEquals("CM", mandate.nationality)
+        assertEquals(0L, mandate.version)
+        assertNotEquals(request.comments, mandate.comments)
+    }
+
+    @Test
     fun `current version - saved, and the next update needs the new one`() {
         val response = rest.postForEntity("/v1/mandates/1", request.copy(version = 0), Any::class.java)
 
