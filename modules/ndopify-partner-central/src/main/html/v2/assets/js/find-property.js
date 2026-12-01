@@ -36,11 +36,21 @@
  * #274 — a building bought as a whole is captured by two counts, its levels and its units (whole numbers), each with
  * an "Indifférent" answer sent as null; no room nor parking is asked, and the amenities step leaves the wizard: six
  * steps for that branch (the progress, its labels, the arrows and ?etape= follow it), seven for every other.
+ *
+ * #445 — a rental's budget step asks "Durée du bail souhaitée" (leaseTerm, months): a required select of 1 to 12
+ * months with an empty first option and nothing preselected, no "Indifférent"; a missing or hand-edited value outside
+ * 1–12 reads "Indiquez la durée du bail." The review adds "Bail de N mois" under the monthly budget. A purchase never
+ * shows it and sends null.
  */
 (function () {
     "use strict";
 
     var STEPS = ["besoin", "secteur", "bien", "equipements", "budget", "contact", "revue"];
+    // #445: a rental's lease term, required, 1 to MAX_LEASE_MONTHS months (RentalTerms in production).
+    var MAX_LEASE_MONTHS = 12;
+    var LEASE_MISSING = "Indiquez la durée du bail.";
+    // #445 PROTOTYPE: set by a ?sample= that opens the budget step as the server re-renders it after a refused POST.
+    var sampleLeaseError = false;
     var MAX_NEIGHBORHOODS = 3;
     var MAX_COMMENTS = 500;
     var CURRENCY = "XAF";
@@ -379,7 +389,28 @@
             step: "revue",
             answers: {
                 listingType: "RENTAL", propertyCategory: "RESIDENTIAL", propertyType: "HOUSE", rooms: "3",
-                furnitureType: "UNFURNISHED", parkings: "1", priceAmount: 250000
+                furnitureType: "UNFURNISHED", parkings: "1", priceAmount: 250000,
+                movingPeriod: "WITHIN_1_MONTH", financingType: null, leaseTerm: 2
+            }
+        },
+        // #445: a rental's budget step, nothing chosen yet: "Durée du bail souhaitée" on "Choisissez une durée".
+        "rental-budget": {
+            step: "budget",
+            answers: {
+                listingType: "RENTAL", propertyCategory: "RESIDENTIAL", propertyType: "HOUSE", rooms: "3",
+                furnitureType: "UNFURNISHED", parkings: "1", priceAmount: null, movingPeriod: null,
+                financingType: null, leaseTerm: null
+            }
+        },
+        // #445: the same step posted without a lease term (or with a hand-edited one outside 1–12): it opens as the
+        // server re-renders it, "Indiquez la durée du bail." under the field, the budget and the date kept.
+        "rental-lease-missing": {
+            step: "budget",
+            leaseError: true,
+            answers: {
+                listingType: "RENTAL", propertyCategory: "RESIDENTIAL", propertyType: "HOUSE", rooms: "3",
+                furnitureType: "UNFURNISHED", parkings: "1", priceAmount: 250000, movingPeriod: "WITHIN_1_MONTH",
+                financingType: null, leaseTerm: null
             }
         },
         // #274: a purchase of a building, its counts still to answer: the step asks Étages and Unités, six steps in all.
@@ -515,6 +546,7 @@
             store.set(KEYS.sample, name);
             store.remove(KEYS.done);
         }
+        sampleLeaseError = !!SAMPLES[name].leaseError;
         // #380: the refusal stays on screen until the address itself is corrected and saved.
         if (SAMPLES[name].emailInvalid && loadAnswers().email === answers.email) {
             store.set(KEYS.emailInvalid, "1");
@@ -790,6 +822,11 @@
         return "";
     }
 
+    // #445: a rental's lease term, a whole number of months between 1 and MAX_LEASE_MONTHS.
+    function leaseValid(value) {
+        return Number.isInteger(value) && value >= 1 && value <= MAX_LEASE_MONTHS;
+    }
+
     function areaValid(area) {
         return area == null || (area >= 5 && area <= 1000000);
     }
@@ -863,7 +900,8 @@
             case "budget":
                 return a.priceAmount >= (isSale(a) ? MIN_SALE_PRICE : MIN_RENT) &&
                     !!MOVE_IN_LABELS[a.movingPeriod] &&
-                    (!isSale(a) || !!FINANCING_LABELS[a.financingType]);
+                    (!isSale(a) || !!FINANCING_LABELS[a.financingType]) &&
+                    (isSale(a) || leaseValid(a.leaseTerm));
             case "contact":
                 return !!a.firstName && !!a.lastName && EMAIL_PATTERN.test(a.email || "") &&
                     /^\+[1-9]\d{6,14}$/.test(a.whatsappNumber || "") && !!PERIOD_LABELS[a.preferredContactPeriod];
@@ -926,6 +964,8 @@
             movingPeriod: a.movingPeriod,
             // A purchase sends how it will be financed; a rental sends none.
             financingType: isSale(a) ? a.financingType : null,
+            // #445: CreateMandateRequest.leaseTerm, months; a purchase sends none.
+            leaseTerm: isSale(a) ? null : a.leaseTerm,
             firstName: a.firstName,
             lastName: a.lastName,
             email: a.email,
@@ -1308,11 +1348,15 @@
         var answers = loadAnswers();
         var price = $("#priceAmount");
         var financing = $('[data-group="financingType"]');
+        var leaseGroup = $('[data-group="leaseTerm"]');
+        var lease = $("#leaseTerm");
         var perSqm = $("[data-price-per-sqm]");
         var perUnit = $("[data-price-per-unit]");
         price.value = formatNumber(answers.priceAmount);
         setChecked("movingPeriod", answers.movingPeriod);
         setChecked("financingType", answers.financingType);
+        // A value outside the select's options (hand-edited) leaves it on "Choisissez une durée".
+        lease.value = answers.leaseTerm != null ? String(answers.leaseTerm) : "";
         bindNumber(price, 12);
 
         // The implied price per m², for a land purchase: total budget ÷ surface, rounded to the nearest 100 FCFA.
@@ -1367,6 +1411,13 @@
                 // Financing is asked for a purchase only; a rental hides it and never has it in error.
                 financing.hidden = !sale;
                 if (!sale) setFieldError(financing, $("#financingType-error"), "");
+                // #445: the lease term is asked for a rental only; a purchase hides it and never has it in error.
+                leaseGroup.hidden = sale;
+                if (sale) setFieldError(lease, $("#leaseTerm-error"), "");
+                else if (sampleLeaseError) {
+                    sampleLeaseError = false;
+                    setFieldError(lease, $("#leaseTerm-error"), LEASE_MISSING);
+                }
                 rentalTexts.forEach(function (text) {
                     $(text[0]).textContent = text[1];
                 });
@@ -1396,13 +1447,25 @@
                 radioField("movingPeriod", "Indiquez quand vous souhaitez emménager ou acheter."),
                 radioField("financingType", "Indiquez comment vous financerez votre achat.", function () {
                     return isSale(loadAnswers());
-                })
+                }),
+                {
+                    target: lease,
+                    error: $("#leaseTerm-error"),
+                    touched: function () {
+                        return lease.value !== "";
+                    },
+                    validate: function () {
+                        if (isSale(loadAnswers())) return "";
+                        return leaseValid(Number(lease.value || NaN)) ? "" : LEASE_MISSING;
+                    }
+                }
             ],
             collect: function () {
                 return {
                     priceAmount: numberValue(price),
                     movingPeriod: checkedValue("movingPeriod"),
-                    financingType: checkedValue("financingType")
+                    financingType: checkedValue("financingType"),
+                    leaseTerm: isSale(loadAnswers()) || !lease.value ? null : Number(lease.value)
                 };
             }
         };
@@ -1495,6 +1558,8 @@
             if (perSqm > 0) lines.push(ratePerSqmText(perSqm, a.area));
             var perUnit = ratePerUnitOf(a, a.priceAmount, a.unitsAny ? null : a.units);
             if (perUnit > 0) lines.push(ratePerUnitText(perUnit, a.units));
+            // #445: a rental's lease term, under its monthly budget.
+            if (!isSale(a)) lines.push("Bail de " + a.leaseTerm + "\u00A0mois");
             return lines.join("\n");
         }
 

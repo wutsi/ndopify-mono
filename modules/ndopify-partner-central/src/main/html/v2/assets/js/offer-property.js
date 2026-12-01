@@ -55,6 +55,10 @@
  *    its price per m² under its surface; the review repeats the same line after the price. Display only, rounded to
  *    the nearest 100 FCFA, never sent nor stored;
  *  - the price and the surface are grouped by thousands as typed, with the caret kept after the same digit.
+ *
+ * #445 — a rental's terms step asks "Durée du bail" (leaseTerm, months): a required select of 1 to 12 months with an
+ * empty first option, no "Indifférent"; a missing or hand-edited value outside 1–12 reads "Indiquez la durée du
+ * bail." The review adds "Bail de N mois" after the deposit. A sale never shows it and sends null.
  */
 (function () {
     "use strict";
@@ -64,6 +68,11 @@
     var MAX_UNITS = 500;
     var MAX_ADVANCE_MONTHS = 12;
     var MAX_DEPOSIT_MONTHS = 6;
+    // #445: a rental's lease term, required, 1 to MAX_LEASE_MONTHS months (RentalTerms in production).
+    var MAX_LEASE_MONTHS = 12;
+    var LEASE_MISSING = "Indiquez la durée du bail.";
+    // #445 PROTOTYPE: set by a ?sample= that opens the terms step as the server re-renders it after a refused POST.
+    var sampleLeaseError = false;
     // How far ahead the availability date may be (days).
     var MAX_AVAILABILITY_DAYS = 365;
     var CURRENCY = "XAF";
@@ -363,8 +372,27 @@
                 propertyType: null,
                 priceAmount: 250000,
                 advanceRent: 2,
-                securityDeposit: 2
+                securityDeposit: 2,
+                leaseTerm: 12
             }
+        },
+        // #445: a rental's terms step with no lease term yet (an answer lost, or a hand-edited value outside 1–12):
+        // the step opens as the server re-renders it, "Indiquez la durée du bail." under the field, the other
+        // answers kept. ?sample=rental-terms opens the same step with nothing flagged (the default state).
+        "rental-lease-missing": {
+            step: "conditions",
+            leaseError: true,
+            answers: {
+                listingType: "RENTAL",
+                priceAmount: 250000,
+                advanceRent: 2,
+                securityDeposit: 2,
+                leaseTerm: null
+            }
+        },
+        "rental-terms": {
+            step: "conditions",
+            answers: { listingType: "RENTAL", priceAmount: null, leaseTerm: null }
         },
         // A sold plot of land: no rooms nor parking, the documents, its surface and the implied rate per m².
         land: { step: "caracteristiques", answers: { propertyType: "LAND", area: 800 } },
@@ -419,7 +447,8 @@
                 parkings: "1",
                 priceAmount: 250000,
                 advanceRent: 2,
-                securityDeposit: 2
+                securityDeposit: 2,
+                leaseTerm: 12
             }
         },
         // #304: a room let — no rooms asked, but its parking and its furniture are; no surface, no documents.
@@ -432,7 +461,8 @@
                 parkings: "1",
                 priceAmount: 60000,
                 advanceRent: 1,
-                securityDeposit: 2
+                securityDeposit: 2,
+                leaseTerm: 12
             }
         },
         // #304: a studio let — no rooms asked, its parking (none) and its furniture are; no surface, no documents.
@@ -445,7 +475,8 @@
                 parkings: "0",
                 priceAmount: 90000,
                 advanceRent: 1,
-                securityDeposit: 1
+                securityDeposit: 1,
+                leaseTerm: 12
             }
         },
         // #275: a rental posted with a plot of land. Terrain isn't offered for a rental any more: the step shows
@@ -458,7 +489,8 @@
                 propertyCategory: "COMMERCIAL",
                 propertyType: "LAND",
                 advanceRent: 1,
-                securityDeposit: 2
+                securityDeposit: 2,
+                leaseTerm: 12
             }
         },
         // #304: a rental posted with a building, now sale-only: the type isn't offered, the answer dropped; the
@@ -470,7 +502,8 @@
                 propertyCategory: "COMMERCIAL",
                 propertyType: "BUILDING",
                 advanceRent: 1,
-                securityDeposit: 2
+                securityDeposit: 2,
+                leaseTerm: 12
             }
         },
         // #274: a building sold as a whole, its two counts still to fill: six steps, "Immeuble entier" under
@@ -578,6 +611,7 @@
             store.set(KEYS.sample, name);
             store.remove(KEYS.done);
         }
+        sampleLeaseError = !!SAMPLES[name].leaseError;
         // #380: the refusal stays on screen until the address itself is corrected and saved.
         if (SAMPLES[name].emailInvalid && loadAnswers().email === answers.email) {
             store.set(KEYS.emailInvalid, "1");
@@ -965,7 +999,8 @@
             case "conditions":
                 return a.priceAmount >= minPrice(a) &&
                     (isSale(a) || (monthsValid(a.advanceRent, 1, MAX_ADVANCE_MONTHS) &&
-                        a.securityDeposit != null && monthsValid(a.securityDeposit, 1, MAX_DEPOSIT_MONTHS))) &&
+                        a.securityDeposit != null && monthsValid(a.securityDeposit, 1, MAX_DEPOSIT_MONTHS) &&
+                        a.leaseTerm != null && monthsValid(a.leaseTerm, 1, MAX_LEASE_MONTHS))) &&
                     availabilityValid(a.availableFrom);
             case "caracteristiques":
                 return typeFits(a) &&
@@ -1038,6 +1073,8 @@
             },
             advanceRent: isSale(a) ? null : a.advanceRent,
             securityDeposit: isSale(a) ? null : a.securityDeposit,
+            // #445: CreateMandateRequest.leaseTerm, months; never sent for a sale.
+            leaseTerm: isSale(a) ? null : a.leaseTerm,
             availableFrom: a.availableFrom,
             firstName: a.firstName,
             lastName: a.lastName,
@@ -1218,11 +1255,14 @@
         var price = $("#priceAmount");
         var advance = $("#advanceRent");
         var deposit = $("#securityDeposit");
+        var lease = $("#leaseTerm");
         var available = $("#availableFrom");
 
         price.value = formatNumber(answers.priceAmount);
         advance.value = answers.advanceRent != null ? String(answers.advanceRent) : "";
         deposit.value = answers.securityDeposit != null ? String(answers.securityDeposit) : "";
+        // A value outside the select's options (hand-edited) leaves it on "Choisissez une durée".
+        lease.value = answers.leaseTerm != null ? String(answers.leaseTerm) : "";
         available.value = answers.availableFrom || "";
         bindNumber(price, 12);
 
@@ -1235,6 +1275,10 @@
             onShow: function () {
                 available.min = isoDate(today());
                 available.max = isoDate(lastAvailableDate());
+                if (sampleLeaseError) {
+                    sampleLeaseError = false;
+                    setFieldError(lease, $("#leaseTerm-error"), LEASE_MISSING);
+                }
             },
             fields: [
                 {
@@ -1266,6 +1310,18 @@
                     }
                 },
                 {
+                    target: lease,
+                    error: $("#leaseTerm-error"),
+                    touched: function () {
+                        return lease.value !== "";
+                    },
+                    validate: function () {
+                        if (isSale(loadAnswers())) return "";
+                        var n = Number(lease.value);
+                        return lease.value && Number.isInteger(n) && n >= 1 && n <= MAX_LEASE_MONTHS ? "" : LEASE_MISSING;
+                    }
+                },
+                {
                     target: available,
                     error: $("#availableFrom-error"),
                     touched: function () {
@@ -1286,6 +1342,7 @@
                     priceAmount: numberValue(price),
                     advanceRent: sale ? null : monthsOf(advance),
                     securityDeposit: sale ? null : monthsOf(deposit),
+                    leaseTerm: sale ? null : monthsOf(lease),
                     availableFrom: available.value
                 };
             }
@@ -1605,6 +1662,7 @@
                 formatPrice(a.priceAmount) + "\u00A0FCFA par mois",
                 a.advanceRent ? "Avance de " + months(a.advanceRent) : "Sans avance de loyer",
                 "Caution de " + months(a.securityDeposit),
+                "Bail de " + months(a.leaseTerm),
                 availability
             ].join("\n");
         }

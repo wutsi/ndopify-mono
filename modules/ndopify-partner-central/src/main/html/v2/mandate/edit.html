@@ -55,6 +55,11 @@
     unit (BUILDING) under the price; the price and the surface are grouped as typed.
     208 (a renter's search) and 209 (a landlord's property) are those stored rental plots, 210 a stored rental
     building, 310 a land seller with three documents; 201 the ordinary rental.
+    #445: a rental's budget group asks "Durée du bail" (leaseTerm: a required select of 1 to 12 months, preselected
+    from the mandate) and its folded summary adds "12 mois"; a sale never shows it and saves its stored value (null).
+    A rental mandate created before #445 has no term: saving it without one shows "Indiquez la durée du bail." and
+    unfolds the budget group, nothing saved. ?id=202 is a rental with 12 months, ?id=201 one without a term;
+    ?id=201&errors=1 opens that page as the server re-renders the refused POST (the group open, the error shown).
     PROTOTYPE: ?id=101 to 103 once accepted, 201, 202, 208, 209, 210, 305 or 310; any other mandate, or one approved
     since, shows the locked view.
     The changes are kept in the session (KEYS.mandates, the mandate's "fields").
@@ -324,6 +329,29 @@
                                     </div>
                                     <p class="field__error" id="movingPeriod-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                                 </fieldset>
+                                <!-- #445: a rental's lease term, required, 1 to 12 months (RentalTerms), preselected from
+                                     the mandate. Production renders it for a rental only; a sale never shows it and its
+                                     update sends the stored value (null). An old rental mandate without a term opens on
+                                     "Choisissez une durée" and can't be saved until one is chosen. -->
+                                <div class="field" data-group="leaseTerm">
+                                    <label class="field__label" for="leaseTerm">Durée du bail</label>
+                                    <select class="input select" id="leaseTerm" name="leaseTerm" required aria-describedby="leaseTerm-error">
+                                        <option value="">Choisissez une durée</option>
+                                        <option value="1">1 mois</option>
+                                        <option value="2">2 mois</option>
+                                        <option value="3">3 mois</option>
+                                        <option value="4">4 mois</option>
+                                        <option value="5">5 mois</option>
+                                        <option value="6">6 mois</option>
+                                        <option value="7">7 mois</option>
+                                        <option value="8">8 mois</option>
+                                        <option value="9">9 mois</option>
+                                        <option value="10">10 mois</option>
+                                        <option value="11">11 mois</option>
+                                        <option value="12">12 mois</option>
+                                    </select>
+                                    <p class="field__error" id="leaseTerm-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </div>
                         </div>
                     </details>
 

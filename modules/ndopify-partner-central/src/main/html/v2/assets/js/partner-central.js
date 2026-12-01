@@ -1583,7 +1583,9 @@
                 price: 450000,
                 movingPeriod: "AFTER_3_MONTHS",
                 securityDeposit: 3,
-                advanceRent: 6
+                advanceRent: 6,
+                // #445: a landlord's 2-month lease, which its listing (sample 707) inherits.
+                leaseTerm: 2
             }
         },
         // #275: rental mandates stored before land stopped being let. Their saved Terrain stays readable and
@@ -2196,6 +2198,8 @@
             ["Catégorie", CATEGORY_LABELS[f.propertyCategory]],
             ["Type de propriété", PROPERTY_TYPE_LABELS[f.propertyType] || "Indifférent"]
         ];
+        // #445: a rental's lease term, right after the date; a sale, or a rental created before #445, has no row.
+        if (!sale && f.leaseTerm) rows.splice(3, 0, ["Durée du bail", f.leaseTerm + " mois"]);
         if (f.furnitureType && !sale) rows.push(["Meublé", FURNITURE_LABELS[f.furnitureType]]);
         if (f.rooms) rows.push(["Chambres", f.rooms]);
         if (f.parkings) rows.push(["Parking", PARKING_LABELS[f.parkings] || f.parkings]);
@@ -3531,11 +3535,13 @@
         ["Étages", "Unités"].forEach(function (term) {
             if (byTerm[term]) key.push([term, byTerm[term]]);
         });
+        // #445: a rental's lease term stays visible too, next to its rent: it is the base of the commission.
+        if (byTerm["Durée du bail"]) key.splice(3, 0, ["Durée du bail", byTerm["Durée du bail"]]);
         if (byTerm["Autres précisions"]) key.push(["Autres précisions", byTerm["Autres précisions"]]);
         if (byTerm["Documents exigés"]) key.push(["Documents exigés", byTerm["Documents exigés"]]);
         var rest = rows.slice(3).filter(function (row) {
             return ["Type de propriété", "Chambres", "Étages", "Unités", "Autres précisions",
-                "Documents exigés"].indexOf(row[0]) === -1;
+                "Documents exigés", "Durée du bail"].indexOf(row[0]) === -1;
         });
         key.forEach(function (row) {
             criterion($("[data-mandate-key-criteria]"), row);
@@ -4687,6 +4693,10 @@
             if (box) box.checked = true;
         });
         check("movingPeriod", f.movingPeriod);
+        // #445: a rental's lease term, preselected; an old rental mandate has none ("Choisissez une durée"). A sale
+        // never shows it: production doesn't render the field.
+        $('[data-group="leaseTerm"]', form).hidden = sale;
+        field("leaseTerm").value = f.leaseTerm == null ? "" : String(f.leaseTerm);
         field("comments").value = f.comments || "";
 
         /* Dependent fields */
@@ -4916,6 +4926,9 @@
                 var price = parseAmount(field("price").value);
                 var parts = [price > 0 ? formatPriceOf(id, price) : "Montant à indiquer"];
                 if (checked("movingPeriod")) parts.push(MOVING_LABELS[checked("movingPeriod")]);
+                // #445: a rental's lease term, "12 mois"; left out while none is chosen.
+                var lease = visible("leaseTerm") && leaseTermOf(field("leaseTerm").value);
+                if (lease) parts.push(lease + " mois");
                 return parts.join(" · ");
             },
             comments: function () {
@@ -4939,8 +4952,16 @@
                 : sale ? "Indiquez quand l'achat est prévu." : "Indiquez la date d'emménagement.",
             rooms: "Indiquez le nombre de chambres.",
             furnitureType: "Indiquez si le bien est meublé.",
-            area: "Indiquez la surface en m², ou laissez le champ vide."
+            area: "Indiquez la surface en m², ou laissez le champ vide.",
+            // #445: the same sentence as the two wizards'.
+            leaseTerm: "Indiquez la durée du bail."
         };
+
+        // #445: a whole number of months between 1 and 12, else null (an empty or hand-edited value).
+        function leaseTermOf(value) {
+            var n = Number(value);
+            return value !== "" && Number.isInteger(n) && n >= 1 && n <= 12 ? n : null;
+        }
 
         function errorTarget(name) {
             return $('[name="' + name + '"]', form);
@@ -4969,6 +4990,7 @@
             var invalid = [];
             if (!(parseAmount(field("price").value) > 0)) invalid.push("price");
             if (!checked("movingPeriod")) invalid.push("movingPeriod");
+            if (visible("leaseTerm") && !leaseTermOf(field("leaseTerm").value)) invalid.push("leaseTerm");
             if (visible("rooms") && !checked("rooms")) invalid.push("rooms");
             if (visible("furnitureType") && !checked("furnitureType")) invalid.push("furnitureType");
             // #304: a hidden surface (a residential non-land property) is never in error.
@@ -5042,6 +5064,8 @@
                 }) : (f.amenities || []),
                 price: parseAmount(field("price").value),
                 movingPeriod: checked("movingPeriod"),
+                // #445: a rental saves the chosen lease term; a sale keeps its stored value (null).
+                leaseTerm: visible("leaseTerm") ? leaseTermOf(field("leaseTerm").value) : stored("leaseTerm"),
                 comments: field("comments").value.trim() || null
             };
             // #304: the documents of a sale, saved into the mandate's own field (ownershipDocuments for a landlord's
@@ -5055,9 +5079,10 @@
             // does for the documents the page doesn't own).
             var otherDocuments = owner ? "titleDocuments" : "ownershipDocuments";
             if (f[otherDocuments] && f[otherDocuments].length) fields[otherDocuments] = f[otherDocuments];
-            // Not on this page either: the purchase's financing and the rental's lease terms travel unchanged, or
-            // the update would clear them (as the production MandateEditRules.request does).
-            ["financingType", "securityDeposit", "advanceRent", "availableFrom", "leaseTerm", "noticePeriod"]
+            // Not on this page either: the purchase's financing and the rental's other terms travel unchanged, or
+            // the update would clear them (as the production MandateEditRules.request does). #445: the lease term
+            // is on the page now (above).
+            ["financingType", "securityDeposit", "advanceRent", "availableFrom", "noticePeriod"]
                 .forEach(function (key) {
                     if (Object.prototype.hasOwnProperty.call(f, key)) fields[key] = f[key];
                 });
@@ -5078,6 +5103,13 @@
         syncProperty();
         syncSummaries();
         $("[data-edit]").hidden = false;
+
+        // #445 PROTOTYPE: ?errors=1 shows the page as the server re-renders a refused POST — every error shown and
+        // the first one's group unfolded (ex: ?id=201&errors=1, a rental saved without a lease term).
+        if (new URLSearchParams(window.location.search).get("errors") === "1") {
+            var refused = validate();
+            if (refused.length) errorTarget(refused[0]).closest("details").open = true;
+        }
     }
 
 
@@ -5313,7 +5345,8 @@
             price: f.price,
             securityDeposit: f.securityDeposit || null,
             advanceRent: f.advanceRent || null,
-            leaseTerm: null,
+            // #445: a rental listing inherits its mandate's lease term (ListingService); a sale has none.
+            leaseTerm: isSale(mandateId) ? null : f.leaseTerm || null,
             noticePeriod: null,
             // PROTOTYPE: the mandates of this prototype have no availableFrom (V7_2)
             availableFrom: f.availableFrom || isoDate(Date.now() + 14 * DAY_MS),
@@ -5409,6 +5442,19 @@
         saveListing(listing);
     }
 
+    /*
+     * #445: a DRAFT listing of landlord 207, whose mandate states a 2-month lease: its *Loyer et conditions* opens on
+     * "2 mois" (listing/conditions.html?id=707), a choice the old 6/12/24/36 list didn't have, and a save that
+     * doesn't touch it keeps 2 months.
+     */
+    var LEASE_LISTING_SAMPLE = { id: "707", mandateId: "207" };
+
+    function ensureLeaseSampleListing(id) {
+        if (String(id) !== LEASE_LISTING_SAMPLE.id || listings()[id]) return;
+        if (!ownsMandate(LEASE_LISTING_SAMPLE.mandateId)) return;
+        saveListing(createListing(LEASE_LISTING_SAMPLE.mandateId, LEASE_LISTING_SAMPLE.id));
+    }
+
     function ensureLandSampleListing(id) {
         var sample = LAND_LISTING_SAMPLES[id];
         if (!sample || listings()[id] || !ownsMandate(sample.mandateId)) return;
@@ -5437,6 +5483,7 @@
     // PROTOTYPE: ?id=701 / ?id=702 to 705 seed their sample listing on the first visit; ?id=706 (#375) too.
     function ensureSampleListing(id) {
         ensureBuildingSampleListing(id);
+        ensureLeaseSampleListing(id);
         ensureLandSampleListing(id);
         ensureVerifiedSampleListing(id);
     }

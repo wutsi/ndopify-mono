@@ -64,6 +64,7 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `mandate.html`, `assets/js/partner-central.js`, `assets/css/visit.css` (#425) | The visit another agent hosts on the landlord's listing sits **inside its own match's proposal card**, attached by `matchId` (`CoBrokerageVisitSummary.matchId`), never by agent + listing, and the mandate page's *Visites d'autres agents* section is gone (the Espace agent's block is unchanged). A card carrying one moves to *Visites à venir* like the agent's own client's visit, and its header status tag hides. The read-only block shows the slot, the type (*Sur place* / *Visite vidéo*) and the *En cours* pill once checked in — no listing line (the card is the listing), no second agent card (the card's footer names the organizer), no visit-page link, and never A's customer, note, code, address, report or feedback. A hosted visit with no proposal card (a lingering visit, a listing no longer published) renders nothing, not an error. |
 | `mandate.html`, `mandate/co-brokerage.html`, `listing.html`, `assets/js/partner-central.js`, `assets/css/home.css`, `assets/css/listing.css` (#427) | A mandate states its **co-brokerage share** and shows the estimated amount. A new *Co-courtage* section sits right after the contact card, above *Propositions et visites* / *Biens correspondants*: the share (a whole number 0–50, 50 by default), then the server's estimate when the contract's rate and a base are known — a sale's price (the final price once closed), a rental's rent × its lease term — as *50 % — 6,25M FCFA (sur 250M FCFA)* (the amount and the base in the tenant's compact money format, K/M/G, never a full grouped number), with the hint *Estimé sur le prix du mandat ; le montant définitif dépend de la vente.* (or *du bail signé*); the share alone when no contract, price or lease term is known (never 0 FCFA). *Modifier* opens `mandate/co-brokerage.html` while the mandate is active (Assigné, En approbation, Actif) and is absent on a closed or cancelled mandate, whose section stays readable. The page is one field (*Co-courtage*, whole number 0–50), one *Enregistrer* action, a plain form that posts without JavaScript, and returns to the mandate page with *Co-courtage enregistré.*; an invalid answer reopens it with one French error and the answer kept. A co-brokerage match card adds its own highlighted block under its title, above the facts and the visit: the label *Co-courtage de l'agent du bien :*, then the share as the leading figure in a filled badge (*50 %*) and the compact amount beside it (*— 150K FCFA*), or the share alone when not computable; an own-inventory match and a failed co-brokerage read show no block (no separate error line). `listing.html?id=5001`'s *Bien d'un autre agent* block keeps the same wording as a quiet line, with or without a `?match=` — deliberately not the card's block. A published listing's *Propositions et visites* card for another agent's client (301's 3022, 203's 2033/2044) carries the listing agent's own highlighted block under its title, above the visit info, the rate leading: *Votre co-courtage : 50 % — 6,25M FCFA* (or the share alone); an own-client proposal card shows nothing. Revision 2026-11-30: the rate was a subdued info line; it is now the card's leading figure (`.co-brokerage-highlight`, one named variant used by both cards). Not a contract term: `mandate/contract.html` is unchanged. |
 | `mandate.html`, `mandate/co-brokerage.html`, `assets/js/partner-central.js`, `assets/css/home.css` (#440) | The share **freezes once the mandate's listing is published**. On a LISTING mandate whose listing is published (`?listing=published` on 301 / 203), the *Co-courtage* section is read-only: no *Modifier*, the share and estimate still read, and the hint says *Le co-courtage est figé depuis la publication de l'annonce* (then *; le montant reste une estimation* when an amount is shown). A SEARCH mandate, an unpublished listing and a CLOSED / CANCELLED mandate keep their existing states; a direct `mandate/co-brokerage.html` URL on a frozen mandate redirects to the mandate page in production (409 `MANDATE_CO_BROKERAGE_LOCKED`), which this static prototype records in its note instead. The form page repeats the current offer above its field — *Votre co-courtage actuel*, the share, the compact amount and the base, *50 % — 6,25M FCFA (sur 250M FCFA)* (the base in parentheses, #440's amendment of #427's comma), then one sentence: *Votre part s'applique au prix final de la transaction.* (sale) or *… au total des loyers sur la durée de la location.* (rental); without an estimate the share alone, never *0 FCFA* nor *null*. As the field changes, a live *Nouveau co-courtage (estimation)* line adds the new amount, derived from the current amount and share (`newAmount = currentAmount × newRate ÷ currentRate`, rounded to the whole unit) — the share alone when there is no current amount/base, the current share is 0 or the typed share is 0, never `0 FCFA` nor `NaN`; it is hidden while the field is empty or not a whole number 0..50. The row's `.review__item` loses its bottom border, leaving the status section's top border as the only separator. The match / proposal `.co-brokerage-highlight__share` drops its filled `--step-h4` badge: same size as the card's facts, bold 700, the compact amount beside it, the label still naming whose share it is. `listing.html`'s *Bien d'un autre agent* line is unchanged. |
+| `find-property.html`, `offer-property.html`, `mandate/edit.html`, `mandate.html`, `listing/conditions.html`, `assets/js/find-property.js`, `assets/js/offer-property.js`, `assets/js/partner-central.js` (#445) | A **rental mandate carries its lease term** (`leaseTerm`, months). *Trouver un bien* asks *Durée du bail souhaitée* on its budget step, after the moving date, and *Proposer un bien* *Durée du bail* on its terms step, after the deposit: a required select with an empty first option *Choisissez une durée*, then *1 mois* … *12 mois*, no *Indifférent*, nothing preselected — the advance and deposit selects' pattern. Missing (or a hand-edited value outside 1–12): *Indiquez la durée du bail.* under the field, every other answer kept. The reviews add *Bail de N mois* (under the monthly budget; in *Conditions* after the deposit). A sale never shows it and sends `null`. `mandate/edit.html`'s budget group asks *Durée du bail* for a rental only (required, 1–12, preselected from the mandate), its folded summary adds *12 mois*; a rental created before #445 has none and its save shows the same error and unfolds the group, nothing saved. The mandate page's criteria list *Durée du bail : N mois* (visible, after the date) for a rental that has one, and its co-brokerage and contract amounts follow. A listing inherits its mandate's term; its *Loyer et conditions* select (still optional) offers *Non précisée*, 1–12, 24 and 36 mois. |
 
 To review #329 (a mandate's documents), with the session fresh (or `&docs=reset` once): `mandate.html?id=301` (a
 seller: *Titre foncier n° 4521 — Bonapriso* *Analysé*, *Facture d'eau — octobre 2026* *En cours d'analyse*, *Carte
@@ -1063,6 +1064,55 @@ render and the live line stays hidden. The form's amount and base use the tenant
 (`compactMoney`: K/M/G), never a full grouped number, and a missing figure is the share alone — never `0 FCFA` nor
 `null`. `listing.html`'s line was verified against the request and needed no change. `mandate/contract.html`, the send
 page and the e-mail are untouched.
+
+To review #445 (rental mandates carry a lease term), one URL per state:
+
+| URL | State |
+|---|---|
+| `find-property.html?sample=rental-budget` | Default: the budget step of a rental, *Durée du bail souhaitée* on *Choisissez une durée*, nothing chosen. |
+| `find-property.html?sample=rental-lease-missing` | Error: the step as the server re-renders a POST without a term — *Indiquez la durée du bail.* under the field, the budget and the moving date kept. Pressing *Suivant* with no term does the same in the walk-through. |
+| `find-property.html?sample=rental` | Filled: the review's *Budget mensuel* reads *250K FCFA par mois* then *Bail de 2 mois*; the request sends `leaseTerm: 2`. |
+| `find-property.html?sample=building-budget` | Sale: the purchase's budget step, no lease term (sent as `null`). |
+| `offer-property.html?sample=rental-terms` / `?sample=rental-lease-missing` | Default / error: the rental's terms step, *Durée du bail* after *Caution demandée*. |
+| `offer-property.html?sample=rental` | Filled: *Conditions* reads *… Caution de 2 mois*, *Bail de 12 mois*, then the availability. |
+| `offer-property.html?sample=land-review` | Sale: no lease term on the terms step nor the review. |
+| `mandate/edit.html?id=202` | Filled: *Durée du bail* on *12 mois*; the folded budget group reads *120K FCFA / mois · Dans moins de 1 mois · 12 mois*. |
+| `mandate/edit.html?id=201` / `?id=201&errors=1` | A rental created before #445, no term: *Choisissez une durée*, the summary without a term; *Enregistrer* (or `&errors=1`, the server's re-render) unfolds the group with *Indiquez la durée du bail.*, nothing saved. |
+| `mandate/edit.html?id=305` | Sale: no lease term; the save keeps the stored `null`. |
+| `mandate.html?id=202` / `?id=207` | Criteria *Durée du bail : 12 mois* / *2 mois*, visible next to the rent; the co-brokerage reads its amount (*50 % — 72K FCFA (sur 1,44M FCFA)*, *50 % — 37,5K FCFA (sur 900K FCFA)*). `mandate.html?id=201` has no row and the share alone. |
+| `listing/conditions.html?id=707` | Listing of landlord 207, its 2-month term inherited: *2 mois* selected among *Non précisée*, 1–12, 24 and 36 mois. |
+
+Journey (UX-1). Three people meet the lease term. The renter on *Trouver un bien*, on a phone, has just typed a
+budget: the term is one more answer on a step they already understand, so it sits with the money and the date, asked
+in their words (*souhaitée*) and never guessed for them (no preselection, which would quietly set the contract's
+base). The landlord on *Proposer un bien* states it with the deposit and the advance, the same select, the same
+months. The agent, in the field, meets it twice: on the edit page, where an old rental mandate now refuses to save
+until it has a term — the emotional risk point of the story: a save that "fails" on a field the agent never touched.
+The error names the field, the group unfolds on it, and every other answer stays, so the fix is one tap. Then on the
+mandate page, where the term finally turns the co-brokerage share and the contract commission into amounts. The
+module's journey map (2026-10-11) covers login and KYC only; these flows follow the story brief, and the map owner
+should add them from this note.
+
+States (UX-2). Default (nothing chosen), error (missing or out of range), filled, sale (field absent) on each of the
+three forms; the mandate page with and without a term; the listing with an inherited term. Narrow: 390, 768 and
+1440 px, no horizontal scroll. No loading or empty state of its own (server-rendered). Denied: unchanged — the edit page
+of a signed mandate is still the locked view.
+
+Critique (UX-4). The detector at 390×844, 768×1024 and 1440×900 on `find-property.html?sample=rental-lease-missing`,
+`offer-property.html?sample=rental-lease-missing`, `mandate/edit.html?id=201&errors=1`, `mandate.html?id=202` and
+`listing/conditions.html?id=707`: no new finding. What it reports is the prototype's own — Montserrat (the brand font),
+white on `--primary` at 4.1:1 (DESIGN.md's token, recorded by #358/#424) and one-word last lines in existing intro
+copy. The rendered checks confirmed the select and its error at the deposit select's size, the edit page's field
+between the moving date and the end of the group (the wizard's order, which its summary follows), and the criterion
+reading as one more label/value pair. The select is a native, labelled `<select>` with `aria-describedby` on its error,
+in DOM order, so keyboard and screen-reader paths are the deposit's.
+
+Assumptions: the field is placed after the moving date (renter, agent) and after the deposit (landlord), so the
+terms read together; the edit page labels it *Durée du bail* for both parties. The review line is *Bail de N mois*
+(singular *mois* in French, no plural rule). Mandate 207 gains a 2-month lease in the fixtures, so that its listing
+(sample 707) shows a term the old list lacked. The prototype's `?errors=1` and `?sample=…-lease-missing` stand in
+for the server's re-render after a refused POST; production validates in `FindPropertyRules` / `OfferPropertyRules` /
+`MandateEditRules` from the shared `RentalTerms` list.
 
 ## Out of scope, never promised here
 
