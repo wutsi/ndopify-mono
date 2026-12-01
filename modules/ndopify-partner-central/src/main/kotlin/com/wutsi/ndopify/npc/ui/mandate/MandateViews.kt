@@ -43,6 +43,7 @@ object MandateViews {
     private const val COMMENTS = "Autres précisions"
     private const val DOCUMENTS = "Documents exigés"
     private const val KEY_FACTS = 3
+    private const val LEASE_TERM = MandateLabels.LEASE_TERM
 
     private val CAMEROON_PHONE = Regex("""^\+237(\d)(\d{2})(\d{2})(\d{2})(\d{2})$""")
 
@@ -217,7 +218,10 @@ object MandateViews {
     private fun partyName(customer: Customer): String =
         listOf(customer.party.firstName, customer.party.lastName).filter { it.isNotBlank() }.joinToString(" ")
 
-    /** Visible: sector, amount, date, the type with its rooms, then the comments, then the required documents. */
+    /**
+     * Visible: sector, amount, date, a rental's lease term (the base of its commission, #445), the type with its rooms,
+     * then the comments, then the required documents.
+     */
     private fun criteria(
         mandate: Mandate,
         locations: Map<Long, Location>,
@@ -227,10 +231,11 @@ object MandateViews {
         val byTerm = rows.toMap()
         val rooms = byTerm[ROOMS]?.let { if (it == "1") "1 chambre" else "$it chambres" }
         val key = rows.take(KEY_FACTS) +
+            listOfNotNull(byTerm[LEASE_TERM]?.let { LEASE_TERM to it }) +
             listOf("Type de bien" to listOfNotNull(byTerm[TYPE], rooms).joinToString(", ")) +
             listOfNotNull(byTerm[COMMENTS]?.let { COMMENTS to it }) +
             listOfNotNull(byTerm[DOCUMENTS]?.let { DOCUMENTS to it })
-        val more = rows.drop(KEY_FACTS).filter { (term, _) -> term !in setOf(TYPE, ROOMS, COMMENTS, DOCUMENTS) }
+        val more = rows.drop(KEY_FACTS).filter { (term, _) -> term !in setOf(TYPE, ROOMS, LEASE_TERM, COMMENTS, DOCUMENTS) }
         return key to more
     }
 

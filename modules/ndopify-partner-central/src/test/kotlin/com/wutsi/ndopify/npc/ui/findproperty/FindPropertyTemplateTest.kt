@@ -575,6 +575,58 @@ class FindPropertyTemplateTest {
     }
 
     @Test
+    fun `a rental budget step asks the lease term, nothing preselected`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(leaseTerm = null))
+
+        val page = render(get("/find-property?step=budget"))
+
+        val select = assertNotNull(page.selectFirst("select#leaseTerm[name=leaseTerm][required]"))
+        assertEquals("Durée du bail souhaitée", page.selectFirst("label[for=leaseTerm]")?.text())
+        val options = select.select("option")
+        assertEquals(listOf("Choisissez une durée") + (1..12).map { "$it mois" }, options.map { it.text() })
+        assertEquals("", options.first()!!.attr("value"))
+        assertEquals(listOf(""), select.select("option[selected]").map { it.attr("value") })
+        // After the moving period, before the hint.
+        val fields = page.select("[data-group=movingPeriod], [data-group=leaseTerm]").map { it.attr("data-group") }
+        assertEquals(listOf("movingPeriod", "leaseTerm"), fields)
+    }
+
+    @Test
+    fun `a rental budget step keeps the chosen lease term`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(leaseTerm = 2))
+
+        val page = render(get("/find-property?step=budget"))
+
+        assertEquals(listOf("2"), page.select("#leaseTerm option[selected]").map { it.attr("value") })
+    }
+
+    @Test
+    fun `a purchase budget step has no lease term`() {
+        session.setAttribute(
+            PendingMandate.SESSION_ATTRIBUTE,
+            complete.copy(listingType = ListingType.SALE, priceAmount = 10_000_000, financingType = FinancingType.CASH),
+        )
+
+        assertNull(render(get("/find-property?step=budget")).selectFirst("#leaseTerm"))
+    }
+
+    @Test
+    fun `a missing lease term is flagged on the field`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(leaseTerm = null))
+
+        val page = render(
+            post("/find-property/budget")
+                .param("priceAmount", "150 000")
+                .param("movingPeriod", "WITHIN_1_MONTH"),
+        )
+
+        assertEquals("true", page.selectFirst("#leaseTerm")?.attr("aria-invalid"))
+        val error = assertNotNull(page.selectFirst("#leaseTerm-error"))
+        assertFalse(error.hasAttr("hidden"))
+        assertEquals("Indiquez la durée du bail.", error.text())
+    }
+
+    @Test
     fun budgetForCommercial() {
         session.setAttribute(
             PendingMandate.SESSION_ATTRIBUTE,
@@ -726,7 +778,7 @@ class FindPropertyTemplateTest {
             value(page, "property"),
         )
         assertEquals("Compteur d'eau, Gardien de sécurité", value(page, "amenities"))
-        assertEquals("150K\u00a0FCFA par mois", value(page, "price"))
+        assertEquals("150K\u00a0FCFA par mois\nBail de 12 mois", value(page, "price"))
         assertEquals("Dans moins d'1\u00a0mois", value(page, "movingPeriod"))
         assertTrue(value(page, "contact").contains("Ray Sponsible"))
         assertTrue(value(page, "contact").contains("ray@gmail.com"))

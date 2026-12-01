@@ -211,6 +211,7 @@ class ListingSectionController(
                 model.addAttribute("today", today.toString())
                 model.addAttribute("maxDate", today.plusDays(ListingRules.MAX_AVAILABILITY_DAYS).toString())
                 model.addAttribute("rentalMonths", RentalTerms.MONTHS)
+                model.addAttribute("leaseTerms", ListingRules.LEASE_TERMS)
             }
             else -> {}
         }

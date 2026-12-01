@@ -178,7 +178,10 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   surface, asks the furniture of a residential type, reads *Budget total* (floor 1 000 000 FCFA, `PeriodicityType.NONE`),
   the buying horizon and a required financing answer, asks the title documents (*Titre foncier*, *Plan de bornage*,
   *Certificat de propriété*) for every type, optional, and shows the implied price per m² for a *Terrain* (per unit for
-  an *Immeuble*) as the budget is typed — display only, never sent nor stored. The session
+  an *Immeuble*) as the budget is typed — display only, never sent nor stored. A rental's budget step asks *Durée du
+  bail souhaitée*, required, 1 to 12 months (`RentalTerms.LEASE_MONTHS` / `leaseTerm`, no *Indifférent*), sent as
+  `leaseTerm`; a purchase never asks it and sends `null`, and a rental session without one goes back to the budget
+  step (#445). The session
   keeps `financingType` and `titleDocuments`; ndopify-server normalizes them on create/update (no financing for a
   rental, documents for every sale, `UNKNOWN` dropped, an empty list is a valid answer), and the matcher's document veto
   covers every sale type. Since
@@ -202,7 +205,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   comes back to the contact step, the e-mail field flagged with « Cette adresse email n'est pas valide. » and every
   answer kept; any other refusal keeps *Envoi impossible pour le moment.* `GET /offer-property` without a `step` is the
   entry point and starts a new run, dropping the session's `PendingListing` and `SubmittedMandate` like *Trouver un
-  bien*. A sale has a one-off price (`PeriodicityType.NONE`, at least 1 000 000 FCFA), no advance nor deposit,
+  bien*. A rental's terms step asks *Durée du bail* after the deposit, required, 1 to 12 months (`RentalTerms`, the
+  same rule and error as *Trouver un bien*), sent as `leaseTerm` (#445). A sale has a one-off price
+  (`PeriodicityType.NONE`, at least 1 000 000 FCFA), no advance nor deposit nor lease term (`null`),
   *Terrain* offered under both usages and no *Chambre*; a sold *Terrain* requires its surface, and a sale offers the
   optional *Document de propriété* (*Titre foncier*, *Plan de bornage*, *Certificat de propriété*, several or none)
   whatever its type; a residential sale asks its furniture. The seller shows its implied price per m² for a *Terrain*
@@ -371,7 +376,11 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   questions (`FindPropertyRules`), shows a sale's *Document de propriété* / *Documents exigés* (pre-filled, optional)
   and the sale's rate under the price (per m² for a *Terrain*, per unit for an *Immeuble*); a question it doesn't show
   keeps the mandate's stored answer, and a stored rental land or building keeps its type and answers while it stays
-  checked. The customer's contact block (`.contact-card`) is unboxed and read-only: role ("Client" / "Bailleur"), full
+  checked. A rental's budget group (search or listing) also asks its *Durée du bail*, required, 1 to 12 months
+  (`RentalTerms`, #445): a rental mandate created without one can't be saved until the agent picks it, and the error
+  opens the group; a sale never shows it and sends its stored value. The other rental terms (deposit, advance,
+  availability, notice) travel unchanged. The mandate page lists a rental's *Durée du bail* among its visible
+  criteria, right after the date. The customer's contact block (`.contact-card`) is unboxed and read-only: role ("Client" / "Bailleur"), full
   name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact WhatsApp button
   beside it, and the e-mail as a `mailto:` link. It has no "Modifier" link and no edit page: only the customer updates
   its own details (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
@@ -576,7 +585,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `LISTING_VERSION_CONFLICT` shows the form again with the agent's answers, now on the new version;
   `LISTING_NOT_DRAFT`, another agent's listing or one sent meanwhile go back to the checklist (`changed`). A sold
   building's checklist has six sections (no *Eau, électricité, accès*) and its *Le bien* section asks its *Étages*
-  and *Unités* (both required, no bathrooms nor parking). Under each
+  and *Unités* (both required, no bathrooms nor parking). *Loyer et conditions*' optional *Durée du bail* offers 1 to
+  12, 24 and 36 months (`RentalTerms.LISTING_LEASE_TERMS`), so the term a listing inherits from its mandate stays a
+  choice (#445). Under each
   field the agent changed, the landlord's answer from the mandate (`ListingViews.ownerHints`, server-side only;
   the two counts included). Once
   sent, a section is read-only: its answers only, disabled. GPS without JS is typed (latitude / longitude, "4,0335"

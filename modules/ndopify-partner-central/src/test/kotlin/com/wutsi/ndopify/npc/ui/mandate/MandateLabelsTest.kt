@@ -252,6 +252,41 @@ class MandateLabelsTest {
     }
 
     @Test
+    fun `criteria - a rental's lease term comes right after the date`() {
+        val mandate = Mandate(
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.RENTAL,
+            propertyCategory = PropertyCategory.RESIDENTIAL,
+            propertyType = PropertyType.APARTMENT,
+            cityId = 1,
+            rooms = "3",
+            price = Money(150000, "XAF", PeriodicityType.MONTHLY),
+            movingPeriod = MovingPeriod.WITHIN_1_MONTH,
+            leaseTerm = 2,
+        )
+
+        val rows = MandateLabels.criteria(mandate, LOCATIONS, FORMATTER)
+
+        assertEquals("Emménagement", rows[2].first)
+        assertEquals("Durée du bail" to "2 mois", rows[3])
+        assertEquals(1, rows.count { it.first == "Durée du bail" })
+    }
+
+    @Test
+    fun `criteria - no lease term row without a term, nor for a sale`() {
+        val rental = Mandate(
+            mandateType = MandateType.SEARCH,
+            listingType = ListingType.RENTAL,
+            cityId = 1,
+            price = Money(150000, "XAF", PeriodicityType.MONTHLY),
+        )
+        val sale = rental.copy(listingType = ListingType.SALE, price = Money(15_000_000, "XAF", PeriodicityType.NONE), leaseTerm = 12)
+
+        assertTrue(MandateLabels.criteria(rental, LOCATIONS, FORMATTER).none { it.first == "Durée du bail" })
+        assertTrue(MandateLabels.criteria(sale, LOCATIONS, FORMATTER).none { it.first == "Durée du bail" })
+    }
+
+    @Test
     fun `criteria - landlord, whole city, follow-ups that don't apply`() {
         val mandate = Mandate(
             mandateType = MandateType.LISTING,

@@ -29,6 +29,8 @@ data class MandateEditForm(
     val amenities: List<String> = emptyList(),
     val priceAmount: String? = null,
     val movingPeriod: MovingPeriod? = null,
+    // A rental's lease term in months, as posted (text: a hand-edited value gets the field's error); null for a sale
+    val leaseTerm: String? = null,
     val comments: String? = null,
     // The version of the mandate the page was loaded with: ndopify-server refuses the save if it changed since
     val version: Long? = null,
@@ -52,6 +54,7 @@ data class MandateEditForm(
                 amenities = Amenity.of(mandate).map { it.key },
                 priceAmount = MandateLabels.formatNumber(mandate.price.amount),
                 movingPeriod = mandate.movingPeriod,
+                leaseTerm = mandate.leaseTerm?.toString(),
                 comments = mandate.comments,
                 version = mandate.version,
             )

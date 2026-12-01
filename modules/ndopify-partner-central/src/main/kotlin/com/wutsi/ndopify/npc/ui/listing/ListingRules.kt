@@ -42,7 +42,9 @@ object ListingRules {
     // The terms' choices, in months; "none" is null
     val SECURITY_DEPOSITS = RentalTerms.MONTHS
     val ADVANCE_RENTS = RentalTerms.MONTHS
-    val LEASE_TERMS = listOf(6, 12, 24, 36)
+
+    // 1 to 12 months (a mandate's lease term, which the listing inherits: #445), 24 and 36
+    val LEASE_TERMS = RentalTerms.LISTING_LEASE_TERMS
     val NOTICE_PERIODS = 1..3
 
     /**

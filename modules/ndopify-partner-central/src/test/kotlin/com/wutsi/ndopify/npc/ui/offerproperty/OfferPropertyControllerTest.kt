@@ -232,6 +232,7 @@ class OfferPropertyControllerTest {
                 .param("priceAmount", "200 000")
                 .param("advanceRent", "")
                 .param("securityDeposit", "2")
+                .param("leaseTerm", "12")
                 .param("availableFrom", "2026-10-25"),
         ).andReturn()
         assertEquals("redirect:/offer-property?step=review", saved.modelAndView?.viewName)
@@ -437,12 +438,14 @@ class OfferPropertyControllerTest {
         price: String = "150 000",
         advance: String = "3",
         deposit: String = "2",
+        lease: String? = "12",
         date: String = "2026-10-31",
     ) = post("/offer-property/terms").session(session)
         .param("priceAmount", price)
         .param("advanceRent", advance)
         .param("securityDeposit", deposit)
         .param("availableFrom", date)
+        .apply { lease?.let { param("leaseTerm", it) } }
 
     @Test
     fun termsSaves() {
@@ -454,7 +457,26 @@ class OfferPropertyControllerTest {
         assertEquals(150_000L, pending()?.priceAmount)
         assertEquals(3, pending()?.advanceRent)
         assertEquals(2, pending()?.securityDeposit)
+        assertEquals(12, pending()?.leaseTerm)
         assertEquals(LocalDate.of(2026, 10, 31), pending()?.availableFrom)
+    }
+
+    @Test
+    fun `a rental requires its lease term, 1 to 12 months`() {
+        val before = complete.copy(priceAmount = null, leaseTerm = null)
+        listOf(null, "", "0", "abc", "13").forEach { lease ->
+            session.setAttribute(PendingListing.SESSION_ATTRIBUTE, before)
+
+            val result = mvc.perform(terms(lease = lease)).andReturn()
+
+            assertEquals("terms", model(result)["step"], "leaseTerm=$lease")
+            assertEquals("Indiquez la durée du bail.", errors(result)["leaseTerm"], "leaseTerm=$lease")
+            val answers = model(result)["answers"] as PendingListing
+            assertEquals(150_000L, answers.priceAmount)
+            assertEquals(2, answers.securityDeposit)
+            assertEquals(LocalDate.of(2026, 10, 31), answers.availableFrom)
+            assertEquals(before, pending())
+        }
     }
 
     @Test
@@ -527,6 +549,7 @@ class OfferPropertyControllerTest {
         assertEquals(45_000_000L, pending()?.priceAmount)
         assertNull(pending()?.advanceRent)
         assertNull(pending()?.securityDeposit)
+        assertNull(pending()?.leaseTerm)
     }
 
     @Test
@@ -1019,6 +1042,7 @@ class OfferPropertyControllerTest {
                 FORMATTER.compactMoney(150_000) + " par mois",
                 "Avance de 3 mois",
                 "Caution de 2 mois",
+                "Bail de 12 mois",
                 "Disponible dès le " + FORMATTER.date(TODAY.plusDays(10)),
             ),
             model(result)["termsLines"],
@@ -1046,6 +1070,7 @@ class OfferPropertyControllerTest {
                 FORMATTER.compactMoney(150_000) + " par mois",
                 "Sans avance de loyer",
                 "Sans caution",
+                "Bail de 12 mois",
                 "Disponible dès le " + FORMATTER.date(TODAY.plusDays(10)),
             ),
             model(result)["termsLines"],
@@ -1147,6 +1172,7 @@ class OfferPropertyControllerTest {
         verify(mandateClient).create(request.capture())
         assertEquals(MandateType.LISTING, request.firstValue.mandateType)
         assertEquals(complete.availableFrom, request.firstValue.availableFrom)
+        assertEquals(12, request.firstValue.leaseTerm)
         assertEquals(TENANT.currencyCode, request.firstValue.price.currency)
         assertNull(pending())
         val submitted = session.getAttribute(OfferPropertyController.SUBMITTED_ATTRIBUTE) as SubmittedMandate
@@ -1175,10 +1201,23 @@ class OfferPropertyControllerTest {
         verify(mandateClient).create(request.capture())
         assertEquals(ListingType.SALE, request.firstValue.listingType)
         assertEquals(listOf(TitleDocumentType.LAND_TITLE), request.firstValue.ownershipDocuments)
+        // The sale still holds the rental's stale lease term: never sent.
+        assertEquals(12, sale.leaseTerm)
+        assertNull(request.firstValue.leaseTerm)
 
         val confirmation = mvc.perform(get("/offer-property?step=confirmation").session(session)).andReturn()
         assertEquals(ListingType.SALE, model(confirmation)["listingType"])
         assertEquals("https://www.ndopify.com/owner/sell", model(confirmation)["exitUrl"])
+    }
+
+    @Test
+    fun `a rental session without a lease term goes back to the terms step`() {
+        session.setAttribute(PendingListing.SESSION_ATTRIBUTE, complete.copy(leaseTerm = null))
+
+        val result = mvc.perform(post("/offer-property/review").session(session)).andReturn()
+
+        assertEquals("redirect:/offer-property?step=terms", result.modelAndView?.viewName)
+        verify(mandateClient, never()).create(any())
     }
 
     @Test

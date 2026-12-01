@@ -415,6 +415,9 @@
                 var price = parseAmount(form.elements.priceAmount.value);
                 var parts = [price > 0 ? formatPrice(price, sale) : "Montant à indiquer"];
                 if (checked("movingPeriod")) parts.push(checkedLabel("movingPeriod"));
+                // #445: a rental's lease term, "12 mois"; left out while none is chosen (a sale has no field).
+                var lease = form.elements.leaseTerm;
+                if (lease && lease.value) parts.push(lease.options[lease.selectedIndex].text);
                 return parts.join(" · ");
             },
             comments: function () {

@@ -189,7 +189,7 @@ class FindPropertyControllerTest {
             "Appartement · 3 chambres · Meublé ou non · 1 place de parking",
             model(result)["propertyLabel"],
         )
-        assertEquals("150K\u00a0FCFA par mois", model(result)["priceLabel"])
+        assertEquals("150K\u00a0FCFA par mois\nBail de 12 mois", model(result)["priceLabel"])
         assertEquals("Dans moins d'1\u00a0mois", model(result)["movingPeriodLabel"])
         assertEquals("le soir", model(result)["contactPeriodLabel"])
         assertEquals(listOf("Compteur d'eau", "Gardien de sécurité"), model(result)["amenityLabels"])
@@ -973,12 +973,54 @@ class FindPropertyControllerTest {
         val result = mvc.perform(
             post("/find-property/budget").session(session)
                 .param("priceAmount", "150 000")
-                .param("movingPeriod", "WITHIN_3_MONTHS"),
+                .param("movingPeriod", "WITHIN_3_MONTHS")
+                .param("leaseTerm", "2"),
         ).andReturn()
 
         assertEquals("redirect:/find-property?step=contact", result.modelAndView?.viewName)
         assertEquals(150_000L, pending()?.priceAmount)
         assertEquals(MovingPeriod.WITHIN_3_MONTHS, pending()?.movingPeriod)
+        assertEquals(2, pending()?.leaseTerm)
+    }
+
+    @Test
+    fun `a rental requires its lease term, 1 to 12 months`() {
+        val before = complete.copy(priceAmount = null, movingPeriod = null, leaseTerm = null)
+        listOf(null, "", "abc", "0", "13").forEach { leaseTerm ->
+            session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, before)
+            val request = post("/find-property/budget").session(session)
+                .param("priceAmount", "150 000")
+                .param("movingPeriod", "WITHIN_3_MONTHS")
+            leaseTerm?.let { request.param("leaseTerm", it) }
+
+            val result = mvc.perform(request).andReturn()
+
+            assertEquals("budget", model(result)["step"], "leaseTerm=$leaseTerm")
+            assertEquals("Indiquez la durée du bail.", errors(result)["leaseTerm"], "leaseTerm=$leaseTerm")
+            val answers = model(result)["answers"] as PendingMandate
+            assertEquals(150_000L, answers.priceAmount)
+            assertEquals(MovingPeriod.WITHIN_3_MONTHS, answers.movingPeriod)
+            assertEquals(before, pending())
+        }
+    }
+
+    @Test
+    fun `a purchase is never asked its lease term`() {
+        session.setAttribute(
+            PendingMandate.SESSION_ATTRIBUTE,
+            complete.copy(listingType = ListingType.SALE, priceAmount = null, movingPeriod = null, financingType = null),
+        )
+
+        val result = mvc.perform(
+            post("/find-property/budget").session(session)
+                .param("priceAmount", "10 000 000")
+                .param("movingPeriod", "WITHIN_3_MONTHS")
+                .param("financingType", "CASH")
+                .param("leaseTerm", "6"),
+        ).andReturn()
+
+        assertEquals("redirect:/find-property?step=contact", result.modelAndView?.viewName)
+        assertNull(pending()?.leaseTerm)
     }
 
     @Test
@@ -1035,7 +1077,8 @@ class FindPropertyControllerTest {
         val result = mvc.perform(
             post("/find-property/budget").session(session)
                 .param("priceAmount", "150 000")
-                .param("movingPeriod", "WITHIN_1_MONTH"),
+                .param("movingPeriod", "WITHIN_1_MONTH")
+                .param("leaseTerm", "12"),
         ).andReturn()
 
         assertEquals("redirect:/find-property?step=contact", result.modelAndView?.viewName)
@@ -1135,7 +1178,8 @@ class FindPropertyControllerTest {
             post("/find-property/budget").session(session)
                 .param("returnTo", "review")
                 .param("priceAmount", "200000")
-                .param("movingPeriod", "AFTER_3_MONTHS"),
+                .param("movingPeriod", "AFTER_3_MONTHS")
+                .param("leaseTerm", "12"),
         ).andReturn()
 
         assertEquals("redirect:/find-property?step=review", result.modelAndView?.viewName)
@@ -1162,6 +1206,32 @@ class FindPropertyControllerTest {
         assertEquals("+237670000001", submitted.whatsappNumber)
         assertEquals(ContactPeriodType.EVENING, submitted.preferredContactPeriod)
         assertEquals(ListingType.RENTAL, submitted.listingType)
+    }
+
+    @Test
+    fun `a rental is submitted with its lease term, a purchase without`() {
+        doReturn(CreateMandateResponse(mandateId = 42)).whenever(mandateClient).create(any())
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(leaseTerm = 2))
+        mvc.perform(post("/find-property/review").session(session)).andReturn()
+
+        // A purchase still holding a stale rental answer.
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, buildingSale.copy(leaseTerm = 6))
+        mvc.perform(post("/find-property/review").session(session)).andReturn()
+
+        val request = argumentCaptor<CreateMandateRequest>()
+        verify(mandateClient, times(2)).create(request.capture())
+        assertEquals(2, request.firstValue.leaseTerm)
+        assertNull(request.secondValue.leaseTerm)
+    }
+
+    @Test
+    fun `a rental session without a lease term goes back to the budget step`() {
+        session.setAttribute(PendingMandate.SESSION_ATTRIBUTE, complete.copy(leaseTerm = null))
+
+        val result = mvc.perform(post("/find-property/review").session(session)).andReturn()
+
+        assertEquals("redirect:/find-property?step=budget", result.modelAndView?.viewName)
+        verify(mandateClient, never()).create(any())
     }
 
     @Test

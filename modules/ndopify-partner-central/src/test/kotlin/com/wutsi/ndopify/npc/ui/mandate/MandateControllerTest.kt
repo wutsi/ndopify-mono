@@ -1339,6 +1339,7 @@ class MandateControllerTest {
             "amenities" to "waterWell",
             "priceAmount" to "150 000",
             "movingPeriod" to "WITHIN_1_MONTH",
+            "leaseTerm" to "12",
             "comments" to "Près d'une école",
         ) + changes
         val request = post("/mandates/201/edit")
@@ -1410,6 +1411,44 @@ class MandateControllerTest {
         assertEquals(PropertyCategory.RESIDENTIAL, request.firstValue.propertyCategory)
         assertEquals(true, request.firstValue.waterWell)
         assertEquals(null, request.firstValue.furnitureType)
+        assertEquals(12, request.firstValue.leaseTerm)
+    }
+
+    @Test
+    fun `save - a rental sends the chosen lease term`() {
+        doReturn(PENDING.copy(leaseTerm = 12)).whenever(mandateClient).get(201)
+
+        mvc.perform(edit("leaseTerm" to "6")).andReturn()
+
+        val request = argumentCaptor<UpdateMandateRequest>()
+        verify(mandateClient).update(com.nhaarman.mockitokotlin2.eq(201L), request.capture())
+        assertEquals(6, request.firstValue.leaseTerm)
+    }
+
+    @Test
+    fun `save - a rental without a lease term is refused and opens the budget group`() {
+        doReturn(PENDING.copy(leaseTerm = null, version = 5)).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(edit("leaseTerm" to "", "version" to "5")).andReturn()
+
+        assertEquals("mandate/edit", result.modelAndView?.viewName)
+        assertEquals("Indiquez la durée du bail.", errors(result)["leaseTerm"])
+        assertEquals(setOf("budget"), model(result)["openGroups"])
+        assertEquals("150 000", answers(result).priceAmount)
+        assertEquals(5L, answers(result).version)
+        verify(mandateClient, never()).update(any(), any())
+    }
+
+    @Test
+    fun `save - a sale keeps its stored lease term, whatever is posted`() {
+        doReturn(MANDATE.copy(listingType = ListingType.SALE, price = Money(15_000_000, "XAF", PeriodicityType.NONE)))
+            .whenever(mandateClient).get(201)
+
+        mvc.perform(edit("priceAmount" to "15 000 000", "furnitureType" to "UNFURNISHED", "leaseTerm" to "6")).andReturn()
+
+        val request = argumentCaptor<UpdateMandateRequest>()
+        verify(mandateClient).update(com.nhaarman.mockitokotlin2.eq(201L), request.capture())
+        assertNull(request.firstValue.leaseTerm)
     }
 
     @Test

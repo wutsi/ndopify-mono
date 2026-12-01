@@ -22,6 +22,7 @@ data class TermsForm(
     val priceAmount: String? = null,
     val advanceRent: String? = null,
     val securityDeposit: String? = null,
+    val leaseTerm: String? = null,
     val availableFrom: String? = null,
 )
 

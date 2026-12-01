@@ -9,6 +9,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.join.JoinRules
+import com.wutsi.ndopify.npc.ui.listing.RentalTerms
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import java.io.Serializable
@@ -23,6 +24,10 @@ import java.time.LocalDate
  *
  * A building sold as a whole keeps its two counts — `levels` (étages) and `units` — and its amenities step leaves the
  * wizard ([steps]); neither another type's answers nor a building's amenity answers are sent.
+ *
+ * `leaseTerm` is a rental's required lease term, 1 to 12 months ([RentalTerms.leaseTerm], #445): a rental's terms
+ * step without one is incomplete, so a session started before the question existed goes back to it instead of
+ * submitting a rental without a term. A sale never sends it, even when a stale answer lingers here.
  */
 data class PendingListing(
     val listingType: ListingType? = null,
@@ -32,6 +37,7 @@ data class PendingListing(
     val priceAmount: Long? = null,
     val advanceRent: Int? = null,
     val securityDeposit: Int? = null,
+    val leaseTerm: Int? = null,
     val availableFrom: LocalDate? = null,
     val propertyType: String? = null,
     val furnitureType: String? = null,
@@ -76,6 +82,7 @@ data class PendingListing(
             OfferPropertyRules.isPriceAmount(priceAmount, listingType) &&
                 (isSale() || OfferPropertyRules.advanceRent(advanceRent) == null) &&
                 (isSale() || OfferPropertyRules.securityDeposit(securityDeposit) == null) &&
+                (isSale() || RentalTerms.leaseTerm(leaseTerm) == null) &&
                 OfferPropertyRules.availableFrom(availableFrom, today) == null
 
         OfferPropertyRules.STEP_FEATURES -> listOf(
@@ -163,6 +170,7 @@ data class PendingListing(
             ),
             advanceRent = advanceRent.takeIf { !isSale() },
             securityDeposit = securityDeposit.takeIf { !isSale() },
+            leaseTerm = leaseTerm.takeIf { !isSale() },
             availableFrom = availableFrom,
             firstName = firstName.orEmpty(),
             lastName = lastName.orEmpty(),

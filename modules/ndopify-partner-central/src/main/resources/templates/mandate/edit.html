@@ -317,6 +317,19 @@
                                 </div>
                                 <p class="field__error" id="movingPeriod-error" th:hidden="${errors['movingPeriod'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['movingPeriod']}"></span></p>
                             </fieldset>
+                            <!-- #445: a rental's lease term, required, 1 to 12 months (RentalTerms.LEASE_MONTHS), preselected
+                                 with the mandate's; an old rental mandate without one opens on "Choisissez une durée" and
+                                 can't be saved until one is chosen. A sale never shows it and keeps its stored value. -->
+                            <div class="field" data-group="leaseTerm" th:if="${leaseTermShown}">
+                                <label class="field__label" for="leaseTerm">Durée du bail</label>
+                                <select class="input select" id="leaseTerm" name="leaseTerm" required aria-describedby="leaseTerm-error"
+                                        th:attr="aria-invalid=${errors['leaseTerm'] != null ? 'true' : null}">
+                                    <option value="" th:selected="${#strings.isEmpty(answers.leaseTerm)}">Choisissez une durée</option>
+                                    <option th:each="n : ${leaseMonths}" th:value="${n}" th:text="|${n} mois|"
+                                            th:selected="${answers.leaseTerm == '' + n}">12 mois</option>
+                                </select>
+                                <p class="field__error" id="leaseTerm-error" th:hidden="${errors['leaseTerm'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['leaseTerm']}"></span></p>
+                            </div>
                         </div>
                     </details>
 

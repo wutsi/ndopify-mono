@@ -443,6 +443,18 @@
                         </div>
                         <p th:replace="~{:: error('movingPeriod')}"></p>
                     </fieldset>
+                    <!--/* #445: a rental's lease term, required, 1 to 12 months (RentalTerms.LEASE_MONTHS); no
+                         "Indifférent", nothing preselected. A purchase never shows it and sends leaseTerm = null. */-->
+                    <div class="field" data-group="leaseTerm" th:unless="${sale}">
+                        <label class="field__label" for="leaseTerm">Durée du bail souhaitée</label>
+                        <select aria-describedby="leaseTerm-error" class="input select" id="leaseTerm" name="leaseTerm"
+                                required th:attr="aria-invalid=${errors['leaseTerm'] != null ? 'true' : null}">
+                            <option th:selected="${answers.leaseTerm == null}" value="">Choisissez une durée</option>
+                            <option th:each="n : ${leaseMonths}" th:selected="${answers.leaseTerm == n}"
+                                    th:text="|${n} mois|" th:value="${n}">12 mois</option>
+                        </select>
+                        <p th:replace="~{:: error('leaseTerm')}"></p>
+                    </div>
                     <!--/* Financing is asked for a purchase only; a rental never shows nor sends it. */-->
                     <fieldset aria-describedby="financingType-error" class="choices" data-group="financingType"
                               th:attr="aria-invalid=${errors['financingType'] != null ? 'true' : null}"

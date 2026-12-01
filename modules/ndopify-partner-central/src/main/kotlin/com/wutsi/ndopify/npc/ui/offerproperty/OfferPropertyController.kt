@@ -203,6 +203,7 @@ class OfferPropertyController(
             // A sale has no advance nor deposit: they are not asked, and any posted value is dropped.
             advanceRent = months(form.advanceRent, blank = null).takeIf { !pending.isSale() },
             securityDeposit = months(form.securityDeposit, blank = null).takeIf { !pending.isSale() },
+            leaseTerm = months(form.leaseTerm, blank = null).takeIf { !pending.isSale() },
             availableFrom = date,
         )
         val errors = errors(
@@ -210,6 +211,7 @@ class OfferPropertyController(
             "advanceRent" to OfferPropertyRules.advanceRent(answers.advanceRent).takeIf { !answers.isSale() },
             "securityDeposit" to OfferPropertyRules.securityDeposit(answers.securityDeposit)
                 .takeIf { !answers.isSale() },
+            "leaseTerm" to RentalTerms.leaseTerm(answers.leaseTerm).takeIf { !answers.isSale() },
             "availableFrom" to dateError,
         )
         return save(STEP_TERMS, answers, errors, returnTo, session, model)
@@ -450,6 +452,7 @@ class OfferPropertyController(
             model.addAttribute("availableMin", today.toString())
             model.addAttribute("availableMax", today.plusDays(OfferPropertyRules.MAX_AVAILABILITY_DAYS).toString())
             model.addAttribute("rentalMonths", RentalTerms.MONTHS)
+            model.addAttribute("leaseMonths", RentalTerms.LEASE_MONTHS)
         }
         if (step == STEP_FEATURES) {
             val type = FindPropertyRules.parsePropertyType(answers.propertyType)
@@ -539,7 +542,7 @@ class OfferPropertyController(
     }
 
     /**
-     * "150K FCFA par mois", "Avance de 3 mois", "Caution de 2 mois", "Disponible dès maintenant"; a sale's price
+     * "150K FCFA par mois", "Avance de 3 mois", "Caution de 2 mois", "Bail de 12 mois", "Disponible dès maintenant"; a sale's price
      * has no "/ mois" and no advance nor deposit line, and adds its implied rate right after it: per m² for a sold
      * plot, per unit for a sold building (#304).
      */
@@ -564,6 +567,7 @@ class OfferPropertyController(
             answers.priceAmount?.let { formatter.compactMoney(it) + " par mois" },
             answers.advanceRent?.let { "Avance de $it mois" } ?: "Sans avance de loyer",
             answers.securityDeposit?.let { "Caution de $it mois" } ?: "Sans caution",
+            answers.leaseTerm?.let(RentalTerms::leaseTermLabel),
             availability,
         )
     }
