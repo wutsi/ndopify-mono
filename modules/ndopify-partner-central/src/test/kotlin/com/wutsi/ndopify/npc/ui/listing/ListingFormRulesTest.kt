@@ -273,7 +273,7 @@ class ListingFormRulesTest {
         )
         assertEquals(
             setOf("securityDeposit", "advanceRent", "leaseTerm", "noticePeriod"),
-            errors(ListingSection.TERMS, terms.copy(securityDeposit = "25", advanceRent = "25", leaseTerm = "5", noticePeriod = "x")).keys,
+            errors(ListingSection.TERMS, terms.copy(securityDeposit = "25", advanceRent = "25", leaseTerm = "13", noticePeriod = "x")).keys,
         )
         assertEquals(
             emptyMap(),

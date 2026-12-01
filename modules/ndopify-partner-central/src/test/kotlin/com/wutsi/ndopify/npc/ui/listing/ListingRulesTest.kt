@@ -376,6 +376,24 @@ class ListingRulesTest {
         ListingRules.errors(section, form, listing, today, FORMATTER)
 
     @Test
+    fun `a rental listing accepts the short lease terms a mandate gives it`() {
+        val rental = ListingViewsTest.LISTING
+        val form = ListingSectionForm(price = "150 000", availableFrom = "2026-11-15")
+        listOf("1", "2", "12", "24", "36", "").forEach {
+            assertNull(errors(ListingSection.TERMS, form.copy(leaseTerm = it), rental)["leaseTerm"], "leaseTerm=$it")
+        }
+        listOf("13", "48").forEach {
+            assertEquals(
+                "Choisissez une valeur de la liste.",
+                errors(ListingSection.TERMS, form.copy(leaseTerm = it), rental)["leaseTerm"],
+                "leaseTerm=$it",
+            )
+        }
+        assertEquals(2, ListingRules.request(ListingSection.TERMS, form.copy(leaseTerm = "2"), rental).leaseTerm)
+        assertNull(ListingRules.request(ListingSection.TERMS, form.copy(leaseTerm = ""), rental).leaseTerm)
+    }
+
+    @Test
     fun `a building sale's checklist has no amenities section`() {
         assertTrue(ListingRules.soldBuilding(building))
         assertEquals(ListingRules.SECTIONS - ListingSection.AMENITIES, ListingRules.sections(building))

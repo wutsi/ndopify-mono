@@ -386,6 +386,15 @@ class ListingSectionTemplateTest {
     }
 
     @Test
+    fun `terms - a 2-month lease inherited from the mandate is selected`() {
+        val form = form(render("terms", ListingViewsTest.LISTING.copy(leaseTerm = 2)))
+
+        val options = form.select("select[name=leaseTerm] option")
+        assertEquals(listOf("Non précisée") + (1..12).map { "$it mois" } + listOf("24 mois", "36 mois"), options.map { it.text() })
+        assertEquals(listOf("2"), form.select("select[name=leaseTerm] option[selected]").map { it.attr("value") })
+    }
+
+    @Test
     fun terms() {
         val form = form(render("terms"))
 
@@ -403,7 +412,7 @@ class ListingSectionTemplateTest {
             form.select("select[name=advanceRent] option").map { it.attr("value") }.drop(1)
         )
         assertEquals(
-            listOf("6", "12", "24", "36"),
+            (1..12).map { "$it" } + listOf("24", "36"),
             form.select("select[name=leaseTerm] option").map { it.attr("value") }.drop(1)
         )
         assertEquals(

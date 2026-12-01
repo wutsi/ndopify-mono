@@ -308,7 +308,7 @@
                             <label class="field__label" for="leaseTerm">Durée du bail <span class="field__optional">(facultatif)</span></label>
                             <select class="input select" id="leaseTerm" name="leaseTerm" aria-describedby="leaseTerm-error" th:disabled="${!e}">
                                 <option value="">Non précisée</option>
-                                <option th:each="n : ${ {6, 12, 24, 36} }" th:value="${n}" th:text="|${n} mois|"
+                                <option th:each="n : ${leaseTerms}" th:value="${n}" th:text="|${n} mois|"
                                         th:selected="${a.leaseTerm == '' + n}">6 mois</option>
                             </select>
                             <p th:replace="~{:: error('leaseTerm')}"></p>
