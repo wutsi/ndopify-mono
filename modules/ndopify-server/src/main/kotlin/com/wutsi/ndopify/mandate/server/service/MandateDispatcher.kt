@@ -14,6 +14,7 @@ import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.AssignmentCreatedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateManualAssignmentEvent
+import com.wutsi.ndopify.mandate.server.event.ManualAssignmentReason
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.platform.logger.KVLogger
 import com.wutsi.ndopify.refdata.dto.LocationType
@@ -52,6 +53,7 @@ class MandateDispatcher(
 
     @param:Value("\${ndopify.mandate.assignment.ttl-minutes}") private val ttlMinutes: Long,
     @param:Value("\${ndopify.mandate.assignment.manual-after-days}") private val manualAfterDays: Long,
+    @param:Value("\${ndopify.mandate.assignment.manual-after-expirations}") private val manualAfterExpirations: Long,
     @param:Value("\${ndopify.mandate.assignment.max-load}") private val maxLoad: Int,
     @param:Value("\${ndopify.mandate.assignment.max-pending}") private val maxPending: Long,
     @param:Value("\${ndopify.mandate.assignment.nearby-radius-km}") private val nearbyRadiusKm: Double,
@@ -90,8 +92,8 @@ class MandateDispatcher(
 
     /**
      * Offers the mandate to the best candidate. Returns the PENDING assignment, or null when the mandate
-     * isn't waiting for an agent, already has a pending offer, is moved to MANUAL_ASSIGNMENT, it's night, or it has
-     * no candidate left.
+     * isn't waiting for an agent, already has a pending offer, is moved to MANUAL_ASSIGNMENT (too old, or too many
+     * expired offers), it's night, or it has no candidate left.
      */
     @Transactional
     fun dispatch(mandateId: Long): AssignmentEntity? = dispatchResult(mandateId).assignmentOrNull
@@ -119,8 +121,26 @@ class MandateDispatcher(
         if (mandate.createdAt.time + manualAfterDays * DAY_MILLIS <= now.time) {
             logger.add("mandate_expired", true)
             mandateDao.save(mandate.copy(status = MandateStatus.MANUAL_ASSIGNMENT, modifiedAt = now))
-            eventPublisher.publishEvent(MandateManualAssignmentEvent(mandate.id!!, mandate.tenantId!!))
+            eventPublisher.publishEvent(
+                MandateManualAssignmentEvent(mandate.id!!, mandate.tenantId!!, ManualAssignmentReason.OVERDUE),
+            )
             return skip(mandateId, DispatchReason.OVERDUE_MANUAL, "manual_after_days=$manualAfterDays")
+        }
+
+        // Offers that keep expiring (all agents together): handed over to a human sooner than the days limit.
+        // Checked before the night, never while an offer is pending (ALREADY_PENDING above). DECLINED doesn't count
+        val expired = assignmentDao.countByMandateAndStatus(mandate, AssignmentStatus.EXPIRED)
+        if (expired >= manualAfterExpirations) {
+            logger.add("mandate_max_expirations", true)
+            mandateDao.save(mandate.copy(status = MandateStatus.MANUAL_ASSIGNMENT, modifiedAt = now))
+            eventPublisher.publishEvent(
+                MandateManualAssignmentEvent(mandate.id!!, mandate.tenantId!!, ManualAssignmentReason.MAX_EXPIRATIONS),
+            )
+            return skip(
+                mandateId,
+                DispatchReason.MAX_EXPIRATIONS_MANUAL,
+                "expired=$expired manual_after_expirations=$manualAfterExpirations",
+            )
         }
 
         // No offer at night, in the tenant's time zone: the mandate is picked up again in the morning

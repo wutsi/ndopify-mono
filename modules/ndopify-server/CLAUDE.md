@@ -479,8 +479,11 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   load. A mandate with an origin listing first offers it to that listing's agent, which bypasses the ranking (scored
   alone) but not the hard filters — verified, the mandate's city, not the customer, no DECLINED / EXPIRED offer on it,
   under `max-load` / `max-pending`; a failing filter, or an unknown listing, falls back to the ranking. No offer at night (`DispatchHours`, tenant's `timeZone`), whose hours also pause the TTL; past
-  `manual-after-days` it moves the mandate to `MANUAL_ASSIGNMENT` instead (`MandateManualAssignmentEvent`, no listener
-  yet). It's called after commit by `MandateEventListener` on `MandateCreatedEvent` (creation) and
+  `manual-after-days`, or once it has `manual-after-expirations` (3) EXPIRED offers (per mandate, all agents together,
+  DECLINED not counted; checked before the night, never while an offer is PENDING), it moves the mandate to
+  `MANUAL_ASSIGNMENT` instead (`MandateManualAssignmentEvent` with its `reason`, `OVERDUE` / `MAX_EXPIRATIONS`, and
+  `NO_OFFER reason=OVERDUE_MANUAL` / `MAX_EXPIRATIONS_MANUAL`; `OVERDUE` wins a tie; no listener yet — the admin
+  follow-up is a later story). It's called after commit by `MandateEventListener` on `MandateCreatedEvent` (creation) and
   `AssignmentEventListener` on `AssignmentClosedEvent` (decline, expiry), and by `MandateJobs`: `expire` (PENDING
   offers past `expiresAt` → EXPIRED, re-dispatched) and `dispatch` (mandates waiting without a PENDING offer: came at
   night, had no candidate, or their re-dispatch failed). Each offer publishes `AssignmentCreatedEvent`:

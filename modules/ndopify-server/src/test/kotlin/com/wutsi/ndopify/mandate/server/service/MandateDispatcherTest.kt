@@ -7,6 +7,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.agent.dto.SearchAgentRequest
@@ -25,6 +26,7 @@ import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.AssignmentCreatedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateManualAssignmentEvent
+import com.wutsi.ndopify.mandate.server.event.ManualAssignmentReason
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.logger.DefaultKVLogger
@@ -110,6 +112,7 @@ class MandateDispatcherTest {
         originListingResolver = originListingResolver,
         ttlMinutes = 60,
         manualAfterDays = 3,
+        manualAfterExpirations = 3,
         maxLoad = 5,
         maxPending = 3,
         nearbyRadiusKm = 3.0,
@@ -826,7 +829,9 @@ class MandateDispatcherTest {
         assertEquals(MandateStatus.MANUAL_ASSIGNMENT, saved.firstValue.status)
         assertEquals(now, saved.firstValue.modifiedAt.time)
         assertEquals(MANDATE_ID, saved.firstValue.id)
-        verify(eventPublisher).publishEvent(MandateManualAssignmentEvent(mandateId = MANDATE_ID, tenantId = TENANT_ID))
+        verify(eventPublisher).publishEvent(
+            MandateManualAssignmentEvent(MANDATE_ID, TENANT_ID, ManualAssignmentReason.OVERDUE),
+        )
         verify(assignmentDao, never()).save(any())
         verify(agentService, never()).search(any(), any())
     }
@@ -856,7 +861,9 @@ class MandateDispatcherTest {
 
         assertNull(dispatcher().dispatch(MANDATE_ID))
         verify(mandateDao).save(any())
-        verify(eventPublisher).publishEvent(MandateManualAssignmentEvent(mandateId = MANDATE_ID, tenantId = TENANT_ID))
+        verify(eventPublisher).publishEvent(
+            MandateManualAssignmentEvent(MANDATE_ID, TENANT_ID, ManualAssignmentReason.OVERDUE),
+        )
     }
 
     @Test
@@ -876,6 +883,98 @@ class MandateDispatcherTest {
 
         assertNothingOffered(dispatcher().dispatch(MANDATE_ID))
         verify(mandateDao, never()).save(any())
+    }
+
+    // --- Manual assignment after expired offers
+
+    private fun expired(n: Long) {
+        doReturn(n).whenever(assignmentDao).countByMandateAndStatus(any(), eq(AssignmentStatus.EXPIRED))
+    }
+
+    @Test
+    fun `max expirations - handed over to a human`() {
+        expired(3)
+        inCity = listOf(agent(20))
+
+        val result = dispatcher().dispatch(MANDATE_ID)
+
+        assertNull(result)
+        val saved = argumentCaptor<MandateEntity>()
+        verify(mandateDao).save(saved.capture())
+        assertEquals(MandateStatus.MANUAL_ASSIGNMENT, saved.firstValue.status)
+        assertEquals(now, saved.firstValue.modifiedAt.time)
+        verify(eventPublisher).publishEvent(
+            MandateManualAssignmentEvent(MANDATE_ID, TENANT_ID, ManualAssignmentReason.MAX_EXPIRATIONS),
+        )
+        verify(assignmentDao, never()).save(any())
+        verify(agentService, never()).search(any(), any())
+    }
+
+    @Test
+    fun `max expirations - above the limit`() {
+        expired(5)
+
+        assertEquals(DispatchReason.MAX_EXPIRATIONS_MANUAL, skipped())
+    }
+
+    @Test
+    fun `max expirations - under the limit, still offered`() {
+        expired(2)
+        inCity = listOf(agent(20))
+
+        assertNotNull(dispatcher().dispatch(MANDATE_ID))
+        verify(mandateDao, never()).save(any())
+    }
+
+    @Test
+    fun `max expirations - declines don't count`() {
+        doReturn(3L).whenever(assignmentDao).countByMandateAndStatus(any(), eq(AssignmentStatus.DECLINED))
+        expired(0)
+        inCity = listOf(agent(20))
+
+        assertNotNull(dispatcher().dispatch(MANDATE_ID))
+        verify(mandateDao, never()).save(any())
+    }
+
+    @Test
+    fun `max expirations - even at night`() {
+        now = time("2026-10-15T23:00")
+        mandate = mandate.copy(createdAt = Date(now - HOUR))
+        expired(3)
+
+        assertEquals(DispatchReason.MAX_EXPIRATIONS_MANUAL, skipped())
+        verify(mandateDao).save(any())
+    }
+
+    @Test
+    fun `max expirations - a pending offer is never interrupted`() {
+        expired(3)
+        doReturn(true).whenever(assignmentDao).existsByMandateAndStatus(any(), eq(AssignmentStatus.PENDING))
+
+        assertEquals(DispatchReason.ALREADY_PENDING, skipped())
+        verify(mandateDao, never()).save(any())
+    }
+
+    @Test
+    fun `max expirations - overdue wins a tie`() {
+        mandate = mandate.copy(createdAt = Date(now - 4 * DAY))
+        expired(3)
+
+        assertEquals(DispatchReason.OVERDUE_MANUAL, skipped())
+        verify(eventPublisher).publishEvent(
+            MandateManualAssignmentEvent(MANDATE_ID, TENANT_ID, ManualAssignmentReason.OVERDUE),
+        )
+        verify(eventPublisher, times(1)).publishEvent(any<Any>())
+    }
+
+    @Test
+    fun `dispatch result - too many expired offers`() {
+        expired(3)
+
+        val result = result() as DispatchResult.Skipped
+
+        assertEquals(DispatchReason.MAX_EXPIRATIONS_MANUAL, result.reason)
+        assertEquals("expired=3 manual_after_expirations=3", result.detail)
     }
 
     // --- Dispatch result: why nothing was offered
