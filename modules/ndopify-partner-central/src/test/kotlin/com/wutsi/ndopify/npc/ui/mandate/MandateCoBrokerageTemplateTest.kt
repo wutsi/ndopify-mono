@@ -10,6 +10,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
@@ -157,5 +158,10 @@ class MandateCoBrokerageTemplateTest {
         assertNull(panel.selectFirst("[data-current-amount]"))
         assertNull(panel.selectFirst("[data-current-base]"))
         assertFalse(panel.text().contains("0 FCFA"))
+    }
+
+    @Test
+    fun `the page is the fixture of the page-script test`() {
+        ScriptFixtures.write("mandate-co-brokerage", render(get("/mandates/201/co-brokerage")))
     }
 }

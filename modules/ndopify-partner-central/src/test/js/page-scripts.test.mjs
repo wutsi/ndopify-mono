@@ -160,6 +160,7 @@ const ALL_FIXTURES = [
     "offer-property", "offer-terms-sale", "offer-features-residential-sale", "offer-features-commercial-sale",
     "offer-features-residential-rental", "find-property-residential-sale", "find-budget-building-sale",
     "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
+    "mandate-co-brokerage",
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
     "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit"
 ];
@@ -169,6 +170,21 @@ for (const name of ALL_FIXTURES) {
         assert.deepEqual((await load(name)).errors, []);
     });
 }
+
+test("mandate, co-brokerage: the new estimate is previewed as the share is typed", async () => {
+    const { document, errors } = await load("mandate-co-brokerage");
+    assert.deepEqual(errors, []);
+    const input = document.querySelector("input[name=rate]");
+    const preview = document.querySelector("[data-co-brokerage-preview]");
+    assert.equal(preview.hidden, false);
+    input.value = "30";
+    input.dispatchEvent(new document.defaultView.Event("input"));
+    assert.equal(document.querySelector("[data-preview-share]").textContent.replace(/\u00A0/g, " "), "30 %");
+    assert.equal(document.querySelector("[data-preview-amount]").textContent.replace(/\u00A0/g, " "), " — 3,75M FCFA");
+    input.value = "51";
+    input.dispatchEvent(new document.defaultView.Event("input"));
+    assert.equal(preview.hidden, true);
+});
 
 test("offer-property, terms: the price is grouped by thousands as it is typed", async () => {
     const page = await load("offer-terms-sale");

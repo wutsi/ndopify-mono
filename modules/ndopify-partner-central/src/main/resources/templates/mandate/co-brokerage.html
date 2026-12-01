@@ -7,7 +7,9 @@
     without JavaScript (the rules are re-checked server-side), then back to the mandate page with its confirmation.
 
     "mandate" is the mandate, "form" (MandateCoBrokerageForm) the answer, "errors" its errors per field, "sale" true
-    for a SALE mandate (the commission's base). The share is a whole number from 0 to 50, 50 by default.
+    for a SALE mandate (the commission's base). #440: "offer" (CoBrokerage) and "parts" (CoBrokerageParts) repeat the
+    current share, amount and base above the field, "currency" / "decimalSeparator" feed the live preview. The share
+    is a whole number from 0 to 50, 50 by default; "mandate.js" only enhances the page.
 */-->
 <body data-page="mandate-co-brokerage"
       th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">

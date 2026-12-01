@@ -348,7 +348,11 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   enregistré. », `changed` / `error`). #440: above the field the page repeats the current offer (the share, the compact
   amount and the base in parentheses, `CoBrokerageLabels.parts`) and one sentence naming where the share applies — a
   sale's final transaction price, or a rental's total rent over the rental's duration; the share alone without an
-  estimate. A direct URL on a frozen mandate (or a failed listing read) goes back to the mandate page. A closed or
+  estimate. A direct URL on a frozen mandate (or a failed listing read) goes back to the mandate page. As the agent
+  types a whole 0..50, the page previews the new estimate (`current amount × typed share ÷ current share`, from the
+  server's current offer, never a recomputed commission rate): the saved line never changes, it is hidden for an empty
+  or invalid value, and it shows the typed share alone with a 0 share or no amount — `mandate.js`'s enhancement, so
+  the no-script page still reads the saved offer. A closed or
   cancelled mandate keeps the section read-only. The share is never
   part of the contract's terms nor of the send page. The edit page (`GET|POST /mandates/{id}/edit`, `templates/mandate/edit.html`,
   `MandateEditForm` / `MandateEditRules`) is only for `MandateRules.EDITABLE` statuses (ASSIGNED, PENDING_APPROVAL),
