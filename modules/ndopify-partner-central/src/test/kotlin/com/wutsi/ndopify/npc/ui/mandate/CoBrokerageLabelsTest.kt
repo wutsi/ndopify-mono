@@ -72,4 +72,16 @@ class CoBrokerageLabelsTest {
         assertTrue(CoBrokerageLabels.hint(sale = true).startsWith("Estimé sur le prix du mandat"))
         assertTrue(CoBrokerageLabels.hint(sale = false).startsWith("Estimé sur le loyer du mandat"))
     }
+
+    @Test
+    fun `a frozen row names the publication and keeps the estimate caveat`() {
+        assertEquals(
+            "Le co-courtage est figé depuis la publication de l'annonce.",
+            CoBrokerageLabels.frozen(hasAmount = false),
+        )
+        assertEquals(
+            "Le co-courtage est figé depuis la publication de l'annonce ; le montant reste une estimation.",
+            CoBrokerageLabels.frozen(hasAmount = true),
+        )
+    }
 }

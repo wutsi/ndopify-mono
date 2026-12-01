@@ -413,7 +413,7 @@ class MandateController(
             listing,
             listings?.values.orEmpty() + visitListings?.values.orEmpty(),
         )
-        val view = view(mandate, locations, listingId, coBrokerage)
+        val view = view(mandate, locations, listingId, coBrokerage, listing?.publishedAt != null)
         model.addAttribute("mandate", view)
         model.addAttribute(
             "searchStats",
@@ -793,7 +793,8 @@ class MandateController(
         mandate: Mandate,
         locations: Map<Long, Location>,
         listingId: Long?,
-        coBrokerage: CoBrokerage? = null,
+        coBrokerage: CoBrokerage?,
+        listingPublished: Boolean,
     ): MandateView =
         MandateViews.of(
             mandate,
@@ -805,6 +806,7 @@ class MandateController(
             formatter(),
             deal(mandate, listingId),
             coBrokerage,
+            listingPublished,
         )
 
     private fun formatter(): TenantFormatter = TenantFormatter(tenantContext.getTenant())

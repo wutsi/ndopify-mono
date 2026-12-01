@@ -49,3 +49,26 @@ INSERT INTO T_MANDATE(
     (7, 1, 10, 20, 'c-7', 'PENDING_APPROVAL', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (8, 1, 10, 30, NULL, 'ASSIGNED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (9, 1, 10, 20, NULL, 'CANCELLED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+-- #440: 10 is a published listing's mandate (frozen share), 11 one whose listing is still a draft (editable)
+INSERT INTO T_CONTRACT(
+    id, tenant_id, number, type, status, content_url, content_hash, duration_months, commission_rate,
+    commission_rate_percent, signature_requested_at, signature_deadline
+) VALUES
+    ('c-10', 1, 'MNDT-2026-000010', 'SALE_LISTING', 'SIGNED', 'https://cdn.ndopify.com/10.html', NULL, 6, 5, 5.00, NULL, NULL),
+    ('c-11', 1, 'MNDT-2026-000011', 'SALE_LISTING', 'SIGNED', 'https://cdn.ndopify.com/11.html', NULL, 6, 5, 5.00, NULL, NULL);
+
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, contract_id, status, mandate_type, listing_type, city_id, property_type,
+    rooms, price, price_periodicity_type, currency_code, final_price, co_brokerage_rate, version,
+    created_at, modified_at
+) VALUES
+    (10, 1, 10, 20, 'c-10', 'APPROVED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    (11, 1, 10, 20, 'c-11', 'APPROVED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+INSERT INTO T_LISTING(
+    id, tenant_id, version, mandate_id, agent_id, property_category, listing_type, status, city_id, price,
+    currency_code, price_periodicity_type, created_at, modified_at, published_at, ownership_verified
+) VALUES
+    (1000, 1, 0, 10, 20, 'RESIDENTIAL', 'SALE', 'PUBLISHED', 2370201, 25000000, 'XAF', 'NONE', '2024-06-10 00:00:00', '2024-06-10 00:00:00', '2024-06-11 00:00:00', true),
+    (1001, 1, 0, 11, 20, 'RESIDENTIAL', 'SALE', 'DRAFT', 2370201, 25000000, 'XAF', 'NONE', '2024-06-10 00:00:00', '2024-06-10 00:00:00', NULL, false);

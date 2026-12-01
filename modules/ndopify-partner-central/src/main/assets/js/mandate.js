@@ -15,6 +15,8 @@
  *   amounts formatted as typed, and the implied
  *   rate a sale's price makes (per m² for a plot, per unit for a building; display only);
  * - contract page: the visit fee formatted as typed, like the closing page's rent;
+ * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
+ *   saved line never changes);
  * - closing page: the agreed rent formatted as typed, the same way.
  * Ported from the prototype (src/main/html/assets/js/partner-central.js: initMandate, initMandateEdit).
  */
@@ -547,11 +549,50 @@
         bindAmount($("#visitFee"));
     }
 
+    /* ---------- mandate/co-brokerage.html (#440) ---------- */
+
+    // The new estimate as the agent types, derived from the saved offer: current amount × typed rate ÷ current rate.
+    // It is hidden for an empty or invalid value, and shows the typed share alone when the current share is 0 or
+    // there is no current amount/base — never "0 FCFA" nor "NaN". The saved line never changes.
+    function initMandateCoBrokerage() {
+        var input = $("input[name=rate]");
+        var panel = $("[data-co-brokerage-current]");
+        var preview = $("[data-co-brokerage-preview]");
+        if (!input || !panel || !preview) return;
+        var currentAmount = panel.hasAttribute("data-current-amount-value")
+            ? Number(panel.getAttribute("data-current-amount-value")) : null;
+        var currentRate = panel.hasAttribute("data-current-rate-value")
+            ? Number(panel.getAttribute("data-current-rate-value")) : null;
+        var share = $("[data-preview-share]", preview);
+        var amount = $("[data-preview-amount]", preview);
+        function render() {
+            var typed = input.value.trim();
+            var rate = /^\d{1,2}$/.test(typed) ? Number(typed) : null;
+            if (rate === null || rate > 50) {
+                preview.hidden = true;
+                return;
+            }
+            preview.hidden = false;
+            share.textContent = rate + "\u00a0%";
+            var value = currentAmount !== null && isFinite(currentAmount) && currentRate > 0 && rate > 0
+                ? Math.round(currentAmount * rate / currentRate)
+                : null;
+            amount.hidden = value === null;
+            if (value !== null) {
+                amount.textContent = "\u00a0—\u00a0" + window.NdUtil.compactNumber(value, decimalSeparator()) +
+                    "\u00a0" + currency();
+            }
+        }
+        input.addEventListener("input", render);
+        render();
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         var page = document.body.getAttribute("data-page");
         if (page === "mandate") initMandate();
         if (page === "mandate-edit") initMandateEdit();
         if (page === "mandate-close") initMandateClose();
         if (page === "mandate-contract") initMandateContract();
+        if (page === "mandate-co-brokerage") initMandateCoBrokerage();
     });
 })();

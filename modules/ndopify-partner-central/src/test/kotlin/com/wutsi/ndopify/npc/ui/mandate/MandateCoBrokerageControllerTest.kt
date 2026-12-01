@@ -10,15 +10,21 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
+import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
+import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
@@ -30,7 +36,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.HttpServerErrorException
+import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
+import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -38,6 +46,8 @@ import kotlin.test.assertNull
 class MandateCoBrokerageControllerTest {
     private val currentAgent = mock<CurrentAgent>()
     private val mandateClient = mock<NdMandateClient>()
+    private val listingClient = mock<NdListingClient>()
+    private val tenantContext = mock<TenantContext>()
     private lateinit var mvc: MockMvc
 
     @BeforeEach
@@ -46,8 +56,11 @@ class MandateCoBrokerageControllerTest {
         doReturn(MANDATE).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
             .whenever(mandateClient).coBrokerage(201)
+        doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
+        // A Long? method of a mock answers 0, not null: no listing unless a test says so
+        doReturn(null).whenever(listingClient).findIdByMandate(any(), any())
 
-        mvc = MockMvcBuilders.standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient))
+        mvc = MockMvcBuilders.standaloneSetup(MandateCoBrokerageController(currentAgent, mandateClient, listingClient, tenantContext))
             .setControllerAdvice(HttpClientErrorHandler(mock()))
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
             .build()
@@ -158,6 +171,69 @@ class MandateCoBrokerageControllerTest {
 
         assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
         assertEquals(MandateController.FAILED, outcome(result))
+    }
+
+    @Test
+    fun `a published listing goes back to its page`() {
+        doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, 20)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = Date()))
+            .whenever(listingClient).get(501)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never()).coBrokerage(any())
+    }
+
+    @Test
+    fun `a failed listing read goes back with a change`() {
+        doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING))
+            .whenever(mandateClient).get(201)
+        doThrow(RestClientException("down")).whenever(listingClient).findIdByMandate(201, 20)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(result))
+    }
+
+    @Test
+    fun `a failed listing read after its id goes back with a change`() {
+        doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, 20)
+        doThrow(RestClientException("down")).whenever(listingClient).get(501)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, outcome(result))
+    }
+
+    @Test
+    fun `an unpublished listing keeps the form open`() {
+        doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, 20)
+        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.DRAFT, publishedAt = null))
+            .whenever(listingClient).get(501)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("mandate/co-brokerage", result.modelAndView?.viewName)
+        assertEquals(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")), model(result)["offer"])
+    }
+
+    @Test
+    fun `the form model carries the current offer parts`() {
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        val parts = model(result)["parts"] as CoBrokerageParts
+        assertEquals("50 %", parts.share)
+        assertEquals("6,25M FCFA", parts.amount?.replace('\u00A0', ' '))
+        assertEquals("250M FCFA", parts.base?.replace('\u00A0', ' '))
     }
 
     @Test

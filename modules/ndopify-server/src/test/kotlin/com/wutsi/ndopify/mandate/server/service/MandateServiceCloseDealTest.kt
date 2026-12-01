@@ -45,6 +45,7 @@ class MandateServiceCloseDealTest {
         access = mock(),
         approvedNotifier = mock(),
         originListingResolver = mock(),
+        listingPublication = mock(),
         contractDurationMonths = 6,
         saleCommissionRate = 5.0,
         rentalCommissionRate = 8.33,

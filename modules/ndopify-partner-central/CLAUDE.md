@@ -332,15 +332,28 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   **Co-courtage** (#427) is its own section right after the customer's contact card and above the progress: the
   mandate's share of its own commission a co-broking agent earns (`GET /v1/mandates/{id}/co-brokerage`,
   `MandateController`'s secondary read — failing, no section), the row's parts — the share, the estimate and the base
-  it was computed on (`CoBrokerageLabels.parts`: compact amounts; the share alone without an estimate), each
-  emphasised as the prototype does (`CoBrokerageView.parts`) — and, with an estimate, the sentence naming the sale or
-  the signed lease (`CoBrokerageLabels.hint`). The
-  *Modifier* link only while the mandate is ACTIVE (`CoBrokerageView.editable`), to `GET|POST /mandates/{id}/co-brokerage`
-  (`MandateCoBrokerageController`, `templates/mandate/co-brokerage.html`, `MandateCoBrokerageForm` /
+  it was computed on (`CoBrokerageLabels.parts`: compact amounts, the base in parentheses — `50 % — 6,25M FCFA
+  (sur 250M FCFA)`), the share alone without an estimate — each emphasised as the prototype does
+  (`CoBrokerageView.parts`) — and, with an estimate, the sentence naming the sale or the signed lease
+  (`CoBrokerageLabels.hint`). #440: once the mandate's listing is published (`Listing.publishedAt`, so PUBLISHED, SOLD
+  and RENTED alike), the section is frozen — no *Modifier* link, the share and its estimate still read, and the hint
+  says so (`CoBrokerageLabels.frozen`, keeping the estimate caveat when an amount is shown; a CLOSED / CANCELLED
+  mandate keeps its existing read-only state and estimate hint). The
+  *Modifier* link only while the mandate is ACTIVE and its listing unpublished (`CoBrokerageView.editable`), to
+  `GET|POST /mandates/{id}/co-brokerage` (`MandateCoBrokerageController`, `templates/mandate/co-brokerage.html`,
+  `MandateCoBrokerageForm` /
   `MandateCoBrokerageRules`): one whole-share field (0..50, 50 by default, one French error, every answer kept, no
   script), posted to ndopify-server's own co-brokerage action — never the mandate's update, which would cancel a
   contract out for signature — then back to the mandate page with the `coBrokerage` flash (`saved` → « Co-courtage
-  enregistré. », `changed` / `error`). A closed or cancelled mandate keeps the section read-only. The share is never
+  enregistré. », `changed` / `error`). #440: above the field the page repeats the current offer (the share, the compact
+  amount and the base in parentheses, `CoBrokerageLabels.parts`) and one sentence naming where the share applies — a
+  sale's final transaction price, or a rental's total rent over the rental's duration; the share alone without an
+  estimate. A direct URL on a frozen mandate (or a failed listing read) goes back to the mandate page. As the agent
+  types a whole 0..50, the page previews the new estimate (`current amount × typed share ÷ current share`, from the
+  server's current offer, never a recomputed commission rate): the saved line never changes, it is hidden for an empty
+  or invalid value, and it shows the typed share alone with a 0 share or no amount — `mandate.js`'s enhancement, so
+  the no-script page still reads the saved offer. A closed or
+  cancelled mandate keeps the section read-only. The share is never
   part of the contract's terms nor of the send page. The edit page (`GET|POST /mandates/{id}/edit`, `templates/mandate/edit.html`,
   `MandateEditForm` / `MandateEditRules`) is only for `MandateRules.EDITABLE` statuses (ASSIGNED, PENDING_APPROVAL),
   re-checked on POST (ndopify-server's update also refuses a signed or closed mandate: 409 `MANDATE_ALREADY_APPROVED` /
@@ -643,8 +656,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   Its card also carries the listing agent's own co-brokerage share and estimate (#427), in a highlighted block under
   the card's title and above its facts and its visit (`MatchView.coBrokerage`, from the page's one
   `NdListingClient.coBrokerage(listingIds)` read of its co-brokerage matches; failing, no block): the label
-  *Co-courtage de l'agent du bien*, the rate the leading figure (`.co-brokerage-highlight__share`, a filled badge) and
-  the compact amount beside it, the share alone when it can't be computed. The listing side's *Propositions et
+  *Co-courtage de l'agent du bien*, the rate at the card's fact size and bold (`.co-brokerage-highlight__share`, no
+  filled badge since #440) and the compact amount beside it, the share alone when it can't be computed. The listing side's *Propositions et
   visites* card of another agent's client carries the same block, reading *Votre co-courtage* from the mandate's own
   offer (`ProposalRow.coBrokerage`); an own-client card has none. An own-inventory match shows no block.
 - The Espace agent's *Visites* section (`HomeController`, `ui/visit/`) lists the agent's open visits:

@@ -2281,7 +2281,7 @@ class MandateTemplateTest {
         val row = section.selectFirst(".co-brokerage__value")!!
 
         assertEquals("Co-courtage", section.selectFirst("h2")?.text())
-        assertEquals("50 % — 6,25M FCFA, sur 250M FCFA", row.text().replace('\u00a0', ' '))
+        assertEquals("50 % — 6,25M FCFA (sur 250M FCFA)", row.text().replace('\u00a0', ' '))
         assertEquals("50 %", row.selectFirst(".co-brokerage__share")?.text())
         assertEquals("6,25M FCFA", row.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
         assertEquals("250M FCFA", row.selectFirst("[data-co-brokerage-base-value]")?.text()?.replace('\u00a0', ' '))
@@ -2306,6 +2306,23 @@ class MandateTemplateTest {
         assertNull(row.selectFirst("[data-co-brokerage-base]"))
         assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
         assertNull(section.selectFirst(".co-brokerage__hint"))
+    }
+
+    @Test
+    fun `a published listing's co-brokerage has no modifier and the frozen hint`() {
+        doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING, listingType = ListingType.SALE))
+            .whenever(mandateClient).get(201)
+        publishedListing()
+        doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+
+        val section = coBrokerageSection()
+
+        assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
+        assertEquals(
+            "Le co-courtage est figé depuis la publication de l'annonce ; le montant reste une estimation.",
+            section.selectFirst(".co-brokerage__hint")?.text(),
+        )
     }
 
     @Test
