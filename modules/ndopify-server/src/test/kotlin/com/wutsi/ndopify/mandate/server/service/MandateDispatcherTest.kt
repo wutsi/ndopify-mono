@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.mandate.server.service
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
@@ -36,6 +39,7 @@ import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import java.time.Clock
 import java.time.LocalDateTime
@@ -44,6 +48,7 @@ import java.util.Date
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -81,6 +86,7 @@ class MandateDispatcherTest {
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = mock<Clock>()
     private val originListingResolver = mock<OriginListingResolver>()
+    private val kvLogger = DefaultKVLogger()
 
     // Noon in Douala: daytime
     private var now = time("2026-10-15T12:00")
@@ -112,7 +118,7 @@ class MandateDispatcherTest {
         tenantService = tenantService,
         eventPublisher = eventPublisher,
         clock = clock,
-        logger = DefaultKVLogger(),
+        logger = kvLogger,
         originListingResolver = originListingResolver,
         ttlMinutes = 60,
         manualAfterDays = 3,
@@ -1306,5 +1312,61 @@ class MandateDispatcherTest {
         history(expiredAt(20, now - HOUR))
 
         assertEquals(DispatchReason.NIGHT, skipped())
+    }
+
+    // The dispatcher's log lines, while the block runs
+    private fun captureLog(block: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger(MandateDispatcher::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            block()
+        } finally {
+            logger.detachAppender(appender)
+        }
+        return appender.list.map { it.formattedMessage }
+    }
+
+    @Test
+    fun `fallback - a re-offer is logged with source=fallback_expired`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+
+        val lines = captureLog { offered(result()) }
+
+        val offer = lines.single { "- OFFER " in it }
+        assertTrue(offer.contains(" source=fallback_expired"), offer)
+        val summary = lines.single { "- DISPATCH_SUMMARY " in it }
+        assertTrue(summary.contains(" source=fallback_expired"), summary)
+        assertTrue(summary.contains(" fallback_excluded={}"), summary)
+        assertTrue(kvLogger.toString().contains("offer_source=fallback_expired"), kvLogger.toString())
+    }
+
+    @Test
+    fun `fallback - a first-pass offer is logged with source=primary`() {
+        inCity = listOf(agent(20), agent(30))
+        history(expiredAt(20, now - HOUR))
+
+        val lines = captureLog { offered(result()) }
+
+        val offer = lines.single { "- OFFER " in it }
+        assertTrue(offer.contains(" source=primary"), offer)
+        val summary = lines.single { "- DISPATCH_SUMMARY " in it }
+        assertTrue(summary.contains(" source=primary"), summary)
+        assertFalse(summary.contains("fallback_excluded"), summary)
+        assertTrue(kvLogger.toString().contains("offer_source=primary"), kvLogger.toString())
+    }
+
+    @Test
+    fun `fallback - nothing to re-offer is logged with the fallback's rule-outs`() {
+        inCity = listOf(agent(20))
+        history(expiredAt(20, now - HOUR))
+        loads(20L to 5L)
+
+        val lines = captureLog { assertEquals(DispatchReason.NO_CANDIDATE, skipped()) }
+
+        val summary = lines.single { "- DISPATCH_SUMMARY " in it }
+        assertTrue(summary.contains(" fallback_excluded={AT_CAPACITY=1}"), summary)
+        assertTrue(summary.contains(" offered=false"), summary)
     }
 }
