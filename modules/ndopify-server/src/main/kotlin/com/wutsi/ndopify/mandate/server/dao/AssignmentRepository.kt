@@ -23,6 +23,8 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
 
     fun existsByMandateAndStatus(mandate: MandateEntity, status: AssignmentStatus): Boolean
 
+    fun countByMandateAndStatus(mandate: MandateEntity, status: AssignmentStatus): Long
+
     fun existsByMandateAndAgentIdAndStatus(mandate: MandateEntity, agentId: Long, status: AssignmentStatus): Boolean
 
     fun findByStatusAndExpiresAtBefore(status: AssignmentStatus, date: Date, page: Pageable): List<AssignmentEntity>

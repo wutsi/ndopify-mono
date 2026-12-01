@@ -11,6 +11,7 @@ enum class DispatchReason {
     OVERDUE_MANUAL,
     NIGHT,
     NO_CANDIDATE,
+    MAX_EXPIRATIONS_MANUAL,
 }
 
 /** Why [MandateDispatcher] passed an agent over. The candidate filters report the first rule they hit. */
