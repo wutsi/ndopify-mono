@@ -968,14 +968,13 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `contact - Modifier opens the edit page while the mandate is editable`() {
+    fun `contact - no Modifier on the card, the mandate's own Modifier le mandat edits the nationality`() {
         for (status in listOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL)) {
-            val edit = render(PENDING.copy(status = status)).selectFirst(".contact-card [data-contact-actions] [data-contact-edit]")
-            assertEquals("/mandates/201/edit#nationality-group", edit?.attr("href"), "for $status")
-            assertEquals("Modifier la nationalité du client", edit?.attr("aria-label"))
-            assertEquals("Modifier", edit?.text())
+            val page = render(PENDING.copy(status = status))
+            assertNull(page.selectFirst(".contact-card [data-contact-edit]"), "for $status")
+            assertNull(page.selectFirst(".contact-card [data-contact-actions]"), "for $status")
+            assertNotNull(page.selectFirst("[data-edit-link]"), "for $status")
         }
-        assertNull(render(APPROVED).selectFirst("[data-contact-edit]"))
     }
 
     @Test

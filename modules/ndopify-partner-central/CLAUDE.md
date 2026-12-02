@@ -400,9 +400,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   "Bailleur"), full name, "à appeler" when the mandate has a call window, the number as a `tel:` link with a compact
   WhatsApp button beside it, the e-mail as a `mailto:` link, then *Nationalité : Cameroun* (`MandateView.nationality`,
   *Non renseignée* without one) with the *Expat* badge (`status-tag--profile`) when ndopify-server's `Mandate.expat`
-  says so — never recomputed here, never in the mandate header; the line hides with the card. While the mandate is
-  `MandateRules.EDITABLE` the card has a *Modifier* link to `/mandates/{id}/edit#nationality-group` (`mandate.js` opens
-  that group), for this mandate's own fields such as the nationality; the customer's names, e-mail and number still
+  says so — never recomputed here, never in the mandate header; the line hides with the card. The card has no
+  *Modifier* link: the nationality is corrected through the page's *Modifier le mandat* (the edit page's *Nationalité*
+  group; `mandate.js` still opens it on `#nationality-group`); the customer's names, e-mail and number still
   change only through the customer (`POST /v1/mandates/{id}/customer`), so an agent who spots a typo can only ask it.
   `src/main/assets/js/mandate.js` only enhances the mandate and its edit page (`data-page` `mandate` / `mandate-edit`):
   the edit page's neighbourhoods are a native multiple select (`size="5"`, at most 3, the read-only city fixed by

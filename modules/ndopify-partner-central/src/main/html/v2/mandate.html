@@ -191,9 +191,8 @@
                     <!--
                         Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
                         then the number (tel:, as phones expect of a number) with its WhatsApp button beside it, then
-                        the e-mail, then the nationality. #448: "Modifier" opens mandate/edit.html on its Nationalité
-                        group (#nationality-group), for this mandate only, and shows only while that page is open
-                        (Assigné, En approbation).
+                        the e-mail, then the nationality. The nationality is corrected through "Modifier le mandat"
+                        (mandate/edit.html, its Nationalité group), not from the card.
                     -->
                     <div class="contact-card">
                         <p class="contact-card__headline">
@@ -224,10 +223,9 @@
                             <span>Nationalité&nbsp;: <span data-contact="nationality">Cameroun</span></span>
                             <span class="status-tag status-tag--profile" data-contact-expat hidden>Expat</span>
                         </p>
-                        <p class="contact-card__actions" data-contact-actions>
+                        <p class="contact-card__actions" data-contact-actions hidden>
                             <a class="btn btn--primary btn--compact" data-contact-schedule hidden>Planifier une
                                 visite</a>
-                            <a class="btn btn--outline btn--compact" data-contact-edit>Modifier</a>
                         </p>
                     </div>
                 </section>

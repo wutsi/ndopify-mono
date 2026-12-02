@@ -87,9 +87,9 @@
                     <!--
                         Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
                         then the number (tel:, as phones expect of a number) with its WhatsApp button beside it, then
-                        the e-mail, then the nationality. #448: "Modifier" opens the edit page on its Nationalité group
-                        (#nationality-group), for this mandate only, and shows only while that page is open (Assigné,
-                        En approbation); the customer's own details still change only through the customer.
+                        the e-mail, then the nationality. The nationality is corrected through "Modifier le mandat" (the
+                        edit page's Nationalité group), not from the card; the customer's own details still change only
+                        through the customer.
                     -->
                     <div class="contact-card" th:if="${m.contact}" th:with="c=${m.contact}">
                         <p class="contact-card__headline">
@@ -127,13 +127,10 @@
                                   th:if="${m.nationality.expat}">Expat</span>
                         </p>
                         <p class="contact-card__actions" data-contact-actions
-                           th:if="${canScheduleVisit == true or m.editable}">
+                           th:if="${canScheduleVisit == true}">
                             <a class="btn btn--primary btn--compact" th:if="${canScheduleVisit}" data-contact-schedule
                                th:href="@{/mandates/{id}/visits(id=${m.id})}"
                                th:attr="aria-label=|Planifier une visite pour ${c.name}|">Planifier une visite</a>
-                            <a class="btn btn--outline btn--compact" th:if="${m.editable}" data-contact-edit
-                               th:href="@{/mandates/{id}/edit(id=${m.id})} + '#nationality-group'"
-                               th:attr="aria-label=|Modifier la nationalité ${m.words.of}|">Modifier</a>
                         </p>
                     </div>
                     <p th:unless="${m.contact}" data-contact-unavailable>Les coordonnées <span th:text="${m.words.of}">du client</span>
