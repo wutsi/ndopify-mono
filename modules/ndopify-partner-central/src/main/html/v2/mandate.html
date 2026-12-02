@@ -668,7 +668,18 @@
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Commission</dt>
-                            <dd class="review__value" data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</dd>
+                            <dd class="review__value">
+                                <span data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</span>
+                                <!-- The commission's note (2026-12-01): right under its amount, the co-brokerage hint's
+                                     blue info block, saying what it is computed on — an estimate on the mandate's price
+                                     or its rent × lease term, then, once closed, the final figure. Absent when the row
+                                     shows no amount. -->
+                                <div class="hint terms__hint" data-terms-commission-hint hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p data-terms-commission-hint-text>Estimée sur le prix du mandat ; le montant
+                                        définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Frais de visite</dt>
