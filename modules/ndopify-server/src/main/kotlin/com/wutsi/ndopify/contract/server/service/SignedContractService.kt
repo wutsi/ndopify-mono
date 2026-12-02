@@ -109,7 +109,16 @@ class SignedContractService(
         storage.store(pdfPath, ByteArrayInputStream(pdf), "application/pdf")
 
         val url = storage.publicUrl(pdfPath).toString()
-        return contractService.setSignedContent(id, url, ContractHasher.contentHash(pdf)).signedContentUrl
+        val signed = contractService.setSignedContent(id, url, ContractHasher.contentHash(pdf))
+        if (signed.signedContentUrl == url) {
+            // This run stored the PDF: the only one that e-mails it, so a concurrent run can't duplicate the copies
+            try {
+                contractService.sendSignedContentEmails(id, pdf)
+            } catch (ex: Exception) {
+                LOGGER.warn("Contract#$id - Unable to e-mail the signed content", ex)
+            }
+        }
+        return signed.signedContentUrl
     }
 
     private fun skip(id: String, reason: String): String? {

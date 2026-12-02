@@ -16,6 +16,7 @@ import com.wutsi.ndopify.contract.server.event.ContractExpiredEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignatureRequestedEvent
 import com.wutsi.ndopify.contract.server.event.ContractSignedEvent
 import com.wutsi.ndopify.contract.server.mail.ContractSignatureMailet
+import com.wutsi.ndopify.contract.server.mail.ContractSignedMailet
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -25,6 +26,7 @@ import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.party.server.service.PartyService
+import com.wutsi.ndopify.platform.mail.EmailAttachment
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.server.service.TenantService
@@ -57,6 +59,7 @@ class ContractService(
     private val tenantService: TenantService,
     private val numberGenerator: ContractNumberGenerator,
     private val signatureMailet: ContractSignatureMailet,
+    private val signedMailet: ContractSignedMailet,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val tx: TransactionTemplate,
@@ -299,6 +302,46 @@ class ContractService(
                     true
                 } catch (ex: Exception) {
                     LOGGER.warn("Contract#$id - Unable to send the signature request to party#${party.id}", ex)
+                    false
+                }
+            }
+    }
+
+    /**
+     * E-mails the signed PDF of a SIGNED contract to each distinct party address that has one: the run that stored the
+     * PDF calls it, so a contract is never sent twice. Returns how many e-mails were sent. One party's failure is
+     * logged and doesn't stop the others. Called with `TenantContext` set.
+     */
+    @Transactional
+    fun sendSignedContentEmails(id: String, pdf: ByteArray): Int {
+        val contract = findById(id)
+        if (contract.status != ContractStatus.SIGNED || contract.signedContentUrl == null) {
+            return 0
+        }
+        val mandate = mandateDao.findByContractId(id)
+        val agent = mandate?.agentId?.let { agentService.findByIdOrNull(it) }
+        val attachment = EmailAttachment(
+            name = "contrat-${contract.number}.pdf",
+            content = pdf,
+            contentType = "application/pdf",
+        )
+        return partyDao.findByContract(contract)
+            .filter { party -> party.legalEmail.isNotBlank() }
+            .distinctBy { party -> party.legalEmail.lowercase() }
+            .count { party ->
+                try {
+                    // A mandate's signing parties join its customer conversation; the agent party, and a lease, keep the platform copy
+                    val customerCopy = mandate != null && party.signatureRequired
+                    signedMailet.send(
+                        contract = contract,
+                        contractParty = party,
+                        attachment = attachment,
+                        agent = if (customerCopy) agent else null,
+                        mandate = if (customerCopy) mandate else null,
+                    )
+                    true
+                } catch (ex: Exception) {
+                    LOGGER.warn("Contract#$id - Unable to send the signed PDF to party#${party.id}", ex)
                     false
                 }
             }

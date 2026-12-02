@@ -2,7 +2,6 @@ package com.wutsi.ndopify.contract.server.mail
 
 import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.mail.AgentMailContext
-import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.server.domain.ContractEntity
 import com.wutsi.ndopify.contract.server.domain.ContractPartyEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
@@ -29,14 +28,6 @@ class ContractSignatureMailet(
 ) {
     companion object {
         const val SUBJECT = "{{tenant_name}}: Votre contrat {{contract_number}} est prêt à être signé"
-
-        private val TYPES = mapOf(
-            ContractType.SEARCH to "Mandat de recherche",
-            ContractType.LISTING to "Mandat de mise en location",
-            ContractType.SALE_SEARCH to "Mandat de recherche (achat)",
-            ContractType.SALE_LISTING to "Mandat de vente",
-            ContractType.LEASE_AGREEMENT to "Contrat de bail",
-        )
     }
 
     fun send(
@@ -66,7 +57,7 @@ class ContractSignatureMailet(
                         "tenant_logo_url" to tenant.logoUrl,
                         "tenant_name" to tenant.name,
                         "recipient_name" to contractParty.legalName,
-                        "contract_type" to (TYPES[contract.type] ?: "Contrat"),
+                        "contract_type" to ContractMailLabels.type(contract.type),
                         "contract_number" to contract.number,
                         // The party reads it in its local time
                         "deadline" to contract.signatureDeadline?.let { TenantFormatter(tenant).date(it) },

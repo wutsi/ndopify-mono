@@ -1,0 +1,63 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Votre contrat {{contract_number}} signé</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
+            <mj-section padding="0">
+                <mj-column>
+                    {{^agent_customer_email}}
+                    <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+                    {{/agent_customer_email}}
+                    <mj-divider css-class="divider"/>
+
+                    <mj-text>
+                        Bonjour <strong>{{recipient_name}}</strong>,
+                    </mj-text>
+                    {{#agent_full_name}}
+                    <mj-text>
+                        Je vous confirme que votre <strong>{{contract_type}}</strong> n°
+                        <strong>{{contract_number}}</strong> est signé. Vous le trouverez en pièce jointe, pour
+                        l'archiver ou l'imprimer.
+                    </mj-text>
+                    {{/agent_full_name}}
+                    {{^agent_full_name}}
+                    <mj-text>
+                        Votre <strong>{{contract_type}}</strong> n° <strong>{{contract_number}}</strong> est signé.
+                        Vous le trouverez en pièce jointe, pour l'archiver ou l'imprimer.
+                    </mj-text>
+                    {{/agent_full_name}}
+
+                    {{#signed_at}}
+                    <mj-text>
+                        Signé le <span class="text-primary">{{signed_at}}</span>.
+                    </mj-text>
+                    {{/signed_at}}
+                    {{#valid_until}}
+                    <mj-text>
+                        Valable du {{valid_from}} au {{valid_until}}.
+                    </mj-text>
+                    {{/valid_until}}
+
+                    {{> mail/fragments/whatsapp-reply.mjml}}
+
+                    {{#agent_customer_email}}
+                    <mj-text>
+                        Cordialement,
+                    </mj-text>
+                    {{/agent_customer_email}}
+                    {{^agent_customer_email}}
+                    <mj-spacer/>
+                    <mj-text>
+                        Cordialement,
+                        <br/>
+                        L'équipe {{tenant_name}}
+                    </mj-text>
+                    {{/agent_customer_email}}
+                </mj-column>
+            </mj-section>
+            {{> mail/fragments/agent-footer.mjml}}
+        </mj-wrapper>
+    </mj-body>
+</mjml>

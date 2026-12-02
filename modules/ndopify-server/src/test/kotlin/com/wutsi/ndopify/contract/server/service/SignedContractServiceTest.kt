@@ -4,6 +4,7 @@ import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
@@ -31,6 +32,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -329,6 +331,46 @@ class SignedContractServiceTest {
         verify(renderer, never()).render(any(), any())
     }
 
+    @Test
+    fun `the run that stores the PDF sends it`() {
+        service.generate("c1")
+
+        val sent = argumentCaptor<ByteArray>()
+        verify(contractService).sendSignedContentEmails(eq("c1"), sent.capture())
+        assertContentEquals(pdf, sent.firstValue)
+    }
+
+    @Test
+    fun `a run that loses the store sends nothing`() {
+        doAnswer { invocation ->
+            contract.copy(signedContentUrl = "https://s.com/other.pdf")
+        }.whenever(contractService).setSignedContent(any(), any(), any())
+
+        service.generate("c1")
+
+        verify(contractService, never()).sendSignedContentEmails(any(), any())
+    }
+
+    @Test
+    fun `a failing e-mail keeps the PDF`() {
+        doThrow(IllegalStateException("smtp down")).whenever(contractService).sendSignedContentEmails(any(), any())
+
+        val url = service.generate("c1")
+
+        assertNotNull(url)
+        assertContentEquals(pdf, storage.files.getValue(url.removePrefix("https://s.com/")))
+    }
+
+    @Test
+    fun `generateMissing sends when it generates`() {
+        doReturn(now).whenever(clock).millis()
+        doReturn(listOf("c1")).whenever(contractService).findIdsWithoutSignedContent(any(), any())
+
+        service.generateMissing()
+
+        verify(contractService).sendSignedContentEmails(eq("c1"), any())
+    }
+
     private fun assertNothingGenerated(contract: ContractEntity) {
         doReturn(contract).whenever(contractService).findById("c1")
 
@@ -337,5 +379,6 @@ class SignedContractServiceTest {
         assertEquals(setOf(contentPath), storage.files.keys) // Nothing stored
         verify(renderer, never()).render(any(), any())
         verify(contractService, never()).setSignedContent(eq("c1"), any(), any())
+        verify(contractService, never()).sendSignedContentEmails(any(), any())
     }
 }
