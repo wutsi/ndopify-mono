@@ -2457,17 +2457,15 @@
         };
     }
 
-    // "Co-courtage de l'agent du bien : 50 % — 150K FCFA" for a match card or the read-only listing; the share
-    // alone when no figure is known. The mandate page and the listing agent's proposal card word their own label
-    // ("Votre co-courtage") and show the base on the mandate page.
-    function coBrokerageLine(info, who) {
-        var text = "Co-courtage" + (who ? " " + who : "") + " : " + info.share + "\u00A0%";
-        return info.amount == null ? text : text + "\u00A0—\u00A0" + formatMoney(info.amount);
+    // The co-brokerage figure of a match card or the read-only listing: "50 % - 150K FCFA", the share alone when
+    // no figure is known (never 0 FCFA). It follows the label "Co-courtage :" and is the only bold part.
+    function coBrokerageFigure(info) {
+        var share = info.share + "\u00A0%";
+        return info.amount == null ? share : share + " - " + formatMoney(info.amount);
     }
 
-    // A card's co-brokerage highlight: the label ("Co-courtage de l'agent du bien" / "Votre co-courtage"), the
-    // share as the leading figure, then the compact amount beside it. The amount stays hidden when the base isn't
-    // computable. The label keeps its trailing colon, so the block still reads as the approved sentence.
+    // A card's co-brokerage line: the label ("Co-courtage" / "Votre co-courtage") with its colon, then the bold
+    // figure right beside it: the share, and the compact amount after a dash when the base is computable.
     function fillCoBrokerageHighlight(block, info, label) {
         if (!block) return;
         block.hidden = !info;
@@ -2476,7 +2474,7 @@
         $("[data-co-brokerage-share]", block).textContent = info.share + "\u00A0%";
         var amount = $("[data-co-brokerage-amount]", block);
         amount.hidden = info.amount == null;
-        if (info.amount != null) amount.textContent = "\u00A0—\u00A0" + formatMoney(info.amount);
+        if (info.amount != null) amount.textContent = " - " + formatMoney(info.amount);
     }
 
     // "8,33" / "8.33" / "8" → "8,33" / "8,33" / "8": the tenant's rate format (TenantFormatter.rate), at most two
@@ -4006,7 +4004,7 @@
                 var coBrokerageInfo = match.coBrokerage && match.coBrokerageShare != null
                     ? { share: match.coBrokerageShare, amount: match.coBrokerageAmount }
                     : null;
-                fillCoBrokerageHighlight(coBrokerage, coBrokerageInfo, "Co-courtage de l'agent du bien");
+                fillCoBrokerageHighlight(coBrokerage, coBrokerageInfo, "Co-courtage");
             }
             var agentCard = $("[data-agent-card]", item);
             agentCard.hidden = !match.coBrokerage;
@@ -5792,7 +5790,9 @@
                     ? { share: listing.coBrokerageShare, amount: listing.coBrokerageAmount }
                     : null;
                 coBrokerage.hidden = !coBrokerageInfo;
-                if (coBrokerageInfo) coBrokerage.textContent = coBrokerageLine(coBrokerageInfo, "de l'agent du bien");
+                if (coBrokerageInfo) {
+                    $("[data-listing-co-brokerage-value]", coBrokerage).textContent = coBrokerageFigure(coBrokerageInfo);
+                }
             }
             var tagEl = $("[data-listing-tag]");
             tagEl.textContent = LISTING_TAGS[tag][0] +

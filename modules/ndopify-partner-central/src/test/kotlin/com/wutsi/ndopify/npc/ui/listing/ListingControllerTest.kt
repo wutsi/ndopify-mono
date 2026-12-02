@@ -671,7 +671,7 @@ class ListingControllerTest {
         val view = model(mvc.perform(get("/listings/501")).andReturn())["listing"] as ListingView
 
         assertEquals(
-            CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K\u00A0FCFA"),
+            CoBrokerageCallout("Co-courtage :", "50 % - 150K\u00A0FCFA"),
             view.coBrokerage,
         )
     }

@@ -368,13 +368,8 @@
                                              th:with="b=${row.coBrokerage}" data-proposal-co-brokerage>
                                             <span class="co-brokerage-highlight__label" th:text="${b.label}"
                                                   data-co-brokerage-label>Votre co-courtage :</span>
-                                            <p class="co-brokerage-highlight__value">
-                                                <strong class="co-brokerage-highlight__share" th:text="${b.rate}"
-                                                        data-co-brokerage-share>50 %</strong><span
-                                                    class="co-brokerage-highlight__amount"
-                                                    th:if="${b.amount != null}" th:text="${b.amount}"
-                                                    data-co-brokerage-amount>— 6,25M FCFA</span>
-                                            </p>
+                                            <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
+                                                    data-co-brokerage-figure>50 % - 6,25M FCFA</strong>
                                         </div>
                                         <th:block th:if="${row.visit != null}">
                                             <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client})}"></div>
@@ -479,14 +474,9 @@
                                             <div class="co-brokerage-highlight" th:if="${match.coBrokerage != null}"
                                                  th:with="b=${match.coBrokerage}" data-match-co-brokerage>
                                                 <span class="co-brokerage-highlight__label" th:text="${b.label}"
-                                                      data-co-brokerage-label>Co-courtage de l'agent du bien :</span>
-                                                <p class="co-brokerage-highlight__value">
-                                                    <strong class="co-brokerage-highlight__share" th:text="${b.rate}"
-                                                            data-co-brokerage-share>50 %</strong><span
-                                                        class="co-brokerage-highlight__amount"
-                                                        th:if="${b.amount != null}" th:text="${b.amount}"
-                                                        data-co-brokerage-amount>— 150K FCFA</span>
-                                                </p>
+                                                      data-co-brokerage-label>Co-courtage :</span>
+                                                <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
+                                                        data-co-brokerage-figure>50 % - 150K FCFA</strong>
                                             </div>
                                             <dl class="match__facts" data-match-facts>
                                                 <div th:each="fact : ${match.facts}">

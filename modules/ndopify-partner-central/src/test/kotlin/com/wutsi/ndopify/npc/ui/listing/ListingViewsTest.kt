@@ -1343,7 +1343,7 @@ class ListingViewsTest {
 
         val other = view.rows.first { it.otherAgent }
         assertEquals(
-            CoBrokerageCallout("Votre co-courtage :", "50 %", "— 6,25M FCFA"),
+            CoBrokerageCallout("Votre co-courtage :", "50 % - 6,25M FCFA"),
             other.coBrokerage,
         )
         assertNull(view.rows.filter { !it.otherAgent }.first().coBrokerage)

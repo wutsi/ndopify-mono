@@ -1385,7 +1385,7 @@ h1.alert__title {
 /* ---------- Co-courtage (#427) ---------- */
 
 /* The mandate page's section: the share and its estimate in the mandate's own words. The match cards' block is
-   another thing (home.css's `.co-brokerage-highlight`), its rate the leading figure. */
+   another thing (home.css's `.co-brokerage-highlight`), a plain line with its figure in bold. */
 .co-brokerage__head {
     display: flex;
     flex-wrap: wrap;
@@ -1458,65 +1458,22 @@ h1.alert__title {
     line-height: 1.5;
 }
 
-/* A card's co-brokerage highlight (#427, toned down by #440): its own info block under the card title, above the
-   facts / visit. The rate is no longer a filled badge: it sits at the card's fact size and bold, with the compact
-   amount beside it, so it reads as a strong figure rather than a shout. The label names whose share it is; weight and
-   label carry the emphasis, never colour alone. On a phone the label and the figure take two tight lines; from 640px
-   they share one. The read-only listing's line stays quiet. */
+/* A card's co-brokerage line (#427, toned down by #440, plain since 2026-12-01): its own line under the card title,
+   above the facts / visit — "Co-courtage : 50 % - 150K FCFA". No box and no tint: the label at the card's text weight,
+   then the share and its amount in bold right beside it, left-aligned, the bold carrying the emphasis. On a narrow
+   card the figure wraps under the label as a whole. */
 .co-brokerage-highlight {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-1);
     margin-top: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-info-border);
-    background: var(--color-info-bg);
-    color: var(--color-info-fg);
-}
-
-.co-brokerage-highlight__label {
     font-size: var(--step-hint);
-    font-weight: 600;
     line-height: 1.4;
 }
 
 .co-brokerage-highlight__value {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-2);
-    margin: 0;
-}
-
-/* The rate itself (#440): the card's fact size, bold, never a badge — the label and the 700 weight carry it. */
-.co-brokerage-highlight__share {
-    font: 700 var(--step-hint) / 1.4 var(--font-body);
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-}
-
-/* The compact amount beside it, at the same size: the rent's weight on a card, not a second headline. */
-.co-brokerage-highlight__amount {
-    font: 600 var(--step-hint) / 1.4 var(--font-body);
-    overflow-wrap: break-word;
-}
-
-@media (min-width: 640px) {
-    /* The label and the figure share one line, the label taking the room it needs. */
-    .co-brokerage-highlight {
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        column-gap: var(--space-4);
-    }
-
-    .co-brokerage-highlight__label {
-        flex: 1 1 auto;
-    }
-
-    .co-brokerage-highlight__value {
-        flex: 0 1 auto;
-        justify-content: flex-end;
-    }
 }
