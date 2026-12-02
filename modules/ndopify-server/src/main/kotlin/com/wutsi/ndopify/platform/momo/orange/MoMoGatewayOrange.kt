@@ -27,6 +27,8 @@ class MoMoGatewayOrange : MoMoGateway {
         }
     }
 
+    override fun supportsKycMatch(): Boolean = false
+
     override fun kycMatch(request: MoMoKycMatchRequest): MoMoKycMatchResponse {
         throw MoMoException(
             error = MoMoError(code = MoMoErrorCode.MOBILE_NETWORK_NOT_SUPPORTED),

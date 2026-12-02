@@ -10,6 +10,7 @@ import com.wutsi.ndopify.party.server.domain.KycVerificationEntity
 import com.wutsi.ndopify.party.server.domain.PaymentMethodEntity
 import com.wutsi.ndopify.party.server.service.KycCaseVerifier.Companion.LOW_SCORE_THRESHOLD
 import com.wutsi.ndopify.platform.logger.KVLogger
+import com.wutsi.ndopify.platform.momo.MoMoGateway
 import com.wutsi.ndopify.platform.momo.MoMoGatewayProvider
 import com.wutsi.ndopify.platform.momo.model.MoMoKycMatchRequest
 import com.wutsi.ndopify.refdata.dto.KycErrorCode
@@ -40,12 +41,16 @@ class KycCaseVerifierMoMo(
         }
 
         var i = 0
-        return paymentMethods.map { paymentMethod ->
+        return paymentMethods.mapNotNull { paymentMethod ->
             i++
 
             val suffix = i.toString()
             addToLogger(paymentMethod, suffix)
-            verify(paymentMethod, case).also { verification -> addToLogger(verification, suffix) }
+            verify(paymentMethod, case, suffix).also { verification ->
+                if (verification != null) {
+                    addToLogger(verification, suffix)
+                }
+            }
         }
     }
 
@@ -60,8 +65,9 @@ class KycCaseVerifierMoMo(
             .filter { method -> method.type == PaymentMethodType.MOBILE_MONEY }
     }
 
-    private fun verify(paymentMethod: PaymentMethodEntity, case: KycCaseEntity): KycVerificationEntity {
+    private fun verify(paymentMethod: PaymentMethodEntity, case: KycCaseEntity, suffix: String): KycVerificationEntity? {
         LOGGER.info(">>> KycCase#${case.id} - verifying mobile money ${paymentMethod.number}")
+        val gateway = gatewayProvider.getByPhoneNumber(paymentMethod.number)
         val now = Date(clock.millis())
         val verification = KycVerificationEntity(
             id = UUID.randomUUID().toString(),
@@ -71,20 +77,35 @@ class KycCaseVerifierMoMo(
             createdAt = now,
             modifiedAt = now
         )
-        return match(paymentMethod, verification)
+        return match(paymentMethod, verification, gateway, suffix)
     }
 
     /**
      * A number no gateway serves is REJECTED, with no score and no error code: never left awaiting a manual review
-     * (#356).
+     * (#356). A number served by a gateway whose operator has no KYC check ([MoMoGateway.supportsKycMatch] `false`)
+     * yields **no verification**: nothing is recorded and the number stays `PENDING_VERIFICATION`.
      */
-    private fun match(paymentMethod: PaymentMethodEntity, verification: KycVerificationEntity): KycVerificationEntity {
-        val gateway = gatewayProvider.getByPhoneNumber(paymentMethod.number)
+    private fun match(
+        paymentMethod: PaymentMethodEntity,
+        verification: KycVerificationEntity,
+        gateway: MoMoGateway?,
+        suffix: String,
+    ): KycVerificationEntity? {
         if (gateway == null) {
             return verification.copy(
                 status = KycStatus.REJECTED,
                 modifiedAt = Date(clock.millis())
             )
+        }
+
+        // Operator has no KYC check: record nothing, leave the number PENDING_VERIFICATION, never call kycMatch.
+        if (!gateway.supportsKycMatch()) {
+            addToLogger("skipped", true, suffix)
+            LOGGER.info(
+                ">>> KycCase#${verification.case.id} - skipping mobile money ${paymentMethod.number}: " +
+                    "operator has no KYC check"
+            )
+            return null
         }
 
         val match = gateway.kycMatch(

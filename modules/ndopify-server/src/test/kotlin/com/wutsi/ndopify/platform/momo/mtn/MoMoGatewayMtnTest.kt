@@ -17,6 +17,11 @@ class MoMoGatewayMtnTest {
     private val gateway = MoMoGatewayMtn(collection)
 
     @Test
+    fun `supports kyc match`() {
+        assertTrue(MoMoGatewayMtn(mock()).supportsKycMatch())
+    }
+
+    @Test
     fun `get phone number prefixes`() {
         val prefixes = gateway.getPhoneNumberPrefixes("CM")
         assertEquals(

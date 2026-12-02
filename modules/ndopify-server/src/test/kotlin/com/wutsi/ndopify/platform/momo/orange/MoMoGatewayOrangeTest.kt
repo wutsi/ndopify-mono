@@ -6,6 +6,7 @@ import com.wutsi.ndopify.platform.momo.model.MoMoKycMatchRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 
 class MoMoGatewayOrangeTest {
     private val gateway = MoMoGatewayOrange()
@@ -22,6 +23,11 @@ class MoMoGatewayOrangeTest {
     fun `unsupported country`() {
         val exception = assertFailsWith<MoMoException> { gateway.getPhoneNumberPrefixes("SN") }
         assertEquals(MoMoErrorCode.UNSUPPORTED_COUNTRY, exception.error.code)
+    }
+
+    @Test
+    fun `does not support kyc match`() {
+        assertFalse(MoMoGatewayOrange().supportsKycMatch())
     }
 
     @Test

@@ -15,6 +15,13 @@ interface MoMoGateway {
      */
     fun getPhoneNumberPrefixes(countryCode: String): List<String>
 
+    /**
+     * Whether this gateway can check a number's holder against the operator ([kycMatch]). `false` means the operator
+     * has no KYC check: the Mobile Money KYC verifier records no verification for its numbers, and those numbers
+     * stay `PENDING_VERIFICATION`.
+     */
+    fun supportsKycMatch(): Boolean
+
     @Throws(MoMoException::class)
     fun kycMatch(request: MoMoKycMatchRequest): MoMoKycMatchResponse
 }
