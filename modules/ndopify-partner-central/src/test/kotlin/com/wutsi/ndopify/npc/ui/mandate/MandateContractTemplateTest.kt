@@ -6,8 +6,8 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
-import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
@@ -16,6 +16,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.PENDING
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -45,13 +46,14 @@ class MandateContractTemplateTest {
     private val mandateClient = mock<NdMandateClient>()
     private val contractClient = mock<NdContractClient>()
     private val customerClient = mock<NdCustomerClient>()
+    private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private lateinit var mvc: MockMvc
 
     @BeforeEach
     fun setUp() {
         SignedInAdviceTest.signIn()
-        doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
+        ProfileFixtures.mockLocations(locationClient, tenantContext)
         doReturn(AGENT).whenever(currentAgent).get()
         doReturn(MANDATE).whenever(mandateClient).get(201)
         doReturn(CUSTOMER).whenever(customerClient).get(CUSTOMER.id!!)
@@ -76,6 +78,7 @@ class MandateContractTemplateTest {
                     mandateClient,
                     contractClient,
                     customerClient,
+                    locationClient,
                     tenantContext,
                 ),
             )
@@ -303,6 +306,89 @@ class MandateContractTemplateTest {
         val estimate = page.selectFirst("[data-commission-estimate]")!!
         assertTrue(estimate.hasAttr("hidden"))
         assertEquals("250000000", estimate.attr("data-commission-base"))
+    }
+
+    @Test
+    fun `the preview sits above the form`() {
+        val html = mvc.perform(get("/mandates/201/contract")).andReturn().response.contentAsString
+        val page = Jsoup.parse(html)
+
+        val preview = page.selectFirst("section.contract-preview")!!
+        assertEquals("Ce que le client signera", preview.selectFirst("h2#contract-preview-title")?.text())
+        assertEquals("contract-preview-title", preview.attr("aria-labelledby"))
+        assertEquals(
+            "Maison · Douala — Bonapriso, Akwa · Ray Sponsible",
+            text(preview.selectFirst(".contract-preview__identity")),
+        )
+        assertEquals(
+            listOf("Loyer maximum", "Durée du bail", "Emménagement souhaité"),
+            preview.select(".review__item .review__term").map { it.text() },
+        )
+        assertEquals("250 000 FCFA / mois", text(preview.selectFirst(".review__item .review__value")))
+        assertTrue(html.indexOf("Ce que le client signera") in 0 until html.indexOf("data-contract-form"))
+    }
+
+    @Test
+    fun `the preview links to the edit page`() {
+        val link = render("/mandates/201/contract").selectFirst(".contract-preview a.review__edit")!!
+
+        assertEquals("/mandates/201/edit", link.attr("href"))
+        assertEquals("Modifier le mandat", link.text())
+    }
+
+    @Test
+    fun `a PENDING_APPROVAL mandate warns that editing cancels the sent contract`() {
+        withContract()
+
+        val page = render("/mandates/201/contract")
+
+        val warning = page.selectFirst(".contract-preview__warning#contract-preview-warning")!!
+        assertEquals("Modifier le mandat annule le contrat envoyé : vous devrez le renvoyer.", text(warning))
+        assertNotNull(warning.selectFirst("svg.icon"))
+        assertEquals("contract-preview-warning", page.selectFirst(".contract-preview a.review__edit")?.attr("aria-describedby"))
+        ScriptFixtures.write("mandate-contract-pending", page)
+    }
+
+    @Test
+    fun `an ASSIGNED mandate has no warning`() {
+        val page = render("/mandates/201/contract")
+
+        assertNull(page.selectFirst(".contract-preview__warning"))
+        assertFalse(page.selectFirst(".contract-preview a.review__edit")!!.hasAttr("aria-describedby"))
+    }
+
+    @Test
+    fun `a rental without a lease term shows non précisée and its hint, and no commission estimate`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = null)).whenever(mandateClient).get(201)
+
+        val page = render("/mandates/201/contract")
+
+        val lease = page.select(".contract-preview .review__item").single { it.selectFirst("dt")?.text() == "Durée du bail" }
+        assertEquals("non précisée", lease.selectFirst("dd")?.ownText()?.trim())
+        assertEquals(
+            "Sans durée du bail, la commission ne peut pas être estimée : modifiez le mandat pour l'indiquer.",
+            text(lease.selectFirst("dd p.contract-preview__hint")),
+        )
+        assertNull(page.selectFirst("[data-commission-estimate]"))
+    }
+
+    @Test
+    fun `a rental with a lease term shows it without a hint`() {
+        doReturn(MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12)).whenever(mandateClient).get(201)
+
+        val page = render("/mandates/201/contract")
+
+        val lease = page.select(".contract-preview .review__item").single { it.selectFirst("dt")?.text() == "Durée du bail" }
+        assertEquals("12 mois", text(lease.selectFirst("dd")))
+        assertNull(lease.selectFirst(".contract-preview__hint"))
+    }
+
+    @Test
+    fun `a field error still renders below the preview`() {
+        val html = mvc.perform(post("/mandates/201/contract").param("durationMonths", "13").param("visitFee", "0"))
+            .andReturn().response.contentAsString
+
+        assertTrue(html.indexOf("Ce que le client signera") in 0 until html.indexOf("data-duration-error"))
     }
 
     @Test

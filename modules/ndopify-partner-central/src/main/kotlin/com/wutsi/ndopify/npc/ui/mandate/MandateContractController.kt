@@ -3,6 +3,7 @@ package com.wutsi.ndopify.npc.ui.mandate
 import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.contract.dto.Contract
 import com.wutsi.ndopify.contract.dto.ContractPartyRole
+import com.wutsi.ndopify.customer.dto.Customer
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -10,9 +11,11 @@ import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
+import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -41,6 +44,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * page's `sent` / `resent` outcome, `changed` for a 403 / 404 / 409 (the mandate moved on), `email-conflict` when the
  * customer's address is another account's, `error` for a 5xx.
  *
+ * Above the form, *Ce que le client signera* ([MandateContractPreviews], the model's `preview`): the mandate's terms as
+ * the contract templates print them, with a *Modifier le mandat* link to the edit page. It reads the customer (its
+ * name, and the e-mail hint's fallback) and the city and neighbourhoods; either failing only leaves its part out of the
+ * identity line.
+ *
  * Under the commission, the estimate in money ([MandateContractRules.base] / [MandateContractRules.estimate], compact
  * amounts): rendered with the form's rate, left out without a base, hidden for an invalid rate. `mandate.js` updates it
  * as the rate is typed (display only); the visit fee is formatted as typed. The form posts without any script, and the
@@ -53,6 +61,7 @@ class MandateContractController(
     private val mandateClient: NdMandateClient,
     private val contractClient: NdContractClient,
     private val customerClient: NdCustomerClient,
+    locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
 ) {
     companion object {
@@ -65,6 +74,8 @@ class MandateContractController(
 
         private val CHANGED_STATUSES = setOf(403, 404, 409)
     }
+
+    private val sector = SectorValidator(locationClient, tenantContext)
 
     @GetMapping
     fun show(@PathVariable id: String, model: Model, redirect: RedirectAttributes): String {
@@ -138,10 +149,15 @@ class MandateContractController(
         model.addAttribute("errors", errors)
         model.addAttribute("resend", mandate.status == MandateStatus.PENDING_APPROVAL)
         model.addAttribute("sale", mandate.listingType == ListingType.SALE)
-        model.addAttribute("email", email(mandate, contract))
+        val customer = customer(mandate)
+        model.addAttribute("email", email(contract, customer))
         model.addAttribute("signatureTtlDays", MandateRules.signatureTtlDays(contract))
         model.addAttribute("months", MandateContractRules.months(contract))
         val formatter = TenantFormatter(tenantContext.getTenant())
+        val locations = lookup("location names of mandate ${mandate.id}") {
+            sector.locations(listOf(mandate.cityId) + mandate.neighborhoodIds)
+        } ?: emptyMap()
+        model.addAttribute("preview", MandateContractPreviews.of(mandate, name(customer), locations, formatter))
         model.addAttribute("currency", formatter.currency())
         model.addAttribute("decimalSeparator", formatter.decimalSeparator())
         val base = MandateContractRules.base(mandate)
@@ -155,14 +171,21 @@ class MandateContractController(
     }
 
     /** The customer's address for the hint: the contract's mandator, else the customer's; null when unknown. */
-    private fun email(mandate: Mandate, contract: Contract?): String? =
+    private fun email(contract: Contract?, customer: Customer?): String? =
         contract?.parties
             ?.firstOrNull { party -> party.role == ContractPartyRole.MANDATOR }
             ?.legalEmail
             ?.takeIf { it.isNotBlank() }
-            ?: lookup("customer ${mandate.customerId} of mandate ${mandate.id}") {
-                customerClient.get(mandate.customerId)
-            }?.party?.email?.takeIf { it.isNotBlank() }
+            ?: customer?.party?.email?.takeIf { it.isNotBlank() }
+
+    private fun customer(mandate: Mandate): Customer? =
+        lookup("customer ${mandate.customerId} of mandate ${mandate.id}") { customerClient.get(mandate.customerId) }
+
+    /** The customer's full name, as the mandate page names it; null when unknown or blank. */
+    private fun name(customer: Customer?): String? =
+        customer
+            ?.let { listOf(it.party.firstName, it.party.lastName).filter { name -> name.isNotBlank() }.joinToString(" ") }
+            ?.ifBlank { null }
 
     private fun contract(mandate: Mandate): Contract? {
         val id = mandate.contractId ?: return null

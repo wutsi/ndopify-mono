@@ -164,6 +164,8 @@ const ALL_FIXTURES = [
     "offer-features-residential-rental", "find-property-residential-sale", "find-budget-building-sale",
     "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
     "mandate-co-brokerage", "mandate-contract",
+    /* #447: the contract page of a sent mandate, with its preview warning. */
+    "mandate-contract-pending",
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
     "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit",
     /* #445: a rental's edit page, with its lease-term select. */

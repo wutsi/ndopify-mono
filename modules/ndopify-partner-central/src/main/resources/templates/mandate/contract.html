@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/head :: head('Envoyer le mandat — Ndopify Partner Central', 'Envoyer un mandat au client pour signature : durée et frais de visite.', false)}"></head>
+<head th:replace="~{fragments/head :: head('Envoyer le mandat — Ndopify Partner Central', 'Envoyer un mandat au client pour signature : ce que le client signera, durée, commission et frais de visite.', false)}"></head>
 <!--/*
     Sending a mandate's contract (MandateContractController), on its own page reached from the mandate page's
     "Envoyer au client" (ASSIGNED) or "Renvoyer" (PENDING_APPROVAL). The agent confirms the terms the customer accepts
@@ -15,6 +15,11 @@
     "commissionBase" is the commission's base (a sale's price, a rental's rent × its lease term; null without one),
     "commissionBaseLabel" it in short, "commissionEstimate" the form's rate of it in short (null for an invalid rate):
     the estimate line under the commission, which "mandate.js" updates as the rate is typed.
+
+    #447: "preview" (ContractPreviewView, MandateContractPreviews) is what the customer signs, read-only, above the
+    form: the identity line, then the mandate's terms with the contract templates' labels, order and full amounts
+    (ndopify-server's mandate/contract/*.mjml), and "Modifier le mandat" to the unchanged edit page — with, on
+    PENDING_APPROVAL ("preview.warning"), the one-line warning that saving cancels the contract already sent.
 */-->
 <body data-page="mandate-contract"
       th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">
@@ -29,6 +34,33 @@
                 <h1>Envoyer le mandat au client</h1>
                 <p>Confirmez les conditions que le client acceptera en signant.</p>
             </div>
+
+            <!-- What the customer signs, read-only, as the contract prints it; the "← Retour au mandat" link above
+                 covers the rest of the mandate (amenities, rooms, remarks…). -->
+            <section class="contract-preview" aria-labelledby="contract-preview-title" data-contract-preview>
+                <h2 class="contract-preview__title" id="contract-preview-title">Ce que le client signera</h2>
+                <p class="contract-preview__identity" data-preview-identity th:text="${preview.identity}">Maison · Douala
+                    — Kotto, Logpom · Jean-Pierre Fotso</p>
+                <dl class="review" data-preview-terms>
+                    <div class="review__item" th:each="row : ${preview.terms}">
+                        <dt class="review__term" th:text="${row.term}">Loyer maximum</dt>
+                        <dd class="review__value"><th:block th:text="${row.value}">250&nbsp;000&nbsp;FCFA / mois</th:block>
+                            <p class="contract-preview__hint" th:if="${row.hint}" th:text="${row.hint}">Sans durée du
+                                bail, la commission ne peut pas être estimée.</p>
+                        </dd>
+                    </div>
+                </dl>
+                <p class="contract-preview__edit">
+                    <a class="review__edit" th:href="@{/mandates/{id}/edit(id=${mandate.id})}"
+                       th:attr="aria-describedby=${preview.warning} ? 'contract-preview-warning' : null"
+                       data-preview-edit>Modifier le mandat</a>
+                </p>
+                <p class="contract-preview__warning" id="contract-preview-warning" th:if="${preview.warning}"
+                   data-preview-warning>
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <span>Modifier le mandat annule le contrat envoyé&nbsp;: vous devrez le&nbsp;renvoyer.</span>
+                </p>
+            </section>
 
             <form class="form" method="post" novalidate
                   th:action="@{/mandates/{id}/contract(id=${mandate.id})}" data-contract-form>

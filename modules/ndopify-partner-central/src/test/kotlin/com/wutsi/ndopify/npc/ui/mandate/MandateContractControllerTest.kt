@@ -15,8 +15,8 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
 import com.wutsi.ndopify.npc.client.ndopify.NdContractClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
-import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
@@ -24,6 +24,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.APPROVED
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.PENDING
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -49,12 +50,13 @@ class MandateContractControllerTest {
     private val mandateClient = mock<NdMandateClient>()
     private val contractClient = mock<NdContractClient>()
     private val customerClient = mock<NdCustomerClient>()
+    private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private lateinit var mvc: MockMvc
 
     @BeforeEach
     fun setUp() {
-        doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
+        ProfileFixtures.mockLocations(locationClient, tenantContext)
         doReturn(AGENT).whenever(currentAgent).get()
         doReturn(MANDATE).whenever(mandateClient).get(201)
         doReturn(CUSTOMER).whenever(customerClient).get(CUSTOMER.id!!)
@@ -64,6 +66,7 @@ class MandateContractControllerTest {
             mandateClient,
             contractClient,
             customerClient,
+            locationClient,
             tenantContext,
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
@@ -228,6 +231,36 @@ class MandateContractControllerTest {
 
         doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(mandateClient).get(202)
         assertEquals("redirect:/", mvc.perform(get("/mandates/202/contract")).andReturn().modelAndView?.viewName)
+    }
+
+    @Test
+    fun `show - previews the mandate's terms`() {
+        val result = mvc.perform(get("/mandates/201/contract")).andReturn()
+
+        val preview = model(result)["preview"] as ContractPreviewView
+        assertEquals("Loyer maximum", preview.terms.first().term)
+        assertEquals("Maison · Douala — Bonapriso, Akwa · Ray Sponsible", preview.identity)
+        assertEquals(false, preview.warning)
+    }
+
+    @Test
+    fun `show - a customer that can't be read leaves the name out of the preview`() {
+        doThrow(ResourceAccessException("down")).whenever(customerClient).get(CUSTOMER.id!!)
+
+        val result = mvc.perform(get("/mandates/201/contract")).andReturn()
+
+        assertEquals("mandate/contract", result.modelAndView?.viewName)
+        assertEquals("Maison · Douala — Bonapriso, Akwa", (model(result)["preview"] as ContractPreviewView).identity)
+    }
+
+    @Test
+    fun `show - locations that can't be read leave the sector out`() {
+        doThrow(ResourceAccessException("timeout")).whenever(locationClient).search(any())
+
+        val result = mvc.perform(get("/mandates/201/contract")).andReturn()
+
+        assertEquals("mandate/contract", result.modelAndView?.viewName)
+        assertEquals("Maison · Ray Sponsible", (model(result)["preview"] as ContractPreviewView).identity)
     }
 
     // Send
