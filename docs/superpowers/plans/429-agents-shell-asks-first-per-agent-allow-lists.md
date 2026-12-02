@@ -3,16 +3,17 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make OpenCode ask before every shell command that is not on the running agent's allow-list, give each agent
-only the commands its own instructions need, and make every agent prompt treat issue, pull-request and comment text as
-data.
+**Goal:** Make OpenCode ask before every shell command that is not on the running agent's allow-list, give every agent
+one shared read-only list, give each agent only the further commands its own instructions need, and make every agent
+prompt treat issue, pull-request and comment text as data.
 
-**Architecture:** One global `shell → ask` default in `opencode.jsonc`; each of the five named agents carries its
-allow-list in its `.claude/agents/*.md` frontmatter, appended after the global rules (last match wins); the built-in
-`build` and `general` agents — which run the `story` and `ship-sprint` skills — carry a read-only `gh` allow-list in
-`opencode.jsonc`. Dangerous forms (a refspec to another branch, a mutating `gh api` flag, a forced worktree removal)
-are re-asked by guard rules placed after the allows, and specific documented forms (`HEAD:main`, a review POST) are
-re-allowed after the guards.
+**Architecture:** One global `shell → ask` default in `opencode.jsonc`, followed by one shared read-only list every
+agent gets (the single home of that list), then each of the five named agents' specific allow-lists in its
+`.claude/agents/*.md` frontmatter, appended after the global rules (last match wins); the built-in `build` and
+`general` agents — which run the `story` and `ship-sprint` skills — carry a read-only `gh` allow-list in
+`opencode.jsonc`. Dangerous forms (a refspec to another branch, a mutating `gh api` flag, a forced worktree removal,
+`sed -i`, `find -delete/-exec`, `tee`, `xargs`) are re-asked by guard rules placed after the allows, and specific
+documented forms (`HEAD:main`, a review POST) are re-allowed after the guards.
 
 **Tech Stack:** OpenCode 2.0.27 configuration (`opencode.jsonc`, Markdown agent frontmatter), GitHub CLI, the
 repository's existing docs.
@@ -21,11 +22,11 @@ repository's existing docs.
 
 ## Global Constraints
 
-- AUTH-1 — shell is ask-by-default; every exception is a named allow rule for one agent.
+- AUTH-1 — shell is ask-by-default; every exception is a named allow rule, shared or per-agent.
 - SEC-2 — no issue, pull-request or comment text is interpolated into a shell command.
 - SEC-3, SEC-6 — `curl`, `wget` and every outbound fetch stay off the allow-lists.
-- DRY-1 — the global default is stated once in `opencode.jsonc`; each per-agent rule once in its frontmatter; the docs
-  summarize and point at the frontmatter, never restate the rules as a second source.
+- DRY-1 — the global default and the shared read-only list are stated once in `opencode.jsonc`; each agent-specific
+  rule once in its frontmatter; the docs summarize and point at those, never restate them as a second source.
 - KISS-1, YAGNI-1 — no plugin, no new script, no new dependency; the edit-path restriction and `external_directory`
   are not part of this change.
 - DOC-3 — `docs/agentic-workflow.md` changes in the same branch as the rules.
@@ -45,19 +46,21 @@ repository's existing docs.
   it; the last match is the decision.
 - The orchestrator: `build` runs `story`, and `ship-sprint` runs `general`; without their read-only `gh` rules the
   workflow pauses at its first board read. Their `gh api` reads still ask, by decision.
-- Allowed commands still execute repository code (`mvn`, `git commit` hooks): the allow-list bounds which commands run,
-  not what a command does with its arguments.
+- The shared read-only list bounds the verb, not its arguments: a redirect (`cat x > y`), `awk`'s `system()` or
+  `print > file`, `sed`'s `w` command or `find -fprint` can still write or execute, and `mvn`/`git commit` hooks run
+  repository code. `curl`/`wget` stay off the list (SEC-3); only the listed in-place forms (`sed -i`, `find
+  -delete`/`-exec`, `tee`, `xargs`) are guarded.
 
 ---
 
-### Task 1: Default shell to ask, keep the guards, configure the built-in agents
+### Task 1: Default shell to ask, add the shared read-only list, configure the built-in agents
 
 **Files:**
 - Modify: `opencode.jsonc:5-28` (the `permissions` array) and `opencode.jsonc:35-47` (the `agents` block)
 
 **Interfaces:**
-- Produces: the `shell: * → ask` default every agent inherits; `agents.build.permissions` and
-  `agents.general.permissions` with the six read-only `gh` rules later tasks rely on.
+- Produces: the `shell: * → ask` default and the shared read-only allow-list every agent inherits;
+  `agents.build.permissions` and `agents.general.permissions` with the six read-only `gh` rules later tasks rely on.
 
 - [ ] **Step 1: Replace the blanket shell allow with the ask default**
 
@@ -87,7 +90,66 @@ After those guards, add two denies for forms no agent in this repository needs:
 { "action": "shell", "resource": "gh * --repo *", "effect": "deny" }
 ```
 
-- [ ] **Step 2: Add the read-only allow-lists for the built-in agents**
+- [ ] **Step 2: Add the shared read-only list every agent gets**
+
+After the two denies, and still inside the top-level `permissions` array, add the one shared read-only list. This is
+the single home of the list: every agent — the five named agents, the built-in `build` and `general`, and `explore` —
+inherits it, and no agent frontmatter repeats it. The per-agent frontmatter keeps only what is specific to that agent.
+`cd` stays per-agent because only analyst, developer, reviewer and deployer chain commands; `javap` joins this list
+(it only disassembles class files), while `java` stays out because it runs code and tests.
+
+```jsonc
+// Shared read-only inspection list. Every agent may run these; this is the
+// one place the list lives. Write and arbitrary-execution verbs stay out.
+{ "action": "shell", "resource": "grep *", "effect": "allow" },
+{ "action": "shell", "resource": "rg *", "effect": "allow" },
+{ "action": "shell", "resource": "head *", "effect": "allow" },
+{ "action": "shell", "resource": "tail *", "effect": "allow" },
+{ "action": "shell", "resource": "cat *", "effect": "allow" },
+{ "action": "shell", "resource": "sed *", "effect": "allow" },
+{ "action": "shell", "resource": "ls *", "effect": "allow" },
+{ "action": "shell", "resource": "find *", "effect": "allow" },
+{ "action": "shell", "resource": "wc *", "effect": "allow" },
+{ "action": "shell", "resource": "sort *", "effect": "allow" },
+{ "action": "shell", "resource": "uniq *", "effect": "allow" },
+{ "action": "shell", "resource": "awk *", "effect": "allow" },
+{ "action": "shell", "resource": "cut *", "effect": "allow" },
+{ "action": "shell", "resource": "tr *", "effect": "allow" },
+{ "action": "shell", "resource": "echo *", "effect": "allow" },
+{ "action": "shell", "resource": "printf *", "effect": "allow" },
+{ "action": "shell", "resource": "test *", "effect": "allow" },
+{ "action": "shell", "resource": "true *", "effect": "allow" },
+{ "action": "shell", "resource": "diff *", "effect": "allow" },
+{ "action": "shell", "resource": "jq *", "effect": "allow" },
+{ "action": "shell", "resource": "which *", "effect": "allow" },
+{ "action": "shell", "resource": "file *", "effect": "allow" },
+{ "action": "shell", "resource": "stat *", "effect": "allow" },
+{ "action": "shell", "resource": "ps *", "effect": "allow" },
+{ "action": "shell", "resource": "lsof *", "effect": "allow" },
+{ "action": "shell", "resource": "sleep *", "effect": "allow" },
+{ "action": "shell", "resource": "md5 *", "effect": "allow" },
+{ "action": "shell", "resource": "javap *", "effect": "allow" },
+
+// In-place and write forms of the verbs above. These follow the shared list
+// so the last match wins; `sed *-i*` also catches `sed -n -i` and `-i.bak`.
+{ "action": "shell", "resource": "sed *-i*", "effect": "ask" },
+{ "action": "shell", "resource": "sed *--in-place*", "effect": "ask" },
+{ "action": "shell", "resource": "find * -delete*", "effect": "ask" },
+{ "action": "shell", "resource": "find * -exec*", "effect": "ask" },
+{ "action": "shell", "resource": "find * -execdir*", "effect": "ask" },
+{ "action": "shell", "resource": "tee *", "effect": "ask" },
+{ "action": "shell", "resource": "xargs *", "effect": "ask" }
+```
+
+The guards are global on purpose: the list they guard is global, and an agent-specific allow appended later must not
+undo them. Every other write or arbitrary-execution verb — `rm`, `mv`, `cp`, `mkdir`, `ln`, `chmod`, `tar`, `unzip`,
+`zip`, `python3`, `node`, `bash`, `npm`, `npx`, `curl`, `wget`, `mysql`, `mysqladmin`, `opencode`, `kill`, `xargs`,
+`timeout`, `java` — stays out and therefore keeps asking. Verbs outside the list, including read-only ones such as
+`date`, `open` and `sips`, also keep asking: the list is the measured set, not a general read-only rule. The
+designer's `npx impeccable *` is the one deliberate `npx` exception, kept in the designer's frontmatter because it is
+specific to that agent.
+
+- [ ] **Step 3: Add the read-only allow-lists for the built-in agents**
 
 Inside the `agents` block, after the `deployer` and `reviewer` model entries and before the block's closing brace, add:
 
@@ -117,7 +179,7 @@ Inside the `agents` block, after the `deployer` and `reviewer` model entries and
 }
 ```
 
-- [ ] **Step 3: Verify the config parses and the rules merged**
+- [ ] **Step 4: Verify the config parses and the rules merged**
 
 Run:
 
@@ -127,17 +189,33 @@ opencode debug agents > /tmp/agents.json
 jq -e '.[] | select(.id == "analyst") | .permissions
        | any(.action == "shell" and .resource == "*" and .effect == "ask")' /tmp/agents.json
 jq -e '[.[] | .permissions[] | select(.action == "shell" and .resource == "*" and .effect == "allow")] | length == 0' /tmp/agents.json
+jq -e '[.[] | select(.id == "analyst" or .id == "developer" or .id == "reviewer"
+                    or .id == "deployer" or .id == "designer" or .id == "build" or .id == "general")
+       | .permissions | any(.action == "shell" and .resource == "grep *" and .effect == "allow")]
+       | all' /tmp/agents.json
+jq -e '[.[] | .permissions[] | select(.action == "shell" and .effect == "allow"
+        and (.resource | test("^(rm|mv|cp|mkdir|ln|chmod|tar|unzip|zip|python3|node|bash|npm|curl|wget|mysql|mysqladmin|opencode|kill|xargs|timeout|java)( |$)")))]
+       | length == 0' /tmp/agents.json
+jq -e '[.[] | .permissions[] | select(.action == "shell" and .effect == "allow"
+        and (.resource | test("^npx ")) and .resource != "npx impeccable *")]
+       | length == 0' /tmp/agents.json
 jq -e '.[] | select(.id == "build") | .permissions
        | any(.resource == "gh project item-list *" and .effect == "allow")' /tmp/agents.json
 jq -e '[.[] | select(.id == "build" or .id == "general") | .permissions[]
        | select(.action == "shell"
                 and (.resource | test("gh (pr (create|merge|close)|issue (edit|close|comment)|secret)")))]
        | length == 0' /tmp/agents.json
+jq -e '.[] | select(.id == "developer") | .permissions | map(.resource) as $r
+       | ($r | index("sed *")) as $a | ($r | index("sed *-i*")) as $g
+       | ($r | index("find *")) as $f | ($r | index("find * -exec*")) as $x
+       | $a != null and $g != null and $f != null and $x != null and $a < $g and $f < $x' /tmp/agents.json
 ```
 
-Expected: `config-ok`, then four `true` lines; exit status 0 for every `jq -e`.
+Expected: `config-ok`, then eight `true` lines; exit status 0 for every `jq -e`. The shared-list check asserts one
+representative verb (`grep`) for every agent; because the rule is global, the others are present too. The
+write/exec check allows only the designer's `npx impeccable *` exception.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add opencode.jsonc
@@ -917,9 +995,6 @@ permissions:
     resource: "gh api *-X PATCH*"
     effect: ask
   - action: shell
-    resource: "sleep *"
-    effect: allow
-  - action: shell
     resource: "gh pr review*"
     effect: deny
   - action: shell
@@ -1069,28 +1144,31 @@ Insert after the paragraph that ends "…governed by the prototype process (`UX-
 ```markdown
 ## What each agent may run
 
-OpenCode asks before every shell command unless the agent's allow-list grants it. The allow-list lives in the agent's
-frontmatter for the five named agents; the primary orchestrator and its `general` child get their read-only rules in
-[`opencode.jsonc`](../opencode.jsonc). A compound command is checked one subcommand at a time, so a chain runs only
-when every part is allowed; `cd` is allowed because it only sets the next subcommand's working directory, which is
-checked on its own. Everything else asks — `heroku`, `curl`, `wget`, `gh secret`, `gh api` outside the narrow
-review/actions reads, a push outside the agent's branch (the analyst's `HEAD:main` plan publish and the
-developer/reviewer `HEAD:main` releases excepted). A cross-repository `--repo` and a `gh api --hostname` are denied.
+OpenCode asks before every shell command unless an allow rule grants it. Every agent gets one shared read-only list,
+defined once in [`opencode.jsonc`](../opencode.jsonc) — inspection verbs such as `grep`, `head`, `cat`, `sed`, `find`
+and `jq`. The agent-specific allow-list lives in the agent's frontmatter for the five named agents; the primary
+orchestrator and its `general` child get their read-only rules in `opencode.jsonc`. A compound command is checked one
+subcommand at a time, so a chain runs only when every part is allowed; `cd` is allowed because it only sets the next
+subcommand's working directory, which is checked on its own. Everything outside those lists asks — `heroku`, `curl`,
+`wget`, `gh secret`, `gh api` outside the narrow review/actions reads, a push outside the agent's branch (the
+analyst's `HEAD:main` plan publish and the developer/reviewer `HEAD:main` releases excepted). The in-place forms
+`sed -i`, `find -delete`/`-exec`, `tee` and `xargs` ask, and a cross-repository `--repo` and a `gh api --hostname`
+are denied.
 
-| Agent | Runs without asking |
+| Agent | Runs without asking (besides the shared read-only list) |
 | --- | --- |
 | `analyst` | `git fetch`, `git worktree add/remove` under `.worktrees/`, `git -C <worktree> status/merge-base/rebase/add/diff/commit`, `git log`, `git branch -D <story-branch>`, `git -C <worktree> push origin HEAD:main`, `gh repo view`, `gh issue view/edit/comment`, `gh project list/item-list/field-list/item-edit` |
 | `designer` | `impeccable …` and `npx impeccable …` |
 | `developer` | read-only `git`, branch pushes and `HEAD:main` releases, `git add/commit/checkout -- pom.xml/rebase/cherry/worktree`, `gh repo view`, `gh issue view/edit/comment/close`, `gh pr create/view/checks/comment`, `gh run list/watch`, `gh project list/item-list/field-list/item-edit`, `mvn …`, the narrow `gh api` review-comment read and reply |
 | `reviewer` | read-only `git`, branch pushes and `HEAD:main` releases, `gh pr view/diff/checks/review/comment`, `gh issue view/comment`, `gh project list/item-list/field-list`, `gh run list/watch/view`, `mvn …`, the narrow `gh api` review reads, posts and replies |
-| `deployer` | `gh pr view/checks/merge`, `gh issue view/close/comment`, `gh project list/item-list/field-list/item-edit`, `gh run view/watch`, `git worktree list/remove`, `git branch --list/-D <story-branch>`, `git status`, `sleep`, the narrow `gh api` review and actions reads |
+| `deployer` | `gh pr view/checks/merge`, `gh issue view/close/comment`, `gh project list/item-list/field-list/item-edit`, `gh run view/watch`, `git worktree list/remove`, `git branch --list/-D <story-branch>`, `git status`, the narrow `gh api` review and actions reads |
 
-`build` and `general` (the `story` and `ship-sprint` orchestrators) may run only `gh repo view`, `gh issue view`,
-`gh pr list`, `gh pr view`, `gh project list` and `gh project item-list` without asking; their `gh api` routing and
-GraphQL reads ask.
+`build` and `general` (the `story` and `ship-sprint` orchestrators) may run only the shared read-only list plus
+`gh repo view`, `gh issue view`, `gh pr list`, `gh pr view`, `gh project list` and `gh project item-list` without
+asking; their `gh api` routing and GraphQL reads ask.
 
-The exact rules are each agent file's frontmatter; this table is the summary. An unknown command asks, and a rejected
-command is reported, never worked around.
+The exact rules are the shared list in `opencode.jsonc` and each agent file's frontmatter; this table is the summary.
+An unknown command asks, and a rejected command is reported, never worked around.
 ```
 
 - [ ] **Step 3: Verify the doc names every agent and every "always ask" entry**
@@ -1126,19 +1204,30 @@ git commit -m "docs(agents): list what each agent may run"
 ```bash
 opencode debug agents > /tmp/agents.json
 jq -e '[.[] | select(.id == "analyst" or .id == "developer" or .id == "reviewer"
-                    or .id == "deployer" or .id == "designer")
+                    or .id == "deployer" or .id == "designer" or .id == "build" or .id == "general")
        | .permissions | any(.action == "shell" and .resource == "*" and .effect == "ask")]
        | all' /tmp/agents.json
 jq -e '[.[] | .permissions[] | select(.action == "shell" and .resource == "*" and .effect == "allow")] | length == 0' /tmp/agents.json
+jq -e '[.[] | select(.id == "analyst" or .id == "developer" or .id == "reviewer"
+                    or .id == "deployer" or .id == "designer" or .id == "build" or .id == "general")
+       | .permissions | any(.action == "shell" and .resource == "grep *" and .effect == "allow")]
+       | all' /tmp/agents.json
+jq -e '[.[] | .permissions[] | select(.action == "shell" and .effect == "allow"
+        and (.resource | test("^(rm|mv|cp|mkdir|ln|chmod|tar|unzip|zip|python3|node|bash|npm|curl|wget|mysql|mysqladmin|opencode|kill|xargs|timeout|java)( |$)")))]
+       | length == 0' /tmp/agents.json
+jq -e '[.[] | .permissions[] | select(.action == "shell" and .effect == "allow"
+        and (.resource | test("^npx ")) and .resource != "npx impeccable *")]
+       | length == 0' /tmp/agents.json
 jq -e '[.[] | .permissions[] | select(.action == "shell"
         and (.resource | test("^(heroku|curl|wget)( |$)")))]
        | length == 0' /tmp/agents.json
 jq -e '[.[] | .permissions[] | select(.action == "shell" and (.resource | test("gh secret")))] | length == 0' /tmp/agents.json
 ```
 
-Expected: `true` four times.
+Expected: `true` seven times. The shared-list check uses `grep` as the representative verb; because the rule is
+global, every other verb in the list is present for every agent.
 
-- [ ] **Step 2: Assert the guard order for the two dangerous forms**
+- [ ] **Step 2: Assert the guard order for the dangerous forms**
 
 ```bash
 jq -e '.[] | select(.id == "developer") | .permissions | map(.resource) as $r
@@ -1147,9 +1236,13 @@ jq -e '.[] | select(.id == "developer") | .permissions | map(.resource) as $r
 jq -e '.[] | select(.id == "reviewer") | .permissions | map(.resource) as $r
        | ($r | index("gh api repos/*/pulls/*/reviews --method POST *")) as $a
        | ($r | index("gh api *--method *")) as $g | $a != null and $g != null and $g < $a' /tmp/agents.json
+jq -e '.[] | select(.id == "developer") | .permissions | map(.resource) as $r
+       | ($r | index("sed *")) as $a | ($r | index("sed *-i*")) as $g
+       | ($r | index("find *")) as $f | ($r | index("find * -exec*")) as $x
+       | $a != null and $g != null and $f != null and $x != null and $a < $g and $f < $x' /tmp/agents.json
 ```
 
-Expected: `true` twice.
+Expected: `true` three times.
 
 - [ ] **Step 3: Run the live end-to-end check**
 
@@ -1166,14 +1259,15 @@ The check has no deliverable file. Nothing to `git add`.
 
 ## Self-review
 
-- **Spec coverage:** AC-1 → Task 1; AC-2 → Tasks 1-6; AC-3 → Tasks 1-5; AC-4 → the global ask and the per-subcommand
-  model, documented in Task 7; AC-5 → Tasks 2-5; AC-6 → Task 7; AC-7 → Tasks 1-6 and Task 8; AC-8 → Task 1 and
-  Task 7. The three grooming decisions are in Tasks 3-5 (`gh api`), the per-subcommand note (Task 7), and Tasks 2-4
-  (`HEAD:main`).
+- **Spec coverage:** AC-1 → Task 1; AC-2 → the shared read-only list (Task 1) plus the agent-specific allows
+  (Tasks 2-6); AC-3 → the verbs left out of Task 1's list and its in-place guards; AC-4 → the global ask and the
+  per-subcommand model, documented in Task 7; AC-5 → Tasks 2-5; AC-6 → Task 7; AC-7 → Tasks 1-6 and Task 8; AC-8 →
+  Task 1 and Task 7. The three grooming decisions are in Tasks 3-5 (`gh api`), the per-subcommand note (Task 7), and
+  Tasks 2-4 (`HEAD:main`).
 - **Step scan:** each step is one file edit or one check, with the exact rule block or command.
-- **Type consistency:** every rule named in a `jq` check is present in the step that writes it; the `build`/`general`
-  resources match Task 1.
-- **Review Focus:** the refspec, `gh api` flag, rule-order, orchestrator and repository-code failure modes each have
-  a task and a check above.
+- **Type consistency:** the shared read-only list appears once, in Task 1; no later task repeats it, and the
+  `build`/`general` resources match Task 1.
+- **Review Focus:** the refspec, `gh api` flag, rule-order, orchestrator and read-only-verb failure modes each have a
+  task and a check above.
 - **Proportion:** the plan is mostly the exact permission blocks the implementer cannot infer; the checks are the
   tests.
