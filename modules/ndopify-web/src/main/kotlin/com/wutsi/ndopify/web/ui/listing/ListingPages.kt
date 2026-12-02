@@ -172,8 +172,6 @@ object ListingPages {
             area = listing.area,
             rooms = listing.rooms,
             bathrooms = listing.bathrooms,
-            latitude = listing.latitude,
-            longitude = listing.longitude,
             city = city,
             countryCode = tenant.countryCode,
             closedNotice = closedNotice,

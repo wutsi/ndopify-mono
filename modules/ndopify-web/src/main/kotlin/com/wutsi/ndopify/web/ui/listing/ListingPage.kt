@@ -39,8 +39,6 @@ data class ListingPage(
     val area: Int?,
     val rooms: Int?,
     val bathrooms: Int?,
-    val latitude: Double?,
-    val longitude: Double?,
     val city: String?,
     val countryCode: String,
     /** "Ce bien a été loué le …" for a closed listing's meta description (and the closed-state flag); null while on the market. */
