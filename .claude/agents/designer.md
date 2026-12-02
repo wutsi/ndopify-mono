@@ -10,7 +10,13 @@ permissions:
     resource: "*src/main/html/*"
     effect: allow
   - action: shell
-    resource: "*"
+    resource: "impeccable *"
+    effect: allow
+  - action: shell
+    resource: "npx impeccable *"
+    effect: allow
+  - action: shell
+    resource: "*skills/impeccable/scripts/impeccable *"
     effect: allow
   - action: subagent
     resource: "*"
