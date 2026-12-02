@@ -123,4 +123,7 @@ data class ListingEntity(
     val errorMessage: String? = null,
     val retries: Int? = null,
     val heroImageId: Long? = null,
-)
+) {
+    /** The lease term in months the listing offers: its own, else its mandate's (#446). */
+    fun effectiveLeaseTerm(): Int? = leaseTerm ?: mandate.leaseTerm
+}

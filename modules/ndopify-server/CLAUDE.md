@@ -764,7 +764,12 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   neighbourhood 0.30, price 0.25, units 0.20, levels 0.15, availability 0.10, with rooms, amenities and furniture
   neither weighed nor listed as gaps; its `units`/`levels` partials are the closeness `1 - |listing - search| / search`
   clamped 0..1 and `1.0` when either side states none (never a rule-out), stored as `unitsScore`/`levelsScore`
-  (`T_MATCH`, `V18_2`). Every other pair keeps today's six weights. Under `min-score` it isn't stored — the bonus never
+  (`T_MATCH`, `V18_2`). A `RENTAL` pair (#446) uses the rental weight set: neighbourhood 0.30, price 0.25, rooms
+  0.15, amenities 0.10, availability 0.10, furniture 0.05, lease term 0.05; its lease-term partial is the shorter term
+  divided by the longer (the listing's own term, else its mandate's: `ListingEntity.effectiveLeaseTerm()`), `1.0` when
+  either side states none or ≤ 0 (never a rule-out), stored as `leaseTermScore` (`T_MATCH`, `V32_0`; `1.0` for any
+  other pair, and on a row until it's re-scored). `ListingSummary.leaseTerm` is that effective term. Every other pair
+  keeps today's six weights. Under `min-score` it isn't stored — the bonus never
   counts towards it. Each score also keeps what explains it to
   the agent (`V9_1`, `V10_3`): `distanceKm` (to the nearest searched neighbourhood: 0 inside one, null when not nearby
   or none searched), `missingAmenities` (the amenities searched that the listing lacks, by DTO field name, ex:

@@ -54,6 +54,7 @@ data class MatchEntity(
     val roomsScore: Double = 0.0,
     val unitsScore: Double = 1.0,
     val levelsScore: Double = 1.0,
+    val leaseTermScore: Double = 1.0,
     val amenitiesScore: Double = 0.0,
     val availabilityScore: Double = 0.0,
     val furnitureScore: Double = 0.0,

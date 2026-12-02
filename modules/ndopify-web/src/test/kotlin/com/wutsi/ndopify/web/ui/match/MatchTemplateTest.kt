@@ -625,6 +625,25 @@ class MatchTemplateTest {
     }
 
     @Test
+    fun `a rental proposal lists the lease term searched`() {
+        val doc = render(
+            page(
+                mandate = mandate.copy(listingType = ListingType.RENTAL, leaseTerm = 12),
+                listing = listing.copy(listingType = ListingType.RENTAL, leaseTerm = 12),
+            ),
+        )
+
+        assertEquals(
+            listOf(
+                "À Bonapriso, le quartier que vous cherchez",
+                "240K FCFA / mois, dans votre budget",
+                "Bail de 12 mois, comme demandé",
+            ),
+            doc.select(".proposal__fit li").map { it.text() },
+        )
+    }
+
+    @Test
     fun `a building proposal reads its units and its étages`() {
         val doc = render(
             page(listing = buildingListing, mandate = buildingMandate, scores = match.copy(availabilityScore = 1.0)),

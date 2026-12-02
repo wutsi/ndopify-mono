@@ -100,6 +100,7 @@ class ListingMapper(private val imageService: ImageService) {
             currencyCode = entity.currencyCode,
             pricePeriodicityType = entity.pricePeriodicityType,
             availableFrom = entity.availableFrom,
+            leaseTerm = entity.effectiveLeaseTerm(),
             title = entity.title,
             summary = entity.summary,
             url = entity.url,

@@ -60,8 +60,9 @@ Package `com.wutsi.ndopify.web`:
   `expired`, never set as a cookie — the same for the page and its three answers.
   Signed in → `match.html` (from `proposition.html`), the `MatchPage` that `MatchPages` builds from the match, its
   mandate (the search summary), its agent and its listing (the listing body is `ListingPages`'s, never
-  `agentRemarks`); "Pourquoi ce logement ?" lists the criteria fully met that the mandate sets, and the missing
-  amenities (a building sale's proposition words its unités and étages instead, and summarizes the search as
+  `agentRemarks`); "Pourquoi ce logement ?" lists the criteria fully met that the mandate sets (a rental's lease
+  term last, *Bail de 12 mois, comme demandé*, only when the listing's own term is the searched one, #446), and the
+  missing amenities (a building sale's proposition words its unités and étages instead, and summarizes the search as
   *immeuble de 12 unités sur 3 étages*). One answer block per `AnswerState`: PENDING (match PROPOSED) → "Ça m'intéresse" (`POST /match/{id}/accept`)
   and "Pas pour moi" (`#reject` popup, `RejectForm`: `POST /match/{id}/reject`, missing reason → `OTHER`, blank comment
   → none); ACCEPTED / REJECTED → the answer, no form (answers are final: no "change my mind", unlike the prototype);

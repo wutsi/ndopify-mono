@@ -36,6 +36,11 @@ import kotlin.math.abs
  *
  * A building sold as a whole, against a building sold as a whole, is scored on the closeness of its units and its
  * levels instead of its rooms, amenities and furniture (see [MatchScore.building]).
+ *
+ * A rental pair (#446) has its own weight set: amenities weigh [WEIGHT_RENTAL_AMENITIES] and the lease term
+ * [WEIGHT_LEASE_TERM] (see [MatchScore.rental]). The lease-term partial is the shorter term divided by the longer, the
+ * listing's term being its own, else its mandate's; it is 1.0 when either side states none (or ≤ 0), and for any other
+ * pair. It is never a rule-out.
  */
 @Service
 class Matcher(
@@ -53,6 +58,10 @@ class Matcher(
         // A building sold as a whole: its two counts replace rooms, amenities and furniture
         const val WEIGHT_UNITS = 0.20
         const val WEIGHT_LEVELS = 0.15
+
+        // A rental: the lease term takes 0.05 from the amenities
+        const val WEIGHT_RENTAL_AMENITIES = 0.10
+        const val WEIGHT_LEASE_TERM = 0.05
 
         // A housing sibling is kept only with the searched rooms count or one more
         const val MIN_SIBLING_ROOMS = 0.7
@@ -139,6 +148,7 @@ class Matcher(
         today: LocalDate,
     ): MatchScore {
         val building = buildingPair(search, listing)
+        val rental = search.listingType == ListingType.RENTAL
         return MatchScore(
             neighborhood = neighborhood(search, listing, distances),
             price = price(search, listing),
@@ -156,7 +166,17 @@ class Matcher(
             units = if (building) closeness(search.units, listing.units) else 1.0,
             levels = if (building) closeness(search.levels, listing.levels) else 1.0,
             building = building,
+            leaseTerm = if (rental) leaseTerm(search.leaseTerm, listing.effectiveLeaseTerm()) else 1.0,
+            rental = rental,
         )
+    }
+
+    // The shorter term divided by the longer, the same both ways; 1.0 when either states none (or ≤ 0)
+    private fun leaseTerm(wanted: Int?, offered: Int?): Double {
+        if (wanted == null || offered == null || wanted <= 0 || offered <= 0) {
+            return 1.0
+        }
+        return minOf(wanted, offered).toDouble() / maxOf(wanted, offered)
     }
 
     // A building sold as a whole on both sides: the only pair the building weights apply to

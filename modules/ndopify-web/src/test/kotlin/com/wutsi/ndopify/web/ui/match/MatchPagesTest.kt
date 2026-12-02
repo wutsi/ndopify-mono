@@ -182,6 +182,45 @@ class MatchPagesTest {
         )
     }
 
+    private fun leaseReasons(searched: Int?, listed: Int?, score: Double, sale: Boolean = false): List<String> = page(
+        match = match.copy(leaseTermScore = score),
+        mandate = (if (sale) saleMandate else mandate.copy(listingType = ListingType.RENTAL)).copy(leaseTerm = searched),
+        listing = (if (sale) saleListing else listing.copy(listingType = ListingType.RENTAL)).copy(leaseTerm = listed),
+    ).reasons.map { it.text }
+
+    @Test
+    fun `fit - rental same lease term`() {
+        val reasons = leaseReasons(12, 12, 1.0)
+
+        assertEquals("Bail de 12 mois, comme demandé", reasons.last())
+        assertEquals("Disponible le 01 déc. 2026, avant votre emménagement", reasons[reasons.size - 2])
+    }
+
+    @Test
+    fun `fit - rental other lease term`() {
+        assertTrue(leaseReasons(12, 6, 0.5).none { it.contains("Bail") })
+    }
+
+    @Test
+    fun `fit - rental listing without own term`() {
+        assertTrue(leaseReasons(12, null, 1.0).none { it.contains("Bail") })
+    }
+
+    @Test
+    fun `fit - rental search without lease term`() {
+        assertTrue(leaseReasons(null, 12, 1.0).none { it.contains("Bail") })
+    }
+
+    @Test
+    fun `fit - rental zero-month lease term counts as missing`() {
+        assertTrue(leaseReasons(0, 0, 1.0).none { it.contains("Bail") })
+    }
+
+    @Test
+    fun `fit - sale has no lease reason`() {
+        assertTrue(leaseReasons(12, 12, 1.0, sale = true).none { it.contains("Bail") })
+    }
+
     @Test
     fun `criteria list the searched amenities, matched or missing`() {
         assertEquals(

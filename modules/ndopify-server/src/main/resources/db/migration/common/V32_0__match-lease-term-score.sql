@@ -1,0 +1,2 @@
+ALTER TABLE T_MATCH
+  ADD COLUMN lease_term_score DOUBLE NOT NULL DEFAULT 1 AFTER levels_score;

@@ -5,7 +5,9 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import java.time.LocalDate
 import kotlin.test.Test
@@ -15,6 +17,9 @@ import kotlin.test.assertFalse
 @Sql(value = ["/db/test/clean.sql", "/db/test/listing/SearchListingEndpoint.sql"])
 class SearchListingEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     override val roles = arrayOf(RoleCode.ADMIN) // Every status: see ListingAccessEndpointTest for the others
+
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
 
     private fun search(query: String = ""): List<Long> {
         val response = rest.getForEntity("/v1/listings?$query", SearchListingResponse::class.java)
@@ -142,6 +147,19 @@ class SearchListingEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     fun paging() {
         assertEquals(listOf(102L, 101L), search("limit=2"))
         assertEquals(listOf(100L), search("limit=2&offset=2"))
+    }
+
+    @Test
+    fun `a summary carries the lease term - its own, else its mandate's`() {
+        jdbc.update("UPDATE T_LISTING SET lease_term=NULL WHERE id=100")
+        jdbc.update("UPDATE T_MANDATE SET lease_term=6 WHERE id=1")
+        jdbc.update("UPDATE T_LISTING SET lease_term=24 WHERE id=101")
+        jdbc.update("UPDATE T_MANDATE SET lease_term=6 WHERE id=2")
+
+        val listings = rest.getForEntity("/v1/listings", SearchListingResponse::class.java).body!!.listings
+            .associateBy { it.id }
+        assertEquals(6, listings[100L]?.leaseTerm)
+        assertEquals(24, listings[101L]?.leaseTerm)
     }
 
     @Test
