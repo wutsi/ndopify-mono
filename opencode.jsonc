@@ -31,6 +31,10 @@
     // these hold however an agent's allow-list grows.
     { "action": "shell", "resource": "gh api *--hostname*", "effect": "deny" },
     { "action": "shell", "resource": "gh * --repo *", "effect": "deny" },
+    { "action": "shell", "resource": "gh * --repo=*", "effect": "deny" },
+    { "action": "shell", "resource": "gh * -R *", "effect": "deny" },
+    { "action": "shell", "resource": "gh * -R=*", "effect": "deny" },
+    { "action": "shell", "resource": "gh * -RX*", "effect": "deny" },
 
     // Shared read-only inspection list. Every agent may run these; this is the
     // one place the list lives. Write and arbitrary-execution verbs stay out.
