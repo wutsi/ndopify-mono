@@ -27,7 +27,8 @@ private val THOUSAND = BigDecimal(1_000)
  * Formats dates and amounts with the tenant's rules, as ndopify-server's `TenantFormatter` does in its e-mails: its
  * patterns (`dateFormat`, `timeFormat`, `numberFormat`), its first locale (month names, separators, decimal point) and
  * its `timeZone` (dates as its users read them). An amount is shown short ("150K FCFA", [compactMoney]), followed by
- * the tenant's currency. A blank pattern falls back to a default.
+ * the tenant's currency; only text that restates a contract shows it in full ("150 000 FCFA", [money]). A blank
+ * pattern falls back to a default.
  */
 class TenantFormatter(private val tenant: Tenant) {
     companion object {
@@ -80,6 +81,19 @@ class TenantFormatter(private val tenant: Tenant) {
     }
 
     /**
+     * An amount in full, as the contract prints it ("150 000 FCFA"): mirrors ndopify-server's `TenantFormatter.money`,
+     * for a page that restates the contract. The tenant's `monetaryFormat` holds its currency; an amount in another
+     * currency, or a tenant without a `monetaryFormat`, gets the `numberFormat` followed by the currency code. Spaces
+     * are non-breaking, so an amount never wraps. Anything else shows [compactMoney].
+     */
+    fun money(amount: Long, currencyCode: String = tenant.currencyCode): String =
+        if (currencyCode == tenant.currencyCode && tenant.monetaryFormat.isNotBlank()) {
+            nonBreaking(decimalFormat(tenant.monetaryFormat).format(amount))
+        } else {
+            nonBreaking(decimalFormat(tenant.numberFormat.ifBlank { DEFAULT_NUMBER_FORMAT }).format(amount) + " $currencyCode")
+        }
+
+    /**
      * 150K, 1,25M, 1,5G: K with one decimal at most, M and G with two, half-up, trailing zeros dropped. The unit is the
      * smallest whose rounded value reads under 1000 (999 950 → 1M, never 1000K; 999 995 000 → 1G); under 1 000 stays
      * exact and 0 reads 0. Built on [BigDecimal] so a boundary is exact, never a double's approximation.
@@ -100,9 +114,14 @@ class TenantFormatter(private val tenant: Tenant) {
 
     /** A count in the tenant's `numberFormat`, without decimals ("1 200", for an area in m²). */
     fun count(value: Long): String {
-        val format = DecimalFormat(tenant.numberFormat.ifBlank { DEFAULT_NUMBER_FORMAT }, DecimalFormatSymbols.getInstance(locale))
+        val format = decimalFormat(tenant.numberFormat.ifBlank { DEFAULT_NUMBER_FORMAT })
         format.minimumFractionDigits = 0
         format.maximumFractionDigits = 0
-        return format.format(value).replace(' ', ' ').replace(' ', ' ')
+        return nonBreaking(format.format(value))
     }
+
+    private fun decimalFormat(pattern: String) = DecimalFormat(pattern, DecimalFormatSymbols.getInstance(locale))
+
+    // The locale's grouping space (narrow or plain) becomes a non-breaking one, so a number never wraps
+    private fun nonBreaking(text: String) = text.replace('\u202f', '\u00a0').replace(' ', '\u00a0')
 }

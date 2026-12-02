@@ -90,6 +90,31 @@ class TenantFormatterTest {
     }
 
     @Test
+    fun `money - prints the amount in full with the tenant's monetary format`() {
+        assertEquals("150\u00a0000\u00a0FCFA", TenantFormatter(TENANT).money(150_000))
+    }
+
+    @Test
+    fun `money - without a monetary format, the number format and the currency code`() {
+        val tenant = TENANT.copy(monetaryFormat = "", numberFormat = "#,##0")
+
+        assertEquals("150\u00a0000\u00a0XAF", TenantFormatter(tenant).money(150_000, "XAF"))
+        assertEquals("150\u00a0000,00\u00a0XAF", TenantFormatter(TENANT.copy(monetaryFormat = "")).money(150_000))
+    }
+
+    @Test
+    fun `money - another currency than the tenant's prints its code`() {
+        val tenant = TENANT.copy(numberFormat = "")
+
+        assertEquals("2\u00a0500\u00a0EUR", TenantFormatter(tenant).money(2_500, "EUR"))
+    }
+
+    @Test
+    fun `money - never the short form`() {
+        assertEquals("45\u00a0000\u00a0000\u00a0FCFA", TenantFormatter(TENANT).money(45_000_000))
+    }
+
+    @Test
     fun currency() {
         assertEquals("FCFA", TenantFormatter(TENANT).currency())
         assertEquals("XAF", TenantFormatter(TENANT.copy(currencySymbol = "")).currency())
