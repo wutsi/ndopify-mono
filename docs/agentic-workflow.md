@@ -1,7 +1,7 @@
 # How we build
 
-Every change is a story on the GitHub board, and five agents take it from Triaged to In Testing — and to Done once you
-have tested it. You file and triage the story, answer the questions the agents raise, approve the prototype when the
+Every change is a story on the GitHub board, and five agents take it from Backlog or Triaged to In Testing — and to Done
+once you have tested it. You file and triage the story, answer the questions the agents raise, approve the prototype when the
 story changes UI, and decide when to ship. You do not write the plan, the code or the review yourself unless you
 choose to.
 
@@ -22,11 +22,13 @@ repository path. What each skill does is in [`.claude/skills/README.md`](../.cla
 | Done | you | the QA passed |
 
 The `story` skill reads the labels from [`.claude/project-profile.md`](../.claude/project-profile.md) and never
-hardcodes a board, a field id or a status label. Triage stays yours: grooming starts from Triaged, never from Backlog.
+hardcodes a board, a field id or a status label. Triage stays yours: a story may be groomed from Backlog directly or from
+Triaged, and the analyst moves it to Ready.
 
 To file a story: create an issue with a title and a paragraph, add it to the `ndopify` project, and leave it in
-Backlog. Move it to Triaged when you want it groomed — the analyst then rewrites the body, asks its questions, adds
-the acceptance criteria and the `UI: yes|no` flag, and has the prototype built when the story changes UI.
+Backlog. Groom it from there, or move it to Triaged first when you want to mark it as worth grooming — the analyst then
+rewrites the body, asks its questions, adds the acceptance criteria and the `UI: yes|no` flag, and has the prototype
+built when the story changes UI.
 
 ## The agents
 
@@ -52,7 +54,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 
 | Command | Agent | What it does |
 | --- | --- | --- |
-| `story groom <story-id>` | `analyst` (with `designer` for UI) | Triaged → Ready: enriched story, approved prototype, plan on the default branch |
+| `story groom <story-id>` | `analyst` (with `designer` for UI) | Backlog/Triaged → Ready: enriched story, approved prototype, plan on the default branch |
 | `story implement <story-id>` | `developer` | Ready → In review: branch, code, tests, pull request (`story push` is an alias) |
 | `story review <pr-number>` | `reviewer` | the review loop on the pull request |
 | `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, In Testing |
