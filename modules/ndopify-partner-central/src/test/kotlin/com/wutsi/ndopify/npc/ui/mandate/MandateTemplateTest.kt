@@ -39,6 +39,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
+import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
@@ -300,14 +301,17 @@ class MandateTemplateTest {
 
     @Test
     fun `a sale's terms show its commission`() {
-        doReturn(APPROVED.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+        doReturn(
+            APPROVED.copy(listingType = ListingType.SALE, price = Money(250_000_000, "XAF", PeriodicityType.NONE)),
+        ).whenever(mandateClient).get(201)
         doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 7.0)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-terms-section]")!!
         assertTrue(section.text().contains("Commission"))
-        assertTrue(section.text().contains("7 % du prix de vente"))
+        val commission = "7 % — " + FORMATTER.compactMoney(17_500_000, "XAF")
+        assertTrue(section.text().replace('\u00a0', ' ').contains(commission.replace('\u00a0', ' ')), section.text())
         // After the duration, before the visit fee
         assertEquals(
             listOf("Durée", "Commission", "Frais de visite"),
@@ -318,13 +322,16 @@ class MandateTemplateTest {
 
     @Test
     fun `a rental's terms show its commission`() {
+        doReturn(APPROVED.copy(listingType = ListingType.RENTAL, leaseTerm = 12)).whenever(mandateClient).get(201)
         doReturn(CONTRACT.copy(durationMonths = 6, commissionRate = 8.33)).whenever(contractClient).get("c-201")
 
         val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-terms-section]")!!
         assertTrue(section.text().contains("Commission"))
-        assertTrue(section.text().contains("8,33 % du loyer total sur la durée du bail signé"))
+        // 8,33 % of 12 × 250 000
+        val commission = "8,33 % — " + FORMATTER.compactMoney(249_900, "XAF")
+        assertTrue(section.text().replace('\u00a0', ' ').contains(commission.replace('\u00a0', ' ')), section.text())
         assertEquals(
             listOf("Durée", "Commission", "Frais de visite"),
             section.select(".review__term").map { it.text() }.take(3),
