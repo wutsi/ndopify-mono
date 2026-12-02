@@ -17,37 +17,6 @@ div {
     margin-top: 30px !important;
 }
 
-.btn-primary td {
-  background-color: white !important;
-}
-
-.btn-primary a {
-    display: inline-block !important;
-    background-color: #1d7edf !important;
-    color: #ffffff !important;
-    font-size: 15px !important;
-    font-weight: bold !important;
-    border-radius: 30px !important;
-    padding: 12px 24px !important;
-    text-decoration: none !important;
-}
-
-.btn-secondary td {
-    background-color: #ffffff !important;
-}
-
-.btn-secondary a {
-    display: inline-block !important;
-    background-color: #ffffff !important;
-    color: #1d7edf !important;
-    border: 1px solid #1d7edf !important;
-    font-size: 15px !important;
-    font-weight: bold !important;
-    border-radius: 30px !important;
-    padding: 12px 24px !important;
-    text-decoration: none !important;
-}
-
 .reply-note {
     background-color: #f1f5f9 !important;
     border-radius: 8px !important;

@@ -2,7 +2,7 @@
 <!-- The reply is the quieter action: a secondary button, never a second primary one. -->
 <mj-section padding="0 24px">
     <mj-column>
-        <mj-button href="{{agent_whatsapp_reply_url}}" css-class="btn-secondary nd-btn" align="center">
+        <mj-button mj-class="button-secondary" href="{{agent_whatsapp_reply_url}}" css-class="nd-btn" align="center">
             Me répondre sur WhatsApp
         </mj-button>
         <mj-text css-class="reply-note" align="center">

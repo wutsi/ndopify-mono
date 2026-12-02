@@ -1,8 +1,6 @@
 <mjml>
     <mj-head>
-        <mj-style inline="inline">
-            {{__css__}}
-        </mj-style>
+        {{> mail/fragments/styles.mjml}}
     </mj-head>
     <mj-body css-class="body">
         <mj-section css-class="main-content">
@@ -79,7 +77,7 @@
                 {{#offer_url}}
                 <!-- Button with class for CSS injection -->
                 <mj-spacer/>
-                <mj-button href="{{offer_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{offer_url}}" align="center">
                     Voir le mandat
                 </mj-button>
                 <mj-spacer/>

@@ -1,8 +1,6 @@
 <mjml>
     <mj-head>
-        <mj-style inline="inline">
-            {{__css__}}
-        </mj-style>
+        {{> mail/fragments/styles.mjml}}
     </mj-head>
     <mj-body css-class="body">
         <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
@@ -44,12 +42,12 @@
 
                     <!-- The two next steps: the call, then the booking -->
                     {{#whatsapp_url}}
-                    <mj-button href="{{whatsapp_url}}" css-class="btn-primary" align="center">
+                    <mj-button mj-class="button-primary" href="{{whatsapp_url}}" align="center">
                         Contacter sur WhatsApp
                     </mj-button>
                     {{/whatsapp_url}}
                     {{#visit_url}}
-                    <mj-button href="{{visit_url}}" css-class="btn-primary" align="center">
+                    <mj-button mj-class="button-primary" href="{{visit_url}}" align="center">
                         Planifier la visite
                     </mj-button>
                     {{/visit_url}}

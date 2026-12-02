@@ -1,8 +1,6 @@
 <mjml>
     <mj-head>
-        <mj-style inline="inline">
-            {{__css__}}
-        </mj-style>
+        {{> mail/fragments/styles.mjml}}
     </mj-head>
     <mj-body css-class="body">
         <mj-section css-class="main-content">
@@ -21,7 +19,7 @@
                     Pour recevoir vos notifications Ndopify sur Telegram, ouvrez ce lien depuis l'appareil où
                     Telegram est installé :
                 </mj-text>
-                <mj-button href="{{telegram_link}}">Connecter Telegram</mj-button>
+                <mj-button mj-class="button-primary" href="{{telegram_link}}">Connecter Telegram</mj-button>
                 <mj-text>
                     Ce lien expire dans {{ttl}} minutes et ne peut servir qu'une fois. Si vous n'êtes pas à
                     l'origine de cette demande, ignorez cet e-mail.

@@ -1,8 +1,6 @@
 <mjml>
     <mj-head>
-        <mj-style inline="inline">
-            {{__css__}}
-        </mj-style>
+        {{> mail/fragments/styles.mjml}}
     </mj-head>
     <mj-body css-class="body">
         <mj-section css-class="main-content">
@@ -46,13 +44,13 @@
                 </mj-text>
 
                 {{#whatsapp_url}}
-                <mj-button href="{{whatsapp_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{whatsapp_url}}" align="center">
                     Contacter sur WhatsApp
                 </mj-button>
                 {{/whatsapp_url}}
 
                 {{#mandate_url}}
-                <mj-button href="{{mandate_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{mandate_url}}" align="center">
                     Voir le mandat
                 </mj-button>
                 {{/mandate_url}}
