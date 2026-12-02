@@ -60,7 +60,7 @@ subcommand at a time, so a chain runs only when every part is allowed; `cd` is a
 subcommand's working directory, which is checked on its own. Everything outside those lists asks — `heroku`, `curl`,
 `wget`, `gh secret`, `gh api` outside the narrow review/actions reads, a push outside the agent's branch (the
 analyst's `HEAD:main` plan publish and the developer/reviewer `HEAD:main` releases excepted). The in-place forms
-`sed -i`, `find -delete`/`-exec`, `tee` and `xargs` ask, and a cross-repository `--repo` and a `gh api --hostname`
+`sed -i`, `find -delete`/`-exec`, `tee` and `xargs` ask, and a cross-repository `--repo` (or `-R`) and a `gh api --hostname`
 are denied.
 
 | Agent | Runs without asking (besides the shared read-only list) |
