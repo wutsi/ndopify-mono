@@ -1,9 +1,9 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 /**
- * The wording of a mandate action's outcome flash ([MandateController.OUTCOME]), shared by the mandate page and the
- * contract page ([MandateContractController]) so a send reads the same on both. [text] is the sentence, null for an
- * outcome it doesn't know; [style] its alert tone.
+ * The wording of the mandate page's action outcomes ([MandateController.OUTCOME]), the contract send included; it is
+ * set and rendered by [MandateController] only. [text] is the sentence, null for an outcome it doesn't know; [style] its
+ * alert tone.
  */
 object MandateOutcomes {
     /**

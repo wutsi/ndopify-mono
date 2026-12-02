@@ -563,12 +563,8 @@
 
     /* ---------- mandate/contract.html ---------- */
 
-    // The outcome flash takes the focus, as on the mandate page, so that a screen reader announces it; the visit
-    // fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
+    // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
-        var flash = $("[data-contract-flash]");
-        if (flash) flash.focus();
-
         bindAmount($("#visitFee"));
         initCommissionEstimate();
     }

@@ -772,18 +772,6 @@
     }
 }
 
-[data-contract-flash] {
-    margin-bottom: var(--space-4);
-}
-
-[data-contract-flash] p {
-    text-wrap: pretty;
-}
-
-[data-contract-flash]:focus {
-    outline: none;
-}
-
 [data-mandate-flash] {
     margin-bottom: var(--space-4);
 }

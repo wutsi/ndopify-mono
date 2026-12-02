@@ -84,18 +84,12 @@ class MandateContractController(
         val agent = currentAgent.get() ?: throw SignInRequiredException()
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
-        // Spring consumed the flash on this GET: every redirect below hands it on, or the mandate page never shows it
-        val outcome = model.getAttribute(MandateController.OUTCOME) as? String
-        if (mandate.status !in SENDABLE) {
-            outcome?.let { redirect.addFlashAttribute(MandateController.OUTCOME, it) }
-            return back(mandate.id)
-        }
+        if (mandate.status !in SENDABLE) return back(mandate.id)
         val contract = contract(mandate)
         if (contract == null && mandate.contractId != null) {
-            // Never send the default terms for a contract whose own couldn't be read: that would reset them. An
-            // outcome that arrived (a send that succeeded) wins over FAILED, which is only for a direct open.
+            // Never send the default terms for a contract whose own couldn't be read: that would reset them.
             LOGGER.warn("Contract ${mandate.contractId} of mandate ${mandate.id} not readable")
-            redirect.addFlashAttribute(MandateController.OUTCOME, outcome ?: MandateController.FAILED)
+            redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.FAILED)
             return back(mandate.id)
         }
         val formatter = TenantFormatter(tenantContext.getTenant())
@@ -159,13 +153,6 @@ class MandateContractController(
         val customer = customer(mandate)
         val email = email(contract, customer)
         model.addAttribute("email", email)
-        (model.getAttribute(MandateController.OUTCOME) as? String)?.let { outcome ->
-            val words = MandateRules.words(mandate.mandateType, mandate.listingType)
-            MandateOutcomes.text(outcome, words, email?.let { "à $it" } ?: words.to, sale)?.let { text ->
-                model.addAttribute("outcomeText", text)
-                model.addAttribute("outcomeStyle", MandateOutcomes.style(outcome))
-            }
-        }
         model.addAttribute("signatureTtlDays", MandateRules.signatureTtlDays(contract))
         model.addAttribute("months", MandateContractRules.months(contract))
         val formatter = TenantFormatter(tenantContext.getTenant())

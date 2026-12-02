@@ -21,7 +21,6 @@ import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
-import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.APPROVED
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.PENDING
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
@@ -226,18 +225,6 @@ class MandateContractControllerTest {
     }
 
     @Test
-    fun `show - a send whose contract can't be read on the way back still says sent`() {
-        doReturn(PENDING).whenever(mandateClient).get(201)
-        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(contractClient).get("c-201")
-
-        val result = mvc.perform(get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.SENT))
-            .andReturn()
-
-        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
-        assertEquals("sent", outcome(result))
-    }
-
-    @Test
     fun `show - an unknown or non-numeric id goes to the home page`() {
         assertEquals("redirect:/", mvc.perform(get("/mandates/abc/contract")).andReturn().modelAndView?.viewName)
 
@@ -388,48 +375,6 @@ class MandateContractControllerTest {
             assertEquals("redirect:/mandates/201", result.modelAndView?.viewName, status.toString())
             assertEquals("changed", outcome(result), status.toString())
         }
-    }
-
-    @Test
-    fun `show - renders the outcome flash`() {
-        val result = mvc.perform(get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.SENT))
-            .andReturn()
-
-        assertEquals("mandate/contract", result.modelAndView?.viewName)
-        assertEquals("Mandat envoyé à ray@gmail.com pour signature.", model(result)["outcomeText"])
-        assertEquals("success", model(result)["outcomeStyle"])
-    }
-
-    @Test
-    fun `show - an e-mail conflict is an error worded for the party`() {
-        val result = mvc.perform(
-            get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.EMAIL_CONFLICT),
-        ).andReturn()
-
-        assertEquals(
-            "L'adresse e-mail du client est déjà utilisée par un autre compte : corrigez-la avant de demander sa signature.",
-            model(result)["outcomeText"],
-        )
-        assertEquals("error", model(result)["outcomeStyle"])
-    }
-
-    @Test
-    fun `show - passes the outcome on to the mandate page when the mandate can't be sent any more`() {
-        doReturn(APPROVED).whenever(mandateClient).get(201)
-
-        val result = mvc.perform(get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.SENT))
-            .andReturn()
-
-        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
-        assertEquals("sent", outcome(result))
-    }
-
-    @Test
-    fun `show - without an outcome there is no flash`() {
-        val result = mvc.perform(get("/mandates/201/contract")).andReturn()
-
-        assertNull(model(result)["outcomeText"])
-        assertNull(model(result)["outcomeStyle"])
     }
 
     @Test
