@@ -8,10 +8,13 @@ import org.mockito.Mockito
 import org.mockito.Mockito.mock
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MoMoGatewayProviderTest {
     val mtnGateway = mock<MoMoGatewayMtn>()
     val provider = MoMoGatewayProvider(mtnGateway)
+    val realProvider = MoMoGatewayProvider(MoMoGatewayMtn(mock()))
 
     @Test
     fun mtn() {
@@ -71,5 +74,19 @@ class MoMoGatewayProviderTest {
 
         val gateway = provider.getByPhoneNumber(phoneNumber)
         assertEquals(null, gateway)
+    }
+
+    @Test
+    fun `MTN numbers resolve to the MTN gateway`() {
+        listOf(
+            "+237671234567", "+237680000000", "+237685123456", "+237686123456", "+237689999999",
+            "+237650000000", "+237654999999",
+        ).forEach { number -> assertTrue(realProvider.getByPhoneNumber(number) is MoMoGatewayMtn, number) }
+    }
+
+    @Test
+    fun `numbers without an MTN prefix resolve to no gateway`() {
+        listOf("+237655000000", "+237660000044", "+237690000000", "+237699999999")
+            .forEach { number -> assertNull(realProvider.getByPhoneNumber(number), number) }
     }
 }
