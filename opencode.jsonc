@@ -1,10 +1,11 @@
 {
   // OpenCode V2 configuration. Rules are ordered: the last matching rule wins,
-  // so the broad allow comes first and the narrower guards follow it.
+  // so the broad fallback comes first and the narrower guards follow it.
   "$schema": "https://opencode.ai/config.json",
   "permissions": [
-    // Run any shell command without asking...
-    { "action": "shell", "resource": "*", "effect": "allow" },
+    // Shell asks by default. Each agent grants what it needs in its frontmatter;
+    // the built-in `build` and `general` agents are below.
+    { "action": "shell", "resource": "*", "effect": "ask" },
 
     // ...except recursive/forced deletes. Matching is case-sensitive on
     // macOS/Linux, so every flag spelling and casing needs its own rule.
@@ -24,7 +25,53 @@
     { "action": "shell", "resource": "sudo rm *", "effect": "ask" },
 
     // Force pushes still need an explicit approval.
-    { "action": "shell", "resource": "git push --force*", "effect": "ask" }
+    { "action": "shell", "resource": "git push --force*", "effect": "ask" },
+
+    // Deny forms with no legitimate use here. A deny wins over every allow, so
+    // these hold however an agent's allow-list grows.
+    { "action": "shell", "resource": "gh api *--hostname*", "effect": "deny" },
+    { "action": "shell", "resource": "gh * --repo *", "effect": "deny" },
+
+    // Shared read-only inspection list. Every agent may run these; this is the
+    // one place the list lives. Write and arbitrary-execution verbs stay out.
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "sed *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "find *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "sort *", "effect": "allow" },
+    { "action": "shell", "resource": "uniq *", "effect": "allow" },
+    { "action": "shell", "resource": "awk *", "effect": "allow" },
+    { "action": "shell", "resource": "cut *", "effect": "allow" },
+    { "action": "shell", "resource": "tr *", "effect": "allow" },
+    { "action": "shell", "resource": "echo *", "effect": "allow" },
+    { "action": "shell", "resource": "printf *", "effect": "allow" },
+    { "action": "shell", "resource": "test *", "effect": "allow" },
+    { "action": "shell", "resource": "true *", "effect": "allow" },
+    { "action": "shell", "resource": "diff *", "effect": "allow" },
+    { "action": "shell", "resource": "jq *", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "ps *", "effect": "allow" },
+    { "action": "shell", "resource": "lsof *", "effect": "allow" },
+    { "action": "shell", "resource": "sleep *", "effect": "allow" },
+    { "action": "shell", "resource": "md5 *", "effect": "allow" },
+    { "action": "shell", "resource": "javap *", "effect": "allow" },
+
+    // In-place and write forms of the verbs above. These follow the shared list
+    // so the last match wins; `sed *-i*` also catches `sed -n -i` and `-i.bak`.
+    { "action": "shell", "resource": "sed *-i*", "effect": "ask" },
+    { "action": "shell", "resource": "sed *--in-place*", "effect": "ask" },
+    { "action": "shell", "resource": "find * -delete*", "effect": "ask" },
+    { "action": "shell", "resource": "find * -exec*", "effect": "ask" },
+    { "action": "shell", "resource": "find * -execdir*", "effect": "ask" },
+    { "action": "shell", "resource": "tee *", "effect": "ask" },
+    { "action": "shell", "resource": "xargs *", "effect": "ask" }
   ],
 
   // Agent models live here rather than in .claude/agents/*.md, because those
@@ -42,7 +89,31 @@
     // several rounds: V4 Pro's cheap cache reads fit that, at 3x fewer input
     // and 5x fewer output tokens of cost than K3.1 Pro - and on the same
     // DEEPSEEK_API_KEY the other four agents already need.
-    "reviewer": { "model": "deepseek/deepseek-v4-pro#high" }
+    "reviewer": { "model": "deepseek/deepseek-v4-pro#high" },
+
+    // The `story` skill runs as this primary agent; `ship-sprint` runs it in
+    // `general` children. They read the board and the pull request state and
+    // nothing else. `gh api` is deliberately absent: the routing read asks.
+    "build": {
+      "permissions": [
+        { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh project list *", "effect": "allow" },
+        { "action": "shell", "resource": "gh project item-list *", "effect": "allow" }
+      ]
+    },
+    "general": {
+      "permissions": [
+        { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh project list *", "effect": "allow" },
+        { "action": "shell", "resource": "gh project item-list *", "effect": "allow" }
+      ]
+    }
   },
 
   // The story workflow nests one level (the analyst dispatches the designer,
