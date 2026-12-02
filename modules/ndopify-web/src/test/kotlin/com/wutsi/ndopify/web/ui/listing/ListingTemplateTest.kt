@@ -192,7 +192,7 @@ class ListingTemplateTest {
         assertTrue(ld.contains("\"@type\": \"Apartment\""))
         assertTrue(ld.contains("\"numberOfRooms\": 2"))
         assertTrue(ld.replace(" ", "").contains("\"floorSize\":{\"@type\":\"QuantitativeValue\",\"value\":95,\"unitCode\":\"MTK\"}"), ld)
-        assertTrue(ld.contains("\"geo\": null"), ld)
+        assertFalse(ld.contains("\"geo\""), ld)
     }
 
     @Test

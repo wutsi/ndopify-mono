@@ -12,7 +12,15 @@ import org.springframework.stereotype.Service
 
 @Service
 class ListingMapper(private val imageService: ImageService) {
-    fun toListing(entity: ListingEntity, sections: List<ListingSectionSummary>): Listing {
+    /**
+     * The full listing. When [includeExactLocation] is false, `accessDirections` and the exact coordinates are left
+     * out: only an admin or the listing's agent may read them. `landmark` is always public.
+     */
+    fun toListing(
+        entity: ListingEntity,
+        sections: List<ListingSectionSummary>,
+        includeExactLocation: Boolean,
+    ): Listing {
         return Listing(
             id = entity.id ?: -1,
             version = entity.version ?: 0,
@@ -24,9 +32,9 @@ class ListingMapper(private val imageService: ImageService) {
             cityId = entity.cityId,
             neighborhoodId = entity.neighborhoodId,
             landmark = entity.landmark,
-            accessDirections = entity.accessDirections,
-            longitude = entity.longitude,
-            latitude = entity.latitude,
+            accessDirections = entity.accessDirections.takeIf { includeExactLocation },
+            longitude = entity.longitude.takeIf { includeExactLocation },
+            latitude = entity.latitude.takeIf { includeExactLocation },
             propertyType = entity.propertyType,
             furnitureType = entity.furnitureType,
             rooms = entity.rooms,

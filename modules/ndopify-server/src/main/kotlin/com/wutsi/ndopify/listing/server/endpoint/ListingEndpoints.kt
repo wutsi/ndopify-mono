@@ -45,7 +45,7 @@ import org.springframework.web.multipart.MultipartFile
 /**
  * The reads are public (`PublicEndpoints.TENANT`), of the PUBLISHED listings only without a token
  * ([ListingAccessService]); the stats need a token and the agent of every listing; the writes need a token, any
- * user's: no access check yet.
+ * user's: no access check yet. The exact location of a listing is only for an admin or the listing's agent.
  */
 @RestController
 @RequestMapping("/v1/listings")
@@ -91,7 +91,13 @@ class ListingEndpoints(
     fun get(@PathVariable id: Long): GetListingResponse {
         val listing = service.findById(id)
         accessService.ensureCanRead(listing)
-        return GetListingResponse(listing = mapper.toListing(listing, sectionService.summaries(listing)))
+        return GetListingResponse(
+            listing = mapper.toListing(
+                listing,
+                sectionService.summaries(listing),
+                accessService.canSeeExactLocation(listing),
+            ),
+        )
     }
 
     /**

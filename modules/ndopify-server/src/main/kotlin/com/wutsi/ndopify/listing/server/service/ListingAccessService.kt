@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service
  * agent's work in progress: only an admin (see [CallerService.isAdmin]) or the listing's agent may read them. 404
  * LISTING_NOT_FOUND for anybody else, as if it didn't exist, rather than a 403 that would tell it does. Only they may
  * change it: 401 without a token, 403 HTTP_ACCESS_DENIED otherwise. Only for the API's callers: the server's own reads
- * and changes (jobs, listeners) aren't checked.
+ * and changes (jobs, listeners) aren't checked. The exact location is only for an admin or the listing's agent.
  */
 @Service
 class ListingAccessService(
@@ -37,6 +37,12 @@ class ListingAccessService(
             throw NotFoundException(error = Error(code = ErrorCode.LISTING_NOT_FOUND))
         }
     }
+
+    /**
+     * Whether the caller may read [listing]'s exact location (`accessDirections`, `latitude`, `longitude`): an
+     * admin-console admin, or the listing's own agent. Everybody else reads the public view, without them.
+     */
+    fun canSeeExactLocation(listing: ListingEntity): Boolean = canReadAll(listing)
 
     /** The images the caller may see: an admin's or the listing's agent's as is, anybody else's VERIFIED only. */
     fun restrict(listing: ListingEntity, request: SearchListingImageRequest): SearchListingImageRequest {

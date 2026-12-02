@@ -36,10 +36,10 @@ INSERT INTO T_MANDATE(id, tenant_id, customer_id, agent_id, status, mandate_type
     (4, 1, 10, 20, 'ASSIGNED', 'LISTING', 2370201);
 
 -- 100: published, of agent 20   101: draft, of agent 20   102: draft, of agent 30
-INSERT INTO T_LISTING(id, tenant_id, mandate_id, agent_id, status, city_id) VALUES
-    (100, 1, 1, 20, 'PUBLISHED', 2370201),
-    (101, 1, 2, 20, 'DRAFT', 2370201),
-    (102, 1, 3, 30, 'DRAFT', 2370201);
+INSERT INTO T_LISTING(id, tenant_id, mandate_id, agent_id, status, city_id, landmark, access_directions, longitude, latitude) VALUES
+    (100, 1, 1, 20, 'PUBLISHED', 2370201, 'Near the embassy', 'Second street on the left', 11.5, 3.9),
+    (101, 1, 2, 20, 'DRAFT', 2370201, 'Draft landmark', 'Draft directions', 11.6, 3.8),
+    (102, 1, 3, 30, 'DRAFT', 2370201, NULL, NULL, NULL, NULL);
 
 -- 1000: verified   1001: rejected, of the published listing   1010: pending verification, of the draft
 INSERT INTO T_LISTING_IMAGE(id, tenant_id, listing_id, path, url, mime_type, status, created_at) VALUES

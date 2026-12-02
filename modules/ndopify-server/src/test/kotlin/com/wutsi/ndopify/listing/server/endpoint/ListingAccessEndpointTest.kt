@@ -6,6 +6,7 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.listing.dto.CreateListingRequest
 import com.wutsi.ndopify.listing.dto.CreateListingResponse
 import com.wutsi.ndopify.listing.dto.GetListingResponse
+import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.SearchListingImageResponse
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
 import com.wutsi.ndopify.listing.dto.UpdateListingRequest
@@ -21,6 +22,7 @@ import org.springframework.test.context.jdbc.Sql
 import org.springframework.util.LinkedMultiValueMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * Who may read a listing that isn't PUBLISHED, or an image that isn't VERIFIED, and who may change a listing: its agent
@@ -86,6 +88,68 @@ class ListingAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(102L, get(102))
         assertEquals(emptyList(), images(102))
+    }
+
+    @Test
+    fun `anonymous reads a published listing without its exact location`() {
+        anonymousUser = true
+
+        val listing = listing(100)
+        assertEquals("Near the embassy", listing.landmark)
+        assertNull(listing.accessDirections)
+        assertNull(listing.latitude)
+        assertNull(listing.longitude)
+    }
+
+    @Test
+    fun `user who isn't an agent reads a published listing without its exact location`() {
+        userId = 13L
+
+        val listing = listing(100)
+        assertEquals("Near the embassy", listing.landmark)
+        assertNull(listing.accessDirections)
+        assertNull(listing.latitude)
+        assertNull(listing.longitude)
+    }
+
+    @Test
+    fun `another agent reads a published listing without its exact location`() {
+        userId = 12L
+
+        val listing = listing(100)
+        assertEquals("Near the embassy", listing.landmark)
+        assertNull(listing.accessDirections)
+        assertNull(listing.latitude)
+        assertNull(listing.longitude)
+    }
+
+    @Test
+    fun `agent reads the exact location of its listing`() {
+        val listing = listing(100)
+
+        assertEquals("Second street on the left", listing.accessDirections)
+        assertEquals(11.5, listing.longitude)
+        assertEquals(3.9, listing.latitude)
+    }
+
+    @Test
+    fun `agent reads the exact location of its draft listing`() {
+        val listing = listing(101)
+
+        assertEquals("Draft directions", listing.accessDirections)
+        assertEquals(11.6, listing.longitude)
+        assertEquals(3.8, listing.latitude)
+    }
+
+    @Test
+    fun `admin reads the exact location`() {
+        admin = true
+
+        val listing = listing(100)
+
+        assertEquals("Second street on the left", listing.accessDirections)
+        assertEquals(11.5, listing.longitude)
+        assertEquals(3.9, listing.latitude)
     }
 
     @Test
@@ -207,6 +271,12 @@ class ListingAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = rest.getForEntity("/v1/listings/$id", GetListingResponse::class.java)
         assertEquals(HttpStatus.OK, response.statusCode)
         return response.body!!.listing.id
+    }
+
+    private fun listing(id: Long): Listing {
+        val response = rest.getForEntity("/v1/listings/$id", GetListingResponse::class.java)
+        assertEquals(HttpStatus.OK, response.statusCode)
+        return response.body!!.listing
     }
 
     private fun images(id: Long): List<Long> {

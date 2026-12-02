@@ -25,8 +25,7 @@
             "numberOfRooms": /*[[${page.rooms}]]*/ null,
             "numberOfBathroomsTotal": /*[[${page.bathrooms}]]*/ null,
             "floorSize": /*[[${page.area} != null ? ${ {'@type': 'QuantitativeValue', 'value': page.area, 'unitCode': 'MTK'} } : null]]*/ null,
-            "address": {"@type": "PostalAddress", "addressLocality": /*[[${page.city}]]*/ null, "addressCountry": /*[[${page.countryCode}]]*/ "CM"},
-            "geo": /*[[${page.latitude} != null and ${page.longitude} != null ? ${ {'@type': 'GeoCoordinates', 'latitude': page.latitude, 'longitude': page.longitude} } : null]]*/ null
+            "address": {"@type": "PostalAddress", "addressLocality": /*[[${page.city}]]*/ null, "addressCountry": /*[[${page.countryCode}]]*/ "CM"}
         }
     </script>
 </th:block>
