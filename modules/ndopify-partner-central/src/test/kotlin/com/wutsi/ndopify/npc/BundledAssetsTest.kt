@@ -13,7 +13,7 @@ class BundledAssetsTest {
         assertTrue(css.contains(".site-header")) // partner-central.css, first
         assertTrue(css.contains(".connect-steps")) // telegram.css, last
         assertTrue(css.indexOf(".site-header") < css.indexOf(".connect-steps"))
-        assertTrue(css.contains(".co-brokerage+.mandate-progress")) // #427: Suivi du mandat keeps its separator
+        assertTrue(css.contains(".co-brokerage")) // home.css: the mandate page's co-brokerage section
     }
 
     @Test

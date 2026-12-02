@@ -2344,6 +2344,17 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `the co-brokerage section sits just above the contract terms`() {
+        doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
+
+        val section = coBrokerageSection()
+
+        val next = section.nextElementSibling()
+        assertNotNull(next)
+        assertTrue(next.hasAttr("data-terms-section"), next.outerHtml())
+    }
+
+    @Test
     fun `a closed mandate's co-brokerage has no modifier`() {
         doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
