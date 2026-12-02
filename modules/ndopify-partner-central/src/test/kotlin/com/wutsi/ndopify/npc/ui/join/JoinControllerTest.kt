@@ -187,10 +187,19 @@ class JoinControllerTest {
         assertEquals("review", model(result)["step"])
         assertEquals(5, model(result)["stepNumber"])
         assertEquals("1 à 3 ans", model(result)["experienceLabel"])
-        assertEquals("Indépendant", model(result)["agentTypeLabel"])
+        assertEquals("Démarcheur", model(result)["agentTypeLabel"])
         assertEquals("Yaoundé", (model(result)["city"] as Location).name)
         assertEquals(listOf("Bastos", "Essos"), names(model(result)["neighborhoods"]))
         assertEquals(false, model(result)["returning"])
+    }
+
+    @Test
+    fun `showReview - real estate agent`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete.copy(agentType = AgentType.REAL_ESTATE_AGENT))
+
+        val result = mvc.perform(get("/join?step=review").session(session)).andReturn()
+
+        assertEquals("Agent immobilier", model(result)["agentTypeLabel"])
     }
 
     @Test
@@ -395,7 +404,7 @@ class JoinControllerTest {
         assertEquals(
             mapOf(
                 "experienceLevel" to "Indiquez depuis combien de temps vous exercez.",
-                "agentType" to "Indiquez si vous êtes indépendant ou rattaché à une agence.",
+                "agentType" to "Indiquez si vous êtes démarcheur ou agent immobilier.",
             ),
             model(result)["errors"],
         )

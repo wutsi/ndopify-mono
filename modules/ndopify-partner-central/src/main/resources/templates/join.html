@@ -163,10 +163,10 @@
                         <div class="choices__grid">
                             <label class="choice"><input name="agentType" required
                                                          th:checked="${#strings.equals(answers.agentType, 'INDEPENDANT')}"
-                                                         type="radio" value="INDEPENDANT"> <th:block th:text="${agentTypeLabels['INDEPENDANT']}">Indépendant</th:block></label>
+                                                         type="radio" value="INDEPENDANT"> <th:block th:text="${agentTypeLabels['INDEPENDANT']}">Démarcheur</th:block></label>
                             <label class="choice"><input name="agentType" required
                                                          th:checked="${#strings.equals(answers.agentType, 'REAL_ESTATE_AGENT')}"
-                                                         type="radio" value="REAL_ESTATE_AGENT"> <th:block th:text="${agentTypeLabels['REAL_ESTATE_AGENT']}">Rattaché à une agence immobilière</th:block></label>
+                                                         type="radio" value="REAL_ESTATE_AGENT"> <th:block th:text="${agentTypeLabels['REAL_ESTATE_AGENT']}">Agent immobilier</th:block></label>
                         </div>
                         <p class="field__error" id="agentType-error" th:hidden="${errors['agentType'] == null}">
                             <svg th:replace="~{fragments/icon :: close}"></svg>
@@ -383,7 +383,7 @@
                         <div class="review__item">
                             <dt class="review__term">Statut</dt>
                             <dd class="review__value">
-                                <p data-review-value="agentType" th:text="${agentTypeLabel}">Indépendant</p>
+                                <p data-review-value="agentType" th:text="${agentTypeLabel}">Démarcheur</p>
                             </dd>
                             <dd class="review__value">
                                 <a class="link-button review__edit"

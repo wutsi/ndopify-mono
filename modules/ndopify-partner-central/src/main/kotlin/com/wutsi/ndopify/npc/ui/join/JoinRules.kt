@@ -19,8 +19,8 @@ object JoinRules {
     )
 
     val AGENT_TYPE_LABELS: Map<AgentType, String> = linkedMapOf(
-        AgentType.INDEPENDANT to "Indépendant",
-        AgentType.REAL_ESTATE_AGENT to "Rattaché à une agence immobilière",
+        AgentType.INDEPENDANT to "Démarcheur",
+        AgentType.REAL_ESTATE_AGENT to "Agent immobilier",
     )
 
     /** The radios' labels of the experience and agent type, shared by the join wizard and the profile page. */
@@ -61,7 +61,7 @@ object JoinRules {
 
     fun agentType(value: AgentType?): String? =
         if (value == null || value == AgentType.UNKNOWN) {
-            "Indiquez si vous êtes indépendant ou rattaché à une agence."
+            "Indiquez si vous êtes démarcheur ou agent immobilier."
         } else {
             null
         }

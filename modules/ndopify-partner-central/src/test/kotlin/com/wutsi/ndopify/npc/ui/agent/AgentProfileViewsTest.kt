@@ -31,7 +31,7 @@ class AgentProfileViewsTest {
         assertEquals("CM", view.initials)
         assertEquals("https://cdn.ndopify.com/party/300/photo/a.jpg", view.photoUrl)
         assertTrue(view.verified)
-        assertEquals("Indépendant", view.typeLabel)
+        assertEquals("Démarcheur", view.typeLabel)
         assertEquals("Douala", view.city)
         assertEquals("Membre depuis mars 2023", view.since)
         assertEquals("Douala", view.sectorCity)

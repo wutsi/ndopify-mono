@@ -5,6 +5,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.agent.dto.AgentType
 import com.wutsi.ndopify.listing.dto.ImageVariant
 import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.SearchListingResponse
@@ -103,7 +104,7 @@ class AgentProfileTemplateTest {
         assertEquals("Clarisse Mbarga — Ndopify Partner Central", page.title())
         assertEquals("Clarisse Mbarga", page.selectFirst("h1")?.text())
         assertEquals("Vérifié", page.selectFirst(".agent-badge")?.text())
-        assertEquals("Indépendant · Douala", page.selectFirst(".agent-hero__meta")?.text())
+        assertEquals("Démarcheur · Douala", page.selectFirst(".agent-hero__meta")?.text())
         assertEquals("Membre depuis mars 2023", page.selectFirst(".agent-hero__since")?.text())
         assertEquals(
             listOf("Bonapriso", "Akwa"),
@@ -118,6 +119,15 @@ class AgentProfileTemplateTest {
         assertEquals("Page 1 sur 2", page.selectFirst(".agent-pagination__page")?.text())
         assertEquals("/agent?id=30&page=2", page.selectFirst("[data-listings-next]")?.attr("href"))
         assertNotNull(page.selectFirst("button.agent-pagination__button[disabled]"))
+    }
+
+    @Test
+    fun `profile - real estate agent`() {
+        doReturn(AgentProfileFixtures.AGENT.copy(agentType = AgentType.REAL_ESTATE_AGENT)).whenever(agentClient).get(30)
+
+        val page = render()
+
+        assertEquals("Agent immobilier · Douala", page.selectFirst(".agent-hero__meta")?.text())
     }
 
     @Test

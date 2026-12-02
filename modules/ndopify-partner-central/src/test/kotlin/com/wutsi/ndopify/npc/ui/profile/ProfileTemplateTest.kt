@@ -207,6 +207,10 @@ class ProfileTemplateTest {
         assertEquals("+237670000001", page.selectFirst("#whatsappNumber")?.attr("value"))
         assertEquals("SENIOR", page.selectFirst("input[name=experienceLevel][checked]")?.attr("value"))
         assertEquals("INDEPENDANT", page.selectFirst("input[name=agentType][checked]")?.attr("value"))
+        assertEquals(
+            listOf("Démarcheur", "Agent immobilier"),
+            page.select("input[name=agentType]").map { it.parent()!!.text() },
+        )
         assertEquals(DOUALA.toString(), page.selectFirst("#cityId option[selected]")?.attr("value"))
         assertEquals(listOf("Bonapriso", "Akwa"), page.select("#neighborhoodIds option[selected]").map { it.text() })
         assertEquals("2 sur 3 sélectionnés", page.selectFirst("[data-neighborhood-counter]")?.text())
