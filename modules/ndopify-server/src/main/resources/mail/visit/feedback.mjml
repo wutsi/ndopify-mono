@@ -1,8 +1,6 @@
 <mjml>
     <mj-head>
-        <mj-style inline="inline">
-            {{__css__}}
-        </mj-style>
+        {{> mail/fragments/styles.mjml}}
     </mj-head>
     <mj-body css-class="body">
         <mj-section css-class="main-content">

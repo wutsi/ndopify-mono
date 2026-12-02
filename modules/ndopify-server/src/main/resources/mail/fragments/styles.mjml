@@ -1,3 +1,13 @@
+<!--
+  The button tokens: the only place a mail button's colours, radius, padding and type live. A button names one of
+  them with mj-class; css-class is for client CSS only (nd-btn makes it full width on a phone).
+-->
+<mj-attributes>
+    <mj-class name="button-primary" background-color="#1d7edf" color="#ffffff" border-radius="30px"
+              inner-padding="12px 24px" font-size="15px" font-weight="bold"/>
+    <mj-class name="button-secondary" background-color="#ffffff" color="#1d7edf" border="1px solid #1d7edf"
+              border-radius="30px" inner-padding="12px 24px" font-size="15px" font-weight="bold"/>
+</mj-attributes>
 <mj-style inline="inline">
     {{__css__}}
 </mj-style>
