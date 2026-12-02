@@ -12,6 +12,7 @@ import com.wutsi.ndopify.refdata.dto.MoMoGatewayType
  */
 class MoMoGatewayProvider(
     private val mtn: MoMoGateway,
+    private val orange: MoMoGateway,
 ) {
     fun getByPhoneNumber(phoneNumber: String): MoMoGateway? {
         val countryCode = PhoneNumberUtils.extractCountryCode(phoneNumber)
@@ -32,9 +33,10 @@ class MoMoGatewayProvider(
     fun get(type: MoMoGatewayType): MoMoGateway? {
         return when (type) {
             MoMoGatewayType.MTN -> mtn
+            MoMoGatewayType.ORANGE -> orange
             else -> null
         }
     }
 
-    private fun all(): List<MoMoGateway> = listOf(mtn)
+    fun all(): List<MoMoGateway> = listOf(mtn, orange)
 }

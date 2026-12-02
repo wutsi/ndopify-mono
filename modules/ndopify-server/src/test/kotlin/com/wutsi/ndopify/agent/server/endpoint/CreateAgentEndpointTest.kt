@@ -10,6 +10,7 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.party.dto.IdentificationType
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.PaymentMethodStatus
+import com.wutsi.ndopify.party.dto.PaymentMethodType
 import com.wutsi.ndopify.party.dto.SearchKycCaseRequest
 import com.wutsi.ndopify.party.server.service.KycService
 import com.wutsi.ndopify.party.server.service.PartyService
@@ -267,6 +268,33 @@ class CreateAgentEndpointTest : AbstractAgentEndpointTest() {
         val response = rest.postForEntity("/v1/agents", request, ErrorResponse::class.java)
 
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+    }
+
+    @Test
+    fun `create with an Orange Money number`() {
+        val request = CreateAgentRequest(
+            firstName = "Ray",
+            lastName = "Sponsible",
+            email = "orange.money@gmail.com",
+            mobileMoneyNumber = "+237699123456",
+            whatsappNumber = "+237650000000",
+            agentType = AgentType.REAL_ESTATE_AGENT,
+            experienceLevel = ExperienceLevel.SENIOR,
+
+            biography = "Top agent in town",
+            cityId = 2370201L,
+            neighborhoodIds = listOf(111L, 222L),
+        )
+
+        val response = rest.postForEntity("/v1/agents", request, CreateAgentResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+
+        val party = partyService.findByEmailOrNull(request.email)
+        val paymentMethod = paymentMethodService.findByParty(party!!).first()
+        assertEquals("+237699123456", paymentMethod.number)
+        assertEquals(PaymentMethodType.MOBILE_MONEY, paymentMethod.type)
+        assertEquals(PaymentMethodStatus.PENDING_VERIFICATION, paymentMethod.status)
     }
 
     @Test
