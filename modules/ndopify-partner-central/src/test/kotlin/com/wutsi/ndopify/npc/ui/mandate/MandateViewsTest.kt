@@ -126,9 +126,9 @@ class MandateViewsTest {
     @Test
     fun `a rental's co-brokerage hint names the lease`() {
         val offer = CoBrokerage(50, Money(49_980, "XAF"), Money(1_200_000, "XAF"))
-        val view = view(APPROVED, coBrokerage = offer)
+        val view = view(APPROVED.copy(listingType = ListingType.RENTAL, leaseTerm = 12), coBrokerage = offer)
 
-        assertEquals("Estimé sur le loyer du mandat ; le montant définitif dépend du bail signé.", view.coBrokerage!!.hint)
+        assertEquals("Estimé sur 12 mois de loyer ; le montant définitif dépend du bail signé.", view.coBrokerage!!.hint)
     }
 
     @Test

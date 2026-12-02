@@ -69,8 +69,8 @@ class CoBrokerageLabelsTest {
 
     @Test
     fun `the hint names the estimate's base per type`() {
-        assertTrue(CoBrokerageLabels.hint(sale = true).startsWith("Estimé sur le prix du mandat"))
-        assertTrue(CoBrokerageLabels.hint(sale = false).startsWith("Estimé sur le loyer du mandat"))
+        assertTrue(CoBrokerageLabels.hint(leaseTerm = null).startsWith("Estimé sur le prix du mandat"))
+        assertTrue(CoBrokerageLabels.hint(leaseTerm = 12).startsWith("Estimé sur 12\u00A0mois de loyer"))
     }
 
     @Test
