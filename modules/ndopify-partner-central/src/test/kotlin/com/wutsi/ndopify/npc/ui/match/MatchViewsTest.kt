@@ -199,7 +199,7 @@ class MatchViewsTest {
         )
 
         assertEquals(
-            CoBrokerageCallout("Co-courtage de l'agent du bien :", "50 %", "— 150K FCFA"),
+            CoBrokerageCallout("Co-courtage :", "50 % (150K FCFA)"),
             section.matches.first { it.id == 9001L }.coBrokerage,
         )
         assertNull(section.matches.first { it.id == 9003L }.coBrokerage)
@@ -213,8 +213,7 @@ class MatchViewsTest {
         )
 
         val block = section.matches.single().coBrokerage!!
-        assertEquals("40 %", block.rate)
-        assertNull(block.amount)
+        assertEquals("40 %", block.figure)
     }
 
     @Test

@@ -4,13 +4,12 @@ import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
- * A match or proposal card's co-brokerage block: the label naming whose share it is, the rate as the leading figure,
- * then the compact amount; [amount] is null without an estimate.
+ * A match or proposal card's (or another agent's listing's) co-brokerage line: the label, then the figure, the only
+ * bold part — the rate with the compact amount in brackets, "50 % (150K FCFA)", or the rate alone without an estimate.
  */
 data class CoBrokerageCallout(
     val label: String,
-    val rate: String,
-    val amount: String? = null,
+    val figure: String,
 )
 
 /**
@@ -51,17 +50,12 @@ object CoBrokerageLabels {
 
     /** The listing-side card: the mandate agent's own share, and what it would pay. */
     fun own(offer: CoBrokerage, formatter: TenantFormatter): CoBrokerageCallout =
-        CoBrokerageCallout(
-            "Votre co-courtage :",
-            "${offer.rate} %",
-            offer.amount?.let { "— " + formatter.compactMoney(it.amount, it.currency) },
-        )
+        CoBrokerageCallout("Votre co-courtage :", figure(offer, formatter))
 
-    /** The search-side card: the listing agent's share, from its own mandate. */
+    /** The search-side card and another agent's listing: the listing agent's share, from its own mandate. */
     fun other(offer: CoBrokerage, formatter: TenantFormatter): CoBrokerageCallout =
-        CoBrokerageCallout(
-            "Co-courtage de l'agent du bien :",
-            "${offer.rate} %",
-            offer.amount?.let { "— " + formatter.compactMoney(it.amount, it.currency) },
-        )
+        CoBrokerageCallout("Co-courtage :", figure(offer, formatter))
+
+    private fun figure(offer: CoBrokerage, formatter: TenantFormatter): String =
+        "${offer.rate} %" + (offer.amount?.let { " (" + formatter.compactMoney(it.amount, it.currency) + ")" } ?: "")
 }

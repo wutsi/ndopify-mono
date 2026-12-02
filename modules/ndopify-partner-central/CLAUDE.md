@@ -637,8 +637,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   (neighbourhood, city, landmark), the note that the agent shares the exact address before the visit, and the
   publishing agent's boxed standard `agent-card` (`ListingView.agent`, no "Publié par", no phone number; unreadable:
   no card), whose profile link returns to the same listing URL, and that agent's co-brokerage share and estimate
-  (#427), as a quiet line of the *Bien d'un autre agent* block (`ListingView.coBrokerage`, `CoBrokerageLabels.other`):
-  the label, the rate and the compact amount (the share alone without one); never the match cards' highlighted block.
+  (#427), as a line of the *Bien d'un autre agent* block (`ListingView.coBrokerage`, `CoBrokerageLabels.other`): *Co-courtage :*
+  then the figure in bold, the rate and the compact amount in brackets — *50 % (150K FCFA)* — (the share alone without
+  one); not the match cards' `.co-brokerage-highlight` markup.
   It is read only on the read-only lens (`NdListingClient.coBrokerage(listOf(id))`, a failed read leaving the line out)
   and shows whether or not the page came from a `?match=`. A `?match=` is only a context hint: a visible
   co-brokerage match of one of the agent's searches sets the return link to `/mandates/{id}#matches-title`; a stale or
@@ -688,13 +689,14 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   (`MatchView.agent`, back to `/mandates/{id}#matches-title`); its visit block never repeats it
   (`MatchViews` clears the visit's card), and an unreadable agent renders "un autre agent". Its title link carries
   `?back=/mandates/{searchMandateId}#matches-title`; an agent-profile listing card carries `?back=` to its profile page.
-  Its card also carries the listing agent's own co-brokerage share and estimate (#427), in a highlighted block under
-  the card's title and above its facts and its visit (`MatchView.coBrokerage`, from the page's one
-  `NdListingClient.coBrokerage(listingIds)` read of its co-brokerage matches; failing, no block): the label
-  *Co-courtage de l'agent du bien*, the rate at the card's fact size and bold (`.co-brokerage-highlight__share`, no
-  filled badge since #440) and the compact amount beside it, the share alone when it can't be computed. The listing side's *Propositions et
-  visites* card of another agent's client carries the same block, reading *Votre co-courtage* from the mandate's own
-  offer (`ProposalRow.coBrokerage`); an own-client card has none. An own-inventory match shows no block.
+  Its card also carries the listing agent's own co-brokerage share and estimate (#427), as a plain line under the
+  card's title and above its facts and its visit (`MatchView.coBrokerage`, from the page's one
+  `NdListingClient.coBrokerage(listingIds)` read of its co-brokerage matches; failing, no line): *Co-courtage :* then
+  the figure (`CoBrokerageCallout.figure`, `.co-brokerage-highlight__value`) — the rate and the compact amount in
+  brackets, *50 % (150K FCFA)*, the only bold part, left-aligned beside the label, no box nor tint (2026-12-01) — the
+  share alone when it can't be computed. The listing side's *Propositions et visites* card of another agent's client
+  carries the same line, reading *Votre co-courtage :* from the mandate's own offer (`ProposalRow.coBrokerage`); an
+  own-client card has none. An own-inventory match shows no block.
 - The Espace agent's *Visites* section (`HomeController`, `ui/visit/`) lists the agent's open visits:
   `GET /v1/visits?agent-id=&status=REQUESTED&status=CONFIRMED&status=CHECKED_IN` (`NdVisitClient.search`,
   `VisitRules.OPEN`), their listings in one `GET /v1/listings?id=` and their customers in one `GET /v1/customers?id=`,

@@ -2372,7 +2372,7 @@ class MandateTemplateTest {
         ?: error("no co-brokerage section")
 
     @Test
-    fun `a co-brokerage match card shows the highlighted block under its title`() {
+    fun `a co-brokerage match card shows the co-brokerage line under its title`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, coBrokerage = true))
         doReturn(mapOf(3012L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))))
             .whenever(listingClient).coBrokerage(listOf(3012L))
@@ -2380,12 +2380,10 @@ class MandateTemplateTest {
         val card = render(APPROVED).selectFirst("[data-match]")!!
 
         val block = card.selectFirst(".co-brokerage-highlight")!!
-        assertEquals(
-            "Co-courtage de l'agent du bien :",
-            block.selectFirst(".co-brokerage-highlight__label")?.text(),
-        )
-        assertEquals("50 %", block.selectFirst(".co-brokerage-highlight__share")?.text())
-        assertEquals("— 150K FCFA", block.selectFirst(".co-brokerage-highlight__amount")?.text()?.replace('\u00a0', ' '))
+        assertEquals("Co-courtage :", block.selectFirst(".co-brokerage-highlight__label")?.text())
+        // Only the figure is bold: the rate and the amount in brackets
+        assertEquals("strong", block.selectFirst(".co-brokerage-highlight__value")?.tagName())
+        assertEquals("50 % (150K FCFA)", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
         // Under the card's title, above its facts and its visit
         assertEquals("assignment__head", block.previousElementSibling()?.className())
         assertEquals("match__facts", block.nextElementSibling()?.className())
@@ -2406,8 +2404,7 @@ class MandateTemplateTest {
 
         val block = render(APPROVED).selectFirst("[data-match-co-brokerage]")!!
 
-        assertEquals("40 %", block.selectFirst(".co-brokerage-highlight__share")?.text())
-        assertNull(block.selectFirst(".co-brokerage-highlight__amount"))
+        assertEquals("40 %", block.selectFirst(".co-brokerage-highlight__value")?.text())
     }
 
     @Test
@@ -2422,8 +2419,7 @@ class MandateTemplateTest {
 
         val block = other.selectFirst("[data-proposal-co-brokerage]")!!
         assertEquals("Votre co-courtage :", block.selectFirst(".co-brokerage-highlight__label")?.text())
-        assertEquals("50 %", block.selectFirst(".co-brokerage-highlight__share")?.text())
-        assertEquals("— 6,25M FCFA", block.selectFirst(".co-brokerage-highlight__amount")?.text()?.replace('\u00a0', ' '))
+        assertEquals("50 % (6,25M FCFA)", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
         assertEquals("assignment__head", block.previousElementSibling()?.className())
         assertNull(own.selectFirst("[data-proposal-co-brokerage]"))
     }
