@@ -276,6 +276,27 @@ class JoinTemplateTest {
     }
 
     @Test
+    fun `the payment step presents the Mobile Money number as identity verification`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        val page = render(get("/join?step=payment"))
+
+        val step = page.selectFirst("[data-step=payment]")!!
+        val text = step.text().replace('\u00a0', ' ')
+        assertEquals("Étape 4 sur 5 : votre compte Mobile Money", step.selectFirst("legend")?.text())
+        assertEquals("Votre compte Mobile Money", step.selectFirst("h3")?.text())
+        assertEquals(
+            "Indiquez le numéro Mobile Money enregistré à votre nom. Il sert uniquement à vérifier votre identité.",
+            step.selectFirst("h3 + p")?.text(),
+        )
+        assertFalse(text.contains("Comment souhaitez-vous être payé"))
+        assertFalse(text.contains("Ndopify vous paie"))
+        // The #454 operators and the account-holder hint stay around the copy.
+        assertEquals(listOf("MTN Mobile Money", "Orange Money"), step.select(".momo-operators li").map { it.text() })
+        assertTrue(step.selectFirst("#payment-hint")!!.text().contains("nous comparons le nom du titulaire"))
+    }
+
+    @Test
     fun paymentWithForeignWhatsapp() {
         session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete.copy(whatsappNumber = "+15145550000"))
 
