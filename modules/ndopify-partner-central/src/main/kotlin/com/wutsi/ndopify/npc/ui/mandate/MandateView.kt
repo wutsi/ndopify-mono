@@ -62,8 +62,14 @@ data class MandateView(
     val contractDuration: String?, // "6 mois"; null without a contract
     val visitFee: String?, // "5K FCFA"; null when there's none
 
-    /** A sale contract's commission: "7 % du prix de vente"; null without a contract or for a rental. */
+    /**
+     * The contract's commission: the rate then its amount on the mandate's base, "7 % — 17,5M FCFA", or the rate and
+     * what it applies to without a base; null without a contract or a rate.
+     */
     val commission: String?,
+
+    /** The commission's note, what its amount is computed on; null when the row shows no amount. */
+    val commissionHint: String? = null,
 
     /** The mandate's co-brokerage share and estimate; null when the read failed (no section then). */
     val coBrokerage: CoBrokerageView? = null,

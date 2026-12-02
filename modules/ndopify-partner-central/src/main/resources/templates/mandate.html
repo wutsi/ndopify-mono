@@ -580,10 +580,17 @@
                             <dt class="review__term">Durée</dt>
                             <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
                         </div>
-                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row. -->
+                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
+                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). -->
                         <div class="review__item" th:if="${m.commission}">
                             <dt class="review__term">Commission</dt>
-                            <dd class="review__value" th:text="${m.commission}">7 % — 17,5M FCFA</dd>
+                            <dd class="review__value">
+                                <span th:text="${m.commission}" data-terms-commission>7 % — 17,5M FCFA</span>
+                                <div class="hint terms__hint" th:if="${m.commissionHint != null}" data-terms-commission-hint>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p th:text="${m.commissionHint}">Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Frais de visite</dt>

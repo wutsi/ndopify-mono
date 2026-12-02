@@ -162,6 +162,9 @@ object MandateViews {
             commission = contract?.commissionRate
                 ?.takeIf { it > 0 }
                 ?.let { rate -> commission(mandate, rate, formatter) },
+            commissionHint = contract?.commissionRate
+                ?.takeIf { it > 0 }
+                ?.let { commissionHint(mandate) },
         )
     }
 
@@ -181,6 +184,30 @@ object MandateViews {
             amount != null -> percent + "\u00A0—\u00A0" + formatter.compactMoney(amount, mandate.price.currency)
             mandate.listingType == ListingType.SALE -> "$percent du prix de vente"
             else -> "$percent du loyer total sur la durée du bail signé"
+        }
+    }
+
+    /**
+     * The commission row's note, like the co-brokerage's hint: what the amount is computed on. An estimate on the
+     * mandate's price or its rent × lease term until a final price is known (the deal is closed), then the final
+     * figure. Null without a base, when the row shows no amount.
+     */
+    private fun commissionHint(mandate: Mandate): String? {
+        MandateContractRules.base(mandate) ?: return null
+        val closed = mandate.finalPrice != null
+        return if (mandate.listingType == ListingType.SALE) {
+            if (closed) {
+                "Calculée sur le prix de vente final."
+            } else {
+                "Estimée sur le prix du mandat ; le montant définitif dépend de la vente."
+            }
+        } else {
+            val months = "${mandate.leaseTerm}\u00A0mois"
+            if (closed) {
+                "Calculée sur $months du loyer convenu."
+            } else {
+                "Estimée sur $months de loyer ; le montant définitif dépend du bail\u00A0signé."
+            }
         }
     }
 

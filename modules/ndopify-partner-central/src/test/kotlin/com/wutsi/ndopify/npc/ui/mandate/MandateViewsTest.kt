@@ -261,6 +261,7 @@ class MandateViewsTest {
         )
 
         assertEquals("7 %\u00A0—\u00A0" + FORMATTER.compactMoney(17_500_000, "XAF"), view.commission)
+        assertEquals("Estimée sur le prix du mandat ; le montant définitif dépend de la vente.", view.commissionHint)
     }
 
     @Test
@@ -275,6 +276,7 @@ class MandateViewsTest {
         )
 
         assertEquals("5 %\u00A0—\u00A0" + FORMATTER.compactMoney(10_000_000, "XAF"), view.commission)
+        assertEquals("Calculée sur le prix de vente final.", view.commissionHint)
     }
 
     @Test
@@ -286,6 +288,22 @@ class MandateViewsTest {
 
         // 8,33 % of 12 × 250 000
         assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(249_900, "XAF"), view.commission)
+        assertEquals(
+            "Estimée sur 12\u00A0mois de loyer ; le montant définitif dépend du bail\u00A0signé.",
+            view.commissionHint,
+        )
+    }
+
+    @Test
+    fun `a closed rental's commission note is on the agreed rent`() {
+        val view = view(
+            MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12, finalPrice = 240_000),
+            contract = CONTRACT.copy(commissionRate = 10.0),
+        )
+
+        // 10 % of 12 × 240 000
+        assertEquals("10 %\u00A0—\u00A0" + FORMATTER.compactMoney(288_000, "XAF"), view.commission)
+        assertEquals("Calculée sur 12\u00A0mois du loyer convenu.", view.commissionHint)
     }
 
     @Test
@@ -296,6 +314,7 @@ class MandateViewsTest {
         )
 
         assertEquals("8,33 % du loyer total sur la durée du bail signé", view.commission)
+        assertNull(view.commissionHint)
     }
 
     @Test
@@ -306,6 +325,7 @@ class MandateViewsTest {
         )
 
         assertEquals("5 % du prix de vente", view.commission)
+        assertNull(view.commissionHint)
     }
 
     @Test
@@ -313,6 +333,7 @@ class MandateViewsTest {
         val view = view(MANDATE.copy(listingType = ListingType.RENTAL), contract = CONTRACT.copy(commissionRate = null))
 
         assertNull(view.commission)
+        assertNull(view.commissionHint)
     }
 
     @Test
