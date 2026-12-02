@@ -20,6 +20,7 @@
     form: the identity line, then the mandate's terms with the contract templates' labels, order and full amounts
     (ndopify-server's mandate/contract/*.mjml), and "Modifier le mandat" to the unchanged edit page — with, on
     PENDING_APPROVAL ("preview.warning"), the one-line warning that saving cancels the contract already sent.
+    "outcomeText" / "outcomeStyle" (success, warning, error) are the flash of the last send, which now lands back here.
 */-->
 <body data-page="mandate-contract"
       th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">
@@ -33,6 +34,15 @@
             <div class="page-intro">
                 <h1>Envoyer le mandat au client</h1>
                 <p>Confirmez les conditions que le client acceptera en signant.</p>
+            </div>
+
+            <!-- The outcome of the last send (sent, resent, email-conflict, error): the mandate page's wording. -->
+            <div th:if="${outcomeText}" th:class="|alert alert--${outcomeStyle}|" tabindex="-1"
+                 th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-contract-flash>
+                <th:block th:if="${outcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
+                <th:block th:if="${outcomeStyle == 'warning'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                <th:block th:if="${outcomeStyle == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
+                <p data-contract-flash-text th:text="${outcomeText}">Mandat envoyé pour signature.</p>
             </div>
 
             <!-- What the customer signs, read-only, as the contract prints it; the "← Retour au mandat" link above
