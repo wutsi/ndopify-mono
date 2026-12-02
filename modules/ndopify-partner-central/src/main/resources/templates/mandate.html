@@ -590,10 +590,10 @@
                             <dt class="review__term">Durée</dt>
                             <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
                         </div>
-                        <!-- A sale states its commission, in % of the sale price; a rental, in % of the signed lease's total rent; no rate, no row. -->
+                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row. -->
                         <div class="review__item" th:if="${m.commission}">
                             <dt class="review__term">Commission</dt>
-                            <dd class="review__value" th:text="${m.commission}">8,33 % du loyer total sur la durée du bail signé</dd>
+                            <dd class="review__value" th:text="${m.commission}">7 % — 17,5M FCFA</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Frais de visite</dt>

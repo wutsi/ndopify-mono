@@ -254,26 +254,54 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `a sale contract shows its commission`() {
+    fun `a sale contract shows its commission and its amount on the price`() {
         val view = view(
-            MANDATE.copy(listingType = ListingType.SALE),
+            MANDATE.copy(listingType = ListingType.SALE, price = Money(250_000_000, "XAF", PeriodicityType.NONE)),
             contract = CONTRACT.copy(durationMonths = 6, commissionRate = 7.0),
         )
 
-        assertEquals("7 % du prix de vente", view.commission)
+        assertEquals("7 %\u00A0—\u00A0" + FORMATTER.compactMoney(17_500_000, "XAF"), view.commission)
     }
 
     @Test
-    fun `a rental contract shows its commission`() {
-        val view = view(MANDATE.copy(listingType = ListingType.RENTAL), contract = CONTRACT.copy(commissionRate = 8.33))
+    fun `a closed sale's commission is on its final price`() {
+        val view = view(
+            MANDATE.copy(
+                listingType = ListingType.SALE,
+                price = Money(250_000_000, "XAF", PeriodicityType.NONE),
+                finalPrice = 200_000_000,
+            ),
+            contract = CONTRACT.copy(commissionRate = 5.0),
+        )
+
+        assertEquals("5 %\u00A0—\u00A0" + FORMATTER.compactMoney(10_000_000, "XAF"), view.commission)
+    }
+
+    @Test
+    fun `a rental contract shows its commission on the rent over the lease term`() {
+        val view = view(
+            MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12),
+            contract = CONTRACT.copy(commissionRate = 8.33),
+        )
+
+        // 8,33 % of 12 × 250 000
+        assertEquals("8,33 %\u00A0—\u00A0" + FORMATTER.compactMoney(249_900, "XAF"), view.commission)
+    }
+
+    @Test
+    fun `a rental without a lease term names what its commission applies to`() {
+        val view = view(
+            MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = null),
+            contract = CONTRACT.copy(commissionRate = 8.33),
+        )
 
         assertEquals("8,33 % du loyer total sur la durée du bail signé", view.commission)
     }
 
     @Test
-    fun `a sale's whole commission reads 5 %`() {
+    fun `a sale without a price names what its commission applies to`() {
         val view = view(
-            MANDATE.copy(listingType = ListingType.SALE),
+            MANDATE.copy(listingType = ListingType.SALE, price = Money(0, "XAF", PeriodicityType.NONE)),
             contract = CONTRACT.copy(commissionRate = 5.0),
         )
 

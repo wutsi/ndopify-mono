@@ -2488,10 +2488,19 @@
             : String(rate);
     }
 
-    // A mandate's commission with its base: "8,33 % du loyer total sur la durée du bail signé" on a rental,
-    // "7 % du prix de vente" on a sale. The rental's last two words stay together, so a phone never breaks the
-    // sentence after "bail" and leaves "signé" alone on the row's second line.
+    // A mandate's commission, in the co-brokerage's format: "7 % — 17,5M FCFA", the rate then its amount on the
+    // mandate's base (a sale's price, the final one once closed; a rental's rent × its lease term). Without a base it
+    // names what the rate applies to: "8,33 % du loyer total sur la durée du bail signé" / "7 % du prix de vente",
+    // the rental's last two words kept together so a phone never leaves "signé" alone on the second line.
     function commissionLabel(id, rate) {
+        var fields = fieldsOf(id);
+        var noPrice = new URLSearchParams(window.location.search).get("price") === "none";
+        var price = stateOf(id).finalPrice || (noPrice ? 0 : fields.price || 0);
+        var base = isSale(id) ? price : price * (fields.leaseTerm || 0);
+        var value = Number(String(rate).replace(",", "."));
+        if (base > 0 && isFinite(value)) {
+            return formatRate(rate) + " %\u00A0—\u00A0" + formatMoney(Math.round(base * value / 100));
+        }
         return formatRate(rate) + " % " +
             (isSale(id) ? "du prix de vente" : "du loyer total sur la durée du bail\u00A0signé");
     }

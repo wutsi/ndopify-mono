@@ -344,8 +344,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   rental's rent × its lease term), rendered with the form's rate (`MandateContractRules.estimate`, compact amounts),
   not rendered without a base, hidden for an invalid rate, and updated by `mandate.js` as the rate is typed (display
   only, never sent). The mandate page's *Termes du contrat* section (once a contract exists) shows the duration, a
-  commission row worded for the mandate's type (`7 % du prix de vente`, or `8,33 % du loyer total sur la durée du bail
-  signé` on a rental; no row when there is no rate) and the fee (`Aucun frais de visite` when 0), then *Signé le* /
+  commission row in the co-brokerage's format, the rate then its compact amount on `MandateContractRules.base`
+  (`7 % — 17,5M FCFA`; without a base, worded for the type: `7 % du prix de vente`, or `8,33 % du loyer total sur la
+  durée du bail signé` on a rental; no row when there is no rate) and the fee (`Aucun frais de visite` when 0), then *Signé le* /
   *Valable jusqu'au* once signed. "Envoyé le" is the
   contract's `signatureRequestedAt` (`MandateRules.requestedAt`), and the
   days given to sign are its deadline less that date (`MandateRules.signatureTtlDays`): partner-central has no TTL
