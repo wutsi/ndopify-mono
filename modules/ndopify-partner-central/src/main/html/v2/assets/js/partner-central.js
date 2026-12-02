@@ -2456,15 +2456,15 @@
         };
     }
 
-    // The co-brokerage figure of a match card or the read-only listing: "50 % (150K FCFA)", the share alone when
+    // The co-brokerage figure of a match card or the read-only listing: "50 % - 150K FCFA", the share alone when
     // no figure is known (never 0 FCFA). It follows the label "Co-courtage :" and is the only bold part.
     function coBrokerageFigure(info) {
         var share = info.share + "\u00A0%";
-        return info.amount == null ? share : share + " (" + formatMoney(info.amount) + ")";
+        return info.amount == null ? share : share + " - " + formatMoney(info.amount);
     }
 
     // A card's co-brokerage line: the label ("Co-courtage" / "Votre co-courtage") with its colon, then the bold
-    // figure right beside it: the share, and the compact amount in brackets when the base is computable.
+    // figure right beside it: the share, and the compact amount after a dash when the base is computable.
     function fillCoBrokerageHighlight(block, info, label) {
         if (!block) return;
         block.hidden = !info;
@@ -2473,7 +2473,7 @@
         $("[data-co-brokerage-share]", block).textContent = info.share + "\u00A0%";
         var amount = $("[data-co-brokerage-amount]", block);
         amount.hidden = info.amount == null;
-        if (info.amount != null) amount.textContent = " (" + formatMoney(info.amount) + ")";
+        if (info.amount != null) amount.textContent = " - " + formatMoney(info.amount);
     }
 
     // "8,33" / "8.33" / "8" → "8,33" / "8,33" / "8": the tenant's rate format (TenantFormatter.rate), at most two

@@ -2381,9 +2381,9 @@ class MandateTemplateTest {
 
         val block = card.selectFirst(".co-brokerage-highlight")!!
         assertEquals("Co-courtage :", block.selectFirst(".co-brokerage-highlight__label")?.text())
-        // Only the figure is bold: the rate and the amount in brackets
+        // Only the figure is bold: the rate, a dash and the amount
         assertEquals("strong", block.selectFirst(".co-brokerage-highlight__value")?.tagName())
-        assertEquals("50 % (150K FCFA)", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
+        assertEquals("50 % - 150K FCFA", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
         // Under the card's title, above its facts and its visit
         assertEquals("assignment__head", block.previousElementSibling()?.className())
         assertEquals("match__facts", block.nextElementSibling()?.className())
@@ -2419,7 +2419,7 @@ class MandateTemplateTest {
 
         val block = other.selectFirst("[data-proposal-co-brokerage]")!!
         assertEquals("Votre co-courtage :", block.selectFirst(".co-brokerage-highlight__label")?.text())
-        assertEquals("50 % (6,25M FCFA)", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
+        assertEquals("50 % - 6,25M FCFA", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
         assertEquals("assignment__head", block.previousElementSibling()?.className())
         assertNull(own.selectFirst("[data-proposal-co-brokerage]"))
     }

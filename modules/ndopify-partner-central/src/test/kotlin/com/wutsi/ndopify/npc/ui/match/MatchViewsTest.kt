@@ -199,7 +199,7 @@ class MatchViewsTest {
         )
 
         assertEquals(
-            CoBrokerageCallout("Co-courtage :", "50 % (150K FCFA)"),
+            CoBrokerageCallout("Co-courtage :", "50 % - 150K FCFA"),
             section.matches.first { it.id == 9001L }.coBrokerage,
         )
         assertNull(section.matches.first { it.id == 9003L }.coBrokerage)

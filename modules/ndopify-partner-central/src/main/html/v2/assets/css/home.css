@@ -1300,7 +1300,7 @@ h1.alert__title {
 }
 
 /* A card's co-brokerage line (#427, toned down by #440, plain since 2026-12-01): its own line under the card title,
-   above the facts / visit — "Co-courtage : 50 % (150K FCFA)". No box and no tint: the label at the card's text weight,
+   above the facts / visit — "Co-courtage : 50 % - 150K FCFA". No box and no tint: the label at the card's text weight,
    then the share and its amount in bold right beside it, left-aligned, the bold carrying the emphasis. On a narrow
    card the figure wraps under the label as a whole. */
 .co-brokerage-highlight {

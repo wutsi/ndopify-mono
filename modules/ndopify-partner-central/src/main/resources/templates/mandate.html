@@ -369,7 +369,7 @@
                                             <span class="co-brokerage-highlight__label" th:text="${b.label}"
                                                   data-co-brokerage-label>Votre co-courtage :</span>
                                             <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
-                                                    data-co-brokerage-figure>50 % (6,25M FCFA)</strong>
+                                                    data-co-brokerage-figure>50 % - 6,25M FCFA</strong>
                                         </div>
                                         <th:block th:if="${row.visit != null}">
                                             <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client})}"></div>
@@ -476,7 +476,7 @@
                                                 <span class="co-brokerage-highlight__label" th:text="${b.label}"
                                                       data-co-brokerage-label>Co-courtage :</span>
                                                 <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
-                                                        data-co-brokerage-figure>50 % (150K FCFA)</strong>
+                                                        data-co-brokerage-figure>50 % - 150K FCFA</strong>
                                             </div>
                                             <dl class="match__facts" data-match-facts>
                                                 <div th:each="fact : ${match.facts}">

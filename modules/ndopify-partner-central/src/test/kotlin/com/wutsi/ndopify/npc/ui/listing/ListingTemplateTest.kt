@@ -777,12 +777,12 @@ class ListingTemplateTest {
 
         val line = page.selectFirst("[data-listing-co-brokerage]")!!
         assertEquals(
-            "Co-courtage : 50 % (150K FCFA)",
+            "Co-courtage : 50 % - 150K FCFA",
             line.text().replace('\u00a0', ' '),
         )
         assertEquals("Co-courtage :", line.selectFirst("span")?.text())
         // Only the figure is bold
-        assertEquals("50 % (150K FCFA)", line.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
+        assertEquals("50 % - 150K FCFA", line.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
         // A quiet note in the other agent's block, never the card's highlighted block
         assertNull(page.selectFirst(".co-brokerage-highlight"))
     }

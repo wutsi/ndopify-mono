@@ -638,7 +638,7 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   publishing agent's boxed standard `agent-card` (`ListingView.agent`, no "Publié par", no phone number; unreadable:
   no card), whose profile link returns to the same listing URL, and that agent's co-brokerage share and estimate
   (#427), as a line of the *Bien d'un autre agent* block (`ListingView.coBrokerage`, `CoBrokerageLabels.other`): *Co-courtage :*
-  then the figure in bold, the rate and the compact amount in brackets — *50 % (150K FCFA)* — (the share alone without
+  then the figure in bold, the rate and the compact amount after a dash — *50 % - 150K FCFA* — (the share alone without
   one); not the match cards' `.co-brokerage-highlight` markup.
   It is read only on the read-only lens (`NdListingClient.coBrokerage(listOf(id))`, a failed read leaving the line out)
   and shows whether or not the page came from a `?match=`. A `?match=` is only a context hint: a visible
@@ -693,7 +693,7 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   card's title and above its facts and its visit (`MatchView.coBrokerage`, from the page's one
   `NdListingClient.coBrokerage(listingIds)` read of its co-brokerage matches; failing, no line): *Co-courtage :* then
   the figure (`CoBrokerageCallout.figure`, `.co-brokerage-highlight__value`) — the rate and the compact amount in
-  brackets, *50 % (150K FCFA)*, the only bold part, left-aligned beside the label, no box nor tint (2026-12-01) — the
+  after a dash, *50 % - 150K FCFA*, the only bold part, left-aligned beside the label, no box nor tint (2026-12-01) — the
   share alone when it can't be computed. The listing side's *Propositions et visites* card of another agent's client
   carries the same line, reading *Votre co-courtage :* from the mandate's own offer (`ProposalRow.coBrokerage`); an
   own-client card has none. An own-inventory match shows no block.

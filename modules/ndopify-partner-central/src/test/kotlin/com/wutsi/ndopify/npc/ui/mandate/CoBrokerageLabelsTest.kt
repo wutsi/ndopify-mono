@@ -50,15 +50,15 @@ class CoBrokerageLabelsTest {
     }
 
     @Test
-    fun `the cards read the label then the rate with the amount in brackets`() {
+    fun `the cards read the label then the rate then the amount after a dash`() {
         val offer = CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))
 
         assertEquals(
-            CoBrokerageCallout("Votre co-courtage :", "50 % (150K FCFA)"),
+            CoBrokerageCallout("Votre co-courtage :", "50 % - 150K FCFA"),
             CoBrokerageLabels.own(offer, formatter),
         )
         assertEquals(
-            CoBrokerageCallout("Co-courtage :", "50 % (150K FCFA)"),
+            CoBrokerageCallout("Co-courtage :", "50 % - 150K FCFA"),
             CoBrokerageLabels.other(offer, formatter),
         )
         assertEquals(

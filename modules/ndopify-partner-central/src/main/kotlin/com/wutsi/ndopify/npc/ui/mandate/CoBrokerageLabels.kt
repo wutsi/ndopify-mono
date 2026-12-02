@@ -5,7 +5,7 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
  * A match or proposal card's (or another agent's listing's) co-brokerage line: the label, then the figure, the only
- * bold part — the rate with the compact amount in brackets, "50 % (150K FCFA)", or the rate alone without an estimate.
+ * bold part — the rate with the compact amount after a dash, "50 % - 150K FCFA", or the rate alone without an estimate.
  */
 data class CoBrokerageCallout(
     val label: String,
@@ -57,5 +57,5 @@ object CoBrokerageLabels {
         CoBrokerageCallout("Co-courtage :", figure(offer, formatter))
 
     private fun figure(offer: CoBrokerage, formatter: TenantFormatter): String =
-        "${offer.rate} %" + (offer.amount?.let { " (" + formatter.compactMoney(it.amount, it.currency) + ")" } ?: "")
+        "${offer.rate} %" + (offer.amount?.let { " - " + formatter.compactMoney(it.amount, it.currency) } ?: "")
 }
