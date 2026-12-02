@@ -40,12 +40,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  *
  * `GET /mandates/{id}/contract` pre-fills the form from the mandate's current contract (a cancelled one included),
  * else 6 months, no fee and the default commission; a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its
- * page. `POST` validates the answers ([MandateContractRules]), then sends them with the approval request. Its outcome
- * ([MandateController.OUTCOME], worded by [MandateOutcomes] as on the mandate page) lands back on this page for `sent` /
- * `resent`, `email-conflict` (the customer's address is another account's) and `error` (a 5xx or no answer), and on
- * the mandate page for `changed` (a 403 / 404 / 409, or a form posted on a mandate that is gone or no longer sendable).
- * An outcome reaching this page once the mandate can't be sent any more (signed in between) is passed on to the
- * mandate page, never dropped.
+ * page. `POST` validates the answers ([MandateContractRules]), then sends them with the approval request and lands on
+ * the mandate page ([back], `redirect:/mandates/{id}`) with the flash ([MandateController.OUTCOME]) worded by
+ * [MandateOutcomes]: `sent` / `resent` success, `email-conflict` (the customer's address is another account's) and
+ * `error` (a 5xx or no answer) error, and `changed` for a 403 / 404 / 409 or a form posted on a mandate gone or no
+ * longer sendable. This page shows no outcome of its own.
  *
  * Above the form, *Ce que le client signera* ([MandateContractPreviews], the model's `preview`): the mandate's terms as
  * the contract templates print them, with a *Modifier le mandat* link to the edit page. It reads the customer (its
@@ -85,18 +84,12 @@ class MandateContractController(
         val agent = currentAgent.get() ?: throw SignInRequiredException()
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
-        // Spring consumed the flash on this GET: every redirect below hands it on, or the mandate page never shows it
-        val outcome = model.getAttribute(MandateController.OUTCOME) as? String
-        if (mandate.status !in SENDABLE) {
-            outcome?.let { redirect.addFlashAttribute(MandateController.OUTCOME, it) }
-            return back(mandate.id)
-        }
+        if (mandate.status !in SENDABLE) return back(mandate.id)
         val contract = contract(mandate)
         if (contract == null && mandate.contractId != null) {
-            // Never send the default terms for a contract whose own couldn't be read: that would reset them. An
-            // outcome that arrived (a send that succeeded) wins over FAILED, which is only for a direct open.
+            // Never send the default terms for a contract whose own couldn't be read: that would reset them.
             LOGGER.warn("Contract ${mandate.contractId} of mandate ${mandate.id} not readable")
-            redirect.addFlashAttribute(MandateController.OUTCOME, outcome ?: MandateController.FAILED)
+            redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.FAILED)
             return back(mandate.id)
         }
         val formatter = TenantFormatter(tenantContext.getTenant())
@@ -160,13 +153,6 @@ class MandateContractController(
         val customer = customer(mandate)
         val email = email(contract, customer)
         model.addAttribute("email", email)
-        (model.getAttribute(MandateController.OUTCOME) as? String)?.let { outcome ->
-            val words = MandateRules.words(mandate.mandateType, mandate.listingType)
-            MandateOutcomes.text(outcome, words, email?.let { "à $it" } ?: words.to, sale)?.let { text ->
-                model.addAttribute("outcomeText", text)
-                model.addAttribute("outcomeStyle", MandateOutcomes.style(outcome))
-            }
-        }
         model.addAttribute("signatureTtlDays", MandateRules.signatureTtlDays(contract))
         model.addAttribute("months", MandateContractRules.months(contract))
         val formatter = TenantFormatter(tenantContext.getTenant())
@@ -229,8 +215,7 @@ class MandateContractController(
                 MandateController.FAILED
             }
         redirect.addFlashAttribute(MandateController.OUTCOME, result)
-        // The mandate moved on: its own page says where it stands. Anything else is shown where the agent sent from.
-        return if (result == MandateController.CHANGED) back(id) else "redirect:/mandates/$id/contract"
+        return back(id)
     }
 
     private fun errorCode(ex: HttpClientErrorException): String? =

@@ -392,36 +392,11 @@ class MandateContractTemplateTest {
     }
 
     @Test
-    fun `the sent flash is a status at the top of the page`() {
-        withContract()
+    fun `the contract page shows no outcome flash`() {
+        val page = render(get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.SENT))
 
-        val response = mvc.perform(
-            get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.SENT),
-        ).andReturn().response.contentAsString
-        val page = Jsoup.parse(response)
-
-        val flash = page.selectFirst("[data-contract-flash]")!!
-        assertEquals("status", flash.attr("role"))
-        assertTrue(flash.hasClass("alert--success"))
-        assertEquals("Mandat envoyé à ray@gmail.com pour signature.", text(flash.selectFirst("p")))
-        assertTrue(response.indexOf("data-contract-flash") in 0 until response.indexOf("Ce que le client signera"))
-        assertEquals("Renvoyer", page.selectFirst("button[data-contract-submit]")?.text())
-        ScriptFixtures.write("mandate-contract-sent", page)
-    }
-
-    @Test
-    fun `an error flash is an alert`() {
-        val page = render(get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.FAILED))
-
-        val flash = page.selectFirst("[data-contract-flash]")!!
-        assertEquals("alert", flash.attr("role"))
-        assertTrue(flash.hasClass("alert--error"))
-        assertEquals("Action impossible pour le moment. Réessayez dans quelques instants.", text(flash.selectFirst("p")))
-    }
-
-    @Test
-    fun `no flash without an outcome`() {
-        assertNull(render("/mandates/201/contract").selectFirst("[data-contract-flash]"))
+        assertNull(page.selectFirst("[data-contract-flash]"))
+        assertNull(page.selectFirst("[data-contract-flash-text]"))
     }
 
     @Test
