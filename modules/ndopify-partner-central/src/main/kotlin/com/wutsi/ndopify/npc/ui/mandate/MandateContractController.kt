@@ -85,18 +85,18 @@ class MandateContractController(
         val agent = currentAgent.get() ?: throw SignInRequiredException()
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
+        // Spring consumed the flash on this GET: every redirect below hands it on, or the mandate page never shows it
+        val outcome = model.getAttribute(MandateController.OUTCOME) as? String
         if (mandate.status !in SENDABLE) {
-            // Spring consumed the flash on this GET: hand it on, or the mandate page would never show it
-            (model.getAttribute(MandateController.OUTCOME) as? String)?.let { outcome ->
-                redirect.addFlashAttribute(MandateController.OUTCOME, outcome)
-            }
+            outcome?.let { redirect.addFlashAttribute(MandateController.OUTCOME, it) }
             return back(mandate.id)
         }
         val contract = contract(mandate)
         if (contract == null && mandate.contractId != null) {
-            // Never send the default terms for a contract whose own couldn't be read: that would reset them
+            // Never send the default terms for a contract whose own couldn't be read: that would reset them. An
+            // outcome that arrived (a send that succeeded) wins over FAILED, which is only for a direct open.
             LOGGER.warn("Contract ${mandate.contractId} of mandate ${mandate.id} not readable")
-            redirect.addFlashAttribute(MandateController.OUTCOME, MandateController.FAILED)
+            redirect.addFlashAttribute(MandateController.OUTCOME, outcome ?: MandateController.FAILED)
             return back(mandate.id)
         }
         val formatter = TenantFormatter(tenantContext.getTenant())

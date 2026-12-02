@@ -226,6 +226,18 @@ class MandateContractControllerTest {
     }
 
     @Test
+    fun `show - a send whose contract can't be read on the way back still says sent`() {
+        doReturn(PENDING).whenever(mandateClient).get(201)
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR)).whenever(contractClient).get("c-201")
+
+        val result = mvc.perform(get("/mandates/201/contract").flashAttr(MandateController.OUTCOME, MandateController.SENT))
+            .andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertEquals("sent", outcome(result))
+    }
+
+    @Test
     fun `show - an unknown or non-numeric id goes to the home page`() {
         assertEquals("redirect:/", mvc.perform(get("/mandates/abc/contract")).andReturn().modelAndView?.viewName)
 
