@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261130b">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261202a">
     <link rel="stylesheet" href="assets/css/listing.css">
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <script src="assets/js/partner-central.js?v=20261130b" defer></script>
+    <script src="assets/js/partner-central.js?v=20261202a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -178,9 +178,17 @@
                         <span data-mandate-accepted></span></p>
                 </div>
 
-                <!-- Outcome of the last action (accepted, sent, signed, closed). -->
+                <!--
+                    Outcome of the last action (accepted, sent, resent, signed, closed, cancelled, or why a send
+                    couldn't be done). #466: a send from mandate/contract.html lands here, not on the contract page,
+                    so the agent reads the mandate's new status and next step under the flash. One tone per outcome:
+                    success (role="status"), warning when the mandate changed (role="status") or error (role="alert");
+                    the script sets the tone, the role and the one icon it shows.
+                -->
                 <div class="alert alert--success" role="status" tabindex="-1" hidden data-mandate-flash>
-                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-mandate-flash-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     <p data-mandate-flash-text></p>
                 </div>
 

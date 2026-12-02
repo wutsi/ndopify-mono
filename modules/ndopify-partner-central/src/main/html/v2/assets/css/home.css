@@ -615,6 +615,10 @@
     margin-bottom: var(--space-4);
 }
 
+[data-mandate-flash] p {
+    text-wrap: pretty;
+}
+
 /* Focused by script so it's read out after an action: not a control, so no focus ring. */
 [data-mandate-flash]:focus {
     outline: none;
@@ -939,18 +943,6 @@ h1.alert__title {
         grid-template-columns: 12rem minmax(0, 1fr);
         gap: var(--space-3);
     }
-}
-
-[data-contract-flash] {
-    margin-bottom: var(--space-4);
-}
-
-[data-contract-flash] p {
-    text-wrap: pretty;
-}
-
-[data-contract-flash]:focus {
-    outline: none;
 }
 
 /* The end section follows Sa recherche without the sections' separator: its box and a gap set it apart. */

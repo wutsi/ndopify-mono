@@ -2544,6 +2544,11 @@
         };
     }
 
+    // "le vendeur" → "au vendeur", "l'acheteur" → "à l'acheteur": where a contract went when its e-mail is unknown.
+    function partyTo(words) {
+        return words.the.indexOf("le ") === 0 ? "au " + words.the.slice(3) : "à " + words.the;
+    }
+
     function setStatusTag(el, status) {
         var tag = STATUS_TAGS[status];
         el.textContent = tag[0];
@@ -3512,6 +3517,15 @@
             $("[data-mandate-locked]").hidden = false;
             return;
         }
+        // #466: a send redirects here with its outcome. sent / resent put the sample PENDING_APPROVAL with a fresh
+        // deadline, as the send would have, before anything renders (a cold URL replays that state too).
+        var sendOutcome = params.get("outcome");
+        if (sendOutcome === "sent" || sendOutcome === "resent") {
+            var sentState = stateOf(id);
+            sentState.status = "PENDING_APPROVAL";
+            sentState.requestedAt = Date.now();
+            saveState(id, sentState);
+        }
         var mandate = MANDATES[id];
         var p = partyWords(mandate);
         var c = contactOf(id);
@@ -3655,7 +3669,16 @@
 
         var flash = $("[data-mandate-flash]");
 
-        function showFlash(text) {
+        // The outcome flash the server renders: success unless the outcome says otherwise (#466). A warning keeps
+        // role="status" (it happened, nothing failed); an error takes role="alert". The icon follows the tone, and
+        // the sentence already says what happened, so colour is never the only cue.
+        function showFlash(text, tone) {
+            tone = tone || "success";
+            flash.className = "alert alert--" + tone;
+            flash.setAttribute("role", tone === "error" ? "alert" : "status");
+            $all("[data-mandate-flash-icon]", flash).forEach(function (icon) {
+                icon.hidden = icon.getAttribute("data-mandate-flash-icon") !== tone;
+            });
             $("[data-mandate-flash-text]").textContent = text;
             flash.hidden = false;
             flash.focus();
@@ -4317,6 +4340,23 @@
         if (params.get("outcome") === "accepted") {
             showFlash("Mandat accepté. " + p.The + " est prévenu et reçoit vos coordonnées : contactez-le dès " +
                 "maintenant pour démarrer l'accompagnement.");
+            params.delete("outcome");
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+        }
+        // Back from mandate/contract.html (#466): the send's outcome, worded as the server words it on this page,
+        // where the agent reads the mandate's new status and the next step. The URL drops it after it is shown.
+        var sentTo = c.email ? "à " + c.email : partyTo(p);
+        var outcomeFlashes = {
+            sent: ["success", "Mandat envoyé " + sentTo + " pour signature."],
+            resent: ["success", "Mandat renvoyé " + sentTo + " pour signature."],
+            "email-conflict": ["error", "L'adresse e-mail " + p.of + " est déjà utilisée par un autre compte : " +
+                "corrigez-la avant de demander sa signature."],
+            error: ["error", "Action impossible pour le moment. Réessayez dans quelques instants."],
+            changed: ["warning", "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer."]
+        };
+        var sentOutcome = outcomeFlashes[params.get("outcome")];
+        if (sentOutcome) {
+            showFlash(sentOutcome[1], sentOutcome[0]);
             params.delete("outcome");
             window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
         }
@@ -7161,20 +7201,6 @@
         else edit.removeAttribute("aria-describedby");
     }
 
-    // #447: the outcome flash at the top of the page, as MandateController words it: sent / resent are success
-    // (role="status"), email-conflict / error are error (role="alert").
-    function showContractFlash(tone, text) {
-        var flash = $("[data-contract-flash]");
-        flash.className = "alert alert--" + tone;
-        flash.setAttribute("role", tone === "error" ? "alert" : "status");
-        $all("[data-contract-flash-icon]", flash).forEach(function (icon) {
-            icon.hidden = icon.getAttribute("data-contract-flash-icon") !== tone;
-        });
-        $("[data-contract-flash-text]", flash).textContent = text;
-        flash.hidden = false;
-        flash.focus();
-    }
-
     // The visit fee: "5000" becomes "5 000" as it is typed, like the closing page's rent.
     function initMandateContract() {
         bindAmount($("#visitFee"));
@@ -7183,32 +7209,9 @@
         var id = params.get("id") || "201";
         if (!MANDATES[id]) return;
         var p = partyWords(MANDATES[id]);
-        // #447: sending lands back here (production's redirect to /mandates/{id}/contract with the outcome). Opened
-        // by URL, ?outcome=sent / resent first puts the sample in PENDING_APPROVAL, as the send would have.
-        var outcome = params.get("outcome");
-        if ((outcome === "sent" || outcome === "resent") && stateOf(id).status !== "PENDING_APPROVAL") {
-            var sent = stateOf(id);
-            sent.status = "PENDING_APPROVAL";
-            sent.requestedAt = Date.now();
-            saveState(id, sent);
-        }
         var resend = stateOf(id).status === "PENDING_APPROVAL";
         renderContractPreview(id, resend, params);
-        var email = contactOf(id).email;
-        var flashes = {
-            sent: ["success", "Mandat envoyé à " + email + " pour signature."],
-            resent: ["success", "Mandat renvoyé à " + email + " pour signature."],
-            "email-conflict": ["error", "L'adresse e-mail " + p.of + " est déjà utilisée par un autre compte\u00A0: " +
-                "corrigez-la avant de demander sa signature."],
-            error: ["error", "Action impossible pour le moment. Réessayez dans quelques instants."]
-        };
-        if (flashes[outcome]) {
-            showContractFlash(flashes[outcome][0], flashes[outcome][1]);
-            params.delete("outcome");
-            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
-        }
-        // "le vendeur" → "au vendeur", "l'acheteur" → "à l'acheteur"
-        var to = p.the.indexOf("le ") === 0 ? "au " + p.the.slice(3) : "à " + p.the;
+        var to = partyTo(p);
         $("[data-contract-title]").textContent = "Envoyer le mandat " + to;
         $("[data-contract-intro]").textContent = "Confirmez les conditions que " + p.the + " acceptera en signant.";
         $("[data-contract-submit]").textContent = resend ? "Renvoyer" : "Envoyer " + to;
@@ -7259,7 +7262,7 @@
                 return;
             }
             // PROTOTYPE: simulates POST /v1/mandates/{id}/contract — the terms are stored on the contract and the
-            // mandate goes back to the client's signature (PENDING_APPROVAL); production redirects to this page (#447).
+            // mandate goes back to the client's signature (PENDING_APPROVAL).
             var next = stateOf(id);
             next.status = "PENDING_APPROVAL";
             next.requestedAt = Date.now();
@@ -7267,8 +7270,9 @@
             next.durationMonths = Number($("#contractDuration").value);
             next.visitFee = Number(($("#visitFee").value || "").replace(/\D/g, "")) || 0;
             saveState(id, next);
-            // #447: back to this page with its outcome, no longer to the mandate page.
-            window.location.href = "contract.html?id=" + encodeURIComponent(id) + "&outcome=" +
+            // #466: a successful send lands on the mandate page with its outcome, where the agent reads the new
+            // status and the next step.
+            window.location.href = "../mandate.html?id=" + encodeURIComponent(id) + "&outcome=" +
                 (resend ? "resent" : "sent");
         });
     }
