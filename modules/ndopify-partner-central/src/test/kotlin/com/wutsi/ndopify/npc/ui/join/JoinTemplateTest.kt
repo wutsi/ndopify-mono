@@ -184,6 +184,10 @@ class JoinTemplateTest {
         assertEquals("/join/experience", form(page).attr("action"))
         assertEquals(listOf("JUNIOR"), page.select("input[name=experienceLevel][checked]").map { it.`val`() })
         assertEquals(listOf("INDEPENDANT"), page.select("input[name=agentType][checked]").map { it.`val`() })
+        assertEquals(
+            listOf("Démarcheur", "Agent immobilier"),
+            page.select("input[name=agentType]").map { it.parent()!!.text() },
+        )
         assertEquals("/join", page.selectFirst("[data-prev]")?.attr("href"))
     }
 
@@ -344,7 +348,7 @@ class JoinTemplateTest {
                 "email" to "ray@gmail.com",
                 "whatsappNumber" to "+237670000001",
                 "experienceLevel" to "1 à 3 ans",
-                "agentType" to "Indépendant",
+                "agentType" to "Démarcheur",
                 "cityId" to "Yaoundé",
                 "neighborhoodIds" to "Bastos, Essos",
                 "mobileMoneyNumber" to "+237670000002",

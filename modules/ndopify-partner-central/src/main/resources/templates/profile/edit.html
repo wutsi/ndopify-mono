@@ -77,9 +77,9 @@
                     <legend class="choices__legend">Comment exercez-vous&nbsp;?</legend>
                     <div class="choices__grid">
                         <label class="choice"><input type="radio" name="agentType" value="INDEPENDANT" required
-                                                     th:checked="${#strings.equals(answers.agentType, 'INDEPENDANT')}"> <th:block th:text="${agentTypeLabels['INDEPENDANT']}">Indépendant</th:block></label>
+                                                     th:checked="${#strings.equals(answers.agentType, 'INDEPENDANT')}"> <th:block th:text="${agentTypeLabels['INDEPENDANT']}">Démarcheur</th:block></label>
                         <label class="choice"><input type="radio" name="agentType" value="REAL_ESTATE_AGENT" required
-                                                     th:checked="${#strings.equals(answers.agentType, 'REAL_ESTATE_AGENT')}"> <th:block th:text="${agentTypeLabels['REAL_ESTATE_AGENT']}">Rattaché à une agence immobilière</th:block></label>
+                                                     th:checked="${#strings.equals(answers.agentType, 'REAL_ESTATE_AGENT')}"> <th:block th:text="${agentTypeLabels['REAL_ESTATE_AGENT']}">Agent immobilier</th:block></label>
                     </div>
                     <p class="field__error" id="agentType-error" th:hidden="${errors['agentType'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['agentType']}"></span></p>
                 </fieldset>

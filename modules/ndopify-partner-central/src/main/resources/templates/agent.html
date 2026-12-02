@@ -37,7 +37,7 @@
                         </span>
                     </div>
                     <p class="agent-hero__meta" th:if="${profile.typeLabel != null or profile.city != null}">
-                        <span th:if="${profile.typeLabel != null}" th:text="${profile.typeLabel}">Indépendant</span>
+                        <span th:if="${profile.typeLabel != null}" th:text="${profile.typeLabel}">Démarcheur</span>
                         <span class="agent-hero__dot" aria-hidden="true"
                               th:if="${profile.typeLabel != null and profile.city != null}"> · </span>
                         <span th:if="${profile.city != null}" th:text="${profile.city}">Douala</span>
