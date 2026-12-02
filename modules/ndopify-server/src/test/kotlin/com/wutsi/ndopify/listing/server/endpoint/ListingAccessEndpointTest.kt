@@ -113,6 +113,17 @@ class ListingAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `another agent reads a published listing without its exact location`() {
+        userId = 12L
+
+        val listing = listing(100)
+        assertEquals("Near the embassy", listing.landmark)
+        assertNull(listing.accessDirections)
+        assertNull(listing.latitude)
+        assertNull(listing.longitude)
+    }
+
+    @Test
     fun `agent reads the exact location of its listing`() {
         val listing = listing(100)
 

@@ -40,7 +40,7 @@ class ListingMapperTest {
     fun `toListing maps the ownership verification both ways`() {
         val mapper = ListingMapper(ImageServiceLocal())
 
-        assertTrue(mapper.toListing(ListingEntity(ownershipVerified = true), emptyList(), true).ownershipVerified)
-        assertFalse(mapper.toListing(ListingEntity(), emptyList(), true).ownershipVerified)
+        assertTrue(mapper.toListing(ListingEntity(ownershipVerified = true), emptyList(), includeExactLocation = true).ownershipVerified)
+        assertFalse(mapper.toListing(ListingEntity(), emptyList(), includeExactLocation = true).ownershipVerified)
     }
 }
