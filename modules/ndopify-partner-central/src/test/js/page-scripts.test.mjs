@@ -164,6 +164,8 @@ const ALL_FIXTURES = [
     "offer-features-residential-rental", "find-property-residential-sale", "find-budget-building-sale",
     "listing-photos", "mandate-document-new", "mandate-document", "mandate-document-pdf", "mandate-document-image",
     "mandate-co-brokerage", "mandate-contract",
+    /* #447: the contract page of a sent mandate, with its preview warning, and with its outcome flash. */
+    "mandate-contract-pending", "mandate-contract-sent",
     /* #406: the five location steps, loaded as a browser without slim-select and without /locations does. */
     "join-area", "join-area-empty", "find-area", "offer-address", "profile-edit", "mandate-edit",
     /* #445: a rental's edit page, with its lease-term select. */
@@ -177,6 +179,13 @@ for (const name of ALL_FIXTURES) {
         assert.deepEqual((await load(name)).errors, []);
     });
 }
+
+test("mandate-contract-sent: the outcome flash takes the focus (#447)", async () => {
+    const { document, errors } = await load("mandate-contract-sent");
+    assert.deepEqual(errors, []);
+    assert.ok(document.querySelector("[data-contract-flash]"));
+    assert.equal(document.activeElement, document.querySelector("[data-contract-flash]"));
+});
 
 for (const name of ["find-contact-errors", "offer-contact-errors"]) {
     test(`${name}: the contact step opens on its error summary (#448)`, async () => {

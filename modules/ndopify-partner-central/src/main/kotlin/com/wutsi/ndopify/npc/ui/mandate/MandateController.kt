@@ -677,39 +677,9 @@ class MandateController(
     /** The flash outcome of the last action, worded after the mandate as it is now. */
     private fun outcome(outcome: String, view: MandateView, model: Model) {
         val to = view.contact?.let { "à ${it.email}" } ?: view.words.to
-        val text = when (outcome) {
-            ACCEPTED ->
-                "Mandat accepté. ${view.words.theUpper} est prévenu et reçoit vos coordonnées : " +
-                    "contactez-le dès maintenant pour démarrer l'accompagnement."
-            SENT -> "Mandat envoyé $to pour signature."
-            RESENT -> "Mandat renvoyé $to pour signature."
-            CLOSED -> if (view.sale) {
-                "Mandat fermé : félicitations pour cette vente !"
-            } else {
-                "Mandat fermé : félicitations pour ce bail !"
-            }
-            CANCELLED -> "Mandat annulé. Il ne figure plus dans vos mandats en cours."
-            SAVED -> "Mandat modifié."
-            SAVED_UNSENT ->
-                "Mandat modifié. L'ancienne version ne peut plus être signée : envoyez-le à nouveau pour que " +
-                    "${view.words.the} signe la nouvelle."
-
-            CHANGED -> "Ce mandat a changé entre-temps : vérifiez son état avant de recommencer."
-            EMAIL_CONFLICT ->
-                "L'adresse e-mail ${view.words.of} est déjà utilisée par un autre compte : " +
-                    "corrigez-la avant de demander sa signature."
-            FAILED -> "Action impossible pour le moment. Réessayez dans quelques instants."
-            else -> return
-        }
+        val text = MandateOutcomes.text(outcome, view.words, to, view.sale) ?: return
         model.addAttribute("outcomeText", text)
-        model.addAttribute(
-            "outcomeStyle",
-            when (outcome) {
-                CHANGED -> "warning"
-                FAILED, EMAIL_CONFLICT -> "error"
-                else -> "success"
-            },
-        )
+        model.addAttribute("outcomeStyle", MandateOutcomes.style(outcome))
     }
 
     /** The flash outcome of the co-brokerage page ([MandateCoBrokerageController]). */

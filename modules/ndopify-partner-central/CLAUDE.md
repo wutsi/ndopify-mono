@@ -338,8 +338,22 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   visite* (0 = none, in the tenant's currency), pre-filled from the current contract — never the defaults when the
   contract exists but can't be read — then submits `RequestMandateApprovalRequest`; its outcomes are `sent` /
   `resent`, `changed` (403/404/409), `email-conflict` for the 409 `CONTRACT_PARTY_MEMBERSHIP_CONFLICT` (the customer's
-  e-mail is another account's) and `error`, and a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its page.
-  It works without JS. Under the commission, *Soit environ 12,5M FCFA (sur 250M FCFA).*: the rate in money on the
+  e-mail is another account's) and `error`. Since #447, `sent`, `resent`, `email-conflict` and `error` land back on
+  the contract page, its flash worded by `MandateOutcomes` (the mandate page's own wording, shared, never copied);
+  `changed`, and a form posted on a mandate gone or no longer sendable, land on the mandate page. A mandate that isn't
+  ASSIGNED / PENDING_APPROVAL redirects to its page, handing on any outcome flash it was given (Spring consumes a flash
+  on the GET it targets), so a send signed in between still reads on the mandate page.
+  It works without JS. #447: above the form, the read-only *Ce que le client signera* (`MandateContractPreviews` →
+  `ContractPreviewView`, the model's `preview`) restates what the contract prints of the mandate: an identity line
+  (property type · city — neighbourhoods · the customer's name, each part left out when it can't be read), then the
+  terms with the labels, order and full amounts (web-core's `TenantFormatter.money`, never `compactMoney`) of
+  ndopify-server's four templates (`mandate/contract/search.mjml`, `listing.mjml`, `search_sale.mjml`,
+  `listing_sale.mjml`, values from `MandateContractGenerator`) — a sale its price alone, a rental (any listing type
+  but SALE) its rent and periodicity, *Caution*, *Avance sur loyer*, *Durée du bail*, *Préavis*, then *Emménagement
+  souhaité* (search) or *Disponible à partir du* (listing); an unset term has no row, except a rental's missing lease
+  term (*non précisée* and the hint that the commission can't be estimated). **A change to those templates or to the
+  generator must change `MandateContractPreviews` too.** Its *Modifier le mandat* opens the unchanged edit page, with
+  on PENDING_APPROVAL the one-line warning that saving cancels the sent contract. Under the commission, *Soit environ 12,5M FCFA (sur 250M FCFA).*: the rate in money on the
   base `MandateContractRules.base` mirrors from ndopify-server's `CoBrokerageEstimates.base` (a sale's price, a
   rental's rent × its lease term), rendered with the form's rate (`MandateContractRules.estimate`, compact amounts),
   not rendered without a base, hidden for an invalid rate, and updated by `mandate.js` as the rate is typed (display

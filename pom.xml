@@ -50,7 +50,7 @@
 
     <properties>
         <ndopify-dto.version>0.0.124</ndopify-dto.version>
-        <ndopify-web-core.version>0.0.12</ndopify-web-core.version>
+        <ndopify-web-core.version>0.0.13</ndopify-web-core.version>
 
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
