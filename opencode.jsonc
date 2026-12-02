@@ -34,6 +34,12 @@
     { "action": "shell", "resource": "gh * --repo=*", "effect": "deny" },
     { "action": "shell", "resource": "gh * -R*", "effect": "deny" },
     { "action": "shell", "resource": "gh * -R *", "effect": "deny" },
+    // `--repo`/`-R` is a global flag, so GitHub CLI also accepts it before the
+    // subcommand (`gh -Rowner/repo pr view 1`); deny that position too.
+    { "action": "shell", "resource": "gh -R*", "effect": "deny" },
+    { "action": "shell", "resource": "gh -R *", "effect": "deny" },
+    { "action": "shell", "resource": "gh --repo *", "effect": "deny" },
+    { "action": "shell", "resource": "gh --repo=*", "effect": "deny" },
 
     // Shared read-only inspection list. Every agent may run these; this is the
     // one place the list lives. Write and arbitrary-execution verbs stay out.
