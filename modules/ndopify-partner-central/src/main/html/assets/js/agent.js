@@ -55,8 +55,8 @@
     };
 
     var AGENT_TYPE_LABELS = {
-        INDEPENDANT: "Indépendant",
-        REAL_ESTATE_AGENT: "Rattaché à une agence immobilière"
+        INDEPENDANT: "Démarcheur",
+        REAL_ESTATE_AGENT: "Agent immobilier"
     };
 
     var SINCE_FORMAT = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" });

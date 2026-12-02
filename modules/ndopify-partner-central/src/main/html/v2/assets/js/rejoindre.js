@@ -91,8 +91,8 @@
     };
 
     var AGENT_TYPE_LABELS = {
-        INDEPENDANT: "Indépendant",
-        REAL_ESTATE_AGENT: "Rattaché à une agence immobilière"
+        INDEPENDANT: "Démarcheur",
+        REAL_ESTATE_AGENT: "Agent immobilier"
     };
 
     /* ---------- Storage (fails soft: private mode, quota) ---------- */
@@ -439,7 +439,7 @@
         return {
             fields: [
                 radioField("experienceLevel", "Indiquez depuis combien de temps vous exercez."),
-                radioField("agentType", "Indiquez si vous êtes indépendant ou rattaché à une agence.")
+                radioField("agentType", "Indiquez si vous êtes démarcheur ou agent immobilier.")
             ],
             collect: function () {
                 return {
