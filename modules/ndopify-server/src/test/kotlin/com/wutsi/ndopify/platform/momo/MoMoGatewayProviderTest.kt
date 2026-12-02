@@ -97,4 +97,10 @@ class MoMoGatewayProviderTest {
         listOf("+237660000044", "+237620000000")
             .forEach { number -> assertNull(realProvider.getByPhoneNumber(number), number) }
     }
+
+    @Test
+    fun `number without a leading plus resolves to no gateway`() {
+        assertNull(realProvider.getByPhoneNumber("237671234567"))
+        assertNull(realProvider.getByPhoneNumber("237699123456"))
+    }
 }

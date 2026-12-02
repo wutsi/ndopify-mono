@@ -334,6 +334,22 @@ class CreateAgentEndpointTest : AbstractAgentEndpointTest() {
     }
 
     @Test
+    fun `mobile money number without a leading plus`() {
+        val request = CreateAgentRequest(
+            firstName = "Yo",
+            lastName = "Man",
+            email = "no.plus@gmail.com",
+            mobileMoneyNumber = "237671234567",
+            whatsappNumber = "+237660000044"
+        )
+        val response = rest.postForEntity("/v1/agents", request, ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.PAYMENT_METHOD_NUMBER_NOT_VALID, response.body?.error?.code)
+        assertNull(partyService.findByEmailOrNull("no.plus@gmail.com"))
+    }
+
+    @Test
     fun `email delivery failure`() {
         smtp.stop()
 
