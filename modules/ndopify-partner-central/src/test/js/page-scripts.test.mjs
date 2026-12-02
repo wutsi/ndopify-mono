@@ -180,6 +180,13 @@ for (const name of ALL_FIXTURES) {
     });
 }
 
+test("mandate-contract-sent: the outcome flash takes the focus (#447)", async () => {
+    const { document, errors } = await load("mandate-contract-sent");
+    assert.deepEqual(errors, []);
+    assert.ok(document.querySelector("[data-contract-flash]"));
+    assert.equal(document.activeElement, document.querySelector("[data-contract-flash]"));
+});
+
 for (const name of ["find-contact-errors", "offer-contact-errors"]) {
     test(`${name}: the contact step opens on its error summary (#448)`, async () => {
         const { document, errors } = await load(name);
