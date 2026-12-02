@@ -15,11 +15,7 @@ class MoMoGatewayMtn(
 ) : MoMoGateway {
     override fun getPhoneNumberPrefixes(countryCode: String): List<String> {
         when (countryCode) {
-            "CM" -> return listOf(
-                "23767",
-                "237650", "237651", "237652", "237653", "237654",
-                "237680", "237681", "237682", "237683", "237684",
-            )
+            "CM" -> return listOf("23767", "23768", "237650", "237651", "237652", "237653", "237654")
 
             else -> throw MoMoException(
                 error = MoMoError(code = MoMoErrorCode.UNSUPPORTED_COUNTRY),

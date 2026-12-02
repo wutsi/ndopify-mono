@@ -3,6 +3,13 @@ package com.wutsi.ndopify.platform.momo
 import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.dto.MoMoGatewayType
 
+/**
+ * Resolves a phone number's gateway: the first gateway of [all] that declares a matching prefix.
+ *
+ * Because the first match wins, two gateways must never claim overlapping prefixes for the same country — the
+ * result would then depend on the gateways' order. Every gateway added to [all] must be added to
+ * `MoMoGatewayPrefixesTest`, which rejects an overlap.
+ */
 class MoMoGatewayProvider(
     private val mtn: MoMoGateway,
 ) {

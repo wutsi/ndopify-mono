@@ -270,6 +270,27 @@ class CreateAgentEndpointTest : AbstractAgentEndpointTest() {
     }
 
     @Test
+    fun `create with an MTN number of the 685-689 range`() {
+        val request = CreateAgentRequest(
+            firstName = "Sixty",
+            lastName = "Eight",
+            email = "sixty.eight@gmail.com",
+            mobileMoneyNumber = "+237686123456",
+            whatsappNumber = "+237650000021",
+            cityId = 2370201L,
+        )
+
+        val response = rest.postForEntity("/v1/agents", request, CreateAgentResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+
+        val party = partyService.findByEmailOrNull(request.email)
+        val paymentMethod = paymentMethodService.findByParty(party!!).first()
+        assertEquals(request.mobileMoneyNumber, paymentMethod.number)
+        assertEquals(PaymentMethodStatus.PENDING_VERIFICATION, paymentMethod.status)
+    }
+
+    @Test
     fun `invalid method payment number`() {
         val request = CreateAgentRequest(
             firstName = "Yo",
