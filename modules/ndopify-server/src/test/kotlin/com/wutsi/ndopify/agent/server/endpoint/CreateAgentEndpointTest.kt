@@ -10,6 +10,7 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.party.dto.IdentificationType
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.PaymentMethodStatus
+import com.wutsi.ndopify.party.dto.PaymentMethodType
 import com.wutsi.ndopify.party.dto.SearchKycCaseRequest
 import com.wutsi.ndopify.party.server.service.KycService
 import com.wutsi.ndopify.party.server.service.PartyService
@@ -270,6 +271,33 @@ class CreateAgentEndpointTest : AbstractAgentEndpointTest() {
     }
 
     @Test
+    fun `create with an Orange Money number`() {
+        val request = CreateAgentRequest(
+            firstName = "Ray",
+            lastName = "Sponsible",
+            email = "orange.money@gmail.com",
+            mobileMoneyNumber = "+237699123456",
+            whatsappNumber = "+237650000000",
+            agentType = AgentType.REAL_ESTATE_AGENT,
+            experienceLevel = ExperienceLevel.SENIOR,
+
+            biography = "Top agent in town",
+            cityId = 2370201L,
+            neighborhoodIds = listOf(111L, 222L),
+        )
+
+        val response = rest.postForEntity("/v1/agents", request, CreateAgentResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+
+        val party = partyService.findByEmailOrNull(request.email)
+        val paymentMethod = paymentMethodService.findByParty(party!!).first()
+        assertEquals("+237699123456", paymentMethod.number)
+        assertEquals(PaymentMethodType.MOBILE_MONEY, paymentMethod.type)
+        assertEquals(PaymentMethodStatus.PENDING_VERIFICATION, paymentMethod.status)
+    }
+
+    @Test
     fun `create with an MTN number of the 685-689 range`() {
         val request = CreateAgentRequest(
             firstName = "Sixty",
@@ -303,6 +331,22 @@ class CreateAgentEndpointTest : AbstractAgentEndpointTest() {
 
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
         assertEquals(ErrorCode.PAYMENT_METHOD_NUMBER_NOT_VALID, response.body?.error?.code)
+    }
+
+    @Test
+    fun `mobile money number without a leading plus`() {
+        val request = CreateAgentRequest(
+            firstName = "Yo",
+            lastName = "Man",
+            email = "no.plus@gmail.com",
+            mobileMoneyNumber = "237671234567",
+            whatsappNumber = "+237660000044"
+        )
+        val response = rest.postForEntity("/v1/agents", request, ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.PAYMENT_METHOD_NUMBER_NOT_VALID, response.body?.error?.code)
+        assertNull(partyService.findByEmailOrNull("no.plus@gmail.com"))
     }
 
     @Test

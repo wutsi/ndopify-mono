@@ -24,6 +24,8 @@ class MoMoGatewayMtn(
         }
     }
 
+    override fun supportsKycMatch(): Boolean = true
+
     override fun kycMatch(request: MoMoKycMatchRequest): MoMoKycMatchResponse {
         collection.authenticate()
         val info = collection.userBasicInfo(request.phoneNumber)

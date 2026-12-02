@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.platform.momo
 
+import com.google.i18n.phonenumbers.NumberParseException
 import com.wutsi.ndopify.platform.util.PhoneNumberUtils
 import com.wutsi.ndopify.refdata.dto.MoMoGatewayType
 
@@ -12,9 +13,15 @@ import com.wutsi.ndopify.refdata.dto.MoMoGatewayType
  */
 class MoMoGatewayProvider(
     private val mtn: MoMoGateway,
+    private val orange: MoMoGateway,
 ) {
+    /** `null` when no gateway serves the number, including a number libphonenumber can't parse (no leading `+`). */
     fun getByPhoneNumber(phoneNumber: String): MoMoGateway? {
-        val countryCode = PhoneNumberUtils.extractCountryCode(phoneNumber)
+        val countryCode = try {
+            PhoneNumberUtils.extractCountryCode(phoneNumber)
+        } catch (_: NumberParseException) {
+            return null
+        }
         val normalizedPhoneNumber = PhoneNumberUtils.normalize(phoneNumber)
         return all().find { gateway -> supports(normalizedPhoneNumber, countryCode, gateway) }
     }
@@ -32,9 +39,10 @@ class MoMoGatewayProvider(
     fun get(type: MoMoGatewayType): MoMoGateway? {
         return when (type) {
             MoMoGatewayType.MTN -> mtn
+            MoMoGatewayType.ORANGE -> orange
             else -> null
         }
     }
 
-    private fun all(): List<MoMoGateway> = listOf(mtn)
+    fun all(): List<MoMoGateway> = listOf(mtn, orange)
 }

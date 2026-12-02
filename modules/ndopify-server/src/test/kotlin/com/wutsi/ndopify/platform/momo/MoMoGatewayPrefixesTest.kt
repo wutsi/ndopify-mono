@@ -1,13 +1,14 @@
 package com.wutsi.ndopify.platform.momo
 
 import com.wutsi.ndopify.platform.momo.mtn.MoMoGatewayMtn
+import com.wutsi.ndopify.platform.momo.orange.MoMoGatewayOrange
 import org.mockito.Mockito.mock
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
 class MoMoGatewayPrefixesTest {
     // The same gateways as MoMoGatewayProvider.all(): a new gateway joins both.
-    private val gateways = listOf<MoMoGateway>(MoMoGatewayMtn(mock()))
+    private val gateways = listOf<MoMoGateway>(MoMoGatewayMtn(mock()), MoMoGatewayOrange())
     private val countries = listOf("CM")
 
     @Test

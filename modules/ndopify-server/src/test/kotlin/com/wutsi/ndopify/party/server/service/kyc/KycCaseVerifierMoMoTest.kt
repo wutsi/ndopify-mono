@@ -63,6 +63,7 @@ class KycCaseVerifierMoMoTest {
     fun setUp() {
         doReturn(now).whenever(clock).millis()
         doReturn(gateway).whenever(gatewayProvider).getByPhoneNumber(any())
+        doReturn(true).whenever(gateway).supportsKycMatch()
     }
 
     @AfterEach
@@ -219,5 +220,33 @@ class KycCaseVerifierMoMoTest {
         val results = verifier.verify(case)
 
         assertTrue(results.isEmpty())
+    }
+
+    @Test
+    fun `number of an operator without KYC check is skipped`() {
+        setUpPaymentMethods(momo)
+        doReturn(false).whenever(gateway).supportsKycMatch()
+
+        val results = verifier.verify(case)
+
+        assertTrue(results.isEmpty())
+        verify(gateway, never()).kycMatch(any())
+    }
+
+    @Test
+    fun `skipped method does not drop the other methods`() {
+        val orangeGateway = mock<MoMoGateway>()
+        val orange = momo.copy(id = "payment-method-2", number = "+237699123456")
+        setUpPaymentMethods(orange, momo)
+        setUpMatch()
+        doReturn(orangeGateway).whenever(gatewayProvider).getByPhoneNumber(orange.number)
+        doReturn(gateway).whenever(gatewayProvider).getByPhoneNumber(momo.number)
+        doReturn(false).whenever(orangeGateway).supportsKycMatch()
+
+        val results = verifier.verify(case)
+
+        assertEquals(1, results.size)
+        assertEquals(KycStatus.VERIFIED, results[0].status)
+        assertEquals(momo, results[0].paymentMethod)
     }
 }

@@ -8,6 +8,7 @@ import com.wutsi.ndopify.platform.momo.mtn.MtnUserProvider
 import com.wutsi.ndopify.platform.momo.mtn.impl.MtnUserProviderProduction
 import com.wutsi.ndopify.platform.momo.mtn.impl.MtnUserProviderSandbox
 import com.wutsi.ndopify.platform.momo.mtn.model.MtnEnvironment
+import com.wutsi.ndopify.platform.momo.orange.MoMoGatewayOrange
 import com.wutsi.ndopify.platform.util.http.Http
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.http.client.HttpClientSettings
@@ -31,8 +32,14 @@ class MoMoConfiguration(
     @Bean
     fun moMoGatewayProvider(): MoMoGatewayProvider {
         return MoMoGatewayProvider(
-            mtn = moMoGatewayMtn()
+            mtn = moMoGatewayMtn(),
+            orange = moMoGatewayOrange()
         )
+    }
+
+    @Bean
+    fun moMoGatewayOrange(): MoMoGatewayOrange {
+        return MoMoGatewayOrange()
     }
 
     @Bean

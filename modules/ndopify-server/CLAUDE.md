@@ -1013,7 +1013,8 @@ There's also a non-domain **`platform`** package holding shared infrastructure (
 
 - `platform/momo` — mobile-money providers, used by `KycVerifierMoMo` to KYC-verify a mobile-money
   number/holder-name match. `MoMoGateway` is the interface; `MoMoGatewayProvider` picks an implementation from
-  `MoMoGatewayType` (`refdata.dto`). Only `MTN` (`mtn/MoMoGatewayMtn`) is wired up today.
+  `MoMoGatewayType` (`refdata.dto`). `MTN` (`mtn/MoMoGatewayMtn`, with its API) and `ORANGE`
+  (`orange/MoMoGatewayOrange`, prefixes only, no KYC check, no API: #451) are wired up.
 - `platform/storage` — file storage (`StorageService`, `StorageServiceProvider`) with `local` and `s3`
   implementations, selected via `ndopify.storage.default-type`. `upload/DirectUploadService` presigns a browser upload
   under a prefix (`presignedUploadUrl`, TTL `ndopify.storage.upload-url-ttl-seconds`, 600) and verifies the uploaded
