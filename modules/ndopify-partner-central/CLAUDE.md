@@ -158,7 +158,7 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   200 most populated cities and a city change reloading that city's neighbourhoods; intl-tel-input posting
   E.164 through a hidden input, "same as WhatsApp"); every step still posts without it. `src/main/html/` (pages and
   assets, incl. the client-side wizard `rejoindre.js`) is the prototype: never serve it, and never delete or "clean
-  up" anything in it. The login page links to `/join`.
+  up" anything in it. The login page links to `/join`. the payment step shows the accepted operators (*Comptes acceptés :*, MTN Mobile Money and Orange Money logos in `public/assets/images/`, decorative images with the names as text, static), above the field (#454).
 - `LocationController` (`GET /locations`) is a public JSON proxy to `GET /v1/locations` for the city/neighbourhood
   dropdowns: same query parameters, but only `CITY`/`NEIGHBORHOOD`, country forced to the tenant's, `limit` capped
   at 50. The page scripts fetch it 50 at a time (`window.NdUtil.locations`, `util.js`): a city's neighbourhoods in
