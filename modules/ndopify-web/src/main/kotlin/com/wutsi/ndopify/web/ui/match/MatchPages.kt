@@ -276,7 +276,7 @@ object MatchPages {
                     ?.let { "$it, comme demandé" },
                 availability,
                 mandate.leaseTerm
-                    ?.takeIf { !sale && match.leaseTermScore == 1.0 && listing.leaseTerm == it }
+                    ?.takeIf { it > 0 && !sale && match.leaseTermScore == 1.0 && listing.leaseTerm == it }
                     ?.let { "Bail de $it mois, comme demandé" },
             )
         }.map { FitReason(it) }

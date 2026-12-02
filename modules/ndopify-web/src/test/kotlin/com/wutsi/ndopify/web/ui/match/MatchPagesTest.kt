@@ -212,6 +212,11 @@ class MatchPagesTest {
     }
 
     @Test
+    fun `fit - rental zero-month lease term counts as missing`() {
+        assertTrue(leaseReasons(0, 0, 1.0).none { it.contains("Bail") })
+    }
+
+    @Test
     fun `fit - sale has no lease reason`() {
         assertTrue(leaseReasons(12, 12, 1.0, sale = true).none { it.contains("Bail") })
     }
