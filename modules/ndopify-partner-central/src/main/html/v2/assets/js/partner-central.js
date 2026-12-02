@@ -2452,7 +2452,8 @@
             share: share,
             amount: Math.round(base * rate / 100 * share / 100),
             base: base,
-            sale: sale
+            sale: sale,
+            leaseTerm: sale ? null : fields.leaseTerm
         };
     }
 
@@ -3745,7 +3746,7 @@
                     (info.amount == null ? "." : " ; le montant reste une estimation.")
                 : info.amount == null ? null : info.sale
                     ? "Estimé sur le prix du mandat ; le montant définitif dépend de la vente."
-                    : "Estimé sur le loyer du mandat ; le montant définitif dépend du bail\u00A0signé.";
+                    : "Estimé sur " + info.leaseTerm + "\u00A0mois de loyer ; le montant définitif dépend du bail\u00A0signé.";
             hint.hidden = hintText == null;
             if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }

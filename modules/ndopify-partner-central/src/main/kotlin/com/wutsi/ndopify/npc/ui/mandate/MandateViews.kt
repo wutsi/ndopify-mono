@@ -152,7 +152,7 @@ object MandateViews {
                     hint = if (status in MandateRules.ACTIVE && listingPublished) {
                         CoBrokerageLabels.frozen(offer.amount != null)
                     } else {
-                        offer.amount?.let { CoBrokerageLabels.hint(sale) }
+                        offer.amount?.let { CoBrokerageLabels.hint(if (sale) null else mandate.leaseTerm) }
                     },
                     editable = status in MandateRules.ACTIVE && !listingPublished,
                 )

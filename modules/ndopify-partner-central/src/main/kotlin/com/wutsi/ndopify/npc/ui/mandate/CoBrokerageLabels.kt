@@ -37,11 +37,14 @@ object CoBrokerageLabels {
             base = offer.base?.let { formatter.compactMoney(it.amount, it.currency) },
         )
 
-    /** The estimate sentence, per the mandate's base; null is the section's own when it has no estimate. */
-    fun hint(sale: Boolean): String = if (sale) {
+    /**
+     * The estimate sentence, per the mandate's base: a sale's price, or a rental's rent over its [leaseTerm] in
+     * months — null for a sale. Naming the months tells the agent the base is the total rent, not the monthly one.
+     */
+    fun hint(leaseTerm: Int?): String = if (leaseTerm == null) {
         "Estimé sur le prix du mandat ; le montant définitif dépend de la vente."
     } else {
-        "Estimé sur le loyer du mandat ; le montant définitif dépend du bail\u00A0signé."
+        "Estimé sur $leaseTerm\u00A0mois de loyer ; le montant définitif dépend du bail\u00A0signé."
     }
 
     /** The frozen row's hint, once the listing is published; the estimate's caveat stays when an amount is shown. */

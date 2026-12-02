@@ -903,7 +903,7 @@ listing's quiet line are unchanged. One URL per state:
 |---|---|
 | `mandate.html?id=301` | A sale with a known rate and base: *50 % — 6,25M FCFA (sur 250M FCFA)*, the hint *Estimé sur le prix du mandat ; le montant définitif dépend de la vente.*, *Modifier* (Actif). |
 | `mandate.html?id=302` | A non-default share: *40 % — 1,26M FCFA (sur 45M FCFA)* (7 % of 45M, then 40 %). |
-| `mandate.html?id=202` | A rental: *50 % — 72K FCFA (sur 1,44M FCFA)* (10 % of 12 × 120 000), the hint naming the signed lease; *En approbation*, *Modifier*. |
+| `mandate.html?id=202` | A rental: *50 % — 72K FCFA (sur 1,44M FCFA)* (10 % of 12 × 120 000), the hint *Estimé sur 12 mois de loyer ; le montant définitif dépend du bail signé.* (revision 2026-12-01: was *Estimé sur le loyer du mandat ; …*, which read as the monthly rent); *En approbation*, *Modifier*. |
 | `mandate.html?id=204` | A signed rental with no lease term: *50 %* alone, no amount, no base. |
 | `mandate.html?id=201` / `?id=104` (once offer 104 is accepted on `index.html`) | No contract: the share alone; 201 is a renter, 104 a buyer. |
 | `mandate.html?id=305` | A zero share and no contract: *0 %* alone; *Assigné*, *Modifier*. |
