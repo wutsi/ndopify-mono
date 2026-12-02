@@ -7,3 +7,4 @@ the module docs and the rule sets. Writing, format, promotion: see *Memory* unde
 
 - 2026-11-30 · [analyst] An issue body can restate an already-merged story's acceptance criteria verbatim; diff its Original request against the merged baseline before grooming — nearly planned #427's shipped feature again instead of #440's four-item delta. (#440)
 - 2026-12-01 · [reviewer] When a POST starts redirecting to a page whose GET can itself redirect, every redirect branch of that GET must hand on the flash it was given (Spring consumes it there), not only the obvious one — otherwise a success can be reported as a failure. (#463)
+- 2026-12-02 · [analyst] A marketing sentence can bundle several unbuilt money promises; audit every money claim on a page, not only the one the story names — kept a false visit-indemnity promise through prototype review and needed a revision round. (#472)
