@@ -40,12 +40,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  *
  * `GET /mandates/{id}/contract` pre-fills the form from the mandate's current contract (a cancelled one included),
  * else 6 months, no fee and the default commission; a mandate that isn't ASSIGNED / PENDING_APPROVAL redirects to its
- * page. `POST` validates the answers ([MandateContractRules]), then sends them with the approval request. Its outcome
- * ([MandateController.OUTCOME], worded by [MandateOutcomes] as on the mandate page) lands back on this page for `sent` /
- * `resent`, `email-conflict` (the customer's address is another account's) and `error` (a 5xx or no answer), and on
- * the mandate page for `changed` (a 403 / 404 / 409, or a form posted on a mandate that is gone or no longer sendable).
- * An outcome reaching this page once the mandate can't be sent any more (signed in between) is passed on to the
- * mandate page, never dropped.
+ * page. `POST` validates the answers ([MandateContractRules]), then sends them with the approval request and lands on
+ * the mandate page ([back], `redirect:/mandates/{id}`) with the flash ([MandateController.OUTCOME]) worded by
+ * [MandateOutcomes]: `sent` / `resent` success, `email-conflict` (the customer's address is another account's) and
+ * `error` (a 5xx or no answer) error, and `changed` for a 403 / 404 / 409 or a form posted on a mandate gone or no
+ * longer sendable. This page shows no outcome of its own.
  *
  * Above the form, *Ce que le client signera* ([MandateContractPreviews], the model's `preview`): the mandate's terms as
  * the contract templates print them, with a *Modifier le mandat* link to the edit page. It reads the customer (its
@@ -229,8 +228,7 @@ class MandateContractController(
                 MandateController.FAILED
             }
         redirect.addFlashAttribute(MandateController.OUTCOME, result)
-        // The mandate moved on: its own page says where it stands. Anything else is shown where the agent sent from.
-        return if (result == MandateController.CHANGED) back(id) else "redirect:/mandates/$id/contract"
+        return back(id)
     }
 
     private fun errorCode(ex: HttpClientErrorException): String? =
