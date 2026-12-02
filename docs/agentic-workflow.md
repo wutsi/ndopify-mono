@@ -34,11 +34,11 @@ built when the story changes UI.
 
 | Agent | Role | Model | May / may not |
 | --- | --- | --- | --- |
-| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the default branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
-| `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under the module's `src/main/html/`; no production code, no git, no issue edits; launched by the analyst, never by you |
-| `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
-| `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
-| `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head; never moves a story to Done |
+| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the default branch | `deepseek/deepseek-flash#high` | may edit, run the commands in *What each agent may run*, and launch only the `designer`; never implements the story |
+| `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under the module's `src/main/html/`; runs only `impeccable`; no production code, no git, no issue edits |
+| `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash` | may edit, run the commands in *What each agent may run*, launch `general` and `explore`; cannot merge, review or close the pull request |
+| `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit, run the commands in *What each agent may run*, launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
+| `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; runs only the merge/deploy commands in *What each agent may run*; only merges an approved head; never moves a story to Done |
 
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files; the keys
 each agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
@@ -49,6 +49,34 @@ skills each agent needs, and where they are installed, are in
 process (`UX-1`–`UX-5`) in
 [.claude/references/engineering/web-principles.md](../.claude/references/engineering/web-principles.md): the
 journey, the states and the critique are part of the gate, not a suggestion.
+
+## What each agent may run
+
+OpenCode asks before every shell command unless an allow rule grants it. Every agent gets one shared read-only list,
+defined once in [`opencode.jsonc`](../opencode.jsonc) — inspection verbs such as `grep`, `head`, `cat`, `sed`, `find`
+and `jq`. The agent-specific allow-list lives in the agent's frontmatter for the five named agents; the primary
+orchestrator and its `general` child get their read-only rules in `opencode.jsonc`. A compound command is checked one
+subcommand at a time, so a chain runs only when every part is allowed; `cd` is allowed because it only sets the next
+subcommand's working directory, which is checked on its own. Everything outside those lists asks — `heroku`, `curl`,
+`wget`, `gh secret`, `gh api` outside the narrow review/actions reads, a push outside the agent's branch (the
+analyst's `HEAD:main` plan publish and the developer/reviewer `HEAD:main` releases excepted). The in-place forms
+`sed -i`, `find -delete`/`-exec`, `tee` and `xargs` ask, and a cross-repository `--repo` (or `-R`) and a `gh api --hostname`
+are denied.
+
+| Agent | Runs without asking (besides the shared read-only list) |
+| --- | --- |
+| `analyst` | `git fetch`, `git worktree add/remove` under `.worktrees/`, `git -C <worktree> status/merge-base/rebase/add/diff/commit`, `git log`, `git branch -D <story-branch>`, `git -C <worktree> push origin HEAD:main`, `gh repo view`, `gh issue view/edit/comment`, `gh project list/item-list/field-list/item-edit` |
+| `designer` | `impeccable …` and `npx impeccable …` |
+| `developer` | read-only `git`, branch pushes and `HEAD:main` releases, `git add/commit/checkout -- pom.xml/rebase/cherry/worktree`, `gh repo view`, `gh issue view/edit/comment/close`, `gh pr create/view/checks/comment`, `gh run list/watch`, `gh project list/item-list/field-list/item-edit`, `mvn …`, the narrow `gh api` review-comment read and reply |
+| `reviewer` | read-only `git`, branch pushes and `HEAD:main` releases, `gh pr view/diff/checks/review/comment`, `gh issue view/comment`, `gh project list/item-list/field-list`, `gh run list/watch/view`, `mvn …`, the narrow `gh api` review reads, posts and replies |
+| `deployer` | `gh pr view/checks/merge`, `gh issue view/close/comment`, `gh project list/item-list/field-list/item-edit`, `gh run view/watch`, `git worktree list/remove`, `git branch --list/-D <story-branch>`, `git status`, the narrow `gh api` review and actions reads |
+
+`build` and `general` (the `story` and `ship-sprint` orchestrators) may run only the shared read-only list plus
+`gh repo view`, `gh issue view`, `gh pr list`, `gh pr view`, `gh project list` and `gh project item-list` without
+asking; their `gh api` routing and GraphQL reads ask.
+
+The exact rules are the shared list in `opencode.jsonc` and each agent file's frontmatter; this table is the summary.
+An unknown command asks, and a rejected command is reported, never worked around.
 
 ## Running it
 
