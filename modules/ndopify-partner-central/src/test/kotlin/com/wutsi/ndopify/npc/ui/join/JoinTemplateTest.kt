@@ -36,6 +36,7 @@ import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -278,6 +279,55 @@ class JoinTemplateTest {
 
         assertNull(page.selectFirst("[data-same-as-whatsapp]"))
         assertEquals("+237670000002", page.selectFirst("#mobileMoneyNumber")?.`val`())
+    }
+
+    @Test
+    fun `the payment step lists the accepted operators above the field`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        val page = render(get("/join?step=payment"))
+
+        val operators = page.selectFirst("[data-step=payment] .momo-operators")!!
+        assertEquals("Comptes acceptés :", operators.selectFirst("#momo-operators-title")?.text())
+        assertEquals("momo-operators-title", operators.selectFirst("ul")?.attr("aria-labelledby"))
+        assertEquals(listOf("MTN Mobile Money", "Orange Money"), operators.select("li").map { it.text() })
+        val logos = operators.select("img")
+        assertEquals(listOf("/assets/images/mobile-money-mtn.png", "/assets/images/mobile-money-orange.png"), logos.map { it.attr("src") })
+        assertTrue(logos.all { it.hasAttr("alt") && it.attr("alt").isEmpty() })
+        assertTrue(logos.all { it.attr("width") == "32" && it.attr("height") == "32" })
+        // Above the field: the block comes before the field in document order.
+        assertTrue(operators.elementSiblingIndex() < page.selectFirst("[data-step=payment] .field")!!.elementSiblingIndex())
+        assertFalse(page.selectFirst("#payment-hint")!!.text().contains("Orange Money"))
+    }
+
+    @Test
+    fun `the payment step keeps the operators when the number is refused`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        // POST /join/payment with a mobileMoneyNumber JoinRules refuses.
+        val page = render(post("/join/payment").param("mobileMoneyNumber", "+23712"))
+
+        val error = page.selectFirst("#mobileMoneyNumber-error")!!
+        assertFalse(error.hasAttr("hidden"))
+        assertEquals(listOf("MTN Mobile Money", "Orange Money"), page.select(".momo-operators li").map { it.text() })
+    }
+
+    @Test
+    fun `the payment step keeps the operators when coming back from the review`() {
+        session.setAttribute(PendingJoin.SESSION_ATTRIBUTE, complete)
+
+        // complete session, GET /join?step=payment&returnTo=review.
+        val page = render(get("/join?step=payment&returnTo=review"))
+
+        assertEquals("Revenir à la revue", page.selectFirst("[data-next]")?.text())
+        assertEquals(listOf("MTN Mobile Money", "Orange Money"), page.select(".momo-operators li").map { it.text() })
+    }
+
+    @Test
+    fun `the operator logos are packaged with the app`() {
+        // javaClass.getResource(...) for both PNGs.
+        assertNotNull(javaClass.getResource("/public/assets/images/mobile-money-mtn.png"))
+        assertNotNull(javaClass.getResource("/public/assets/images/mobile-money-orange.png"))
     }
 
     @Test

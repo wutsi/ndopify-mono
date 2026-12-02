@@ -372,3 +372,38 @@
 .next-steps__title {
     font-weight: 600;
 }
+
+/*
+ * #454: the accepted Mobile Money operators, between the step's intro and the field, read as information (a lead-in,
+ * plain text, no border, pointer or hover), never as a picker. Each logo is shown as supplied (no radius, filter or
+ * crop), at a fixed 32 px so nothing shifts; the name beside it is the text. Two items that don't fit one line
+ * (320 px) wrap, each staying whole.
+ */
+.momo-operators__lead {
+    margin: 0 0 var(--space-2);
+    font-size: var(--step-hint);
+}
+
+.momo-operators__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.momo-operators__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step-hint);
+    white-space: nowrap;
+}
+
+.momo-operators__logo {
+    flex: none;
+    display: block;
+    width: 2rem;
+    height: 2rem;
+}
