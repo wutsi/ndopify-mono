@@ -38,7 +38,7 @@
     "Client"), "Annonce n° … vendue" (not "retirée du marché"), and "Vendu à un autre acheteur" for a deal closed
     without a counterpart; its success notice says "Mandat fermé : félicitations pour cette vente !". A RENTAL mandate
     has a "Location" tag and is otherwise unchanged.
-    v2 (#427): a "Co-courtage" section sits right after the contact card, above "Propositions et visites" / "Biens
+    v2 (#427): a "Co-courtage" section sits just above "Termes du contrat", after "Propositions et visites" / "Biens
     correspondants": the share of the agent's commission a co-broking agent earns, then the server's estimate
     ("50 % — 6,25M FCFA (sur 250M FCFA)") when the contract's rate and a base are known — a sale's price
     (the final price once closed), a rental's rent × lease term — and the share alone otherwise. "Modifier" opens
@@ -235,45 +235,6 @@
                             <a class="btn btn--primary btn--compact" data-contact-schedule hidden>Planifier une
                                 visite</a>
                         </p>
-                    </div>
-                </section>
-
-                <!--
-                    #427: the mandate's co-brokerage share — the part of its own commission a co-broking agent earns.
-                    A mandate field, not a contract term: it shows on every status, with the server's estimate when a
-                    figure is known (the contract's rate × the base × the share), and the Modifier link only while
-                    the mandate is active (ASSIGNED, PENDING_APPROVAL, APPROVED). The base is a sale's price — the
-                    final price once the deal is closed — or a rental's rent × its lease term. When no contract, no
-                    price or no lease term is known, the row reads the share alone: no amount, no base, never 0 FCFA.
-                    The static markup is 301's render (a seller: 5 % of 250M, 50 % of that); the script re-renders it
-                    for ?id= and the ?price=none state (a mandate whose price is unknown).
-                -->
-                <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
-                    <div class="co-brokerage__head">
-                        <h2 id="co-brokerage-title">Co-courtage</h2>
-                        <a class="btn btn--outline btn--compact" href="mandate/co-brokerage.html?id=301"
-                           aria-label="Modifier le co-courtage" data-co-brokerage-edit>Modifier</a>
-                    </div>
-                    <p class="co-brokerage__intro"
-                       data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous."
-                       data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La
-                        part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
-                    <dl class="review">
-                        <div class="review__item">
-                            <dt class="review__term">Votre co-courtage</dt>
-                            <dd class="review__value co-brokerage__value">
-                                <span class="co-brokerage__share" data-co-brokerage-share>50&nbsp;%</span><span
-                                    data-co-brokerage-amount>&nbsp;—&nbsp;<strong
-                                    data-co-brokerage-amount-value>6,25M&nbsp;FCFA</strong></span><span
-                                    data-co-brokerage-base> (sur&nbsp;<span
-                                    data-co-brokerage-base-value>250M&nbsp;FCFA</span>)</span>
-                            </dd>
-                        </div>
-                    </dl>
-                    <div class="hint co-brokerage__hint" data-co-brokerage-hint>
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                        <p data-co-brokerage-hint-text>Estimé sur le prix du mandat ; le montant définitif dépend de la
-                            vente.</p>
                     </div>
                 </section>
 
@@ -648,6 +609,46 @@
                             </article>
                         </li>
                     </template>
+                </section>
+
+                <!--
+                    #427: the mandate's co-brokerage share — the part of its own commission a co-broking agent earns.
+                    A mandate field, not a contract term: it shows on every status, with the server's estimate when a
+                    figure is known (the contract's rate × the base × the share), and the Modifier link only while
+                    the mandate is active (ASSIGNED, PENDING_APPROVAL, APPROVED). The base is a sale's price — the
+                    final price once the deal is closed — or a rental's rent × its lease term. When no contract, no
+                    price or no lease term is known, the row reads the share alone: no amount, no base, never 0 FCFA.
+                    It sits just above the contract's terms, after the proposals and the matches. The static markup is
+                    301's render (a seller: 5 % of 250M, 50 % of that); the script re-renders it for ?id= and the
+                    ?price=none state (a mandate whose price is unknown).
+                -->
+                <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
+                    <div class="co-brokerage__head">
+                        <h2 id="co-brokerage-title">Co-courtage</h2>
+                        <a class="btn btn--outline btn--compact" href="mandate/co-brokerage.html?id=301"
+                           aria-label="Modifier le co-courtage" data-co-brokerage-edit>Modifier</a>
+                    </div>
+                    <p class="co-brokerage__intro"
+                       data-sale-text="La part de votre commission que reçoit l'agent qui conclut la vente avec vous."
+                       data-rental-text="La part de votre commission que reçoit l'agent qui conclut la location avec vous.">La
+                        part de votre commission que reçoit l'agent qui conclut la vente avec vous.</p>
+                    <dl class="review">
+                        <div class="review__item">
+                            <dt class="review__term">Votre co-courtage</dt>
+                            <dd class="review__value co-brokerage__value">
+                                <span class="co-brokerage__share" data-co-brokerage-share>50&nbsp;%</span><span
+                                    data-co-brokerage-amount>&nbsp;—&nbsp;<strong
+                                    data-co-brokerage-amount-value>6,25M&nbsp;FCFA</strong></span><span
+                                    data-co-brokerage-base> (sur&nbsp;<span
+                                    data-co-brokerage-base-value>250M&nbsp;FCFA</span>)</span>
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="hint co-brokerage__hint" data-co-brokerage-hint>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <p data-co-brokerage-hint-text>Estimé sur le prix du mandat ; le montant définitif dépend de la
+                            vente.</p>
+                    </div>
                 </section>
 
                 <!--
