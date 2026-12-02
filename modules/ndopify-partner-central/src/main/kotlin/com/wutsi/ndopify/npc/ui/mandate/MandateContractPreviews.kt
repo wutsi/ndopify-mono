@@ -81,7 +81,7 @@ object MandateContractPreviews {
         )
     }
 
-    private fun months(value: Int?): String? = value?.takeIf { it > 0 }?.let { "$it mois" }
+    private fun months(value: Int?): String? = value?.takeIf { it > 0 }?.let { "$it\u00a0mois" }
 
     // "Appartement · Douala — Bonapriso, Akwa · Jeanne Ngo": each part left out when it can't be had
     private fun identity(mandate: Mandate, customerName: String?, locations: Map<Long, Location>): String {

@@ -48,10 +48,10 @@ class MandateContractPreviewsTest {
         assertEquals(
             listOf(
                 "Loyer maximum" to "${money(180_000)} / mois",
-                "Caution" to "2 mois",
-                "Avance sur loyer" to "3 mois",
-                "Durée du bail" to "12 mois",
-                "Emménagement souhaité" to "Dans moins d'1 mois",
+                "Caution" to "2\u00a0mois",
+                "Avance sur loyer" to "3\u00a0mois",
+                "Durée du bail" to "12\u00a0mois",
+                "Emménagement souhaité" to "Dans moins d'1\u00a0mois",
             ),
             terms(rentalSearch),
         )
@@ -68,10 +68,10 @@ class MandateContractPreviewsTest {
         assertEquals(
             listOf(
                 "Loyer demandé" to "${money(180_000)} / mois",
-                "Caution" to "2 mois",
-                "Avance sur loyer" to "3 mois",
-                "Durée du bail" to "12 mois",
-                "Préavis" to "1 mois",
+                "Caution" to "2\u00a0mois",
+                "Avance sur loyer" to "3\u00a0mois",
+                "Durée du bail" to "12\u00a0mois",
+                "Préavis" to "1\u00a0mois",
                 "Disponible à partir du" to FORMATTER.date(LocalDate.of(2027, 1, 15)),
             ),
             terms(listing),

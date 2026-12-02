@@ -379,7 +379,7 @@ class MandateContractTemplateTest {
         val page = render("/mandates/201/contract")
 
         val lease = page.select(".contract-preview .review__item").single { it.selectFirst("dt")?.text() == "Durée du bail" }
-        assertEquals("12 mois", text(lease.selectFirst("dd")))
+        assertEquals("12\u00a0mois", lease.selectFirst("dd")?.wholeText()?.trim())
         assertNull(lease.selectFirst(".contract-preview__hint"))
     }
 
