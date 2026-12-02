@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.platform.mail
 
+import jakarta.activation.DataHandler
 import jakarta.mail.Message
 import jakarta.mail.MessagingException
 import jakarta.mail.Part
@@ -7,6 +8,7 @@ import jakarta.mail.Session
 import jakarta.mail.internet.MimeBodyPart
 import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
+import jakarta.mail.util.ByteArrayDataSource
 import org.eclipse.angus.mail.smtp.SMTPTransport
 import org.springframework.mail.MailSendException
 import org.springframework.mail.javamail.JavaMailSender
@@ -123,10 +125,12 @@ class MailService(
             parts.addBodyPart(body)
 
             // Attachment
-            message.attachments.forEach { file ->
-                val attachment = MimeBodyPart()
-                attachment.attachFile(file)
-                parts.addBodyPart(attachment)
+            message.attachments.forEach { attachment ->
+                val part = MimeBodyPart()
+                part.dataHandler = DataHandler(ByteArrayDataSource(attachment.content, attachment.contentType))
+                part.fileName = attachment.name
+                part.disposition = Part.ATTACHMENT
+                parts.addBodyPart(part)
             }
             msg.setContent(parts)
         }

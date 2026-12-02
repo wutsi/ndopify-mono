@@ -3,16 +3,18 @@ package com.wutsi.ndopify.platform.mail
 import com.icegreen.greenmail.util.GreenMail
 import com.icegreen.greenmail.util.ServerSetupTest
 import jakarta.mail.Message.RecipientType
+import jakarta.mail.Multipart
+import jakarta.mail.Part
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.mail.MailSendException
 import org.springframework.test.context.ActiveProfiles
-import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -135,13 +137,25 @@ class MailServiceTest {
 
     @Test
     fun `send with attachment`() {
-        val file = File.createTempFile("test", ".txt")
-        file.writeText("Hello world")
+        val content = "Hello world".toByteArray()
 
-        service.send(message.copy(attachments = listOf(file)))
+        service.send(
+            message.copy(
+                attachments = listOf(
+                    EmailAttachment(name = "contrat-1.pdf", content = content, contentType = "application/pdf"),
+                ),
+            ),
+        )
 
         val messages = smtp.receivedMessages
         assertTrue(messages.isNotEmpty())
+        val multipart = messages[0].content as Multipart
+        val attachment = (0 until multipart.count)
+            .map { i -> multipart.getBodyPart(i) }
+            .single { part -> part.disposition == Part.ATTACHMENT }
+        assertEquals("contrat-1.pdf", attachment.fileName)
+        assertEquals("application/pdf", attachment.contentType.substringBefore(";"))
+        assertContentEquals(content, attachment.inputStream.readBytes())
     }
 
     @Test
