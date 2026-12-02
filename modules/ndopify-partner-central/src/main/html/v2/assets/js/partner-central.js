@@ -3552,15 +3552,8 @@
         var nationality = fieldsOf(id).nationality;
         $('[data-contact="nationality"]').textContent = nationalityLabel(nationality);
         $("[data-contact-expat]").hidden = !isExpat(nationality);
-        // #448: Modifier corrects the mandate's nationality, on the mandate's edit page (this mandate only), opened
-        // on its Nationalité group. It shows only while that page is open (Assigné, En approbation), and its row
-        // disappears with it. customer-edit.html stays in the prototype tree, no longer linked from here.
-        var edit = $("[data-contact-edit]");
-        var editable = EDITABLE_STATUSES.indexOf(stateOf(id).status) !== -1;
-        edit.href = "mandate/edit.html?id=" + encodeURIComponent(id) + "#nationality-group";
-        edit.setAttribute("aria-label", "Modifier la nationalité " + p.of);
-        edit.hidden = !editable;
-        $("[data-contact-actions]").hidden = !editable;
+        // The nationality is corrected through "Modifier le mandat" (mandate/edit.html), not from the card: the
+        // card's action row only holds "Planifier une visite", and hides with it.
 
         // The visit the agent books for the client: its own page (mandate/visit.html), reached from the contact block.
         // It opens only while the client has an accepted property without an open visit.
@@ -3571,6 +3564,7 @@
                 return answerOf(m) === "ACCEPTED";
             }) : [];
             scheduleButton.hidden = scheduleCandidates.length === 0;
+            $("[data-contact-actions]").hidden = scheduleButton.hidden;
         }
 
         function criterion(list, row) {
