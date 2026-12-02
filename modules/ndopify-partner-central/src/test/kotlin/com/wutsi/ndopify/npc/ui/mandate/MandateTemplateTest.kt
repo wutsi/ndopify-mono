@@ -332,6 +332,14 @@ class MandateTemplateTest {
         // 8,33 % of 12 × 250 000
         val commission = "8,33 % — " + FORMATTER.compactMoney(249_900, "XAF")
         assertTrue(section.text().replace('\u00a0', ' ').contains(commission.replace('\u00a0', ' ')), section.text())
+        // Its note, the blue hint block, inside the commission row under the amount
+        val hint = section.selectFirst("[data-terms-commission-hint]")!!
+        assertTrue(hint.hasClass("hint"))
+        assertEquals("Commission", hint.closest(".review__item")?.selectFirst(".review__term")?.text())
+        assertEquals(
+            "Estimée sur 12 mois de loyer ; le montant définitif dépend du bail signé.",
+            hint.text().replace('\u00a0', ' '),
+        )
         assertEquals(
             listOf("Durée", "Commission", "Frais de visite"),
             section.select(".review__term").map { it.text() }.take(3),

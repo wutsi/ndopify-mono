@@ -2490,17 +2490,37 @@
     // mandate's base (a sale's price, the final one once closed; a rental's rent × its lease term). Without a base it
     // names what the rate applies to: "8,33 % du loyer total sur la durée du bail signé" / "7 % du prix de vente",
     // the rental's last two words kept together so a phone never leaves "signé" alone on the second line.
-    function commissionLabel(id, rate) {
+    function commissionBase(id) {
         var fields = fieldsOf(id);
         var noPrice = new URLSearchParams(window.location.search).get("price") === "none";
         var price = stateOf(id).finalPrice || (noPrice ? 0 : fields.price || 0);
-        var base = isSale(id) ? price : price * (fields.leaseTerm || 0);
+        return isSale(id) ? price : price * (fields.leaseTerm || 0);
+    }
+
+    function commissionLabel(id, rate) {
+        var base = commissionBase(id);
         var value = Number(String(rate).replace(",", "."));
         if (base > 0 && isFinite(value)) {
             return formatRate(rate) + " %\u00A0—\u00A0" + formatMoney(Math.round(base * value / 100));
         }
         return formatRate(rate) + " % " +
             (isSale(id) ? "du prix de vente" : "du loyer total sur la durée du bail\u00A0signé");
+    }
+
+    // The commission row's note, like the co-brokerage's: what the amount was computed on. Only with an amount (a
+    // base); an estimate until the deal is closed, then the final figure's own sentence.
+    function commissionHint(id) {
+        if (!(commissionBase(id) > 0)) return null;
+        var closed = !!stateOf(id).finalPrice;
+        var months = fieldsOf(id).leaseTerm + "\u00A0mois";
+        if (isSale(id)) {
+            return closed
+                ? "Calculée sur le prix de vente final."
+                : "Estimée sur le prix du mandat ; le montant définitif dépend de la vente.";
+        }
+        return closed
+            ? "Calculée sur " + months + " du loyer convenu."
+            : "Estimée sur " + months + " de loyer ; le montant définitif dépend du bail\u00A0signé.";
     }
 
     function partyWords(mandate) {
@@ -3702,6 +3722,10 @@
             if (!contract) return;
             $("[data-terms-duration]").textContent = contract.durationMonths + " mois";
             $("[data-terms-commission]").textContent = commissionLabel(id, contract.commissionRate);
+            var commissionNote = commissionHint(id);
+            var commissionHintEl = $("[data-terms-commission-hint]");
+            commissionHintEl.hidden = commissionNote == null;
+            if (commissionNote) $("[data-terms-commission-hint-text]", commissionHintEl).textContent = commissionNote;
             $("[data-terms-visit-fee]").textContent = contract.visitFee > 0
                 ? formatAmount(contract.visitFee) + "\u00A0FCFA" : "Aucun frais de visite";
             // Signed only: before, there is no signature date and no end date.
