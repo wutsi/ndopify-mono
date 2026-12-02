@@ -98,14 +98,8 @@ class KycCaseVerifierMoMo(
             )
         }
 
-        // Operator has no KYC check: record nothing, leave the number PENDING_VERIFICATION, never call kycMatch.
         if (!gateway.supportsKycMatch()) {
-            addToLogger("skipped", true, suffix)
-            LOGGER.info(
-                ">>> KycCase#${verification.case.id} - skipping mobile money ${paymentMethod.number}: " +
-                    "operator has no KYC check"
-            )
-            return null
+            return skippedNoKycCheck(verification, paymentMethod, suffix)
         }
 
         val match = gateway.kycMatch(
@@ -135,5 +129,23 @@ class KycCaseVerifierMoMo(
             errorCode = errorCode,
             modifiedAt = Date(clock.millis())
         )
+    }
+
+    /**
+     * Operator has no KYC check ([MoMoGateway.supportsKycMatch] `false`): record no verification, leave the number
+     * `PENDING_VERIFICATION`, never call `kycMatch`. Logs `kyc_payment_method_skipped_<suffix>` (`true`) and an INFO
+     * line. Always returns `null`.
+     */
+    private fun skippedNoKycCheck(
+        verification: KycVerificationEntity,
+        paymentMethod: PaymentMethodEntity,
+        suffix: String,
+    ): KycVerificationEntity? {
+        addToLogger("skipped", true, suffix)
+        LOGGER.info(
+            ">>> KycCase#${verification.case.id} - skipping mobile money ${paymentMethod.number}: " +
+                "operator has no KYC check"
+        )
+        return null
     }
 }
