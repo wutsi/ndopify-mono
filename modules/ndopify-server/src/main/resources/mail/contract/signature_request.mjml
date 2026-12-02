@@ -41,13 +41,13 @@
                     {{#sign_url}}
                     {{#agent_customer_email}}
                     <!-- Button with class for CSS injection -->
-                    <mj-button href="{{sign_url}}" css-class="btn-primary nd-btn" align="center">
+                    <mj-button mj-class="button-primary" href="{{sign_url}}" css-class="nd-btn" align="center">
                         Lire et signer le contrat
                     </mj-button>
                     {{/agent_customer_email}}
                     {{^agent_customer_email}}
                     <mj-spacer/>
-                    <mj-button href="{{sign_url}}" css-class="btn-primary" align="center">
+                    <mj-button mj-class="button-primary" href="{{sign_url}}" align="center">
                         Lire et signer le contrat
                     </mj-button>
                     <mj-spacer/>

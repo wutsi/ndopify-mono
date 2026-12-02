@@ -27,7 +27,7 @@
                 {{#fix_url}}
                 <!-- Button with class for CSS injection -->
                 <mj-spacer/>
-                <mj-button href="{{fix_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{fix_url}}" align="center">
                     Corriger l'annonce
                 </mj-button>
                 <mj-spacer/>

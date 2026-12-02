@@ -38,7 +38,7 @@
 
                     <!-- Button with class for CSS injection. The match's page: the visit form waits there -->
                     {{#listing_url}}
-                    <mj-button href="{{listing_url}}" css-class="btn-primary nd-btn" align="center">
+                    <mj-button mj-class="button-primary" href="{{listing_url}}" css-class="nd-btn" align="center">
                         Demander une visite
                     </mj-button>
                     <mj-spacer/>

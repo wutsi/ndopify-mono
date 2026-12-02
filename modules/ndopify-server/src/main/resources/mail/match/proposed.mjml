@@ -46,7 +46,7 @@
 
                     <!-- Button with class for CSS injection. The match's page: the customer answers there -->
                     {{#listing_url}}
-                    <mj-button href="{{listing_url}}" css-class="btn-primary nd-btn" align="center">
+                    <mj-button mj-class="button-primary" href="{{listing_url}}" css-class="nd-btn" align="center">
                         Voir le bien et répondre
                     </mj-button>
                     <mj-spacer/>

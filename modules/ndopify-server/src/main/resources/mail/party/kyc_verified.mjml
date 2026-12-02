@@ -29,7 +29,7 @@
 
                 <!-- Button with class for CSS injection -->
                 <mj-spacer/>
-                <mj-button href="{{portal_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{portal_url}}" align="center">
                     Accéder à mon compte
                 </mj-button>
                 <mj-spacer/>

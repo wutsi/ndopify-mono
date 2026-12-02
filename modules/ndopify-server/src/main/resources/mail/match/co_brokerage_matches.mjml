@@ -56,7 +56,7 @@
                 </mj-text>
                 {{#mandate_url}}
                 <!-- Button with class for CSS injection -->
-                <mj-button href="{{mandate_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{mandate_url}}" align="center">
                     Voir le mandat
                 </mj-button>
                 {{/mandate_url}}

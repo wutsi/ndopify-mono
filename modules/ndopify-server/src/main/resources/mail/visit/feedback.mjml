@@ -38,7 +38,7 @@
                 </mj-text>
 
                 {{#visit_url}}
-                <mj-button href="{{visit_url}}" css-class="btn-primary" align="center">
+                <mj-button mj-class="button-primary" href="{{visit_url}}" align="center">
                     Voir la visite
                 </mj-button>
                 {{/visit_url}}
