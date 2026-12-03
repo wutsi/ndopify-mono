@@ -60,8 +60,8 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
         val body = smtp.receivedMessages
             .first { it.subject == "Votre recherche : appartement à Yaounde · mandat 1" }
             .content.toString()
-        assertTrue(body.contains("https://www.ndopify.com/match/1"))
-        assertTrue(body.contains("https://www.ndopify.com/match/2"))
+        assertTrue(body.contains("https://www.ndopify.com/match/1?"))
+        assertTrue(body.contains("https://www.ndopify.com/match/2?"))
         assertTrue(body.contains("https://www.ndopify.com/match/3"))
         assertFalse(body.contains("https://www.ndopify.com/match/20")) // co-brokerage is not proposed
         assertFalse(body.contains("Co-brokerage apartment"))
@@ -76,9 +76,10 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
         val proposedAt = proposedAt()
 
         jobs.autoPropose()
+        awaitAsyncTasks()
 
         assertEquals(proposedAt, proposedAt())
-        assertEquals(4, smtp.receivedMessages.size)
+        assertFalse(smtp.waitForIncomingEmail(500, 5), "a second run notified again") // 4 already received
     }
 
     // Read with SQL rather than the repository, whose queries are filtered by the tenant

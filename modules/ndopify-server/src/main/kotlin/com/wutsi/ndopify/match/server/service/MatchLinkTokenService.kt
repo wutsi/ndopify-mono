@@ -21,9 +21,9 @@ import org.springframework.transaction.annotation.Transactional
  * 30-day mark instead of being extended up to the session cap.
  *
  * No token (null) when the customer has no e-mail, or its address is already a member's as another party: the customer
- * then signs in. Runs in the caller's transaction, or in its own when it has none: the mailets that call it no longer
- * hold one (`MatchProposalService.sendProposedEmail` delegates outside a transaction so a fan-out doesn't nest
- * `REQUIRES_NEW` connections), and the roles it reads are a LAZY collection.
+ * then signs in. Runs in the caller's transaction, or in its own when it has none: the fan-out that calls it
+ * (`MatchProposalService.sendProposedEmail`) no longer holds one, while the single-match paths still join theirs, and
+ * the roles it reads are a LAZY collection.
  */
 @Service
 class MatchLinkTokenService(

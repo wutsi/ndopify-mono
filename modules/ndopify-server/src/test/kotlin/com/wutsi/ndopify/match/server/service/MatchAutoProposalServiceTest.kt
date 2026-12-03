@@ -65,6 +65,38 @@ class MatchAutoProposalServiceTest {
     }
 
     @Test
+    fun `the configured delay moves the cut-off back`() {
+        val delayed = MatchAutoProposalService(
+            dao = dao,
+            proposalService = proposalService,
+            clock = clock,
+            afterHours = 24,
+            batchSize = 100,
+            eventPublisher = eventPublisher,
+        )
+        doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9)))
+            .whenever(dao).findStalled(
+                status = MatchStatus.ACTIVE,
+                before = Date.from(Instant.parse("2026-11-13T12:00:00Z")), // after-hours = 24: a day before now
+                mandateStatus = MandateStatus.APPROVED,
+                listingStatus = ListingStatus.PUBLISHED,
+                page = PageRequest.of(0, 100),
+            )
+        doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
+
+        assertEquals(1, delayed.autoProposeDue())
+
+        verify(dao).findStalled(
+            status = MatchStatus.ACTIVE,
+            before = Date.from(Instant.parse("2026-11-13T12:00:00Z")),
+            mandateStatus = MandateStatus.APPROVED,
+            listingStatus = ListingStatus.PUBLISHED,
+            page = PageRequest.of(0, 100),
+        )
+        verify(proposalService).propose(listOf(10L))
+    }
+
+    @Test
     fun `keeps the best 20 per mandate`() {
         doReturn((1L..25L).map { match(id = it, mandateId = 1, score = it.toDouble()) })
             .whenever(dao).findStalled(any(), any(), any(), any(), any())
