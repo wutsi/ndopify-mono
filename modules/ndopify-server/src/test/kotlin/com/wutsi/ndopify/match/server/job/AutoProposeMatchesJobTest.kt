@@ -27,7 +27,7 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
             mapOf(
                 1L to MatchStatus.PROPOSED,
                 2L to MatchStatus.PROPOSED,
-                3L to MatchStatus.ACTIVE, // 23h old
+                3L to MatchStatus.PROPOSED, // 23h old: no delay for own inventory
                 4L to MatchStatus.SHORTLISTED,
                 5L to MatchStatus.DISMISSED,
                 6L to MatchStatus.PROPOSED, // already proposed
@@ -35,7 +35,7 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
                 8L to MatchStatus.ACTIVE, // listing rented
                 9L to MatchStatus.ACTIVE, // search closed
                 10L to MatchStatus.PROPOSED,
-                20L to MatchStatus.PROPOSED, // co-brokerage
+                20L to MatchStatus.ACTIVE, // co-brokerage: the agent's call
                 31L to MatchStatus.ACTIVE, // inactive tenant
             ),
             statuses(),
@@ -52,7 +52,9 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
             .content.toString()
         assertTrue(body.contains("https://www.ndopify.com/match/1"))
         assertTrue(body.contains("https://www.ndopify.com/match/2"))
-        assertTrue(body.contains("https://www.ndopify.com/match/20"))
+        assertTrue(body.contains("https://www.ndopify.com/match/3"))
+        assertFalse(body.contains("https://www.ndopify.com/match/20")) // co-brokerage is not proposed
+        assertFalse(body.contains("Co-brokerage apartment"))
         assertTrue(body.contains("Kim Possible"))
         assertFalse(body.contains("John Doe")) // anti-sautage: never the counterpart agent
     }

@@ -30,12 +30,12 @@ class MatchAutoProposalServiceTest {
         dao = dao,
         proposalService = proposalService,
         clock = clock,
-        afterHours = 24,
+        afterHours = 0,
         batchSize = 100,
     )
 
     @Test
-    fun `proposes stalled matches grouped by mandate, best score first`() {
+    fun `proposes every own match on the next run, best score first`() {
         doReturn(
             listOf(
                 match(id = 11, mandateId = 1, score = 0.5),
@@ -44,7 +44,7 @@ class MatchAutoProposalServiceTest {
             ),
         ).whenever(dao).findStalled(
             status = MatchStatus.ACTIVE,
-            before = Date.from(Instant.parse("2026-11-13T12:00:00Z")),
+            before = Date.from(Instant.parse("2026-11-14T12:00:00Z")), // after-hours = 0: now, not 24 h ago
             mandateStatus = MandateStatus.APPROVED,
             listingStatus = ListingStatus.PUBLISHED,
             page = PageRequest.of(0, 100),

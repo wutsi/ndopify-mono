@@ -14,9 +14,10 @@ import java.util.Date
 
 /**
  * Auto-proposes the matches an agent left untouched for `after-hours`: the customer receives the same proposal e-mail
- * as a manual propose and can answer it. Each mandate is proposed in its own transaction
- * ([MatchProposalService.propose]), so a failure, or an agent answering meanwhile (optimistic lock), skips that mandate
- * only. Called by `MatchJobs.autoPropose`.
+ * as a manual propose and can answer it. Only the agent's own inventory is proposed (never a co-brokerage match, which
+ * waits for the agent's explicit decision), and with `after-hours` at 0 an own match is due on the next run. Each
+ * mandate is proposed in its own transaction ([MatchProposalService.propose]), so a failure, or an agent answering
+ * meanwhile (optimistic lock), skips that mandate only. Called by `MatchJobs.autoPropose`.
  */
 @Service
 class MatchAutoProposalService(

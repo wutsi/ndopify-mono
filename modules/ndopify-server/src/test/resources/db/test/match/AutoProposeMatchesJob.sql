@@ -65,8 +65,9 @@ INSERT INTO T_LISTING(id, tenant_id, mandate_id, agent_id, property_category, li
     (111, 1, 20, 30, 'RESIDENTIAL', 'RENTAL', 'PUBLISHED', 2370201, 'APARTMENT', 2, 150000, 'XAF', 'MONTHLY', 'Co-brokerage apartment'),
     (201, 2, 99, 22, 'RESIDENTIAL', 'RENTAL', 'PUBLISHED', 2370201, 'APARTMENT', 2, 150000, 'XAF', 'MONTHLY', 'Other tenant');
 
--- 1, 2, 10, 20: to auto-propose; 3: 23h old; 4: shortlisted; 5: dismissed; 6: already proposed;
--- 7: expired; 8: listing rented; 9: search closed; 31: inactive tenant
+-- 1, 2, 3, 10: own matches to auto-propose (3 is 23h old: the run is the only delay); 4: shortlisted;
+-- 5: dismissed; 6: already proposed; 7: expired; 8: listing rented; 9: search closed;
+-- 20: co-brokerage, never auto-proposed; 31: inactive tenant
 INSERT INTO T_MATCH(id, tenant_id, mandate_id, listing_id, agent_id, co_brokerage, status, score, listing_price, created_at, proposed_at) VALUES
     (1, 1, 1, 101, 20, false, 'ACTIVE', 0.9, 150000, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 25 HOUR), NULL),
     (2, 1, 1, 102, 20, false, 'ACTIVE', 0.8, 150000, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 25 HOUR), NULL),
