@@ -67,6 +67,10 @@ class SignedContractRenderer(private val mustache: MustacheFactory) {
         source.select("script").remove()
         removeComments(source.body()) // Ex: MSO conditional comments of the MJML output
 
+        // The mail pipeline's page chrome is inline (!important): a PDF rule cannot override it. Drop the blue .body
+        // page and the rounded white .main-content card with their paddings, so the contract prints on the page's white.
+        source.select(".body, .main-content").forEach { element -> element.removeAttr("style") }
+
         // A document of our own: the content's body only, then the signatures
         val doc = Jsoup.parse("<html><head><style>$CSS</style></head><body></body></html>")
         doc.body().appendChildren(source.body().childNodes().toList())

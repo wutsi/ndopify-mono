@@ -7,6 +7,7 @@ import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.filter.MailFilterNull
 import dev.jcputney.mjml.MjmlRenderer
 import org.apache.pdfbox.Loader
+import org.apache.pdfbox.rendering.PDFRenderer
 import org.apache.pdfbox.text.PDFTextStripper
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
@@ -18,6 +19,30 @@ import kotlin.test.assertTrue
 
 class SignedContractRendererTest {
     private val renderer = SignedContractRenderer(DefaultMustacheFactory(ClasspathResolver()))
+
+    private val contractResolver = MailBodyResolver(
+        renderer = MjmlRenderer.create(),
+        mustache = DefaultMustacheFactory(ClasspathResolver()),
+        filters = listOf(MailFilterNull()),
+    )
+
+    // The real mandate template with the mail pipeline's CSS inlined: the signed PDF's actual input
+    private fun mandateContract(comments: String? = null): String =
+        contractResolver.resolve(
+            "/mandate/contract/search.mjml",
+            mapOf(
+                "contract_number" to "MNDT-2026-000001",
+                "contract_date" to "17/10/2026",
+                "duration_months" to "6",
+                "client_name" to "Ray Sponsible",
+                "tenant_name" to "Ndopify",
+                "property_type" to "Appartement",
+                "city" to "Yaoundé",
+                "budget" to "150 000 XAF / mois",
+                "has_contact" to (comments != null),
+                "comments" to comments,
+            ),
+        )
 
     private val qrCode = renderer.qrCode("https://sign.ndopify.com/verify/c-1/" + "a".repeat(64))
 
@@ -128,24 +153,31 @@ class SignedContractRendererTest {
     }
 
     @Test
-    fun `renders the mandate contract template`() {
-        val html = MailBodyResolver(
-            renderer = MjmlRenderer.create(),
-            mustache = DefaultMustacheFactory(ClasspathResolver()),
-            filters = listOf(MailFilterNull()),
-        ).resolve(
-            "/mandate/contract/search.mjml",
-            mapOf(
-                "contract_number" to "MNDT-2026-000001",
-                "contract_date" to "17/10/2026",
-                "duration_months" to "6",
-                "client_name" to "Ray Sponsible",
-                "tenant_name" to "Ndopify",
-                "property_type" to "Appartement",
-                "city" to "Yaoundé",
-                "budget" to "150 000 XAF / mois",
-            ),
+    fun `render prints every contract page on a white page`() {
+        // A long contact comment makes the contract span several pages
+        val pdf = renderer.render(
+            mandateContract("Le mandant souhaite un bien calme et lumineux. ".repeat(300)),
+            listOf(block("Ray Sponsible", 'a')),
         )
+
+        Loader.loadPDF(pdf).use { doc ->
+            assertTrue(doc.numberOfPages > 1)
+            val pdfRenderer = PDFRenderer(doc)
+            (0 until doc.numberOfPages).forEach { page ->
+                val image = pdfRenderer.renderImageWithDPI(page, 72f)
+                val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+                assertEquals(
+                    0,
+                    pixels.count { rgb -> (rgb and 0xFFFFFF) == 0xDBEAFE },
+                    "page ${page + 1} still carries the mail's blue background",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `renders the mandate contract template`() {
+        val html = mandateContract()
 
         val pdf = renderer.render(html, listOf(block("Ray Sponsible", 'a')))
         val text = text(pdf)
