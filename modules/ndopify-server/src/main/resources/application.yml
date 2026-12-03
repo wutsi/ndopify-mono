@@ -159,6 +159,12 @@ springdoc:
                 - /v1/customers
                 - /v1/customers/**
 
+        -   group: listings
+            display-name: Listings API
+            paths-to-match:
+                - /v1/listings
+                - /v1/listings/**
+
         -   group: mandates
             display-name: Mandates API
             paths-to-match:
@@ -299,7 +305,7 @@ ndopify:
                 valid-days: 30                # HIGH / MEDIUM
                 invalid-days: 7               # LOW
             timeout-seconds: 2                # A slow SES never holds a mandate submission
-            throttle:                         # A budget guard: past either, accept without verifying
+            throttle: # A budget guard: past either, accept without verifying
                 per-ip-per-hour: 20
                 daily-cap: 500
             health: # /actuator/health is public and SES throttles around one call per second: the result is cached
