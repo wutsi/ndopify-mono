@@ -846,12 +846,16 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   more days; an ACCEPTED one keeps its clock (see *Proposal*). Config: `ndopify.match.*`. Tenant-scoped.
   **Auto-proposal**: `MatchJobs.autoPropose` (every 15 minutes, hourly in prod, `ndopify.match.auto-propose.cron`)
   has `MatchAutoProposalService.autoProposeDue` propose the `ACTIVE` matches of an `APPROVED` search whose listing is
-  `PUBLISHED` and that the agent hasn't touched for `after-hours` (24): `batch-size` (100) matches per run, grouped by
-  mandate, the 20 best-ranked per proposal (ties by score then id), through `MatchProposalService.propose` — so the
-  customer gets the normal proposal
-  e-mail and can accept/reject it. `SHORTLISTED`, `DISMISSED`, `PROPOSED`, `ACCEPTED`, `REJECTED` and `EXPIRED` are
-  never touched; an agent answering meanwhile fails on `@Version` and skips that mandate. No new status nor flag:
-  auto-proposals look like manual ones (logged per mandate).
+  `PUBLISHED` and that the agent owns (`coBrokerage = FALSE`: a co-brokerage listing is proposed only when the agent
+  decides to, `after-hours` being 0 so own inventory goes out at the next run): `batch-size` (100) matches per run,
+  grouped by mandate, the 20 best-ranked per proposal (ties by score then id), through `MatchProposalService.propose` —
+  so the customer gets the normal proposal e-mail and can accept/reject it. Once a mandate's proposal is committed,
+  `MatchesAutoProposedEvent` → `MatchEventListener.onMatchesAutoProposed` has `MatchAutoProposedNotifier` tell its agent
+  once, naming the customer and the proposed properties with a link to the mandate: Telegram through
+  `MatchAutoProposedBotlet` when its chat is linked, `MatchAutoProposedMailet` otherwise and as the fallback of a failed
+  send. A manual `POST /propose` sends no such notification. `SHORTLISTED`, `DISMISSED`, `PROPOSED`, `ACCEPTED`,
+  `REJECTED` and `EXPIRED` are never touched; an agent answering meanwhile fails on `@Version` and skips that mandate.
+  No new status nor flag: auto-proposals look like manual ones apart from the notification (logged per mandate).
   **Visit reminder** (`docs/superpowers/plans/2026-11-16-match-visit-reminder.md`): `visitRemindedAt` (`V12_1`) is set
   once the customer of an `ACCEPTED` match was reminded that it can book a visit. `MatchJobs.remindAcceptedWithoutVisit`
   (daily, `ndopify.match.visit-reminder.cron`) has `MatchVisitReminderService.remindDue` select the `ACCEPTED` matches
