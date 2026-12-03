@@ -94,8 +94,11 @@ data class OfferApproval(
     val decision: OfferDecision = OfferDecision.UNKNOWN,
     val signedAt: Date? = null,
     val signatureHash: String? = null,
+    val receiptUrl: String? = null, // The PDF copy of what he validated (#496); null until it is generated
 )
 ```
+
+`OfferApproval.receiptUrl` ships now even though only #496 writes it (the `receipt_url` column is #485's too): the epic releases one DTO, and #496 adds no second one. #485 stores it null and maps it as it is; no page builds a receipt link itself.
 
 `Offer` carries, in this order: `id`, `listingId`, `listingType: ListingType`, `currencyCode`, `price`, `advanceRent: Int?`, `securityDeposit: Int?`, `leaseTerm: Int?`, `depositAmount: Long?`, `comment: String?`, `status: OfferStatus`, `buyerApprovedAt: Date?`, `ownerApprovedAt: Date?`, `answeredAt: Date?`, `answeredBy: OfferAnswerer?`, `rejectionReason: OfferRejectionReason?`, `rejectionComment: String?`, `expiresAt: Date?`, `termsHash: String?`, `customerName: String`, `documents: List<OfferDocument>`, `approvals: List<OfferApproval>`, `createdAt: Date`, `version: Long?` — every one with a default (`-1`, `ListingType.UNKNOWN`, `""`, `Date()`, `null`, `emptyList()`). It has **no** `matchId`, agent id, search/listing mandate id, customer id, e-mail, IP or user agent.
 
@@ -847,7 +850,7 @@ git commit -m "feat(server): withdraw an offer and tell the buyer" -m "Refs #485
 - `an admin reads everything`: `asAdmin`, offer 30 and 33 → 200.
 - `another agent`: user 17 (no role) → 403; `anonymous` → 401.
 - `another tenant's offer is not found`: offer 40 → 404 `OFFER_NOT_FOUND`.
-- `an accepted offer carries its approvals`: offer 34 → 200; `approvals` has the two sides, names, decisions, dates and hashes; no IP/user agent in the body.
+- `an accepted offer carries its approvals`: offer 34 → 200; `approvals` has the two sides, names, decisions, dates and hashes, and each `receiptUrl` is null (none generated yet); no IP/user agent in the body.
 
 `SearchOfferEndpointTest`:
 - `A's search`: `GET /v1/offers?match-id=1` → 30 and 36, newest first (36 then 30) — the DRAFT and the REJECTED, no other match.
@@ -861,7 +864,7 @@ git commit -m "feat(server): withdraw an offer and tell the buyer" -m "Refs #485
 
 `OfferAccessServiceTest`: unit tests for `ensureCanCreate` (A yes, B no, admin no), `ensureCanManage` (A yes, B no, admin no), and `ensureCanRead` over the matrix (A all; B only `B_READ_STATUSES` and 404 outside it; the buyer only `BUYER_READ_STATUSES` and 404 on `DRAFT`; the owner only `OWNER_READ_STATUSES` and 404 before `PENDING_OWNER`; admin all; a party with neither agent nor customer → 403). Mock `CallerService`, `AgentService`, `CustomerService`, `MandateService`.
 
-`OfferMapperTest`: maps every `Offer` field from an entity, documents and approvals; the summary; `answeredBy = UNKNOWN` becomes null; no field outside the DTO.
+`OfferMapperTest`: maps every `Offer` field from an entity, documents and approvals, including each approval's `receiptUrl` (null in the fixture, and a set one is copied through); the summary; `answeredBy = UNKNOWN` becomes null; no field outside the DTO.
 
 - [ ] **Step 2: Run them and watch them fail**
 
@@ -897,7 +900,7 @@ The KDoc states the two refusals: 404 for an on-the-deal caller whose state is n
 
 - [ ] **Step 4: Implement the mapper and the reads**
 
-`OfferMapper` (`@Component`): `toOffer` copies every `Offer` field (map `answeredBy == UNKNOWN` to null), `documents = documents.sortedBy { it.position }.map(::toDocument)`, `approvals = approvals.sortedBy { it.signedAt }.map(::toApproval)`; `toSummary` copies the summary fields. No extra field.
+`OfferMapper` (`@Component`): `toOffer` copies every `Offer` field (map `answeredBy == UNKNOWN` to null), `documents = documents.sortedBy { it.position }.map(::toDocument)`, `approvals = approvals.sortedBy { it.signedAt }.map(::toApproval)`; `toApproval` copies `side`, `legalName`, `decision`, `signedAt`, `signatureHash` and `receiptUrl` (null until #496 generates the copy); `toSummary` copies the summary fields. No extra field.
 
 `OfferService` gains `approvalDao`, `mapper`. `toOffer(offer)`: `customer = customerService.findById(offer.customerId)`; `mapper.toOffer(offer, customer.party.fullName(), documentDao.findByOfferIdOrderByPosition(offer.id!!), approvalDao.findByOfferIdOrderBySignedAtAsc(offer.id!!))`. `search(request, reader)`: build a `Specification<OfferEntity>`:
 - if not `reader.admin`: `cb.or(...)` over the role predicates:
