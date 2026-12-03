@@ -20,7 +20,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Renders `templates/login.html` through [LoginController] with a real Thymeleaf engine, to catch template mistakes
@@ -66,6 +68,22 @@ class LoginTemplateTest {
         val page = render(get("/login"))
 
         assertEquals("match-7", page.selectFirst("form[data-login-form] input[name=fragment]")?.`val`())
+    }
+
+    @Test
+    fun `join section promises verification, not payment`() {
+        val page = render(get("/login"))
+
+        val section = page.selectFirst("#join-title")!!.parent()!!
+        val text = section.text().replace('\u00a0', ' ')
+        val pageText = page.text().replace('\u00a0', ' ')
+
+        assertTrue(text.contains("Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat."))
+        assertTrue(text.contains("Les contacts des bailleurs restent masqués : personne ne peut vous contourner."))
+        assertFalse(pageText.contains("arrive directement sur votre compte Mobile Money"))
+        assertFalse(pageText.contains("commission"))
+        assertFalse(pageText.contains("indemnis"))
+        assertFalse(pageText.contains("FCFA"))
     }
 
     @Test

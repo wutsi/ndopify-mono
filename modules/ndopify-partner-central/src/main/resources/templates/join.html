@@ -257,10 +257,11 @@
                 <input name="returnTo" th:if="${returning}" type="hidden" value="review">
                 <fieldset class="step" data-step="payment" tabindex="-1">
                     <legend class="visually-hidden"
-                            th:text="|Étape ${stepNumber} sur ${stepCount} : votre numéro Mobile Money|">
-                        Étape 4 sur 5 : votre numéro Mobile Money</legend>
-                    <h3 aria-hidden="true">Comment souhaitez-vous être payé&nbsp;?</h3>
-                    <p>Ndopify vous paie directement sur votre compte Mobile Money.</p>
+                            th:text="|Étape ${stepNumber} sur ${stepCount} : votre compte Mobile Money|">
+                        Étape 4 sur 5 : votre compte Mobile Money</legend>
+                    <h3 aria-hidden="true">Votre compte Mobile Money</h3>
+                    <p>Indiquez le numéro Mobile Money enregistré à votre nom. Il sert uniquement à vérifier
+                        votre&nbsp;identité.</p>
                     <!--/* #454: the accepted operators, static (never the typed number's operator), just above the field so
                            they are seen before typing. Each logo is decorative (alt=""): the operator's name is the text
                            beside it, read once. */-->
