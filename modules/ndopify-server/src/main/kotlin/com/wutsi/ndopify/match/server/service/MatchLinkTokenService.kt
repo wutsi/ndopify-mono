@@ -9,6 +9,7 @@ import com.wutsi.ndopify.security.server.service.MembershipService
 import com.wutsi.ndopify.security.server.service.UserApplicationService
 import com.wutsi.ndopify.security.server.service.UserService
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 /**
  * Issues the token the customer links of the match proposal and the visit e-mails carry (`?token=`), so that the
@@ -20,7 +21,9 @@ import org.springframework.stereotype.Service
  * 30-day mark instead of being extended up to the session cap.
  *
  * No token (null) when the customer has no e-mail, or its address is already a member's as another party: the customer
- * then signs in. Runs in the caller's transaction.
+ * then signs in. Runs in the caller's transaction, or in its own when it has none: the mailets that call it no longer
+ * hold one (`MatchProposalService.sendProposedEmail` delegates outside a transaction so a fan-out doesn't nest
+ * `REQUIRES_NEW` connections), and the roles it reads are a LAZY collection.
  */
 @Service
 class MatchLinkTokenService(
@@ -35,6 +38,7 @@ class MatchLinkTokenService(
         const val TTL_KEY = "match-link"
     }
 
+    @Transactional
     fun create(customer: CustomerEntity): String? {
         val party = customer.party
         val membership = membershipService.findByPartyIdOrNull(party.id!!)

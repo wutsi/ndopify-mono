@@ -115,6 +115,16 @@ class MatchAutoProposedBotletTest {
         assertFalse(buttons().any { it.url?.startsWith("https://wa.me") == true })
     }
 
+    @Test
+    fun `a tenant without Partner Central gets no mandate button`() {
+        doReturn(tenant.copy(partnerCentralUrl = null)).whenever(tenantService).findById(1L)
+
+        botlet.send(matches, customer, agent, 123L)
+
+        assertEquals(listOf("Contacter sur WhatsApp"), buttons().map { it.text })
+        assertFalse(buttons().any { it.url?.contains("/mandates/") == true })
+    }
+
     private fun match(id: Long, listing: ListingEntity, score: Double) = MatchEntity(
         id = id,
         tenantId = 1L,

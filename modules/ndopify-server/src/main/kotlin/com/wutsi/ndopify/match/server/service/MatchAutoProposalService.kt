@@ -58,17 +58,27 @@ class MatchAutoProposalService(
             )
             .take(MAX_PER_PROPOSAL)
             .map { it.id!! }
-        return try {
+        val proposed = try {
             proposalService.propose(ids)
             LOGGER.info("Mandate#$mandateId - Auto-proposed ${ids.size} match(es)")
-            eventPublisher.publishEvent(
-                MatchesAutoProposedEvent(matchIds = ids, tenantId = matches.first().tenantId!!),
-            )
             ids.size
         } catch (ex: Exception) {
             // The agent answered, the mandate closed, the listing was taken down... The next run sees the new state
             LOGGER.warn("Mandate#$mandateId - Unable to auto-propose its matches", ex)
-            0
+            return 0
+        }
+        publish(mandateId, matches, ids)
+        return proposed
+    }
+
+    // The proposal is committed: a rejected publish (an executor at capacity) loses the notification, never the count
+    private fun publish(mandateId: Long, matches: List<MatchEntity>, ids: List<Long>) {
+        try {
+            eventPublisher.publishEvent(
+                MatchesAutoProposedEvent(matchIds = ids, tenantId = matches.first().tenantId!!),
+            )
+        } catch (ex: Exception) {
+            LOGGER.warn("Mandate#$mandateId - Auto-proposed ${ids.size} match(es) but failed to notify the agent", ex)
         }
     }
 }

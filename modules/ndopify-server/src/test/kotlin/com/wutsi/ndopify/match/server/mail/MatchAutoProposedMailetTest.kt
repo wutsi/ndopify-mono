@@ -121,6 +121,15 @@ class MatchAutoProposedMailetTest {
     }
 
     @Test
+    fun `a blank Partner Central - no link`() {
+        doReturn(tenant.copy(partnerCentralUrl = "  ")).whenever(tenantService).findById(1L)
+
+        mailet.send(matches, customer, agent)
+
+        assertNull(context()["mandate_url"])
+    }
+
+    @Test
     fun `a listing without a title`() {
         mailet.send(listOf(matches.first().copy(listing = listing.copy(id = 102L, title = null))), customer, agent)
 

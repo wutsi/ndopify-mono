@@ -60,7 +60,7 @@ class MatchAutoProposedMailet(
                                 ),
                             )
                         },
-                        "mandate_url" to tenant.partnerCentralUrl?.removeSuffix("/")
+                        "mandate_url" to tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }
                             ?.let { url -> "$url/mandates/${matches.first().mandate.id}" },
                     ),
                 ),

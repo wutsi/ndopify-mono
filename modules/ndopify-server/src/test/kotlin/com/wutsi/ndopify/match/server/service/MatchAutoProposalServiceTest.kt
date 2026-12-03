@@ -143,6 +143,19 @@ class MatchAutoProposalServiceTest {
         assertEquals(listOf(1L, 1L), events.allValues.map { it.tenantId })
     }
 
+    @Test
+    fun `a rejected notification publish still counts the proposal`() {
+        doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9)))
+            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+        doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(listOf(10L))
+        doThrow(IllegalStateException("executor rejected"))
+            .whenever(eventPublisher).publishEvent(any<MatchesAutoProposedEvent>())
+
+        assertEquals(1, service.autoProposeDue())
+
+        verify(proposalService).propose(listOf(10L))
+    }
+
     private fun match(id: Long, mandateId: Long, score: Double, rankingScore: Double = score) = MatchEntity(
         id = id,
         tenantId = 1L,

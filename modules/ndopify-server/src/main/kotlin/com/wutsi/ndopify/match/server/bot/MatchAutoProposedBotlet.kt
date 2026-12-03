@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service
  *
  * The buttons contact the customer on WhatsApp when it has a number, then open the mandate on Partner Central.
  *
+ * The message is text-only, with no listing photo: a batch has several properties, and `ListingTelegramSender` carries
+ * one. This is a deliberate departure from `ListingInterestBotlet`.
+ *
  * [send]'s recipient is the agent's chat, from #135's link (`AgentTelegramService.chatId`), never the agent's e-mail.
  * Telegram refusing the message throws ([com.wutsi.ndopify.platform.telegram.TelegramException]): the notifier then
  * falls back to the e-mail.
