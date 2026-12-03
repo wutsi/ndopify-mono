@@ -46,6 +46,7 @@ class MatchProposalService(
     private val agentService: AgentService,
     private val mailet: MatchProposedMailet,
     private val answeredNotifier: MatchAnsweredNotifier,
+    private val autoProposedNotifier: MatchAutoProposedNotifier,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
     private val logger: KVLogger,
@@ -251,6 +252,29 @@ class MatchProposalService(
         }
         mailet.send(
             listOf(match),
+            customerService.findById(match.mandate.customerId),
+            agentService.findById(match.agentId),
+        )
+    }
+
+    /**
+     * Tells the matches' agent that its own inventory was just proposed to its customer, without it acting: called by
+     * `MatchEventListener` once the proposal is committed. Leaves out those no longer PROPOSED (answered, expired
+     * meanwhile); nothing when none is. Best rank first.
+     *
+     * No transaction on purpose: the method only reads and delegates, and a batch of these runs concurrently. Holding
+     * one connection while the mailet's conversation opens its own `REQUIRES_NEW` one starves the pool (a batch larger
+     * than the pool deadlocks, every thread waiting for a second connection it alone releases).
+     */
+    fun sendAutoProposedNotification(matchIds: List<Long>) {
+        val matches = dao.findAllById(matchIds).filter { it.status == MatchStatus.PROPOSED }
+        val match = matches.firstOrNull() ?: return
+        autoProposedNotifier.send(
+            matches.sortedWith(
+                compareByDescending<MatchEntity> { it.rankingScore }
+                    .thenByDescending { it.score }
+                    .thenBy { it.id ?: Long.MAX_VALUE },
+            ),
             customerService.findById(match.mandate.customerId),
             agentService.findById(match.agentId),
         )

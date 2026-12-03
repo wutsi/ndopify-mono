@@ -1,9 +1,11 @@
 package com.wutsi.ndopify.match.server.service
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingStatus
@@ -13,6 +15,9 @@ import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.dao.MatchRepository
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.match.server.event.MatchesAutoProposedEvent
+import org.mockito.Mockito.verifyNoInteractions
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageRequest
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import java.time.Clock
@@ -25,6 +30,7 @@ import kotlin.test.assertEquals
 class MatchAutoProposalServiceTest {
     private val dao = mock<MatchRepository>()
     private val proposalService = mock<MatchProposalService>()
+    private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = Clock.fixed(Instant.parse("2026-11-14T12:00:00Z"), ZoneOffset.UTC)
     private val service = MatchAutoProposalService(
         dao = dao,
@@ -32,6 +38,7 @@ class MatchAutoProposalServiceTest {
         clock = clock,
         afterHours = 0,
         batchSize = 100,
+        eventPublisher = eventPublisher,
     )
 
     @Test
@@ -109,8 +116,36 @@ class MatchAutoProposalServiceTest {
         verify(proposalService).propose(listOf(20L))
     }
 
+    @Test
+    fun `a failed proposal publishes nothing`() {
+        doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9)))
+            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+        doThrow(ObjectOptimisticLockingFailureException(MatchEntity::class.java, 10L))
+            .whenever(proposalService).propose(listOf(10L))
+
+        assertEquals(0, service.autoProposeDue())
+
+        verifyNoInteractions(eventPublisher)
+    }
+
+    @Test
+    fun `publishes one auto-proposal event per mandate`() {
+        doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9), match(id = 20, mandateId = 2, score = 0.8)))
+            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+        doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
+
+        service.autoProposeDue()
+
+        val events = argumentCaptor<MatchesAutoProposedEvent>()
+        verify(eventPublisher, times(2)).publishEvent(events.capture())
+        assertEquals(listOf(10L), events.firstValue.matchIds)
+        assertEquals(listOf(20L), events.secondValue.matchIds)
+        assertEquals(listOf(1L, 1L), events.allValues.map { it.tenantId })
+    }
+
     private fun match(id: Long, mandateId: Long, score: Double, rankingScore: Double = score) = MatchEntity(
         id = id,
+        tenantId = 1L,
         mandate = MandateEntity(id = mandateId),
         listing = ListingEntity(id = 1000 + id),
         agentId = 20,

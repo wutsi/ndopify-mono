@@ -5,8 +5,10 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.dao.MatchRepository
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.match.server.event.MatchesAutoProposedEvent
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import java.time.Clock
@@ -26,6 +28,7 @@ class MatchAutoProposalService(
     private val clock: Clock,
     @param:Value("\${ndopify.match.auto-propose.after-hours}") private val afterHours: Long,
     @param:Value("\${ndopify.match.auto-propose.batch-size}") private val batchSize: Int,
+    private val eventPublisher: ApplicationEventPublisher,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(MatchAutoProposalService::class.java)
@@ -58,6 +61,9 @@ class MatchAutoProposalService(
         return try {
             proposalService.propose(ids)
             LOGGER.info("Mandate#$mandateId - Auto-proposed ${ids.size} match(es)")
+            eventPublisher.publishEvent(
+                MatchesAutoProposedEvent(matchIds = ids, tenantId = matches.first().tenantId!!),
+            )
             ids.size
         } catch (ex: Exception) {
             // The agent answered, the mandate closed, the listing was taken down... The next run sees the new state

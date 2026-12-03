@@ -125,4 +125,27 @@ class MatchEventListenerTest {
         assertNull(TenantContext.get())
         assertNull(KVLoggerThreadLocal.get())
     }
+
+    @Test
+    fun `auto-proposed - the agent is told, in its tenant`() {
+        var tenantId: Long? = null
+        doAnswer { tenantId = TenantContext.get() }.whenever(proposalService).sendAutoProposedNotification(listOf(30L, 31L))
+
+        listener.onMatchesAutoProposed(MatchesAutoProposedEvent(matchIds = listOf(30L, 31L), tenantId = 7L))
+
+        verify(proposalService).sendAutoProposedNotification(listOf(30L, 31L))
+        assertEquals(7L, tenantId)
+        assertNull(TenantContext.get())
+        assertNull(KVLoggerThreadLocal.get())
+    }
+
+    @Test
+    fun `auto-proposed - a failure is only logged`() {
+        doThrow(IllegalStateException("boom")).whenever(proposalService).sendAutoProposedNotification(listOf(30L, 31L))
+
+        listener.onMatchesAutoProposed(MatchesAutoProposedEvent(matchIds = listOf(30L, 31L), tenantId = 7L))
+
+        assertNull(TenantContext.get())
+        assertNull(KVLoggerThreadLocal.get())
+    }
 }

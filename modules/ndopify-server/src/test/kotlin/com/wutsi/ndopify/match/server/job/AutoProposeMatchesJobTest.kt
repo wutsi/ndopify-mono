@@ -41,11 +41,21 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
             statuses(),
         )
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "customer e-mails not received")
-        assertEquals(2, smtp.receivedMessages.size)
+        assertTrue(smtp.waitForIncomingEmail(5000, 4), "proposal and notification e-mails not received")
+        assertEquals(4, smtp.receivedMessages.size)
         val subjects = smtp.receivedMessages.map { it.subject }
         assertTrue(subjects.any { it == "Votre recherche : appartement à Yaounde · mandat 1" })
         assertTrue(subjects.any { it == "Votre recherche : appartement à Yaounde · mandat 2" })
+        assertTrue(subjects.any { it == "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1" })
+        assertTrue(subjects.any { it == "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 2" })
+
+        val notifications = smtp.receivedMessages.filter { it.subject.startsWith("Ndopify: Votre mandat") }
+        assertEquals(2, notifications.size)
+        assertTrue(notifications.all { message -> message.allRecipients.any { it.toString().contains("kim.possible@gmail.com") } })
+        val mandateOne = notifications.first { it.subject.endsWith("Mandat 1") }
+        assertTrue(mandateOne.content.toString().contains("Apartment A"))
+        assertTrue(mandateOne.content.toString().contains("Apartment C")) // 23h old, proposed too
+        assertFalse(mandateOne.content.toString().contains("Co-brokerage apartment"))
 
         val body = smtp.receivedMessages
             .first { it.subject == "Votre recherche : appartement à Yaounde · mandat 1" }
@@ -68,7 +78,7 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
         jobs.autoPropose()
 
         assertEquals(proposedAt, proposedAt())
-        assertEquals(2, smtp.receivedMessages.size)
+        assertEquals(4, smtp.receivedMessages.size)
     }
 
     // Read with SQL rather than the repository, whose queries are filtered by the tenant

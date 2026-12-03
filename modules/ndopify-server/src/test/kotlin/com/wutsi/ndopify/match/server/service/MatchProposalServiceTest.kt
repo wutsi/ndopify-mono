@@ -46,11 +46,12 @@ class MatchProposalServiceTest {
     private val agentService = mock<AgentService>()
     private val mailet = mock<MatchProposedMailet>()
     private val notifier = mock<MatchAnsweredNotifier>()
+    private val autoProposedNotifier = mock<MatchAutoProposedNotifier>()
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val clock = Clock.fixed(Instant.parse("2026-11-15T10:00:00Z"), ZoneId.of("UTC"))
     private val service = MatchProposalService(
-        dao, matchService, customerService, agentService, mailet, notifier, eventPublisher, clock, mock(), 7L,
-        Duration.ofMinutes(15),
+        dao, matchService, customerService, agentService, mailet, notifier, autoProposedNotifier, eventPublisher,
+        clock, mock(), 7L, Duration.ofMinutes(15),
     )
 
     private val mandate = MandateEntity(
@@ -272,6 +273,37 @@ class MatchProposalServiceTest {
         service.sendAcceptedEmail(99L)
 
         verifyNoInteractions(mailet)
+    }
+
+    @Test
+    fun `auto-proposed - the agent hears about the proposed matches, best rank first`() {
+        val best = match.copy(rankingScore = 0.9)
+        val lower = match.copy(id = 3L, rankingScore = 0.5)
+        doReturn(listOf(lower, best)).whenever(dao).findAllById(listOf(2L, 3L))
+        doReturn(customer).whenever(customerService).findById(10L)
+        doReturn(agent).whenever(agentService).findById(20L)
+
+        service.sendAutoProposedNotification(listOf(2L, 3L))
+
+        verify(autoProposedNotifier).send(listOf(best, lower), customer, agent)
+    }
+
+    @Test
+    fun `auto-proposed - nothing once the matches are no longer proposed`() {
+        doReturn(listOf(match.copy(status = MatchStatus.ACCEPTED))).whenever(dao).findAllById(listOf(2L))
+
+        service.sendAutoProposedNotification(listOf(2L))
+
+        verifyNoInteractions(autoProposedNotifier)
+    }
+
+    @Test
+    fun `propose never notifies the agent on its own`() {
+        doReturn(match.copy(status = MatchStatus.ACTIVE)).whenever(matchService).findById(2L)
+
+        service.propose(listOf(2L))
+
+        verifyNoInteractions(autoProposedNotifier)
     }
 
     private fun saved(): MatchEntity {
