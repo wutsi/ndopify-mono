@@ -392,7 +392,7 @@ ndopify:
         resend:
             min-interval: 15m           # A match can't be resent to its customer before this delay
         auto-propose:
-            after-hours: 24                 # A match the agent hasn't touched for 24h is proposed to the customer
+            after-hours: 0                  # Own matches are proposed at the next run: co-brokerage waits for the agent
             batch-size: 100                 # Matches examined per run
             cron: "30 */15 * * * ?"         # Every 15 minutes, offset from the other 15-minute jobs
         visit-reminder:

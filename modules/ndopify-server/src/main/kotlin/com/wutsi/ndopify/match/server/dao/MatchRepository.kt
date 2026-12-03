@@ -51,9 +51,11 @@ interface MatchRepository : CrudRepository<MatchEntity, Long>, JpaSpecificationE
         listingStatus: ListingStatus,
     ): Boolean
 
-    // The matches an agent left untouched for too long (MatchAutoProposalService): oldest first, tenant-filtered
+    // The own matches an agent left untouched for too long (MatchAutoProposalService): a co-brokerage listing is never
+    // proposed without the agent. Oldest first, tenant-filtered
     @Query(
         "SELECT m FROM MatchEntity m WHERE m.status = :status AND m.createdAt <= :before " +
+            "AND m.coBrokerage = FALSE " +
             "AND m.mandate.status = :mandateStatus AND m.listing.status = :listingStatus " +
             "ORDER BY m.createdAt ASC, m.id ASC"
     )

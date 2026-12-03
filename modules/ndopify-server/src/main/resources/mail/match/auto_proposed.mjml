@@ -1,0 +1,53 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-section css-class="main-content">
+            <mj-column>
+                <!-- Logo -->
+                <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+
+                <!-- Divider with class for CSS injection -->
+                <mj-divider css-class="divider"/>
+
+                <!-- Body Text -->
+                <mj-text>
+                    Bonjour <strong>{{recipient_name}}</strong>,
+                </mj-text>
+                <mj-text>
+                    Nous avons proposé en votre nom à <strong>{{customer_name}}</strong> les biens suivants, qui
+                    correspondent à sa recherche :
+                </mj-text>
+                <!-- In an mj-text: MJML drops raw HTML outside of it -->
+                <mj-text>
+                    <ul>
+                        {{#listings}}
+                        <li>
+                            <b>{{title}}</b> — {{price}}
+                        </li>
+                        {{/listings}}
+                    </ul>
+                </mj-text>
+                <mj-text>
+                    La proposition a été envoyée à votre client. Suivez sa réponse depuis le mandat.
+                </mj-text>
+                {{#mandate_url}}
+                <mj-spacer/>
+                <mj-button mj-class="button-primary" href="{{mandate_url}}" align="center">
+                    Voir le mandat
+                </mj-button>
+                <mj-spacer/>
+                {{/mandate_url}}
+
+                <!-- Sign-off -->
+                <mj-spacer/>
+                <mj-text>
+                    Cordialement,
+                    <br/>
+                    L'équipe {{tenant_name}}
+                </mj-text>
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml>

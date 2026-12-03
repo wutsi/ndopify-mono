@@ -27,7 +27,7 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
             mapOf(
                 1L to MatchStatus.PROPOSED,
                 2L to MatchStatus.PROPOSED,
-                3L to MatchStatus.ACTIVE, // 23h old
+                3L to MatchStatus.PROPOSED, // 23h old: no delay for own inventory
                 4L to MatchStatus.SHORTLISTED,
                 5L to MatchStatus.DISMISSED,
                 6L to MatchStatus.PROPOSED, // already proposed
@@ -35,24 +35,36 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
                 8L to MatchStatus.ACTIVE, // listing rented
                 9L to MatchStatus.ACTIVE, // search closed
                 10L to MatchStatus.PROPOSED,
-                20L to MatchStatus.PROPOSED, // co-brokerage
+                20L to MatchStatus.ACTIVE, // co-brokerage: the agent's call
                 31L to MatchStatus.ACTIVE, // inactive tenant
             ),
             statuses(),
         )
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "customer e-mails not received")
-        assertEquals(2, smtp.receivedMessages.size)
+        assertTrue(smtp.waitForIncomingEmail(5000, 4), "proposal and notification e-mails not received")
+        assertEquals(4, smtp.receivedMessages.size)
         val subjects = smtp.receivedMessages.map { it.subject }
         assertTrue(subjects.any { it == "Votre recherche : appartement à Yaounde · mandat 1" })
         assertTrue(subjects.any { it == "Votre recherche : appartement à Yaounde · mandat 2" })
+        assertTrue(subjects.any { it == "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 1" })
+        assertTrue(subjects.any { it == "Ndopify: Votre mandat de recherche - Ray Sponsible - Mandat 2" })
+
+        val notifications = smtp.receivedMessages.filter { it.subject.startsWith("Ndopify: Votre mandat") }
+        assertEquals(2, notifications.size)
+        assertTrue(notifications.all { message -> message.allRecipients.any { it.toString().contains("kim.possible@gmail.com") } })
+        val mandateOne = notifications.first { it.subject.endsWith("Mandat 1") }
+        assertTrue(mandateOne.content.toString().contains("Apartment A"))
+        assertTrue(mandateOne.content.toString().contains("Apartment C")) // 23h old, proposed too
+        assertFalse(mandateOne.content.toString().contains("Co-brokerage apartment"))
 
         val body = smtp.receivedMessages
             .first { it.subject == "Votre recherche : appartement à Yaounde · mandat 1" }
             .content.toString()
-        assertTrue(body.contains("https://www.ndopify.com/match/1"))
-        assertTrue(body.contains("https://www.ndopify.com/match/2"))
-        assertTrue(body.contains("https://www.ndopify.com/match/20"))
+        assertTrue(body.contains("https://www.ndopify.com/match/1?"))
+        assertTrue(body.contains("https://www.ndopify.com/match/2?"))
+        assertTrue(body.contains("https://www.ndopify.com/match/3"))
+        assertFalse(body.contains("https://www.ndopify.com/match/20")) // co-brokerage is not proposed
+        assertFalse(body.contains("Co-brokerage apartment"))
         assertTrue(body.contains("Kim Possible"))
         assertFalse(body.contains("John Doe")) // anti-sautage: never the counterpart agent
     }
@@ -64,9 +76,10 @@ class AutoProposeMatchesJobTest : BaseEndpointIntegrationTest() {
         val proposedAt = proposedAt()
 
         jobs.autoPropose()
+        awaitAsyncTasks()
 
         assertEquals(proposedAt, proposedAt())
-        assertEquals(2, smtp.receivedMessages.size)
+        assertFalse(smtp.waitForIncomingEmail(500, 5), "a second run notified again") // 4 already received
     }
 
     // Read with SQL rather than the repository, whose queries are filtered by the tenant

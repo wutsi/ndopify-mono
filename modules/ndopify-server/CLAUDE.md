@@ -846,12 +846,16 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   more days; an ACCEPTED one keeps its clock (see *Proposal*). Config: `ndopify.match.*`. Tenant-scoped.
   **Auto-proposal**: `MatchJobs.autoPropose` (every 15 minutes, hourly in prod, `ndopify.match.auto-propose.cron`)
   has `MatchAutoProposalService.autoProposeDue` propose the `ACTIVE` matches of an `APPROVED` search whose listing is
-  `PUBLISHED` and that the agent hasn't touched for `after-hours` (24): `batch-size` (100) matches per run, grouped by
-  mandate, the 20 best-ranked per proposal (ties by score then id), through `MatchProposalService.propose` — so the
-  customer gets the normal proposal
-  e-mail and can accept/reject it. `SHORTLISTED`, `DISMISSED`, `PROPOSED`, `ACCEPTED`, `REJECTED` and `EXPIRED` are
-  never touched; an agent answering meanwhile fails on `@Version` and skips that mandate. No new status nor flag:
-  auto-proposals look like manual ones (logged per mandate).
+  `PUBLISHED` and that the agent owns (`coBrokerage = FALSE`: a co-brokerage listing is proposed only when the agent
+  decides to, `after-hours` being 0 so own inventory goes out at the next run): `batch-size` (100) matches per run,
+  grouped by mandate, the 20 best-ranked per proposal (ties by score then id), through `MatchProposalService.propose` —
+  so the customer gets the normal proposal e-mail and can accept/reject it. Once a mandate's proposal is committed,
+  `MatchesAutoProposedEvent` → `MatchEventListener.onMatchesAutoProposed` has `MatchAutoProposedNotifier` tell its agent
+  once, naming the customer and the proposed properties with a link to the mandate: Telegram through
+  `MatchAutoProposedBotlet` when its chat is linked, `MatchAutoProposedMailet` otherwise and as the fallback of a failed
+  send. A manual `POST /propose` sends no such notification. `SHORTLISTED`, `DISMISSED`, `PROPOSED`, `ACCEPTED`,
+  `REJECTED` and `EXPIRED` are never touched; an agent answering meanwhile fails on `@Version` and skips that mandate.
+  No new status nor flag: auto-proposals look like manual ones apart from the notification (logged per mandate).
   **Visit reminder** (`docs/superpowers/plans/2026-11-16-match-visit-reminder.md`): `visitRemindedAt` (`V12_1`) is set
   once the customer of an `ACCEPTED` match was reminded that it can book a visit. `MatchJobs.remindAcceptedWithoutVisit`
   (daily, `ndopify.match.visit-reminder.cron`) has `MatchVisitReminderService.remindDue` select the `ACCEPTED` matches
@@ -962,11 +966,12 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `ConflictException`, `ForbiddenException`, `UnauthorizedException`, `InternalErrorException`) and a global
   `ControllerErrorHandler`.
 
-**Asynchronous e-mails** (welcome, OTP, KYC status, mandate offered, mandate assigned, mandate approved, contract to sign, signed contract PDF, listing published, listing sent back, new matches, match proposed, match answered, visit requested / confirmed / completed / cancelled / no-show / expired / reminded / feedback): the service publishes an event
+**Asynchronous e-mails** (welcome, OTP, KYC status, mandate offered, mandate assigned, mandate approved, contract to sign, signed contract PDF, listing published, listing sent back, new matches, match proposed, match answered, match auto-proposed (`mail/match/auto_proposed.mjml`), visit requested / confirmed / completed / cancelled / no-show / expired / reminded / feedback): the service publishes an event
 from its transaction (`AgentCreatedEvent`, `OtpCreatedEvent`, `KycCaseCompletedEvent`, `AssignmentCreatedEvent`,
 `AssignmentAcceptedEvent`, `MandateApprovedEvent`, `ContractSignatureRequestedEvent`, `ListingPublishedEvent`,
 `ListingSentBackEvent`, `MatchProposedEvent`,
-`MatchAnsweredEvent`, `VisitRequestedEvent`, `VisitConfirmedEvent`, `VisitCompletedEvent`, `VisitCancelledEvent`, `VisitNoShowEvent`, `VisitExpiredEvent`,
+`MatchAnsweredEvent`, `MatchesAutoProposedEvent` (the one published outside a transaction, hence its listener's
+`fallbackExecution = true`), `VisitRequestedEvent`, `VisitConfirmedEvent`, `VisitCompletedEvent`, `VisitCancelledEvent`, `VisitNoShowEvent`, `VisitExpiredEvent`,
 `VisitReminderEvent`, `VisitFeedbackSentEvent` in `<domain>/server/event/`), carrying ids plus the `tenantId` — never entities. Its
 listener is `@Async @TransactionalEventListener(AFTER_COMMIT)`, so nothing is sent for a rolled-back transaction. The
 executor thread has no request, so the listener sets `TenantContext` and a `DefaultKVLogger` in `KVLoggerThreadLocal`
@@ -974,15 +979,17 @@ executor thread has no request, so the listener sets `TenantContext` and a `Defa
 (threads are reused). The work runs in a `@Transactional` service method (`AgentService.sendWelcomeEmail`,
 `OtpService.sendEmail`, `KycService.sendStatusEmail`, `AssignmentService.sendOfferNotification` / `sendAssignedEmail`, `MandateService.sendApprovedNotification`,
 `ContractService.sendSignatureRequestEmails` / `sendSignedContentEmails`, `ListingService.sendPublishedNotification` / `sendSentBackNotification`,
-`MatchProposalService.sendProposedEmail` /
-`sendAnsweredNotification`,
+`MatchProposalService.sendAnsweredNotification`,
 `VisitService.sendRequestedNotification` / `sendConfirmedEmails` / `sendCompletedEmail` / `sendCancelledNotification` / `sendNoShowEmails` /
-`sendExpiredEmails` / `sendReminderNotifications` / `sendFeedbackNotification`); the signed PDF (`ContractSignedEvent` → `SignedContractService.generate`,
+`sendExpiredEmails` / `sendReminderNotifications` / `sendFeedbackNotification`), except
+`MatchProposalService.sendProposedEmail` / `sendAutoProposedNotification`, which read and delegate with no transaction on
+purpose: a fan-out runs one per mandate concurrently, and holding a pooled connection while the mailet opens its own
+`REQUIRES_NEW` one starves the pool. The signed PDF (`ContractSignedEvent` → `SignedContractService.generate`,
 which also e-mails it, not transactional) follows the same listener pattern. The requested-visit, cancellation, reminder,
-feedback, mandate-approval, listing sent-back and match-answered entries are the ones that don't always go by e-mail:
+feedback, mandate-approval, listing sent-back, match-answered and match auto-proposed entries are the ones that don't always go by e-mail:
 `VisitRequestedNotifier` / `VisitCancelledNotifier` / `VisitReminderNotifier` / `VisitFeedbackNotifier` (see *visit*),
-`MandateApprovedNotifier` (see *mandate*), `ListingSentBackNotifier` (see *listing*) and `MatchAnsweredNotifier` (see *match*)
-message a linked agent over Telegram, and e-mail the others or as the fallback. The service methods are
+`MandateApprovedNotifier` (see *mandate*), `ListingSentBackNotifier` (see *listing*) and `MatchAnsweredNotifier` /
+`MatchAutoProposedNotifier` (see *match*) message a linked agent over Telegram, and e-mail the others or as the fallback. The service methods are
 entered *after* `TenantContext` is set since Hibernate resolves the tenant when the session opens. Failures are
 logged, never rethrown. Tests must wait for the mail (`smtp.waitForIncomingEmail`);
 `BaseEndpointIntegrationTest.tearDown` waits for the running async tasks, so a test's mail can't reach the next one.
