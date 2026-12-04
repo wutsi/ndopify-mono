@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <link rel="stylesheet" href="assets/css/offers.css?v=20261203f">
-    <script src="assets/js/partner-central.js?v=20261203f" defer></script>
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261204a">
+    <script src="assets/js/partner-central.js?v=20261204a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -614,20 +614,23 @@
                                     </div>
                                 </div>
                                 <!--
-                                    #486: the offer of an accepted match, in one line. An open offer shows the linked
-                                    word "Offre" (its number is the link's visually hidden name) and its status badge
-                                    on the same line; no price, no "Voir l'offre" button (the word is the link) and no
-                                    history (the mandate's Offres section lists them). "Faire une offre" sits at the
-                                    right of that line, in the light blue secondary style, when the match can take one
-                                    (no offer or only closed ones); an open offer hides it. With no offer the line is
-                                    hidden and the action stands alone at the right. The offer or the new-offer link is
-                                    the no-JavaScript route too.
+                                    #486: the offer of an accepted match, in a grey box like the visit detail. An open
+                                    offer shows the linked word "Offre" (its number is the link's visually hidden name)
+                                    and its status badge in the box; no price, no "Voir l'offre" button (the word is the
+                                    link) and no history (the mandate's Offres section lists them). "Faire une offre",
+                                    in the light blue secondary style, sits under the box, on the left, when the match
+                                    can take one (no offer or only closed ones); an open offer hides it. With no offer
+                                    the box reads "Aucune offre" and the action stands alone below it. The offer or the
+                                    new-offer link is the no-JavaScript route too.
                                 -->
                                 <div class="match__offer" data-match-offer hidden>
-                                    <p class="match__offer-line" data-match-offer-line hidden>
-                                        <a class="match__offer-link" data-match-offer-link></a>
-                                        <span class="status-tag" data-match-offer-tag hidden></span>
-                                    </p>
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line" data-match-offer-line hidden>
+                                            <a class="match__offer-link" data-match-offer-link></a>
+                                            <span class="status-tag" data-match-offer-tag hidden></span>
+                                        </p>
+                                        <p class="match__offer-none" data-match-offer-none hidden>Aucune offre</p>
+                                    </div>
                                     <a class="btn btn--secondary btn--compact match__offer-new"
                                        data-match-offer-new hidden>Faire une offre</a>
                                 </div>

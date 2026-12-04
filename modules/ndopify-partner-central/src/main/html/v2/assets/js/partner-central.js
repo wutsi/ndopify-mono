@@ -4336,11 +4336,11 @@
             if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }
 
-        // #486: the offer of an accepted match, in one line: the linked word "Offre" and its status badge, then
-        // "Faire une offre" at the right (a secondary button, shown by fillMatchOffer when the match can take one).
-        // The number is in the link's accessible name only (visually hidden), so the line stays short; the price is
-        // on the card's facts line and the offer page. No "Voir l'offre" button and no history: the mandate's Offres
-        // section lists every offer. An open offer keeps the line alone; no offer leaves the button alone at the right.
+        // #486: the offer of an accepted match, in a grey box like the visit detail: the linked word "Offre" and its
+        // status badge, or "Aucune offre" when the match has none. "Faire une offre" (a secondary button, shown by
+        // fillMatchOffer when the match can take one) sits under the box, on the left. The number is in the link's
+        // accessible name only (visually hidden), so the line stays short; the price is on the card's facts line and
+        // the offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists every offer.
         function fillOfferLink(link, offer) {
             link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
             link.textContent = "Offre";
@@ -4374,6 +4374,7 @@
             var line = $("[data-match-offer-line]", item);
             var link = $("[data-match-offer-link]", item);
             var tag = $("[data-match-offer-tag]", item);
+            var none = $("[data-match-offer-none]", item);
             var again = $("[data-match-offer-new]", item);
             box.hidden = false;
             again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
@@ -4385,10 +4386,12 @@
                 tag.textContent = shownTag[0];
                 tag.className = "status-tag status-tag--" + shownTag[1];
                 line.hidden = false;
+                none.hidden = true;
                 again.hidden = !!open;
             } else {
                 line.hidden = true;
                 tag.hidden = true;
+                none.hidden = false;
                 again.hidden = false;
             }
         }
