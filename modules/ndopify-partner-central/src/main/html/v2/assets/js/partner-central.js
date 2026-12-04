@@ -2894,7 +2894,10 @@
         return video ? "Visité en vidéo" : "Visité";
     }
 
-    function fillVisit(box, visit, label, cardAgent, cardHasAgent) {
+    // #509: the match card's visit is one compact line — the short date and time, then the medium ("Sur place" /
+    // "Visite vidéo"), at 13px. The proposal card keeps the state words ("Visite demandée" …) and its own action
+    // styles. Both keep the timer while the visit is requested, and the action at the right.
+    function fillVisit(box, visit, label, cardAgent, cardHasAgent, compact) {
         if (!box) return;
         if (!visit) {
             box.hidden = true;
@@ -2908,10 +2911,14 @@
         var video = visit.type === "VIDEO";
         var icon = $("[data-visit-icon]", box);
         if (icon) icon.innerHTML = VISIT_ICONS[video ? "VIDEO" : "IN_PERSON"];
-        $("[data-visit-kind]", box).textContent = visitKind(status, video);
+        $("[data-visit-kind]", box).textContent = compact
+            ? (video ? "Visite vidéo" : "Sur place")
+            : visitKind(status, video);
         var when = $("[data-visit-when]", box);
         var at = visit.at;
-        if (status === "REQUESTED") {
+        if (compact) {
+            when.textContent = formatShortDate(at) + " à " + visit.time;
+        } else if (status === "REQUESTED") {
             when.textContent = "pour le " + window.NpcVisits.formatAt(at);
         } else if (status === "CHECKED_IN") {
             when.textContent = visit.checkedInAt ? "depuis le " + window.NpcVisits.formatAt(visit.checkedInAt) : "en cours";
@@ -2950,7 +2957,8 @@
             link.href = "visit.html?id=" + encodeURIComponent(visit.id);
             var text = status === "REQUESTED" ? "Confirmer la visite" : "Voir la visite";
             link.textContent = text;
-            link.className = "btn " + (status === "REQUESTED" ? "btn--primary" : "btn--outline") +
+            link.className = "btn " + (compact ? "btn--secondary"
+                : (status === "REQUESTED" ? "btn--primary" : "btn--outline")) +
                 " btn--compact visit-detail__cta";
             var parts = [text];
             if (label) parts.push(label);
@@ -4148,20 +4156,7 @@
         var nationality = fieldsOf(id).nationality;
         $('[data-contact="nationality"]').textContent = nationalityLabel(nationality);
         $("[data-contact-expat]").hidden = !isExpat(nationality);
-        // The nationality is corrected through "Modifier le mandat" (mandate/edit.html), not from the card: the
-        // card's action row only holds "Planifier une visite", and hides with it.
-
-        // The visit the agent books for the client: its own page (mandate/visit.html), reached from the contact block.
-        // It opens only while the client has an accepted property without an open visit.
-        var scheduleButton = $("[data-contact-schedule]");
-        if (scheduleButton) {
-            scheduleButton.href = "mandate/visit.html?id=" + encodeURIComponent(id);
-            var scheduleCandidates = hasMatches(id) ? matchesOf(id).filter(function (m) {
-                return answerOf(m) === "ACCEPTED";
-            }) : [];
-            scheduleButton.hidden = scheduleCandidates.length === 0;
-            $("[data-contact-actions]").hidden = scheduleButton.hidden;
-        }
+        // The nationality is corrected through "Modifier le mandat" (mandate/edit.html), not from the card.
 
         function criterion(list, row) {
             var item = document.createElement("div");
@@ -4763,7 +4758,20 @@
                 matchTitle(match) + " · annonce n° " + match.listingId,
                 match.agent,
                 match.coBrokerage,
+                true
             );
+            // #509: an accepted property with no visit yet books it from this card, with its property preselected.
+            var schedule = $("[data-match-schedule]", item);
+            if (schedule) {
+                schedule.hidden = answer !== "ACCEPTED";
+                if (!schedule.hidden) {
+                    var scheduleLink = $("[data-match-schedule-link]", schedule);
+                    scheduleLink.href = "mandate/visit.html?id=" + encodeURIComponent(id) +
+                        "&match=" + encodeURIComponent(match.id);
+                    scheduleLink.setAttribute("aria-label",
+                        "Planifier une visite — " + matchTitle(match) + " · annonce n° " + match.listingId);
+                }
+            }
             fillMatchOffer(item, match);
             $("[data-match-ref]", item).textContent = match.listingId;
             $("[data-match-link]", item).href = "listing.html?id=" + encodeURIComponent(match.listingId);
@@ -6318,6 +6326,14 @@
         candidates.forEach(function (m) {
             property.appendChild(new Option(matchTitle(m) + " — annonce n° " + m.listingId, m.id));
         });
+        // #509: the match card links here with its match id; an absent or unknown one keeps the first accepted
+        // property, so a hand-edited URL never leaves the picker without a choice.
+        var wantedMatch = new URLSearchParams(window.location.search).get("match");
+        if (wantedMatch && candidates.some(function (m) {
+            return String(m.id) === wantedMatch;
+        })) {
+            property.value = wantedMatch;
+        }
         var day = $("[data-visit-day]");
         var time = $("[data-visit-time]");
         window.NpcVisits.days().forEach(function (d) {

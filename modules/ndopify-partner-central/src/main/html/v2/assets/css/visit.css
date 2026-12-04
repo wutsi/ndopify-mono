@@ -97,6 +97,66 @@
     align-self: flex-start;
 }
 
+/*
+ * #509: the accepted match's compact visit row — the date/time and the medium on one line, the requested visit's
+ * timer under it, the action at the right of the row from 640px and under the information, right-aligned, on a phone.
+ * The 13px is the approved appearance decision for this compact row (and the empty state that shares its box), kept
+ * here as a named local value so it is not an unnamed magic number; it is not a design-system token, and DESIGN.md
+ * is unchanged.
+ */
+.visit-detail--match {
+    --visit-detail-size: 13px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+}
+
+.visit-detail--match .visit-detail__when,
+.visit-detail--match .visit-detail__timer {
+    grid-column: 1;
+}
+
+/* The date/time and the medium stay on that line at 390px: the action is under it, never beside it, on a phone. */
+.visit-detail--match .visit-detail__when {
+    min-width: 0;
+    font-size: var(--visit-detail-size);
+}
+
+/* Under the information on a phone; from 640px it takes the row's right-hand column. */
+.visit-detail--match .visit-detail__cta {
+    grid-column: 1;
+    justify-self: end;
+}
+
+.visit-detail--match .agent-card {
+    grid-column: 1 / -1;
+}
+
+@media (min-width: 640px) {
+    .visit-detail--match {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .visit-detail--match .visit-detail__when {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .visit-detail--match .visit-detail__timer {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .visit-detail--match .visit-detail__cta {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+    }
+}
+
 /* The visit another agent hosts on the listing, in its match's proposal card: read-only, so the block carries no
    action of its own. The slot leads, then the type with its icon, and "En cours" closes the line while the visit is
    under way. */
