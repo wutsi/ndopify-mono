@@ -246,12 +246,26 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `contract terms - no contract`() {
+    fun `contract terms - preview before the contract`() {
         val view = view(MANDATE, contract = null)
 
         assertFalse(view.hasContract)
-        assertNull(view.contractDuration)
+        assertFalse(view.contractExpected)
+        assertTrue(view.termsPreview)
+        assertEquals("6 mois", view.contractDuration)
         assertNull(view.visitFee)
+        assertEquals("8,33 % du loyer total sur la durée du bail signé", view.commission)
+    }
+
+    @Test
+    fun `contract terms - a contract that cannot be read is not a preview`() {
+        val view = view(PENDING, contract = null)
+
+        assertFalse(view.hasContract)
+        assertTrue(view.contractExpected)
+        assertFalse(view.termsPreview)
+        assertNull(view.contractDuration)
+        assertNull(view.commission)
     }
 
     @Test

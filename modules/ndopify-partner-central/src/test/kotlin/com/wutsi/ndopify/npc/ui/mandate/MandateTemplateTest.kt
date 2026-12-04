@@ -225,15 +225,14 @@ class MandateTemplateTest {
         assertEquals(listOf("PENDING_APPROVAL"), page.select("[data-panel]").map { it.attr("data-panel") })
         val panel = page.selectFirst("[data-panel=PENDING_APPROVAL]")!!
         assertEquals("Envoyé le 15 oct. 2026 · à signer avant le 22 oct. 2026.", panel.selectFirst("p")?.text())
-        val resend = panel.selectFirst("a[data-send-link]")!!
+        val section = page.selectFirst("[data-terms-section]")!!
+        val resend = section.selectFirst("a[data-send-link]")!!
         assertEquals("/mandates/201/contract", resend.attr("href"))
-        assertEquals("btn btn--outline", resend.className())
+        assertEquals("btn btn--secondary btn--compact", resend.className())
         assertEquals("Renvoyer", resend.text())
-        assertEquals("/mandates/201/edit", panel.selectFirst("a[data-edit-link]")?.attr("href"))
-        // The edit comes first in the markup, the send last
-        val actions = panel.select("a[data-edit-link], a[data-send-link]")
-        assertTrue(actions[0].hasAttr("data-edit-link"))
-        assertTrue(actions[1].hasAttr("data-send-link"))
+        assertEquals("/mandates/201/edit", page.selectFirst("a[data-edit-link]")?.attr("href"))
+        assertNull(panel.selectFirst("a[data-send-link]"))
+        assertNull(panel.selectFirst("a[data-edit-link]"))
         assertTrue(panel.text().contains("Le mandat a été envoyé à ray@gmail.com."))
         assertTrue(panel.text().contains("le client a de nouveau 7 jours pour le signer."))
         assertFalse(page.text().contains("Simuler"))
@@ -293,10 +292,55 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `no contract terms section without a contract`() {
+    fun `assigned - the terms preview the send page's defaults`() {
         val page = render(MANDATE)
 
-        assertNull(page.selectFirst("[data-terms-section]"))
+        val section = page.selectFirst("[data-terms-section]")!!
+        assertEquals(
+            listOf("Durée", "Commission", "Frais de visite"),
+            section.select(".review__term").map { it.text() },
+        )
+        assertEquals("6 mois", section.select(".review__value")[0].text())
+        assertTrue(section.text().contains("Aucun frais de visite"))
+        assertTrue(section.text().contains("Valeurs par défaut"))
+        assertNull(section.selectFirst("[data-terms-commission-hint]"))
+    }
+
+    @Test
+    fun `a cancelled mandate without a contract says it was never sent`() {
+        val page = render(MANDATE.copy(status = MandateStatus.CANCELLED))
+
+        val section = page.selectFirst("[data-terms-section]")!!
+        assertTrue(section.text().contains("Le contrat n'a pas été envoyé."))
+        assertNull(section.selectFirst(".review"))
+        assertNull(section.selectFirst("a[data-send-link]"))
+        assertNull(page.selectFirst("a[data-edit-link]"))
+    }
+
+    @Test
+    fun `a contract that cannot be read shows the unavailable line and keeps the action`() {
+        doThrow(ResourceAccessException("down")).whenever(contractClient).get("c-201")
+
+        val page = render(get("/mandates/201"))
+
+        val section = page.selectFirst("[data-terms-section]")!!
+        assertTrue(section.text().contains("Les termes du contrat ne peuvent pas être affichés pour le moment."))
+        assertNull(section.selectFirst(".review"))
+        assertEquals("Renvoyer", section.selectFirst("a[data-send-link]")?.text())
+        assertNotNull(page.selectFirst("a[data-edit-link]"))
+    }
+
+    @Test
+    fun `assigned - a sale's defaults use the sale commission`() {
+        val page = render(
+            MANDATE.copy(
+                listingType = ListingType.SALE,
+                price = Money(250_000_000, "XAF", PeriodicityType.NONE),
+            ),
+        )
+
+        val section = page.selectFirst("[data-terms-section]")!!
+        assertTrue(section.text().replace('\u00a0', ' ').contains("5 %"), section.text())
     }
 
     @Test
@@ -355,10 +399,14 @@ class MandateTemplateTest {
             "Confirmez sa recherche avec le client, puis envoyez-lui le mandat à signer.",
             panel.selectFirst("p")?.text(),
         )
-        assertEquals("Envoyer au client", panel.selectFirst("a[data-send-link]")?.text())
-        assertEquals("btn btn--primary", panel.selectFirst("a[data-send-link]")?.className())
-        assertEquals("/mandates/201/contract", panel.selectFirst("a[data-send-link]")?.attr("href"))
-        assertEquals("/mandates/201/edit", panel.selectFirst("a[data-edit-link]")?.attr("href"))
+        val section = page.selectFirst("[data-terms-section]")!!
+        val send = section.selectFirst("a[data-send-link]")!!
+        assertEquals("Envoyer au client", send.text())
+        assertEquals("btn btn--secondary btn--compact", send.className())
+        assertEquals("/mandates/201/contract", send.attr("href"))
+        assertEquals("/mandates/201/edit", page.selectFirst("a[data-edit-link]")?.attr("href"))
+        assertNull(panel.selectFirst("a[data-send-link]"))
+        assertNull(panel.selectFirst("a[data-edit-link]"))
         // No contract yet: no number of days
         assertTrue(
             panel.text().contains("qui le signe en ligne avant la date limite indiquée dans l'e-mail."),
@@ -383,6 +431,7 @@ class MandateTemplateTest {
         assertEquals("Signé le 20 oct. 2026 · valable jusqu'au 28 mars 2027.", panel.selectFirst("p")?.text())
         assertTrue(panel.text().contains("Proposez des biens au client et organisez les visites."))
         assertNull(page.selectFirst("a[data-edit-link]"))
+        assertNull(page.selectFirst("[data-terms-section] a[data-send-link]"))
         assertEquals("/mandates/201/close", page.selectFirst("a[data-close-link]")?.attr("href"))
         assertEquals("btn btn--danger", page.selectFirst("a[data-end-open=cancel]")?.className())
     }
@@ -532,8 +581,13 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
-        // After the progress, where a search has its Biens correspondants
-        assertEquals("mandate-progress", section.previousElementSiblings().first { it.tagName() == "section" }.className())
+        // After the progress, under the contract terms, where a search has its Biens correspondants
+        val above = section.previousElementSiblings().first { it.tagName() == "section" }
+        assertTrue(above.hasAttr("data-terms-section"), above.outerHtml())
+        assertEquals(
+            "mandate-progress",
+            above.previousElementSiblings().first { it.tagName() == "section" }.className(),
+        )
     }
 
     @Test
@@ -1124,6 +1178,7 @@ class MandateTemplateTest {
         assertEquals("/#mandates-title", body.selectFirst("a")?.attr("href"))
         assertNull(page.selectFirst("[data-mandate]"))
         assertEquals("/#mandates-title", page.selectFirst(".back-link a")?.attr("href"))
+        assertNull(page.selectFirst("a[data-edit-link]"))
     }
 
     @Test
@@ -2345,17 +2400,21 @@ class MandateTemplateTest {
             section.selectFirst(".co-brokerage__hint")?.text(),
         )
         assertEquals("/mandates/201/co-brokerage", section.selectFirst("a[data-co-brokerage-edit]")?.attr("href"))
+        assertEquals(
+            "btn btn--secondary btn--compact",
+            section.selectFirst("a[data-co-brokerage-edit]")?.className(),
+        )
     }
 
     @Test
-    fun `the co-brokerage section sits just above the contract terms`() {
+    fun `the contract terms section sits above the co-brokerage`() {
         doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
 
-        val section = coBrokerageSection()
+        val page = render(get("/mandates/201"))
+        val next = page.selectFirst("[data-terms-section]")?.nextElementSibling()
 
-        val next = section.nextElementSibling()
         assertNotNull(next)
-        assertTrue(next.hasAttr("data-terms-section"), next.outerHtml())
+        assertTrue(next.hasClass("co-brokerage"), next.outerHtml())
     }
 
     @Test
