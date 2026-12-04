@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Faire une offre — Ndopify Partner Central</title>
+    <meta name="description" content="Faire une offre sur un bien accepté par le client : les conditions, le commentaire et les documents annoncés.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../assets/css/find-property.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261203b">
+    <script src="../assets/js/partner-central.js?v=20261203b" defer></script>
+</head>
+<!--
+    The offer form (#486): A writes the offer from an ACCEPTED match, saves it as a draft, or sends it to its own
+    customer, who approves it on the e-signature portal. The terms are prefilled from the listing when it states them
+    (the rent, the advance, the deposit, the lease term; a sale's price), never the search mandate's budget.
+
+    A saved draft is not an incomplete offer: saving runs the same checks as sending — a positive amount, a rental's
+    advance, deposit and lease term, a comment of 1 000 characters at most, five documents at most — and the draft
+    stays editable until it is sent. Sending freezes the terms and e-mails the buyer. The answers are kept when the
+    server refuses (an offer already open, a listing no longer published, a mandate no longer approved, a customer
+    with no e-mail, an e-mail already used by another account): the page re-renders with the sentence and the
+    answers, never a lost submit.
+
+    PROTOTYPE: ?mandate=&match= opens a new offer for that accepted match (204/9008 the rental sample, 304/9303 the
+    sale one); ?offer=8002 edits a draft; ?error=CODE renders a server refusal; ?outcome= names the flash. Without
+    JavaScript, the markup is the rental form of 204/9008 and stays readable.
+-->
+<body data-page="offer-new">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link"><a href="../mandate.html?id=204#matches-title" data-back-link>← Retour au mandat</a></p>
+
+            <!-- The match can't take an offer (not accepted, mandate not active, listing unpublished) or one is open. -->
+            <div class="alert alert--warning" hidden data-offer-form-locked>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <h1 class="alert__title" data-offer-form-locked-title>Cette offre ne peut pas être faite</h1>
+                    <p data-offer-form-locked-text></p>
+                    <p><a data-offer-form-locked-link hidden></a></p>
+                </div>
+            </div>
+
+            <div data-offer-form>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta" data-offer-form-meta>Appartement · Bonapriso · Douala · annonce n° 501</p>
+                </div>
+
+                <div class="alert alert--error" role="alert" hidden data-offer-form-error>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <p data-offer-form-error-text></p>
+                </div>
+
+                <form class="form" novalidate data-offer-form>
+                    <div class="hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>Votre client approuve l'offre en ligne avant qu'elle ne parte chez le propriétaire. Une
+                                fois envoyée, ses conditions ne changent plus&nbsp;: pour les modifier, retirez-la et
+                                faites-en une nouvelle.</p>
+                            <p>Le brouillon garde ces conditions sans les envoyer&nbsp;: vous pourrez encore les
+                                corriger jusqu'à l'envoi.</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--error" role="alert" hidden data-offer-errors-summary tabindex="-1">
+                        <div>
+                            <p class="alert__title">Corrigez ces champs</p>
+                            <ul data-offer-errors-list></ul>
+                        </div>
+                    </div>
+
+                    <dl class="review" data-offer-property>
+                        <div class="review__item">
+                            <dt class="review__term">Le bien</dt>
+                            <dd class="review__value">Appartement · Bonapriso · Douala</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">300 000 FCFA / mois</dd>
+                        </div>
+                    </dl>
+
+                    <fieldset class="offer-terms" data-rental-only>
+                        <legend class="choices__legend">Conditions de la location</legend>
+                        <div class="field">
+                            <label class="field__label" for="rent">Loyer mensuel</label>
+                            <div class="input-unit">
+                                <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
+                                       autocomplete="off" aria-describedby="rent-error" value="300 000">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
+                            </div>
+                            <p class="field__error" id="rent-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="advanceRent">Avance sur loyer</label>
+                            <select class="input select" id="advanceRent" name="advanceRent" data-advance>
+                                <option value="0">Pas d'avance</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="4">4 mois</option>
+                                <option value="5">5 mois</option>
+                                <option value="6" selected>6 mois</option>
+                                <option value="7">7 mois</option>
+                                <option value="8">8 mois</option>
+                                <option value="9">9 mois</option>
+                                <option value="10">10 mois</option>
+                                <option value="11">11 mois</option>
+                                <option value="12">12 mois</option>
+                                <option value="13">13 mois</option>
+                                <option value="14">14 mois</option>
+                                <option value="15">15 mois</option>
+                                <option value="16">16 mois</option>
+                                <option value="17">17 mois</option>
+                                <option value="18">18 mois</option>
+                                <option value="19">19 mois</option>
+                                <option value="20">20 mois</option>
+                                <option value="21">21 mois</option>
+                                <option value="22">22 mois</option>
+                                <option value="23">23 mois</option>
+                                <option value="24">24 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="securityDeposit">Caution</label>
+                            <select class="input select" id="securityDeposit" name="securityDeposit"
+                                    data-deposit>
+                                <option value="0">Pas de caution</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3" selected>3 mois</option>
+                                <option value="4">4 mois</option>
+                                <option value="5">5 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="7">7 mois</option>
+                                <option value="8">8 mois</option>
+                                <option value="9">9 mois</option>
+                                <option value="10">10 mois</option>
+                                <option value="11">11 mois</option>
+                                <option value="12">12 mois</option>
+                                <option value="13">13 mois</option>
+                                <option value="14">14 mois</option>
+                                <option value="15">15 mois</option>
+                                <option value="16">16 mois</option>
+                                <option value="17">17 mois</option>
+                                <option value="18">18 mois</option>
+                                <option value="19">19 mois</option>
+                                <option value="20">20 mois</option>
+                                <option value="21">21 mois</option>
+                                <option value="22">22 mois</option>
+                                <option value="23">23 mois</option>
+                                <option value="24">24 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="leaseTerm">Durée du bail</label>
+                            <select class="input select" id="leaseTerm" name="leaseTerm" aria-describedby="leaseTerm-error"
+                                    data-lease-term>
+                                <option value="">Choisissez une durée</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="4">4 mois</option>
+                                <option value="5">5 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="7">7 mois</option>
+                                <option value="8">8 mois</option>
+                                <option value="9">9 mois</option>
+                                <option value="10">10 mois</option>
+                                <option value="11">11 mois</option>
+                                <option value="12" selected>12 mois</option>
+                            </select>
+                            <p class="field__error" id="leaseTerm-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="offer-terms" data-sale-only hidden>
+                        <legend class="choices__legend">Conditions de la vente</legend>
+                        <div class="field">
+                            <label class="field__label" for="price">Prix</label>
+                            <div class="input-unit">
+                                <input class="input" id="price" name="price" type="text" inputmode="numeric"
+                                       autocomplete="off" aria-describedby="price-error" value="250 000 000">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
+                            </div>
+                            <p class="field__error" id="price-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="depositAmount">Arrhes
+                                <span class="field__optional">(facultatif)</span></label>
+                            <div class="input-unit">
+                                <input class="input" id="depositAmount" name="depositAmount" type="text"
+                                       inputmode="numeric" autocomplete="off" aria-describedby="depositAmount-hint">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
+                            </div>
+                            <p class="field__hint" id="depositAmount-hint">La somme versée pour réserver le bien.
+                                Laissez vide s'il n'y en a pas.</p>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label class="field__label" for="comment">Commentaire
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="comment" name="comment" rows="4"
+                                  maxlength="1000" aria-describedby="comment-error comment-counter"
+                                  data-comment></textarea>
+                        <p class="field__counter" id="comment-counter" data-comment-counter>0 / 1 000</p>
+                        <p class="field__error" id="comment-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </div>
+
+                    <fieldset class="offer-terms" id="offer-documents"
+                              aria-describedby="offer-documents-hint offer-documents-cap">
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint" id="offer-documents-hint">Votre client les présentera au propriétaire.
+                            Leur contenu n'est pas partagé.</p>
+                        <div data-offer-document-list>
+                            <div class="offer-document" data-offer-document>
+                                <div class="offer-document__head">
+                                    <span class="offer-document__rank" data-document-rank>Document 1</span>
+                                    <button type="button" class="link-button" data-document-remove>Retirer<span
+                                            class="visually-hidden"> ce document</span></button>
+                                </div>
+                                <div class="offer-document__fields">
+                                    <div class="field">
+                                        <label class="field__label" for="documentType1">Type</label>
+                                        <select class="input select" id="documentType1" name="documentType"
+                                                data-document-type>
+                                            <option value="">Choisissez un type</option>
+                                            <option value="NATIONAL_ID">Carte nationale d'identité</option>
+                                            <option value="PASSPORT">Passeport</option>
+                                            <option value="PAY_SLIP">Bulletin de paie</option>
+                                            <option value="BANK_PRE_APPROVAL">Accord de principe bancaire</option>
+                                            <option value="PROOF_OF_FUNDS">Justificatif de fonds</option>
+                                            <option value="OTHER">Autre document</option>
+                                        </select>
+                                    </div>
+                                    <div class="field">
+                                        <label class="field__label" for="documentTitle1">Titre
+                                            <span class="field__optional">(facultatif)</span></label>
+                                        <input class="input" id="documentTitle1" name="documentTitle" type="text"
+                                               maxlength="100" placeholder="Carte nationale d'identité"
+                                               data-document-title>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn--outline btn--compact" data-document-add>Ajouter un
+                            document</button>
+                        <p class="offer-documents__cap" id="offer-documents-cap" data-document-cap>Cinq documents au
+                            plus peuvent être annoncés.</p>
+                    </fieldset>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="../mandate.html?id=204#matches-title" data-cancel-link>Annuler</a>
+                        <button type="submit" class="btn btn--outline" name="action" value="draft"
+                                data-offer-save>Enregistrer le brouillon</button>
+                        <button type="submit" class="btn btn--primary" name="action" value="send"
+                                data-offer-send>Envoyer à mon client</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -44,7 +44,9 @@
         // The visits' changes made on visit.html, by id (see visit.js)
         visits: "npc.visits",
         // The draft of each mandate being closed on mandate/close.html, by mandate id (see initMandateClose).
-        close: "npc.mandate.close"
+        close: "npc.mandate.close",
+        // The offers between agents (#486, #487): their terms, their status and their dates, by offer id.
+        offers: "npc.offers"
     };
 
     /* ---------- Storage (fails soft: private mode, quota) ---------- */
@@ -2019,6 +2021,94 @@
                 movingPeriod: "WITHIN_1_MONTH",
                 comments: "Titre foncier disponible, visite en semaine après 17 h."
             }
+        },
+        // #489: the two sides of one deal, closed on the accepted offer 8007 (see OFFERS). 313 is the buyer's search,
+        // 314 the seller's / landlord's listing mandate; both carry the offer's id and its two approval dates, so their
+        // closed panels can name it. 315 is a legacy closure, made through the old closing wizard: no offer line.
+        313: {
+            party: "client",
+            createdAt: -46,
+            initial: { status: "CLOSED", acceptedAt: -44, requestedAt: -42, approvedAt: -40, closedAt: -2,
+                finalPrice: 245000, dealOfferId: "8007", buyerApprovedAt: -6, ownerApprovedAt: -2,
+                closedListingId: "4025", closedByMandate: "314" },
+            contact: {
+                firstName: "Béatrice",
+                lastName: "Ngo",
+                whatsapp: "+237699332211",
+                email: "b.ngo@example.com",
+                period: "Soirée"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                amenities: ["waterTank", "generatorSet", "securedFenced"],
+                price: 250000,
+                movingPeriod: "WITHIN_1_MONTH",
+                leaseTerm: 12
+            }
+        },
+        314: {
+            party: "bailleur",
+            createdAt: -60,
+            initial: { status: "CLOSED", acceptedAt: -58, requestedAt: -55, approvedAt: -52, closedAt: -2,
+                finalPrice: 245000, dealOfferId: "8007", buyerApprovedAt: -6, ownerApprovedAt: -2,
+                closedClientName: "Béatrice Ngo", closedClientMandate: "313", closedListingId: "4025" },
+            contact: {
+                firstName: "Rose",
+                lastName: "Mbappe",
+                whatsapp: "+237677889900",
+                email: "r.mbappe@example.com",
+                period: "Matin"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                area: 110,
+                amenities: ["dedicatedWaterMeter", "dedicatedElectricityMeter", "securedFenced"],
+                price: 245000,
+                movingPeriod: "WITHIN_1_MONTH",
+                securityDeposit: 2,
+                advanceRent: 3,
+                leaseTerm: 12
+            }
+        },
+        // The legacy closure: the old wizard closed it, without any offer (no dealOfferId). It keeps that page's
+        // record and gains no offer line (#489).
+        315: {
+            party: "client",
+            createdAt: -70,
+            initial: { status: "CLOSED", acceptedAt: -68, requestedAt: -66, approvedAt: -64, closedAt: -20,
+                finalPrice: 260000 },
+            contact: {
+                firstName: "Jules",
+                lastName: "Atangana",
+                whatsapp: "+237690554433",
+                email: "j.atangana@example.com",
+                period: "Après-midi"
+            },
+            fields: {
+                city: "Douala",
+                neighbourhoods: ["Bonapriso"],
+                propertyCategory: "RESIDENTIAL",
+                propertyType: "APARTMENT",
+                furnitureType: "UNFURNISHED",
+                rooms: "3",
+                parkings: "1",
+                amenities: ["waterTank", "securedFenced"],
+                price: 260000,
+                movingPeriod: "WITHIN_3_MONTHS",
+                leaseTerm: 12
+            }
         }
     };
 
@@ -2342,6 +2432,11 @@
         return SHORT_DATE_FORMAT.format(new Date(ms));
     }
 
+    // A date that never breaks inside itself ("1 déc. 2026" alone on its line), for a list row or a wrapped sentence.
+    function tightDate(text) {
+        return text.replace(/ /g, "\u00A0");
+    }
+
     // "2 décembre 2026 à 10h30", for a hosted co-brokerage visit's slot
     function formatVisitAt(ms) {
         var d = new Date(ms);
@@ -2374,6 +2469,10 @@
     }
 
     // { status, acceptedAt, requestedAt?, approvedAt?, closedAt?, finalPrice?, cancellationCode?, cancellationReason? }
+    // A date is stored in days from now in the fixtures; every other number (a final price, a share) stays as it is.
+    var MANDATE_DATE_KEYS = ["acceptedAt", "requestedAt", "approvedAt", "closedAt", "buyerApprovedAt",
+        "ownerApprovedAt", "forwardedAt", "answeredAt", "withdrawnAt", "submittedAt", "editedAt"];
+
     function stateOf(id) {
         var saved = mandateStates()[id];
         if (saved) return saved;
@@ -2381,7 +2480,8 @@
         var state = {};
         Object.keys(initial).forEach(function (key) {
             var value = initial[key];
-            state[key] = typeof value === "number" ? Date.now() + value * DAY_MS : value;
+            state[key] = typeof value === "number" && MANDATE_DATE_KEYS.indexOf(key) !== -1
+                ? Date.now() + value * DAY_MS : value;
         });
         return state;
     }
@@ -2636,6 +2736,16 @@
                 fit: [[true, "Dans le secteur recherché"], [false, "20 % au-dessus du budget"],
                     [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
                     [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"],
+                    [true, "Bail de 12 mois, comme demandé"]]
+            },
+            // #486: an accepted match with no offer yet (the "Faire une offre" state, before a draft exists).
+            {
+                id: "9011", listingId: "3050", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
+                price: 255000, availableIn: 12, score: 0.81,
+                initial: { status: "PROPOSED", sentAt: -2, answer: "ACCEPTED", answeredAt: -1 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"],
+                    [true, "3 chambres, comme demandé"], [true, "Les 3 équipements demandés"],
+                    [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
                     [true, "Bail de 12 mois, comme demandé"]]
             },
             // Sent 2 days ago, no answer yet: the agent can e-mail the link again, the status left as is.
@@ -2972,6 +3082,427 @@
         return matches.filter(function (m) {
             return m.status === status;
         }).length;
+    }
+
+    /* ---------- Offers between agents (#486, #487, #489) ---------- */
+
+    /*
+     * An offer is the negotiation record of a match: A (the search's agent) writes it, its own customer approves it on
+     * the e-signature portal, B (the listing's agent) forwards it to its owner, who approves it — and that approval
+     * closes both mandates (#484's design, 2026-12-02). A match has one open offer at most; once sent, the terms never
+     * change (a counter-offer is a new offer).
+     *
+     * PROTOTYPE: the offers, as GET /v1/offers/{id} would return them. `selfA` / `selfB` say which side the signed-in
+     * agent is on: the same agent on both for an own-inventory match (the page then carries both sides' actions), B
+     * only for the offers of another agent's search on its listing, A only for its own search on another agent's
+     * listing (co-brokerage). Dates are days from now; the offer's sides are never in the DTO, they only decide what
+     * this prototype shows. `documents` are the buyer's announced documents: a type and a title, never their content.
+     */
+    var OFFERS = {
+        // Match 9001 · the agent's own inventory (listing 3012): the buyer approved, B has not forwarded yet.
+        8001: {
+            matchId: "9001", searchMandateId: "204", listingMandateId: null, listingId: "3012",
+            listingType: "RENTAL", selfA: true, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: null,
+            price: 235000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 235 000 FCFA par mois, avec 3 mois d'avance. Bail de 12 mois.",
+            documents: [],
+            initial: { status: "SUBMITTED", createdAt: -4, submittedAt: -3, buyerApprovedAt: -1 }
+        },
+        // Match 9008 · the deal this sample walks end to end (search 204, the agent's listing 501 of mandate 203):
+        // DRAFT → sent → buyer approved → forwarded → owner approved → both mandates closed.
+        8002: {
+            matchId: "9008", searchMandateId: "204", listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: true, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Emmanuel Tchoua",
+            price: 245000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12, comment: "",
+            documents: [],
+            initial: { status: "DRAFT", createdAt: -1 }
+        },
+        // Match 9006 · sent to the buyer, waiting for the buyer's answer.
+        8008: {
+            matchId: "9006", searchMandateId: "204", listingMandateId: null, listingId: "3002",
+            listingType: "RENTAL", selfA: true, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonanjo", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: null,
+            price: 230000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client demande un bail de 12 mois.", documents: [],
+            initial: { status: "PENDING_BUYER", createdAt: -2, submittedAt: -1 }
+        },
+        // Match 9004 · forwarded to the owner, the 48 h deadline is the only thing left.
+        8009: {
+            matchId: "9004", searchMandateId: "204", listingMandateId: null, listingId: "2987",
+            listingType: "RENTAL", selfA: true, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: null,
+            price: 245000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé, bail de 12 mois.", documents: [],
+            initial: { status: "PENDING_OWNER", createdAt: -4, submittedAt: -3, buyerApprovedAt: -2,
+                forwardedAt: -1, expiresAt: 1 }
+        },
+        // Match 9009 · another agent's listing (5001, Clarisse Mbarga): the match's four ended offers, newest first.
+        8003: {
+            matchId: "9009", searchMandateId: "204", listingMandateId: null, listingId: "5001",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Clarisse Mbarga",
+            price: 230000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client propose 230 000 FCFA.", documents: [],
+            initial: { status: "REJECTED_BY_BUYER", createdAt: -10, submittedAt: -9, answeredAt: -8 }
+        },
+        8004: {
+            matchId: "9009", searchMandateId: "204", listingMandateId: null, listingId: "5001",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Clarisse Mbarga",
+            price: 245000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client hésite encore.", documents: [],
+            initial: { status: "WITHDRAWN", createdAt: -8, submittedAt: -7, withdrawnAt: -6 }
+        },
+        8005: {
+            matchId: "9009", searchMandateId: "204", listingMandateId: null, listingId: "5001",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Clarisse Mbarga",
+            price: 250000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -7, submittedAt: -6, buyerApprovedAt: -5, forwardedAt: -4,
+                expiresAt: -2 }
+        },
+        8006: {
+            matchId: "9009", searchMandateId: "204", listingMandateId: null, listingId: "5001",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Clarisse Mbarga",
+            price: 240000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Le client accepte 3 mois d'avance et 2 mois de caution.", documents: [],
+            initial: { status: "REJECTED", createdAt: -5, submittedAt: -4, buyerApprovedAt: -3, forwardedAt: -3,
+                answeredAt: -1, answeredBy: "OWNER_AGENT", rejectionReason: "TERMS",
+                rejectionComment: "Le propriétaire veut un bail de 2 ans minimum." }
+        },
+        // The deal behind the two closed mandate samples (313 a search, 314 a listing): accepted, both mandates closed.
+        8007: {
+            matchId: "9020", searchMandateId: "313", listingMandateId: "314", listingId: "4025",
+            listingType: "RENTAL", selfA: true, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Béatrice Ngo", ownerName: "Rose Mbappe",
+            price: 245000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Bail de 12 mois, entrée au 1er janvier.", documents: [
+                { type: "NATIONAL_ID", title: "Carte nationale d'identité" },
+                { type: "PAY_SLIP", title: "Bulletin de paie — novembre 2026" }
+            ],
+            initial: { status: "ACCEPTED", createdAt: -9, submittedAt: -8, buyerApprovedAt: -6, forwardedAt: -6,
+                expiresAt: -4, answeredAt: -2, answeredBy: "OWNER", ownerApprovedAt: -2 }
+        },
+        // Listing 501 (mandate 203): offers received from another agent's buyers, from SUBMITTED onwards.
+        8010: {
+            matchId: "9501", searchMandateId: null, listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Ariane Tchouta", ownerName: "Emmanuel Tchoua",
+            price: 295000, advanceRent: 2, securityDeposit: 3, leaseTerm: 12,
+            comment: "L'acheteuse emménage dans un mois.", documents: [
+                { type: "NATIONAL_ID", title: "Carte nationale d'identité" },
+                { type: "PAY_SLIP", title: "Bulletin de paie — octobre 2026" }
+            ],
+            initial: { status: "SUBMITTED", createdAt: -2, submittedAt: -2, buyerApprovedAt: -1 }
+        },
+        8011: {
+            matchId: "9502", searchMandateId: null, listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Georges Nkoulou", ownerName: "Emmanuel Tchoua",
+            price: 300000, advanceRent: 3, securityDeposit: 3, leaseTerm: 12,
+            comment: "Offre au prix demandé.", documents: [],
+            initial: { status: "PENDING_OWNER", createdAt: -3, submittedAt: -2, buyerApprovedAt: -2, forwardedAt: -1,
+                expiresAt: 1 }
+        },
+        8012: {
+            matchId: "9503", searchMandateId: null, listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Léa Mballa", ownerName: "Emmanuel Tchoua",
+            price: 285000, advanceRent: 2, securityDeposit: 2, leaseTerm: 12,
+            comment: "L'acheteuse propose 285 000 FCFA.",
+            documents: [{ type: "PROOF_OF_FUNDS", title: "Relevé de compte — octobre 2026" }],
+            initial: { status: "REJECTED", createdAt: -7, submittedAt: -6, buyerApprovedAt: -5, forwardedAt: -4,
+                answeredAt: -3, answeredBy: "OWNER_AGENT", rejectionReason: "PRICE",
+                rejectionComment: "Le propriétaire ne descend pas sous 290 000 FCFA." }
+        },
+        // Listing 601 (mandate 301, a sale): own inventory — the agent's buyer and the agent's seller, both sides.
+        8020: {
+            matchId: "9303", searchMandateId: "304", listingMandateId: "301", listingId: "601",
+            listingType: "SALE", selfA: true, selfB: true,
+            property: { type: "VILLA", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Patrice Owona", ownerName: "Rodrigue Essomba",
+            price: 240000000, depositAmount: 5000000,
+            comment: "Offre à 240M FCFA, arrhes de 5M à la signature.", documents: [
+                { type: "NATIONAL_ID", title: "Carte nationale d'identité" },
+                { type: "BANK_PRE_APPROVAL", title: "Accord de principe — prêt immobilier" },
+                { type: "PROOF_OF_FUNDS", title: "Relevé de compte — Afriland First Bank" }
+            ],
+            initial: { status: "SUBMITTED", createdAt: -3, submittedAt: -3, buyerApprovedAt: -1 }
+        },
+        8021: {
+            matchId: "9504", searchMandateId: null, listingMandateId: "301", listingId: "601",
+            listingType: "SALE", selfA: false, selfB: true,
+            property: { type: "VILLA", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Léa Mballa", ownerName: "Rodrigue Essomba",
+            price: 235000000, depositAmount: 0,
+            comment: "L'acheteuse propose 235M FCFA.", documents: [],
+            initial: { status: "REJECTED", createdAt: -6, submittedAt: -5, buyerApprovedAt: -5, forwardedAt: -4,
+                answeredAt: -2, answeredBy: "OWNER", rejectionReason: "PRICE",
+                rejectionComment: "Le vendeur refuse sous 245M FCFA." }
+        }
+    };
+
+    // A closed offer is a record; an open one is what a new offer must wait for (one open offer per match).
+    var OFFER_OPEN = ["DRAFT", "PENDING_BUYER", "SUBMITTED", "PENDING_OWNER"];
+    // The listing side reads an offer from the buyer's approval onwards; never a draft, a pending buyer or a buyer's no.
+    var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED"];
+    // The tone says what the reader must do (DESIGN.md, Status badges): info while nothing is asked of the agent,
+    // warning when the agent has something to do, success when the deal is done, neutral once it is over.
+    var OFFER_TAGS = {
+        DRAFT: ["Brouillon", "info"],
+        PENDING_BUYER: ["Attente client", "info"],
+        SUBMITTED: ["Transmise", "info"],
+        PENDING_OWNER: ["Chez le propriétaire", "info"],
+        ACCEPTED: ["Acceptée", "success"],
+        REJECTED_BY_BUYER: ["Refusée", "neutral"],
+        REJECTED: ["Refusée", "neutral"],
+        WITHDRAWN: ["Retirée", "neutral"],
+        EXPIRED: ["Expirée", "warning"],
+        CLOSED: ["Close", "neutral"]
+    };
+    var OFFER_REJECTION_REASONS = {
+        PRICE: "Prix", TERMS: "Conditions", PROPERTY_UNAVAILABLE: "Bien indisponible", OTHER: "Autre"
+    };
+    // The types an offer can announce (the search mandate's `DocumentType` values the buyer's pieces use).
+    var OFFER_DOCUMENT_TYPES = {
+        NATIONAL_ID: "Carte nationale d'identité",
+        PASSPORT: "Passeport",
+        PAY_SLIP: "Bulletin de paie",
+        BANK_PRE_APPROVAL: "Accord de principe bancaire",
+        PROOF_OF_FUNDS: "Justificatif de fonds",
+        EMPLOYMENT_CONTRACT: "Contrat de travail",
+        OTHER: "Autre document"
+    };
+    // PROTOTYPE: the search mandate's own documents, which prefill the form's picker when it has some (204 has none).
+    var MANDATE_OFFER_DOCUMENTS = {
+        303: [
+            { type: "NATIONAL_ID", title: "Carte nationale d'identité" },
+            { type: "BANK_PRE_APPROVAL", title: "Accord de principe — prêt immobilier" },
+            { type: "PROOF_OF_FUNDS", title: "Relevé de compte — Afriland First Bank" }
+        ],
+        304: [
+            { type: "NATIONAL_ID", title: "Carte nationale d'identité" },
+            { type: "PAY_SLIP", title: "Bulletin de paie — octobre 2026" },
+            { type: "BANK_PRE_APPROVAL", title: "Accord de principe — prêt immobilier" }
+        ]
+    };
+
+    function offerRecords() {
+        try {
+            return JSON.parse(store.get(KEYS.offers)) || {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    // A fixture's state: its dates, in days from now, become timestamps; its terms and sides are copied as they are.
+    function initialOfferRecord(fixture) {
+        var record = JSON.parse(JSON.stringify(fixture));
+        var initial = record.initial || {};
+        delete record.initial;
+        Object.keys(initial).forEach(function (key) {
+            var value = initial[key];
+            record[key] = typeof value === "number" ? Date.now() + value * DAY_MS : value;
+        });
+        return record;
+    }
+
+    // The offer as the session left it, or its fixture; null for an unknown or a deleted one.
+    function offerRecord(id) {
+        var stored = offerRecords()[id];
+        if (stored) return stored.deleted ? null : stored;
+        if (!OFFERS[id]) return null;
+        var record = initialOfferRecord(OFFERS[id]);
+        record.id = String(id);
+        return record;
+    }
+
+    function allOfferRecords() {
+        var stored = offerRecords();
+        var ids = Object.keys(OFFERS).concat(Object.keys(stored).filter(function (id) {
+            return !OFFERS[id];
+        }));
+        return ids.map(function (id) {
+            return offerRecord(id);
+        }).filter(function (offer) {
+            return !!offer;
+        });
+    }
+
+    function saveOfferRecord(record) {
+        var all = offerRecords();
+        all[record.id] = record;
+        store.set(KEYS.offers, JSON.stringify(all));
+    }
+
+    // The last thing that happened to the offer: what its lists sort on, newest first.
+    function offerLastAt(offer) {
+        return Math.max(offer.createdAt || 0, offer.submittedAt || 0, offer.buyerApprovedAt || 0,
+            offer.forwardedAt || 0, offer.answeredAt || 0, offer.withdrawnAt || 0, offer.ownerApprovedAt || 0);
+    }
+
+    function offerIsOpen(offer) {
+        return OFFER_OPEN.indexOf(offer.status) !== -1;
+    }
+
+    // The offers of one match, newest first; a match has one open offer at most.
+    function offersOfMatch(matchId) {
+        return allOfferRecords().filter(function (offer) {
+            return String(offer.matchId) === String(matchId);
+        }).sort(function (a, b) {
+            return offerLastAt(b) - offerLastAt(a);
+        });
+    }
+
+    function openOfferOfMatch(matchId) {
+        return offersOfMatch(matchId).filter(offerIsOpen)[0] || null;
+    }
+
+    // What a search's agent reads: every offer of the search's matches, newest first — the same records the match
+    // cards read, rolled up for the mandate page's Offres section (#486).
+    function offersOfSearch(mandateId) {
+        return allOfferRecords().filter(function (offer) {
+            return offer.selfA && String(offer.searchMandateId) === String(mandateId);
+        }).sort(function (a, b) {
+            return offerLastAt(b) - offerLastAt(a);
+        });
+    }
+
+    // What the listing's side reads: its listing's offers from SUBMITTED onwards, newest first.
+    function offersOfListing(listingId) {
+        return allOfferRecords().filter(function (offer) {
+            return offer.selfB && String(offer.listingId) === String(listingId) &&
+                OFFER_VISIBLE_TO_B.indexOf(offer.status) !== -1;
+        }).sort(function (a, b) {
+            return offerLastAt(b) - offerLastAt(a);
+        });
+    }
+
+    // Who reads this page: A, B, both (an own-inventory match), or neither. `override` is ?as=a|b, a review switch.
+    function offerReader(offer, override) {
+        var visibleToB = OFFER_VISIBLE_TO_B.indexOf(offer.status) !== -1;
+        if (override === "a") return { a: !!offer.selfA, b: false, locked: offer.selfA ? null : "other" };
+        if (override === "b") {
+            return offer.selfB && visibleToB ? { a: false, b: true, locked: null } : { a: false, b: false, locked: "stage" };
+        }
+        var a = !!offer.selfA;
+        var b = !!offer.selfB && visibleToB;
+        if (a || b) return { a: a, b: b, locked: null };
+        return { a: false, b: false, locked: offer.selfA || offer.selfB ? "stage" : "other" };
+    }
+
+    // The status pill: the same state, worded and toned for what the reader must do (forward, or nothing).
+    function offerTag(offer, reader) {
+        if (offer.status === "SUBMITTED" && reader.b) return ["À transmettre", "warning"];
+        if (offer.status === "PENDING_OWNER" && reader.b && !reader.a) return ["Attente du propriétaire", "info"];
+        return OFFER_TAGS[offer.status];
+    }
+
+    function offerAmount(offer, compact) {
+        var value = compact ? formatMoney(offer.price) : formatAmount(offer.price) + "\u00A0FCFA";
+        return value + (offer.listingType === "SALE" ? "" : " / mois");
+    }
+
+    function offerPropertyLine(offer) {
+        return (PROPERTY_TYPE_LABELS[offer.property.type] || offer.property.type) + " · " +
+            offer.property.neighbourhood + " · " + offer.property.city + " · annonce n°\u00A0" + offer.listingId;
+    }
+
+    // The terms prefilled from the listing when it states them, else from the search (a rental's lease term).
+    function offerDefaults(match, mandateId) {
+        var search = fieldsOf(mandateId);
+        var sale = isSale(mandateId);
+        var listingMandate = match ? listingMandateOf(match.listingId) : null;
+        var listing = listingMandate && MANDATES[listingMandate] ? fieldsOf(listingMandate) : null;
+        // Another agent's published rental (5001) states its own terms: the form starts from them, not from the
+        // search's budget.
+        if (!listing && match && String(match.listingId) === "5001") listing = CO_BROKERAGE_LISTING.fields;
+        return {
+            price: listing && listing.price ? listing.price : match ? match.price : 0,
+            advanceRent: listing && listing.advanceRent != null ? listing.advanceRent : 3,
+            securityDeposit: listing && listing.securityDeposit != null ? listing.securityDeposit : 2,
+            leaseTerm: sale ? null : (listing && listing.leaseTerm) || search.leaseTerm || 12,
+            sale: sale,
+            property: { type: match ? match.propertyType : search.propertyType,
+                neighbourhood: match ? match.neighbourhood : (search.neighbourhoods || [])[0],
+                city: search.city },
+            documents: (MANDATE_OFFER_DOCUMENTS[mandateId] || []).slice(0, 5)
+        };
+    }
+
+    // The next free offer number, after the fixtures' and the session's.
+    function nextOfferId() {
+        var ids = Object.keys(OFFERS).concat(Object.keys(offerRecords())).map(Number).filter(isFinite);
+        return String(Math.max.apply(null, ids.concat([8100])) + 1);
+    }
+
+    // The accepted match of a search, as the offer form and the match card read it.
+    function acceptedMatchOf(mandateId, matchId) {
+        if (!hasMatches(mandateId)) return null;
+        var match = matchesOf(mandateId).filter(function (m) {
+            return String(m.id) === String(matchId);
+        })[0];
+        if (!match) return null;
+        var answer = answerOf(match);
+        return answer === "ACCEPTED" || answer === "VISIT" ? match : null;
+    }
+
+    // The owner's approval closes the deal: both mandates, the listing, the competing open offers (#484's design).
+    function closeDealOnOffer(offer) {
+        var price = offer.price;
+        function closeMandate(mandateId, counterpart, isListingSide) {
+            if (!mandateId || !MANDATES[mandateId] || !ownsMandate(mandateId)) return;
+            var state = stateOf(mandateId);
+            if (state.status === "CLOSED" || state.status === "CANCELLED") return;
+            state.status = "CLOSED";
+            state.closedAt = offer.ownerApprovedAt || Date.now();
+            state.finalPrice = price;
+            state.dealOfferId = offer.id;
+            state.buyerApprovedAt = offer.buyerApprovedAt;
+            state.ownerApprovedAt = offer.ownerApprovedAt || state.closedAt;
+            if (offer.listingId) state.closedListingId = String(offer.listingId);
+            if (counterpart) state.closedByMandate = counterpart;
+            if (isListingSide) {
+                state.closedClientName = offer.buyerName;
+                state.closedClientMandate = offer.searchMandateId || null;
+            }
+            saveState(mandateId, state);
+        }
+        closeMandate(offer.searchMandateId, offer.listingMandateId, false);
+        closeMandate(offer.listingMandateId, offer.searchMandateId, true);
+        // The listing goes off the market, when this prototype has it in the session.
+        var listing = listingById(offer.listingId);
+        if (listing) {
+            listing.status = listingIsSale(listing) ? "SOLD" : "RENTED";
+            listing.closedAt = Date.now();
+            saveListing(listing);
+        }
+        // Every other open offer of the same listing or search loses to the deal, silently.
+        allOfferRecords().forEach(function (other) {
+            if (other.id === offer.id || !offerIsOpen(other)) return;
+            if (String(other.listingId) === String(offer.listingId) ||
+                String(other.matchId) === String(offer.matchId)) {
+                other.status = "CLOSED";
+                other.closedAt = Date.now();
+                saveOfferRecord(other);
+            }
+        });
     }
 
     // Append the cards under a visible group label, in the order the caller sorted them.
@@ -3805,10 +4336,190 @@
             if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }
 
+        // #486: the offer of an accepted match, in one compact line: the offer number and price, linked to its page,
+        // and its status badge on the same line. No "Voir l'offre" button and no history: the mandate's Offres section
+        // lists every offer. A match with no offer keeps the fact and "Faire une offre"; only closed offers leave the
+        // latest one's line and that action again.
+        function fillOfferLink(link, offer) {
+            link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
+            link.textContent = "Offre n° " + offer.id + " · " + formatMoney(offer.price);
+            // The periodicity is on the card's facts line; below 640 px the offer line drops it to stay one line, and
+            // from 640 px it reads the full "… FCFA / mois" of the offer.
+            if (offer.listingType !== "SALE") {
+                var period = document.createElement("span");
+                period.className = "match__offer-period";
+                period.textContent = "\u00A0/ mois";
+                link.appendChild(period);
+            }
+        }
+
+        // The card's badge: PENDING_OWNER reads the party (le bailleur / le vendeur), short enough for the one line;
+        // the offer page keeps "Chez le propriétaire".
+        function matchOfferTag(offer) {
+            if (offer.status === "PENDING_OWNER") {
+                return ["Chez " + (offer.listingType === "SALE" ? "le vendeur" : "le bailleur"), "info"];
+            }
+            return offerTag(offer, { a: true, b: !!offer.selfB });
+        }
+
+        function fillMatchOffer(item, match) {
+            var box = $("[data-match-offer]", item);
+            if (!box) return;
+            var answer = answerOf(match);
+            if (answer !== "ACCEPTED" && answer !== "VISIT") {
+                box.hidden = true;
+                return;
+            }
+            var open = openOfferOfMatch(match.id);
+            var history = offersOfMatch(match.id).filter(function (offer) {
+                return !offerIsOpen(offer);
+            });
+            var line = $("[data-match-offer-line]", item);
+            var link = $("[data-match-offer-link]", item);
+            var tag = $("[data-match-offer-tag]", item);
+            var text = $("[data-match-offer-text]", item);
+            var again = $("[data-match-offer-new]", item);
+            var actions = $(".match__offer-actions", item);
+            box.hidden = false;
+            again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
+            var shown = open || history[0] || null;
+            if (shown) {
+                fillOfferLink(link, shown);
+                var shownTag = matchOfferTag(shown);
+                tag.hidden = false;
+                tag.textContent = shownTag[0];
+                tag.className = "status-tag status-tag--" + shownTag[1];
+                line.hidden = false;
+                text.hidden = true;
+                again.hidden = !!open;
+                actions.hidden = !!open;
+            } else {
+                line.hidden = true;
+                tag.hidden = true;
+                text.hidden = false;
+                text.textContent = "Le client a accepté ce bien : faites-lui une offre.";
+                again.hidden = false;
+                actions.hidden = false;
+            }
+        }
+
+        // #486 / #487: the mandate's one **Offres** section. A search mandate rolls up every offer of its matches
+        // (A's side, #486); a listing mandate lists the offers received on its listing from SUBMITTED onwards (B's
+        // side, #487's material, absorbed here). Newest first; ?offers=none shows the empty state and
+        // ?offers=unavailable the failed read (an error is not an empty list).
+        function offerDateText(offer, listingSide) {
+            // The listing side keeps the two actionable dates of #487's received list: when the buyer approved, and
+            // the owner's deadline. Every other row reads the date of its last step, without repeating the badge.
+            if (listingSide && offer.status === "SUBMITTED") {
+                return "accord de l'acheteur le " + tightDate(formatShortDate(offer.buyerApprovedAt));
+            }
+            if (listingSide && offer.status === "PENDING_OWNER") {
+                return "réponse attendue avant le " + tightDate(formatVisitAt(offer.expiresAt));
+            }
+            return "le " + tightDate(formatShortDate(offerLastAt(offer)));
+        }
+
+        function renderOffers() {
+            var section = $("[data-offers]");
+            if (!section) return;
+            // The listing side is a bailleur's mandate; a search is the client's.
+            var listingSide = MANDATES[id].party === "bailleur";
+            var listing = listingSide && canList(id) ? cardListingOf(id) : null;
+            var searchOffers = listingSide ? [] : offersOfSearch(id);
+            var show = listingSide ? !!listing : (hasMatches(id) || searchOffers.length > 0);
+            section.hidden = !show;
+            if (!show) return;
+            var list = $("[data-offer-list]", section);
+            var empty = $("[data-offers-empty]", section);
+            var error = $("[data-offers-error]", section);
+            $("[data-offers-intro]", section).textContent = listingSide
+                ? "Les offres de votre annonce que l'acheteur a approuvées. Transmettez chacune à votre " +
+                    "propriétaire : il l'approuve ou la refuse depuis le lien reçu par e-mail."
+                : "Les offres faites à votre client, de la plus récente à la plus ancienne.";
+            empty.textContent = listingSide
+                ? "Aucune offre reçue. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
+                    "prête à être transmise à votre propriétaire."
+                : "Aucune offre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle " +
+                    "apparaîtra ici.";
+            error.textContent = listingSide
+                ? "Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page."
+                : "Les offres de ce mandat sont indisponibles pour le moment. Rechargez la page.";
+            var mode = params.get("offers");
+            if (mode === "unavailable") {
+                list.hidden = true;
+                empty.hidden = true;
+                error.hidden = false;
+                return;
+            }
+            error.hidden = true;
+            var offers = mode === "none" ? [] : (listingSide ? offersOfListing(listing.id) : searchOffers);
+            var template = $("[data-offers-template]", section);
+            list.textContent = "";
+            offers.forEach(function (offer) {
+                var item = template.content.firstElementChild.cloneNode(true);
+                var link = $("[data-offer-link]", item);
+                link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
+                link.textContent = "Offre n° " + offer.id + " · " + offerAmount(offer, true);
+                var tag = listingSide ? offerTag(offer, { a: false, b: true })
+                    : offerTag(offer, { a: true, b: !!offer.selfB });
+                var pill = $("[data-offer-tag]", item);
+                pill.textContent = tag[0];
+                pill.className = "status-tag status-tag--" + tag[1];
+                $("[data-offer-date]", item).textContent = offerDateText(offer, listingSide);
+                $("[data-offer-context]", item).textContent = listingSide
+                    ? (offer.buyerName || "un client")
+                    : offerPropertyLine(offer);
+                var answer = $("[data-offer-answer]", item);
+                if (listingSide && offer.status === "REJECTED") {
+                    answer.hidden = false;
+                    answer.textContent = "Refusée — " + (OFFER_REJECTION_REASONS[offer.rejectionReason] ||
+                        OFFER_REJECTION_REASONS.OTHER) + (offer.rejectionComment ? " : « " + offer.rejectionComment + " »" : "") +
+                        (offer.answeredBy === "OWNER_AGENT" ? " (refus déclaré par vous)" : "");
+                } else if (listingSide && offer.status === "ACCEPTED") {
+                    answer.hidden = false;
+                    answer.textContent = "Le propriétaire a accepté : le mandat est clôturé et l'annonce retirée.";
+                } else if (listingSide && offer.status === "WITHDRAWN") {
+                    answer.hidden = false;
+                    answer.textContent = "L'agent de l'acheteur a retiré l'offre.";
+                } else if (listingSide && offer.status === "EXPIRED") {
+                    answer.hidden = false;
+                    answer.textContent = "Sans réponse du propriétaire : l'offre a expiré.";
+                }
+                list.appendChild(item);
+            });
+            list.hidden = offers.length === 0;
+            empty.hidden = offers.length > 0;
+        }
+
+        // #489: a deal closed on an offer names it — its number, its price, both customers' approval dates. A legacy
+        // closure (the old closing wizard) has no offer id and keeps no line.
+        function renderClosedOffer(state) {
+            var line = $("[data-closed-offer]");
+            if (!line) return;
+            if (!state.dealOfferId) {
+                line.hidden = true;
+                return;
+            }
+            line.hidden = false;
+            var link = $("[data-closed-offer-link]", line);
+            link.href = "offer/show.html?id=" + encodeURIComponent(state.dealOfferId);
+            link.textContent = state.dealOfferId;
+            var offer = offerRecord(String(state.dealOfferId));
+            $("[data-closed-offer-price]", line).textContent = offer
+                ? offerAmount(offer, true) : formatPriceOf(id, state.finalPrice);
+            var buyerAt = state.buyerApprovedAt || (offer ? offer.buyerApprovedAt : null);
+            var ownerAt = state.ownerApprovedAt || (offer ? offer.ownerApprovedAt : null);
+            var dates = [];
+            if (buyerAt) dates.push("Accord de l'acheteur le " + tightDate(formatDate(buyerAt)));
+            if (ownerAt) {
+                dates.push("accord " + (isSale(id) ? "du vendeur" : "du bailleur") + " le " + tightDate(formatDate(ownerAt)));
+            }
+            $("[data-closed-offer-dates]", line).textContent = dates.join(" · ");
+        }
+
         function render() {
             var state = stateOf(id);
-            var closed = state.status === "CLOSED" || state.status === "CANCELLED";
-            var current = closed ? MANDATE_STEPS.length - 1 : MANDATE_STEPS.indexOf(state.status);
+            var closed = state.status === "CLOSED" || state.status === "CANCELLED";            var current = closed ? MANDATE_STEPS.length - 1 : MANDATE_STEPS.indexOf(state.status);
             var dates = [state.acceptedAt, state.requestedAt, state.approvedAt, state.closedAt];
 
             $("[data-mandate-accepted]").textContent = formatDate(state.acceptedAt);
@@ -3827,7 +4538,7 @@
             $('[data-step="CLOSED"] .mandate-steps__label').textContent = state.status === "CANCELLED" ? "Annulé" : "Fermé";
             var date = dates[current];
             $("[data-step-summary]").textContent = "Étape " + (current + 1) + " sur " + MANDATE_STEPS.length + " · " +
-                label + (date ? ", le " + formatDate(date) : "");
+                label + (date ? ", le " + tightDate(formatDate(date)) : "");
 
             $all("[data-panel]").forEach(function (panel) {
                 panel.hidden = panel.getAttribute("data-panel") !== state.status;
@@ -3848,7 +4559,7 @@
                 fill("[data-valid-until]", formatDate(addMonths(state.approvedAt, CONTRACT_MONTHS)));
             }
             if (closed) {
-                fill("[data-closed-at]", formatDate(state.closedAt));
+                fill("[data-closed-at]", tightDate(formatDate(state.closedAt)));
             }
             if (state.status === "CLOSED") {
                 var days = Math.max(0, Math.floor((state.closedAt - state.approvedAt) / DAY_MS));
@@ -3875,6 +4586,7 @@
                 }
                 deal.textContent = parts.join(" · ");
                 deal.hidden = parts.length === 0;
+                renderClosedOffer(state);
             }
             if (state.status === "CANCELLED") {
                 fill("[data-cancellation-label]", CANCELLATION_LABELS[state.cancellationCode]);
@@ -3889,10 +4601,9 @@
             renderPendingVisit();
             renderTerms(state);
             renderCoBrokerage(state);
+            renderOffers();
 
             $("[data-close]").hidden = closed;
-            // Before its approval a mandate can't be closed with a lease (409 MANDATE_NOT_APPROVED): only cancelled.
-            $("[data-close-link]").hidden = state.status !== "APPROVED";
         }
 
         // The listing of an approved LISTING mandate: "Créer l'annonce", then its status and a link to it.
@@ -4035,6 +4746,7 @@
                 match.agent,
                 match.coBrokerage,
             );
+            fillMatchOffer(item, match);
             $("[data-match-ref]", item).textContent = match.listingId;
             $("[data-match-link]", item).href = "listing.html?id=" + encodeURIComponent(match.listingId);
             // One line: the terms are for screen readers only, the values say it all.
@@ -4268,13 +4980,6 @@
         var codeError = $("#cancellationCode-error", cancelForm);
         var opener = null;
 
-        // The prototype's ?listing=published (a published listing without going through listing.html) goes along.
-        (function () {
-            var params = new URLSearchParams(window.location.search);
-            params.set("id", id);
-            $("[data-close-link]").href = "mandate/close.html?" + params.toString();
-        })();
-
         function closeEnd(returnFocus) {
             cancelForm.hidden = true;
             cancelForm.reset();
@@ -4410,6 +5115,13 @@
             }
             showFlash(closedText);
             params.delete("closed");
+            window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
+        }
+
+        // Back from offer/show.html: a draft was deleted (#486). Its match can take a new offer.
+        if (params.get("offer") === "deleted") {
+            showFlash("Brouillon supprimé. Vous pouvez faire une nouvelle offre pour ce bien.", "warning");
+            params.delete("offer");
             window.history.replaceState(null, "", window.location.pathname + "?" + params.toString());
         }
     }
@@ -4592,6 +5304,958 @@
     }
 
     /* ---------- mandate/visit.html — the agent books a visit for the client ---------- */
+
+    /* ---------- offer/show.html — one offer, A's and B's copy (#486, #487) ---------- */
+
+    function initOfferShow() {
+        var params = new URLSearchParams(window.location.search);
+        var id = params.get("id");
+        var record = id ? offerRecord(id) : null;
+        var locked = $("[data-offer-locked]");
+        var page = $("[data-offer]");
+        var override = params.get("as");
+
+        function lock(text) {
+            page.hidden = true;
+            locked.hidden = false;
+            document.title = "Offre indisponible — Ndopify Partner Central";
+            if (text) $("[data-offer-locked-text]").textContent = text;
+            $("[data-back-link]").href = "../index.html#mandates-title";
+        }
+
+        if (!record) {
+            lock("Cette offre n'existe pas, ou elle a été supprimée.");
+            return;
+        }
+        var reader = offerReader(record, params.get("as"));
+        if (!reader.a && !reader.b) {
+            lock(reader.locked === "stage"
+                ? "Elle n'a pas encore été approuvée par l'acheteur : l'agent du bien la verra à ce moment-là."
+                : "Elle concerne le mandat d'un autre agent.");
+            return;
+        }
+
+        var sale = record.listingType === "SALE";
+        var tag = offerTag(record, reader);
+        document.title = "Offre n° " + record.id + " — Ndopify Partner Central";
+        $("[data-offer-number]").textContent = record.id;
+        $("[data-offer-meta]").textContent = offerPropertyLine(record);
+        var dealTag = $("[data-offer-deal-tag]");
+        dealTag.textContent = sale ? "Vente" : "Location";
+        var tagEl = $("[data-offer-tag]");
+        tagEl.textContent = tag[0];
+        tagEl.className = "status-tag status-tag--" + tag[1];
+
+        // Back to the side this reader acts on; B's page keeps the published-listing shortcut it was opened with.
+        var back = $("[data-back-link]");
+        if (reader.a && record.searchMandateId) {
+            var searchState = MANDATES[record.searchMandateId] ? stateOf(record.searchMandateId) : null;
+            var searchClosed = !!searchState &&
+                (searchState.status === "CLOSED" || searchState.status === "CANCELLED");
+            back.href = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) +
+                (searchClosed ? "" : "#matches-title");
+        } else if (record.listingMandateId) {
+            var listingState = MANDATES[record.listingMandateId] ? stateOf(record.listingMandateId) : null;
+            var listingClosed = !!listingState &&
+                (listingState.status === "CLOSED" || listingState.status === "CANCELLED");
+            back.href = "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) +
+                (listingClosed ? "" : "&listing=published#offers-title");
+        } else {
+            back.href = "../index.html#mandates-title";
+        }
+
+        var flash = $("[data-offer-flash]");
+        function showFlash(text, tone) {
+            tone = tone || "success";
+            flash.className = "alert alert--" + tone;
+            flash.setAttribute("role", tone === "error" ? "alert" : "status");
+            $all("[data-offer-flash-icon]", flash).forEach(function (icon) {
+                icon.hidden = icon.getAttribute("data-offer-flash-icon") !== tone;
+            });
+            $("[data-offer-flash-text]").textContent = text;
+            flash.hidden = false;
+            flash.focus();
+        }
+
+        var OUTCOME_FLASHES = {
+            draft: ["success", "Brouillon enregistré. Vous pouvez encore le modifier avant de l'envoyer à votre client."],
+            sent: ["success", "Offre envoyée à votre client. Il l'approuve ou la refuse depuis le lien reçu par e-mail."],
+            withdrawn: ["success", "Offre retirée. Le propriétaire n'aura pas à répondre."],
+            forwarded: ["success", "Offre transmise au propriétaire. Réponse attendue sous 48 h."],
+            declined: ["success", "Refus déclaré. L'agent de l'acheteur est prévenu."],
+            accepted: ["success", "Offre acceptée : le mandat est clôturé et l'annonce retirée du marché."]
+        };
+        var outcome = OUTCOME_FLASHES[params.get("outcome")];
+        if (outcome) showFlash(outcome[1], outcome[0]);
+
+        // A refused forward (the server's 409): the page keeps its state and says what to do; what the agent typed is
+        // not lost because a forward asks for nothing.
+        var FORWARD_ERRORS = {
+            OFFER_OWNER_EMAIL_MISSING:
+                "Votre propriétaire n'a pas d'adresse e-mail : ajoutez-la avant de transmettre l'offre.",
+            OFFER_PARTY_MEMBERSHIP_CONFLICT:
+                "L'adresse e-mail de votre propriétaire est déjà utilisée par un autre compte : corrigez-la avant de transmettre l'offre.",
+            LISTING_NOT_PUBLISHED:
+                "Ce bien n'est plus publié : l'offre ne peut pas être transmise. L'agent de l'acheteur doit la retirer.",
+            OFFER_NOT_SUBMITTED:
+                "Cette offre n'est plus à transmettre : elle a changé entre-temps. Rechargez la page."
+        };
+        var error = FORWARD_ERRORS[params.get("error")];
+        if (error) {
+            $("[data-offer-error-text]").textContent = error;
+            $("[data-offer-error]").hidden = false;
+        }
+
+        // The state panel: one title, its sentences, its actions; the tone follows what is left to do.
+        var stateBox = $("[data-offer-state]");
+        var stateTitle = $("[data-offer-state-title]");
+        var stateBody = $("[data-offer-state-body]");
+        var stateActions = $("[data-offer-state-actions]");
+        var dates = $("[data-offer-dates]");
+        var declineForm = $("[data-offer-decline]");
+        var refusal = $("[data-offer-refusal]");
+        var refusalOpen = $("[data-offer-decline-open]", refusal);
+        var ending = $("[data-offer-ending]");
+        var endingButtons = $("[data-offer-ending-buttons]");
+        var endingForm = $("[data-offer-ending-form]");
+        var endingOpen = $("[data-offer-ending-open]");
+        var endingTitle = $("[data-offer-ending-title-text]");
+        var endingText = $("[data-offer-ending-text]");
+        var endingSubmit = $("[data-offer-ending-submit]");
+        var prototypeBox = $("[data-offer-prototype]");
+        var buyerApprove = $("[data-offer-buyer-approve]");
+        var ownerApprove = $("[data-offer-owner-approve]");
+
+        function paragraph(text, className) {
+            var p = document.createElement("p");
+            if (className) p.className = className;
+            p.textContent = text;
+            return p;
+        }
+
+        function linkParagraph(text, href, label) {
+            var p = document.createElement("p");
+            p.appendChild(document.createTextNode(text + " "));
+            var a = document.createElement("a");
+            a.href = href;
+            a.textContent = label;
+            p.appendChild(a);
+            return p;
+        }
+
+        function reasonLabel(record) {
+            return OFFER_REJECTION_REASONS[record.rejectionReason] || OFFER_REJECTION_REASONS.OTHER;
+        }
+
+        // A new offer is possible only while the search mandate still stands: a closed deal leaves no match to offer on.
+        function searchActive() {
+            return !!record.searchMandateId && !!MANDATES[record.searchMandateId] &&
+                stateOf(record.searchMandateId).status === "APPROVED";
+        }
+
+        // The state's words. A reads the buyer's side, B the owner's; an own-inventory page carries both.
+        function stateContent() {
+            var title = "";
+            var body = [];
+            var tone = "in-progress";
+            var forward = false;
+            var newOffer = false;
+            var draftOffer = false;
+            var fixed = record.forwardedAt || record.submittedAt;
+            switch (record.status) {
+                case "DRAFT":
+                    title = "Brouillon";
+                    body.push("Vous pouvez encore la modifier. Envoyez-la à " + (record.buyerName || "votre client") +
+                        " pour accord : une fois envoyée, ses conditions ne changent\u00A0plus.");
+                    draftOffer = true;
+                    break;
+                case "PENDING_BUYER":
+                    title = "En attente de l'accord de votre client";
+                    body.push("Envoyée à " + (record.buyerName || "votre client") + " le " + formatDate(record.submittedAt) +
+                        ". Il l'approuve ou la refuse depuis le lien reçu par e-mail.");
+                    break;
+                case "SUBMITTED":
+                    if (reader.b) {
+                        title = "Offre à transmettre";
+                        body.push("L'acheteur " + record.buyerName + " a approuvé l'offre le " +
+                            formatDate(record.buyerApprovedAt) + ". Transmettez-la à votre propriétaire : il approuve " +
+                            "ou refuse depuis le lien reçu par e-mail.");
+                        forward = true;
+                    } else {
+                        title = "Transmise à l'agent du bien";
+                        body.push("Votre client a approuvé l'offre le " + formatDate(record.buyerApprovedAt) +
+                            ". L'agent du bien la transmet au propriétaire.");
+                    }
+                    break;
+                case "PENDING_OWNER":
+                    if (reader.a && !reader.b) {
+                        title = "Chez le propriétaire";
+                        body.push("Transmise au propriétaire le " + formatDate(record.forwardedAt) +
+                            ". Il approuve ou refuse avant le " + formatVisitAt(record.expiresAt) + " (48 h).");
+                    } else if (reader.b) {
+                        title = "Chez votre propriétaire";
+                        body.push("Transmise le " + formatDate(record.forwardedAt) + ". Réponse attendue avant le " +
+                            formatVisitAt(record.expiresAt) + ". L'acheteur " + record.buyerName + " a approuvé l'offre le " +
+                            formatDate(record.buyerApprovedAt) + ".");
+                    }
+                    break;
+                case "ACCEPTED":
+                    tone = "success";
+                    title = "Offre acceptée";
+                    body.push("Acceptée le " + formatDate(record.ownerApprovedAt) +
+                        ". Le mandat est clôturé et l'annonce retirée du marché.");
+                    break;
+                case "REJECTED_BY_BUYER":
+                    tone = "info";
+                    title = "Refusée par votre client";
+                    body.push("Refusée le " + formatDate(record.answeredAt) +
+                        ". Vous pouvez faire une nouvelle offre si le bien est toujours libre.");
+                    newOffer = searchActive();
+                    break;
+                case "REJECTED":
+                    tone = "info";
+                    title = "Offre refusée";
+                    body.push("Refusée le " + formatDate(record.answeredAt) + " — " + reasonLabel(record) + ".");
+                    if (record.rejectionComment) body.push("« " + record.rejectionComment + " »");
+                    if (record.answeredBy === "OWNER_AGENT") {
+                        body.push("Refus déclaré par l'agent du bien, pour le compte du propriétaire.");
+                    }
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "WITHDRAWN":
+                    tone = "info";
+                    title = "Offre retirée";
+                    body.push(reader.a
+                        ? "Vous l'avez retirée le " + formatDate(record.withdrawnAt) + ". Le propriétaire n'a pas eu à répondre."
+                        : "L'agent de l'acheteur l'a retirée le " + formatDate(record.withdrawnAt) + ".");
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "EXPIRED":
+                    tone = "warning";
+                    title = "Offre expirée";
+                    body.push("Sans réponse du propriétaire avant le " + formatVisitAt(record.expiresAt) +
+                        ". Faites une nouvelle offre si le bien est toujours libre.");
+                    newOffer = reader.a && searchActive();
+                    break;
+                case "CLOSED":
+                    tone = "info";
+                    title = "Offre close";
+                    body.push("Le mandat ou l'annonce a changé avant la réponse : cette offre n'est plus valable.");
+                    newOffer = false;
+                    break;
+            }
+            return { title: title, body: body, tone: tone, forward: forward, newOffer: newOffer,
+                draft: draftOffer };
+        }
+
+        function renderDates() {
+            dates.textContent = "";
+            function row(label, value) {
+                if (!value) return;
+                var item = document.createElement("div");
+                item.className = "review__item";
+                var dt = document.createElement("dt");
+                dt.className = "review__term";
+                dt.textContent = label;
+                var dd = document.createElement("dd");
+                dd.className = "review__value";
+                dd.textContent = typeof value === "string" ? value : formatDate(value);
+                item.appendChild(dt);
+                item.appendChild(dd);
+                dates.appendChild(item);
+            }
+            row("Créée le", record.createdAt);
+            row("Envoyée à l'acheteur", record.submittedAt);
+            row("Accord de l'acheteur", record.buyerApprovedAt);
+            row("Transmise au propriétaire", record.forwardedAt);
+            row("Réponse attendue avant",
+                record.status === "PENDING_OWNER" || record.status === "EXPIRED"
+                    ? tightDate(formatVisitAt(record.expiresAt)) : null);
+            row("Accord du propriétaire", record.ownerApprovedAt);
+            if (record.status === "REJECTED" || record.status === "REJECTED_BY_BUYER") {
+                row("Refusée le", record.answeredAt);
+            }
+            row("Retirée le", record.withdrawnAt);
+        }
+
+        function renderState() {
+            if (!override) reader = offerReader(record, null);
+            var liveTag = offerTag(record, reader);
+            tagEl.textContent = liveTag[0];
+            tagEl.className = "status-tag status-tag--" + liveTag[1];
+            var content = stateContent();
+            var isAlert = content.tone !== "in-progress";
+            stateBox.className = (isAlert ? "alert alert--" + content.tone : "mandate-panel") + " offer-state";
+            stateBox.setAttribute("role", isAlert ? "status" : "region");
+            var icons = $("[data-offer-state-icons]", stateBox);
+            icons.hidden = !isAlert;
+            $all("[data-offer-state-icon]", stateBox).forEach(function (icon) {
+                icon.hidden = icon.getAttribute("data-offer-state-icon") !== content.tone;
+            });
+            stateTitle.textContent = content.title;
+            stateBody.textContent = "";
+            content.body.forEach(function (text) {
+                if (typeof text !== "string") return;
+                stateBody.appendChild(paragraph(text));
+            });
+            // The accepted offer names the mandate it closed, on the side this reader can open.
+            if (record.status === "ACCEPTED") {
+                if (reader.a && record.searchMandateId) {
+                    stateBody.appendChild(linkParagraph("Le mandat de votre client est fermé.",
+                        "../mandate.html?id=" + encodeURIComponent(record.searchMandateId), "Voir le mandat"));
+                } else if (reader.b && record.listingMandateId) {
+                    stateBody.appendChild(linkParagraph("Le mandat du bien est fermé.",
+                        "../mandate.html?id=" + encodeURIComponent(record.listingMandateId) + "&listing=published",
+                        "Voir le mandat du bien"));
+                }
+            }
+            stateActions.textContent = "";
+            stateActions.hidden = !content.forward && !content.newOffer && !content.draft;
+            if (content.draft) {
+                var edit = document.createElement("a");
+                edit.className = "btn btn--outline";
+                edit.href = "new.html?offer=" + encodeURIComponent(record.id);
+                edit.textContent = "Modifier";
+                stateActions.appendChild(edit);
+                var sendDraft = document.createElement("button");
+                sendDraft.type = "button";
+                sendDraft.className = "btn btn--primary";
+                sendDraft.textContent = "Envoyer à mon client";
+                sendDraft.addEventListener("click", function () {
+                    sendDraft.textContent = "Envoi…";
+                    window.setTimeout(onSendDraft, 300);
+                });
+                stateActions.appendChild(sendDraft);
+            }
+            if (content.forward) {
+                var forward = document.createElement("button");
+                forward.type = "button";
+                forward.className = "btn btn--primary";
+                forward.setAttribute("data-offer-forward", "");
+                forward.textContent = "Transmettre au propriétaire";
+                forward.addEventListener("click", onForward);
+                stateActions.appendChild(forward);
+            }
+            if (content.newOffer) {
+                var again = document.createElement("a");
+                again.className = "btn btn--primary";
+                again.href = "new.html?mandate=" + encodeURIComponent(record.searchMandateId) +
+                    "&match=" + encodeURIComponent(record.matchId);
+                again.textContent = "Faire une nouvelle offre";
+                stateActions.appendChild(again);
+            }
+            renderDates();
+            syncEnding();
+            syncPrototype();
+            var canRefuse = !!reader.b && canRelay();
+            refusal.hidden = !canRefuse;
+            refusalOpen.setAttribute("aria-expanded", declineForm.hidden ? "false" : "true");
+            if (!canRefuse) declineForm.hidden = true;
+        }
+
+        function canEnd() {
+            return reader.a && (record.status === "DRAFT" || record.status === "PENDING_BUYER" ||
+                record.status === "SUBMITTED" || record.status === "PENDING_OWNER");
+        }
+
+        function syncEnding() {
+            var possible = canEnd();
+            ending.hidden = !possible;
+            if (!possible) {
+                endingForm.hidden = true;
+                endingButtons.hidden = false;
+                return;
+            }
+            var draft = record.status === "DRAFT";
+            endingOpen.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
+            endingTitle.textContent = draft ? "Supprimer ce brouillon ?" : "Retirer cette offre ?";
+            endingText.textContent = draft
+                ? "Ce brouillon disparaît : votre client ne l'a jamais vu. Vous pourrez en écrire un autre."
+                : "Le propriétaire n'aura pas à répondre. Pour changer les conditions, il faudra une nouvelle offre, " +
+                    "avec un nouvel accord de votre client.";
+            endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
+        }
+
+        // The prototype's two approvals, marked as such: the customers answer on the e-signature portal.
+        function syncPrototype() {
+            var showBuyerDemo = record.status === "PENDING_BUYER" && reader.a;
+            var showOwnerDemo = record.status === "PENDING_OWNER";
+            prototypeBox.hidden = !showBuyerDemo && !showOwnerDemo;
+            buyerApprove.hidden = !showBuyerDemo;
+            ownerApprove.hidden = !showOwnerDemo;
+            if (showBuyerDemo) {
+                $("[data-offer-prototype-text]").textContent =
+                    "Votre client approuve ou refuse depuis le portail de signature, hors de cette page.";
+            } else if (showOwnerDemo) {
+                $("[data-offer-prototype-text]").textContent =
+                    "Le propriétaire approuve ou refuse depuis le portail de signature, hors de cette page.";
+            }
+        }
+
+        function canRelay() {
+            return record.status === "SUBMITTED" || record.status === "PENDING_OWNER";
+        }
+
+        function showDecline(show) {
+            declineForm.hidden = !show;
+            refusalOpen.setAttribute("aria-expanded", show ? "true" : "false");
+            if (show) {
+                var first = $('input[name="rejectionReason"]', declineForm);
+                if (first) first.focus();
+            } else {
+                refusalOpen.focus();
+            }
+        }
+
+        // The terms, in full: this sheet is the offer both customers approve, not a card.
+        var terms = $("[data-offer-terms]");
+        terms.textContent = "";
+        function term(label, value) {
+            if (!value) return;
+            var item = document.createElement("div");
+            item.className = "review__item";
+            var dt = document.createElement("dt");
+            dt.className = "review__term";
+            dt.textContent = label;
+            var dd = document.createElement("dd");
+            dd.className = "review__value" + (label === "Commentaire" ? " review__multiline" : "");
+            dd.textContent = value;
+            item.appendChild(dt);
+            item.appendChild(dd);
+            terms.appendChild(item);
+        }
+        term(sale ? "Prix" : "Loyer mensuel", offerAmount(record, false));
+        if (!sale) {
+            term("Avance", record.advanceRent ? record.advanceRent + " mois" : "Aucune");
+            term("Caution", record.securityDeposit ? record.securityDeposit + " mois" : "Aucune");
+            term("Durée du bail", record.leaseTerm ? record.leaseTerm + " mois" : "");
+        } else if (record.depositAmount > 0) {
+            term("Arrhes", formatAmount(record.depositAmount) + "\u00A0FCFA");
+        }
+        term("Commentaire", record.comment);
+
+        var documents = $("[data-offer-documents]");
+        var documentsEmpty = $("[data-offer-documents-empty]");
+        documents.textContent = "";
+        (record.documents || []).forEach(function (doc) {
+            var li = document.createElement("li");
+            var type = document.createElement("span");
+            type.className = "offer-documents__type";
+            type.textContent = OFFER_DOCUMENT_TYPES[doc.type] || OFFER_DOCUMENT_TYPES.OTHER;
+            li.appendChild(type);
+            if (doc.title && doc.title !== type.textContent) {
+                var title = document.createElement("span");
+                title.className = "offer-documents__title";
+                title.textContent = doc.title;
+                li.appendChild(title);
+            }
+            documents.appendChild(li);
+        });
+        documents.hidden = !(record.documents || []).length;
+        documentsEmpty.hidden = !!(record.documents || []).length;
+
+        function transition(changes, message) {
+            Object.keys(changes).forEach(function (key) {
+                record[key] = changes[key];
+            });
+            saveOfferRecord(record);
+            renderState();
+            showFlash(message);
+        }
+
+        // A saved draft is already valid (both the form and the server check the terms before saving it): sending it
+        // only starts the customer's approval.
+        function onSendDraft() {
+            transition({ status: "PENDING_BUYER", submittedAt: Date.now() },
+                "Offre envoyée à votre client. Il l'approuve ou la refuse depuis le lien reçu par e-mail.");
+        }
+
+        function onForward() {
+            var button = $("[data-offer-forward]", stateActions);
+            if (!button || button.getAttribute("aria-disabled") === "true") return;
+            button.setAttribute("aria-disabled", "true");
+            button.textContent = "Transmission…";
+            window.setTimeout(function () {
+                record.forwardedAt = Date.now();
+                record.expiresAt = Date.now() + 48 * 60 * 60 * 1000;
+                transition({ status: "PENDING_OWNER" },
+                    "Offre transmise au propriétaire. Réponse attendue avant le " + formatVisitAt(record.expiresAt) + ".");
+            }, 600);
+        }
+
+        $("[data-offer-buyer-approve]").addEventListener("click", function () {
+            if (record.status !== "PENDING_BUYER") return;
+            transition({ status: "SUBMITTED", buyerApprovedAt: Date.now() },
+                "Votre client a approuvé l'offre. L'agent du bien la reçoit.");
+        });
+
+        $("[data-offer-owner-approve]").addEventListener("click", function () {
+            if (record.status !== "PENDING_OWNER") return;
+            var now = Date.now();
+            record.ownerApprovedAt = now;
+            record.answeredAt = now;
+            record.answeredBy = "OWNER";
+            record.status = "ACCEPTED";
+            saveOfferRecord(record);
+            closeDealOnOffer(record);
+            renderState();
+            showFlash("Offre acceptée : le mandat est clôturé et l'annonce retirée du marché.");
+        });
+
+        // B relays the owner's refusal: a reason is required, the comment is optional and kept.
+        var declineSubmit = $("[data-offer-decline-submit]", declineForm);
+        var reasonError = $("#rejectionReason-error", declineForm);
+        var reasons = $all('input[name="rejectionReason"]', declineForm);
+        reasons.forEach(function (radio) {
+            radio.addEventListener("change", function () {
+                setFieldError(reasons[0], reasonError, null);
+            });
+        });
+        $("[data-offer-decline-cancel]", declineForm).addEventListener("click", function () {
+            showDecline(false);
+        });
+        declineForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var reason = $('input[name="rejectionReason"]:checked', declineForm);
+            if (!reason) {
+                setFieldError(reasons[0], reasonError, "Choisissez la raison du refus.");
+                reasons[0].focus();
+                return;
+            }
+            declineSubmit.setAttribute("aria-disabled", "true");
+            declineSubmit.textContent = "Enregistrement…";
+            window.setTimeout(function () {
+                record.rejectionReason = reason.value;
+                record.rejectionComment = $("#rejectionComment", declineForm).value.trim();
+                record.answeredAt = Date.now();
+                record.answeredBy = "OWNER_AGENT";
+                transition({ status: "REJECTED" },
+                    "Refus déclaré. L'agent de l'acheteur est prévenu.");
+            }, 600);
+        });
+
+        // Withdraw (or delete a draft): a confirmation, named on its button, never a confirm().
+        endingOpen.addEventListener("click", function () {
+            endingButtons.hidden = true;
+            endingOpen.setAttribute("aria-expanded", "true");
+            endingForm.hidden = false;
+            endingSubmit.focus();
+        });
+        $("[data-offer-ending-cancel]", endingForm).addEventListener("click", function () {
+            endingForm.hidden = true;
+            endingButtons.hidden = false;
+            endingOpen.setAttribute("aria-expanded", "false");
+            endingOpen.focus();
+        });
+        endingForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            endingSubmit.setAttribute("aria-disabled", "true");
+            if (record.status === "DRAFT") {
+                var all = offerRecords();
+                all[record.id] = { id: record.id, deleted: true };
+                store.set(KEYS.offers, JSON.stringify(all));
+                window.location.href = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) +
+                    "&offer=deleted#matches-title";
+                return;
+            }
+            endingSubmit.textContent = "Retrait…";
+            window.setTimeout(function () {
+                record.withdrawnAt = Date.now();
+                transition({ status: "WITHDRAWN" }, "Offre retirée. Le propriétaire n'aura pas à répondre.");
+            }, 600);
+        });
+
+        renderState();
+        if (params.get("decline") === "1" && reader.b && canRelay()) showDecline(true);
+    }
+
+    /* ---------- offer/new.html — write, save and send an offer (#486) ---------- */
+
+    function initOfferNew() {
+        var params = new URLSearchParams(window.location.search);
+        var editId = params.get("offer");
+        var record = editId ? offerRecord(editId) : null;
+        var mandateId = record ? record.searchMandateId : params.get("mandate");
+        var matchId = record ? record.matchId : params.get("match");
+        var locked = $("[data-offer-form-locked]");
+        var page = $("[data-offer-form]");
+        var form = $("[data-offer-form]", page);
+        var back = $("[data-back-link]");
+        var cancelLink = $("[data-cancel-link]");
+        var mandateHref = "../mandate.html?id=" + encodeURIComponent(mandateId || "") + "#matches-title";
+        back.href = mandateHref;
+        cancelLink.href = mandateHref;
+
+        function lock(title, text, linkLabel, linkHref) {
+            page.hidden = true;
+            locked.hidden = false;
+            document.title = title + " — Ndopify Partner Central";
+            $("[data-offer-form-locked-title]").textContent = title;
+            $("[data-offer-form-locked-text]").textContent = text;
+            var link = $("[data-offer-form-locked-link]");
+            link.hidden = !linkLabel;
+            if (linkLabel) {
+                link.textContent = linkLabel;
+                link.href = linkHref;
+            }
+        }
+
+        if (record && record.status !== "DRAFT") {
+            lock("Cette offre n'est plus modifiable", "Une offre envoyée ne change plus : retirez-la et faites-en une nouvelle.",
+                "Voir l'offre", "show.html?id=" + encodeURIComponent(record.id));
+            return;
+        }
+        if (record && !record.selfA) {
+            lock("Cette offre n'est pas la vôtre", "Vous ne modifiez que les offres de vos propres mandats.",
+                "Voir l'offre", "show.html?id=" + encodeURIComponent(record.id));
+            return;
+        }
+        if (!ownsMandate(mandateId) || !MANDATES[mandateId]) {
+            lock("Ce mandat n'est pas disponible", "Vous ne faites une offre que pour le client d'un de vos mandats.",
+                "Retour à l'espace agent", "../index.html#mandates-title");
+            return;
+        }
+        var sale = isSale(mandateId);
+        if (stateOf(mandateId).status !== "APPROVED") {
+            lock("Le mandat n'est pas actif", "Un mandat doit être signé par son client avant qu'une offre ne parte.",
+                "Voir le mandat", mandateHref);
+            return;
+        }
+        var match = acceptedMatchOf(mandateId, matchId);
+        if (!match) {
+            lock("Ce bien n'est pas accepté", "Le client doit avoir accepté ce bien avant que vous ne fassiez une offre.",
+                "Voir le mandat", mandateHref);
+            return;
+        }
+        var open = openOfferOfMatch(match.id);
+        if (open && (!record || open.id !== record.id)) {
+            lock("Une offre est déjà en cours sur ce bien",
+                "Suivez-la ou retirez-la avant d'en faire une autre.",
+                "Voir l'offre", "show.html?id=" + encodeURIComponent(open.id));
+            return;
+        }
+
+        // A refused submit came back here with the server's code and the answers below; never a lost form.
+        var FORM_ERRORS = {
+            OFFER_ALREADY_OPEN:
+                "Une offre est déjà en cours sur ce bien. Suivez-la ou retirez-la avant d'en faire une autre.",
+            LISTING_NOT_PUBLISHED:
+                "Ce bien n'est plus publié : l'offre ne peut pas être envoyée.",
+            MANDATE_NOT_APPROVED:
+                "Le mandat de votre client n'est plus actif : l'offre ne peut pas être envoyée.",
+            OFFER_BUYER_EMAIL_MISSING:
+                "Votre client n'a pas d'adresse e-mail : ajoutez-la à son profil avant d'envoyer l'offre.",
+            OFFER_PARTY_MEMBERSHIP_CONFLICT:
+                "L'adresse e-mail de votre client est déjà utilisée par un autre compte : corrigez-la avant d'envoyer l'offre."
+        };
+        var serverError = FORM_ERRORS[params.get("error")];
+        if (serverError) {
+            $("[data-offer-form-error-text]").textContent = serverError;
+            $("[data-offer-form-error]").hidden = false;
+        }
+
+        var defaults = offerDefaults(match, mandateId);
+        var terms = record || {
+            price: defaults.price, advanceRent: defaults.advanceRent, securityDeposit: defaults.securityDeposit,
+            leaseTerm: defaults.leaseTerm, depositAmount: null, comment: "",
+            documents: defaults.documents
+        };
+        document.title = (record ? "Modifier l'offre" : "Faire une offre") + " — Ndopify Partner Central";
+        if (!record) $(".page-intro h1", page).textContent = "Faire une offre";
+        $("[data-offer-form-meta]").textContent = offerPropertyLine({
+            property: defaults.property, listingId: match.listingId
+        });
+        if (sale) applyDealWording(true, form);
+        $("[data-offer-property]").textContent = "";
+        [["Le bien", (PROPERTY_TYPE_LABELS[defaults.property.type] || defaults.property.type) + " · " +
+            defaults.property.neighbourhood + " · " + defaults.property.city],
+            [sale ? "Prix demandé" : "Loyer demandé", offerAmount({ price: defaults.price, listingType: sale ? "SALE" : "RENTAL" }, false)]
+        ].forEach(function (row) {
+            var item = document.createElement("div");
+            item.className = "review__item";
+            var dt = document.createElement("dt");
+            dt.className = "review__term";
+            dt.textContent = row[0];
+            var dd = document.createElement("dd");
+            dd.className = "review__value";
+            dd.textContent = row[1];
+            item.appendChild(dt);
+            item.appendChild(dd);
+            $("[data-offer-property]").appendChild(item);
+        });
+
+        // The month selects: 0 says "none" in words, as the wizards' duration fields do.
+        function fillMonths(select, noneLabel) {
+            select.textContent = "";
+            var none = document.createElement("option");
+            none.value = "0";
+            none.textContent = noneLabel;
+            select.appendChild(none);
+            for (var n = 1; n <= 24; n++) {
+                var option = document.createElement("option");
+                option.value = String(n);
+                option.textContent = n + (n === 1 ? " mois" : " mois");
+                select.appendChild(option);
+            }
+        }
+        var advance = $("[data-advance]", form);
+        var deposit = $("[data-security-deposit]", form) || $("#securityDeposit", form);
+        fillMonths(advance, "Pas d'avance");
+        fillMonths(deposit, "Pas de caution");
+        var lease = $("[data-lease-term]", form);
+        lease.textContent = "";
+        var choose = document.createElement("option");
+        choose.value = "";
+        choose.textContent = "Choisissez une durée";
+        lease.appendChild(choose);
+        for (var m = 1; m <= 12; m++) {
+            var option = document.createElement("option");
+            option.value = String(m);
+            option.textContent = m + " mois";
+            lease.appendChild(option);
+        }
+
+        var rent = $("#rent", form);
+        var price = $("#price", form);
+        var depositAmount = $("#depositAmount", form);
+        var comment = $("[data-comment]", form);
+        var counter = $("[data-comment-counter]", form);
+        bindAmount(rent);
+        bindAmount(price);
+        bindAmount(depositAmount);
+        if (record || !sale) {
+            rent.value = formatAmount(terms.price);
+            advance.value = String(terms.advanceRent || 0);
+            deposit.value = String(terms.securityDeposit || 0);
+            lease.value = terms.leaseTerm ? String(terms.leaseTerm) : "";
+        }
+        if (sale) {
+            price.value = formatAmount(terms.price);
+            depositAmount.value = terms.depositAmount ? formatAmount(terms.depositAmount) : "";
+        }
+        comment.value = terms.comment || "";
+        function syncCounter() {
+            counter.textContent = comment.value.length + " / 1 000";
+        }
+        comment.addEventListener("input", syncCounter);
+        syncCounter();
+
+        // The documents picker: up to five rows, each a type and its title, prefilled from the mandate's documents.
+        var list = $("[data-offer-document-list]", form);
+        var add = $("[data-document-add]", form);
+        var cap = $("[data-document-cap]", form);
+        var rowTemplate = list.firstElementChild.cloneNode(true);
+        function rows() {
+            return $all("[data-offer-document]", list);
+        }
+        function renumber() {
+            rows().forEach(function (row, index) {
+                $("[data-document-rank]", row).textContent = "Document " + (index + 1);
+                var type = $("[data-document-type]", row);
+                var title = $("[data-document-title]", row);
+                if (type) {
+                    type.id = "documentType" + (index + 1);
+                    var label = $("label[for^='documentType']", row);
+                    if (label) label.setAttribute("for", type.id);
+                }
+                if (title) {
+                    title.id = "documentTitle" + (index + 1);
+                    var label = $("label[for^='documentTitle']", row);
+                    if (label) label.setAttribute("for", title.id);
+                }
+            });
+            var full = rows().length >= 5;
+            add.hidden = full;
+            cap.hidden = !full;
+        }
+        function addRow(doc, force) {
+            if (!force && rows().length >= 5) return;
+            var row = rowTemplate.cloneNode(true);
+            list.appendChild(row);
+            var type = $("[data-document-type]", row);
+            var title = $("[data-document-title]", row);
+            type.value = doc && OFFER_DOCUMENT_TYPES[doc.type] ? doc.type : "";
+            title.value = doc ? doc.title || "" : "";
+            $("[data-document-remove]", row).addEventListener("click", function () {
+                row.remove();
+                renumber();
+            });
+            type.addEventListener("change", function () {
+                if (!title.value && OFFER_DOCUMENT_TYPES[type.value]) {
+                    title.placeholder = OFFER_DOCUMENT_TYPES[type.value];
+                }
+            });
+            renumber();
+        }
+        list.textContent = "";
+        var initialDocs = (terms.documents || []).slice(0, 5);
+        if (!initialDocs.length) addRow(null);
+        initialDocs.forEach(addRow);
+        add.addEventListener("click", function () {
+            addRow(null);
+        });
+
+        var saveButton = $("[data-offer-save]", form);
+        var sendButton = $("[data-offer-send]", form);
+
+        function values() {
+            var documents = rows().map(function (row) {
+                var type = $("[data-document-type]", row).value;
+                var title = $("[data-document-title]", row).value.trim();
+                return type ? { type: type, title: title || OFFER_DOCUMENT_TYPES[type] } : null;
+            }).filter(Boolean);
+            return {
+                price: Number(digitsOf(sale ? price.value : rent.value)) || 0,
+                advanceRent: sale ? null : Number(advance.value) || 0,
+                securityDeposit: sale ? null : Number(deposit.value) || 0,
+                leaseTerm: sale ? null : Number(lease.value) || null,
+                depositAmount: sale ? Number(digitsOf(depositAmount.value)) || null : null,
+                comment: comment.value.trim(),
+                documents: documents
+            };
+        }
+
+        function collectRecord() {
+            var data = values();
+            var base = record || {
+                id: nextOfferId(), matchId: match.id, searchMandateId: mandateId,
+                listingMandateId: listingMandateOf(match.listingId), listingId: String(match.listingId),
+                listingType: sale ? "SALE" : "RENTAL", selfA: true, selfB: !match.coBrokerage,
+                property: defaults.property,
+                buyerName: contactName(contactOf(mandateId)),
+                ownerName: null, createdAt: Date.now()
+            };
+            Object.keys(data).forEach(function (key) {
+                base[key] = data[key];
+            });
+            return base;
+        }
+
+        function clearErrors() {
+            $all(".field__error", form).forEach(function (error) {
+                error.hidden = true;
+            });
+            $all(".input[aria-invalid='true']", form).forEach(function (input) {
+                input.removeAttribute("aria-invalid");
+            });
+            $("[data-offer-errors-summary]").hidden = true;
+            $("[data-offer-errors-list]").textContent = "";
+        }
+
+        function showErrors(errors) {
+            var summary = $("[data-offer-errors-summary]");
+            var list = $("[data-offer-errors-list]");
+            list.textContent = "";
+            errors.forEach(function (error) {
+                var input = $("#" + error.id, form);
+                var errorEl = $("#" + error.id + "-error", form);
+                if (input && errorEl) setFieldError(input, errorEl, error.message);
+                var li = document.createElement("li");
+                var link = document.createElement("a");
+                link.href = "#" + error.id;
+                link.textContent = error.message;
+                li.appendChild(link);
+                list.appendChild(li);
+            });
+            summary.hidden = false;
+            summary.focus();
+        }
+
+        // The server's create and update accept the same conditions for a draft and for a send: a positive amount, a
+        // rental's advance, deposit and lease term, a comment of 1 000 characters at most and five documents at most.
+        // Saving a draft validates them too — a draft is editable later, never incomplete.
+        function validate() {
+            var data = values();
+            var errors = [];
+            var rawAmount = digitsOf(sale ? price.value : rent.value);
+            if (!rawAmount) {
+                errors.push({ id: sale ? "price" : "rent",
+                    message: sale ? "Indiquez le prix de vente." : "Indiquez le loyer mensuel." });
+            } else if (!(data.price > 0)) {
+                errors.push({ id: sale ? "price" : "rent",
+                    message: sale ? "Indiquez un prix supérieur à 0." : "Indiquez un loyer supérieur à 0." });
+            }
+            if (!sale && !data.leaseTerm) {
+                errors.push({ id: "leaseTerm", message: "Indiquez la durée du bail." });
+            }
+            if (comment.value.trim().length > 1000) {
+                errors.push({ id: "comment", message: "Le commentaire fait plus de 1 000 caractères." });
+            }
+            if (data.documents.length > 5) {
+                errors.push({ id: "offer-documents",
+                    message: "Retirez un document : cinq au plus peuvent être annoncés." });
+            }
+            return errors;
+        }
+
+        // Both buttons ask the same questions first; only what happens next differs (a draft is kept, a send freezes
+        // the terms and e-mails the customer).
+        function invalid(errors) {
+            if (!errors.length) return false;
+            showErrors(errors);
+            var first = $("#" + errors[0].id, form);
+            if (first && !$("[data-offer-errors-summary]").hidden) $("[data-offer-errors-summary]").focus();
+            return true;
+        }
+
+        function go(record, outcome) {
+            saveOfferRecord(record);
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=" + outcome;
+        }
+
+        saveButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            if (saveButton.getAttribute("aria-disabled") === "true") return;
+            clearErrors();
+            if (invalid(validate())) return;
+            var draft = collectRecord();
+            draft.status = "DRAFT";
+            saveButton.setAttribute("aria-disabled", "true");
+            saveButton.textContent = "Enregistrement…";
+            window.setTimeout(function () {
+                go(draft, "draft");
+            }, 500);
+        });
+
+        sendButton.addEventListener("click", function (event) {
+            event.preventDefault();
+            if (sendButton.getAttribute("aria-disabled") === "true") return;
+            clearErrors();
+            if (invalid(validate())) return;
+            var sent = collectRecord();
+            sent.status = "PENDING_BUYER";
+            sent.submittedAt = Date.now();
+            sent.buyerApprovedAt = null;
+            sendButton.setAttribute("aria-disabled", "true");
+            sendButton.textContent = "Envoi…";
+            window.setTimeout(function () {
+                go(sent, "sent");
+            }, 600);
+        });
+
+        // A seeded count above the cap (a hand-edited URL): the page says it and keeps six announced documents for
+        // review, so that saving or sending re-checks the limit instead of accepting them.
+        if (params.get("error") === "documents") {
+            while (rows().length < 6) {
+                addRow({ type: "OTHER", title: "Document " + (rows().length + 1) }, true);
+            }
+            rows().forEach(function (row, index) {
+                var type = $("[data-document-type]", row);
+                var title = $("[data-document-title]", row);
+                if (!type.value) type.value = "OTHER";
+                if (!title.value) title.value = "Document " + (index + 1);
+            });
+            $("[data-offer-form-error-text]").textContent =
+                "Cinq documents au plus peuvent être annoncés : retirez-en un avant d'enregistrer ou d'envoyer l'offre.";
+            $("[data-offer-form-error]").hidden = false;
+        }
+
+        // Enter in a field submits the form: it asks for the send, never a native post.
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            sendButton.click();
+        });
+    }
 
     function initMandateVisit() {
         var id = new URLSearchParams(window.location.search).get("id");
@@ -7385,6 +9049,8 @@
         "mandate-co-brokerage": initMandateCoBrokerage,
         "mandate-visit": initMandateVisit,
         "customer-edit": initCustomerEdit,
+        "offer-show": initOfferShow,
+        "offer-new": initOfferNew,
         listing: initListing,
         "listing-section": initListingSection
     };

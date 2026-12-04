@@ -18,6 +18,9 @@
     <script src="../assets/js/partner-central.js?v=20261122c" defer></script>
 </head>
 <!--
+    LEGACY (#489): the closing wizard's action left the mandate pages — the owner's acceptance of the offer is what
+    closes the deal now, by itself, and no page links here any more. The page stays in the prototype until #495 deletes
+    the code, as the record of a legacy closure (a closed mandate with no dealOfferId shows no offer line).
     v2: a SALE mandate (?id=301, a seller's villa; ?id=303, a buyer's search) closes on the sale: the counterpart is
     "Acheteur" (*À quel acheteur le bien a-t-il été vendu ?*) or "Bien", the price step "Prix" / "Prix de vente final"
     in FCFA (no "/ mois", no periodicity — the request carries PeriodicityType.NONE, MONTHLY for a rental), "Vendu à un

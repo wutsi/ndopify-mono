@@ -19,13 +19,27 @@
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <script src="assets/js/partner-central.js?v=20261202a" defer></script>
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261203b">
+    <script src="assets/js/partner-central.js?v=20261203b" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
     <script src="assets/js/mandate-ownership.js?v=20261128b" defer></script>
 </head>
 <!--
+    v2 (#489): the deprecated closing wizard's action has left this page — a mandate now closes only on an accepted
+    offer, when the owner approves it; the page keeps "Annuler le mandat" and no longer shows "Fermer le mandat". A
+    deal closed on an offer names it in the closed panel ("Clôturé sur l'offre n° X", its price, both approval
+    dates); a legacy closure (the old wizard) carries no offer line. "Bail signé" became "Location conclue", which
+    claims no signed lease.
+    v2 (#486, #487): an accepted match's card carries its offer in one compact line — the offer number and price
+    linked to its page, its status badge, no "Voir l'offre" button, no history — and "Faire une offre" when the match
+    has none or only closed offers. The mandate page's **Offres** section, above "Biens correspondants", lists every
+    offer of a search's matches (#486) and, on a published listing, the offers received from SUBMITTED onwards
+    (#487), where B forwards the offer to its owner or declares the owner's refusal. "Accepter" is nowhere: the two
+    customers answer on the e-signature portal (offer/show.html shows the result, with a prototype control for each
+    approval). The whole chain is walkable: mandate.html?id=204 → match 9008 → offer 8002 → sent → buyer approved →
+    forwarded → owner approved → mandates 204 and 203 closed on offer 8002.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -70,13 +84,9 @@
       - Créer l'annonce (Actif, a landlord's LISTING mandate only): creates its listing, to complete during the
         visit of the property (listing.html); the step's main button until the listing is sent.
       - Fermer (Actif: lease signed) and Annuler (any step: no lease, with a reason, danger style): two buttons at
-        the bottom of the page, since they're rare and final. Fermer opens its own page (mandate/close.html), a
-        wizard: 1) the deal's other side, interested matches only (ACCEPTED) — for a landlord's listing, the client
-        it was rented to (its Propositions), for a search, the listing it ended on (its Biens correspondants) — or
-        "loué à un autre client" / "un bien hors de vos annonces"; 2) the agreed rent, pre-filled
-        with the property's, 3) a confirmation of what will change. Confirming closes the deal's second mandate too:
-        the client's search, or the landlord's LISTING mandate when the listing is the agent's own. The closed panel
-        says so.
+        the bottom of the page, since they're rare and final. #489: Fermer has left this page — a mandate closes only
+        on an accepted offer, when its owner approves it (see the #489 note above); mandate/close.html stays as the
+        legacy closure's record. Annuler keeps its one form and its reason.
       - Biens correspondants (Actif, a client's SEARCH mandate only): the listings of the agent's inventory that the
         matcher found for the search (GET /v1/matches?mandate-id=), best score first, as compact cards for phones:
         its title opens the listing's page (listing.html?id=) in a new tab, then one line of facts (score,
@@ -340,8 +350,7 @@
                             <summary>Et ensuite&nbsp;?</summary>
                             <div class="assignment__details-body">
                                 <p><span data-approved-next>Proposez des biens au client et organisez les
-                                    visites.</span> <span data-sale-text="Une fois l'acte de vente signé, fermez le mandat (en bas de page) en indiquant le prix de vente final.">Une fois le bail signé, fermez le mandat (en bas de page) en
-                                    indiquant le loyer convenu.</span></p>
+                                    visites.</span> <span data-sale-text="Le mandat se ferme quand le vendeur accepte une offre, et l'annonce est retirée du marché.">Le mandat se ferme quand le bailleur accepte une offre, et l'annonce est retirée du marché.</span></p>
                             </div>
                         </details>
                     </div>
@@ -349,11 +358,19 @@
                     <div class="alert alert--success" hidden data-panel="CLOSED">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <div>
-                            <p class="alert__title" data-sale-text="Vente conclue">Bail signé</p>
+                            <p class="alert__title" data-sale-text="Vente conclue">Location conclue</p>
                             <p>Mandat fermé le <span data-closed-at></span>, <span data-sale-text="au prix de">au loyer de</span>
                                 <strong data-final-price></strong>, <span data-age></span> après son approbation.</p>
                             <!-- What the closing recorded: the client and the withdrawn listing, both optional. -->
                             <p hidden data-closed-deal></p>
+                            <!--
+                                #489: a deal closed on an offer names it — its number, its price and both customers'
+                                approval dates. A legacy closure (the old closing wizard) carries no offer id and keeps
+                                no line here.
+                            -->
+                            <p class="mandate-offer-line" hidden data-closed-offer>Clôturé sur l'offre n°
+                                <a data-closed-offer-link></a> · <strong data-closed-offer-price></strong>.
+                                <span class="mandate-offer-line__dates" data-closed-offer-dates></span></p>
                         </div>
                     </div>
 
@@ -480,6 +497,35 @@
                     </template>
                 </section>
 
+                <!--
+                    #486 / #487: one **Offres** section for the mandate, above Biens correspondants. On a search
+                    mandate it is the roll-up of the offers of this page's matches (A's side, shipped by #486); on a
+                    listing mandate it is the offers received on the listing, from SUBMITTED onwards — never a draft, a
+                    pending buyer or a buyer's refusal — absorbed from the old #487 section. Newest first; each row
+                    links the offer number and its price to the offer page. ?offers=none shows the empty state,
+                    ?offers=unavailable the failed read (an error is not an empty list).
+                -->
+                <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
+                    <h2 id="offers-title">Offres</h2>
+                    <p data-offers-intro>Les offres faites à votre client, de la plus récente à la plus ancienne.</p>
+                    <ul class="offer-list" data-offer-list></ul>
+                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre pour ce mandat. Quand votre
+                        client accepte un bien, faites-lui une offre : elle apparaîtra ici.</p>
+                    <p class="assignments__empty" hidden data-offers-error>Les offres de ce mandat sont indisponibles
+                        pour le moment. Rechargez la page.</p>
+                    <template data-offers-template>
+                        <li class="offer-row" data-offer-row>
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a data-offer-link></a></h3>
+                                <p class="status-tag" data-offer-tag></p>
+                            </div>
+                            <p class="offer-row__facts" data-offer-date></p>
+                            <p class="offer-row__context" data-offer-context></p>
+                            <p class="offer-row__answer" data-offer-answer hidden></p>
+                        </li>
+                    </template>
+                </section>
+
                 <section class="home-section" aria-labelledby="matches-title" hidden data-matches-section>
                     <div class="matches__head">
                         <h2 id="matches-title">Biens correspondants</h2>
@@ -565,6 +611,25 @@
                                             <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
                                             WhatsApp
                                         </a>
+                                    </div>
+                                </div>
+                                <!--
+                                    #486: the offer of an accepted match, in one compact line. An open offer shows
+                                    its number and price linked to its page, and its status badge on the same line;
+                                    no "Voir l'offre" button (the text is the link) and no history (the mandate's
+                                    Offres section lists them). A match with no offer shows the fact and "Faire une
+                                    offre"; closed offers leave the latest one's line and the action again. The offer
+                                    or the new-offer link is the no-JavaScript route too.
+                                -->
+                                <div class="match__offer" data-match-offer hidden>
+                                    <p class="match__offer-line" data-match-offer-line hidden>
+                                        <a class="match__offer-link" data-match-offer-link></a>
+                                        <span class="status-tag" data-match-offer-tag hidden></span>
+                                    </p>
+                                    <p class="match__offer-text" data-match-offer-text></p>
+                                    <div class="match__offer-actions">
+                                        <a class="btn btn--secondary btn--compact" data-match-offer-new
+                                           hidden>Faire une offre</a>
                                     </div>
                                 </div>
                                 <details class="assignment__details">
@@ -1072,19 +1137,13 @@
 
                 <!--
                     The mandate's end, on every step but Fermé / Annulé, at the bottom of the page since it's rare and
-                    final. Fermer (lease signed) only once approved, the server refusing it before (409
-                    MANDATE_NOT_APPROVED); Annuler (no lease, with a reason) on any step, in the danger style.
+                    final. Annuler (no lease, with a reason) on any step, in the danger style.
 
-                    Fermer has its own page (`mandate/close.html`, /mandates/{id}/close), a wizard in three steps:
-                    1) the client / buyer, for a landlord's / seller's published listing (its Propositions; "loué à un
-                    autre client" / "vendu à un autre acheteur" is always offered), 2) the agreed rent / sale price,
-                    pre-filled with the mandate's, 3) a confirmation of what will change. Confirming closes the mandate,
-                    takes its listing off the market (RENTED, SOLD for a sale), and closes the selected client's search.
-                    Annuler (no lease) has no wizard: it stays here, one form with its reason.
+                    #489: the deprecated closing wizard's action left this page — the owner's acceptance of the offer
+                    is what closes the deal, by itself. Annuler has no wizard: it stays here, one form with its reason.
                 -->
                 <section class="home-section mandate-close" aria-label="Fin du mandat" hidden data-close>
                     <div class="mandate-panel__actions mandate-close__buttons" data-close-buttons>
-                        <a class="btn btn--outline" href="mandate/close.html" data-close-link>Fermer le mandat</a>
                         <button type="button" class="btn btn--danger" aria-expanded="false" aria-controls="cancel-form"
                                 data-close-open="cancel">Annuler le mandat</button>
                     </div>

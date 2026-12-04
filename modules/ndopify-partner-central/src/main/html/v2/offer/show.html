@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offre n° 8001 — Ndopify Partner Central</title>
+    <meta name="description" content="Une offre entre agents : ses conditions, son suivi et les actions de chaque côté.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="apple-touch-icon" href="../assets/images/icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="../assets/css/partner-central.css">
+    <link rel="stylesheet" href="../assets/css/rejoindre.css">
+    <link rel="stylesheet" href="../assets/css/home.css">
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261203b">
+    <script src="../assets/js/partner-central.js?v=20261203b" defer></script>
+</head>
+<!--
+    The offer page (#486, #487): one page for both agents, its copy and its actions following the reader.
+
+    A (the search's agent) reads its own match's offers in every state and creates, edits, sends and withdraws them.
+    B (the listing's agent) reads the offers of its listing from SUBMITTED onwards — never a DRAFT, a PENDING_BUYER
+    or a REJECTED_BY_BUYER — forwards the offer to its owner, declares the owner's refusal on the phone, and follows
+    the answer. Neither agent ever answers for a customer: the buyer and the owner approve on the e-signature portal,
+    which this prototype does not show; the page only shows the resulting state, with a demo control marked as the
+    prototype's for the two approvals so the whole chain can be walked (accepted match → draft → sent → buyer
+    approved → forwarded → owner approved → both mandates closed).
+
+    No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The sheet is immutable once sent: only
+    a DRAFT has "Modifier", a new offer is how a counter-offer is made.
+
+    PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b forces the reader (otherwise the
+    fixture's sides decide), and a side without access gets the locked view; ?error=CODE renders a forward refusal on
+    the page (OFFER_OWNER_EMAIL_MISSING, OFFER_PARTY_MEMBERSHIP_CONFLICT, LISTING_NOT_PUBLISHED, OFFER_NOT_SUBMITTED);
+    ?outcome= names the flash. Without JavaScript, the markup is offer 8001 and stays readable.
+-->
+<body data-page="offer-show">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="../index.html">
+                <img src="../assets/images/logo.png" alt="Ndopify, accueil" width="84" height="40">
+            </a>
+            <nav class="user-menu" aria-label="Compte">
+                <button type="button" class="user-menu__toggle" aria-expanded="false" aria-controls="user-menu"
+                        data-user-menu-toggle>
+                    <span class="visually-hidden">Menu du compte</span>
+                    <span aria-hidden="true" data-user-initials>NP</span>
+                </button>
+                <ul id="user-menu" class="user-menu__list" hidden data-user-menu-list>
+                    <li>
+                        <a class="user-menu__account" href="../agent.html">
+                            <span class="user-menu__account-photo" aria-hidden="true" data-user-initials>SN</span>
+                            <span class="user-menu__account-text">
+                                <span class="user-menu__account-name">Serge Ngono</span>
+                                <span class="user-menu__account-email" data-user-email>serge@gmail.com</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li><a class="user-menu__item" href="../profile/edit.html">Modifier mon profil</a></li>
+                    <li><a class="user-menu__item" href="../login.html" data-logout>Déconnexion</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link"><a href="../mandate.html?id=204#matches-title" data-back-link>← Retour au mandat</a></p>
+
+            <!-- The reader may not read this offer: another agent's match, or a stage the listing side never sees. -->
+            <div class="alert alert--warning" hidden data-offer-locked>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <h1 class="alert__title">Cette offre n'est pas disponible</h1>
+                    <p data-offer-locked-text>Elle concerne un autre mandat, ou elle n'a pas encore été approuvée par
+                        l'acheteur.</p>
+                </div>
+            </div>
+
+            <div data-offer>
+                <div class="page-intro offer-head">
+                    <h1>Offre n° <span data-offer-number>8001</span></h1>
+                    <span class="status-tag status-tag--type" data-offer-deal-tag>Location</span>
+                    <span class="status-tag status-tag--info" data-offer-tag>Transmise</span>
+                </div>
+                <p class="offer-meta" data-offer-meta>Appartement · Bonapriso · Douala · annonce n° 3012</p>
+
+                <div class="alert alert--success" role="status" tabindex="-1" hidden data-offer-flash>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <p data-offer-flash-text></p>
+                </div>
+
+                <!-- A refusal the server sent back (a forward): the page keeps its state and says what to do. -->
+                <div class="alert alert--error" role="alert" hidden data-offer-error>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <p data-offer-error-text></p>
+                </div>
+
+                <!--
+                    The state's panel: .mandate-panel while the offer is open, an .alert once it is answered or ended
+                    (success for an acceptance, info when nothing is left, warning when a new offer is the next step).
+                    The script sets the tone, the title, the sentences and the actions.
+                -->
+                <section class="mandate-panel offer-state" aria-labelledby="offer-state-title" data-offer-state>
+                    <div class="offer-state__icons" hidden data-offer-state-icons>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="info" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    </div>
+                    <div class="offer-state__content" data-offer-state-content>
+                        <h2 class="mandate-panel__title" id="offer-state-title" data-offer-state-title>Transmise à
+                            l'agent du bien</h2>
+                        <div class="offer-state__body" data-offer-state-body>
+                            <p>Votre client a approuvé l'offre le 1 décembre 2026. Transmettez-la au propriétaire, qui
+                                l'approuve ou la refuse depuis le lien reçu par e-mail.</p>
+                        </div>
+                        <div class="mandate-panel__actions" data-offer-state-actions>
+                            <button type="button" class="btn btn--primary" data-offer-forward>Transmettre au
+                                propriétaire</button>
+                        </div>
+                        <dl class="review offer-dates" data-offer-dates>
+                            <div class="review__item">
+                                <dt class="review__term">Envoyée à l'acheteur</dt>
+                                <dd class="review__value">29 novembre 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de l'acheteur</dt>
+                                <dd class="review__value">1 décembre 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
+
+                <!-- The sheet both customers read: the terms, the comment, the documents announced. -->
+                <section class="home-section offer-sheet" aria-labelledby="offer-terms-title">
+                    <h2 id="offer-terms-title">Conditions de l'offre</h2>
+                    <dl class="review" data-offer-terms>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">235 000 FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois,
+                                avec 3 mois d'avance. Bail de 12 mois.</dd>
+                        </div>
+                    </dl>
+                    <h3 class="offer-documents__heading">Documents annoncés</h3>
+                    <p class="offer-row__answer" data-offer-documents-empty>Aucun document annoncé.</p>
+                    <ul class="offer-documents" hidden data-offer-documents></ul>
+                </section>
+
+                <!--
+                    B's relayed refusal: the owner said no on the phone. A refusal closes nothing, so the weaker
+                    trace is accepted; only an acceptance is never relayed (it is the customer's own, on the portal).
+                    It stays apart from the forward, at the bottom of the sheet: a destructive action beside a
+                    constructive one is how a page gets clicked wrong.
+                -->
+                <section class="offer-ending" data-offer-refusal hidden>
+                    <div class="offer-ending__buttons">
+                        <button type="button" class="btn btn--danger" aria-expanded="false"
+                                aria-controls="offer-decline-form" data-offer-decline-open>Mon client refuse</button>
+                    </div>
+                <form class="form offer-ending__form" id="offer-decline-form" data-offer-decline hidden novalidate
+                      aria-labelledby="offer-decline-title">
+                    <h2 class="mandate-panel__title" id="offer-decline-title">Mon client refuse</h2>
+                    <p>Le propriétaire refuse cette offre. L'agent de l'acheteur en est prévenu ; l'offre s'arrête
+                        là.</p>
+                    <fieldset class="choices" aria-describedby="rejectionReason-error">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <div class="choices__grid">
+                            <label class="choice"><input name="rejectionReason" type="radio" value="PRICE"> Prix</label>
+                            <label class="choice"><input name="rejectionReason" type="radio" value="TERMS"> Conditions</label>
+                            <label class="choice"><input name="rejectionReason" type="radio" value="PROPERTY_UNAVAILABLE"> Bien indisponible</label>
+                            <label class="choice"><input name="rejectionReason" type="radio" value="OTHER"> Autre</label>
+                        </div>
+                        <p class="field__error" id="rejectionReason-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                    </fieldset>
+                    <div class="field">
+                        <label class="field__label" for="rejectionComment">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="rejectionComment" name="rejectionComment"
+                                  rows="3" maxlength="1000" aria-describedby="rejectionComment-hint"></textarea>
+                        <p class="field__hint" id="rejectionComment-hint">Ce que votre propriétaire vous a dit, en
+                            une&nbsp;phrase.</p>
+                    </div>
+                    <div class="form__actions">
+                        <button type="button" class="btn btn--outline" data-offer-decline-cancel>Annuler</button>
+                        <button type="submit" class="btn btn--danger" data-offer-decline-submit>Déclarer le
+                            refus</button>
+                    </div>
+                </form>
+
+                </section>
+
+                <!--
+                    The prototype's two customer approvals, marked as the prototype's, as the mandate page's
+                    "Simuler la signature": the buyer and the owner answer on the e-signature portal, which this
+                    prototype does not render. They are what makes the whole chain walkable here.
+                -->
+                <div class="offer-prototype" hidden data-offer-prototype>
+                    <p data-offer-prototype-text>Le client et le propriétaire répondent depuis le portail de signature,
+                        hors de cette page.</p>
+                    <div class="offer-prototype__buttons">
+                        <button type="button" class="link-button" data-offer-buyer-approve hidden>Simuler l'accord de
+                            mon client (prototype)</button>
+                        <button type="button" class="link-button" data-offer-owner-approve hidden>Simuler l'accord du
+                            propriétaire (prototype)</button>
+                    </div>
+                </div>
+
+                <!-- The destructive actions, apart from the state's own: withdraw an open offer, delete a draft. -->
+                <section class="offer-ending" aria-labelledby="offer-ending-title" hidden data-offer-ending>
+                    <h2 class="visually-hidden" id="offer-ending-title">Retirer l'offre</h2>
+                    <div class="offer-ending__buttons" data-offer-ending-buttons>
+                        <button type="button" class="btn btn--danger" aria-expanded="false"
+                                aria-controls="offer-ending-form" data-offer-ending-open>Retirer l'offre</button>
+                    </div>
+                    <form class="form offer-ending__form" id="offer-ending-form" data-offer-ending-form hidden
+                          novalidate>
+                        <h2 class="mandate-panel__title" data-offer-ending-title-text>Retirer cette offre&nbsp;?</h2>
+                        <p data-offer-ending-text>Le propriétaire n'aura pas à répondre. Pour changer les conditions,
+                            il faudra une nouvelle offre, avec un nouvel accord de votre client.</p>
+                        <div class="form__actions">
+                            <button type="button" class="btn btn--outline" data-offer-ending-cancel>Retour</button>
+                            <button type="submit" class="btn btn--danger" data-offer-ending-submit>Retirer
+                                l'offre</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

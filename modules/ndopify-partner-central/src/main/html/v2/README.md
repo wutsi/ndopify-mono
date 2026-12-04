@@ -69,6 +69,9 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `find-property.html`, `offer-property.html`, `mandate.html`, `mandate/edit.html`, `assets/js/find-property.js`, `assets/js/offer-property.js`, `assets/js/partner-central.js`, `assets/css/find-property.css`, `assets/css/home.css` (#448) | A **mandate carries its customer's nationality** (`nationality`, ISO 3166-1 alpha-2). Both wizards' *Vos coordonnées* step asks *Nationalité* after *Nom*: a required native select (no slim-select), with the hint *Votre nationalité aide votre agent à adapter son accompagnement. Seul l'agent chargé de votre demande la voit.*, *Choisissez un pays* first, then the tenant's country (*Cameroun*), then every other country by its French name in French alphabetical order — the prototype lists a representative subset, production `Locale.getISOCountries()` sorted with a French `Collator`. Missing or unknown: *Indiquez votre nationalité.* under the field and in the step's **error summary**, a one-off of this contact step, not a DESIGN.md component (the error alert on top, one link per answer to correct, focused on the server's re-render), every other answer kept. The review's *Vos coordonnées* block lists *Nationalité : France* after the name. The mandate page's contact card adds *Nationalité : Cameroun* (a globe icon) after the e-mail, with an *Expat* profile badge (`status-tag--profile`, new: a filled ink pill, white text, describing the customer, not a state; in the contact card only, never in the header) when it isn't the tenant's country, and *Non renseignée*, no badge, for a mandate created before. The card's *Modifier* now opens `mandate/edit.html?id=…#nationality-group` (the group unfolded), shown only while that page is open (Assigné, En approbation); `customer-edit.html` stays in the tree, no longer linked from the card. `mandate/edit.html` adds a last folded group *Nationalité*, preselected, with *Non renseignée* as an option only while the mandate has none (kept, it saves none), and the hint *La correction ne vaut que pour ce mandat.* The offer card of *Mandats proposés* (`index.html`) shows the filled *Expat* badge in its CTA row (`.assignment__cta`), on the left with *Accepter* / *Refuser* on the right — below 640 px the row wraps, the badge on its own line above the full-width buttons; only `.assignment__actions[data-actions]` hides on accept / decline-confirm, so the badge stays (revised and approved by the user 2026-12-01) — when the customer is an expat (103), and nothing else about the customer: no country, no name; no line for a Cameroonian customer (101, 104) or one without a nationality (102). No other card, e-mail or Telegram message shows it. |
 | `rejoindre.html`, `assets/css/rejoindre.css`, `assets/images/mobile-money-mtn.png`, `assets/images/mobile-money-orange.png` (#454) | The *Paiement* step shows the **accepted operators' logos**. Between the step's intro (*Ndopify vous paie directement sur votre compte Mobile Money.*) and the *Numéro Mobile Money* field, the lead-in *Comptes acceptés :* (hint size, plain text) and a list (`.momo-operators__list`, labelled by the lead-in) of two items, each the operator's tile at a fixed 32 × 32 (`width`/`height` set, the 192 px PNG shown as supplied: no radius, recolour nor crop, `alt=""`) and its name as text — *MTN Mobile Money*, *Orange Money*; side by side from 390 px, one per line at 320 px, never a horizontal scroll. Static: nothing reacts to the typed number. The hint's line *MTN Mobile Money ou Orange Money.* goes (the names are now above the field, read once); the label and its field stay together; it keeps the account-holder sentence. The field, the *Utiliser mon numéro WhatsApp* check, the error, the *Vérification du numéro impossible* warning and the buttons (*Revenir à la revue* from the review) keep their order and behaviour; the review step is unchanged. Walk it from `rejoindre.html?sample=area&etape=paiement`: type *6 7* then Tab for the error; a valid number, *Suivant*, then the review's *Modifier* for *Revenir à la revue*. |
 | `rejoindre.html`, `login.html` (#472) | The Mobile Money number is presented as **identity verification, not a payout channel**. The join wizard's payment step no longer asks *Comment souhaitez-vous être payé ?* nor promises *Ndopify vous paie directement sur votre compte Mobile Money.*: its legend reads *Étape 4 sur 5 : votre compte Mobile Money*, its heading *Votre compte Mobile Money*, and its intro *Indiquez le numéro Mobile Money enregistré à votre nom. Il sert uniquement à vérifier votre identité.* — the number is collected for the KYC only, to match the account holder's name against the delivered national ID card. Nothing else of the step moves: the #454 operator block (*Comptes acceptés :*, the two logos and their names as text) stays right after the intro and the account-holder hint right under the field, in the same order in the default, invalid-number and back-from-review states; the *Numéro Mobile Money* label, the *Utiliser mon numéro WhatsApp* check, the field error, the *Vérification du numéro impossible* warning, the buttons and the review row are untouched. The login page's *Rejoindre Ndopify* section drops the commission-on-Mobile-Money sentence, the visit-indemnity sentence and the commission line itself, and now names no money at all — no payment, no indemnity, no commission, no amount — for *Votre identité et votre compte Mobile Money sont vérifiés avant votre premier mandat. Les contacts des bailleurs restent masqués : personne ne peut vous contourner.*: the verified identity and the account before the first mandate, and the masked contacts, are its only two claims. Copy only: no JavaScript, style, script, controller, rule nor DTO change. |
+| `mandate.html`, `offer/new.html`, `offer/show.html`, `assets/js/partner-central.js`, `assets/css/offers.css` (#486) | A makes an **offer** from an accepted match. A match card whose client accepted the listing gets a one-line **offer line**: when no offer exists, the fact *Le client a accepté ce bien : faites-lui une offre.* and `Faire une offre` (`offer/new.html?mandate=&match=`); when one is open, the offer's number and price as one link to its page (*Offre n° 8001 · 235K FCFA / mois* at 640 px and up; below 640 the periodicity is omitted, the card's facts line already reading * / mois*) with its status pill on the same line, no `Voir l'offre` button; when only closed offers remain, the latest offer's one-line link and status, and `Faire une offre` again, with no *N offres terminées* nor `Voir l'historique`. A new **Offres** section above *Biens correspondants* lists every offer of the mandate, newest first — on a search, the roll-up of the page's matches (A's side, shipped by #486); on a listing it absorbs #487's *Offres reçues* (B's side). Each row: the offer number and price linked to its page, the status pill, the date and the property context (a search) or the buyer's name (a listing); its own empty and unavailable states (`?offers=none` / `?offers=unavailable`). The offer page no longer carries a per-match history: this section is the single list. The form: the property and the listing's asking price, then a **rental**'s monthly rent (`Loyer mensuel`), advance, deposit and lease term, prefilled from the listing when it states them, or a **sale**'s price and optional *Arrhes*; a comment (1 000 characters, live counter) and up to five **documents announced** — each a type and a title, prefilled from the search mandate's documents, removable, `Ajouter un document` gone at five. `Enregistrer le brouillon` and `Envoyer à mon client` run the same checks — a positive amount (`Indiquez le loyer mensuel.` / `Indiquez le prix de vente.`), a rental's advance, deposit and lease term, the comment's length, five documents at most — show a linked summary at the top, move focus to it, keep every answer and mark each field (`aria-invalid`, its message under it). Saving keeps a draft, editable until it is sent; sending freezes the terms and e-mails the buyer. The server's refusals render on the page with the answers, never a lost submit: `OFFER_ALREADY_OPEN`, `LISTING_NOT_PUBLISHED`, `MANDATE_NOT_APPROVED`, `OFFER_BUYER_EMAIL_MISSING`, `OFFER_PARTY_MEMBERSHIP_CONFLICT` (`?error=` seeds each); a match not accepted, a mandate not active, a match whose offer is open, an offer already sent (no longer editable), or another agent's mandate is the page's locked view, with `Voir l'offre` when the offer exists. The **offer page** is one page for both agents, its copy and actions following the reader, and its sheet is immutable once sent: *DRAFT* → `Modifier`, `Envoyer à mon client` (a saved draft is already valid) and `Supprimer le brouillon` at the bottom; *PENDING_BUYER* → the buyer's link was e-mailed, `Retirer l'offre` and the prototype's approval control; *SUBMITTED* / *PENDING_OWNER* → the status, the dates, `Retirer l'offre`; *REJECTED_BY_BUYER*, *REJECTED*, *WITHDRAWN*, *EXPIRED* → the ended state, its reason and `Faire une nouvelle offre`; *ACCEPTED* → no action, both mandates closed. Rentals show full amounts and their terms; a sale its price and arrhes; the *Suivi de l'offre* rows name each step's date. The mandate page no longer offers **`Fermer le mandat`** (#489's action leaves the page): the end block keeps `Annuler le mandat` only, and *Et ensuite ?* says the mandate closes when the owner accepts an offer. `?offer=deleted` confirms a deleted draft on the mandate page. |
+| `mandate.html`, `offer/show.html`, `assets/js/partner-central.js`, `assets/css/offers.css` (#487) | B relays the offer. A published listing's mandate page gets the shared **`Offres`** section above *Biens correspondants* (after *Propositions et visites* on a listing; #486 ships the search side, this row the listing side): the listing's offers from `SUBMITTED` onwards, newest first — never a draft, a pending buyer or a buyer's refusal — the offer number and price linked to its page, the buyer's name as context, the last step's date or the owner's deadline, and the status pill; the empty state says why it is empty and what happens next, and a failed read says it is unavailable (`?offers=none`, `?offers=unavailable`). The offer page for B: *SUBMITTED* → the sheet, `Transmettre au propriétaire` (the 48 h deadline is set by the forward) and `Mon client refuse`; *PENDING_OWNER* → the forwarded date, the deadline and `Mon client refuse`; the refusal form asks a reason (*Prix* / *Conditions* / *Bien indisponible* / *Autre*, required) and an optional comment (1 000 characters), recorded as relayed by the agent (production renders it on `GET ?decline=1`; `?decline=1` opens it here); the answered state reads the answer, the reason and the comment, with no action. **No `Accepter` anywhere**: an acceptance is the owner's, on the e-signature portal. Forward refusals render on the page and keep it (`OFFER_OWNER_EMAIL_MISSING`, `OFFER_PARTY_MEMBERSHIP_CONFLICT`, `LISTING_NOT_PUBLISHED`, `OFFER_NOT_SUBMITTED`, `?error=`). An own-inventory offer (A == B, `offer/show.html?id=8001` or `?id=8020`) carries both sides' actions on the same page. B never sees A's mandate, the buyer's contact or the documents' content. |
+| `mandate.html`, `offer/show.html`, `assets/js/partner-central.js`, `assets/css/offers.css`, `mandate/close.html` (#489) | A **closed deal names its offer** on both mandate pages: the closed panel keeps *Location conclue* / *Vente conclue* (it was *Bail signé*, which claimed a lease the offer doesn't sign), the final price and its dates, then **`Clôturé sur l'offre n° X · 245K FCFA / mois`** with *Accord de l'acheteur le … · accord du bailleur / du vendeur le …* — the offer number links to its page, the counterpart and the withdrawn listing stay as recorded. A **legacy closure** (the old wizard, no `dealOfferId`) shows no offer line and nothing else changes. The two sides are samples **313** (a closed search) and **314** (its closed listing), both on offer **8007**; **315** is the legacy closure. The deprecated `mandate/close.html` is no longer linked from any page and stays only as the record of a legacy closure until #495. The full chain is walkable here: match **9008** → draft **8002** → sent → buyer approved → forwarded → owner approved → mandates **204** and **203** closed on offer 8002. |
 
 To review #329 (a mandate's documents), with the session fresh (or `&docs=reset` once): `mandate.html?id=301` (a
 seller: *Titre foncier n° 4521 — Bonapriso* *Analysé*, *Facture d'eau — octobre 2026* *En cours d'analyse*, *Carte
@@ -1340,6 +1343,178 @@ contourner*, no word changed. The step keeps its `data-step="paiement"` key — 
 `rejoindre.js`'s step list, the review's *Modifier* and production's `payment` step name are untouched.
 `rejoindre.html`'s meta description (*… votre zone et votre numéro Mobile Money.*) makes no payout claim and stays. The
 commission's payer and timing remain open questions below, and no page now implies a payment through the platform.
+
+To review #486 (A makes an offer), start with a fresh session on `mandate.html?id=204` (a signed rental search, its
+client Sandrine Eboa): the accepted match **9011** has no offer yet, **9001** one open, **9009** four ended ones, and
+**9008** the draft the whole chain walks. The form checks the terms before **saving** as well as before sending: a
+draft is an editable offer, not an incomplete one. One URL per state:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=204#match-9011` | An `ACCEPTED` match, its listing published, no offer: no offer line, the fact *Le client a accepté ce bien : faites-lui une offre.* and `Faire une offre`, which opens the form for match 9011. |
+| `mandate.html?id=204#match-9001` | One open offer (`SUBMITTED`): one line, `Offre n° 8001 · 235K FCFA / mois` linked to its page, with the pill *À transmettre* (warning, because this inventory is the agent's own and it has to forward) on the same line; no `Voir l'offre`, no `Faire une offre`. Below 640 px the line drops * / mois* (the card's facts line carries it) and still fits one line. |
+| `mandate.html?id=204#match-9009` | Closed offers only: the latest offer's one line, `Offre n° 8006 · 240K FCFA / mois`, with the pill *Refusée*, and `Faire une offre` again; no *N offres terminées*, no `Voir l'historique`. 9006 keeps its *Attente client* open offer and 9004 its *Chez le propriétaire* one (the card's tag reads *Chez le bailleur*). |
+| `mandate.html?id=204#offers-title` | The **Offres** section above *Biens correspondants*: the search's roll-up (#486), every offer of the page's matches newest first — `Offre n° 8001 · 235K FCFA / mois`, its pill, the date (*le 2 déc. 2026*) and the property context (*Appartement · Bonapriso · Douala · annonce n° 3012*) — each linked to its offer page. |
+| `mandate.html?id=204&offers=none` | The Offres section's empty state: *Aucune offre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle apparaîtra ici.* |
+| `mandate.html?id=204&offers=unavailable` | The Offres section's failed read: *Les offres de ce mandat sont indisponibles pour le moment. Rechargez la page.* — an error is not an empty list. |
+| `mandate.html?id=303#offers-title` | The section's natural empty state on a sale search with accepted matches and no offer yet. |
+| `mandate.html?id=204` | The mandate page has **no `Fermer le mandat`** anywhere; the end block keeps `Annuler le mandat` (danger), and *Et ensuite ?* reads *Le mandat se ferme quand le bailleur accepte une offre, et l'annonce est retirée du marché.* |
+| `offer/new.html?mandate=204&match=9011` | The rental form: *Appartement · Bonapriso · Douala · annonce n° 3050*, the asking rent `Loyer demandé 255 000 FCFA / mois`, `Loyer mensuel` 255 000, advance 3 months, deposit 2 months, lease term 12 months (the search's, the listing has none), the empty comment with its `0 / 1 000` counter, one empty document row, and the three actions (Annuler, Enregistrer le brouillon, Envoyer à mon client). |
+| `offer/new.html?mandate=303&match=9301` | The sale form, on seller 301's villa (listing 601): *Prix demandé 250M FCFA*, no rental terms, `Prix` 250 000 000 and an empty optional *Arrhes*, prefilled from the seller's mandate; the search's three documents prefilled (*Carte nationale d'identité*, *Bulletin de paie — octobre 2026*, *Accord de principe — prêt immobilier*). |
+| `offer/new.html?offer=8002` | Editing the draft: every answer prefilled from it (245 000, 3 months, 2 months, 12 months, no comment, no document), the title *Faire une offre*; saving comes back to `offer/show.html?id=8002&outcome=draft`. |
+| `offer/new.html?mandate=204&match=9009&error=OFFER_ALREADY_OPEN` | The server refused the send: *Une offre est déjà en cours sur ce bien. Suivez-la ou retirez-la avant d'en faire une autre.* above the form, every answer kept. The same for `LISTING_NOT_PUBLISHED` (*Ce bien n'est plus publié…*), `MANDATE_NOT_APPROVED` (*Le mandat de votre client n'est plus actif…*), `OFFER_BUYER_EMAIL_MISSING` (*Votre client n'a pas d'adresse e-mail…*) and `OFFER_PARTY_MEMBERSHIP_CONFLICT` (*L'adresse e-mail de votre client est déjà utilisée par un autre compte…*). |
+| `offer/new.html?mandate=204&match=9009&error=documents` | Six announced documents and *Cinq documents au plus peuvent être annoncés : retirez-en un avant d'enregistrer ou d'envoyer l'offre.* — the cap state, with the answers kept; saving or sending re-checks it. |
+| `offer/new.html?mandate=204&match=9001` | The locked view: an open offer (`SUBMITTED`) — *Une offre est déjà en cours sur ce bien*, *Suivez-la ou retirez-la avant d'en faire une autre.* and `Voir l'offre`; no form. |
+| `offer/new.html?mandate=204&match=9002` | The locked view: the client hasn't accepted this match — *Ce bien n'est pas accepté*, *Le client doit avoir accepté ce bien avant que vous ne fassiez une offre.* and `Voir le mandat`. |
+| `offer/new.html?mandate=999&match=9001` | The locked view: another agent's mandate — *Ce mandat n'est pas disponible* and `Retour à l'espace agent`; nothing of the match is shown. |
+| `offer/new.html?offer=8001` | The locked view: a sent offer is not editable — *Cette offre n'est plus modifiable* and `Voir l'offre`. |
+| the same form, empty the rent (or clear the lease term), then `Envoyer à mon client` or `Enregistrer le brouillon` | The inline validation, for both actions: the summary at the top (each error a link to its field, focus on it), the field's message under it (`aria-invalid`), every answer kept; nothing is saved nor sent. A sixth document (`?error=documents`) adds *Retirez un document : cinq au plus peuvent être annoncés.* to the summary, linked to the documents group. |
+
+The offer page, one state per URL (A reads its own match's offers in every state; the two rows marked *own* also carry
+the listing side's actions, because the inventory is the agent's own):
+
+| URL | State |
+|---|---|
+| `offer/show.html?id=8002` | `DRAFT`: *Brouillon*, the sheet, `Modifier` and `Envoyer à mon client` (primary), and `Supprimer le brouillon` (danger, a confirmation) at the bottom; no client approval yet. |
+| `offer/show.html?id=8008` | `PENDING_BUYER`: *En attente de l'accord de votre client*, sent to Sandrine Eboa, *Retirer l'offre* and the prototype's `Simuler l'accord de mon client (prototype)`. |
+| `offer/show.html?id=8001` (own) | `SUBMITTED`: *Offre à transmettre*, the buyer approved the day before, `Transmettre au propriétaire` and `Mon client refuse` (the listing side), `Retirer l'offre` at the bottom (A's side). |
+| `offer/show.html?id=8009` (own) | `PENDING_OWNER`: *Chez votre propriétaire*, forwarded the day before, *réponse attendue avant le 4 décembre 2026*, the buyer's approval date, `Mon client refuse`, `Retirer l'offre` and `Simuler l'accord du propriétaire (prototype)`. |
+| `offer/show.html?id=8003` | `REJECTED_BY_BUYER`: *Refusée par votre client*, the date, `Faire une nouvelle offre`; no per-match history here (the mandate's **Offres** section lists the match's four offers). |
+| `offer/show.html?id=8006` | `REJECTED`, relayed: *Refusée le 1 décembre 2026 — Conditions. « Le propriétaire veut un bail de 2 ans minimum. » Refus déclaré par l'agent du bien, pour le compte du propriétaire.* and `Faire une nouvelle offre`. |
+| `offer/show.html?id=8004` | `WITHDRAWN`: *Offre retirée*, *Vous l'avez retirée le … Le propriétaire n'a pas eu à répondre.*, `Faire une nouvelle offre`. |
+| `offer/show.html?id=8005` | `EXPIRED`: *Offre expirée*, *Sans réponse du propriétaire avant le 30 novembre 2026*, `Faire une nouvelle offre`. |
+| `offer/show.html?id=8007` (own) | `ACCEPTED`: *Offre acceptée*, both approval dates, *Le mandat est clôturé et l'annonce retirée du marché*, a link to the closed mandate, no action at all. |
+| `offer/show.html?id=8010&as=a` | The denied view: *Cette offre n'est pas disponible — Elle concerne le mandat d'un autre agent.* (A on another agent's buyer's offer). |
+| `offer/show.html?id=8002&as=b` | The stage the listing side never reads: *Elle n'a pas encore été approuvée par l'acheteur : l'agent du bien la verra à ce moment-là.* |
+| `offer/show.html?id=9999` | An unknown offer: *Cette offre n'existe pas, ou elle a été supprimée.* |
+
+Walk the whole chain in one session: `mandate.html?id=204` → match **9008** → the offer line *Offre n° 8002 ·
+245K FCFA / mois* (draft 8002) → `Envoyer à mon client` → `Simuler l'accord de mon client (prototype)` →
+`Transmettre au propriétaire` → `Simuler l'accord du propriétaire (prototype)` → the page reads *Offre acceptée*,
+then `mandate.html?id=204` and `mandate.html?id=203&listing=published` both read *Fermé* and name *Clôturé sur
+l'offre n° 8002*, with the buyer's and the bailleur's approval dates. (A fresh session, or another browser profile,
+restores the samples.)
+
+To review #487 (B relays an offer), open the landlord's published listing — mandate **203** (rental, listing 501) and
+the seller's **301** (sale, listing 601), with the `?listing=published` shortcut:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=203&listing=published#offers-title` | The shared **Offres** section (B's listing side, #487): *Offre n° 8010 · 295K FCFA / mois* with *À transmettre* and Ariane Tchouta as context; *Offre n° 8011 · 300K FCFA / mois* with *Attente du propriétaire* and Georges Nkoulou, *réponse attendue avant le 4 déc. 2026*; *Offre n° 8012 · 285K FCFA / mois* with *Refusée*, Léa Mballa and *Refusée — Prix : « Le propriétaire ne descend pas sous 290 000 FCFA. » (refus déclaré par vous)*. No draft, no pending buyer, no buyer's refusal, no `Accepter`. |
+| `mandate.html?id=203&listing=published&offers=none` | The empty state, without an empty box: *Aucune offre reçue. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, prête à être transmise à votre propriétaire.* |
+| `mandate.html?id=203&listing=published&offers=unavailable` | The failed read: *Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page.* — an error is not an empty list. |
+| `mandate.html?id=301&listing=published#offers-title` | The sale: *Offre n° 8020 · 240M FCFA* with *À transmettre* and Patrice Owona (the agent's own buyer — an own-inventory offer) and *Offre n° 8021 · 235M FCFA* with *Refusée*, Léa Mballa and *Le vendeur refuse sous 245M FCFA.* |
+| `offer/show.html?id=8010` | B's `SUBMITTED`: *Offre à transmettre*, the buyer's name and approval date, the sheet, the documents announced (type and title only), `Transmettre au propriétaire` and `Mon client refuse`; no `Retirer` (A's action), no A's mandate. |
+| `offer/show.html?id=8011` | B's `PENDING_OWNER`: *Chez votre propriétaire*, forwarded the day before, *Réponse attendue avant le 4 décembre 2026*, `Mon client refuse`. |
+| `offer/show.html?id=8012` | The answered state: *Offre refusée*, the reason (*Prix*), the comment, the relayed sentence, no action. |
+| `offer/show.html?id=8011&decline=1` | The refusal form open (`GET ?decline=1` in production): the four reasons (one required), the optional comment, `Annuler` / `Déclarer le refus`; an empty submit says *Choisissez la raison du refus.* and keeps the comment. |
+| `offer/show.html?id=8020` (own) | The same page carries both sides on the seller's own inventory: *Transmettre au propriétaire* / *Mon client refuse* (the listing side) and `Retirer l'offre` (the buyer's agent's side), on the sale sheet (240M, arrhes 5M). |
+| `offer/show.html?id=8010&error=OFFER_OWNER_EMAIL_MISSING` | A refused forward, on the page and kept: *Votre propriétaire n'a pas d'adresse e-mail : ajoutez-la avant de transmettre l'offre.* The same with `OFFER_PARTY_MEMBERSHIP_CONFLICT`, `LISTING_NOT_PUBLISHED` and `OFFER_NOT_SUBMITTED`. |
+
+To review #489 (a closed deal names its offer), two samples carry the same accepted offer **8007**, plus the legacy
+closure:
+
+| URL | State |
+|---|---|
+| `mandate.html?id=313` | The closed search: *Location conclue*, the final price `245K FCFA / mois`, *Bien : annonce n° 4025 · Fermé avec le mandat n° 314*, then *Clôturé sur l'offre n° 8007 · 245K FCFA / mois. Accord de l'acheteur le 26 novembre 2026 · accord du bailleur le 30 novembre 2026*; the offer number links to `offer/show.html?id=8007`; no `Fermer le mandat`. |
+| `mandate.html?id=314` | The closed listing: the same offer line and dates, *Client : Béatrice Ngo (sa recherche est fermée) · Annonce n° 4025 retirée du marché*, the final price. |
+| `mandate.html?id=315` | A **legacy closure** through the old wizard: the same closed panel without any *Clôturé sur l'offre* line and nothing else different. |
+
+Both new pages were rendered at 320, 390, 768 and 1440 px: no horizontal scroll at any width, one visible `h1` per
+state (the locked view's own), no script error, and the no-JavaScript render of `offer/show.html` is offer 8001's
+sheet (readable, its prototype actions inert) and of `offer/new.html` a rental form (300 000, 6 months' advance, 3
+months' deposit, 12 months), its selects and document picker populated in the markup. The mandate page was already a script-rendered prototype; its offer lines
+are server-rendered in production.
+
+Journey (UX-1). The module's journey map (`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`,
+revision 2026-10-11) maps sign-up, login and KYC, and its *Context that shapes every screen* fixes this story's
+audience: field agents on Android, WhatsApp and Mobile Money, irregular income, whose **core fear is being bypassed**
+— doing the visits, then losing the commission — and whose voice is short sentences in the vouvoiement. The **offer
+flow itself is not on the map**: #484's approved design (2026-12-02) is the human decision that defines it, and this
+note records it for the map's owner, who alone edits the map. Two personas make the risk points concrete: **Serge**
+(A), who has just had a good visit and must put a number on the table with his own customer, then wait for a second
+agency to forward it; **Emmanuel** (B), the listing's agent, who must send his owner an offer he did not negotiate and
+carry the owner's refusal back. The emotional points this story touches: the offer's terms are **frozen at send**, so
+A must not be able to fumble them afterwards (the page says so before sending, and no `Modifier` appears once sent);
+A's customer's no is **not disclosed** to the other side (B never sees a draft, a pending buyer or a buyer's refusal);
+B is never asked to accept for its owner (no `Accepter`, only forward or relay); the deadline is visible before it
+expires; and the deal's end leaves a trace **both agencies can read** — the closed page names the offer, its price
+and both customers' approval dates, which is the anti-bypass evidence the agents need. The page separates the two
+sides by copy, never mixing A's mandate and documents into B's page.
+
+States (UX-2). Default: every state above, on the search card, the mandate's **Offres** section (both sides) and the
+offer page. Empty: no offer on an accepted match (match 9011), no offer in the Offres section (`?offers=none`, search or
+listing), no comment/documents on the sheet, the form's empty document row. Partial: `DRAFT`, `PENDING_BUYER`,
+`SUBMITTED`, `PENDING_OWNER`. Loading: the form's `Enregistrement…` / `Envoi…` and the offer's `Transmission…` /
+`Retrait…` while the simulated call runs (buttons `aria-disabled`, then the outcome); no skeleton, because every page
+is server-rendered in production. Error: the unavailable Offres section (`?offers=unavailable`), a forward refused
+(`?error=OFFER_OWNER_EMAIL_MISSING`, etc.), the five server refusals of a save or a send, the validation summary and
+field errors (the same checks for both buttons), the unknown offer. Success: the send, the
+forward, the buyer's approval, the owner's approval and the closed mandates, each with its flash. Denied: another
+agent's offer (`?as=a`), the stage B never reads (`?as=b` on a draft), a match or mandate that cannot take an offer
+(the form's locked view), an unknown offer. Interrupted-and-returning: the draft is saved and reopened from its
+match/the offer page; the page that was open when an offer was withdrawn or closed re-renders its state (the prototype's
+stored state), never a lost submit; the Offres section says a failed read rather than showing an empty one.
+
+Critique (UX-4). `impeccable detect` on `offer/show.html`, `offer/new.html` and the two mandate pages at 390, 768 and
+1440 px returns only the two project-wide findings recorded since #358 — white on `--primary` at 4.12:1 (the brand
+token DESIGN.md itself flags, no fix without a brand change) and Montserrat as the primary face (DESIGN.md's brand
+face) — plus, on `mandate.html` alone, the pre-existing hidden `<img data-agent-photo>` of the agent cards (no `src`
+until a photo is placed), the document rows' compact status pills, and two straggler advisories in the existing
+proposal/visit copy of the published listing page (*2026* and *autre).*), outside the offer sections; none is
+introduced by this story and all predate it. Fixed during the critique: the ended-state panel used `.alert` without its
+icon + content structure, which laid the title, the sentences and the dates in three squeezed columns at 390 and 1440
+px — it now uses the alert's icon + content div (and the plain `.mandate-panel` while the offer is open); the form's
+document type/title pair was two columns and truncated *Choisissez un type* at 1440 px — it is one column at every
+width; dates broke inside themselves (`2026` alone on a line) in the received rows, the closed offer line and the
+mandate's step summary — those dates never break internally now; the *Offre* line sat above the time-bound visit block
+— a visit the client asked for now comes first; and the ending opener (`Retirer l'offre`, `Supprimer le brouillon`)
+takes the danger style, as a destructive action. A second pass on this story's portion fixed four layout defects the
+render showed: the form's three actions let their labels wrap at 768 and 1440 px — the page reads a 40 rem column and
+a tighter action row, and a viewport too narrow for one row moves the forward action to its own line, still right;
+the fieldsets' `margin: 0` had erased the form's rhythm above *Conditions de la location* and *Documents annoncés*
+— the fieldsets now keep the form's gap. The third pass for the mandate section and the one-line card: the offer page's
+per-match history sat flush under *Documents annoncés* (hidden refusal and prototype blocks separate it from the
+sheet) and its price was indented on a phone; the history is **removed** — the mandate's *Offres* section is the one
+list, so neither defect remains. The new section and the card were rendered at 390, 768 and 1440 px: the card keeps
+the offer number, price and status on one line (the periodicity is hidden below 640 px, where the card's facts line
+carries it, and the two longest statuses read *Chez le bailleur* / *Chez le vendeur* on the card), and the section's
+row stacks its link, badge, date and context at 390 and shares the link and badge at 768/1440; no horizontal scroll at
+any width. The row's date and context are separate paragraphs, so a buyer's name or a date's year never sits alone on a
+line (the *Tchouta* straggler the first render showed is gone); the pre-existing *2026* and *autre).* advisories of the
+listing's proposal copy stay outside the offer sections. The draft save now runs the send's checks (the form, not only
+the server), so the summary covers both buttons and a draft can never be incomplete. Walked as Serge (one-handed phone:
+the primary action is full width,
+the destructive one is apart at the bottom), as Sam (tab order follows the reading order, the summary focuses and
+links to each field, the decline form focuses its first radio, the status tag always carries its word) and as Casey
+(interrupted: the draft and the offer's state are in the session, the page names what is left to do, the deadline is a
+date not a timer). Left standing: the two project-wide findings above; the `.alert` panel's dates are a `dl.review` and
+therefore stack label over value on a phone, which is the existing review pattern; a match card carries the match's
+own status pill and, in its offer line, the offer's — two records, each labelled, not two statuses of one record.
+
+Assumptions: a draft is always complete enough to send — the server's create and update require the same positive
+amount, rental terms, comment and document limits, which is why both buttons run the same checks; the earlier "saves
+anything" reading of the draft was wrong against #485. A listing's publication is re-checked by the server as the
+`LISTING_NOT_PUBLISHED` 409 between the card and the form, so the form's locked-view samples cover the mandate, the
+match and an open offer; a direct URL on a listing withdrawn meanwhile is that 409. The buyer's and owner's approvals
+happen on the **e-signature portal** (`ndopify-esignature`), which this
+prototype does not render; `Simuler l'accord de mon client (prototype)` and `Simuler l'accord du propriétaire
+(prototype)` stand for them, as the mandate page's `Simuler la signature` stands for a contract signature, and they are
+labelled as the prototype's. The offer number is the prototype's fixture id (`8001`…`8101`); production's is the
+server's. `?as=a|b`, `?error=`, `?offers=none|unavailable`, `?decline=1`, `?outcome=` and `?offer=` are review switches,
+not routes. The amounts are **short on the cards and the lists**, **full on the offer sheet** — the sheet is what both
+customers approve, so it reads like legal text (DESIGN.md's *Displaying values*); the fixtures are synthetic
+(PRIV-19). A closed deal's final price is the offer's (a rental's monthly rent, a sale's price); the two closed
+samples 313/314 are the two sides of offer 8007, and 315 is a legacy closure without one. In an own-inventory match
+the same agent carries both sides' actions; the flow closes the mandates the prototype models (204 and 203 for offer
+8002), and a listing the prototype has in its session (created from its mandate) also goes off the market, while the
+closed panel always records its number. The offer page links back to the search's *Biens correspondants* for A and to the
+listing's *Offres* section for B; an own-inventory offer links back to the search. `mandate/close.html` stays reachable
+until #495 deletes the deprecated wizard's code: it is the legacy closure 315 records, and no page links to it. The
+prototype's dates are relative to the day it is opened; the copy is the analyst's and the approved design's, verbatim,
+with the no-break spaces the typography needs.
+
+
 
 ## Out of scope, never promised here
 
