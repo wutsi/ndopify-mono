@@ -12,6 +12,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.NAMES
@@ -493,8 +494,8 @@ class MandateViewsTest {
         assertTrue(view.sale)
         assertEquals("Acheteur · Maison", view.title)
         assertEquals("Acheteur", view.words.role)
-        assertEquals("Budget" to "15M\u00a0FCFA", view.keyCriteria[1])
-        assertEquals("Achat prévu" to "Dans 1 à 3\u00a0mois", view.keyCriteria[2])
+        assertEquals(ReviewRowView("Budget", "15M\u00a0FCFA", multiline = true), view.keyCriteria[1])
+        assertEquals(ReviewRowView("Achat prévu", "Dans 1 à 3\u00a0mois", multiline = true), view.keyCriteria[2])
         assertEquals("Proposez des biens à l'acheteur et organisez les visites.", view.nextStepHint)
     }
 
@@ -511,8 +512,8 @@ class MandateViewsTest {
         assertTrue(view.sale)
         assertEquals("Vendeur · Maison", view.title)
         assertEquals("Vendeur", view.words.role)
-        assertEquals("Prix" to "45M\u00a0FCFA", view.keyCriteria[1])
-        assertEquals("Disponibilité" to "Dans 1 à 3\u00a0mois", view.keyCriteria[2])
+        assertEquals(ReviewRowView("Prix", "45M\u00a0FCFA", multiline = true), view.keyCriteria[1])
+        assertEquals(ReviewRowView("Disponibilité", "Dans 1 à 3\u00a0mois", multiline = true), view.keyCriteria[2])
         assertEquals("Présentez le bien aux acheteurs et organisez les visites.", view.nextStepHint)
     }
 
@@ -522,16 +523,16 @@ class MandateViewsTest {
 
         assertEquals(
             listOf(
-                "Secteurs" to "Bonapriso, Akwa — Douala",
-                "Budget" to "250K\u00a0FCFA / mois",
-                "Emménagement" to "Dans 1 à 3\u00a0mois",
-                "Type de bien" to "Maison, 3 chambres",
-                "Autres précisions" to "Près d'une école",
+                ReviewRowView("Secteurs", "Bonapriso, Akwa — Douala", multiline = true),
+                ReviewRowView("Budget", "250K\u00a0FCFA / mois", multiline = true),
+                ReviewRowView("Emménagement", "Dans 1 à 3\u00a0mois", multiline = true),
+                ReviewRowView("Type de bien", "Maison, 3 chambres", multiline = true),
+                ReviewRowView("Autres précisions", "Près d'une école", multiline = true),
             ),
             view.keyCriteria,
         )
         assertEquals(
-            listOf("Catégorie" to "Résidentiel", "Meublé" to "Indifférent", "Parking" to "Indifférent", "Accès à l'eau" to "Forage"),
+            listOf(ReviewRowView("Catégorie", "Résidentiel", multiline = true), ReviewRowView("Meublé", "Indifférent", multiline = true), ReviewRowView("Parking", "Indifférent", multiline = true), ReviewRowView("Accès à l'eau", "Forage", multiline = true)),
             view.moreCriteria,
         )
     }
@@ -540,16 +541,16 @@ class MandateViewsTest {
     fun `criteria - a rental's lease term stays visible, after the date`() {
         val view = view(MANDATE.copy(listingType = ListingType.RENTAL, leaseTerm = 12))
 
-        assertEquals("Durée du bail" to "12 mois", view.keyCriteria[3])
-        assertEquals("Type de bien" to "Maison, 3 chambres", view.keyCriteria[4])
-        assertTrue(view.moreCriteria.none { it.first == "Durée du bail" })
+        assertEquals(ReviewRowView("Durée du bail", "12 mois", multiline = true), view.keyCriteria[3])
+        assertEquals(ReviewRowView("Type de bien", "Maison, 3 chambres", multiline = true), view.keyCriteria[4])
+        assertTrue(view.moreCriteria.none { it.label == "Durée du bail" })
     }
 
     @Test
     fun `criteria - one room, no comments`() {
         val view = view(MANDATE.copy(rooms = "1", comments = null))
 
-        assertEquals("Type de bien" to "Maison, 1 chambre", view.keyCriteria.last())
+        assertEquals(ReviewRowView("Type de bien", "Maison, 1 chambre", multiline = true), view.keyCriteria.last())
     }
 
     @Test
@@ -557,8 +558,8 @@ class MandateViewsTest {
         val view = view(LAND_SALE)
 
         assertTrue(view.titleDocumentsRequired)
-        assertTrue(view.keyCriteria.contains("Documents exigés" to "Titre foncier · Plan de bornage"))
-        assertFalse(view.moreCriteria.any { it.first == "Documents exigés" })
+        assertTrue(view.keyCriteria.contains(ReviewRowView("Documents exigés", "Titre foncier · Plan de bornage", multiline = true)))
+        assertFalse(view.moreCriteria.any { it.label == "Documents exigés" })
     }
 
     @Test
@@ -566,7 +567,7 @@ class MandateViewsTest {
         val view = view(LAND_SALE.copy(titleDocuments = emptyList()))
 
         assertFalse(view.titleDocumentsRequired)
-        assertTrue(view.keyCriteria.contains("Documents exigés" to "Aucun document exigé"))
+        assertTrue(view.keyCriteria.contains(ReviewRowView("Documents exigés", "Aucun document exigé", multiline = true)))
     }
 
     @Test
@@ -574,7 +575,7 @@ class MandateViewsTest {
         val view = view(MANDATE)
 
         assertFalse(view.titleDocumentsRequired)
-        assertFalse((view.keyCriteria + view.moreCriteria).any { it.first == "Documents exigés" })
+        assertFalse((view.keyCriteria + view.moreCriteria).any { it.label == "Documents exigés" })
     }
 
     @Test
@@ -588,7 +589,7 @@ class MandateViewsTest {
         )
 
         assertTrue(view.titleDocumentsRequired)
-        assertTrue(view.keyCriteria.contains("Documents exigés" to "Titre foncier"))
+        assertTrue(view.keyCriteria.contains(ReviewRowView("Documents exigés", "Titre foncier", multiline = true)))
     }
 
     @Test
@@ -603,6 +604,6 @@ class MandateViewsTest {
         )
 
         assertFalse(view.titleDocumentsRequired)
-        assertFalse((view.keyCriteria + view.moreCriteria).any { it.first == "Documents exigés" })
+        assertFalse((view.keyCriteria + view.moreCriteria).any { it.label == "Documents exigés" })
     }
 }

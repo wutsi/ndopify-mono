@@ -42,6 +42,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.document.DocumentSectionView
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
@@ -169,7 +170,7 @@ class MandateControllerTest {
         assertEquals("22 oct. 2026", view.signatureDeadline)
         assertEquals("ray@gmail.com", view.contact?.email)
         assertEquals("10 oct. 2026", view.acceptedAt)
-        assertEquals("Secteurs" to "Bonapriso, Akwa — Douala", view.keyCriteria[0])
+        assertEquals(ReviewRowView("Secteurs", "Bonapriso, Akwa — Douala", multiline = true), view.keyCriteria[0])
         assertEquals("SN", model(result)["initials"])
         assertNull(model(result)["locked"])
         assertNull(model(result)["end"])
@@ -573,7 +574,7 @@ class MandateControllerTest {
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertEquals("Secteurs" to "—", view.keyCriteria[0])
+        assertEquals(ReviewRowView("Secteurs", "—", multiline = true), view.keyCriteria[0])
     }
 
     @Test

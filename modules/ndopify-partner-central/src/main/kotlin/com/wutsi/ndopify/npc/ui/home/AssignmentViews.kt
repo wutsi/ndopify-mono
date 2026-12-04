@@ -4,6 +4,7 @@ import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.refdata.dto.Location
@@ -59,9 +60,9 @@ object AssignmentViews {
     }
 
     /** The questions the find-property wizard asked for this type of property, then the criteria by group. */
-    private fun details(mandate: Mandate, owner: Boolean): List<Pair<String, String>> {
+    private fun details(mandate: Mandate, owner: Boolean): List<ReviewRowView> {
         val type = mandate.propertyType
-        return listOfNotNull(
+        return (listOfNotNull(
             MandateLabels.category(mandate.propertyCategory)?.let { "Catégorie" to it },
             "Type de propriété" to MandateLabels.propertyType(mandate.propertyType),
             ("Meublé" to MandateLabels.furniture(mandate.furnitureType))
@@ -71,6 +72,6 @@ object AssignmentViews {
             mandate.parkings?.let { "Parking" to it }
                 ?.takeIf { FindPropertyRules.asksParkings(mandate.propertyCategory, type, mandate.listingType) },
             mandate.area?.let { (if (owner) "Surface" else "Surface souhaitée") to MandateLabels.formatNumber(it) + " m²" },
-        ) + MandateLabels.amenityGroups(mandate)
+        ) + MandateLabels.amenityGroups(mandate)).map { ReviewRowView(it.first, it.second) }
     }
 }

@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.mandate
 
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 
 /**
  * A mandate as its page shows it (`templates/mandate.html`): dates already worded in the tenant's time zone, null
@@ -49,9 +50,9 @@ data class MandateView(
      * Sector, amount, moving date, type (with its rooms), comments, and a purchase's required documents (shown with the
      * documents note): always visible.
      */
-    val keyCriteria: List<Pair<String, String>>,
+    val keyCriteria: List<ReviewRowView>,
     /** Under "Voir tous les critères". */
-    val moreCriteria: List<Pair<String, String>>,
+    val moreCriteria: List<ReviewRowView>,
     /** A purchase requiring at least one title document, whatever its type: the page shows the documents-filter note. */
     val titleDocumentsRequired: Boolean,
     val editable: Boolean,
