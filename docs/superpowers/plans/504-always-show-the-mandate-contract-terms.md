@@ -278,7 +278,7 @@ Move the whole terms block (comment and section, lines 572–610) to immediately
                            th:href="@{/mandates/{id}/contract(id=${m.id})}" data-send-link
                            th:text="${m.status.name() == 'PENDING_APPROVAL'} ? 'Renvoyer' : 'Envoyer au client'">Envoyer au client</a>
                     </div>
-                    <dl class="review" th:if="${m.hasContract or m.termsPreview}">
+                    <dl class="review review--reference" th:if="${m.hasContract or m.termsPreview}">
                         <!-- the existing rows, unchanged -->
                     </dl>
                     <p class="section-note" th:if="${m.termsPreview}">Valeurs par défaut : vous pourrez les ajuster juste
