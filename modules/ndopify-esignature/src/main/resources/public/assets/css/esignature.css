@@ -771,12 +771,17 @@ a:hover {
 }
 
 
-/* A reference sheet: label and value on one line, dense, at every width. */
+/* A reference sheet: the label above its value on a phone, side by side from 640px. */
 .review--reference .review__item {
-    grid-template-columns: minmax(6.5rem, 12rem) minmax(0, 1fr);
-    column-gap: var(--space-3);
-    align-items: baseline;
     padding-block: var(--space-2);
+}
+
+@media (min-width: 640px) {
+    .review--reference .review__item {
+        grid-template-columns: minmax(6.5rem, 12rem) minmax(0, 1fr);
+        column-gap: var(--space-3);
+        align-items: baseline;
+    }
 }
 
 .review--reference .review__term {

@@ -72,13 +72,13 @@ typed.
 | Variant | Where | Layout |
 |---|---|---|
 | `--edit` | Wizard recaps: join, offer-property, find-property | Term full width; value and *Modifier* on one line (value left, edit right); `xl` block padding. Replaces the unscoped `join.css` rules. |
-| `--reference` | Mandate terms, co-brokerage, criteria; assignment details; completed visit; close recap; contract preview; document fields; e-signature summary | Two columns `minmax(6.5rem, 12rem) minmax(0, 1fr)` at every width, `lg` gutter, `md` block padding, term at hint size. Replaces `[data-mandate]`, `.contract-preview`, `.assignment__details`, `.doc-data`, `.visit-summary`, `.close-recap`, `.co-brokerage` and the e-signature `--compact`. |
-| `--specs` | Listing sheet (*Le bien*, *Loyer et conditions*) | Label left at hint size, value right (`text-align: end`, 600), `md` block padding. Replaces `.listing-specs`. |
+| `--reference` | Mandate terms, co-brokerage, criteria; assignment details; completed visit; close recap; contract preview; document fields; e-signature summary | Label above its value below 640px; two columns `minmax(6.5rem, 12rem) minmax(0, 1fr)` from 640px, `lg` gutter, `md` block padding, term at hint size. Replaces `[data-mandate]`, `.contract-preview`, `.assignment__details`, `.doc-data`, `.visit-summary`, `.close-recap`, `.co-brokerage` and the e-signature `--compact`. |
+| `--specs` | Listing sheet (*Le bien*, *Loyer et conditions*) | Label above its value below 640px; from 640px, label left at hint size and value right (`text-align: end`, 600), `md` block padding. Replaces `.listing-specs`. |
 | `--media` | KYC photos | Unchanged: term left, edit right from 640px, thumbnails full width under it. |
 
 `--reference` replaces the two-column layouts that stack below 640px today (contract terms, assignment details) and
-the bold values of `.visit-summary` / `.close-recap`; the two-column pair is the distinction, not weight. Every list
-carries one variant; the bare `.review` is the anatomy, not a look.
+the bold values of `.visit-summary` / `.close-recap`; below 640px the label sits above its value, and the pair from
+640px is the distinction, not weight. Every list carries one variant; the bare `.review` is the anatomy, not a look.
 
 ### Fragment and row view
 
@@ -124,8 +124,8 @@ carries one variant; the bare `.review` is the anatomy, not a look.
 
 - Keep the class names (`.review`, `__item`, `__term`, `__value`, `__edit`, `__multiline`); add only modifiers.
 - Keep `--media` as it ships; it is a photo list, not a fourth density.
-- `--reference` is two columns at every width (e-signature's `--compact` and document fields already are); the
-  contract page and assignment details stop stacking below 640px.
+- `--reference` stacks to one column below 640px (label above its value) and is two columns from 640px, like the
+  layouts it replaces; `--specs` follows the same breakpoint, with the value left-aligned under the label on a phone.
 - Drop the bold values of the completed visit and close recap.
 - Four variants, not a density × layout matrix.
 - The component is documented as *Info list*; "review" stays the class name.
