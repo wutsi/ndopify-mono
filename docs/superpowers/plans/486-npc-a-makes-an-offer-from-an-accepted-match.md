@@ -31,6 +31,7 @@
 4. **The *Offres* roll-up and the match line cannot disagree.** Both read the same per-match offer search; the open offer wins the card line, the section lists the offers to follow (open and accepted, never a rejected, expired or withdrawn one) newest first, and one failed read marks the section unavailable without hiding the matches.
 5. **Nothing is lost without JavaScript, on a phone, or with a stale page.** The compact line and section rows are real links, the confirmations are `?withdraw=1` / `?delete=1`, the picker is a native control, the error summary links each field and receives focus, and a stale 409 is a message, not a dead end.
 6. **The offer information is a box, and *Faire une offre* is at its right.** The line sits in a grey box like the match's visit detail, with the light blue secondary *Faire une offre* at its right, only when the match can take one (no offer, or only closed offers), hidden while an offer is open; with no offer the box reads *Aucune offre* with the action at its right.
+7. **The activity line's offers count is the section's filtered count.** The search line adds *N offres* (omitted at zero), the listing line adds *N offres* / *Aucune offre*; both count only open and accepted offers, and a failed offers read leaves the segment out rather than showing a wrong 0.
 
 ---
 
@@ -63,7 +64,7 @@
 
 **Interfaces:**
 - Consumes: `com.wutsi.ndopify.offer.dto.*` released by #485, the module's `RestClient.Builder` pattern (`NdMatchClient`).
-- Produces: `create(CreateOfferRequest): Offer`, `update(id, UpdateOfferRequest): Offer`, `delete(id)`, `send(id): Offer`, `withdraw(id): Offer`, `get(id): Offer`, `search(matchId: Long): List<OfferSummary>`.
+- Produces: `create(CreateOfferRequest): Offer`, `update(id, UpdateOfferRequest): Offer`, `delete(id)`, `send(id): Offer`, `withdraw(id): Offer`, `get(id): Offer`, `search(matchId: Long): List<OfferSummary>`, `searchByListing(listingId: Long): List<OfferSummary>`.
 
 - [ ] **Step 1: Write the failing client tests**
 
@@ -76,6 +77,7 @@ fun `sends an offer at POST v1 offers id send`()
 fun `withdraws an offer at POST v1 offers id withdraw`()
 fun `reads an offer at GET v1 offers id`()
 fun `searches the offers of a match at GET v1 offers match-id`()
+fun `searches the offers of a listing at GET v1 offers listing-id`()
 ```
 The create body asserts the terms the story pins (price, advance, deposit, lease term, comment, document ids); the search asserts `?match-id=<id>` and maps `SearchOfferResponse.offers`.
 
@@ -86,7 +88,7 @@ Expected: FAIL — `NdOfferClient` unresolved.
 
 - [ ] **Step 3: Implement `NdOfferClient`**
 
-One `@Service`, a private `RestClient` on the module's base URL, the same shape as `NdMatchClient`. Use the released paths and verbs: `POST /v1/offers`, `POST /v1/offers/{id}`, `DELETE /v1/offers/{id}`, `POST /v1/offers/{id}/send`, `POST /v1/offers/{id}/withdraw`, `GET /v1/offers/{id}`, `GET /v1/offers?match-id=`. Map the released response envelopes to `Offer` / `List<OfferSummary>`; never expose an entity or a raw response. KDoc names the endpoints and the 409s the caller maps.
+One `@Service`, a private `RestClient` on the module's base URL, the same shape as `NdMatchClient`. Use the released paths and verbs: `POST /v1/offers`, `POST /v1/offers/{id}`, `DELETE /v1/offers/{id}`, `POST /v1/offers/{id}/send`, `POST /v1/offers/{id}/withdraw`, `GET /v1/offers/{id}`, `GET /v1/offers?match-id=`, `GET /v1/offers?listing-id=`. Map the released response envelopes to `Offer` / `List<OfferSummary>`; never expose an entity or a raw response. KDoc names the endpoints and the 409s the caller maps.
 
 - [ ] **Step 4: Run the tests and make them pass**
 
@@ -219,6 +221,7 @@ object OfferViews {
     fun of(offer: Offer, listing: Listing, formatter: TenantFormatter, matchId: Long?): OfferView
     fun matchOffer(matchId: Long, offers: List<OfferSummary>, formatter: TenantFormatter): MatchOfferView?
     fun section(matches: List<Match>?, offers: Map<Long, List<OfferSummary>>?, listings: Map<Long, ListingSummary>?, formatter: TenantFormatter): OffersSectionView?
+    fun toFollow(offers: List<OfferSummary>): Int
 }
 ```
 `MatchView` gains `val offer: MatchOfferView? = null`; `MatchViews.section(...)` gains `offers: Map<Long, List<OfferSummary>> = emptyMap()` and passes `OfferViews.matchOffer(match.id, offers[match.id].orEmpty(), formatter)`.
@@ -238,6 +241,7 @@ fun `orders the offers to follow newest first and gives each row its date and co
 fun `leaves a rejected, expired or withdrawn offer out of the section`()
 fun `keeps an accepted offer in the section`()
 fun `shows the empty section when only excluded offers exist`()
+fun `counts the offers to follow, dropping the rejected, expired and withdrawn ones`()
 fun `marks the section unavailable when the read failed`()
 ```
 `MatchViewsTest`: `fun \`links a match's open offer, else its latest closed one\`()` and `fun \`leaves a match without one without an offer line\`()`.
@@ -249,7 +253,7 @@ Expected: FAIL — the view types are unresolved.
 
 - [ ] **Step 3: Implement the views**
 
-Port the prototype's terms, state copy and tones (the #486 row and `offer/show.html`). The offer page's state copy is the A-side: DRAFT *Brouillon*; PENDING_BUYER *En attente de l'accord de votre client*; SUBMITTED *Transmise à l'agent du bien* (no forward on A's page); PENDING_OWNER *Chez le propriétaire*; ACCEPTED *Offre acceptée*; REJECTED_BY_BUYER *Refusée par votre client*; REJECTED *Offre refusée* with the reason and comment; WITHDRAWN *Offre retirée*; EXPIRED *Offre expirée*; CLOSED *Offre close*. The terms: a rental's *Loyer mensuel*, *Avance*, *Caution*, *Durée du bail*, *Commentaire*; a sale's *Prix*, *Arrhes*, *Commentaire*. The offer sheet shows the amounts full (`235 000 FCFA / mois`); the *Offres* rows show the tenant's compact money (`235K FCFA / mois`). Documents: type + title only. The reoffer action only when `matchId != null` and the status is ended. The match's one-line offer: the open one if any, else the latest closed; the view carries `href` and `tag`, the template labels the link *Offre* (the number is its visually hidden name), one line, no price — the card's facts line and the offer page carry it — and no top border. The *Offres* section keeps the offers to follow — open and accepted, never `REJECTED`, `REJECTED_BY_BUYER`, `EXPIRED` or `WITHDRAWN` — newest first, and its rows keep the full number-and-price label; the match's one-line offer still shows the latest closed, a refusal included. Do not duplicate the label rule in the template and the view.
+Port the prototype's terms, state copy and tones (the #486 row and `offer/show.html`). The offer page's state copy is the A-side: DRAFT *Brouillon*; PENDING_BUYER *En attente de l'accord de votre client*; SUBMITTED *Transmise à l'agent du bien* (no forward on A's page); PENDING_OWNER *Chez le propriétaire*; ACCEPTED *Offre acceptée*; REJECTED_BY_BUYER *Refusée par votre client*; REJECTED *Offre refusée* with the reason and comment; WITHDRAWN *Offre retirée*; EXPIRED *Offre expirée*; CLOSED *Offre close*. The terms: a rental's *Loyer mensuel*, *Avance*, *Caution*, *Durée du bail*, *Commentaire*; a sale's *Prix*, *Arrhes*, *Commentaire*. The offer sheet shows the amounts full (`235 000 FCFA / mois`); the *Offres* rows show the tenant's compact money (`235K FCFA / mois`). Documents: type + title only. The reoffer action only when `matchId != null` and the status is ended. The match's one-line offer: the open one if any, else the latest closed; the view carries `href` and `tag`, the template labels the link *Offre* (the number is its visually hidden name), one line, no price — the card's facts line and the offer page carry it — and no top border. The *Offres* section keeps the offers to follow — open and accepted, never `REJECTED`, `REJECTED_BY_BUYER`, `EXPIRED` or `WITHDRAWN` — newest first, and its rows keep the full number-and-price label; the same filter feeds `toFollow(offers)`, the count the mandate page's activity line shows. The match's one-line offer still shows the latest closed, a refusal included. Do not duplicate the label rule in the template and the view.
 
 - [ ] **Step 4: Run the tests and make them pass**
 
@@ -455,14 +459,18 @@ git commit -m "feat(npc): serve the offer form and page"
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateController.kt`
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateView.kt`
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt`
+- Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/SearchStatsView.kt`
+- Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingStatsView.kt`
 - Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html`
 - Modify: `modules/ndopify-partner-central/CLAUDE.md`
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateControllerTest.kt`
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt`
+- Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/SearchStatsViewTest.kt`
+- Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingStatsViewTest.kt`
 
 **Interfaces:**
-- Consumes: Task 1's `NdOfferClient.search`, Task 3's `MatchView.offer` and `OfferViews.section`.
-- Produces: the `offersSection` model attribute, the match card's `match.offer`, the `?offer=deleted` confirmation.
+- Consumes: Task 1's `NdOfferClient.search` and `searchByListing`, Task 3's `MatchView.offer`, `OfferViews.section` and `OfferViews.toFollow`.
+- Produces: the `offersSection` model attribute, the match card's `match.offer`, the `?offer=deleted` confirmation, and the activity lines' offers count: `SearchStatsView(offers: Int? = null)` (label `"… · N offres"` when > 0) and `ListingStatsView(offers: Int? = null)` (label `"… · N offres"` when > 0, `"… · Aucune offre"` at 0).
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -474,6 +482,18 @@ fun `lists the mandate's offers newest first in the section`()
 fun `marks the section unavailable when an offer read fails`()
 fun `shows the empty section when the mandate has no offer`()
 fun `does not read offers for a non-search mandate`()
+fun `includes the search's offers to follow in the activity line`()
+fun `includes the listing's offers to follow in the activity line`()
+```
+`SearchStatsViewTest`:
+```kotlin
+fun `adds the offers to follow to the label`()
+fun `leaves the offers segment out at zero`()
+```
+`ListingStatsViewTest`:
+```kotlin
+fun `adds the offers to follow to the label`()
+fun `shows Aucune offre at zero`()
 ```
 `MandateTemplateTest`:
 ```kotlin
@@ -485,6 +505,7 @@ fun `puts Faire une offre at the right of Aucune offre when there is no offer`()
 fun `shows Aucune offre in the box when there is no offer`()
 fun `hides Faire une offre on a match with an open offer`()
 fun `renders the empty and unavailable offer states`()
+fun `adds the offers segment to the search and listing activity lines`()
 fun `no longer renders Fermer le mandat but keeps Annuler le mandat`()
 fun `confirms a deleted draft from the offer flash`()
 ```
@@ -496,7 +517,7 @@ Expected: FAIL — the section and the model attribute are missing.
 
 - [ ] **Step 3: Implement the page integration**
 
-In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card puts its offer information in a grey box like the visit detail: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, or *Aucune offre* when the match has none; no price. `Faire une offre` is a `btn--secondary btn--compact` link at the right of that line, inside the box, shown when the match can take one (`match.offer == null || !open`), hidden while an offer is open. The *Offres* section sits before the `matches-title` section, keeps the offers to follow — open and accepted, never a rejected, expired or withdrawn one — with its own empty (*Aucune offre à suivre…*, shown when only excluded offers exist) and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the removed close link and the new bundle entries (DOC-3).
+In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card puts its offer information in a grey box like the visit detail: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, or *Aucune offre* when the match has none; no price. `Faire une offre` is a `btn--secondary btn--compact` link at the right of that line, inside the box, shown when the match can take one (`match.offer == null || !open`), hidden while an offer is open. The *Offres* section sits before the `matches-title` section, keeps the offers to follow — open and accepted, never a rejected, expired or withdrawn one — with its own empty (*Aucune offre à suivre…*, shown when only excluded offers exist) and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Add the offers to follow to the mandate page's activity lines: `SearchStatsView` gains an optional `offers`, and its `of(mandate, matches, visits, offers)` passes `OfferViews.toFollow(...)` from the offers it read; `ListingStatsView` gains an optional `offers`, and the listing mandate page's line passes `OfferViews.toFollow(offerClient.searchByListing(listing.id))` (a failed read leaves the segment out). The home card's `SearchStatsView.of(mandate, stats)` and the listing page's `ListingStatsView.of(stats)` pass null, so their lines keep their current segments. The search line leaves the segment out at zero; the listing line reads *Aucune offre* at zero. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the activity lines' offers count, the removed close link and the new bundle entries (DOC-3).
 
 - [ ] **Step 4: Run the tests and make them pass**
 
@@ -509,10 +530,14 @@ Expected: PASS.
 git add modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateController.kt \
         modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateView.kt \
         modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt \
+        modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/SearchStatsView.kt \
+        modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingStatsView.kt \
         modules/ndopify-partner-central/src/main/resources/templates/mandate.html \
         modules/ndopify-partner-central/CLAUDE.md \
         modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateControllerTest.kt \
-        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt
+        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt \
+        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/SearchStatsViewTest.kt \
+        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/listing/ListingStatsViewTest.kt
 git commit -m "feat(npc): show the mandate's offers and the Faire une offre action"
 ```
 

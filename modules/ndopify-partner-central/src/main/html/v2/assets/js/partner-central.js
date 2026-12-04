@@ -3543,7 +3543,7 @@
     // The pool is the matches in play (ACTIVE, PROPOSED, ACCEPTED, EXPIRED; a refused proposal is left out), the
     // interested are the client's ACCEPTED answers (including a visit asked), and the visits are visit.js's open
     // and completed ones for the mandate.
-    function searchStatsOf(mandateId) {
+    function searchStatsOf(mandateId, withOffers) {
         var matches = matchesOf(mandateId);
         var properties = matches.filter(function (m) {
             return ["ACTIVE", "PROPOSED", "ACCEPTED", "EXPIRED"].indexOf(m.status) !== -1 &&
@@ -3553,13 +3553,18 @@
             return m.status === "ACCEPTED" || answerOf(m) === "ACCEPTED" || answerOf(m) === "VISIT";
         }).length;
         var visits = window.NpcVisits ? window.NpcVisits.countForMandate(mandateId) : 0;
+        // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
+        // or withdrawn one).
+        var offers = offersOfSearch(mandateId).filter(offerShownInSection).length;
         var parts = [];
         if (properties) parts.push(properties + (properties > 1 ? " biens" : " bien"));
         if (interested) parts.push(interested + (interested > 1 ? " intéressés" : " intéressé"));
         if (visits) parts.push(visits + (visits > 1 ? " visites" : " visite"));
+        if (withOffers && offers) parts.push(offers + (offers > 1 ? " offres" : " offre"));
         return {
             properties: properties,
             visits: visits,
+            offers: offers,
             label: parts.length ? parts.join(" · ") : "Aucun bien correspondant pour l'instant"
         };
     }
@@ -3807,18 +3812,28 @@
 
     // A published listing's line: "128 vues · 3 personnes intéressées · 3 visites". The interested are its ACCEPTED
     // matches (the clients it interested, with or without a visit); the visits are all those of the property.
-    function statsSummary(mandateId) {
+    function statsSummary(mandateId, withOffers) {
         var activity = LISTING_ACTIVITY[String(mandateId)] || { views: 0, visits: 0 };
         var interested = listingProposalsOf(mandateId).filter(function (m) {
             return m.answer === "ACCEPTED";
         }).length;
+        // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
+        // or withdrawn one); the mandate page shows "Aucune offre" when the listing has none, like its other counts.
+        var offers = null;
+        if (withOffers) {
+            var listing = cardListingOf(mandateId);
+            offers = listing ? offersOfListing(listing.id).filter(offerShownInSection).length : 0;
+        }
         return [
             activity.views ? activity.views.toLocaleString("fr-FR") + (activity.views > 1 ? " vues" : " vue")
                 : "Aucune vue",
             interested ? plural(interested, "personne intéressée", "personnes intéressées")
                 : "Aucune personne intéressée",
-            activity.visits ? plural(activity.visits, "visite", "visites") : "Aucune visite"
-        ].join(" · ");
+            activity.visits ? plural(activity.visits, "visite", "visites") : "Aucune visite",
+            offers == null ? null : (offers ? plural(offers, "offre", "offres") : "Aucune offre")
+        ].filter(function (part) {
+            return part != null;
+        }).join(" · ");
     }
 
     // PROTOTYPE: ?listing=published shows 203 with a published listing, without going through listing.html. A sale's
@@ -4231,7 +4246,7 @@
 
         // The approved panel's activity line: the signed search's pool, interest and visits.
         function renderMandateStats() {
-            var stats = searchStatsOf(id);
+            var stats = searchStatsOf(id, true);
             var line = $("[data-mandate-search-stats]");
             line.hidden = !hasMatches(id) || stats.properties === 0;
             $("[data-mandate-search-stats-text]", line).textContent = stats.label;
@@ -4617,7 +4632,7 @@
             // Published: its activity (views, interested clients, visits), like the Espace agent's card
             var stats = $("[data-listing-stats]", listingBox);
             stats.hidden = !listing || listing.status !== "PUBLISHED";
-            $("[data-listing-stats-text]", stats).textContent = statsSummary(id);
+            $("[data-listing-stats-text]", stats).textContent = statsSummary(id, true);
             renderListingProposals($("[data-listing-proposals]"), id, !!listing && listing.status === "PUBLISHED");
             listingCreate.hidden = !!listing;
             listingLink.hidden = !listing;
