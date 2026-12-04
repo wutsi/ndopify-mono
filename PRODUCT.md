@@ -26,12 +26,12 @@ web
 Ndopify matches each customer mandate — a search or a property offer, for rent or for sale — with the right
 démarcheur or real estate agent, then gives that mandate the maximum visibility: a public listing, reach into other
 agents' inventories through co-brokerage, and active match proposals to the customer. The point of that visibility is
-concrete: turn the mandate into visits, and the visits into a closed deal — a rental or a sale at a final price — as
-quickly as possible.
+concrete: turn the mandate into visits, the visits into an offer both customers sign, and the offer into a closed deal —
+a rental or a sale at the accepted offer's price — as quickly as possible.
 
 Success means mandates do not stall. Each one reaches the right agent, is seen by the customers it can serve, produces
-visits, and closes at a final price; an agent can carry several mandates at once without losing track of the next step
-on any of them.
+visits and an offer both customers sign, and closes at that offer's price once the transaction settles; an agent can
+carry several mandates at once without losing track of the next step on any of them.
 
 ## Positioning
 
@@ -46,9 +46,10 @@ collect a signature.
 
 - **The mandate is the unit of work.** One mandate follows one chain: intake (public wizard) → exclusive scored
   dispatch to an agent → the customer signs the mandate contract, which approves the mandate → follow-up, listing
-  publication and/or match proposals → visits → the deal closed at a final price (a rental or a sale), through a
-  match or outside it. Every surface is a step on that chain, not a destination of its own; the chain ends on the
-  closing, never on the signature.
+  publication and/or match proposals → visits → an offer made by the buyer's agent and signed by both customers →
+  both mandates under contract (`Sous offre`) → the deal closed at the accepted offer's price once the transaction
+  settles. Every surface is a step on that chain, not a destination of its own; the chain ends on the closing, never
+  on the signature.
 - **Visibility has three levers, all required.** (1) Public exposure: a PUBLISHED listing with its public page and the
   tenant's public search. (2) Co-brokerage reach: matches drawn from the agent's own inventory first, then from other
   agents' published listings. (3) Active matching: the platform notifies the agent, proposes matches to the customer,
@@ -80,17 +81,25 @@ collect a signature.
   itself yet. A mandate carries a listing type, rent or sale, and a sale carries its financing and ownership documents;
   the public copy of both wizards is written for a rental today, while the domain already models `SALE`.
 - **Agent matching and dispatch:** SEARCH and LISTING mandates with a lifecycle (pending assignment → assigned →
-  pending approval → approved → closed / cancelled), where signing the mandate contract is what moves a mandate to
-  approved; exclusive scored dispatch with expiry and re-dispatch, agent follow-up.
-- **Mandate closing:** only an APPROVED mandate closes. The agent records the deal at a final price, either through a
-  match — closing both sides at the same price — or outside any match; the mandate keeps `finalPrice`, the match (or
-  `dealOutside`), `closedAt` and its `age` (whole days from approval to closing). Closing cancels the mandate's open
-  visits and expires its pending offers. The price is recorded, not collected: the platform holds no transaction or
-  payment record of the deal.
+  pending approval → approved → under contract → closed / cancelled), where signing the mandate contract is what moves
+  a mandate to approved; exclusive scored dispatch with expiry and re-dispatch, agent follow-up.
+- **Mandate closing:** only a mandate under contract (`Sous offre`) closes. An offer accepted by the owner puts both
+  mandates — the buyer's search and the owner's listing — under contract; the deal can still fall through, returning
+  both to approved. The buyer's agent closes the deal once the transaction is settled, at the accepted offer's price:
+  both mandates become CLOSED together, the listing leaves the market and its open visits are cancelled. There is no
+  direct close and no outside-match close any more; the accepted offer is the deal's record (`dealOfferId`, the offer
+  it closed on), and the mandate keeps `finalPrice`, `closedAt` and its `age` (whole days from approval to closing).
+  The price is recorded, not collected: the platform holds no transaction or payment record of the deal.
+- **Offers:** a customer's interest in a published property is recorded as an offer by their agent — price, terms and
+  announced documents (never identity documents) — signed by the buyer, forwarded to the owner by the listing's agent
+  and signed by the owner; both customers receive a copy. Acceptance puts the listing under contract (`Sous offre`):
+  still visible and visitable, closed to new offers. A refusal or an expiry lets the agent re-offer. Each signature
+  carries its evidence (consent, terms, time, address), so an accepted deal has a trace.
 - **Visibility — public:** on-site checklist per section with photos, asynchronous verification, LLM-generated
-  description and hero image, publication to a public URL, public search of PUBLISHED listings, the listing's public
-  page and the tenant's marketing site. The public pages carry Open Graph/Twitter card metadata, so a link pasted
-  into a WhatsApp group previews with its title and image.
+  description and hero image, publication to a public URL, public search of PUBLISHED listings — a listing under
+  contract stays published with its `Sous offre` notice — the listing's public page and the tenant's marketing site.
+  The public pages carry Open Graph/Twitter card metadata, so a link pasted into a WhatsApp group previews with its
+  title and image.
 - **Visibility — co-brokerage:** listings scored against APPROVED SEARCH mandates, the agent's own inventory first,
   then other agents' published listings.
 - **Visibility — active matching:** matches notified to the agent, proposed to the customer, accepted or rejected
