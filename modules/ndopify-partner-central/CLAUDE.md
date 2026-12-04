@@ -335,7 +335,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   without JS via `GET /mandates/{id}?end=cancel` (ignored when the button wouldn't show) and comes back with its
   errors. Sending the contract has its own page too (`GET|POST /mandates/{id}/contract`,
   `MandateContractController`, `templates/mandate/contract.html`, `MandateContractForm` / `MandateContractRules`),
-  reached from *Envoyer au client* (ASSIGNED) / *Renvoyer* (PENDING_APPROVAL): the agent confirms *Durée du mandat* (1–12,
+  reached from the mandate page's *Termes du contrat* heading, *Envoyer au client* (ASSIGNED) / *Renvoyer*
+  (PENDING_APPROVAL): the agent confirms *Durée du mandat* (1–12,
   default 6; a contract set through the API outside that range keeps its own value as an extra option), a *Commission*
   on every mandate (1–20 % with two decimals, in % of the sale price or of the total rent of the lease actually signed,
   default 5 for a sale and 8,33 for a rental, suffix `% du prix` / `% du loyer total` and hint per type) and *Frais de
@@ -360,14 +361,22 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   base `MandateContractRules.base` mirrors from ndopify-server's `CoBrokerageEstimates.base` (a sale's price, a
   rental's rent × its lease term), rendered with the form's rate (`MandateContractRules.estimate`, compact amounts),
   not rendered without a base, hidden for an invalid rate, and updated by `mandate.js` as the rate is typed (display
-  only, never sent). The mandate page's *Termes du contrat* section (once a contract exists) shows the duration, a
+  only, never sent). The mandate page's *Termes du contrat* section is always visible: on an ASSIGNED mandate with no
+  contract it previews `MandateContractRules.prefill`'s defaults (6 mois, 5 % on a sale / 8,33 % on a rental of the
+  mandate's base, aucun frais de visite) with the note *Valeurs par défaut : vous pourrez les ajuster juste avant
+  l'envoi.*; once a contract exists it shows the duration, a
   commission row in the co-brokerage's format, the rate then its compact amount on `MandateContractRules.base`
   (`7 % — 17,5M FCFA`; without a base, worded for the type: `7 % du prix de vente`, or `8,33 % du loyer total sur la
   durée du bail signé` on a rental; no row when there is no rate), with an amount its note under it in the
   co-brokerage hint's blue `.hint` block (`MandateView.commissionHint`: *Estimée sur le prix du mandat ; le montant
   définitif dépend de la vente.* / *Estimée sur 12 mois de loyer ; le montant définitif dépend du bail signé.*, then
   *Calculée sur …* once the mandate has a final price) and the fee (`Aucun frais de visite` when 0), then *Signé le* /
-  *Valable jusqu'au* once signed. "Envoyé le" is the
+  *Valable jusqu'au* once signed. Its one action, *Envoyer au client* / *Renvoyer* (`<a data-send-link>`), sits on the
+  heading's line as a `btn--secondary btn--compact` link to the contract page; *Modifier le mandat* is a
+  `.page-toolbar` action opposite *Retour à l'espace agent* (editable statuses only); the *Co-courtage* *Modifier*
+  uses the same light-blue compact style. An ended mandate with no contract says *Le contrat n'a pas été envoyé.*;
+  a contract that can't be read says *Les termes du contrat ne peuvent pas être affichés pour le moment.* and never
+  the defaults. "Envoyé le" is the
   contract's `signatureRequestedAt` (`MandateRules.requestedAt`), and the
   days given to sign are its deadline less that date (`MandateRules.signatureTtlDays`): partner-central has no TTL
   setting of its own, so it can't drift from ndopify-server's `ndopify.contract.signature.ttl-days`.

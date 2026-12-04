@@ -4290,13 +4290,38 @@
             line.hidden = false;
         }
 
-        // The contract's terms (#257, #424), the section above the Documents one: absent without a contract, then the
-        // duration, the commission worded for the mandate's type, the visit fee, and the signing dates once signed.
+        // The contract's terms (#257, #424), the section above the Documents one: always shown. Before the contract on
+        // an ASSIGNED mandate, the duration, commission and visit fee the send page would pre-fill, with the note that
+        // they can be adjusted before sending; an ended mandate without a contract says it was never sent. Then the
+        // contract's own values, and the signing dates once signed.
         function renderTerms(state) {
             var section = $("[data-terms-section]");
             var contract = contractOf(id);
-            section.hidden = !contract;
-            if (!contract) return;
+            section.hidden = false;
+            $("[data-page-edit]").hidden = state.status !== "ASSIGNED" && state.status !== "PENDING_APPROVAL";
+            $all("[data-terms-actions]", section).forEach(function (row) {
+                row.hidden = row.getAttribute("data-terms-actions") !== state.status;
+            });
+            var dl = $("dl.review", section);
+            var emptyEl = $("[data-terms-empty]", section);
+            var defaultHint = $("[data-terms-default-hint]", section);
+            var preview = !contract && state.status === "ASSIGNED";
+            dl.hidden = !(contract || preview);
+            emptyEl.hidden = contract || preview;
+            defaultHint.hidden = !preview;
+            if (!contract && !preview) return;
+            if (!contract) {
+                $("[data-terms-duration]").textContent = CONTRACT_MONTHS + " mois";
+                $("[data-terms-commission]").textContent = commissionLabel(id, defaultCommissionRate(id));
+                var note = commissionHint(id);
+                var noteEl = $("[data-terms-commission-hint]");
+                noteEl.hidden = note == null;
+                if (note) $("[data-terms-commission-hint-text]", noteEl).textContent = note;
+                $("[data-terms-visit-fee]").textContent = "Aucun frais de visite";
+                $("[data-terms-signed]").hidden = true;
+                $("[data-terms-valid]").hidden = true;
+                return;
+            }
             $("[data-terms-duration]").textContent = contract.durationMonths + " mois";
             $("[data-terms-commission]").textContent = commissionLabel(id, contract.commissionRate);
             var commissionNote = commissionHint(id);
@@ -4305,7 +4330,6 @@
             if (commissionNote) $("[data-terms-commission-hint-text]", commissionHintEl).textContent = commissionNote;
             $("[data-terms-visit-fee]").textContent = contract.visitFee > 0
                 ? formatAmount(contract.visitFee) + "\u00A0FCFA" : "Aucun frais de visite";
-            // Signed only: before, there is no signature date and no end date.
             var signed = !!state.approvedAt;
             $("[data-terms-signed]").hidden = !signed;
             $("[data-terms-valid]").hidden = !signed;
@@ -4558,9 +4582,6 @@
             // Edited since sent: sending it again becomes the step's main action.
             var edited = state.editedAt > state.requestedAt;
             $("[data-edited-since]").hidden = !edited;
-            var resend = $('[data-panel="PENDING_APPROVAL"] [data-request-approval]');
-            resend.classList.toggle("btn--primary", edited);
-            resend.classList.toggle("btn--outline", !edited);
             if (state.approvedAt) {
                 fill("[data-approved-at]", formatDate(state.approvedAt));
                 fill("[data-valid-until]", formatDate(addMonths(state.approvedAt, CONTRACT_MONTHS)));

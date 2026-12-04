@@ -14,8 +14,9 @@
 
 /* ---------- mandate.html › Documents ---------- */
 
-/* "Documents" and "Ajouter un document" on one line; the button wraps under the title on the narrowest phones. */
-.documents__head {
+/* A section's head: its title and its one action on one line; the action wraps under the title on the narrowest
+   phones (Documents' "Ajouter un document", the contract terms' "Envoyer au client"). */
+.section-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -28,7 +29,7 @@
  * sit beside the heading: the number opens the intro paragraph below. A zero flex basis keeps the action on the
  * title's line at 390 and 360 px: the title takes what is left, never the action.
  */
-.documents__title {
+.section-head__title {
     display: flex;
     align-items: baseline;
     flex: 1 1 0;
@@ -42,7 +43,7 @@
 
 /* At the narrowest phones the gap tightens so that the title and the action keep one line (#402, 360 px). */
 @media (max-width: 399.98px) {
-    .documents__head {
+    .section-head {
         gap: var(--space-1);
     }
 }

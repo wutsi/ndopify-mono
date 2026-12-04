@@ -160,7 +160,10 @@
     </header>
     <main id="main" class="page">
         <div class="column column--wide">
-            <p class="back-link"><a href="index.html#mandates-title">← Retour à l'espace agent</a></p>
+            <div class="page-toolbar">
+                <p class="back-link"><a href="index.html#mandates-title">← Retour à l'espace agent</a></p>
+                <a class="btn btn--secondary btn--compact" data-edit-link data-page-edit hidden>Modifier le mandat</a>
+            </div>
 
             <!-- Locked: not accepted (yet), or not assigned to this agent. -->
             <div class="alert alert--warning" hidden data-mandate-locked>
@@ -276,10 +279,6 @@
                     <div class="mandate-panel" hidden data-panel="ASSIGNED">
                         <p>Confirmez <span data-search-label>sa recherche</span> avec <span data-party-label>le
                             client</span>, puis envoyez-lui le mandat à signer.</p>
-                        <div class="mandate-panel__actions">
-                            <button type="button" class="btn btn--primary" data-request-approval>Envoyer au client</button>
-                            <a class="btn btn--outline" data-edit-link>Modifier le mandat</a>
-                        </div>
                         <details class="assignment__details">
                             <summary>Comment ça marche&nbsp;?</summary>
                             <div class="assignment__details-body">
@@ -295,10 +294,6 @@
                             <strong data-signature-deadline></strong>.</p>
                         <p class="mandate-panel__edited" hidden data-edited-since>Modifié depuis l'envoi&nbsp;:
                             renvoyez-le pour faire signer la nouvelle version.</p>
-                        <div class="mandate-panel__actions">
-                            <button type="button" class="btn btn--outline" data-request-approval>Renvoyer</button>
-                            <a class="btn btn--outline" data-edit-link>Modifier le mandat</a>
-                        </div>
                         <details class="assignment__details">
                             <summary>Comment ça marche&nbsp;?</summary>
                             <div class="assignment__details-body">
@@ -383,6 +378,67 @@
                         </div>
                     </div>
 
+                </section>
+
+                <!--
+                    The contract's terms (#257, #424, #504): reference data about the mandate, like the search below, not
+                    one step's action — and always visible. Before a contract exists on an ASSIGNED mandate, the rows
+                    show the send page's defaults with the note that they can be adjusted before sending; an ended
+                    mandate without a contract says it was never sent. *Durée*, the *Commission* — a rate of the base
+                    the mandate states: the final sale price, or the signed lease's total rent on its duration — then
+                    the *Frais de visite*, then the signing dates once signed. The commission reads like the
+                    co-brokerage, the rate then its amount on that base (*7 % — 17,5M FCFA*, revision 2026-12-01);
+                    without a base it names what the rate applies to (*8,33 % du loyer total sur la durée du bail
+                    signé* / *7 % du prix de vente*). Every row is server-rendered in production; the script fills the
+                    sample's contract or its defaults. Its one action (*Envoyer au client* / *Renvoyer*) sits on the
+                    heading's line; the edit is at the page level.
+                -->
+                <section class="home-section" aria-labelledby="terms-title" data-terms-section hidden>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
+                                data-terms-actions="ASSIGNED" hidden>Envoyer au client</button>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
+                                data-terms-actions="PENDING_APPROVAL" hidden>Renvoyer</button>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" data-terms-duration>6 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</span>
+                                <!-- The commission's note (2026-12-01): right under its amount, the co-brokerage hint's
+                                     blue info block, saying what it is computed on — an estimate on the mandate's price
+                                     or its rent × lease term, then, once closed, the final figure. Absent when the row
+                                     shows no amount. -->
+                                <div class="hint terms__hint" data-terms-commission-hint hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p data-terms-commission-hint-text>Estimée sur le prix du mandat ; le montant
+                                        définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value" data-terms-visit-fee>Aucun frais de visite</dd>
+                        </div>
+                        <div class="review__item" data-terms-signed hidden>
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" data-terms-signed-at></dd>
+                        </div>
+                        <div class="review__item" data-terms-valid hidden>
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" data-terms-valid-until></dd>
+                        </div>
+                    </dl>
+                    <p class="section-note" data-terms-default-hint hidden>Valeurs par défaut : vous pourrez les
+                        ajuster juste avant l'envoi.</p>
+                    <p class="section-note" data-terms-empty hidden>Le contrat n'a pas été envoyé.</p>
                 </section>
 
                 <!--
@@ -692,7 +748,7 @@
                 <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
                     <div class="co-brokerage__head">
                         <h2 id="co-brokerage-title">Co-courtage</h2>
-                        <a class="btn btn--outline btn--compact" href="mandate/co-brokerage.html?id=301"
+                        <a class="btn btn--secondary btn--compact" href="mandate/co-brokerage.html?id=301"
                            aria-label="Modifier le co-courtage" data-co-brokerage-edit>Modifier</a>
                     </div>
                     <p class="co-brokerage__intro"
@@ -716,54 +772,6 @@
                         <p data-co-brokerage-hint-text>Estimé sur le prix du mandat ; le montant définitif dépend de la
                             vente.</p>
                     </div>
-                </section>
-
-                <!--
-                    The contract's terms (#257, #424): reference data about the mandate, like the search below, not one
-                    step's action — so they are not repeated in the progress panels. Set when the mandate is sent
-                    (mandate/contract.html), hence absent until a contract exists. *Durée*, the *Commission* — a rate
-                    of the base the mandate states: the final sale price, or the signed lease's total rent on its
-                    duration — then the *Frais de visite*, then the signing dates once signed. The commission reads
-                    like the co-brokerage, the rate then its amount on that base (*7 % — 17,5M FCFA*, revision
-                    2026-12-01); without a base it names what the rate applies to (*8,33 % du loyer total sur la durée
-                    du bail signé* / *7 % du prix de vente*); no mandate without a contract shows a commission row. Every row is server-rendered in
-                    production; the script fills the sample's contract.
-                -->
-                <section class="home-section" aria-labelledby="terms-title" data-terms-section hidden>
-                    <h2 id="terms-title">Termes du contrat</h2>
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Durée</dt>
-                            <dd class="review__value" data-terms-duration>6 mois</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Commission</dt>
-                            <dd class="review__value">
-                                <span data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</span>
-                                <!-- The commission's note (2026-12-01): right under its amount, the co-brokerage hint's
-                                     blue info block, saying what it is computed on — an estimate on the mandate's price
-                                     or its rent × lease term, then, once closed, the final figure. Absent when the row
-                                     shows no amount. -->
-                                <div class="hint terms__hint" data-terms-commission-hint hidden>
-                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                                    <p data-terms-commission-hint-text>Estimée sur le prix du mandat ; le montant
-                                        définitif dépend de la vente.</p>
-                                </div>
-                            </dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Frais de visite</dt>
-                            <dd class="review__value" data-terms-visit-fee>Aucun frais de visite</dd>
-                        </div>
-                        <div class="review__item" data-terms-signed hidden>
-                            <dt class="review__term">Signé le</dt>
-                            <dd class="review__value" data-terms-signed-at></dd>
-                        </div>
-                        <div class="review__item" data-terms-valid hidden>
-                            <dt class="review__term">Valable jusqu'au</dt>
-                            <dd class="review__value" data-terms-valid-until></dd>
-                        </div>
-                    </dl>
                 </section>
 
                 <!--
@@ -1001,8 +1009,8 @@
                     &documentTitle=…; &docs=reset forgets the session's changes. mandate-documents.js renders it.
                 -->
                 <section class="home-section documents" aria-labelledby="documents-title" data-documents>
-                    <div class="documents__head">
-                        <div class="documents__title">
+                    <div class="section-head">
+                        <div class="section-head__title">
                             <h2 id="documents-title">Documents</h2>
                         </div>
                         <a class="btn btn--secondary btn--compact" href="mandate/document-new.html?id=301"
