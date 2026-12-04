@@ -100,9 +100,9 @@ data class OfferApproval(
 
 `OfferApproval.receiptUrl` ships now even though only #496 writes it (the `receipt_url` column is #485's too): the epic releases one DTO, and #496 adds no second one. #485 stores it null and maps it as it is; no page builds a receipt link itself.
 
-`Offer` carries, in this order: `id`, `listingId`, `listingType: ListingType`, `currencyCode`, `price`, `advanceRent: Int?`, `securityDeposit: Int?`, `leaseTerm: Int?`, `depositAmount: Long?`, `comment: String?`, `status: OfferStatus`, `buyerApprovedAt: Date?`, `ownerApprovedAt: Date?`, `answeredAt: Date?`, `answeredBy: OfferAnswerer?`, `rejectionReason: OfferRejectionReason?`, `rejectionComment: String?`, `expiresAt: Date?`, `termsHash: String?`, `customerName: String`, `documents: List<OfferDocument>`, `approvals: List<OfferApproval>`, `createdAt: Date`, `version: Long?` — every one with a default (`-1`, `ListingType.UNKNOWN`, `""`, `Date()`, `null`, `emptyList()`). It has **no** `matchId`, agent id, search/listing mandate id, customer id, e-mail, IP or user agent.
+`Offer` carries, in this order: `id`, `listingId`, `listingType: ListingType`, `currencyCode`, `price`, `advanceRent: Int?`, `securityDeposit: Int?`, `leaseTerm: Int?`, `depositAmount: Long?`, `comment: String?`, `status: OfferStatus`, `submittedAt: Date?`, `buyerApprovedAt: Date?`, `forwardedAt: Date?`, `ownerApprovedAt: Date?`, `answeredAt: Date?`, `answeredBy: OfferAnswerer?`, `rejectionReason: OfferRejectionReason?`, `rejectionComment: String?`, `withdrawnAt: Date?`, `expiresAt: Date?`, `termsHash: String?`, `customerName: String`, `documents: List<OfferDocument>`, `approvals: List<OfferApproval>`, `createdAt: Date`, `version: Long?` — every one with a default (`-1`, `ListingType.UNKNOWN`, `""`, `Date()`, `null`, `emptyList()`). It has **no** `matchId`, agent id, search/listing mandate id, customer id, e-mail, IP or user agent. `submittedAt` is the send to the buyer, `forwardedAt` the forward to the owner and `withdrawnAt` the withdrawal; #487 shows them, and the one DTO release ships them (the later story names the need before it is built — the #496 lesson).
 
-`OfferSummary` carries: `id`, `listingId`, `listingType`, `currencyCode`, `price`, `advanceRent`, `securityDeposit`, `leaseTerm`, `depositAmount`, `status`, `expiresAt`, `answeredAt`, `rejectionReason`, `customerName`, `createdAt`, `version` — same defaults, no documents/approvals and none of the internal ids.
+`OfferSummary` carries: `id`, `listingId`, `listingType`, `currencyCode`, `price`, `advanceRent`, `securityDeposit`, `leaseTerm`, `depositAmount`, `status`, `submittedAt`, `buyerApprovedAt`, `forwardedAt`, `expiresAt`, `answeredAt`, `rejectionReason`, `customerName`, `createdAt`, `version` — same defaults, no documents/approvals and none of the internal ids. A list's row shows `buyerApprovedAt` for a submitted offer, `expiresAt` for a forwarded one and `answeredAt` for an answered one (#486's and #487's *Offres* section).
 
 `CreateOfferRequest`: `matchId: Long = -1`, the terms `price: Long = -1`, `advanceRent: Int? = null`, `securityDeposit: Int? = null`, `leaseTerm: Int? = null`, `depositAmount: Long? = null`, `@get:Size(max = 1000) comment: String? = null`, `documentIds: List<Long> = emptyList()`.
 
@@ -381,6 +381,7 @@ CREATE TABLE T_OFFER(
     status                  VARCHAR(30) DEFAULT NULL,
     terms_hash              CHAR(64) DEFAULT NULL,
     buyer_email             VARCHAR(255) DEFAULT NULL,
+    submitted_at            DATETIME DEFAULT NULL,
     buyer_approved_at       DATETIME DEFAULT NULL,
     forwarded_at            DATETIME DEFAULT NULL,
     owner_email             VARCHAR(255) DEFAULT NULL,
@@ -389,6 +390,7 @@ CREATE TABLE T_OFFER(
     answered_by             VARCHAR(30) DEFAULT NULL,
     rejection_reason        VARCHAR(30) DEFAULT NULL,
     rejection_comment       TEXT DEFAULT NULL,
+    withdrawn_at            DATETIME DEFAULT NULL,
     expires_at              DATETIME DEFAULT NULL,
 
     version                 BIGINT NOT NULL DEFAULT 0,
@@ -459,7 +461,7 @@ In `clean.sql`, before `DELETE FROM T_VISIT;` add `DELETE FROM T_OFFER_APPROVAL;
 
 - [ ] **Step 4: Write the entities, converters, repositories and the mandate field**
 
-`OfferEntity` mirrors `VisitEntity`: `@Entity @Table(name = "T_OFFER")`, an `id`, an `@TenantId tenantId: Long? = null` with the "left unset on construction" comment, the scalar fields in the SQL order (`matchId`, `searchMandateId`, `listingId`, `listingMandateId`, `agentId`, `counterpartAgentId`, `customerId`, `listingType`, `currencyCode`, `price`, `advanceRent`, `securityDeposit`, `leaseTerm`, `depositAmount`, `comment`, `status`, `termsHash`, `buyerEmail`, `buyerApprovedAt`, `forwardedAt`, `ownerEmail`, `ownerApprovedAt`, `answeredAt`, `answeredBy: OfferAnswerer?`, `rejectionReason: OfferRejectionReason?`, `rejectionComment`, `expiresAt`, `createdAt = Date()`, `modifiedAt = Date()`), and `@Version version: Long? = null`. Its KDoc: the negotiation record of one match; the ids are snapshotted; terms are frozen at send; `buyerEmail`/`ownerEmail` are never in a DTO.
+`OfferEntity` mirrors `VisitEntity`: `@Entity @Table(name = "T_OFFER")`, an `id`, an `@TenantId tenantId: Long? = null` with the "left unset on construction" comment, the scalar fields in the SQL order (`matchId`, `searchMandateId`, `listingId`, `listingMandateId`, `agentId`, `counterpartAgentId`, `customerId`, `listingType`, `currencyCode`, `price`, `advanceRent`, `securityDeposit`, `leaseTerm`, `depositAmount`, `comment`, `status`, `termsHash`, `buyerEmail`, `submittedAt`, `buyerApprovedAt`, `forwardedAt`, `ownerEmail`, `ownerApprovedAt`, `answeredAt`, `answeredBy: OfferAnswerer?`, `rejectionReason: OfferRejectionReason?`, `rejectionComment`, `withdrawnAt`, `expiresAt`, `createdAt = Date()`, `modifiedAt = Date()`), and `@Version version: Long? = null`. Its KDoc: the negotiation record of one match; the ids are snapshotted; terms are frozen at send; `buyerEmail`/`ownerEmail` are never in a DTO.
 
 `OfferDocumentEntity` (`T_OFFER_DOCUMENT`, no `@TenantId`, read through its offer): `id`, `offerId`, `type: DocumentType`, `title`, `position`. `OfferApprovalEntity` (`T_OFFER_APPROVAL`, no `@TenantId`): `id`, `offerId`, `side: OfferAnswerer`, `partyId`, `legalName`, `legalEmail`, `decision: OfferDecision`, `signedAt: Date = Date()`, `ipAddress`, `userAgent`, `termsHash`, `signatureSalt`, `signatureHash`, `receiptUrl`, `receiptHash`.
 
@@ -647,9 +649,9 @@ git commit -m "feat(server): edit and discard an offer draft" -m "Refs #485" \
 
 `OfferSheetTemplateTest` renders `/mail/offer/sheet.mjml` with a context and asserts: the buyer's name, the property title, the formatted rent and terms, each document title, the comment, the "Le propriétaire sera consulté après votre accord." sentence, and the button to `https://sign.ndopify.com/offers/10`; a context without `offer_url` renders no button.
 
-`SendOfferEndpointTest` (`@Sql([clean, OfferFixtures, SendOfferEndpoint])`, offers 10 (rental, docs 1/2, comment), 11 (sale), 12 (Bob, no email), 13 (Paula, conflict)): (a) `sends`: `POST /v1/offers/10/send` as user 11 → 200; reload: `PENDING_BUYER`, `buyerEmail ray.sponsible@gmail.com`, `termsHash` non-null equal to `OfferTermsHasher.hash(...)`, `buyerApprovedAt/forwardedAt` null; the buyer's membership has one `E_SIGNATURE` `T_USER_APPLICATION`; `smtp.waitForIncomingEmail(5000, 1)`; the mail to Ray has the subject conversation, the property, the terms, the documents, the comment and the link. (b) `a sale's sheet`: offer 11 → the sale price and the arrhes, no rental terms. (c) `a missing buyer e-mail`: offer 12 → 409 `OFFER_BUYER_EMAIL_MISSING`, still DRAFT, no mail. (d) `a membership conflict`: offer 13 → 409 `OFFER_PARTY_MEMBERSHIP_CONFLICT`, still DRAFT, no mail, no E_SIGNATURE access. (e) `a sent offer cannot be resent`: an offer 14 `PENDING_BUYER` (add to the SQL) → 409 `OFFER_NOT_EDITABLE`. (f) as another agent → 403; anonymous → 401; another tenant → 404.
+`SendOfferEndpointTest` (`@Sql([clean, OfferFixtures, SendOfferEndpoint])`, offers 10 (rental, docs 1/2, comment), 11 (sale), 12 (Bob, no email), 13 (Paula, conflict)): (a) `sends`: `POST /v1/offers/10/send` as user 11 → 200; reload: `PENDING_BUYER`, `buyerEmail ray.sponsible@gmail.com`, `termsHash` non-null equal to `OfferTermsHasher.hash(...)`, `submittedAt` set, `buyerApprovedAt/forwardedAt/withdrawnAt` null; the buyer's membership has one `E_SIGNATURE` `T_USER_APPLICATION`; `smtp.waitForIncomingEmail(5000, 1)`; the mail to Ray has the subject conversation, the property, the terms, the documents, the comment and the link. (b) `a sale's sheet`: offer 11 → the sale price and the arrhes, no rental terms. (c) `a missing buyer e-mail`: offer 12 → 409 `OFFER_BUYER_EMAIL_MISSING`, still DRAFT, no mail. (d) `a membership conflict`: offer 13 → 409 `OFFER_PARTY_MEMBERSHIP_CONFLICT`, still DRAFT, no mail, no E_SIGNATURE access. (e) `a sent offer cannot be resent`: an offer 14 `PENDING_BUYER` (add to the SQL) → 409 `OFFER_NOT_EDITABLE`. (f) as another agent → 403; anonymous → 401; another tenant → 404.
 
-`SendOfferFailureEndpointTest` (`@MockitoBean OfferSheetMailet` throwing `MailSendException`): offer 15 DRAFT; `POST /send` → 500; reload: still DRAFT, `buyerEmail`/`termsHash` null, the buyer's membership has no `E_SIGNATURE` access, no mail.
+`SendOfferFailureEndpointTest` (`@MockitoBean OfferSheetMailet` throwing `MailSendException`): offer 15 DRAFT; `POST /send` → 500; reload: still DRAFT, `buyerEmail`/`termsHash`/`submittedAt` null, the buyer's membership has no `E_SIGNATURE` access, no mail.
 
 - [ ] **Step 2: Run them and watch them fail**
 
@@ -718,7 +720,7 @@ The test pins `DigestUtils.sha256Hex("101\nRENTAL\nXAF\n150000\n2\n2\n12\n\nBon 
 
 - [ ] **Step 5: Implement `send`**
 
-`OfferService` gains `partyPortalAccess`, `customerService`, `agentService`, `listingService`, `sheetMailet`, `documentDao` (already). `send(id)` (transactional): `findByIdForUpdate(id)`; `status != DRAFT` → 409 `OFFER_NOT_EDITABLE`; `customer = customerService.findById(offer.customerId)`; `buyerEmail = customer.party.email.trim()`; blank → 409 `OFFER_BUYER_EMAIL_MISSING`; `partyPortalAccess.grantAccess(customer.party.id!!, buyerEmail, ErrorCode.OFFER_PARTY_MEMBERSHIP_CONFLICT)`; `documents = documentDao.findByOfferIdOrderByPosition(id)`; `hash = OfferTermsHasher.hash(offer, customer.party.fullName(), documents)`; `saved = dao.save(offer.copy(status = PENDING_BUYER, buyerEmail = buyerEmail, termsHash = hash, modifiedAt = now))`; `sheetMailet.send(saved, customer, agentService.findById(saved.agentId), listingService.findById(saved.listingId))` last; return `saved`. KDoc: 404, 403 (endpoint), 409 `OFFER_NOT_EDITABLE` then `OFFER_BUYER_EMAIL_MISSING` then `OFFER_PARTY_MEMBERSHIP_CONFLICT`; a mail failure propagates (5xx) and rolls the transaction back to the draft.
+`OfferService` gains `partyPortalAccess`, `customerService`, `agentService`, `listingService`, `sheetMailet`, `documentDao` (already). `send(id)` (transactional): `findByIdForUpdate(id)`; `status != DRAFT` → 409 `OFFER_NOT_EDITABLE`; `customer = customerService.findById(offer.customerId)`; `buyerEmail = customer.party.email.trim()`; blank → 409 `OFFER_BUYER_EMAIL_MISSING`; `partyPortalAccess.grantAccess(customer.party.id!!, buyerEmail, ErrorCode.OFFER_PARTY_MEMBERSHIP_CONFLICT)`; `documents = documentDao.findByOfferIdOrderByPosition(id)`; `hash = OfferTermsHasher.hash(offer, customer.party.fullName(), documents)`; `saved = dao.save(offer.copy(status = PENDING_BUYER, buyerEmail = buyerEmail, submittedAt = now, termsHash = hash, modifiedAt = now))`; `sheetMailet.send(saved, customer, agentService.findById(saved.agentId), listingService.findById(saved.listingId))` last; return `saved`. KDoc: 404, 403 (endpoint), 409 `OFFER_NOT_EDITABLE` then `OFFER_BUYER_EMAIL_MISSING` then `OFFER_PARTY_MEMBERSHIP_CONFLICT`; a mail failure propagates (5xx) and rolls the transaction back to the draft.
 
 `OfferEndpoints`: `@PostMapping("/{id}/send") fun send(@PathVariable id: Long) { access.ensureCanManage(service.findById(id)); service.send(id) }`.
 
@@ -767,7 +769,7 @@ git commit -m "feat(server): send an offer draft to the buyer" -m "Refs #485" \
 
 `WithdrawOfferEndpointTest` (`@Sql([clean, OfferFixtures, WithdrawOfferEndpoint])`, offers 20 PENDING_BUYER on match 1, 21 DRAFT with two document rows on match 2, 22 ACCEPTED on match 3, 23 SUBMITTED on match 11 (counterpart 30), 24 EXPIRED on match 6, 29 DRAFT tenant 2):
 - `deletes a draft`: `POST /v1/offers/21/withdraw` as user 11 → 200; the offer and its document rows are gone; no mail.
-- `withdraws a sent offer and tells the buyer`: offer 20 → `WITHDRAWN`; `smtp.waitForIncomingEmail(5000, 1)`; the mail to `ray.sponsible@gmail.com` names the property and says the offer was withdrawn.
+- `withdraws a sent offer and tells the buyer`: offer 20 → `WITHDRAWN`, `withdrawnAt` set; `smtp.waitForIncomingEmail(5000, 1)`; the mail to `ray.sponsible@gmail.com` names the property and says the offer was withdrawn.
 - `withdraws a submitted offer`: offer 23 → `WITHDRAWN`; the buyer mail.
 - `a closed offer is not open`: offer 22 → 409 `OFFER_NOT_OPEN`; still ACCEPTED; no mail.
 - `as another agent`: user 12 → 403; `as an admin` → 403; `anonymous` → 401; `another tenant` → 404.
@@ -784,7 +786,7 @@ Expected: FAIL — the classes, the template and the endpoint do not exist.
 
 `OfferWithdrawnEvent(offerId, tenantId)` is a data class with a KDoc (ids, not entities).
 
-`OfferService.withdraw(id)` (transactional): `findByIdForUpdate(id)`; if `DRAFT`, `dao.delete(offer)` and return; if `status !in OPEN_STATUSES` → 409 `OFFER_NOT_OPEN`; save `WITHDRAWN`/`modifiedAt`; `eventPublisher.publishEvent(OfferWithdrawnEvent(id, offer.tenantId!!))`. The service gains `eventPublisher` and `withdrawnMailet`.
+`OfferService.withdraw(id)` (transactional): `findByIdForUpdate(id)`; if `DRAFT`, `dao.delete(offer)` and return; if `status !in OPEN_STATUSES` → 409 `OFFER_NOT_OPEN`; save `WITHDRAWN`/`withdrawnAt = now`/`modifiedAt`; `eventPublisher.publishEvent(OfferWithdrawnEvent(id, offer.tenantId!!))`. The service gains `eventPublisher` and `withdrawnMailet`.
 
 `OfferService.sendWithdrawnNotification(offerId)` (transactional): load the offer; return unless `status == WITHDRAWN` and `!buyerEmail.isNullOrBlank()`; `withdrawnMailet.send(offer, customerService.findById(offer.customerId), agentService.findById(offer.agentId), listingService.findById(offer.listingId))`.
 
@@ -864,7 +866,7 @@ git commit -m "feat(server): withdraw an offer and tell the buyer" -m "Refs #485
 
 `OfferAccessServiceTest`: unit tests for `ensureCanCreate` (A yes, B no, admin no), `ensureCanManage` (A yes, B no, admin no), and `ensureCanRead` over the matrix (A all; B only `B_READ_STATUSES` and 404 outside it; the buyer only `BUYER_READ_STATUSES` and 404 on `DRAFT`; the owner only `OWNER_READ_STATUSES` and 404 before `PENDING_OWNER`; admin all; a party with neither agent nor customer → 403). Mock `CallerService`, `AgentService`, `CustomerService`, `MandateService`.
 
-`OfferMapperTest`: maps every `Offer` field from an entity, documents and approvals, including each approval's `receiptUrl` (null in the fixture, and a set one is copied through); the summary; `answeredBy = UNKNOWN` becomes null; no field outside the DTO.
+`OfferMapperTest`: maps every `Offer` field from an entity, documents and approvals, including each approval's `receiptUrl` (null in the fixture, and a set one is copied through), the summary, the new `submittedAt`/`forwardedAt`/`withdrawnAt` (a set date copied through, a null left null), the summary's `submittedAt`/`buyerApprovedAt`/`forwardedAt`; `answeredBy = UNKNOWN` becomes null; no field outside the DTO.
 
 - [ ] **Step 2: Run them and watch them fail**
 
@@ -900,7 +902,7 @@ The KDoc states the two refusals: 404 for an on-the-deal caller whose state is n
 
 - [ ] **Step 4: Implement the mapper and the reads**
 
-`OfferMapper` (`@Component`): `toOffer` copies every `Offer` field (map `answeredBy == UNKNOWN` to null), `documents = documents.sortedBy { it.position }.map(::toDocument)`, `approvals = approvals.sortedBy { it.signedAt }.map(::toApproval)`; `toApproval` copies `side`, `legalName`, `decision`, `signedAt`, `signatureHash` and `receiptUrl` (null until #496 generates the copy); `toSummary` copies the summary fields. No extra field.
+`OfferMapper` (`@Component`): `toOffer` copies every `Offer` field (`submittedAt`, `forwardedAt` and `withdrawnAt` included; map `answeredBy == UNKNOWN` to null), `documents = documents.sortedBy { it.position }.map(::toDocument)`, `approvals = approvals.sortedBy { it.signedAt }.map(::toApproval)`; `toApproval` copies `side`, `legalName`, `decision`, `signedAt`, `signatureHash` and `receiptUrl` (null until #496 generates the copy); `toSummary` copies the summary fields (`submittedAt`, `buyerApprovedAt` and `forwardedAt` included). No extra field.
 
 `OfferService` gains `approvalDao`, `mapper`. `toOffer(offer)`: `customer = customerService.findById(offer.customerId)`; `mapper.toOffer(offer, customer.party.fullName(), documentDao.findByOfferIdOrderByPosition(offer.id!!), approvalDao.findByOfferIdOrderBySignedAtAsc(offer.id!!))`. `search(request, reader)`: build a `Specification<OfferEntity>`:
 - if not `reader.admin`: `cb.or(...)` over the role predicates:
