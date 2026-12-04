@@ -870,9 +870,12 @@ button.user-menu__item:hover {
 .review__item {
     display: grid;
     gap: var(--space-2);
-    padding-top: var(--space-4);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--color-border);
+    padding-block: var(--space-4);
+}
+
+/* The hairline sits between the rows, never after the last. */
+.review__item + .review__item {
+    border-top: 1px solid var(--color-border);
 }
 
 .review__item:first-child {
@@ -886,6 +889,29 @@ button.user-menu__item:hover {
 .review__value {
     margin: 0;
 }
+
+/* Comments keep the line breaks the user typed. */
+.review__multiline {
+    white-space: pre-line;
+}
+
+/* A reference sheet: label and value on one line, dense, at every width. */
+.review--reference .review__item {
+    grid-template-columns: minmax(6.5rem, 12rem) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: baseline;
+    padding-block: var(--space-2);
+}
+
+.review--reference .review__term {
+    font-size: var(--step-hint);
+}
+
+.review--reference .review__value {
+    overflow-wrap: anywhere;
+}
+
+/* Media rows (KYC photos): unchanged. */
 
 .review__thumb {
     width: 100%;

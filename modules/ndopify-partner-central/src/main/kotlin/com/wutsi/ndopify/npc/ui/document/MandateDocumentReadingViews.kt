@@ -4,6 +4,7 @@ import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import java.time.LocalDate
 
@@ -38,7 +39,7 @@ object MandateDocumentReadingViews {
             document.fields
                 .filter { it.key !in DocumentFieldValues.HIDDEN && !it.value.isNullOrBlank() }
                 .map {
-                    DocumentFieldRowView(
+                    ReviewRowView(
                         label = labels.label(it.key),
                         value = DocumentFieldValues.of(it.key, it.value.orEmpty(), currency, formatter),
                     )

@@ -368,44 +368,6 @@ a.doc-row:focus-visible {
     font-size: var(--step-hint);
 }
 
-/*
- * The fields, as the review lists: the label in a narrower column, the value beside it, aligned on the first line of
- * the pair. Two columns read faster than a stacked row for ten short facts, and still wrap inside their column on a
- * 390 px phone.
- */
-.doc-data .review__item {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    column-gap: var(--space-3);
-    align-items: baseline;
-    padding-block: var(--space-2);
-}
-
-.doc-data .review__item:first-child {
-    padding-top: 0;
-}
-
-.doc-data .review__term {
-    grid-column: 1;
-    font-size: var(--step-hint);
-}
-
-.doc-data .review__value {
-    grid-column: 2;
-    overflow-wrap: anywhere;
-}
-
-@media (max-width: 359px) {
-    .doc-data .review__item {
-        grid-template-columns: minmax(0, 1fr);
-        row-gap: var(--space-1);
-    }
-
-    .doc-data .review__term,
-    .doc-data .review__value {
-        grid-column: 1;
-    }
-}
-
 /* The problems: one instruction per line, under the alert's title. */
 .doc-reading .doc-problems {
     margin: var(--space-2) 0 0;

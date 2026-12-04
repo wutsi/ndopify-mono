@@ -113,11 +113,8 @@
                     <th:block th:unless="${reading.rows.isEmpty()}">
                         <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
                             l'original.</p>
-                        <dl class="review doc-data" data-reading-fields>
-                            <div class="review__item" th:each="row : ${reading.rows}">
-                                <dt class="review__term" th:text="${row.label}">Numéro du titre</dt>
-                                <dd class="review__value" th:text="${row.value}">4521</dd>
-                            </div>
+                        <dl class="review review--reference doc-data" data-reading-fields>
+                            <th:block th:replace="~{fragments/review :: items(${reading.rows})}"></th:block>
                         </dl>
                     </th:block>
                 </section>
