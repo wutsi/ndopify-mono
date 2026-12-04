@@ -30,6 +30,7 @@
 3. **The offer's numbers are the listing's, not the search's budget.** Rent/price, advance and deposit pre-fill from the listing; the lease term from the listing else the search mandate's desired term; a sale never carries rental terms nor the reverse.
 4. **The *Offres* roll-up and the match line cannot disagree.** Both read the same per-match offer search; the open offer wins the card line, the section lists every offer newest first, and one failed read marks the section unavailable without hiding the matches.
 5. **Nothing is lost without JavaScript, on a phone, or with a stale page.** The compact line and section rows are real links, the confirmations are `?withdraw=1` / `?delete=1`, the picker is a native control, the error summary links each field and receives focus, and a stale 409 is a message, not a dead end.
+6. **The visit action moved, not duplicated.** It sits on the match card's *Pourquoi ce bien ?* line, only on a schedulable match (accepted, no open visit), and the visit page preselects that match; the contact block no longer offers it. A stale `?match=` falls back to the picker, never an error.
 
 ---
 
@@ -48,8 +49,8 @@
 | `src/main/assets/css/offers.css` | The offer styles, tokens only; added to the CSS bundle. |
 | `src/main/assets/js/offer.js` | The form/page enhancements, gated on `data-page`; added to the JS bundle. |
 | `src/main/kotlin/.../ui/match/MatchView.kt`, `MatchViews.kt` | The match card gains `offer: MatchOfferView?`. |
-| `src/main/kotlin/.../ui/mandate/MandateController.kt`, `MandateView.kt`, `MandateViews.kt` | Reads the page's offers, builds the *Offres* section, drops `closable`. |
-| `src/main/resources/templates/mandate.html` | The *Offres* section above *Biens correspondants*, the compact offer line, no *Fermer le mandat*. |
+| `src/main/kotlin/.../ui/mandate/MandateController.kt`, `MandateView.kt`, `MandateViews.kt`, `MandateVisitController.kt` | Reads the page's offers, builds the *Offres* section, drops `closable`, moves the visit action to the match card and preselects `?match=`. |
+| `src/main/resources/templates/mandate.html` | The *Offres* section above *Biens correspondants*, the compact offer line, the visit action on the *Pourquoi ce bien ?* line, no *Fermer le mandat*. |
 | `modules/ndopify-partner-central/CLAUDE.md` | The new pages, section, bundle entries and removed close link (DOC-3). |
 
 ---
@@ -445,20 +446,22 @@ git commit -m "feat(npc): serve the offer form and page"
 
 ---
 
-### Task 7: The mandate page's *Offres* section and the compact match line
+### Task 7: The mandate page's *Offres* section, the compact match line and the visit action
 
 **Files:**
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateController.kt`
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateView.kt`
 - Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt`
+- Modify: `modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateVisitController.kt`
 - Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html`
 - Modify: `modules/ndopify-partner-central/CLAUDE.md`
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateControllerTest.kt`
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt`
+- Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateVisitControllerTest.kt`
 
 **Interfaces:**
-- Consumes: Task 1's `NdOfferClient.search`, Task 3's `MatchView.offer` and `OfferViews.section`.
-- Produces: the `offersSection` model attribute, the match card's `match.offer`, the `?offer=deleted` confirmation.
+- Consumes: Task 1's `NdOfferClient.search`, Task 3's `MatchView.offer` and `OfferViews.section`, the existing `MatchView.schedulable`.
+- Produces: the `offersSection` model attribute, the match card's `match.offer`, the match card's *Planifier une visite* link, the visit page's `?match=` preselect, the `?offer=deleted` confirmation.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -476,8 +479,15 @@ fun `does not read offers for a non-search mandate`()
 fun `renders the Offres section above Biens correspondants`()
 fun `renders the compact match offer line with its link and badge`()
 fun `renders the empty and unavailable offer states`()
+fun `puts the visit action on the Pourquoi ce bien ? line of a schedulable match`()
+fun `hides the visit action on a match with an open visit`()
 fun `no longer renders Fermer le mandat but keeps Annuler le mandat`()
 fun `confirms a deleted draft from the offer flash`()
+```
+`MandateVisitControllerTest`:
+```kotlin
+fun `preselects the match from the match parameter`()
+fun `ignores a match that is not schedulable`()
 ```
 
 - [ ] **Step 2: Run the tests and watch them fail**
@@ -487,7 +497,7 @@ Expected: FAIL — the section and the model attribute are missing.
 
 - [ ] **Step 3: Implement the page integration**
 
-In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card renders `match.offer` as one line: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, with `Faire une offre` on the same line when the match can take one (`match.offer == null || !open`); no price, no fact sentence in the no-offer state, and no top border. The *Offres* section sits before the `matches-title` section, with its own empty and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the removed close link and the new bundle entries (DOC-3).
+In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card renders `match.offer` as one line: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, with `Faire une offre` on the same line when the match can take one (`match.offer == null || !open`); no price, no fact sentence in the no-offer state, and no top border. The *Offres* section sits before the `matches-title` section, with its own empty and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Move *Planifier une visite* from the contact block to the match card: remove the contact block's `data-contact-schedule` link and the now-unused `canScheduleVisit` model attribute; inside the match card's *Pourquoi ce bien ?* `<summary>`, render the compact link when `match.schedulable`, to `/mandates/{id}/visits?match={matchId}`, with the summary a flex row and the action on the right. `MandateVisitController.show` gains `@RequestParam(required = false) match: String?`, keeps it only when it is one of the `schedulable` matches, and prefills `MandateVisitForm(matchId = ...)`; `templates/mandate/visit.html` already selects `form.matchId`, so a stale or absent id falls back to the first option. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the visit action's new place and the `?match=` preselect, the removed close link and the new bundle entries (DOC-3).
 
 - [ ] **Step 4: Run the tests and make them pass**
 
@@ -500,11 +510,13 @@ Expected: PASS.
 git add modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateController.kt \
         modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateView.kt \
         modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateViews.kt \
+        modules/ndopify-partner-central/src/main/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateVisitController.kt \
         modules/ndopify-partner-central/src/main/resources/templates/mandate.html \
         modules/ndopify-partner-central/CLAUDE.md \
         modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateControllerTest.kt \
-        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt
-git commit -m "feat(npc): show the mandate's offers and the compact match line"
+        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt \
+        modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateVisitControllerTest.kt
+git commit -m "feat(npc): show the mandate's offers and the match's next actions"
 ```
 
 ---

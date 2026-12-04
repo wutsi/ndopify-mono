@@ -1165,11 +1165,6 @@ h1.alert__title {
     white-space: nowrap;
 }
 
-/* "Modifier", apart from the contact lines: the card's only action. */
-.contact-card__actions {
-    margin-top: var(--space-3);
-}
-
 .contact-card__line {
     display: flex;
     align-items: center;

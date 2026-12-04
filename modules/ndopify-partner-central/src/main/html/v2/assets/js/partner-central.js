@@ -4125,20 +4125,7 @@
         var nationality = fieldsOf(id).nationality;
         $('[data-contact="nationality"]').textContent = nationalityLabel(nationality);
         $("[data-contact-expat]").hidden = !isExpat(nationality);
-        // The nationality is corrected through "Modifier le mandat" (mandate/edit.html), not from the card: the
-        // card's action row only holds "Planifier une visite", and hides with it.
-
-        // The visit the agent books for the client: its own page (mandate/visit.html), reached from the contact block.
-        // It opens only while the client has an accepted property without an open visit.
-        var scheduleButton = $("[data-contact-schedule]");
-        if (scheduleButton) {
-            scheduleButton.href = "mandate/visit.html?id=" + encodeURIComponent(id);
-            var scheduleCandidates = hasMatches(id) ? matchesOf(id).filter(function (m) {
-                return answerOf(m) === "ACCEPTED";
-            }) : [];
-            scheduleButton.hidden = scheduleCandidates.length === 0;
-            $("[data-contact-actions]").hidden = scheduleButton.hidden;
-        }
+        // The nationality is corrected through "Modifier le mandat" (mandate/edit.html), not from the card.
 
         function criterion(list, row) {
             var item = document.createElement("div");
@@ -4740,6 +4727,17 @@
                 match.coBrokerage,
             );
             fillMatchOffer(item, match);
+            // #486: the visit action shares the "Pourquoi ce bien ?" line, at its right. Only an accepted match
+            // without an open visit can be booked; a match with a visit shows its visit block instead.
+            var schedule = $("[data-match-schedule]", item);
+            if (schedule) {
+                var schedulable = answer === "ACCEPTED";
+                schedule.hidden = !schedulable;
+                if (schedulable) {
+                    schedule.href = "mandate/visit.html?id=" + encodeURIComponent(id) +
+                        "&match=" + encodeURIComponent(match.id);
+                }
+            }
             $("[data-match-ref]", item).textContent = match.listingId;
             $("[data-match-link]", item).href = "listing.html?id=" + encodeURIComponent(match.listingId);
             // One line: the terms are for screen readers only, the values say it all.
@@ -6282,6 +6280,14 @@
         candidates.forEach(function (m) {
             property.appendChild(new Option(matchTitle(m) + " — annonce n° " + m.listingId, m.id));
         });
+        // #486: the match card's "Planifier une visite" link names its property; a stale or no-longer-schedulable
+        // id leaves the picker's first option.
+        var requested = new URLSearchParams(window.location.search).get("match");
+        if (requested && candidates.some(function (m) {
+            return String(m.id) === requested;
+        })) {
+            property.value = requested;
+        }
         var day = $("[data-visit-day]");
         var time = $("[data-visit-time]");
         window.NpcVisits.days().forEach(function (d) {
