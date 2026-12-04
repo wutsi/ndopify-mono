@@ -114,6 +114,11 @@
     font-size: var(--step-h4);
 }
 
+/* The sentence B needs under "Documents annoncés": the buyer brings these papers to the owner. */
+[data-page="offer-show"] [data-offer-documents-note] {
+    margin-top: var(--space-1);
+}
+
 /* ---------- The terms both customers read ---------- */
 
 /* A step away from the state panel above, not glued to it. */

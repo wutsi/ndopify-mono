@@ -3262,9 +3262,9 @@
     var OFFER_OPEN = ["DRAFT", "PENDING_BUYER", "SUBMITTED", "PENDING_OWNER"];
     // The listing side reads an offer from the buyer's approval onwards; never a draft, a pending buyer or a buyer's no.
     var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED"];
-    // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, expired
-    // or withdrawn one (a refusal is not something to act on; its own page keeps it).
-    var OFFER_SECTION_HIDDEN = ["REJECTED", "REJECTED_BY_BUYER", "EXPIRED", "WITHDRAWN"];
+    // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, closed,
+    // expired or withdrawn one (a refusal or a closed offer is not something to act on; its own page keeps it).
+    var OFFER_SECTION_HIDDEN = ["REJECTED", "REJECTED_BY_BUYER", "EXPIRED", "WITHDRAWN", "CLOSED"];
     // The tone says what the reader must do (DESIGN.md, Status badges): info while nothing is asked of the agent,
     // warning when the agent has something to do, success when the deal is done, neutral once it is over.
     var OFFER_TAGS = {
@@ -4450,8 +4450,8 @@
             var empty = $("[data-offers-empty]", section);
             var error = $("[data-offers-error]", section);
             $("[data-offers-intro]", section).textContent = listingSide
-                ? "Les offres de votre annonce que l'acheteur a approuvées. Transmettez chacune à votre " +
-                    "propriétaire : il l'approuve ou la refuse depuis le lien reçu par e-mail."
+                ? "Les offres de votre annonce que l'acheteur a approuvées, de la plus récente à la plus ancienne. " +
+                    "Transmettez au propriétaire celles qui attendent sa réponse : il répond depuis le lien reçu par e-mail."
                 : "Les offres faites à votre client, de la plus récente à la plus ancienne.";
             empty.textContent = listingSide
                 ? "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
@@ -5395,9 +5395,9 @@
         var outcome = OUTCOME_FLASHES[params.get("outcome")];
         if (outcome) showFlash(outcome[1], outcome[0]);
 
-        // A refused forward (the server's 409): the page keeps its state and says what to do; what the agent typed is
-        // not lost because a forward asks for nothing.
-        var FORWARD_ERRORS = {
+        // A refused action (the server's 409): the page keeps its state and says what to do. A forward asks for
+        // nothing, and a refusal keeps its reason and comment in the form, so nothing the agent typed is lost.
+        var OFFER_ERRORS = {
             OFFER_OWNER_EMAIL_MISSING:
                 "Votre propriétaire n'a pas d'adresse e-mail : ajoutez-la avant de transmettre l'offre.",
             OFFER_PARTY_MEMBERSHIP_CONFLICT:
@@ -5405,9 +5405,11 @@
             LISTING_NOT_PUBLISHED:
                 "Ce bien n'est plus publié : l'offre ne peut pas être transmise. L'agent de l'acheteur doit la retirer.",
             OFFER_NOT_SUBMITTED:
-                "Cette offre n'est plus à transmettre : elle a changé entre-temps. Rechargez la page."
+                "Cette offre n'est plus à transmettre : elle a changé entre-temps. Rechargez la page.",
+            OFFER_NOT_OPEN:
+                "Cette offre n'est plus ouverte : elle a changé entre-temps. Rechargez la page."
         };
-        var error = FORWARD_ERRORS[params.get("error")];
+        var error = OFFER_ERRORS[params.get("error")];
         if (error) {
             $("[data-offer-error-text]").textContent = error;
             $("[data-offer-error]").hidden = false;
@@ -5731,6 +5733,8 @@
             item.appendChild(dd);
             terms.appendChild(item);
         }
+        // B doesn't know the buyer: the sheet names them, whichever state the offer is in. A's own page is unchanged.
+        if (reader.b) term("Acheteur", record.buyerName);
         term(sale ? "Prix" : "Loyer mensuel", offerAmount(record, false));
         if (!sale) {
             term("Avance", record.advanceRent ? record.advanceRent + " mois" : "Aucune");
@@ -5743,6 +5747,8 @@
 
         var documents = $("[data-offer-documents]");
         var documentsEmpty = $("[data-offer-documents-empty]");
+        var documentsNote = $("[data-offer-documents-note]");
+        var documentCount = (record.documents || []).length;
         documents.textContent = "";
         (record.documents || []).forEach(function (doc) {
             var li = document.createElement("li");
@@ -5758,8 +5764,11 @@
             }
             documents.appendChild(li);
         });
-        documents.hidden = !(record.documents || []).length;
-        documentsEmpty.hidden = !!(record.documents || []).length;
+        documents.hidden = !documentCount;
+        documentsEmpty.hidden = !!documentCount;
+        // B is the one who must know the buyer brings these papers to the owner; A's own page leaves the line out,
+        // as #486 approved it.
+        documentsNote.hidden = !documentCount || !reader.b;
 
         function transition(changes, message) {
             Object.keys(changes).forEach(function (key) {
@@ -5813,9 +5822,11 @@
         var declineSubmit = $("[data-offer-decline-submit]", declineForm);
         var reasonError = $("#rejectionReason-error", declineForm);
         var reasons = $all('input[name="rejectionReason"]', declineForm);
+        // The group, not one radio: the error's text and border belong to the four options (the wizards' pattern).
+        var reasonGroup = reasons[0].closest(".choices");
         reasons.forEach(function (radio) {
             radio.addEventListener("change", function () {
-                setFieldError(reasons[0], reasonError, null);
+                setFieldError(reasonGroup, reasonError, null);
             });
         });
         $("[data-offer-decline-cancel]", declineForm).addEventListener("click", function () {
@@ -5825,7 +5836,7 @@
             event.preventDefault();
             var reason = $('input[name="rejectionReason"]:checked', declineForm);
             if (!reason) {
-                setFieldError(reasons[0], reasonError, "Choisissez la raison du refus.");
+                setFieldError(reasonGroup, reasonError, "Choisissez la raison du refus.");
                 reasons[0].focus();
                 return;
             }
