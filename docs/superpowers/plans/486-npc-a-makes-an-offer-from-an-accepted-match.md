@@ -30,7 +30,7 @@
 3. **The offer's numbers are the listing's, not the search's budget.** Rent/price, advance and deposit pre-fill from the listing; the lease term from the listing else the search mandate's desired term; a sale never carries rental terms nor the reverse.
 4. **The *Offres* roll-up and the match line cannot disagree.** Both read the same per-match offer search; the open offer wins the card line, the section lists every offer newest first, and one failed read marks the section unavailable without hiding the matches.
 5. **Nothing is lost without JavaScript, on a phone, or with a stale page.** The compact line and section rows are real links, the confirmations are `?withdraw=1` / `?delete=1`, the picker is a native control, the error summary links each field and receives focus, and a stale 409 is a message, not a dead end.
-6. **The offer information is a box, and *Faire une offre* is inside it.** The line sits in a grey box like the match's visit detail; the light blue secondary *Faire une offre* sits inside the box, on its own line, on the left, only when the match can take one (no offer, or only closed offers), hidden while an offer is open; with no offer the box reads *Aucune offre* and holds the action.
+6. **The offer information is a box, and *Faire une offre* is at its right.** The line sits in a grey box like the match's visit detail, with the light blue secondary *Faire une offre* at its right, only when the match can take one (no offer, or only closed offers), hidden while an offer is open; with no offer the box reads *Aucune offre* with the action at its right.
 
 ---
 
@@ -50,7 +50,7 @@
 | `src/main/assets/js/offer.js` | The form/page enhancements, gated on `data-page`; added to the JS bundle. |
 | `src/main/kotlin/.../ui/match/MatchView.kt`, `MatchViews.kt` | The match card gains `offer: MatchOfferView?`. |
 | `src/main/kotlin/.../ui/mandate/MandateController.kt`, `MandateView.kt`, `MandateViews.kt` | Reads the page's offers, builds the *Offres* section, drops `closable`. |
-| `src/main/resources/templates/mandate.html` | The *Offres* section above *Biens correspondants*, the offer line in a grey box like the visit detail, *Faire une offre* inside it on its own line on the left, *Aucune offre* when there is none, no *Fermer le mandat*. |
+| `src/main/resources/templates/mandate.html` | The *Offres* section above *Biens correspondants*, the offer line in a grey box like the visit detail, *Faire une offre* at its right, *Aucune offre* when there is none, no *Fermer le mandat*. |
 | `modules/ndopify-partner-central/CLAUDE.md` | The new pages, section, bundle entries and removed close link (DOC-3). |
 
 ---
@@ -477,7 +477,8 @@ fun `does not read offers for a non-search mandate`()
 fun `renders the Offres section above Biens correspondants`()
 fun `renders the compact match offer line with its link and badge`()
 fun `puts the offer line in a grey box like the visit detail`()
-fun `puts Faire une offre inside the box, on its own line, on the left`()
+fun `puts Faire une offre at the right of the offer line inside the box`()
+fun `puts Faire une offre at the right of Aucune offre when there is no offer`()
 fun `shows Aucune offre in the box when there is no offer`()
 fun `hides Faire une offre on a match with an open offer`()
 fun `renders the empty and unavailable offer states`()
@@ -492,7 +493,7 @@ Expected: FAIL — the section and the model attribute are missing.
 
 - [ ] **Step 3: Implement the page integration**
 
-In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card puts its offer information in a grey box like the visit detail: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, or *Aucune offre* when the match has none; no price. `Faire une offre` is a `btn--secondary btn--compact` link inside the box, on its own line, on the left, shown when the match can take one (`match.offer == null || !open`), hidden while an offer is open. The *Offres* section sits before the `matches-title` section, with its own empty and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the removed close link and the new bundle entries (DOC-3).
+In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card puts its offer information in a grey box like the visit detail: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, or *Aucune offre* when the match has none; no price. `Faire une offre` is a `btn--secondary btn--compact` link at the right of that line, inside the box, shown when the match can take one (`match.offer == null || !open`), hidden while an offer is open. The *Offres* section sits before the `matches-title` section, with its own empty and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the removed close link and the new bundle entries (DOC-3).
 
 - [ ] **Step 4: Run the tests and make them pass**
 
