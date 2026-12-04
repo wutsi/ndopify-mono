@@ -380,6 +380,10 @@ class JoinTemplateTest {
             "/join?step=area&returnTo=review",
             page.select(".review__edit").map { it.attr("href") }[5],
         )
+        assertEquals(
+            listOf("modifier votre nom", "modifier votre adresse email"),
+            page.select(".review__edit").take(2).map { it.text().lowercase() },
+        )
         assertNull(page.selectFirst("[data-submit-error]"))
     }
 
