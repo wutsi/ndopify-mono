@@ -1401,8 +1401,8 @@ h1.alert__title {
     margin-top: var(--space-3);
 }
 
-/* The commission row's note on the mandate page (2026-12-01): the co-brokerage's blue `.hint` block, right under the
-   amount in the value's column, saying what the amount is computed on. */
+/* The commission row's note on the mandate page (2026-12-01): a blue `.hint` block, right under the amount in the
+   value's column, saying what the amount is computed on. */
 .terms__hint {
     margin-top: var(--space-2);
     text-wrap: pretty;

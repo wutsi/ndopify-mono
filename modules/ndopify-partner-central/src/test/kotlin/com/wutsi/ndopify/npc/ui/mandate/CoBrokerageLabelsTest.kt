@@ -6,7 +6,6 @@ import com.wutsi.ndopify.refdata.dto.Money
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** The co-brokerage wording: the share, its estimate and base on the mandate page, and the cards' block. */
 class CoBrokerageLabelsTest {
@@ -64,24 +63,6 @@ class CoBrokerageLabelsTest {
         assertEquals(
             CoBrokerageCallout("Co-courtage :", "40 %"),
             CoBrokerageLabels.other(CoBrokerage(40), formatter),
-        )
-    }
-
-    @Test
-    fun `the hint names the estimate's base per type`() {
-        assertTrue(CoBrokerageLabels.hint(leaseTerm = null).startsWith("Estimé sur le prix du mandat"))
-        assertTrue(CoBrokerageLabels.hint(leaseTerm = 12).startsWith("Estimé sur 12\u00A0mois de loyer"))
-    }
-
-    @Test
-    fun `a frozen row names the publication and keeps the estimate caveat`() {
-        assertEquals(
-            "Le co-courtage est figé depuis la publication de l'annonce.",
-            CoBrokerageLabels.frozen(hasAmount = false),
-        )
-        assertEquals(
-            "Le co-courtage est figé depuis la publication de l'annonce ; le montant reste une estimation.",
-            CoBrokerageLabels.frozen(hasAmount = true),
         )
     }
 }

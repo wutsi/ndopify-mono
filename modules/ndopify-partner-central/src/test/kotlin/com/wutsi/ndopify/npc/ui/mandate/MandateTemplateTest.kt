@@ -2382,7 +2382,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `a sale's co-brokerage section reads the share, the estimate, the base and the hint`() {
+    fun `a sale's co-brokerage section reads the share, the estimate and the base`() {
         doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
             .whenever(mandateClient).coBrokerage(201)
@@ -2395,10 +2395,6 @@ class MandateTemplateTest {
         assertEquals("50 %", row.selectFirst(".co-brokerage__share")?.text())
         assertEquals("6,25M FCFA", row.selectFirst("strong")?.text()?.replace('\u00a0', ' '))
         assertEquals("250M FCFA", row.selectFirst("[data-co-brokerage-base-value]")?.text()?.replace('\u00a0', ' '))
-        assertEquals(
-            "Estimé sur le prix du mandat ; le montant définitif dépend de la vente.",
-            section.selectFirst(".co-brokerage__hint")?.text(),
-        )
         assertEquals("/mandates/201/co-brokerage", section.selectFirst("a[data-co-brokerage-edit]")?.attr("href"))
         assertEquals(
             "btn btn--secondary btn--compact",
@@ -2430,11 +2426,10 @@ class MandateTemplateTest {
         assertNull(row.selectFirst("strong"))
         assertNull(row.selectFirst("[data-co-brokerage-base]"))
         assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
-        assertNull(section.selectFirst(".co-brokerage__hint"))
     }
 
     @Test
-    fun `a published listing's co-brokerage has no modifier and the frozen hint`() {
+    fun `a published listing's co-brokerage has no modifier`() {
         doReturn(MANDATE.copy(status = MandateStatus.APPROVED, mandateType = MandateType.LISTING, listingType = ListingType.SALE))
             .whenever(mandateClient).get(201)
         publishedListing()
@@ -2444,10 +2439,6 @@ class MandateTemplateTest {
         val section = coBrokerageSection()
 
         assertNull(section.selectFirst("a[data-co-brokerage-edit]"))
-        assertEquals(
-            "Le co-courtage est figé depuis la publication de l'annonce ; le montant reste une estimation.",
-            section.selectFirst(".co-brokerage__hint")?.text(),
-        )
     }
 
     @Test

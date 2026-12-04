@@ -110,26 +110,16 @@ class MandateViewsTest {
         assertEquals("50 %", view.coBrokerage!!.parts.share)
         assertEquals(FORMATTER.compactMoney(6_250_000, "XAF"), view.coBrokerage!!.parts.amount)
         assertEquals(FORMATTER.compactMoney(250_000_000, "XAF"), view.coBrokerage!!.parts.base)
-        assertEquals("Estimé sur le prix du mandat ; le montant définitif dépend de la vente.", view.coBrokerage!!.hint)
         assertTrue(view.coBrokerage!!.editable)
     }
 
     @Test
-    fun `without an estimate the co-brokerage reads the share and no hint`() {
+    fun `without an estimate the co-brokerage reads the share alone`() {
         val view = view(PENDING, coBrokerage = CoBrokerage(50))
 
         assertEquals("50 %", view.coBrokerage!!.parts.share)
         assertNull(view.coBrokerage!!.parts.amount)
         assertNull(view.coBrokerage!!.parts.base)
-        assertNull(view.coBrokerage!!.hint)
-    }
-
-    @Test
-    fun `a rental's co-brokerage hint names the lease`() {
-        val offer = CoBrokerage(50, Money(49_980, "XAF"), Money(1_200_000, "XAF"))
-        val view = view(APPROVED.copy(listingType = ListingType.RENTAL, leaseTerm = 12), coBrokerage = offer)
-
-        assertEquals("Estimé sur 12 mois de loyer ; le montant définitif dépend du bail signé.", view.coBrokerage!!.hint)
     }
 
     @Test
@@ -143,7 +133,7 @@ class MandateViewsTest {
     }
 
     @Test
-    fun `a published listing freezes the share and words the hint`() {
+    fun `a published listing freezes the share`() {
         val view = view(
             APPROVED.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE),
             coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
@@ -151,23 +141,6 @@ class MandateViewsTest {
         )
 
         assertFalse(view.coBrokerage!!.editable)
-        assertTrue(view.coBrokerage!!.hint!!.startsWith("Le co-courtage est figé"))
-    }
-
-    @Test
-    fun `a closed mandate with a published listing keeps its estimate hint`() {
-        val view = view(
-            APPROVED.copy(
-                status = MandateStatus.CLOSED,
-                mandateType = MandateType.LISTING,
-                listingType = ListingType.SALE,
-            ),
-            coBrokerage = CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")),
-            listingPublished = true,
-        )
-
-        assertFalse(view.coBrokerage!!.editable)
-        assertEquals("Estimé sur le prix du mandat ; le montant définitif dépend de la vente.", view.coBrokerage!!.hint)
     }
 
     @Test
@@ -179,7 +152,6 @@ class MandateViewsTest {
         )
 
         assertTrue(view.coBrokerage!!.editable)
-        assertNull(view.coBrokerage!!.hint)
     }
 
     @Test
