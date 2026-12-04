@@ -60,12 +60,19 @@ data class MandateView(
     val cancellable: Boolean,
     val signatureTtlDays: Int?, // Null without a request for signature
     val hasContract: Boolean,
-    val contractDuration: String?, // "6 mois"; null without a contract
+
+    /** The mandate points at a contract (it was sent at least once), readable or not. */
+    val contractExpected: Boolean,
+
+    /** An editable mandate that never had a contract: the terms shown are the send page's defaults. */
+    val termsPreview: Boolean,
+
+    val contractDuration: String?, // "6 mois"; null without a contract nor a preview
     val visitFee: String?, // "5K FCFA"; null when there's none
 
     /**
      * The contract's commission: the rate then its amount on the mandate's base, "7 % — 17,5M FCFA", or the rate and
-     * what it applies to without a base; null without a contract or a rate.
+     * what it applies to without a base; null without a contract or a preview, or without a rate.
      */
     val commission: String?,
 

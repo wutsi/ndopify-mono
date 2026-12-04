@@ -52,8 +52,10 @@ object MandateViews {
 
     /**
      * [contract], [customer] and [accepted] (the mandate's accepted offer) are null when the mandate has none or they
-     * can't be loaded: the lines that need them are left out. [listingPublished] freezes the co-brokerage share of a
-     * LISTING mandate whose listing was published (#440).
+     * can't be loaded: the lines that need them are left out. An editable mandate that never had a contract shows the
+     * send page's default terms as a preview ([termsPreview]); a mandate that points at a contract whose read failed
+     * shows neither. [listingPublished] freezes the co-brokerage share of a LISTING mandate whose listing was published
+     * (#440).
      */
     fun of(
         mandate: Mandate,
@@ -93,6 +95,20 @@ object MandateViews {
         val sale = mandate.listingType == ListingType.SALE
         val owner = mandate.mandateType == MandateType.LISTING
         val dealLine = dealLine(mandate, deal, sale)
+        val editable = status in MandateRules.EDITABLE
+
+        // An editable mandate that never had a contract previews the send page's defaults; a mandate that points at a
+        // contract whose read failed is not a preview: its terms would be wrong.
+        val preview = contract == null && editable && mandate.contractId == null
+        val previewTerms = if (preview) {
+            MandateContractRules.prefill(null, formatter.decimalSeparator(), sale)
+        } else {
+            null
+        }
+        val durationMonths = contract?.durationMonths?.takeIf { it > 0 }
+            ?: previewTerms?.durationMonths?.toIntOrNull()
+        val commissionRate = contract?.commissionRate?.takeIf { it > 0 }
+            ?: previewTerms?.let { MandateRates.parse(it.commissionRate) }
 
         return MandateView(
             id = mandate.id,
@@ -141,12 +157,14 @@ object MandateViews {
             titleDocumentsRequired = mandate.mandateType == MandateType.SEARCH &&
                 mandate.listingType == ListingType.SALE &&
                 mandate.titleDocuments.any { it != TitleDocumentType.UNKNOWN },
-            editable = status in MandateRules.EDITABLE,
+            editable = editable,
             closable = status == MandateStatus.APPROVED,
             cancellable = status in MandateRules.ACTIVE,
             signatureTtlDays = MandateRules.signatureTtlDays(contract),
             hasContract = contract != null,
-            contractDuration = contract?.durationMonths?.takeIf { it > 0 }?.let { "$it mois" },
+            contractExpected = mandate.contractId != null,
+            termsPreview = preview,
+            contractDuration = durationMonths?.let { "$it mois" },
             visitFee = contract?.visitFee?.takeIf { it.amount > 0 }
                 ?.let { formatter.compactMoney(it.amount, it.currency.ifBlank { mandate.price.currency }) },
             coBrokerage = coBrokerage?.let { offer ->
@@ -160,11 +178,9 @@ object MandateViews {
                     editable = status in MandateRules.ACTIVE && !listingPublished,
                 )
             },
-            commission = contract?.commissionRate
-                ?.takeIf { it > 0 }
+            commission = commissionRate
                 ?.let { rate -> commission(mandate, rate, formatter) },
-            commissionHint = contract?.commissionRate
-                ?.takeIf { it > 0 }
+            commissionHint = commissionRate
                 ?.let { commissionHint(mandate) },
         )
     }
