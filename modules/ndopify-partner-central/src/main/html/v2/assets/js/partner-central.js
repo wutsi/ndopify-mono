@@ -4336,11 +4336,11 @@
             if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }
 
-        // #486: the offer of an accepted match, in one compact line: the linked word "Offre" and its status badge, on
-        // the same line. The number is in the link's accessible name only (visually hidden), so the line stays short;
-        // the price is on the card's facts line and the offer page. No "Voir l'offre" button and no history: the
-        // mandate's Offres section lists every offer. A match with no offer keeps the fact and "Faire une offre"; only
-        // closed offers leave the latest one's line and that action again.
+        // #486: the offer of an accepted match, in one line: the linked word "Offre" and its status badge, then
+        // "Faire une offre" at the right (a secondary button, shown by fillMatchOffer when the match can take one).
+        // The number is in the link's accessible name only (visually hidden), so the line stays short; the price is
+        // on the card's facts line and the offer page. No "Voir l'offre" button and no history: the mandate's Offres
+        // section lists every offer. An open offer keeps the line alone; no offer leaves the button alone at the right.
         function fillOfferLink(link, offer) {
             link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
             link.textContent = "Offre";

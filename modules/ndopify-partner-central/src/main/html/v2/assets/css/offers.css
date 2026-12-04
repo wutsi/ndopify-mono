@@ -154,10 +154,13 @@
 
 /* ---------- The match's offer line and its "Faire une offre" action (search mandate page) ---------- */
 
-/* The offer follows the match's facts: the linked word "Offre" and its status badge, one line, no separator above
-   (the card's own spacing is enough). The link keeps the mandate card's listing-link style (weight and target
-   height), so "Offre" reads as the way into the offer, not as body text. */
+/* The offer follows the match's facts: the linked word "Offre" and its status badge, then "Faire une offre" at the
+   right, all on one line, with no separator above (the card's own spacing is enough). The link keeps the mandate
+   card's listing-link style (weight and target height), so "Offre" reads as the way into the offer, not as body text. */
 .match__offer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     margin-top: var(--space-2);
 }
 
@@ -184,17 +187,11 @@
     font-weight: 600;
 }
 
-/* #486: "Faire une offre" shares the "Pourquoi ce bien ?" line, at its right, in the secondary (light blue) style.
-   The summary stays the toggle (its text is underlined); the button is not. */
-.match .assignment__details summary {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.match .assignment__details summary .assignment__details-action {
+/* #486: the secondary (light blue) "Faire une offre" action sits at the right of the offer line, and alone at the
+   right when there is no offer line yet. */
+.match__offer-new {
     flex: none;
-    text-decoration: none;
+    margin-inline-start: auto;
 }
 
 /* ---------- The mandate's "Offres" section (search roll-up and listing receipts) ---------- */
