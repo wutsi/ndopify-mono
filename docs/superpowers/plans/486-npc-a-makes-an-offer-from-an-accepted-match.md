@@ -210,7 +210,7 @@ data class OfferView(
     val terms: List<Pair<String, String>>, val documents: List<OfferDocumentView>,
     val state: OfferState, val actions: OfferActions,
 )
-data class MatchOfferView(val offerId: Long, val label: String, val periodicity: String?, val href: String, val tag: OfferRules.Tag)
+data class MatchOfferView(val offerId: Long, val href: String, val tag: OfferRules.Tag)
 data class OfferRowView(val offerId: Long, val label: String, val href: String, val tag: OfferRules.Tag, val date: String, val context: String)
 data class OffersSectionView(val rows: List<OfferRowView> = emptyList(), val unavailable: Boolean = false)
 
@@ -232,11 +232,11 @@ fun `states a draft with edit, send and delete`()
 fun `states an open offer with withdraw`()
 fun `states a rejected, withdrawn or expired offer with a new offer when the match is given`()
 fun `states an accepted offer with no action`()
-fun `labels the match's open offer, else its latest closed one`()
+fun `links a match's open offer, else its latest closed one`()
 fun `orders the mandate's offers newest first and gives each row its date and context`()
 fun `marks the section unavailable when the read failed`()
 ```
-`MatchViewsTest`: `fun \`gives a match with an offer its one-line offer\`()` and `fun \`leaves a match without one without an offer line\`()`.
+`MatchViewsTest`: `fun \`links a match's open offer, else its latest closed one\`()` and `fun \`leaves a match without one without an offer line\`()`.
 
 - [ ] **Step 2: Run the tests and watch them fail**
 
@@ -245,7 +245,7 @@ Expected: FAIL — the view types are unresolved.
 
 - [ ] **Step 3: Implement the views**
 
-Port the prototype's terms, state copy and tones (the #486 row and `offer/show.html`). The offer page's state copy is the A-side: DRAFT *Brouillon*; PENDING_BUYER *En attente de l'accord de votre client*; SUBMITTED *Transmise à l'agent du bien* (no forward on A's page); PENDING_OWNER *Chez le propriétaire*; ACCEPTED *Offre acceptée*; REJECTED_BY_BUYER *Refusée par votre client*; REJECTED *Offre refusée* with the reason and comment; WITHDRAWN *Offre retirée*; EXPIRED *Offre expirée*; CLOSED *Offre close*. The terms: a rental's *Loyer mensuel*, *Avance*, *Caution*, *Durée du bail*, *Commentaire*; a sale's *Prix*, *Arrhes*, *Commentaire*. The offer sheet shows the amounts full (`235 000 FCFA / mois`); the match line and the *Offres* rows show the tenant's compact money (`235K FCFA / mois`). Documents: type + title only. The reoffer action only when `matchId != null` and the status is ended. The match's one-line offer: the open one if any, else the latest closed; `label` is `Offre n° <id> · <compact price>` and `periodicity` is ` / mois` (a template span the CSS hides below 640 px, where the card's facts line already carries the periodicity); the section rows keep the full label. Do not duplicate the periodicity rule in the template and the view.
+Port the prototype's terms, state copy and tones (the #486 row and `offer/show.html`). The offer page's state copy is the A-side: DRAFT *Brouillon*; PENDING_BUYER *En attente de l'accord de votre client*; SUBMITTED *Transmise à l'agent du bien* (no forward on A's page); PENDING_OWNER *Chez le propriétaire*; ACCEPTED *Offre acceptée*; REJECTED_BY_BUYER *Refusée par votre client*; REJECTED *Offre refusée* with the reason and comment; WITHDRAWN *Offre retirée*; EXPIRED *Offre expirée*; CLOSED *Offre close*. The terms: a rental's *Loyer mensuel*, *Avance*, *Caution*, *Durée du bail*, *Commentaire*; a sale's *Prix*, *Arrhes*, *Commentaire*. The offer sheet shows the amounts full (`235 000 FCFA / mois`); the *Offres* rows show the tenant's compact money (`235K FCFA / mois`). Documents: type + title only. The reoffer action only when `matchId != null` and the status is ended. The match's one-line offer: the open one if any, else the latest closed; the view carries `href` and `tag`, the template labels the link *Offre* (the number is its visually hidden name), one line, no price — the card's facts line and the offer page carry it — and no top border. The *Offres* rows keep the full number-and-price label. Do not duplicate the label rule in the template and the view.
 
 - [ ] **Step 4: Run the tests and make them pass**
 
@@ -423,7 +423,7 @@ The offer page:
 - The actions as forms/links: `Modifier` (`/offers/{id}/edit`), `Envoyer` (`POST /offers/{id}/send`), `Supprimer` (`?delete=1` then the form), `Retirer` (`?withdraw=1` then the form), `Faire une nouvelle offre` (`/offers/new?match-id=`) only when `offer.actions.reoffer`.
 - No *Accepter*: the customer's answer is the e-signature portal's.
 
-CSS: copy the prototype's `offers.css` (tokens and aliases only) to `src/main/assets/css/offers.css`; add `"offers"` to the CSS list in `build-assets.mjs`, last (after `ownership`). JS: a new `src/main/assets/js/offer.js` gated on `data-page` `offer-new` / `offer-show`, for the comment counter, the document picker enhancement, the confirmation toggles, the error-summary focus and the submit labels; add `"offer"` to the JS list after `offer-property`. The no-JS markup is complete: the picker is native, the confirmations are server-rendered.
+CSS: copy the prototype's `offers.css` (tokens and aliases only) to `src/main/assets/css/offers.css`; add `"offers"` to the CSS list in `build-assets.mjs`, last (after `ownership`). The match line's `.match__offer` has no top border, its line is `nowrap`, and its link keeps `.mandate-card__listing a`'s weight and target height; there is no periodicity span. JS: a new `src/main/assets/js/offer.js` gated on `data-page` `offer-new` / `offer-show`, for the comment counter, the document picker enhancement, the confirmation toggles, the error-summary focus and the submit labels; add `"offer"` to the JS list after `offer-property`. The no-JS markup is complete: the picker is native, the confirmations are server-rendered.
 
 - [ ] **Step 4: Run the template and page-script tests**
 
@@ -487,7 +487,7 @@ Expected: FAIL — the section and the model attribute are missing.
 
 - [ ] **Step 3: Implement the page integration**
 
-In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card renders `match.offer` as one line: the link (`/offers/{id}?match-id={matchId}`) with `Offre n° … · …`, the status badge, and `Faire une offre` when no open offer (`match.offer == null || !open`). The *Offres* section sits before the `matches-title` section, with its own empty and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the removed close link and the new bundle entries (DOC-3).
+In `MandateController.render`, after the matches are read and the listings loaded, read the offers of every `ACCEPTED` match in the page's `parallel` pattern (`lookup("offers of match ${it.id}") { offerClient.search(it.id) }`); a failed read makes the map entry missing and the section unavailable, without hiding the matches. Pass the map to `MatchViews.section` and build `OfferViews.section(...)` into `offersSection` (null for a non-search mandate). The match card renders `match.offer` as one line: the link (`/offers/{id}?match-id={matchId}`) labelled *Offre* (the number is its visually hidden name) and the status badge, with `Faire une offre` on the same line when the match can take one (`match.offer == null || !open`); no price, no fact sentence in the no-offer state, and no top border. The *Offres* section sits before the `matches-title` section, with its own empty and unavailable states; each row links `/offers/{id}?match-id={matchId}`. Remove the *Fermer le mandat* link from the end block; keep the cancel form and the `?end=close` redirect; remove the now-unused `MandateView.closable` and its assignment. The mandate page words `?offer=deleted` as a short success flash. Update `modules/ndopify-partner-central/CLAUDE.md` with the offer pages, the *Offres* section, the compact line, the removed close link and the new bundle entries (DOC-3).
 
 - [ ] **Step 4: Run the tests and make them pass**
 

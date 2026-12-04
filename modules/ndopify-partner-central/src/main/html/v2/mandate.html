@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/css/visit.css">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <link rel="stylesheet" href="assets/css/offers.css?v=20261203b">
-    <script src="assets/js/partner-central.js?v=20261203b" defer></script>
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261203c">
+    <script src="assets/js/partner-central.js?v=20261203c" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -614,19 +614,18 @@
                                     </div>
                                 </div>
                                 <!--
-                                    #486: the offer of an accepted match, in one compact line. An open offer shows
-                                    its number and price linked to its page, and its status badge on the same line;
-                                    no "Voir l'offre" button (the text is the link) and no history (the mandate's
-                                    Offres section lists them). A match with no offer shows the fact and "Faire une
-                                    offre"; closed offers leave the latest one's line and the action again. The offer
-                                    or the new-offer link is the no-JavaScript route too.
+                                    #486: the offer of an accepted match, in one line. An open offer shows the linked
+                                    word "Offre" (its number is the link's visually hidden name) and its status badge
+                                    on the same line; no price, no "Voir l'offre" button (the word is the link) and no
+                                    history (the mandate's Offres section lists them). A match with no offer shows
+                                    "Faire une offre"; closed offers leave the latest one's line and the action again.
+                                    The offer or the new-offer link is the no-JavaScript route too.
                                 -->
                                 <div class="match__offer" data-match-offer hidden>
                                     <p class="match__offer-line" data-match-offer-line hidden>
                                         <a class="match__offer-link" data-match-offer-link></a>
                                         <span class="status-tag" data-match-offer-tag hidden></span>
                                     </p>
-                                    <p class="match__offer-text" data-match-offer-text></p>
                                     <div class="match__offer-actions">
                                         <a class="btn btn--secondary btn--compact" data-match-offer-new
                                            hidden>Faire une offre</a>

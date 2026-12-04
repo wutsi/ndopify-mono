@@ -4336,21 +4336,18 @@
             if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }
 
-        // #486: the offer of an accepted match, in one compact line: the offer number and price, linked to its page,
-        // and its status badge on the same line. No "Voir l'offre" button and no history: the mandate's Offres section
-        // lists every offer. A match with no offer keeps the fact and "Faire une offre"; only closed offers leave the
-        // latest one's line and that action again.
+        // #486: the offer of an accepted match, in one compact line: the linked word "Offre" and its status badge, on
+        // the same line. The number is in the link's accessible name only (visually hidden), so the line stays short;
+        // the price is on the card's facts line and the offer page. No "Voir l'offre" button and no history: the
+        // mandate's Offres section lists every offer. A match with no offer keeps the fact and "Faire une offre"; only
+        // closed offers leave the latest one's line and that action again.
         function fillOfferLink(link, offer) {
             link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
-            link.textContent = "Offre n° " + offer.id + " · " + formatMoney(offer.price);
-            // The periodicity is on the card's facts line; below 640 px the offer line drops it to stay one line, and
-            // from 640 px it reads the full "… FCFA / mois" of the offer.
-            if (offer.listingType !== "SALE") {
-                var period = document.createElement("span");
-                period.className = "match__offer-period";
-                period.textContent = "\u00A0/ mois";
-                link.appendChild(period);
-            }
+            link.textContent = "Offre";
+            var number = document.createElement("span");
+            number.className = "visually-hidden";
+            number.textContent = " n\u00B0 " + offer.id;
+            link.appendChild(number);
         }
 
         // The card's badge: PENDING_OWNER reads the party (le bailleur / le vendeur), short enough for the one line;
@@ -4377,7 +4374,6 @@
             var line = $("[data-match-offer-line]", item);
             var link = $("[data-match-offer-link]", item);
             var tag = $("[data-match-offer-tag]", item);
-            var text = $("[data-match-offer-text]", item);
             var again = $("[data-match-offer-new]", item);
             var actions = $(".match__offer-actions", item);
             box.hidden = false;
@@ -4390,14 +4386,11 @@
                 tag.textContent = shownTag[0];
                 tag.className = "status-tag status-tag--" + shownTag[1];
                 line.hidden = false;
-                text.hidden = true;
                 again.hidden = !!open;
                 actions.hidden = !!open;
             } else {
                 line.hidden = true;
                 tag.hidden = true;
-                text.hidden = false;
-                text.textContent = "Le client a accepté ce bien : faites-lui une offre.";
                 again.hidden = false;
                 actions.hidden = false;
             }

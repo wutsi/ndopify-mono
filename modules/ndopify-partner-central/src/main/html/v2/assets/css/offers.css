@@ -154,23 +154,25 @@
 
 /* ---------- The match's offer line (search mandate page) ---------- */
 
-/* The offer follows the match's facts: one compact line, the offer number and price linked to its page, and its
-   status badge. The periodicity is hidden below 640 px, where the card's facts line already carries it, so the two
-   pieces stay on one line on a phone. The card's own padding gives the line its width; the tag is a touch tighter. */
+/* The offer follows the match's facts: one line, the linked word "Offre" and its status badge, then "Faire une offre"
+   when the match can take one. No separator above (the card's own spacing is enough). The link keeps the mandate
+   card's listing-link style (weight and target height), so "Offre" reads as the way into the offer, not as body text. */
 .match__offer {
-    display: grid;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
     gap: var(--space-2);
     margin-top: var(--space-2);
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border);
 }
 
 .match__offer-line {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: var(--space-2);
+    min-width: 0;
     font-size: var(--step-hint);
+    white-space: nowrap;
 }
 
 .match__offer-line .status-tag {
@@ -178,29 +180,18 @@
     padding-inline: var(--space-2);
 }
 
+/* .mandate-card__listing a: weight 600 and the target height, so "Offre" is a real target inside the card. */
 .match__offer-link {
-    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
     font-weight: 600;
-    white-space: nowrap;
-}
-
-.match__offer-period {
-    display: none;
-}
-
-@media (min-width: 640px) {
-    .match__offer-period {
-        display: inline;
-    }
-}
-
-.match__offer-text {
-    font-size: var(--step-hint);
 }
 
 .match__offer-actions {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
+    flex: none;
+    flex-wrap: nowrap;
     gap: var(--space-2);
 }
 
