@@ -376,8 +376,8 @@ component):
   | Variant | Where | Layout |
   |---|---|---|
   | `--edit` | Wizard recaps (join, offer-property, find-property) | Term full width; the value and *Modifier* on one line, value left, edit right. |
-  | `--reference` | Mandate terms, co-brokerage, key and more criteria; assignment details; completed visit; close recap; contract preview; document fields; e-signature summary | Two columns `minmax(6.5rem, 12rem) minmax(0, 1fr)` at every width, `md` block padding, term at hint size. |
-  | `--specs` | Listing sheet (*Le bien*, *Loyer et conditions*) | Label left at hint size, value right and bold. |
+  | `--reference` | Mandate terms, co-brokerage, key and more criteria; assignment details; completed visit; close recap; contract preview; document fields; e-signature summary | Label above its value below 640px; two columns `minmax(6.5rem, 12rem) minmax(0, 1fr)` from 640px, `md` block padding, term at hint size. |
+  | `--specs` | Listing sheet (*Le bien*, *Loyer et conditions*) | Label above its value below 640px; from 640px, label left at hint size, value right and bold. |
   | `--media` | KYC photos | Term left, edit right from 640px, thumbnails full width under it. |
 
 - **Rows the view builds go through the fragment.** A `List<ReviewRowView>` (label, value, multiline) renders with

@@ -872,12 +872,17 @@ a.user-menu__item:hover {
     white-space: pre-line;
 }
 
-/* A reference sheet: label and value on one line, dense, at every width. */
+/* A reference sheet: the label above its value on a phone, side by side from 640px. */
 .review--reference .review__item {
-    grid-template-columns: minmax(6.5rem, 12rem) minmax(0, 1fr);
-    column-gap: var(--space-3);
-    align-items: baseline;
     padding-block: var(--space-2);
+}
+
+@media (min-width: 640px) {
+    .review--reference .review__item {
+        grid-template-columns: minmax(6.5rem, 12rem) minmax(0, 1fr);
+        column-gap: var(--space-3);
+        align-items: baseline;
+    }
 }
 
 .review--reference .review__term {
@@ -913,10 +918,8 @@ a.user-menu__item:hover {
     margin-block: calc((1.25em - var(--target)) / 2);
 }
 
-/* A spec sheet: the label left, the value right and bold. */
+/* A spec sheet: the label above its value on a phone, the value right and bold from 640px. */
 .review--specs .review__item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
     padding-block: var(--space-2);
 }
 
@@ -926,7 +929,17 @@ a.user-menu__item:hover {
 
 .review--specs .review__value {
     font-weight: 600;
-    text-align: end;
+}
+
+@media (min-width: 640px) {
+    .review--specs .review__item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--space-3);
+    }
+
+    .review--specs .review__value {
+        text-align: end;
+    }
 }
 
 .review__thumb {
