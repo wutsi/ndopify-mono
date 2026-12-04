@@ -455,7 +455,6 @@ class MandateController(
                 coBrokerageOffers,
             ).copy(visitsUnavailable = cards.unavailable)
             model.addAttribute("matchSection", section)
-            model.addAttribute("canScheduleVisit", section.matches.any { it.schedulable })
             model.addAttribute("dismissing", dismissing(section, dismiss))
             pendingVisit = PendingVisit.of(
                 section.matches.mapNotNull { match ->

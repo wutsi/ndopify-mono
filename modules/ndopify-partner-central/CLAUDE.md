@@ -436,11 +436,17 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `src/main/assets/js/mandate.js` only enhances the mandate and its edit page (`data-page` `mandate` / `mandate-edit`):
   the edit page's neighbourhoods are a native multiple select (`size="5"`, at most 3, the read-only city fixed by
   `data-city-id`) enhanced by slim-select unless it is off or unavailable (#406, `window.NdUtil.locations`).
+  A match's visit is one compact row (`fragments/visit-detail.html`'s compact mode, the proposal cards keeping their
+  state wording): the tenant-formatted date/time (`whenLabel`), then the medium (`type`: *Sur place* / *Visite vidéo*)
+  at 13 px, the requested visit's timer under it, and the action at the right (*Confirmer la visite* while
+  `REQUESTED`, *Voir la visite* after) in the light blue secondary style.
   When a signed search has an ACCEPTED match without an open visit
-  (`MatchView.schedulable`, `MandateController`'s `canScheduleVisit`), the contact block also shows *Planifier une
-  visite*, opening its own page (`GET /mandates/{id}/visits`, `MandateVisitController`, `mandate/visit.html`): the
-  accepted property (a picker when several), the day and the time (the same `VisitSlots` as the visit page) and the type
-  (`Sur place` / `Visite vidéo`). `POST /mandates/{id}/visits` validates (`MandateVisitRules`) and books through
+  (`MatchView.schedulable`), that match's card shows the same grey box — *Aucune visite planifiée* and a light blue
+  *Planifier une visite* — opening the schedule page (`GET /mandates/{id}/visits?match={matchId}`,
+  `MandateVisitController`, `mandate/visit.html`) with that property preselected; the contact block carries no action,
+  and the page falls back to the first accepted property when the parameter is absent or unknown. The page asks the day
+  and the time (the same `VisitSlots` as the visit page) and the type (`Sur place` / `Visite vidéo`).
+  `POST /mandates/{id}/visits` validates (`MandateVisitRules`) and books through
   `NdVisitClient.createForMatch`, then returns to `/mandates/{id}#contact-title` with the `visitOutcome` flash:
   `scheduled`, `invalid-slot` (400 `VISIT_INVALID_SLOT`), `whatsapp-missing` (409 `VISIT_WHATSAPP_MISSING`), `changed`
   (403/404/409) or `error`. The page has no script and works without JS; the match's card then only carries the

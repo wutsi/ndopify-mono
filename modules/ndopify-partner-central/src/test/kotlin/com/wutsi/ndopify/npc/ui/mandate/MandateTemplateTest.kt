@@ -917,41 +917,46 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `contact - plan a visit for an accepted match`() {
+    fun `match - an accepted match without a visit books it from its card`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED, proposedAt = proposedAt))
         doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
 
         val page = render(APPROVED)
 
-        val action = page.selectFirst("[data-contact-actions] [data-contact-schedule]")!!
+        assertNull(page.selectFirst("[data-contact-actions]"))
+        assertNull(page.selectFirst("[data-contact-schedule]"))
+
+        val card = page.selectFirst("[data-match-id=9001]")!!
+        val box = card.selectFirst("[data-match-schedule]")!!
+        assertEquals("Aucune visite planifiée", box.selectFirst(".visit-detail__when")?.text())
+        val action = box.selectFirst("[data-match-schedule-link]")!!
         assertEquals("Planifier une visite", action.text())
-        assertEquals("/mandates/201/visits", action.attr("href"))
-        assertEquals("Planifier une visite pour Ray Sponsible", action.attr("aria-label"))
-        val actions = page.select("[data-contact-actions]").select("a")
-        assertEquals(1, actions.size)
-        assertTrue(actions[0].hasAttr("data-contact-schedule"))
+        assertEquals("/mandates/201/visits?match=9001", action.attr("href"))
+        assertTrue(action.hasClass("btn--secondary"))
+        assertTrue(action.hasClass("btn--compact"))
     }
 
     @Test
-    fun `contact - no visit link once the accepted match has one`() {
+    fun `match - no visit box once the accepted match has a visit`() {
         withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
 
         val page = render(APPROVED)
 
-        assertNull(page.selectFirst("[data-contact-schedule]"))
+        val card = page.selectFirst("[data-match-id=9001]")!!
+        assertNull(card.selectFirst("[data-match-schedule]"))
         assertNull(page.selectFirst("[data-contact-actions]"))
     }
 
     @Test
-    fun `contact - no visit link without an accepted match`() {
+    fun `match - no visit box for a proposed match`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.PROPOSED, proposedAt = proposedAt))
 
-        assertNull(render(APPROVED).selectFirst("[data-contact-schedule]"))
+        assertNull(render(APPROVED).selectFirst("[data-match-schedule]"))
     }
 
     @Test
-    fun `contact - no visit link on a landlord's mandate`() {
-        assertNull(render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-contact-schedule]"))
+    fun `match - no visit box on a landlord's mandate`() {
+        assertNull(render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-match-schedule]"))
     }
 
     @Test
@@ -1422,10 +1427,13 @@ class MandateTemplateTest {
 
         val card = page.selectFirst("[data-match-id=9001]")!!
         assertNull(card.selectFirst("[data-match-tag]"))
-        assertEquals("Visite demandée", card.selectFirst("[data-visit-kind]")?.text())
-        assertEquals("pour le sam. 7 novembre 2026 à 10:30", card.selectFirst("[data-visit-when]")?.text())
+        assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("[data-visit-when]")?.text())
+        assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
+        assertNull(card.selectFirst("[data-visit-kind]"))
         assertEquals("Il reste 47 h pour confirmer", card.selectFirst("[data-visit-timer]")?.text())
         assertEquals("Confirmer la visite", card.selectFirst("[data-visit-link]")?.text())
+        assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--secondary"))
+        assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--compact"))
         assertEquals("/visits/7001", card.selectFirst("[data-visit-link]")?.attr("href"))
         assertEquals("Envoyé le 28 oct. 2026", card.selectFirst("[data-match-answer]")?.text())
 
@@ -1456,12 +1464,29 @@ class MandateTemplateTest {
         val page = render(APPROVED)
 
         val card = page.selectFirst("[data-match-id=9001]")!!
-        assertEquals("Visite confirmée", card.selectFirst("[data-visit-kind]")?.text())
-        assertEquals("le sam. 7 novembre 2026 à 10:30", card.selectFirst("[data-visit-when]")?.text())
+        assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("[data-visit-when]")?.text())
+        assertEquals("Sur place", card.selectFirst("[data-visit-medium]")?.text())
+        assertNull(card.selectFirst("[data-visit-kind]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
         assertEquals("Voir la visite", card.selectFirst("[data-visit-link]")?.text())
+        assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--secondary"))
+        assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--compact"))
         assertEquals("Visites à venir (1)", page.selectFirst("[data-matches-section] .assignments__group-title")?.text())
         assertNull(page.selectFirst("[data-mandate-pending-visit]"))
+    }
+
+    @Test
+    fun `visits - a video visit names its medium on the compact row`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        withVisits(
+            VisitFixtures.summary(
+                VisitFixtures.requested().copy(mandateId = 201, matchId = 9001, type = VisitType.VIDEO),
+            ),
+        )
+
+        val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+        assertEquals("Visite vidéo", card.selectFirst("[data-visit-medium]")?.text())
     }
 
     @Test
