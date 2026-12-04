@@ -124,10 +124,14 @@ Update the description (and the title, when a shorter, clearer one fits) with `g
 
 ## 2. Prototype (when `UI: yes`)
 
+When the story cites a PRD (`PRD-NNN`), resolve it by matching `NNN-*` under `prd.dir` and read its `README.md`: it
+is the product input, and its `prototype/` folder is the design workspace. A missing or ambiguous match is a question.
+
 Brief the `designer` subagent before writing the plan. The brief must contain:
 
 - the story id, title, and the enriched story body and acceptance criteria;
-- the prototype directory (the profile's `prototype.dir` for the affected module; ask the user when it is not obvious);
+- the prototype directory: for a story that cites a PRD (`PRD-NNN`), that PRD's `prototype/` folder under `prd.dir`;
+  otherwise the profile's `prototype.dir` for the affected module. Ask the user when it is not obvious;
 - the absolute path of the grooming worktree, where the designer creates and edits the prototype — never in the primary
   checkout;
 - which pages/modules are affected and which existing prototype pages and design tokens to follow;
@@ -152,7 +156,8 @@ to one `-`, at most that many characters. For example, issue `123` titled *Add C
 instead.
 
 The plan treats the approved prototype as the baseline: for `UI: yes`, its first implementation step ports the
-approved prototype into the production templates/components, it does not design it again. Every step is small enough
+approved prototype into the production templates/components and updates the module's `prototype.dir` standing
+prototype from the PRD's `prototype/` when the story has one; it does not design it again. Every step is small enough
 for one coding agent, names the package/module it touches, and carries its tests. Its **Global Constraints** cite the
 rule IDs this change commits to, chosen from whichever reference rule sets it touches — the subset a plan can decide
 (SOC-1, SOC-4, DRY-1, DRY-4, KISS-1, TDD-2, YAGNI-1, DOC-3, BIND-1, TEN-2, API-3, DATA-3, WEB-1, A11Y-4, OPS-1,
@@ -172,7 +177,7 @@ git fetch origin
 git -C <worktree> rebase origin/<repository.default_branch>
 git -C <worktree> add <plans.dir>/<id>-<title>.md
 git -C <worktree> add MEMORY.md                  # only when the plan produced a lesson
-git -C <worktree> add <prototype-paths>          # UI: yes only, from the profile's prototype.dir
+git -C <worktree> add <prototype-paths>          # UI: yes only, from the PRD's prototype/ or the profile's prototype.dir
 git -C <worktree> diff --cached --name-only      # only the plan, MEMORY.md when added, the prototype files
 git -C <worktree> commit -m "docs(<scope>): add the <topic> plan and prototype" -m "Refs #<id>" \
   -m $'Co-authored-by: OpenCode <noreply@opencode.ai>\nAI-Agent: analyst\nAI-Model: <provider/model>'   # repository.story_ref, then the attribution trailers

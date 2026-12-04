@@ -42,6 +42,8 @@ module-specific guidance there, and in this file only what applies to several mo
 - `.github/workflows/` — per module, `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml`
   (build, coverage badge, deploy on `main`), triggered by changes under the module's path; `_pr.yml` / `_main.yml`
   build everything when the root POM or settings change. `.github/badges/` holds the generated JaCoCo badges.
+- `docs/prd/<NNN>-<slug>/` — a PRD's home: `README.md` (the PRD), `prototype/` (the HTML the designer builds),
+  `images/` (screenshots and diagrams the PRD embeds); `docs/prd/README.md` indexes them as `PRD-NNN`.
 - `docs/superpowers/plans/YYYY-MM-DD-<topic>.md` — implementation plans, kept after the work as the design record
   (ex: `2026-10-14-mandate-dispatch.md`); `docs/reviews/YYYY-MM-DD-code-review.md` — code reviews.
 - `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `.claude/references/engineering/` — the
@@ -194,8 +196,10 @@ The detail is in each module's `CLAUDE.md`; these hold across modules:
 - **Design system**: `DESIGN.md` (root) holds the design tokens, the components and the display rules (short amounts,
   badge tones, outcome flashes, destructive actions, contact links) of every web app and prototype — the tokens DS-1
   binds to. A UI rule shared by several web apps goes there, not in a module's `CLAUDE.md`.
-- **Prototypes**: `src/main/html/` in partner-central, esignature and web is the prototype: never serve it, and
-  never delete or "clean up" anything in it. Every page works without JavaScript; scripts only enhance.
+- **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
+  and never delete or "clean up" anything in it. A feature with a PRD builds and approves its prototype in
+  `docs/prd/<NNN>-<slug>/prototype/`; the implementation ports the approved pages into the module's `src/main/html/`.
+  Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: a change to `ndopify-dto` needs a DTO release before the modules using it can be deployed (see
   *Versioning and Release* in `modules/ndopify-dto/CLAUDE.md`).
 - **Memory**: `MEMORY.md` holds the lessons that (1) recur, (2) are true of this repository for every agent and (3)
