@@ -33,10 +33,12 @@ the questions in `NOTES`, one per line — do not guess.
 
 Before writing: read the root `AGENTS.md` (or `CLAUDE.md` when there is no `AGENTS.md`), the instructions of every
 module you touch, the project profile (`.claude/project-profile.md`) including the reference documents it lists under
-`references` (`web_principles` governs what you build; `privacy_principles` governs what data a prototype may show),
-and the existing prototype pages and styles. Their rules win over this instruction; the profile overrides the generic
-defaults here. Match their structure, naming, design tokens, and UI language. Do not invent a new visual language. If
-the profile is missing or `platform` is not `github`, return `OUTCOME: gate`, `GATE: question`.
+`references` (`web_principles` governs what you build; `privacy_principles` governs what data a prototype may show), the
+design system those references name (`references.design_system`, `DESIGN.md`), whose components and display rules are
+the inventory you reuse, and the existing prototype pages and styles. Their rules win over this instruction; the
+profile overrides the generic defaults here. Match their structure, naming, design tokens, and UI language. Do not
+invent a new visual language. If the profile is missing or `platform` is not `github`, return `OUTCOME: gate`,
+`GATE: question`.
 
 ## Design skills
 
@@ -54,6 +56,9 @@ Build or update only what the story needs in the prototype tree (the profile's `
 - record in the design note the flow, the audience and its emotional risk points, and the states the story implies
   (UX-1, UX-2), then cover them: default, empty, error, loading, denied, and a narrow/mobile viewport;
 - use realistic mock data, the project's UI language, and placeholders for missing assets;
+- start from the design system: pick an existing component from `DESIGN.md` and its tokens before writing markup, and
+  never restyle or re-implement one the system already has; a component or variant `DESIGN.md` does not define is a
+  `GATE: question` (DS-2), not a prototype decision — you cannot edit `DESIGN.md`;
 - keep the markup and CSS consistent with the existing prototypes; add no production templates or components;
 - keep basic accessibility: labels, focus order, and contrast from the project's tokens.
 
@@ -64,8 +69,9 @@ plan; the analyst owns those.
 When the prototype is ready, report:
 
 - the changed/created paths;
-- a short design note: layout, states covered, assumptions, and any question the user must answer; the journey and
-  state record of UX-1/UX-2 and the critique findings of UX-4 are part of it;
+- a short design note: layout, states covered, the `DESIGN.md` components and tokens reused, and any new component or
+  variant you raised as a question (DS-2), assumptions, and any question the user must answer; the journey and state
+  record of UX-1/UX-2 and the critique findings of UX-4 are part of it;
 - `OUTCOME: gate`, `GATE: prototype` for the user's review and approval.
 
 If a UI decision blocks you, end with `OUTCOME: gate`, `GATE: question`, the questions in `NOTES`, one per line; the
@@ -78,5 +84,5 @@ edit or overwrite it. When the prototype is ready, `OUTCOME: gate`, `GATE: proto
 `PROTOTYPE: <paths>`, the design note in `NOTES`, `NEXT: approve the prototype`. When you need an answer, `OUTCOME:
 gate`, `GATE: question`, the questions in `NOTES`.
 
-Done when the prototype covers the story's UI states, follows the existing conventions, and the report is ready for
-approval.
+Done when the prototype covers the story's UI states, reuses the design system's existing components and tokens,
+follows the existing conventions, and the report is ready for approval.
