@@ -1,5 +1,7 @@
 package com.wutsi.ndopify.npc.ui.home
 
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+
 /**
  * An offer, as its card on the Espace agent shows it. Anti-bypass: nothing about the customer (no id, no comments),
  * and the neighbourhoods are the only location, until the agent accepts.
@@ -24,7 +26,7 @@ data class AssignmentView(
     /** True under 15 minutes left: the page can treat the card as urgent before home.js runs. */
     val urgent: Boolean,
     /** The "Voir les détails" rows: term → value. */
-    val details: List<Pair<String, String>>,
+    val details: List<ReviewRowView>,
     /**
      * The customer is an expat (`MandateSummary.expat`, ndopify-server's rule): the card's *Expat* badge (#448). The
      * only customer attribute before acceptance — never the nationality itself.

@@ -312,17 +312,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* The details are a reference table, tighter than a form review. */
-.assignment__details .review__item {
-    padding-block: var(--space-2);
-}
-
-@media (min-width: 640px) {
-    .assignment__details .review__item {
-        grid-template-columns: 12rem minmax(0, 1fr);
-    }
-}
-
 /* Accepter then Refuser, both on the right. */
 .assignment__actions {
     display: flex;
@@ -723,20 +712,6 @@
     margin-top: var(--space-3);
 }
 
-.contract-preview .review__item {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-    padding-block: var(--space-2);
-}
-
-.contract-preview .review__item:first-child {
-    padding-top: 0;
-}
-
-.contract-preview .review__value {
-    overflow-wrap: break-word;
-}
-
 .contract-preview__hint {
     margin-top: var(--space-1);
     font-size: var(--step-hint);
@@ -764,13 +739,6 @@
     display: none;
 }
 
-@media (min-width: 640px) {
-    .contract-preview .review__item {
-        grid-template-columns: 12rem minmax(0, 1fr);
-        gap: var(--space-3);
-    }
-}
-
 [data-mandate-flash] {
     margin-bottom: var(--space-4);
 }
@@ -780,27 +748,6 @@
     outline: none;
 }
 
-
-/* join.css (loaded for the cancel form's choices) lays the review out for its edit links: undone here. */
-[data-mandate] .review__item {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: var(--space-2);
-}
-
-[data-mandate] .review__term {
-    grid-column: auto;
-}
-
-@media (min-width: 640px) {
-    [data-mandate] .review__item {
-        grid-template-columns: 14rem minmax(0, 1fr);
-    }
-}
-
-/* Comments keep the line breaks the client typed. */
-.review__multiline {
-    white-space: pre-line;
-}
 
 /* The locked view's page title sits in a warning box: sized like an alert title, not a page heading. */
 h1.alert__title {
@@ -1130,10 +1077,6 @@ h1.alert__title {
 
 .close-recap {
     margin-bottom: var(--space-3);
-}
-
-.close-recap .review__value {
-    font-weight: 600;
 }
 
 /* ---------- Edit a mandate (mandate/edit.html) ---------- */
@@ -1492,12 +1435,6 @@ h1.alert__title {
 /* The share leads the row: the amount beside it is bold, the base stays quiet. */
 .co-brokerage__share {
     font-weight: 600;
-}
-
-/* #440: the section's row keeps no bottom border; the sections around it carry the spacing. The markup is
-   unchanged. */
-.co-brokerage .review__item {
-    border-bottom: 0;
 }
 
 /* #440: the form's read-only current offer, above the field — the share, its compact amount and base, then the one

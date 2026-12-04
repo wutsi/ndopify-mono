@@ -547,7 +547,7 @@
                         conclut la vente avec vous.</p>
                     <p class="co-brokerage__intro" th:unless="${m.sale}">La part de votre commission que reçoit l'agent
                         qui conclut la location avec vous.</p>
-                    <dl class="review">
+                    <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Votre co-courtage</dt>
                             <dd class="review__value co-brokerage__value" data-co-brokerage-value>
@@ -576,7 +576,7 @@
                 -->
                 <section class="home-section" aria-labelledby="terms-title" th:if="${m.hasContract}" data-terms-section>
                     <h2 id="terms-title">Termes du contrat</h2>
-                    <dl class="review">
+                    <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Durée</dt>
                             <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
@@ -634,11 +634,8 @@
                         the customer's own words when there are some. The rest is folded — except a sale's
                         "Documents exigés", kept visible with the note below, since it filters the matches.
                     -->
-                    <dl class="review" data-mandate-key-criteria>
-                        <div class="review__item" th:each="row : ${m.keyCriteria}">
-                            <dt class="review__term" th:text="${row.first}">Secteurs</dt>
-                            <dd class="review__value review__multiline" th:text="${row.second}">Kotto, Logpom — Douala</dd>
-                        </div>
+                    <dl class="review review--reference" data-mandate-key-criteria>
+                        <th:block th:replace="~{fragments/review :: items(${m.keyCriteria})}"></th:block>
                     </dl>
                     <!-- A sale requiring documents is never matched with a listing whose seller declared none of them,
                          whatever the two types (#304): the note explains that filter. -->
@@ -655,11 +652,8 @@
                              data-mandate-more>
                         <summary data-mandate-more-label th:attr="data-count=${#lists.size(m.moreCriteria)}"
                                  th:text="|Voir tous les critères (${#lists.size(m.moreCriteria)})|">Voir tous les critères</summary>
-                        <dl class="review" data-mandate-criteria>
-                            <div class="review__item" th:each="row : ${m.moreCriteria}">
-                                <dt class="review__term" th:text="${row.first}">Catégorie</dt>
-                                <dd class="review__value review__multiline" th:text="${row.second}">Résidentiel</dd>
-                            </div>
+                        <dl class="review review--reference" data-mandate-criteria>
+                            <th:block th:replace="~{fragments/review :: items(${m.moreCriteria})}"></th:block>
                         </dl>
                     </details>
                 </section>

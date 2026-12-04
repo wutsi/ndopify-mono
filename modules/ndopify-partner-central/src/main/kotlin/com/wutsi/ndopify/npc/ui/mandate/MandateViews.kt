@@ -9,6 +9,7 @@ import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -268,7 +269,7 @@ object MandateViews {
         mandate: Mandate,
         locations: Map<Long, Location>,
         formatter: TenantFormatter,
-    ): Pair<List<Pair<String, String>>, List<Pair<String, String>>> {
+    ): Pair<List<ReviewRowView>, List<ReviewRowView>> {
         val rows = MandateLabels.criteria(mandate, locations, formatter)
         val byTerm = rows.toMap()
         val rooms = byTerm[ROOMS]?.let { if (it == "1") "1 chambre" else "$it chambres" }
@@ -278,7 +279,8 @@ object MandateViews {
             listOfNotNull(byTerm[COMMENTS]?.let { COMMENTS to it }) +
             listOfNotNull(byTerm[DOCUMENTS]?.let { DOCUMENTS to it })
         val more = rows.drop(KEY_FACTS).filter { (term, _) -> term !in setOf(TYPE, ROOMS, LEASE_TERM, COMMENTS, DOCUMENTS) }
-        return key to more
+        return key.map { ReviewRowView(it.first, it.second, multiline = true) } to
+            more.map { ReviewRowView(it.first, it.second, multiline = true) }
     }
 
     private fun contact(mandate: Mandate, customer: Customer): ContactView {

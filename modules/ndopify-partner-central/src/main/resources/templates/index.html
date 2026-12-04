@@ -163,11 +163,8 @@
                             <details class="assignment__details">
                                 <summary>Voir les détails</summary>
                                 <div class="assignment__details-body">
-                                    <dl class="review">
-                                        <div class="review__item" th:each="row : ${a.details}">
-                                            <dt class="review__term" th:text="${row.first}">Catégorie</dt>
-                                            <dd class="review__value" th:text="${row.second}">Résidentiel</dd>
-                                        </div>
+                                    <dl class="review review--reference">
+                                        <th:block th:replace="~{fragments/review :: items(${a.details})}"></th:block>
                                     </dl>
                                     <div class="hint">
                                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -52,11 +52,6 @@
     resize: vertical;
 }
 
-/* Comments keep the line breaks the visitor typed. */
-.review__multiline {
-    white-space: pre-line;
-}
-
 /* A building sale's two counts: one field per row (#274). */
 .count-fields {
     display: grid;

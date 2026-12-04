@@ -10,6 +10,7 @@ import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.NOW
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AKWA
@@ -138,14 +139,14 @@ class AssignmentViewsTest {
 
         assertEquals(
             listOf(
-                "Catégorie" to "Résidentiel",
-                "Type de propriété" to "Appartement",
-                "Meublé" to "Non",
-                "Chambres" to "2",
-                "Parking" to "1",
-                "Surface souhaitée" to "80 m²",
-                "Accès à l'eau" to "Compteur d'eau, Forage",
-                "Sécurité" to "Gardien de sécurité",
+                ReviewRowView("Catégorie", "Résidentiel"),
+                ReviewRowView("Type de propriété", "Appartement"),
+                ReviewRowView("Meublé", "Non"),
+                ReviewRowView("Chambres", "2"),
+                ReviewRowView("Parking", "1"),
+                ReviewRowView("Surface souhaitée", "80 m²"),
+                ReviewRowView("Accès à l'eau", "Compteur d'eau, Forage"),
+                ReviewRowView("Sécurité", "Gardien de sécurité"),
             ),
             view.details,
         )
@@ -166,7 +167,7 @@ class AssignmentViewsTest {
         assertEquals("Bonapriso", view.sector)
         assertEquals("Loyer", view.priceTerm)
         assertEquals("Disponibilité", view.movingTerm)
-        assertEquals("80 m²", view.details.toMap()["Surface"])
+        assertEquals("80 m²", view.details.associate { it.label to it.value }["Surface"])
     }
 
     @Test
@@ -187,7 +188,7 @@ class AssignmentViewsTest {
             FORMATTER
         )
 
-        val terms = view.details.map { it.first }
+        val terms = view.details.map { it.label }
         assertFalse("Chambres" in terms)
         assertFalse("Parking" in terms)
         assertFalse("Meublé" in terms)
@@ -209,11 +210,11 @@ class AssignmentViewsTest {
             FORMATTER,
         )
 
-        val terms = view.details.map { it.first }
+        val terms = view.details.map { it.label }
         assertFalse("Meublé" in terms)
         assertFalse("Chambres" in terms)
         assertFalse("Parking" in terms)
-        assertEquals("400 m²", view.details.toMap()["Surface souhaitée"])
+        assertEquals("400 m²", view.details.associate { it.label to it.value }["Surface souhaitée"])
     }
 
     @Test

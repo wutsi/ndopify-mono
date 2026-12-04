@@ -466,7 +466,7 @@
                 <section class="visit-panel" aria-labelledby="completed-title" data-panel="COMPLETED"
                          th:if="${p.panel.name() == 'COMPLETED'}">
                     <h2 id="completed-title" class="visit-panel__title">Visite terminée</h2>
-                    <dl class="review visit-summary">
+                    <dl class="review review--reference visit-summary">
                         <div class="review__item"><dt class="review__term">Type</dt><dd class="review__value" th:text="${p.typeLabel}">Sur place</dd></div>
                         <div class="review__item"><dt class="review__term">Démarrée</dt><dd class="review__value" th:text="${p.checkedInAt}">10:05</dd></div>
                         <div class="review__item"><dt class="review__term">Terminée</dt><dd class="review__value" th:text="${p.checkedOutAt}">sam. 7 novembre 2026 à 10:35</dd></div>

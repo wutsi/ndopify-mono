@@ -192,10 +192,10 @@
                     <div class="listing-sheet" data-listing-sheet>
                         <section class="listing-sheet__block" th:if="${!#lists.isEmpty(l.published.property)}">
                             <h3>Le bien</h3>
-                            <dl class="listing-specs">
-                                <div th:each="spec : ${l.published.property}">
-                                    <dt th:text="${spec.label}">Type de bien</dt>
-                                    <dd th:text="${spec.value}">Appartement</dd>
+                            <dl class="review review--specs">
+                                <div class="review__item" th:each="spec : ${l.published.property}">
+                                    <dt class="review__term" th:text="${spec.label}">Type de bien</dt>
+                                    <dd class="review__value" th:text="${spec.value}">Appartement</dd>
                                 </div>
                             </dl>
                         </section>
@@ -245,10 +245,10 @@
 
                         <section class="listing-sheet__block" th:if="${!#lists.isEmpty(l.published.terms)}">
                             <h3 th:text="${l.sale} ? 'Prix et conditions' : 'Loyer et conditions'">Loyer et conditions</h3>
-                            <dl class="listing-specs">
-                                <div th:each="spec : ${l.published.terms}">
-                                    <dt th:text="${spec.label}">Loyer</dt>
-                                    <dd th:text="${spec.value}">150 000 FCFA / mois</dd>
+                            <dl class="review review--specs">
+                                <div class="review__item" th:each="spec : ${l.published.terms}">
+                                    <dt class="review__term" th:text="${spec.label}">Loyer</dt>
+                                    <dd class="review__value" th:text="${spec.value}">150 000 FCFA / mois</dd>
                                 </div>
                             </dl>
                         </section>

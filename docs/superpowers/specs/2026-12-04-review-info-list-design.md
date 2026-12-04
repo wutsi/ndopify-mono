@@ -82,10 +82,10 @@ carries one variant; the bare `.review` is the anatomy, not a look.
 
 ### Fragment and row view
 
-- `ui/common/ReviewRowView.kt` — `ReviewRowView(label, value, dataKey = null, editHref = null,
-  editContext = null, multiline = false)`.
-- `fragments/review.html :: review(rows, variant)` — renders the `<dl>`, one item per row, the edit link's
-  accessible name being `Modifier` + the visually-hidden `editContext` ("votre nom").
+- `ui/common/ReviewRowView.kt` — `ReviewRowView(label, value, multiline = false)`.
+- `fragments/review.html :: items(rows)` — renders one `.review__item` per row, nothing else. The page owns the
+  `<dl class="review review--{variant}">` so its `data-*` hooks and any rich row stay in the page; the fragment renders
+  only the plain rows.
 - The fragment renders **text values only**. A row with markup (photo, hint, badge, link, two values) is written
   inline with the same classes and still carries the variant.
 - `[data-review-value]` (the prototype JS and the template tests read it) and `.review__edit` keep their names.

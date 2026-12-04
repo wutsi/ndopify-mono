@@ -870,12 +870,16 @@ button.user-menu__item:hover {
 .review__item {
     display: grid;
     gap: var(--space-2);
-    padding-top: var(--space-4);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--color-border);
+    padding-block: var(--space-4);
 }
 
-.review__item:first-child {
+/* The hairline sits between the rows, never after the last. */
+.review__item + .review__item {
+    border-top: 1px solid var(--color-border);
+}
+
+/* Doubled class: wins over a variant's own block padding (same specificity otherwise). */
+.review .review__item:first-child {
     padding-top: 0;
 }
 
@@ -886,6 +890,70 @@ button.user-menu__item:hover {
 .review__value {
     margin: 0;
 }
+
+/* Comments keep the line breaks the user typed. */
+.review__multiline {
+    white-space: pre-line;
+}
+
+/* A reference sheet: label and value on one line, dense, at every width. */
+.review--reference .review__item {
+    grid-template-columns: minmax(6.5rem, 12rem) minmax(0, 1fr);
+    column-gap: var(--space-3);
+    align-items: baseline;
+    padding-block: var(--space-2);
+}
+
+.review--reference .review__term {
+    font-size: var(--step-hint);
+}
+
+.review--reference .review__value {
+    overflow-wrap: anywhere;
+}
+
+/* A form review: "Modifier" on the value's line, at the right, so the list stays short. */
+.review--edit .review__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: center;
+}
+
+.review--edit .review__term {
+    grid-column: 1 / -1;
+}
+
+.review--edit .review__value:has(.review__edit) {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.review--edit .review__value {
+    overflow-wrap: anywhere;
+}
+
+/* Keeps the 44px tap target without making the row taller. */
+.review--edit .review__edit {
+    margin-block: calc((1.25em - var(--target)) / 2);
+}
+
+/* A spec sheet: the label left, the value right and bold. */
+.review--specs .review__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    padding-block: var(--space-2);
+}
+
+.review--specs .review__term {
+    font-size: var(--step-hint);
+}
+
+.review--specs .review__value {
+    font-weight: 600;
+    text-align: end;
+}
+
+/* Media rows (KYC photos): unchanged. */
 
 .review__thumb {
     width: 100%;

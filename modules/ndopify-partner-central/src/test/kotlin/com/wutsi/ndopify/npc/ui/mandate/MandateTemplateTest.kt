@@ -1048,13 +1048,17 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
 
         assertEquals("Sa recherche", page.selectFirst("#search-title")?.text())
+        assertEquals("review review--reference", page.selectFirst("[data-mandate-key-criteria]")?.attr("class"))
         val key = page.select("[data-mandate-key-criteria] .review__item")
         assertEquals(
             listOf("Secteurs", "Budget", "Emménagement", "Type de bien", "Autres précisions"),
             key.map { it.selectFirst("dt")?.text() },
         )
+        // The fragment keeps the criteria's line breaks (`review__multiline` = `white-space: pre-line`).
+        assertTrue(key.all { it.selectFirst("dd")!!.hasClass("review__multiline") })
         assertEquals("Maison, 3 chambres", key[3].selectFirst("dd")?.text())
         assertEquals("Voir tous les critères (3)", page.selectFirst("[data-mandate-more] summary")?.text())
+        assertEquals("review review--reference", page.selectFirst("[data-mandate-criteria]")?.attr("class"))
         assertEquals(3, page.select("[data-mandate-criteria] .review__item").size)
     }
 

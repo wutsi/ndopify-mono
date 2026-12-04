@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The plain rows of an info list (`DESIGN.md`, *Info lists*). The page keeps the <dl> and its variant class, so
+  its data-* hooks and any rich row (hint, photo, badge, link) stay in the page. */-->
+<th:block th:fragment="items(rows)">
+    <div class="review__item" th:each="row : ${rows}">
+        <dt class="review__term" th:text="${row.label}">Label</dt>
+        <dd class="review__value" th:classappend="${row.multiline} ? 'review__multiline'"
+            th:text="${row.value}">Valeur</dd>
+    </div>
+</th:block>
+</body>
+</html>

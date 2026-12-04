@@ -9,6 +9,7 @@ import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import org.junit.jupiter.api.Test
 import org.springframework.context.support.ResourceBundleMessageSource
 import java.time.LocalDate
@@ -110,7 +111,7 @@ class MandateDocumentReadingViewsTest {
     fun `an unknown key reads the generic label with its value`() {
         val view = reading(doc(fields = landTitleFields + DocumentField("position", "Chargée de clientèle")))
 
-        assertEquals(DocumentFieldRowView("Autre donnée", "Chargée de clientèle"), view.rows.last())
+        assertEquals(ReviewRowView("Autre donnée", "Chargée de clientèle"), view.rows.last())
     }
 
     @Test
@@ -124,7 +125,7 @@ class MandateDocumentReadingViewsTest {
             ),
         )
 
-        assertEquals(listOf(DocumentFieldRowView("Montant", "12,5M\u00A0FCFA")), view.rows)
+        assertEquals(listOf(ReviewRowView("Montant", "12,5M\u00A0FCFA")), view.rows)
     }
 
     @Test

@@ -161,7 +161,7 @@
                       th:if="${c.step == 'confirm'}"
                       th:action="@{/mandates/{id}/close/confirm(id=${c.mandateId})}">
                     <p class="close-hint">Vérifiez avant de fermer :</p>
-                    <dl class="review close-recap">
+                    <dl class="review review--reference close-recap">
                         <div class="review__item">
                             <dt class="review__term">Bien</dt>
                             <dd class="review__value" data-recap-property th:text="${c.recap.property}">Appartement · 3 chambres, Bonapriso — annonce n° 3012</dd>

@@ -31,6 +31,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient.UploadedPage
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
@@ -573,7 +574,7 @@ class MandateDocumentControllerTest {
         val result = mvc.perform(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID")).andReturn()
 
         val reading = model(result)["reading"] as DocumentReadingView
-        assertEquals(listOf(DocumentFieldRowView("Numéro du titre", "4521")), reading.rows)
+        assertEquals(listOf(ReviewRowView("Numéro du titre", "4521")), reading.rows)
     }
 
     @Test
