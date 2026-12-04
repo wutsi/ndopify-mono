@@ -24,12 +24,11 @@
     or a video call the agent makes from the property), the day and the time — the same 7 days starting tomorrow,
     08:00-20:00 every 30 min, as visit.html. On confirm the visit is CONFIRMED in one step: the client is e-mailed the
     date, the address and its 4-digit code, and the property's card on the mandate page carries it (Visites à venir).
-    Reached from "Planifier une visite", on the match card's "Pourquoi ce bien ?" line, which passes the property as
-    ?match= (preselected when it is still schedulable); a mandate without an accepted match, or not active, shows the
-    unavailable view.
-    PROTOTYPE: ?id=204 (one accepted match without a visit, 9008); &match=9008 preselects it. The visit is kept in the
-    session (KEYS.matches, by the match's state), and back on the mandate page "?visit=<matchId>" shows the
-    confirmation. 9008 is also the listing of mandate 203: closing on it closes that landlord's mandate too.
+    Reached from "Planifier une visite", next to the client's contact; a mandate without an accepted match, or not
+    active, shows the unavailable view.
+    PROTOTYPE: ?id=204 (one accepted match without a visit, 9008). The visit is kept in the session (KEYS.matches, by
+    the match's state), and back on the mandate page "?visit=<matchId>" shows the confirmation. 9008 is also the
+    listing of mandate 203: closing on it closes that landlord's mandate too.
 -->
 <body data-page="mandate-visit">
     <a class="skip-link" href="#main">Aller au contenu</a>
