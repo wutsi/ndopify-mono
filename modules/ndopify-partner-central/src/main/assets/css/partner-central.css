@@ -936,6 +936,22 @@ button.user-menu__item:hover {
     margin-block: calc((1.25em - var(--target)) / 2);
 }
 
+/* A spec sheet: the label left, the value right and bold. */
+.review--specs .review__item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    padding-block: var(--space-2);
+}
+
+.review--specs .review__term {
+    font-size: var(--step-hint);
+}
+
+.review--specs .review__value {
+    font-weight: 600;
+    text-align: end;
+}
+
 /* Media rows (KYC photos): unchanged. */
 
 .review__thumb {

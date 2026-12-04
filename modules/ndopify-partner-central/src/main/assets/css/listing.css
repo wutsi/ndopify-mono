@@ -772,32 +772,6 @@ html:has(.viewer[open]) {
 }
 
 /* Label left, value right, a hairline rhythm: the public page's spec list. */
-.listing-specs {
-    display: grid;
-    margin: 0;
-}
-
-.listing-specs > div {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-3);
-    padding-block: var(--space-2);
-}
-
-.listing-specs > div + div {
-    border-top: 1px solid var(--color-border);
-}
-
-.listing-specs dt {
-    font-size: var(--step-hint);
-}
-
-.listing-specs dd {
-    margin: 0;
-    font-weight: 600;
-    text-align: right;
-}
-
 /* The listing agent's note: quoted as written, line breaks kept. */
 .listing-notes {
     margin: 0;
