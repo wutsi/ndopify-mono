@@ -10,3 +10,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 
 | PRD | Slug | Status | Story | Prototype |
 | --- | --- | --- | --- | --- |
+| PRD-001 | offer-process | draft | — | `docs/prd/001-offer-process/prototype/` |
