@@ -8,8 +8,8 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
  * Anti-bypass: no code, no note, no address — the listing's line only, until the visit's page.
  *
  * On the mandate page the same card is a block inside the match or proposal it belongs to: [status] and [kindLabel]
- * carry its state, [whenText] its wording, and [matchId] finds that match/proposal. The Espace agent keeps the older
- * tag-and-when wording.
+ * carry its state, [whenText] its wording, and [matchId] finds that match/proposal. A match card shows the compact
+ * row instead — [whenLabel] then [type] — and the Espace agent keeps the older tag-and-when wording.
  */
 data class VisitCardView(
     val id: Long,
