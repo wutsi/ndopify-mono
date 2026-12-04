@@ -4345,9 +4345,8 @@
         // amount is omitted, with the base, whenever a figure is missing: the row then reads the share alone.
         //
         // #440: a LISTING mandate whose listing is published freezes the share (the server answers 409
-        // MANDATE_CO_BROKERAGE_LOCKED): no Modifier, and the hint says it is frozen — with an amount, it keeps the
-        // "reste une estimation" caveat. A SEARCH mandate, an unpublished listing and a CLOSED / CANCELLED mandate
-        // keep today's render and hint.
+        // MANDATE_CO_BROKERAGE_LOCKED): no Modifier. A SEARCH mandate, an unpublished listing and a CLOSED /
+        // CANCELLED mandate keep today's render.
         function coBrokerageFrozen(state) {
             if (MANDATES[id].party !== "bailleur") return false;
             if (ACTIVE_STATUSES.indexOf(state.status) === -1) return false;
@@ -4366,21 +4365,12 @@
             $("[data-co-brokerage-share]", section).textContent = info.share + "\u00A0%";
             var amount = $("[data-co-brokerage-amount]", section);
             var base = $("[data-co-brokerage-base]", section);
-            var hint = $("[data-co-brokerage-hint]", section);
             amount.hidden = info.amount == null;
             base.hidden = info.amount == null;
             if (info.amount != null) {
                 $("[data-co-brokerage-amount-value]", section).textContent = formatMoney(info.amount);
                 $("[data-co-brokerage-base-value]", section).textContent = formatMoney(info.base);
             }
-            var hintText = frozen
-                ? "Le co-courtage est figé depuis la publication de l'annonce" +
-                    (info.amount == null ? "." : " ; le montant reste une estimation.")
-                : info.amount == null ? null : info.sale
-                    ? "Estimé sur le prix du mandat ; le montant définitif dépend de la vente."
-                    : "Estimé sur " + info.leaseTerm + "\u00A0mois de loyer ; le montant définitif dépend du bail\u00A0signé.";
-            hint.hidden = hintText == null;
-            if (hintText != null) $("[data-co-brokerage-hint-text]", section).textContent = hintText;
         }
 
         // #486: the offer of an accepted match, in a grey box like the visit detail: the linked word "Offre" and its

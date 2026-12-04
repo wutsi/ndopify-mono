@@ -385,11 +385,10 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   `MandateController`'s secondary read — failing, no section), the row's parts — the share, the estimate and the base
   it was computed on (`CoBrokerageLabels.parts`: compact amounts, the base in parentheses — `50 % — 6,25M FCFA
   (sur 250M FCFA)`), the share alone without an estimate — each emphasised as the prototype does
-  (`CoBrokerageView.parts`) — and, with an estimate, the sentence naming the sale or the signed lease
-  (`CoBrokerageLabels.hint`). #440: once the mandate's listing is published (`Listing.publishedAt`, so PUBLISHED, SOLD
-  and RENTED alike), the section is frozen — no *Modifier* link, the share and its estimate still read, and the hint
-  says so (`CoBrokerageLabels.frozen`, keeping the estimate caveat when an amount is shown; a CLOSED / CANCELLED
-  mandate keeps its existing read-only state and estimate hint). The
+  (`CoBrokerageView.parts`). The section carries no hint of its own: *Termes du contrat*'s commission hint already
+  words what the estimate is computed on. #440: once the mandate's listing is published (`Listing.publishedAt`, so
+  PUBLISHED, SOLD and RENTED alike), the section is frozen — no *Modifier* link, the share and its estimate still read
+  (a CLOSED / CANCELLED mandate keeps its existing read-only state). The
   *Modifier* link only while the mandate is ACTIVE and its listing unpublished (`CoBrokerageView.editable`), to
   `GET|POST /mandates/{id}/co-brokerage` (`MandateCoBrokerageController`, `templates/mandate/co-brokerage.html`,
   `MandateCoBrokerageForm` /

@@ -152,11 +152,6 @@ object MandateViews {
             coBrokerage = coBrokerage?.let { offer ->
                 CoBrokerageView(
                     parts = CoBrokerageLabels.parts(offer, formatter),
-                    hint = if (status in MandateRules.ACTIVE && listingPublished) {
-                        CoBrokerageLabels.frozen(offer.amount != null)
-                    } else {
-                        offer.amount?.let { CoBrokerageLabels.hint(if (sale) null else mandate.leaseTerm) }
-                    },
                     editable = status in MandateRules.ACTIVE && !listingPublished,
                 )
             },
