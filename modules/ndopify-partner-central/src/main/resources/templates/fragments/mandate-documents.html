@@ -18,8 +18,8 @@
 */-->
 <section th:fragment="documents(section, mandateId, outcomeText, outcomeStyle)" class="home-section documents"
          aria-labelledby="documents-title" data-documents>
-    <div class="documents__head">
-        <div class="documents__title">
+    <div class="section-head">
+        <div class="section-head__title">
             <h2 id="documents-title">Documents</h2>
         </div>
         <a class="btn btn--secondary btn--compact" th:if="${section.writable and !section.atLimit}"

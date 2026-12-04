@@ -40,7 +40,11 @@
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column column--wide">
-            <p class="back-link"><a th:href="@{/#mandates-title}">← Retour à l'espace agent</a></p>
+            <div class="page-toolbar">
+                <p class="back-link"><a th:href="@{/#mandates-title}">← Retour à l'espace agent</a></p>
+                <a class="btn btn--secondary btn--compact" th:if="${mandate != null and mandate.editable}"
+                   th:href="@{/mandates/{id}/edit(id=${mandate.id})}" data-edit-link>Modifier le mandat</a>
+            </div>
 
             <!-- Locked: not found, or not (or no longer) the agent's to follow. -->
             <div class="alert alert--warning" th:if="${locked}" data-mandate-locked>
@@ -161,12 +165,6 @@
                     <div class="mandate-panel" th:if="${m.status.name() == 'ASSIGNED'}" data-panel="ASSIGNED">
                         <p>Confirmez <span th:text="${m.words.search}">sa recherche</span> avec
                             <span th:text="${m.words.the}">le client</span>, puis envoyez-lui le mandat à signer.</p>
-                        <!-- The contract's terms are confirmed on their own page (mandate/contract.html): no inline
-                             contract editing, and every send shows what the client is about to accept. -->
-                        <div class="mandate-panel__actions mandate-panel__actions--forward-last">
-                            <a class="btn btn--outline" th:href="@{/mandates/{id}/edit(id=${m.id})}" data-edit-link>Modifier le mandat</a>
-                            <a class="btn btn--primary" th:href="@{/mandates/{id}/contract(id=${m.id})}" data-send-link>Envoyer au client</a>
-                        </div>
                         <details class="assignment__details">
                             <summary>Comment ça marche&nbsp;?</summary>
                             <div class="assignment__details-body">
@@ -182,12 +180,6 @@
                     <div class="mandate-panel" th:if="${m.status.name() == 'PENDING_APPROVAL'}" data-panel="PENDING_APPROVAL">
                         <p th:if="${m.signatureDeadline}">Envoyé le <span th:text="${m.requestedAt}">15 octobre 2026</span> · à signer avant le
                             <strong data-signature-deadline th:text="${m.deadlinePassed} ? |${m.signatureDeadline} (dépassé)| : ${m.signatureDeadline}">22 octobre 2026</strong>.</p>
-                        <!-- The terms themselves are not repeated here: they sit in their own section (see Termes du
-                             contrat), and mandate/contract.html changes them (no inline contract editing). -->
-                        <div class="mandate-panel__actions mandate-panel__actions--forward-last">
-                            <a class="btn btn--outline" th:href="@{/mandates/{id}/edit(id=${m.id})}" data-edit-link>Modifier le mandat</a>
-                            <a class="btn btn--outline" th:href="@{/mandates/{id}/contract(id=${m.id})}" data-send-link>Renvoyer</a>
-                        </div>
                         <details class="assignment__details">
                             <summary>Comment ça marche&nbsp;?</summary>
                             <div class="assignment__details-body">
@@ -283,6 +275,63 @@
                                data-cancellation-reason></p>
                         </div>
                     </div>
+                </section>
+
+                <!--
+                    The contract's terms: reference data about the mandate, like the search below, not one step's
+                    action — and always visible, right under the progress. Before a contract exists on an editable
+                    mandate, the rows show the send page's defaults (MandateContractRules.prefill) with the note that
+                    they can be adjusted before sending; an ended mandate without a contract says it was never sent; a
+                    contract that can't be read says so and keeps the send action. Its one action, Envoyer au client /
+                    Renvoyer, sits on the heading's line as a light-blue compact link to the contract page; editing the
+                    mandate is the page-level action of the toolbar above.
+                -->
+                <section class="home-section" aria-labelledby="terms-title" data-terms-section>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" th:if="${m.editable}"
+                           th:href="@{/mandates/{id}/contract(id=${m.id})}" data-send-link
+                           th:text="${m.status.name() == 'PENDING_APPROVAL'} ? 'Renvoyer' : 'Envoyer au client'">Envoyer au client</a>
+                    </div>
+                    <dl class="review review--reference" th:if="${m.hasContract or m.termsPreview}">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
+                        </div>
+                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
+                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). -->
+                        <div class="review__item" th:if="${m.commission}">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span th:text="${m.commission}" data-terms-commission>7 % — 17,5M FCFA</span>
+                                <div class="hint terms__hint" th:if="${m.commissionHint != null}" data-terms-commission-hint>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p th:text="${m.commissionHint}">Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
+                        </div>
+                        <!-- Once signed only: before, there is no signature date and no end date. -->
+                        <div class="review__item" th:if="${m.approvedAt != null}">
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" th:text="${m.approvedAt}">20 octobre 2026</dd>
+                        </div>
+                        <div class="review__item" th:if="${m.approvedAt != null and m.validUntil != null}">
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" th:text="${m.validUntil}">28 mars 2027</dd>
+                        </div>
+                    </dl>
+                    <p class="section-note" th:if="${m.termsPreview}">Valeurs par défaut : vous pourrez les ajuster juste
+                        avant l'envoi.</p>
+                    <p class="section-note" th:if="${m.contractExpected and !m.hasContract}">Les termes du contrat ne
+                        peuvent pas être affichés pour le moment.</p>
+                    <p class="section-note" th:if="${!m.contractExpected and !m.hasContract and !m.termsPreview}">Le
+                        contrat n'a pas été envoyé.</p>
                 </section>
 
                 <!--
@@ -531,14 +580,14 @@
                 <!--
                     The mandate's co-brokerage share (#427): the part of its own commission a co-broking agent earns.
                     A mandate condition, not a contract term: shown on every status the page shows, with the server's
-                    estimate when a figure is known; the Modifier link only while the mandate is active. It sits just
-                    above the contract's terms, after the proposals and the matches.
+                    estimate when a figure is known; the Modifier link only while the mandate is active. It sits after
+                    the proposals and the matches.
                 -->
                 <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title"
                          th:if="${m.coBrokerage != null}" data-co-brokerage>
                     <div class="co-brokerage__head">
                         <h2 id="co-brokerage-title">Co-courtage</h2>
-                        <a class="btn btn--outline btn--compact" th:if="${m.coBrokerage.editable}"
+                        <a class="btn btn--secondary btn--compact" th:if="${m.coBrokerage.editable}"
                            th:href="@{/mandates/{id}/co-brokerage(id=${m.id})}"
                            th:attr="aria-label=|Modifier le co-courtage du mandat n° ${m.id}|"
                            data-co-brokerage-edit>Modifier</a>
@@ -567,46 +616,6 @@
                         <p th:text="${m.coBrokerage.hint}">Estimé sur le prix du mandat ; le montant définitif dépend de
                             la vente.</p>
                     </div>
-                </section>
-
-                <!--
-                    The contract's terms: reference data about the mandate, like the search below, not one step's
-                    action — so they are not repeated in the progress panels. Set when the mandate is sent
-                    (mandate/contract.html), hence absent until a contract exists.
-                -->
-                <section class="home-section" aria-labelledby="terms-title" th:if="${m.hasContract}" data-terms-section>
-                    <h2 id="terms-title">Termes du contrat</h2>
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Durée</dt>
-                            <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
-                        </div>
-                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
-                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). -->
-                        <div class="review__item" th:if="${m.commission}">
-                            <dt class="review__term">Commission</dt>
-                            <dd class="review__value">
-                                <span th:text="${m.commission}" data-terms-commission>7 % — 17,5M FCFA</span>
-                                <div class="hint terms__hint" th:if="${m.commissionHint != null}" data-terms-commission-hint>
-                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                                    <p th:text="${m.commissionHint}">Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
-                                </div>
-                            </dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Frais de visite</dt>
-                            <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
-                        </div>
-                        <!-- Once signed only: before, there is no signature date and no end date. -->
-                        <div class="review__item" th:if="${m.approvedAt != null}">
-                            <dt class="review__term">Signé le</dt>
-                            <dd class="review__value" th:text="${m.approvedAt}">20 octobre 2026</dd>
-                        </div>
-                        <div class="review__item" th:if="${m.approvedAt != null and m.validUntil != null}">
-                            <dt class="review__term">Valable jusqu'au</dt>
-                            <dd class="review__value" th:text="${m.validUntil}">28 mars 2027</dd>
-                        </div>
-                    </dl>
                 </section>
 
                 <!--
