@@ -3262,6 +3262,9 @@
     var OFFER_OPEN = ["DRAFT", "PENDING_BUYER", "SUBMITTED", "PENDING_OWNER"];
     // The listing side reads an offer from the buyer's approval onwards; never a draft, a pending buyer or a buyer's no.
     var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED"];
+    // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, expired
+    // or withdrawn one (a refusal is not something to act on; its own page keeps it).
+    var OFFER_SECTION_HIDDEN = ["REJECTED", "REJECTED_BY_BUYER", "EXPIRED", "WITHDRAWN"];
     // The tone says what the reader must do (DESIGN.md, Status badges): info while nothing is asked of the agent,
     // warning when the agent has something to do, success when the deal is done, neutral once it is over.
     var OFFER_TAGS = {
@@ -3361,6 +3364,10 @@
         return OFFER_OPEN.indexOf(offer.status) !== -1;
     }
 
+    function offerShownInSection(offer) {
+        return OFFER_SECTION_HIDDEN.indexOf(offer.status) === -1;
+    }
+
     // The offers of one match, newest first; a match has one open offer at most.
     function offersOfMatch(matchId) {
         return allOfferRecords().filter(function (offer) {
@@ -3374,8 +3381,8 @@
         return offersOfMatch(matchId).filter(offerIsOpen)[0] || null;
     }
 
-    // What a search's agent reads: every offer of the search's matches, newest first — the same records the match
-    // cards read, rolled up for the mandate page's Offres section (#486).
+    // What a search's agent reads: every offer of the search's matches, newest first. The mandate page's Offres
+    // section keeps the offers to follow (offerShownInSection); the match cards read the same records.
     function offersOfSearch(mandateId) {
         return allOfferRecords().filter(function (offer) {
             return offer.selfA && String(offer.searchMandateId) === String(mandateId);
@@ -3384,7 +3391,8 @@
         });
     }
 
-    // What the listing's side reads: its listing's offers from SUBMITTED onwards, newest first.
+    // What the listing's side reads: its listing's offers from SUBMITTED onwards, newest first. The Offres section
+    // keeps the offers to follow (offerShownInSection).
     function offersOfListing(listingId) {
         return allOfferRecords().filter(function (offer) {
             return offer.selfB && String(offer.listingId) === String(listingId) &&
@@ -4431,9 +4439,9 @@
                     "propriétaire : il l'approuve ou la refuse depuis le lien reçu par e-mail."
                 : "Les offres faites à votre client, de la plus récente à la plus ancienne.";
             empty.textContent = listingSide
-                ? "Aucune offre reçue. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
+                ? "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
                     "prête à être transmise à votre propriétaire."
-                : "Aucune offre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle " +
+                : "Aucune offre à suivre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle " +
                     "apparaîtra ici.";
             error.textContent = listingSide
                 ? "Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page."
@@ -4446,7 +4454,8 @@
                 return;
             }
             error.hidden = true;
-            var offers = mode === "none" ? [] : (listingSide ? offersOfListing(listing.id) : searchOffers);
+            var offers = (mode === "none" ? [] : (listingSide ? offersOfListing(listing.id) : searchOffers))
+                .filter(offerShownInSection);
             var template = $("[data-offers-template]", section);
             list.textContent = "";
             offers.forEach(function (offer) {
@@ -4464,20 +4473,9 @@
                     ? (offer.buyerName || "un client")
                     : offerPropertyLine(offer);
                 var answer = $("[data-offer-answer]", item);
-                if (listingSide && offer.status === "REJECTED") {
-                    answer.hidden = false;
-                    answer.textContent = "Refusée — " + (OFFER_REJECTION_REASONS[offer.rejectionReason] ||
-                        OFFER_REJECTION_REASONS.OTHER) + (offer.rejectionComment ? " : « " + offer.rejectionComment + " »" : "") +
-                        (offer.answeredBy === "OWNER_AGENT" ? " (refus déclaré par vous)" : "");
-                } else if (listingSide && offer.status === "ACCEPTED") {
+                if (listingSide && offer.status === "ACCEPTED") {
                     answer.hidden = false;
                     answer.textContent = "Le propriétaire a accepté : le mandat est clôturé et l'annonce retirée.";
-                } else if (listingSide && offer.status === "WITHDRAWN") {
-                    answer.hidden = false;
-                    answer.textContent = "L'agent de l'acheteur a retiré l'offre.";
-                } else if (listingSide && offer.status === "EXPIRED") {
-                    answer.hidden = false;
-                    answer.textContent = "Sans réponse du propriétaire : l'offre a expiré.";
                 }
                 list.appendChild(item);
             });
