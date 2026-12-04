@@ -547,7 +547,7 @@
                         conclut la vente avec vous.</p>
                     <p class="co-brokerage__intro" th:unless="${m.sale}">La part de votre commission que reçoit l'agent
                         qui conclut la location avec vous.</p>
-                    <dl class="review">
+                    <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Votre co-courtage</dt>
                             <dd class="review__value co-brokerage__value" data-co-brokerage-value>
@@ -576,7 +576,7 @@
                 -->
                 <section class="home-section" aria-labelledby="terms-title" th:if="${m.hasContract}" data-terms-section>
                     <h2 id="terms-title">Termes du contrat</h2>
-                    <dl class="review">
+                    <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Durée</dt>
                             <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>

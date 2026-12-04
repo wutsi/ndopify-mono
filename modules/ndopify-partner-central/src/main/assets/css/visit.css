@@ -480,15 +480,6 @@
     background: var(--color-surface);
 }
 
-.visit-summary .review__value {
-    font-weight: 600;
-}
-
-.visit-summary .review__multiline {
-    font-weight: 400;
-    white-space: pre-line;
-}
-
 .visit-feedback > * + * {
     margin-top: var(--space-3);
 }
