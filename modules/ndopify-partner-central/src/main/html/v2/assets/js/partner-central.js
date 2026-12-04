@@ -4338,9 +4338,10 @@
 
         // #486: the offer of an accepted match, in a grey box like the visit detail: the linked word "Offre" and its
         // status badge, or "Aucune offre" when the match has none. "Faire une offre" (a secondary button, shown by
-        // fillMatchOffer when the match can take one) sits under the box, on the left. The number is in the link's
-        // accessible name only (visually hidden), so the line stays short; the price is on the card's facts line and
-        // the offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists every offer.
+        // fillMatchOffer when the match can take one) sits inside the box, on its own line, on the left. The number
+        // is in the link's accessible name only (visually hidden), so the line stays short; the price is on the card's
+        // facts line and the offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists
+        // every offer.
         function fillOfferLink(link, offer) {
             link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
             link.textContent = "Offre";
