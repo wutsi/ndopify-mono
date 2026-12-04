@@ -69,6 +69,7 @@ spacing:
     lg: "0.75rem"
     xl: "1.5rem"
 rounded:
+    none: "0"
     full: "30px"
 assets:
     logo-light: src/main/html/assets/images/logo.png
@@ -135,6 +136,13 @@ components:
         backgroundColor: "{colors.surface-low}"
         textColor: "{colors.text-default}"
         typography: "{typography.body-md}"
+    card:
+        backgroundColor: "{colors.surface-lowest}"
+        textColor: "{colors.text-default}"
+        borderColor: "{colors.border-default}"
+        typography: "{typography.body-md}"
+        rounded: "{rounded.none}"
+        padding: "{spacing.xl}"
     card-title:
         typography: "{typography.body-md}"
         textAlign: center
@@ -218,8 +226,8 @@ primary button glow.
 
 Every interactive control is fully rounded ("pill", `30px` radius) — there are no sharp-cornered buttons. The
 outline button variant additionally uses a `1px solid` border in `border-default` (`#dfdfdf`) since it has no
-fill to define its edge. The source doc defines no radius for tables or cards — leave their corners unstyled
-(square) until specified.
+fill to define its edge. Cards are square (`rounded/none`, see *Cards*). The source doc defines no radius for
+tables — leave their corners unstyled (square) until specified.
 
 ## Components
 
@@ -355,11 +363,20 @@ the warning.
 
 ### Cards
 
-- **Title (`card-title`):** center-aligned. This is the only card styling the source doc defines — it does not
-  specify card background, border, padding, or radius. `textAlign` isn't one of the spec's recognized component
-  sub-tokens, same caveat as `borderColor` above: kept anyway since it's the most direct expression of a real,
-  source-doc-defined rule. Don't invent the rest of the card's styling (background/border/padding/radius); fall
-  back to plain text on the page background until the source doc is completed.
+- **Title (`card-title`):** center-aligned. This is the only card styling the source doc defines. `textAlign` isn't
+  one of the spec's recognized component sub-tokens, same caveat as `borderColor` above: kept anyway since it's the
+  most direct expression of a real, source-doc-defined rule.
+- **Box (established pattern, not in the source doc — Partner Central's `.assignment` / `.mandate-card` and the
+  public web app's `.card` already ship it identically):** a `surface-lowest` fill (white), a `1px solid`
+  `border-default` keyline, `xl` (`1.5rem`) inset on every side, and **square corners** (`rounded/none`, no radius)
+  with no shadow. The fill is the same white as `background-default`, so on a white page the keyline is what draws
+  the card: don't drop it, don't add a radius, don't add a shadow. A card that is deliberately denser (a match row,
+  `.match`; the boxed agent card, `.agent-card--standalone`) declares its own smaller inset and says why where it's
+  defined — the default stays `xl`.
+- **Interactive card:** a card that is one link makes the title's link cover the whole box (the card is
+  `position: relative`, the link's `::after` is `inset: 0`), so the target is the card, not the words. On hover the
+  keyline turns ink (`text-default`) and the title underlines; keyboard focus draws the focus ring on the card
+  itself, never on the covered link. The card never gets a fill change or a lift on hover.
 - **Content order on a list card (established pattern, Partner Central's mandate, match and visit cards):** the title
   is the link to the item; then one line of facts joined by " · " (score · quartier · **loyer en bref**, the amount in
   bold and short, see *Displaying values*); then the badges; then at most one line of status text ("Envoyé le …"),
@@ -533,8 +550,8 @@ Established implementation pattern (not specified in the source doc):
 
 ### Not yet specified
 
-The source doc does not define card background/border/padding/radius (beyond title alignment, above) or Tabs —
-don't invent styling for these; flag them as missing if needed before the source doc is updated.
+The source doc does not define Tabs — don't invent styling for them; flag them as missing if needed before the
+source doc is updated.
 
 ## Do's and Don'ts
 
@@ -544,6 +561,8 @@ don't invent styling for these; flag them as missing if needed before the source
   readability; don't skip the alternation, don't substitute `background-default`/`background-secondary`, and
   don't invent a third row color.
 - Don't give secondary or outline buttons a shadow — only the primary button has elevation.
+- Do give a card the `surface-lowest` fill, a `1px solid` `border-default` keyline, `xl` padding and square corners
+  (see *Cards*); don't add a radius or a shadow to it.
 - Do keep a wizard's forward button last in `.form__actions` and on the right; don't reorder the markup to move it.
 - Don't let "Suivant" submit an incomplete step: keep it `aria-disabled` until the step's `[required]` fields are
   filled — and don't render it inactive from the server, or the step can't be posted without JavaScript.
