@@ -53,9 +53,9 @@ object MandateViews {
     /**
      * [contract], [customer] and [accepted] (the mandate's accepted offer) are null when the mandate has none or they
      * can't be loaded: the lines that need them are left out. An editable mandate that never had a contract shows the
-     * send page's default terms as a preview ([termsPreview]); a mandate that points at a contract whose read failed
-     * shows neither. [listingPublished] freezes the co-brokerage share of a LISTING mandate whose listing was published
-     * (#440).
+     * send page's default terms as a preview ([MandateView.termsPreview]); a mandate that points at a contract whose
+     * read failed shows neither. [listingPublished] freezes the co-brokerage share of a LISTING mandate whose listing
+     * was published (#440).
      */
     fun of(
         mandate: Mandate,
