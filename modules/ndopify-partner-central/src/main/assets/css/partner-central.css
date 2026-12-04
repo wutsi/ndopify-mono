@@ -878,7 +878,8 @@ button.user-menu__item:hover {
     border-top: 1px solid var(--color-border);
 }
 
-.review__item:first-child {
+/* Doubled class: wins over a variant's own block padding (same specificity otherwise). */
+.review .review__item:first-child {
     padding-top: 0;
 }
 
