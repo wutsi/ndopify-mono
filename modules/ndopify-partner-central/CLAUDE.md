@@ -36,7 +36,11 @@ the feature, ex: `profile/edit.html`; `error/403.html` / `404.html`; fragments s
 key for a landlord's listing, from the views' `owner`; `fragments/agent-card.html`, the one standard card that names
 another agent — photo or initials, name linked to `/agent?id=&back=…`, WhatsApp text link, no phone number — built by
 `ui/agent/AgentCardViews.of`, used as a card footer on the visit, proposal and match cards and boxed (`standalone`) on
-the visit and the read-only listing pages; a null `AgentCardView` renders "un autre agent"), and page scripts in
+the visit and the read-only listing pages; a null `AgentCardView` renders "un autre agent";
+`fragments/review.html`, the label/value info list — `items(rows)` renders a `List<ReviewRowView>`
+(`ui/common/ReviewRowView`) inside the page's own `<dl class="review review--{variant}">`, whose variants, anatomy
+and inline-rich-row rule are in `DESIGN.md` (*Info lists*); the page keeps the `<dl>`, its variant class and its
+`data-*` hooks, never a `.review` layout rule), and page scripts in
 `src/main/assets/js/`, one per page (`<page>.js`, picked by the body's `data-page`) plus `partner-central.js` /
 `util.js`. `src/main/resources/messages.properties` is the module's only message bundle (Spring Boot's default
 `MessageSource`, basename `messages`): the words keyed by data ndopify-server sends — `document.field.<key>` and

@@ -361,6 +361,32 @@ the warning.
   the alternation itself but not a starting row (first row default vs. alt) — pick either, consistently, per
   table.
 
+### Info lists (review)
+
+A label/value sheet of one entity: a wizard recap, a mandate's terms, a completed visit, a document's fields, a
+listing's specs. Established pattern, in `partner-central.css` (and the e-signature stylesheet, which ships the same
+component):
+
+- **Anatomy:** `<dl class="review review--{variant}">`, one `.review__item` per fact: a `.review__term` (600) and one
+  `.review__value` (a second `.review__value` holds a `.review__edit` link). The hairline is a `border-top` on
+  `.review__item + .review__item`, never after the last row; the first row has no top padding.
+  `.review__multiline` keeps the line breaks the user typed.
+- **One variant per list**, in the list's class; the bare `.review` is the anatomy, not a look:
+
+  | Variant | Where | Layout |
+  |---|---|---|
+  | `--edit` | Wizard recaps (join, offer-property, find-property) | Term full width; the value and *Modifier* on one line, value left, edit right. |
+  | `--reference` | Mandate terms, co-brokerage, key and more criteria; assignment details; completed visit; close recap; contract preview; document fields; e-signature summary | Two columns `minmax(6.5rem, 12rem) minmax(0, 1fr)` at every width, `md` block padding, term at hint size. |
+  | `--specs` | Listing sheet (*Le bien*, *Loyer et conditions*) | Label left at hint size, value right and bold. |
+  | `--media` | KYC photos | Term left, edit right from 640px, thumbnails full width under it. |
+
+- **Rows the view builds go through the fragment.** A `List<ReviewRowView>` (label, value, multiline) renders with
+  `fragments/review.html :: items(rows)` inside the page's own `<dl>`; the page keeps its variant class and its
+  `data-*` hooks. A row with markup (photo, hint, badge, link, share, two values) stays inline with the same classes
+  and still carries the variant. Values go through the module's `TenantFormatter`.
+- **No page overrides and no trailing rule:** a page stylesheet never restyles `.review`; its layout lives in the
+  component's own sheet.
+
 ### Cards
 
 - **Title (`card-title`):** center-aligned. This is the only card styling the source doc defines. `textAlign` isn't
@@ -561,6 +587,9 @@ source doc is updated.
   readability; don't skip the alternation, don't substitute `background-default`/`background-secondary`, and
   don't invent a third row color.
 - Don't give secondary or outline buttons a shadow — only the primary button has elevation.
+- Do give every info list one variant and keep its layout in `partner-central.css`; don't restyle `.review__item`
+  from a page stylesheet.
+- Do put the hairline between rows; don't draw a rule after the last row.
 - Do give a card the `surface-lowest` fill, a `1px solid` `border-default` keyline, `xl` padding and square corners
   (see *Cards*); don't add a radius or a shadow to it.
 - Do keep a wizard's forward button last in `.form__actions` and on the right; don't reorder the markup to move it.
