@@ -63,6 +63,7 @@ class MandateVisitControllerTest {
     private lateinit var mvc: MockMvc
 
     private val match = MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED)
+    private val second = MatchFixtures.MATCH_C.copy(id = 9002, mandateId = 201, status = MatchStatus.ACCEPTED)
 
     @BeforeEach
     fun setUp() {
@@ -130,8 +131,32 @@ class MandateVisitControllerTest {
         assertEquals("Ray Sponsible", model(result)["clientName"])
         assertEquals(7, (model(result)["days"] as List<*>).size)
         assertEquals(25, (model(result)["times"] as List<*>).size)
-        assertEquals(MandateVisitForm(), model(result)["form"])
+        assertEquals(MandateVisitForm(matchId = "9001"), model(result)["form"])
         assertTrue(errors(result).isEmpty())
+    }
+
+    @Test
+    fun `show - match preselects that accepted property`() {
+        doReturn(listOf(match, second)).whenever(matchClient).search(listOf(201), listOf(MatchStatus.ACCEPTED))
+        doReturn(emptyList<VisitSummary>())
+            .whenever(visitClient).searchByMatches(AGENT.id, VisitRules.OPEN, listOf(9001L, 9002L))
+        doReturn(
+            listOf(
+                MatchFixtures.LISTING_A.copy(title = "Nice apartment"),
+                MatchFixtures.LISTING_C.copy(title = "Small apartment"),
+            ),
+        ).whenever(listingClient).searchByIds(any())
+
+        val result = mvc.perform(get("/mandates/201/visits?match=9002")).andReturn()
+
+        assertEquals(MandateVisitForm(matchId = "9002"), model(result)["form"])
+    }
+
+    @Test
+    fun `show - an unknown match falls back to the first accepted property`() {
+        val result = mvc.perform(get("/mandates/201/visits?match=9999")).andReturn()
+
+        assertEquals(MandateVisitForm(matchId = "9001"), model(result)["form"])
     }
 
     @Test

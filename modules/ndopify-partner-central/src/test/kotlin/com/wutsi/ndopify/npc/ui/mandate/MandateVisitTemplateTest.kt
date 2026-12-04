@@ -126,11 +126,11 @@ class MandateVisitTemplateTest {
         assertNotNull(page.selectFirst("nav.user-menu"))
         assertEquals("/mandates/201", page.selectFirst(".back-link a")?.attr("href"))
 
-        // The accepted properties, one option each; the browser picks the first until the agent chooses
+        // The accepted properties, one option each; the first is preselected without a named match
         val property = page.selectFirst("select#matchId")!!
         assertEquals(listOf("9001", "9002"), property.select("option").map { it.attr("value") })
         assertEquals("Nice apartment — annonce n° 3012", property.select("option")[0].text())
-        assertEquals(0, property.select("option[selected]").size)
+        assertEquals("9001", property.selectFirst("option[selected]")?.attr("value"))
 
         // The 7 days and the 25 times of the tenant's slots
         assertEquals(7, page.select("select#date option").size)
@@ -148,6 +148,20 @@ class MandateVisitTemplateTest {
         assertEquals(0, page.select("script[src]").count { it.attr("src").contains("visit.js") })
         // The shared bundle still opens the account menu, as on every signed-in page
         assertNotNull(page.selectFirst("script[src=/assets/dist/app.min.js]"))
+    }
+
+    @Test
+    fun `the match parameter preselects that property`() {
+        val page = render(get("/mandates/201/visits?match=9002"))
+
+        assertEquals("9002", page.selectFirst("select#matchId option[selected]")?.attr("value"))
+    }
+
+    @Test
+    fun `an unknown match falls back to the first accepted property`() {
+        val page = render(get("/mandates/201/visits?match=9999"))
+
+        assertEquals("9001", page.selectFirst("select#matchId option[selected]")?.attr("value"))
     }
 
     @Test

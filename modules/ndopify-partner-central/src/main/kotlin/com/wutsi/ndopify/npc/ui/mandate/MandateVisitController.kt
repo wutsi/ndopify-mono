@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
@@ -36,11 +37,13 @@ import java.util.Date
 
 /**
  * Booking a visit for a property the customer accepted (`mandate/visit.html`), on its own page rather than a form on
- * the mandate page: the agent has called the customer on WhatsApp (the mandate page's contact block), and confirms here
- * the property, the day, the time and the type. The visit is created `CONFIRMED`, so the customer is e-mailed the date,
- * the address and its code at once; the mandate page's card then carries it in *Visites à venir*.
+ * the mandate page: the agent has called the customer on WhatsApp (the mandate page's contact block), then books from
+ * the accepted match's card, which passes `?match=` to preselect that property and confirms here the property, the day,
+ * the time and the type. The visit is created `CONFIRMED`, so the customer is e-mailed the date, the address and its
+ * code at once; the mandate page's card then carries it in *Visites à venir*.
  *
- * `GET /mandates/{id}/visits` offers the mandate's ACCEPTED matches without an open visit. A mandate that isn't
+ * `GET /mandates/{id}/visits` offers the mandate's ACCEPTED matches without an open visit, the named one selected and
+ * the first accepted property otherwise (a hand-edited or unknown id never leaves the picker empty). A mandate that isn't
  * APPROVED, or one the customer has no accepted match left in, redirects to its page; an unknown, another agent's or
  * unreadable one goes to `/`. `POST` validates the answers ([MandateVisitRules]), then books through
  * [NdVisitClient.createForMatch] and comes back to the mandate's contact block with the
@@ -74,7 +77,11 @@ class MandateVisitController(
     }
 
     @GetMapping
-    fun show(@PathVariable id: String, model: Model): String {
+    fun show(
+        @PathVariable id: String,
+        @RequestParam(name = "match", required = false) match: String?,
+        model: Model,
+    ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
@@ -85,7 +92,7 @@ class MandateVisitController(
         if (matches.isEmpty()) {
             return "redirect:/mandates/${mandate.id}"
         }
-        return render(agent, mandate, matches, MandateVisitForm(), emptyMap(), model)
+        return render(agent, mandate, matches, MandateVisitForm(matchId = preselected(match, matches)), emptyMap(), model)
     }
 
     @PostMapping
@@ -179,6 +186,16 @@ class MandateVisitController(
         lookup("mandate $id") { mandateClient.get(id) }
 
     private fun back(id: Long): String = "redirect:" + BACK.format(id)
+
+    /**
+     * The property the card that opened the page named, or the first accepted one: a hand-edited or unknown id never
+     * leaves the picker empty.
+     */
+    private fun preselected(match: String?, matches: List<Match>): String =
+        match?.trim()?.toLongOrNull()
+            ?.takeIf { id -> matches.any { it.id == id } }
+            ?.toString()
+            ?: matches.first().id.toString()
 
     private fun errorCode(ex: HttpClientErrorException): String? =
         try {
