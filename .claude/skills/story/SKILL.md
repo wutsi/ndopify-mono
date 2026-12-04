@@ -30,7 +30,7 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
 | `ship <story-id>` | `developer` → `reviewer` → `deployer` | the chain in *Ship* |
 | `ship <story-id> --to-review` | `developer` → `reviewer` | `OUTCOME: staged`, `STATUS: <tracker.statuses.review>` |
 
-`designer` is the analyst's child: the analyst dispatches it for a UI story. Never dispatch it from this skill.
+`designer` is a child of the analyst (a story) or the product-manager (a PRD). Never dispatch it from this skill.
 
 ## Dispatch
 

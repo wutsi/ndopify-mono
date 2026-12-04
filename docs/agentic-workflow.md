@@ -1,13 +1,14 @@
 # How we build
 
-Every change is a story on the GitHub board, and five agents take it from Backlog or Triaged to In Testing — and to Done
-once you have tested it. You file and triage the story, answer the questions the agents raise, approve the prototype when the
-story changes UI, and decide when to ship. You do not write the plan, the code or the review yourself unless you
-choose to.
+Every change is a story on the GitHub board, and six agents take it from the feature's product definition to In
+Testing — and to Done once you have tested it. The `product-manager` writes the PRD (and has its UI prototype built)
+before the story; the story agents then take it from Backlog or Triaged. You file and triage the story, answer the
+questions the agents raise, approve the PRD and the prototype, and decide when to ship. You do not write the plan,
+the code or the review yourself unless you choose to.
 
 For a single story, the entry point is the `story` skill; a whole sprint uses `ship-sprint`. Do not dispatch
 `analyst`, `developer`, `reviewer` or `deployer` directly — they rely on the skill to pass the mode, the id and the
-repository path. What each skill does is in [`.claude/skills/README.md`](../.claude/skills/README.md).
+repository path. `product-manager` is the exception: invoke it directly for a feature's PRD. What each skill does is in [`.claude/skills/README.md`](../.claude/skills/README.md).
 
 ## The board
 
@@ -30,16 +31,18 @@ Backlog. Groom it from there, or move it to Triaged first when you want to mark 
 rewrites the body, asks its questions, adds the acceptance criteria and the `UI: yes|no` flag, and has the prototype
 built when the story changes UI.
 
-A feature that needs a product description first goes through the `prd` skill: it creates `docs/prd/<NNN>-<slug>/`
-(the PRD plus its `prototype/`), and the story cites `PRD-NNN`; the analyst then briefs the designer with that
-folder's `prototype/`.
+A feature that needs a product description first goes through the `product-manager` agent: it runs the `prd` skill and
+creates `docs/prd/<NNN>-<slug>/`, then — for a `UI: yes` feature — has the designer build and approve `prototype/` in
+that folder. The story cites `PRD-NNN`, and the analyst reuses the approved prototype instead of dispatching the
+designer again.
 
 ## The agents
 
 | Agent | Role | Model | May / may not |
 | --- | --- | --- | --- |
+| `product-manager` | Writes the PRD, and has the UI prototype built for a UI feature | `deepseek/deepseek-v4-pro#high` | may edit only `docs/prd/`, run shell commands, and launch only `designer`; never files the story, writes production code or a plan |
 | `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the default branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
-| `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under the module's `src/main/html/`; no production code, no git, no issue edits; launched by the analyst, never by you |
+| `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under `prototype.dir` or a PRD's `prototype/`; no production code, no git, no issue edits; launched by the analyst or the product-manager, never by you |
 | `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
 | `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head; never moves a story to Done |
@@ -58,6 +61,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 
 | Command | Agent | What it does |
 | --- | --- | --- |
+| `Run the product-manager for <feature>` | `product-manager` (with `designer` for UI) | PRD in `docs/prd/<NNN>-<slug>/` with its approved prototype; then file the story citing `PRD-NNN` |
 | `story groom <story-id>` | `analyst` (with `designer` for UI) | Backlog/Triaged → Ready: enriched story, approved prototype, plan on the default branch |
 | `story implement <story-id>` | `developer` | Ready → In review: branch, code, tests, pull request (`story push` is an alias) |
 | `story review <pr-number>` | `reviewer` | the review loop on the pull request |
@@ -109,7 +113,8 @@ Below all of them: [`MEMORY.md`](../MEMORY.md) — the lessons with no other hom
 - file and triage stories, and keep the board honest;
 - run the QA on a story in In Testing and move it to Done once it passes;
 - prune `MEMORY.md` at `Done`: promote an entry that generalises, delete the one that went stale;
-- answer `GATE: question` (a product or plan decision) and approve `GATE: prototype` after reviewing the changed paths;
+- answer `GATE: question` (a product or plan decision), approve the PRD, and approve `GATE: prototype` after reviewing
+  the changed paths;
 - decide the product questions the agents escalate, one at a time;
 - choose when to `ship` or to `ship-sprint`; if the final review is blocked, fix its findings (or run
   `story implement <id>`, the only mode that addresses a final review) and rerun `story review <pr-number>`, which

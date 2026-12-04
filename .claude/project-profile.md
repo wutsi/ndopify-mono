@@ -89,6 +89,6 @@ shared_modules:
     version_property: ndopify-web-core.version
 ```
 
-**Static permissions:** the analyst's `edit` permission is bound to `plans.dir`, and the designer's to
-`prototype.dir` and every PRD's `prototype/` folder; the analyst's `git push` allow is `origin *`. Update the agent
-file if a repository moves one of those directories.
+**Static permissions:** the product-manager's `edit` permission is bound to `prd.dir`, the analyst's to `plans.dir`,
+and the designer's to `prototype.dir` and every PRD's `prototype/` folder; the analyst's `git push` allow is
+`origin *`. Update the agent file if a repository moves one of those directories.

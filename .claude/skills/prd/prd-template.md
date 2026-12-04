@@ -1,6 +1,7 @@
 # <Feature name>
 
 **PRD:** PRD-NNN · **Status:** draft · ready for design
+**UI:** yes|no
 **Created:** YYYY-MM-DD
 **Sources:** <product document> · <issue> · <files / prior art>
 

@@ -11,6 +11,7 @@ it.
 OUTCOME: done|handoff|gate|blocked
 GATE: question|prototype|approval|-
 STORY: #<id>|-
+PRD: <path or URL>|-
 BRANCH: <branch>|-
 WORKTREE: <path>|-
 PR: <number or URL>|-

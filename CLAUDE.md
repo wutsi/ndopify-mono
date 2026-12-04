@@ -46,7 +46,7 @@ module-specific guidance there, and in this file only what applies to several mo
   `images/` (screenshots and diagrams the PRD embeds); `docs/prd/README.md` indexes them as `PRD-NNN`.
 - `docs/superpowers/plans/YYYY-MM-DD-<topic>.md` — implementation plans, kept after the work as the design record
   (ex: `2026-10-14-mandate-dispatch.md`); `docs/reviews/YYYY-MM-DD-code-review.md` — code reviews.
-- `.claude/agents/`, `.claude/skills/` — the story workflow's agents and skills; `.claude/references/engineering/` — the
+- `.claude/agents/`, `.claude/skills/` — the workflow's agents and skills; `.claude/references/engineering/` — the
   project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);
   `docs/agentic-workflow.md` is the human-facing page for the board, the agents and the review loop.
 - `MEMORY.md` — the lessons with no other home (see *Memory* under *Cross-module rules* below).
@@ -197,7 +197,7 @@ The detail is in each module's `CLAUDE.md`; these hold across modules:
   badge tones, outcome flashes, destructive actions, contact links) of every web app and prototype — the tokens DS-1
   binds to. A UI rule shared by several web apps goes there, not in a module's `CLAUDE.md`.
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
-  and never delete or "clean up" anything in it. A feature with a PRD builds and approves its prototype in
+  and never delete or "clean up" anything in it. The `product-manager` has a feature's prototype built and approved in
   `docs/prd/<NNN>-<slug>/prototype/`; the implementation ports the approved pages into the module's `src/main/html/`.
   Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: a change to `ndopify-dto` needs a DTO release before the modules using it can be deployed (see
@@ -236,7 +236,8 @@ real-Thymeleaf template tests in the web apps.
 
 `.claude/references/engineering/` holds the rule sets the `analyst`, `developer` and `reviewer` agents enforce, each
 naming rules by ID (the `analyst` commits a plan to them, the `developer` and `reviewer` cite them in code and review);
-the `designer` reads the web and privacy sets. They are project-agnostic and name no repository, module or framework,
+the `designer` and the `product-manager` read the web and privacy sets. They are project-agnostic and name no
+repository, module or framework,
 and each is registered in `.claude/project-profile.md` under `references` — an unregistered file is read by nobody:
 
 - `coding-principles.md` — SOC, DOC, DRY, KISS, TDD, YAGNI

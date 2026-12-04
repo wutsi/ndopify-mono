@@ -58,7 +58,7 @@ To drive the story workflow you also need the agent runtime, not only the app:
 2. Sign in to GitHub with an account that can read this repository and edit the `ndopify` project board:
    `gh auth login`. The agents create branches, pull requests and board updates through `gh`.
 3. Export the key the agents use:
-   - `DEEPSEEK_API_KEY` (above) for all five agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
+   - `DEEPSEEK_API_KEY` (above) for all six agents, on `deepseek-flash` and `deepseek-v4-pro` — the application only
      needs it for its AI features.
 4. Install the design skills the `designer` agent loads, under `~/.config/opencode/skills/` (or `~/.claude/skills/`):
    [`ux-journey-architect`](https://github.com/Cornjebus/neo-user-journey),

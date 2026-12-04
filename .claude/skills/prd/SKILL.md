@@ -31,7 +31,8 @@ Create `<prd.dir>/<NNN>-<slug>/` and write its `README.md` from `prd-template.md
 
 - `NNN` is the next free three-digit number in `<prd.dir>/README.md`; never reuse one. The folder is `NNN-<slug>`.
 - The folder is the PRD's home: `README.md` (the PRD), `prototype/` (the HTML the designer builds), `images/` (screenshots and diagrams the PRD embeds). Add the artifact folders as their content arrives.
-- Add or update the PRD's row in `<prd.dir>/README.md`: number, slug, status, story link, prototype path. When the index does not exist, create it with those columns.
+- Add or update the PRD's row in `<prd.dir>/README.md`: number, slug, status, story link, prototype path. Status is `draft` until the owner approves, then `ready`; the product-manager fills the prototype column after approving the prototype. When the index does not exist, create it with those columns.
+- Set the header's `UI: yes|no` during the interview; a `yes` makes §6 and §11 required.
 - Cite the PRD as `PRD-NNN` in the story body; the id survives a folder rename.
 
 - English; UI copy examples in French.
@@ -41,7 +42,9 @@ Create `<prd.dir>/<NNN>-<slug>/` and write its `README.md` from `prd-template.md
 
 ## 4. Gate
 
-Show the path and a five-line summary, then ask for approval. Approved: commit the folder to the default branch, cite `PRD-NNN` in the story; the analyst resolves it and briefs the designer with `<prd.dir>/<NNN>-<slug>/prototype`. Stop: never write the plan, a prototype, or code. Not approved: back to §2.
+Show the path and a five-line summary, then ask for approval. Approved: set the index row to `ready` and cite
+`PRD-NNN` in the story. Publishing is the caller's — the product-manager commits after the prototype. Stop: never
+write the plan, a prototype, or code. Not approved: back to §2.
 
 ## Red flags
 

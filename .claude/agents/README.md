@@ -1,7 +1,7 @@
-# The story agents
+# The agents
 
-The five agent definitions that run the story workflow — `analyst`, `designer`, `developer`, `reviewer`, `deployer`.
-Their roles, models and permissions are in
+The six agent definitions that run the workflow — `product-manager`, `analyst`, `designer`, `developer`, `reviewer`,
+`deployer`. Their roles, models and permissions are in
 [`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#the-agents); this page covers what each one needs in order
 to run.
 
@@ -10,8 +10,9 @@ Each file is an agent prompt with its permissions in the frontmatter: OpenCode r
 [`../../opencode.jsonc`](../../opencode.jsonc) and the repository values in
 [`../project-profile.md`](../project-profile.md).
 
-`designer` is the analyst's child: the analyst dispatches it for a story that changes UI, and no other agent does.
-Which mode dispatches whom is in [`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#running-it). Every
+`designer` is the child of the `analyst` (a story) or the `product-manager` (a PRD): each dispatches it for a feature
+that changes UI, and no other agent does. Which mode dispatches whom is in
+[`docs/agentic-workflow.md`](../../docs/agentic-workflow.md#running-it). Every
 agent's final message is its report, in the shape of [`../agent-report.md`](../agent-report.md) — that file is a
 template and is never edited.
 
@@ -26,6 +27,7 @@ it mid-story. Installation (the plugin, the three repositories, the keys) is in
 
 | Agent | Skills it must be able to load |
 | --- | --- |
+| `product-manager` | `superpowers:brainstorming`, and the `prd` skill (which loads the rest) |
 | `analyst` | `superpowers:brainstorming`, `superpowers:writing-plans` |
 | `developer` | `superpowers:using-git-worktrees`, `superpowers:subagent-driven-development` (or `superpowers:executing-plans` when subagents are unavailable), `superpowers:test-driven-development`, `superpowers:verification-before-completion` |
 | `reviewer` | `superpowers:receiving-code-review`, `superpowers:verification-before-completion` |
@@ -46,12 +48,15 @@ Their output is governed by the prototype process (`UX-1`–`UX-5`) in
 
 ### Skills in this repository
 
-`story` and `ship-sprint` ship here and need no install; see [`../skills/README.md`](../skills/README.md).
+`prd`, `story` and `ship-sprint` ship here and need no install; see [`../skills/README.md`](../skills/README.md).
+`product-manager` also loads `prd`, and through it `grill-with-docs` (`grilling` and `domain-modeling`), installed in
+the agent environment like the Superpowers skills.
 
 ## What a run also needs
 
-Beyond the skills: a `gh` login that can read this repository and edit the `ndopify` board, the agents' API keys, and a
-profile with `platform: github` — an agent stops and asks when the profile is missing or a value it needs is absent.
+Beyond the skills: story runs need a `gh` login that can read this repository and edit the `ndopify` board, the
+agents' API keys, and a profile with `platform: github` — an agent stops and asks when the profile is missing or a
+value it needs is absent.
 All of it is in [`../../CONTRIBUTING.md#agent-runtime`](../../CONTRIBUTING.md#agent-runtime), with the board and the
 review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md).
 

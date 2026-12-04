@@ -116,7 +116,7 @@ text and the comments, and add:
 - acceptance criteria, testable (Given/When/Then, observable behavior, no implementation detail);
 - dependencies, risks, assumptions, out of scope — *dependencies* names every story-level prerequisite (the stories
   whose merged work the plan builds on), and §5 turns each open one into a `blockedBy` link;
-- `UI: yes|no` — whether it changes user-facing UI;
+- `UI: yes|no` — whether it changes user-facing UI; when a PRD exists, its `UI:` decides;
 - `Shared code: none|<packages>` — whether it changes shared libraries/packages that need their own release.
 
 Update the description (and the title, when a shorter, clearer one fits) with `gh issue edit`. Write the body to
@@ -125,9 +125,12 @@ Update the description (and the title, when a shorter, clearer one fits) with `g
 ## 2. Prototype (when `UI: yes`)
 
 When the story cites a PRD (`PRD-NNN`), resolve it by matching `NNN-*` under `prd.dir` and read its `README.md`: it
-is the product input, and its `prototype/` folder is the design workspace. A missing or ambiguous match is a question.
+is the product input, and its `prototype/` folder is the design workspace. Take `UI:` from the PRD. A missing or
+ambiguous match is a question.
 
-Brief the `designer` subagent before writing the plan. The brief must contain:
+When the PRD index marks it `ready` and its Prototype column is set, the prototype is already approved: use it, add
+its paths to the story, and skip the designer dispatch. Otherwise brief the `designer` subagent before writing the
+plan. The brief must contain:
 
 - the story id, title, and the enriched story body and acceptance criteria;
 - the prototype directory: for a story that cites a PRD (`PRD-NNN`), that PRD's `prototype/` folder under `prd.dir`;
