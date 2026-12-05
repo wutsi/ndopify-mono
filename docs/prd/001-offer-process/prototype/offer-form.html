@@ -70,7 +70,6 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -129,11 +128,8 @@
                         <p class="field__counter" id="comment-counter">0 / 1 000</p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents" aria-describedby="offer-documents-hint offer-documents-cap">
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint" id="offer-documents-hint">Seules les données lues sur les documents de
-                            votre mandat sont reprises. Le document n'est pas joint et son contenu n'est pas
-                            partagé.</p>
+                    <fieldset class="choices" id="offer-documents" aria-describedby="offer-documents-cap">
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PAY_SLIP" checked>
@@ -199,7 +195,6 @@
                             <dd class="review__value">250M FCFA</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la vente</legend>
@@ -233,11 +228,8 @@
                         <p class="field__counter" id="commentSale-counter">0 / 1 000</p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents-sale" aria-describedby="offer-documents-sale-hint">
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint" id="offer-documents-sale-hint">Seules les données lues sur les documents
-                            de votre mandat sont reprises. Le document n'est pas joint et son contenu n'est pas
-                            partagé.</p>
+                    <fieldset class="choices" id="offer-documents-sale" aria-describedby="offer-documents-sale-cap">
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
@@ -265,7 +257,7 @@
                                     <span class="choice__detail">Solde moyen : 12 000 000 FCFA</span></span>
                             </label>
                         </div>
-                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                        <p class="field__hint" id="offer-documents-sale-cap">Cinq documents au plus peuvent être annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
@@ -293,7 +285,7 @@
                                 <li><a href="#advanceRentErrors">L'avance sur loyer</a></li>
                                 <li><a href="#securityDepositErrors">La caution</a></li>
                                 <li><a href="#commentErrors">Le commentaire</a></li>
-                                <li><a href="#offer-documents-errors">Les documents annoncés</a></li>
+                                <li><a href="#offer-documents-errors">Les documents</a></li>
                             </ul>
                         </div>
                     </div>
@@ -308,7 +300,6 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -377,10 +368,8 @@
                         <p class="field__error" id="commentErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Le commentaire dépasse 1 000 caractères.</span></p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents-errors" aria-describedby="offer-documents-errors-hint offer-documents-error">
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint" id="offer-documents-errors-hint">Seules les données lues sur les
-                            documents de votre mandat sont reprises.</p>
+                    <fieldset class="choices" id="offer-documents-errors" aria-describedby="offer-documents-error">
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices" aria-invalid="true" aria-describedby="offer-documents-error">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PAY_SLIP" checked>
@@ -438,7 +427,6 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -494,7 +482,7 @@
                     </div>
 
                     <fieldset class="choices" id="offer-documents-no-documents">
-                        <legend class="choices__legend">Documents annoncés</legend>
+                        <legend class="choices__legend">Documents</legend>
                         <div class="empty-state">
                             <p>Aucun document dans ce mandat. Vous pouvez enregistrer l'offre sans document : votre
                                 client présentera ses justificatifs au propriétaire.</p>
@@ -527,8 +515,6 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon
-                        et faites une offre depuis l'autre bien accepté du mandat.</p>
                     <input type="hidden" name="version" value="4">
 
                     <fieldset class="choices">
@@ -584,10 +570,8 @@
                         <p class="field__counter" id="commentEdit-counter">108 / 1 000</p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents-edit">
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint">Seules les données lues sur les documents de votre mandat sont reprises.
-                            Le document n'est pas joint et son contenu n'est pas partagé.</p>
+                    <fieldset class="choices" id="offer-documents-edit" aria-describedby="offer-documents-edit-cap">
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PAY_SLIP" checked>
@@ -615,7 +599,7 @@
                                     <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
                             </label>
                         </div>
-                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                        <p class="field__hint" id="offer-documents-edit-cap">Cinq documents au plus peuvent être annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
@@ -644,8 +628,6 @@
                             <dd class="review__value">250M FCFA</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon
-                        et faites une offre depuis l'autre bien accepté du mandat.</p>
                     <input type="hidden" name="version" value="3">
 
                     <fieldset class="choices">
@@ -680,10 +662,8 @@
                         <p class="field__counter" id="commentEditSale-counter">80 / 1 000</p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents-edit-sale">
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint">Seules les données lues sur les documents de votre mandat sont reprises.
-                            Le document n'est pas joint et son contenu n'est pas partagé.</p>
+                    <fieldset class="choices" id="offer-documents-edit-sale" aria-describedby="offer-documents-edit-sale-cap">
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
@@ -711,7 +691,7 @@
                                     <span class="choice__detail">Solde moyen : 12 000 000 FCFA</span></span>
                             </label>
                         </div>
-                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                        <p class="field__hint" id="offer-documents-edit-sale-cap">Cinq documents au plus peuvent être annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
@@ -748,8 +728,6 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon
-                        et faites une offre depuis l'autre bien accepté du mandat.</p>
                     <input type="hidden" name="version" value="5">
 
                     <fieldset class="choices">
@@ -805,10 +783,8 @@
                         <p class="field__counter" id="commentChanged-counter">108 / 1 000</p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents-changed">
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint">Seules les données lues sur les documents de votre mandat sont reprises.
-                            Le document n'est pas joint et son contenu n'est pas partagé.</p>
+                    <fieldset class="choices" id="offer-documents-changed" aria-describedby="offer-documents-changed-cap">
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PAY_SLIP" checked>
@@ -836,7 +812,7 @@
                                     <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
                             </label>
                         </div>
-                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                        <p class="field__hint" id="offer-documents-changed-cap">Cinq documents au plus peuvent être annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
