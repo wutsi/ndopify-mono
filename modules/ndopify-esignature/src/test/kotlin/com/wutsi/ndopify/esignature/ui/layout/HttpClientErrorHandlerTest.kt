@@ -22,7 +22,12 @@ class HttpClientErrorHandlerTest {
     /** A page that lets ndopify-server's errors through, as the RestClient throws them. */
     @RestController
     class FailingController {
-        @GetMapping("/failing/{status}", "/sign/{id}/failing/{status}", "/verify/{id}/{hash}/failing/{status}")
+        @GetMapping(
+            "/failing/{status}",
+            "/sign/{id}/failing/{status}",
+            "/offers/{id}/failing/{status}",
+            "/verify/{id}/{hash}/failing/{status}",
+        )
         fun failing(@PathVariable status: Int): String =
             throw HttpClientErrorException.create(HttpStatus.valueOf(status), "", HttpHeaders.EMPTY, ByteArray(0), null)
     }
@@ -48,6 +53,15 @@ class HttpClientErrorHandlerTest {
 
         assertEquals(302, response.status)
         assertEquals("/sign/cp-1", response.redirectedUrl)
+        verify(accessTokenService).remove()
+    }
+
+    @Test
+    fun `unauthorized on the offer page - signs out, back to the offer link`() {
+        val response = mvc.perform(get("/offers/link-1/failing/401")).andReturn().response
+
+        assertEquals(302, response.status)
+        assertEquals("/offers/link-1", response.redirectedUrl)
         verify(accessTokenService).remove()
     }
 

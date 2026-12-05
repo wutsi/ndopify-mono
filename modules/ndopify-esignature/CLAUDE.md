@@ -1,33 +1,41 @@
 # ndopify-esignature
 
-Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page, a Spring Boot + Thymeleaf BFF with
+Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page and the buyer's offer page, a Spring Boot + Thymeleaf BFF with
 no database that talks to `ndopify-server` over REST. Its infrastructure (`TenantContext`, `TenantFormatter`, the REST
 interceptors, `NdTenantClient`, the access-token and JWT classes) comes from `ndopify-web-core` (package
 `com.wutsi.ndopify.web.core`); it depends on `ndopify-dto` and `ndopify-web-core` only, never on partner-central.
 
 ## Code Organization
 
-Same layout as Partner Central (see `modules/ndopify-partner-central/CLAUDE.md`), with two pages:
+Same layout as Partner Central (see `modules/ndopify-partner-central/CLAUDE.md`), with four pages:
 
-- `ui/sign/` — `SignController`, its forms (`OtpForm`, `VerifyForm`, `SignForm`), the session's `PendingSignature` (`nes.pending-signature`),
-  and `SignViews` → `SignView` (picks the step and formats the dates). `ui/verify/` — `VerifyController`,
-  `VerifyView`. `ui/layout/` — `TenantAdvice`, `HttpClientErrorHandler`.
-- `client/ndopify/` — `NdOtpClient`, `NdAuthClient`, `NdContractClient`; `client/` — `ContractContentClient`
+- `ui/signin/` — `SignInSteps`, the e-mail → code steps shared by the contract and the offer pages, their forms
+  (`OtpForm`, `VerifyForm`), `OtpLockMessage` and the session's `PendingSignIn` (`nes.pending-sign-in`: a `linkKey`,
+  the e-mail, the expiry). `ui/sign/` — `SignController`, `SignForm`, and `SignViews` → `SignView` (picks the step and
+  formats the dates). `ui/offer/` — `OfferSignController`, its forms (`OfferSignForm`, `OfferRefuseForm`),
+  `OfferSignViews` → `OfferSignView`, and `OfferLabels` (Partner Central's offer words, kept here). `ui/verify/` —
+  `VerifyController` / `VerifyView` and `VerifyOfferController` / `VerifyOfferView`. `ui/layout/` — `TenantAdvice`,
+  `HttpClientErrorHandler`, `ServerErrors` (an error's code, the status-and-code warn log).
+- `client/ndopify/` — `NdOtpClient`, `NdAuthClient`, `NdContractClient`, `NdOfferClient`, `NdListingClient`,
+  `NdLocationClient`; `client/` — `ContractContentClient`
   (+ `ContractContent`), which downloads a contract's content.
 - `config/` — security (the only public paths), REST clients, `Clock`, and `WebCoreConfiguration`: the web-core beans
   (`TenantContext` on `TenantPortal.E_SIGNATURE`, `AccessTokenService` on `__nes_access_token` for 1 hour, `JwtDecoder`
   accepting only `ApplicationCode.E_SIGNATURE`) and `@Import(NdTenantClient)`.
 
-Templates: `templates/sign.html`, `templates/verify.html`, `templates/error/`; one script,
+Templates: `templates/sign.html`, `templates/offer.html`, `templates/verify.html`, `templates/verify-offer.html`,
+`templates/error/`; one script,
 `public/assets/js/esignature.js`, which only enhances.
 
 ## Testing Patterns
 
 As Partner Central's: plain unit tests (no MySQL, no server), `MockMvc` standalone controller tests
-(`SignControllerTest`, `VerifyControllerTest`), real-Thymeleaf template tests (`SignTemplateTest`,
-`VerifyTemplateTest`, `ErrorTemplateTest`), view-model tests (`SignViewsTest`), and `MockRestServiceServer` client
-tests (`Nd*ClientTest`, `ContractContentClientTest`). Fixtures: `TenantFixtures`, `SignFixtures`. A change to what
-the sign or verify page may show (see the rules below) needs a template test asserting it isn't rendered.
+(`SignControllerTest`, `OfferSignControllerTest`, `VerifyControllerTest`, `VerifyOfferControllerTest`), real-Thymeleaf
+template tests (`SignTemplateTest`, `OfferSignTemplateTest`, `VerifyTemplateTest`, `VerifyOfferTemplateTest`,
+`ErrorTemplateTest`), view-model tests (`SignViewsTest`, `OfferSignViewsTest`), `SignInStepsTest`, and
+`MockRestServiceServer` client tests (`Nd*ClientTest`, `ContractContentClientTest`). Fixtures: `TenantFixtures`,
+`SignFixtures`, `OfferFixtures`. A change to what the sign, offer or verify pages may show (see the rules below) needs
+a template test asserting it isn't rendered.
 
 ## Pages
 
@@ -37,12 +45,13 @@ the sign or verify page may show (see the rules below) needs a template test ass
   be resolved, so that an error page still renders.
 - The JWT is kept in the HTTP-only `__nes_access_token` cookie (`AccessTokenService`, `Path=/`, 1 hour like the token's
   TTL) and decoded by `JwtAuthenticationFilter`, like Partner Central's.
-- `SecurityConfiguration` permits only `/assets/**`, `/sign/**`, `/verify/**`, `/actuator/health` and `/error`; every
+- `SecurityConfiguration` permits only `/assets/**`, `/sign/**`, `/offers/**`, `/verify/**`, `/actuator/health` and `/error`; every
   other path is denied (nothing else is served). The 403 / 404 pages (`templates/error/`) show the logo only, no
   account menu. `TenantAdvice` is restricted to `ui/`: the health probe must answer without a tenant lookup.
 - `client/ndopify/` holds the ndopify-server clients: `NdOtpClient` / `NdAuthClient` (as Partner Central's),
-  `NdContractClient` (get, search incl. `contract-party-id`, `sign`, `getSignature`); the global `NdTenantClient` is
-  web-core's.
+  `NdContractClient` (get, search incl. `contract-party-id`, `sign`, `getSignature`), `NdOfferClient` (`getByLink`, null
+  on a 404; `sign`, `refuse`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`), `NdListingClient` /
+  `NdLocationClient` (the offer page's property line only); the global `NdTenantClient` is web-core's.
   `client/ContractContentClient` downloads the contract's `contentUrl`: HTML only, sanitized with Jsoup
   `Safelist.relaxed()` (the page renders it with `th:utext`), null on any failure (the page then can't sign), through
   the plain `contentRestClient` bean (`RestClient.create()`, not the Spring builder) so that the `Authorization` /
@@ -50,8 +59,8 @@ the sign or verify page may show (see the rules below) needs a template test ass
 - The sign page is `SignController` (`ui/sign/`), one page (`templates/sign.html`, view model `SignView` in `view`,
   plus `contractPartyId`), all under `/sign/{contractPartyId}`, built like Partner Central's login. Signed out,
   nothing about the contract is shown: the intro asks for the e-mail the link was sent to, `POST /otp` (trimmed,
-  lowercased; `resend=true` reuses the pending one) sends a code and records a `PendingSignature` (this link's
-  `contractPartyId`, e-mail, expiry) in the session, and `?step=code` only shows while it's there for **this** link;
+  lowercased; `resend=true` reuses the pending one) sends a code and records a `PendingSignIn` (this link's key, its
+  `contractPartyId`, e-mail, expiry) in the session (`SignInSteps`, shared with the offer page), and `?step=code` only shows while it's there for **this** link;
   `POST /verify` reads the e-mail from it (never the form) and authenticates with `ApplicationCode.E_SIGNATURE`.
   A 404 `USER_NOT_FOUND` (OTP) or 409 `AUTH_ACCESS_DENIED` (auth) is "Aucun contrat pour cette adresse".
   Both `/otp` and `/verify` answer a locked account's 409 `AUTH_ACCOUNT_LOCKED` with the wait
@@ -96,5 +105,38 @@ the sign or verify page may show (see the rules below) needs a template test ass
   it. It shows only the contract number, the signer's legal name, the date and time (`TenantFormatter`) and the hash:
   never add more, and no link to the signed PDF (whoever has a QR code, ex: a photo of one page, would get the whole
   contract).
-- `src/main/html/` (`sign.html`, `verify.html` + assets) is the prototype: never serve it, and never delete or "clean up" anything in
-  it; the served pages are `templates/sign.html` and `templates/verify.html`.
+- The buyer's offer page is `OfferSignController` (`ui/offer/`), one page (`templates/offer.html`, view model
+  `OfferSignView` in `view`, plus `linkId`), all under `/offers/{linkId}` (the offer's random link id, never its
+  number). Signed out, nothing of the offer: the same e-mail → code steps as the contract page (`SignInSteps`, link key
+  `offer:{linkId}`, so a sign-in started from a contract link never opens an offer's code step, nor the other way
+  round), worded for an offer ("Aucune offre pour cette adresse…"). Signed in, `NdOfferClient.getByLink`, which
+  ndopify-server answers only to the offer's buyer: its 403 is the `not-yours` view (no offer data, *Se déconnecter*),
+  its 404 the 404 page. `OfferSignViews.build` picks the step from the status: `AWAITING_BUYER` → `sign` (or the
+  refusal form), `expired` once its deadline is past even if the job hasn't run; `BUYER_SIGNED` → `signed` (the proof:
+  date and time, hash, the server's QR image linking to `verifyUrl`, then the conditions signed); `BUYER_REFUSED`,
+  `WITHDRAWN`, `EXPIRED` → their closed alert, nothing of the offer. The sign step shows the offer number, type, the
+  property (listing type, rooms and place, read from the public listing; "Annonce n° …" when it can't be read), the
+  buyer, the frozen terms and documents' figures in full amounts, the negotiation-document sentence, the signer, the
+  date, the deadline (**a date only**), and one POST form with the consent box (label « J'ai lu l'offre et j'accepte
+  d'y répondre électroniquement. », hint « Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la date,
+  l'heure et l'appareil utilisés. », verbatim), the hidden `contentHash` and two submits, `action=sign|refuse`.
+  `POST /` rebuilds the view and answers only from the sign step (else `?step=done`); without `consent=yes` it renders
+  the sign step with the box's error ("Offre non signée" / "Offre non refusée"), nothing sent. `sign` →
+  `NdOfferClient.sign` (hidden hash, `remoteAddr`, `User-Agent`) → `?step=done` with the `signed` flash; `refuse` →
+  the refusal's confirmation (no call), whose `POST /refuse` (consent, hash, *Précisions* ≤ 500) → `NdOfferClient.refuse`
+  → `?step=done` with the `refused` flash. A 409 `OFFER_CONTENT_MISMATCH` (or no hash posted) is the sign step again
+  with « Offre mise à jour », any other 403 / 404 / 409 `?step=done` (the page shows the actual state), anything else
+  the step again with the retry sentence. Never a contact detail or the identity of the listing's agent or owner,
+  never "vérifié", never a final-PDF promise (#521). `esignature.js` keeps *Signer l'offre* and *Refuser l'offre*
+  `aria-disabled` until the box is ticked (`data-consent-scope` / `data-consent` / `data-consent-submit`); without it,
+  the server's consent error is the fallback. A 401 on `/offers/{linkId}/…` signs out back to the link's intro.
+- The offer verify page is `VerifyOfferController` (`templates/verify-offer.html`, `VerifyOfferView`),
+  `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside a buyer's signature opens. The contract
+  verify page's rules, for an offer: public, no session, no `<script>`, `noindex`, `no-referrer`, HTTP 200 for both
+  states; a hash that isn't 64 hex characters (or an id that isn't a number) is invalid without a call; only
+  `OFFER_SIGNATURE_NOT_FOUND` is "not valid", any other error is thrown to the error page. It shows only the offer
+  number, the signer, the date and time and the hash: never the terms, the documents, nor a link to the offer.
+- `src/main/html/` (`sign.html`, `offer.html`, `verify.html`, `verify-offer.html` + assets) is the prototype: never
+  serve it, and never delete or "clean up" anything in it; the served pages are the `templates/`. `offer.html` and
+  `verify-offer.html` are the #515 port of the approved PRD-001 prototype (`docs/prd/001-offer-process/prototype/`);
+  its `esignature.js` switches their states with `?state=` (and `?flash=`).

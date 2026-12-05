@@ -1,4 +1,4 @@
-package com.wutsi.ndopify.esignature.ui.sign
+package com.wutsi.ndopify.esignature.ui.signin
 
 import java.time.Instant
 import kotlin.test.Test
