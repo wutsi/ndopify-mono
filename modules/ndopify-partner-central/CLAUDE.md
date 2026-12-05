@@ -498,7 +498,8 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   price linked to `/offers/{id}`, its badge (*Brouillon*, `neutral`), its date and the property's label, place and
   listing link; its own empty state and its *Offres indisponibles* state. It has no *Faire une offre* of its own. The
   accepted match's card carries the property's offer box from `MatchOffers` (`MatchOfferViews.byMatch`, keyed by the
-  offer's `matchId`): its linked number and badge, or *Aucune offre* and *Faire une offre* to
+  offer's `matchId`): each offer line starts with the decorative offer icon (`fragments/icon :: offer`), the filled
+  one then its linked number and badge, or *Aucune offre* and *Faire une offre* to
   `/mandates/{id}/offers/new?match={matchId}`; a non-ACCEPTED match has no box. The offers are one secondary read:
   failing, the section says it is unavailable and the match cards are not rendered at all (an error is not *Aucune
   offre*), while the rest of the page stays usable. `OfferController` (`ui/offer/`, `templates/offer/form.html` and
