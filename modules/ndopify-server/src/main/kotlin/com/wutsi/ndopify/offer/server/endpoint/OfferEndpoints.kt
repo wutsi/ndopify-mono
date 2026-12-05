@@ -1,0 +1,67 @@
+package com.wutsi.ndopify.offer.server.endpoint
+
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.Parameter
+import com.wutsi.ndopify.error.dto.ParameterType
+import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.offer.dto.CreateOfferRequest
+import com.wutsi.ndopify.offer.dto.CreateOfferResponse
+import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.SearchOfferRequest
+import com.wutsi.ndopify.offer.dto.SearchOfferResponse
+import com.wutsi.ndopify.offer.server.service.OfferService
+import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+/**
+ * An agent drafts an offer from an ACCEPTED match of its APPROVED SEARCH mandate: its agent alone may create it, its
+ * agent or an admin may read it. [OfferService] owns the rules and the access checks, since it resolves them from the
+ * offer's mandate.
+ */
+@RestController
+@RequestMapping("/v1/offers")
+class OfferEndpoints(private val service: OfferService) {
+    /**
+     * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED], 409 [ErrorCode.MANDATE_NOT_APPROVED], 409 [ErrorCode.MANDATE_NOT_SEARCH], 404
+     * [ErrorCode.MATCH_NOT_FOUND] (unknown or of another mandate), 409 [ErrorCode.MATCH_NOT_ACCEPTED], 404
+     * [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400 [ErrorCode.HTTP_INVALID_PARAMETER] on
+     * `matchId` (another listing type), 409 [ErrorCode.OFFER_ALREADY_EXISTS] (with `data["offerId"]`), then the terms'
+     * and the documents' 400s. Nothing is written on a refusal.
+     */
+    @PostMapping
+    fun create(@RequestBody request: CreateOfferRequest): CreateOfferResponse {
+        val offer = service.create(request)
+        return CreateOfferResponse(offerId = offer.id ?: -1)
+    }
+
+    /** The mandate's offers, newest first: 400 [ErrorCode.HTTP_MISSING_PARAMETER] without `mandate-id`. */
+    @GetMapping
+    fun search(@ModelAttribute request: SearchOfferRequest): SearchOfferResponse {
+        val mandateId = request.mandateId
+            ?: throw BadRequestException(
+                error = Error(
+                    code = ErrorCode.HTTP_MISSING_PARAMETER,
+                    parameter = Parameter(name = "mandate-id", type = ParameterType.PARAMETER_TYPE_QUERY),
+                )
+            )
+        val limit = OffsetLimitPageRequest.limit(request.limit)
+        return SearchOfferResponse(
+            offers = service.search(mandateId, limit, request.offset),
+            total = service.count(mandateId),
+        )
+    }
+
+    /** The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND], then 403 [ErrorCode.MANDATE_ACCESS_DENIED]. */
+    @GetMapping("/{id}")
+    fun get(@PathVariable id: Long): GetOfferResponse {
+        return GetOfferResponse(offer = service.find(id))
+    }
+}

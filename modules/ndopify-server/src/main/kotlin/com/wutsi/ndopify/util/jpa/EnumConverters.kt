@@ -25,6 +25,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.party.dto.IdentificationStatus
 import com.wutsi.ndopify.party.dto.IdentificationType
 import com.wutsi.ndopify.party.dto.KycImageType
@@ -141,6 +142,10 @@ class MatchStatusConverter : EnumConverter<MatchStatus>(MatchStatus::class.java,
 @Converter(autoApply = true)
 class MatchRejectionReasonConverter :
     EnumConverter<MatchRejectionReason>(MatchRejectionReason::class.java, null)
+
+// offer
+@Converter(autoApply = true)
+class OfferStatusConverter : EnumConverter<OfferStatus>(OfferStatus::class.java, OfferStatus.UNKNOWN)
 
 // party
 @Converter(autoApply = true)

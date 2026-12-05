@@ -1,0 +1,77 @@
+package com.wutsi.ndopify.offer.server.domain
+
+import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import jakarta.persistence.CollectionTable
+import jakarta.persistence.Column
+import jakarta.persistence.ElementCollection
+import jakarta.persistence.Entity
+import jakarta.persistence.GeneratedValue
+import jakarta.persistence.GenerationType
+import jakarta.persistence.Id
+import jakarta.persistence.JoinColumn
+import jakarta.persistence.ManyToOne
+import jakarta.persistence.Table
+import jakarta.persistence.Version
+import org.hibernate.annotations.TenantId
+import java.util.Date
+
+/**
+ * An agent's proposal, made from one ACCEPTED match of its APPROVED SEARCH mandate: the match's PUBLISHED listing and
+ * its rental or sale terms, an optional comment and the ids of the mandate documents it announces. The document rows
+ * are references, never a copy: a document re-read later changes what the offer shows, and a deleted one is left out.
+ */
+@Entity
+@Table(name = "T_OFFER")
+data class OfferEntity(
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    val id: Long? = null,
+
+    // Left unset (null) on construction so Hibernate's TenantIdGeneration can populate it from the current
+    // tenant on insert — mirrors MandateEntity.tenantId exactly.
+    @TenantId
+    val tenantId: Long? = null,
+
+    @ManyToOne
+    @JoinColumn(name = "mandate_id")
+    val mandate: MandateEntity = MandateEntity(),
+
+    @ManyToOne
+    @JoinColumn(name = "match_id")
+    val match: MatchEntity = MatchEntity(),
+
+    @ManyToOne
+    @JoinColumn(name = "listing_id")
+    val listing: ListingEntity = ListingEntity(),
+
+    val number: String = "",
+    val status: OfferStatus = OfferStatus.UNKNOWN,
+
+    val price: Long = 0,
+    val currencyCode: String = "",
+    val pricePeriodicityType: PeriodicityType = PeriodicityType.UNKNOWN,
+    val advanceRent: Int? = null,
+    val securityDeposit: Int? = null,
+    val leaseTerm: Int? = null,
+    val earnestMoney: Long? = null,
+    val comment: String? = null,
+
+    @ElementCollection
+    @CollectionTable(
+        name = "T_OFFER_DOCUMENT",
+        joinColumns = [JoinColumn(name = "offer_id")]
+    )
+    @Column(name = "document_id")
+    val documentIds: List<Long> = emptyList(),
+
+    val createdAt: Date = Date(),
+    val modifiedAt: Date = Date(),
+
+    // Optimistic locking: a write based on a stale read fails (409) instead of silently overwriting the change
+    @Version
+    val version: Long? = null,
+)

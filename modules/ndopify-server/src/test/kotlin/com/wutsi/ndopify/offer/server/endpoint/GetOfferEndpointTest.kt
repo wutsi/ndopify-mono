@@ -1,0 +1,171 @@
+package com.wutsi.ndopify.offer.server.endpoint
+
+import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.server.dao.MandateDocumentRepository
+import com.wutsi.ndopify.mandate.server.service.document.DocumentDataCodec
+import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
+import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.dto.RoleCode
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.jdbc.Sql
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.util.Date
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * An offer's page: its terms, and the current figures of the mandate documents it announces (never a stored copy).
+ * Its agent or an admin may read it; only the agent receives the announced document ids.
+ */
+@Sql(value = ["/db/test/clean.sql", "/db/test/offer/OfferEndpoint.sql"])
+class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
+    @Autowired
+    private lateinit var documentDao: MandateDocumentRepository
+
+    @Autowired
+    private lateinit var codec: DocumentDataCodec
+
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
+
+    private var admin = false
+
+    override val roles: Array<String>
+        get() = if (admin) arrayOf(RoleCode.ADMIN) else arrayOf("ROLE_USER")
+
+    @Test
+    fun `returns the terms and the live document figures`() {
+        val offer = get(5001)
+
+        assertEquals("OFF-2026-000100", offer.number)
+        assertEquals(OfferStatus.DRAFT, offer.status)
+        assertEquals(1, offer.mandateId)
+        assertEquals(7, offer.matchId)
+        assertEquals(107, offer.listingId)
+        assertEquals(ListingType.RENTAL, offer.listingType)
+        assertEquals(150000, offer.price.amount)
+        assertEquals("XAF", offer.price.currency)
+        assertEquals(PeriodicityType.MONTHLY, offer.price.periodicity)
+        assertEquals(1, offer.advanceRent)
+        assertEquals(2, offer.securityDeposit)
+        assertEquals(6, offer.leaseTerm)
+        assertEquals("Offre synthetique", offer.comment)
+
+        // In the mandate's order: document 1002 then 1001
+        assertEquals(listOf(DocumentType.LAND_TITLE, DocumentType.PAY_SLIP), offer.documents.map { it.type })
+        assertEquals("Titre foncier synthetique", offer.documents[0].title)
+        assertEquals("TF-SYNTH-001", field(offer.documents[0].fields, "titleNumber"))
+        assertEquals(LocalDate.of(2026, 2, 1), offer.documents[0].issuedAt)
+        assertEquals("Synthetic Corp", field(offer.documents[1].fields, "employerName"))
+        assertEquals("500000", field(offer.documents[1].fields, "grossSalary"))
+
+        // The document is re-read: the offer shows the new figure, never a stored copy
+        val document = documentDao.findById(1001).orElseThrow()
+        documentDao.save(
+            document.copy(
+                data = codec.write(
+                    PaySlipData(
+                        detectedType = "PAY_SLIP",
+                        employerName = "Synthetic Corp",
+                        employeeName = "Synthetic Person",
+                        payMonth = "2026-08",
+                        grossSalary = BigDecimal("650000"),
+                        netSalary = BigDecimal("500000"),
+                        currency = "XAF",
+                        valid = true,
+                        confidence = 0.9,
+                    )
+                ),
+                modifiedAt = Date(),
+            )
+        )
+
+        assertEquals("650000", field(get(5001).documents[1].fields, "grossSalary"))
+    }
+
+    @Test
+    fun `leaves out a deleted document`() {
+        jdbc.update("DELETE FROM T_OFFER_DOCUMENT WHERE document_id = 1002")
+        jdbc.update("DELETE FROM T_MANDATE_DOCUMENT WHERE id = 1002")
+
+        val offer = get(5001)
+
+        assertEquals(listOf(DocumentType.PAY_SLIP), offer.documents.map { it.type })
+    }
+
+    @Test
+    fun `returns documentIds only to the agent`() {
+        assertEquals(setOf(1001L, 1002L), get(5001).documentIds.toSet())
+
+        admin = true
+        val adminOffer = get(5001)
+        assertTrue(adminOffer.documentIds.isEmpty())
+        assertEquals(2, adminOffer.documents.size) // The admin still reads the figures
+    }
+
+    @Test
+    fun `never carries a page, path or URL`() {
+        admin = true
+
+        val body = rest.getForEntity("/v1/offers/5001", String::class.java).body!!
+
+        assertFalse(body.contains("\"path\""))
+        assertFalse(body.contains("\"pages\""))
+        assertFalse(body.contains("\"url\""))
+        assertFalse(body.contains("\"data\""))
+        assertFalse(body.contains("1001")) // No announced document id for an admin
+        assertFalse(body.contains("1002"))
+    }
+
+    @Test
+    fun `unknown offer`() {
+        val response = rest.getForEntity("/v1/offers/9999", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        assertEquals(ErrorCode.OFFER_NOT_FOUND, response.body?.error?.code)
+    }
+
+    @Test
+    fun `another agent`() {
+        val response = rest.getForEntity("/v1/offers/5003", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+    }
+
+    @Test
+    fun `another tenant`() {
+        val response = rest.getForEntity("/v1/offers/5004", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        assertEquals(ErrorCode.OFFER_NOT_FOUND, response.body?.error?.code)
+    }
+
+    @Test
+    fun `refuses an anonymous caller`() {
+        anonymousUser = true
+
+        val response = rest.getForEntity("/v1/offers/5001", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
+        assertEquals(ErrorCode.AUTH_UNAUTHORIZED, response.body?.error?.code)
+    }
+
+    private fun get(id: Long): Offer =
+        rest.getForEntity("/v1/offers/$id", GetOfferResponse::class.java).body!!.offer
+
+    private fun field(fields: List<com.wutsi.ndopify.mandate.dto.DocumentField>, key: String): String? =
+        fields.firstOrNull { it.key == key }?.value
+}
