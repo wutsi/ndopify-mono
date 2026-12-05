@@ -923,7 +923,9 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   refuses by the link (`OfferAnswerService`, `/v1/offers/links/{linkId}`, `…/sign`, `…/refuse`): only an
   `e-signature` JWT whose party is the mandate customer's (`OfferAccessService.ensureIsBuyer`, 403
   `OFFER_ACCESS_DENIED`) — **no admin bypass, nobody answers on another's behalf**, as for contracts. A DRAFT's link is
-  a 404; an `AWAITING_BUYER` offer past its deadline reads `EXPIRED` before the job runs. Sign/refuse: the 400s
+  a 404. An `AWAITING_BUYER` offer past its deadline is *late* (`OfferStatuses.isLate`, the one rule): before the job
+  runs, every read — the buyer's link, the agent's, the thread — maps it `EXPIRED` (`OfferMapper`), it can't be
+  answered nor withdrawn, and it no longer holds the property for a create. Sign/refuse: the 400s
   (`ipAddress` IPv4/IPv6, `userAgent` ≤ 1 024, `contentHash`, a refusal's `comment` ≤ 500), 404, 403, then under
   `findByLinkIdForUpdate` 409 `OFFER_NOT_AWAITING_BUYER`, 409 `OFFER_EXPIRED`, 409 `OFFER_CONTENT_MISMATCH` (the
   hash the buyer was shown). Each answer is one `T_OFFER_SIGNATURE` row per role (`OfferSignatureEntity`, BUYER now,
