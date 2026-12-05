@@ -1,6 +1,6 @@
 # Offers on a mandate
 
-**PRD:** PRD-001 · **Status:** ready for design
+**PRD:** PRD-001 · **Status:** draft
 **Created:** 2026-12-04
 **Sources:** `PRODUCT.md` · grooming conversation of 2026-12-04 (no issue filed)
 
@@ -36,29 +36,30 @@ owner acceptance rate; time from the owner receiving the offer to the answer; fa
 offre*.
 
 **Non-goals** — collecting the deal's money; producing the lease or sale contract; a negotiation chat or an
-owner-owned counter-offer.
+owner-owned counter-offer; an offer on a property that never matched the search mandate.
 
 **Anti-goals** — a deal closed without both signatures; an under-contract mandate taking offers; the mandates closing
 separately; a signature without consent; identity documents leaving the buyer's side.
 
 ## 4. Solution overview
 
-An offer is the negotiation record of a buyer's interest in a published property. A creates it from the search
-mandate — price, the project's terms, comment, mandate documents (never identity documents). The buyer signs on a
-link; A sends it to B, who e-mails the owner a link to the offer on the e-signature portal; the owner signs approve or
-refuse there. Acceptance puts both mandates *Sous offre*: the listing stays visible and visitable, takes no offers. A
-closes at the offer's price once the transaction settles; if the deal collapses, he records *Sans suite* and both
-return to approved.
+An offer is the negotiation record of a buyer's interest in a published property. A creates it from an **accepted
+match** of the search mandate — price, the project's terms, comment, mandate documents (never identity documents). The
+buyer signs on a link; A sends it to B, who e-mails the owner a link to the offer on the e-signature portal; the owner
+signs approve or refuse there. Acceptance puts both mandates *Sous offre*: the listing stays visible and visitable,
+takes no offers. A closes at the offer's price once the transaction settles; if the deal collapses, he records *Sans
+suite* and both return to approved.
 
 Alternatives rejected: closing at acceptance (deals fall through); B recording the owner (the trace must be
-first-hand); requiring a match (the customer may point anywhere); a contract-like document (it is a record, not a
-lease or sale).
+first-hand); offering on any published listing (an offer starts from the match the customer accepted); a
+contract-like document (it is a record, not a lease or sale).
 
 ## 5. Scope & constraints
 
 **In scope**
 
-1. Create an offer on any published listing from the search mandate, own inventory included.
+1. Create an offer on an **accepted match** of the search mandate, own inventory included when it matched; a property
+   that never matched is not offered.
 2. Terms: rental — rent, advance, deposit, lease term, comment; sale — price, arrhes, comment.
 3. Mandate documents with extracted data; never an identity document.
 4. Buyer signs with link and code; a refusal returns the offer to A, editable. Once the buyer has signed, the
@@ -89,8 +90,9 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 
 ### Flows
 
-- **Make an offer:** A opens the search mandate or a published listing → picks the property → sets price, terms,
-  comment and documents → sends it to the buyer.
+- **Make an offer:** A opens the search mandate → on an accepted match's card, *Faire une offre* → sets price, terms,
+  comment and documents → sends it to the buyer. The match card carries the property's offer section: *Faire une
+  offre* until one exists, then its number and state.
 - **Buyer signs:** opens the link → reads the offer and extracted data → signs (link, code, consent) or refuses; a
   refusal returns it to A, editable. Once signed, the offer is locked: A can only send it on or withdraw it, and a
   change needs a new offer, signed again by the buyer.
@@ -109,8 +111,9 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 
 | Screen | Entry point | Purpose | Data shown | Actions | Roles | States |
 |---|---|---|---|---|---|---|
-| Search mandate — *Offres* | Mandate page | Offer thread, start one | Number, property, price, state | Faire une offre; open | A | empty; unavailable; closed names the offer |
-| Offer form | *Faire une offre* | Set terms, attach documents | Price, terms, comment, documents (no ID) | Save; send | A | validation; no documents |
+| Search mandate — *Offres* | Mandate page | Offer thread | Number, property, price, state | Open | A | empty; unavailable; closed names the offer |
+| Match card — *Offre* | Search mandate | Start and follow the property's offer | Number, price, state | Faire une offre; open | A | none; draft; in progress; ended |
+| Offer form | *Faire une offre* on an accepted match | Set terms, attach documents | Property (fixed), price, terms, comment, documents (no ID) | Save; send | A | validation; no documents |
 | Offer page — A | *Offres* | Follow and act | Terms, extracted data, state, dates, signatures | Send on; withdraw until B has it; *Sans suite*; close | A | draft; awaiting buyer; signed; with B; with owner; accepted; refused; expired; withdrawn; *Sans suite*; closed; empty; denied; mobile |
 | Listing mandate — *Offres reçues* | Listing mandate | Offers to relay | Number, buyer, price, state | Open; send to owner; relay refusal | B | empty; unavailable |
 | Offer page — B | *Offres reçues* | Send to the owner, record the answer | Terms, extracted data, buyer, deadline | Transmettre; Mon client refuse | B | to send; with owner; answered; expired |
@@ -153,6 +156,7 @@ Customers remain unverified and must not be presented as verified.
 | Extracted data is wrong | A bad figure decides the owner | The original is reviewed in person; the PDF marks it extracted |
 | The deal is settled off-platform | The close is A's word | The platform records the declaration; it does not verify it |
 | An under-offer listing is visited | A visitor learns it cannot offer | The page says *Sous offre*; offers are refused |
+| The customer points at a property that never matched | A cannot offer on it | Out of scope: the offer starts from an accepted match. A manual match is a later decision, not this epic |
 | Customers are not identity-verified | The signature proves less than identity | Record the evidence; never claim verification |
 
 ## 9. Decisions & open questions
@@ -165,7 +169,7 @@ Customers remain unverified and must not be presented as verified.
 | 2 | Both customers sign on their own link; B may relay a refusal, never an acceptance | A trace both can show; acceptance locks the deal | Only the buyer; B records the owner |
 | 3 | Acceptance parks the deal *Sous offre*; *Sans suite* reverses it; the listing stays visible and visitable but takes no offers | A deal can still collapse; the property is not sold | Closing at acceptance; an irreversible state; unpublishing |
 | 4 | A records the end (fall-through and close); B's side follows | One owner of the offer's end | B recording; two agents acting |
-| 5 | Any published listing; no prior match | The customer may point anywhere | A match required |
+| 5 | ~~Any published listing; no prior match~~ — superseded by 13 (2026-12-05) | The customer may point anywhere | A match required |
 | 6 | Documents from the mandate; no ID; extracted data only | Protects the buyer's data | Uploading or sending files |
 | 7 | The final price is the offer's; the offer is the only closure path | One agreed price, one record | A price typed at closing; direct/outside close |
 | 8 | One open offer per customer × property; owner deadline seven days, tenant-configurable | No duplicates; the tenant decides | Unlimited offers; no deadline; one fixed value |
@@ -173,6 +177,7 @@ Customers remain unverified and must not be presented as verified.
 | 10 | One final PDF, e-mailed to both customers once the owner has answered | One document with both answers and the evidence; no half-signed copy | A PDF at each signature; no PDF |
 | 11 | A buyer-signed offer is locked: A may only send it on or withdraw it until B has it; changing a term needs a new offer, signed again by the buyer | The buyer signed specific terms; no silent edit; one trace | Editing after signature; changing terms in place |
 | 12 | When A is also B (own inventory), the A→B handoff collapses: signed-own goes directly to with-owner-own; the buyer-signed terms stay read-only, withdrawal closes when the agent transmits it in the listing role, and the agent never accepts for the owner | One person, two roles; same trace; no self-acceptance | Editing as B; self-acceptance; a separate B step for show |
+| 13 | An offer starts only from an **accepted match** of the search mandate, from the match card's *Offre* section; a property that never matched is not offered | The agent offers on the property the customer accepted; one entry point, the match card | Offering on any published listing; a manual match; a free-text property |
 
 ### Open questions
 
@@ -184,7 +189,7 @@ Customers remain unverified and must not be presented as verified.
 
 | Term | Meaning |
 |---|---|
-| Offre | A buyer's proposal on a published property, made by his agent and signed by both customers |
+| Offre | A buyer's proposal on a property his search mandate matched and he accepted, made by his agent and signed by both customers |
 | *Sous offre* | Both mandates and the listing, after the owner accepted, before the deal settles |
 | *Sans suite* | The recorded end of an accepted offer when the deal falls through, with a reason |
 | Mandat proposé | The mandate the platform offers to an agent — not this *offre* |
@@ -199,7 +204,7 @@ No project glossary exists; these terms move to `GLOSSARY.md` when the offer mod
 - **Module(s):** `ndopify-server`, `ndopify-dto`, `ndopify-partner-central`, `ndopify-esignature`, `ndopify-web`
 - **Prototype directory:** `prototype/` in this PRD's folder
 - **Screens & states:** see §6 (do not repeat)
-- **Sample data:** rental and sale offers in every state; an own-inventory offer; a co-brokerage one; a relayed
-  refusal; a fall-through; a closed deal naming its offer
+- **Sample data:** rental and sale offers in every state, each started from an accepted match and its card; an
+  own-inventory one; a co-brokerage one; a relayed refusal; a fall-through; a closed deal naming its offer
 - **Design constraints:** `DESIGN.md` governs components and tokens; French UI; tenant-formatted dates and amounts;
   pages work without JavaScript; the offer page and the final PDF share their content.
