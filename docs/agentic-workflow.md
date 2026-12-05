@@ -30,6 +30,11 @@ Backlog. Groom it from there, or move it to Triaged first when you want to mark 
 rewrites the body, asks its questions, adds the acceptance criteria and the `UI: yes|no` flag, and has the prototype
 built when the story changes UI.
 
+A feature that needs a product description first goes through the `prd` skill: it creates `docs/prd/<NNN>-<slug>/`
+(the PRD plus its `prototype/`), and the story cites `PRD-NNN`; the analyst then briefs the designer with that
+folder's `prototype/`. When the PRD is several stories, `prd-to-story` cuts it into an epic and its vertical-slice
+sub-issues, all filed in Backlog for you to triage.
+
 ## The agents
 
 | Agent | Role | Model | May / may not |

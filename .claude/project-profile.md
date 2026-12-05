@@ -27,6 +27,16 @@ tracker:
     review: In review
     in_testing: In Testing
     done: Done
+  issue_labels:                # the labels `prd-to-story` files with
+    epic: enhancement
+    story: enhancement
+  story_title:                 # `<scope>: <capability>`, the scope rendered from the modules a slice touches
+    separator: ", "
+    prefixes:
+      ndopify-server: server
+      ndopify-partner-central: npc
+      ndopify-esignature: esignature
+      ndopify-web: web
 
 plans:
   dir: docs/superpowers/plans
@@ -35,6 +45,12 @@ plans:
     title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
     max_title_length: 60
   publish: push
+
+prd:
+  # One folder per PRD: <NNN>-<slug>/ with README.md, prototype/ and images/.
+  # A UI story with a PRD builds and approves its prototype in that folder; prototype.dir
+  # stays the standing prototype the implementation updates.
+  dir: docs/prd
 
 references:
   # Project-agnostic documents the agents read before acting. The values in this
@@ -45,10 +61,14 @@ references:
   web_principles: .claude/references/engineering/web-principles.md
   operations_principles: .claude/references/engineering/operations-principles.md
   privacy_principles: .claude/references/engineering/privacy-principles.md
-  # Project-specific: the design tokens, components and display rules of every web app and prototype.
+  # Project-specific: the product truth every feature extends, and the design tokens, components and display
+  # rules of every web app and prototype.
+  product_doc: PRODUCT.md
   design_system: DESIGN.md
 
 prototype:
+  # The standing prototype, updated when a story is implemented. A story with a PRD builds
+  # and approves its prototype in the PRD's prototype/ folder first.
   dir: "<module>/src/main/html"
 
 deployment:
@@ -79,6 +99,6 @@ shared_modules:
     version_property: ndopify-web-core.version
 ```
 
-**Static permissions:** the analyst's `edit` permission is bound to `plans.dir`, and the designer's is bound to
-`prototype.dir`; the analyst's `git push` allow is `origin *`. Update the agent file if a repository moves either
-directory.
+**Static permissions:** the analyst's `edit` permission is bound to `plans.dir`, and the designer's to
+`prototype.dir` and every PRD's `prototype/` folder; the analyst's `git push` allow is `origin *`. Update the agent
+file if a repository moves one of those directories.
