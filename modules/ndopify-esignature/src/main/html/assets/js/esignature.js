@@ -1,5 +1,6 @@
 /*
- * Ndopify e-Signature — prototype behaviour of sign.html (and of verify.html, see renderVerify).
+ * Ndopify e-Signature — prototype behaviour of sign.html (and of verify.html / verify-offer.html, see renderVerify, and
+ * of offer.html, see renderOfferState and bindConsentGates).
  *
  * One page, four slides (?step=intro|code|sign|done), each a history entry. A slide only opens once the earlier ones
  * are done, whatever the URL says: the code slide once a code was sent, the signing slide once the code was
@@ -429,17 +430,93 @@
 
     // ---------- Start ----------
 
-    // verify.html: one view or the other (prototype: ?state=invalid), no state, no slides.
+    // verify.html / verify-offer.html: one view or another (prototype: ?state=invalid, verify-offer's ?state=error),
+    // no state, no slides.
     function renderVerify() {
-        var shown = new URL(window.location.href).searchParams.get("state") === "invalid" ? "invalid" : "valid";
+        var requested = new URL(window.location.href).searchParams.get("state");
+        var shown = $('[data-verify-state="' + requested + '"]') ? requested : "valid";
         $$("[data-verify-state]").forEach(function (section) {
             section.hidden = section.getAttribute("data-verify-state") !== shown;
+        });
+    }
+
+    // ---------- offer.html (#515) ----------
+
+    // Prototype only: shows the state named by ?state= (else the default, which is also the no-JavaScript render) and
+    // the flash named by ?flash=, picks the rental or sale sheet, and hides the sheet and the offer's header on the
+    // states that show none (data-nosheet). A data-sheet-after state shows its alert first, the sheet below it.
+    function renderOfferState() {
+        var params = new URL(window.location.href).searchParams;
+        var states = $$("[data-screen-state]");
+        var chosen = states.filter(function (block) {
+            return block.getAttribute("data-screen-state") === params.get("state");
+        })[0] || states.filter(function (block) {
+            return block.hasAttribute("data-default");
+        })[0] || states[0];
+        if (!chosen) return;
+
+        states.forEach(function (block) { block.hidden = block !== chosen; });
+        $$("[data-flash]").forEach(function (block) {
+            block.hidden = block.getAttribute("data-flash") !== params.get("flash");
+        });
+
+        var deal = chosen.getAttribute("data-deal") || "rental";
+        var noSheet = chosen.hasAttribute("data-nosheet");
+        $$("[data-sheet]").forEach(function (sheet) {
+            sheet.hidden = noSheet || sheet.getAttribute("data-sheet") !== deal;
+        });
+        if (chosen.hasAttribute("data-sheet-after")) {
+            var sheet = $('[data-sheet="' + deal + '"]');
+            if (sheet) chosen.parentNode.insertBefore(sheet, chosen.nextSibling);
+        }
+        $$("[data-header]").forEach(function (header) {
+            header.hidden = noSheet || header.getAttribute("data-deal-block") !== deal;
+        });
+
+        var title = chosen.getAttribute("data-title");
+        if (title) document.title = title;
+    }
+
+    // The consent gate, as the served page's (public/assets/js/esignature.js): "Signer l'offre" and "Refuser l'offre"
+    // are aria-disabled (still focusable, still announced) until the one consent box is ticked; a click while inactive
+    // moves the focus to the box. Without JavaScript both stay active and the server answers a missing consent.
+    function bindConsentGates() {
+        $$("[data-consent-scope]").forEach(function (scope) {
+            var box = $("[data-consent]", scope);
+            var submits = $$("[data-consent-submit]", scope);
+            if (!box || !submits.length) return;
+
+            function sync() {
+                submits.forEach(function (submit) {
+                    if (box.checked) {
+                        submit.removeAttribute("aria-disabled");
+                    } else {
+                        submit.setAttribute("aria-disabled", "true");
+                    }
+                });
+            }
+
+            submits.forEach(function (submit) {
+                submit.addEventListener("click", function (event) {
+                    if (submit.getAttribute("aria-disabled") === "true") {
+                        event.preventDefault();
+                        box.focus();
+                    }
+                });
+            });
+            box.addEventListener("change", sync);
+            sync();
         });
     }
 
     document.addEventListener("DOMContentLoaded", function () {
         if (document.body.getAttribute("data-page") === "verify") {
             renderVerify();
+            return;
+        }
+        if (document.body.getAttribute("data-page") === "offer") {
+            renderOfferState();
+            bindConsentGates();
             return;
         }
 
