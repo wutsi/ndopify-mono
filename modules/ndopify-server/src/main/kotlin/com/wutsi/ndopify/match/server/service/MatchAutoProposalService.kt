@@ -19,7 +19,8 @@ import java.util.Date
  * as a manual propose and can answer it. Only the agent's own inventory is proposed (never a co-brokerage match, which
  * waits for the agent's explicit decision), and with `after-hours` at 0 an own match is due on the next run. Each
  * mandate is proposed in its own transaction ([MatchProposalService.propose]), so a failure, or an agent answering
- * meanwhile (optimistic lock), skips that mandate only. Called by `MatchJobs.autoPropose`.
+ * meanwhile (optimistic lock), skips that mandate only. Called by `MatchJobs.autoPropose` for the whole batch (the
+ * fallback), and by `MatchEventListener` right after a matching run, scoped to the mandate or the listing it matched.
  */
 @Service
 class MatchAutoProposalService(
@@ -36,16 +37,36 @@ class MatchAutoProposalService(
         private const val HOUR_MILLIS = 3_600_000L
     }
 
-    fun autoProposeDue(): Int {
+    fun autoProposeDue(): Int =
+        due(mandateId = null, listingId = null).groupBy { it.mandate.id!! }.values.sumOf { matches -> propose(matches) }
+
+    /** Proposes the due own matches of [mandateId], the 20 best-ranked; returns how many were proposed. */
+    fun autoProposeMandate(mandateId: Long): Int {
+        val matches = due(mandateId = mandateId, listingId = null)
+        return if (matches.isEmpty()) 0 else propose(matches)
+    }
+
+    /**
+     * Proposes, for each mandate with a due own match on [listingId], all of that mandate's due own matches; returns
+     * how many were proposed.
+     */
+    fun autoProposeListing(listingId: Long): Int =
+        due(mandateId = null, listingId = listingId)
+            .map { it.mandate.id!! }
+            .distinct()
+            .sumOf { autoProposeMandate(it) }
+
+    private fun due(mandateId: Long?, listingId: Long?): List<MatchEntity> {
         val before = Date(clock.millis() - afterHours * HOUR_MILLIS)
-        val stalled = dao.findStalled(
+        return dao.findStalled(
             status = MatchStatus.ACTIVE,
             before = before,
             mandateStatus = MandateStatus.APPROVED,
             listingStatus = ListingStatus.PUBLISHED,
+            mandateId = mandateId,
+            listingId = listingId,
             page = PageRequest.of(0, batchSize),
         )
-        return stalled.groupBy { it.mandate.id!! }.values.sumOf { matches -> propose(matches) }
     }
 
     private fun propose(matches: List<MatchEntity>): Int {
