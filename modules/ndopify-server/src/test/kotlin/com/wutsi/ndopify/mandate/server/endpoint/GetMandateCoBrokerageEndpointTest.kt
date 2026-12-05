@@ -12,8 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * A mandate's co-brokerage offer, for its agent (or an admin): the share and the estimate on the mandate's own
- * figures. The customer, another agent and the anonymous public never read it.
+ * A LISTING mandate's co-brokerage offer, for its agent (or an admin): the share and the estimate on the mandate's
+ * own figures; a SEARCH mandate has none (#525). The customer, another agent and the anonymous public never read it.
  */
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/GetMandateCoBrokerageEndpoint.sql"])
 class GetMandateCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
@@ -79,8 +79,24 @@ class GetMandateCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrationT
     }
 
     @Test
+    fun `get - an unknown mandate is 404`() {
+        val response = rest.getForEntity("/v1/mandates/999/co-brokerage", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, response.body!!.error.code)
+    }
+
+    @Test
+    fun `get - a search mandate is 400`() {
+        val response = rest.getForEntity("/v1/mandates/12/co-brokerage", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_NOT_LISTING, response.body!!.error.code)
+    }
+
+    @Test
     fun `get - another agent is 403`() {
-        // Mandate 8 is agent 30's; the caller is agent 20
+        // Mandate 8 is agent 30's SEARCH mandate; the caller is agent 20: the 403 wins over the 400
         val response = rest.getForEntity("/v1/mandates/8/co-brokerage", ErrorResponse::class.java)
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
