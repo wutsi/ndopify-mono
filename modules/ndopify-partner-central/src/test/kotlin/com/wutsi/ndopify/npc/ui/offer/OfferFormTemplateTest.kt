@@ -200,10 +200,7 @@ class OfferFormTemplateTest {
         assertTrue(reference.contains("Appartement · 2 chambres"))
         assertTrue(reference.contains("Loyer demandé"))
         assertTrue(reference.contains(norm(MandateLabels.formatNumber(300_000))))
-        assertEquals(
-            "Le bien est celui que votre client a accepté : il ne peut pas être changé ici.",
-            plain(page.selectFirst("[data-offer-fixed]")),
-        )
+        assertNull(page.selectFirst("[data-offer-fixed]"))
         assertNull(page.selectFirst("select#matchId"))
     }
 
@@ -240,6 +237,9 @@ class OfferFormTemplateTest {
         assertTrue(text.contains("Bulletin de paie — octobre 2026"))
         assertTrue(text.contains("Accord de principe — 18 novembre 2026"))
         assertTrue(text.contains("Salaire net"))
+        assertEquals("Documents", page.selectFirst("#offer-documents legend")?.text())
+        assertNull(page.selectFirst("#offer-documents-hint"))
+        assertEquals("Cinq documents au plus peuvent être annoncés.", plain(page.selectFirst("#offer-documents-cap")))
     }
 
     @Test
@@ -254,6 +254,36 @@ class OfferFormTemplateTest {
             plain(page.selectFirst("[data-offer-no-documents]")),
         )
         assertEquals(0, page.select("input[name=documentIds]").size)
+        assertEquals("Documents", page.selectFirst("#offer-documents legend")?.text())
+        assertFalse(page.selectFirst("#offer-documents")!!.hasAttr("aria-describedby"))
+    }
+
+    @Test
+    fun `the documents fieldset describes itself only with ids on the page`() {
+        val withDocuments = render(get("/mandates/204/offers/new").param("match", "9008"))
+        assertDescribedBy(withDocuments, "offer-documents-cap")
+
+        val withDocumentsAndError = Jsoup.parse(perform(form("rent" to "0", "documentIds" to "99")).response.contentAsString)
+        assertDescribedBy(withDocumentsAndError, "offer-documents-cap documentIds-error")
+
+        doReturn(emptyList<MandateDocument>()).whenever(documentClient).search(204)
+
+        val withoutDocuments = render(get("/mandates/204/offers/new").param("match", "9008"))
+        assertDescribedBy(withoutDocuments, null)
+
+        val withoutDocumentsAndError = Jsoup.parse(perform(form("rent" to "0", "documentIds" to "99")).response.contentAsString)
+        assertDescribedBy(withoutDocumentsAndError, "documentIds-error")
+    }
+
+    private fun assertDescribedBy(page: Document, expected: String?) {
+        val fieldset = page.selectFirst("#offer-documents")!!
+        if (expected == null) {
+            assertFalse(fieldset.hasAttr("aria-describedby"))
+            return
+        }
+        val value = fieldset.attr("aria-describedby")
+        assertEquals(expected, value)
+        value.split(" ").forEach { id -> assertNotNull(page.getElementById(id), id) }
     }
 
     @Test
@@ -282,6 +312,7 @@ class OfferFormTemplateTest {
         assertEquals(OfferRules.LEASE_TERM_REQUIRED, plain(page.selectFirst("#leaseTerm-error")))
         assertEquals(OfferRules.COMMENT_TOO_LONG, plain(page.selectFirst("#comment-error")))
         assertEquals(OfferRules.DOCUMENT_NOT_ELIGIBLE, plain(page.selectFirst("#documentIds-error")))
+        assertEquals("Les documents", plain(page.selectFirst("[data-offer-errors] a[href=#offer-documents]")))
         assertEquals("0", page.selectFirst("input#rent")?.attr("value"))
         assertEquals("25", page.selectFirst("select#advanceRent option[selected]")?.attr("value"))
         assertEquals("25", page.selectFirst("select#securityDeposit option[selected]")?.attr("value"))
@@ -308,11 +339,8 @@ class OfferFormTemplateTest {
         assertEquals("Modifier l'offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
         assertEquals("Modifier l'offre n° OFF-2026-000042", page.selectFirst("h1")?.text())
         assertEquals("4", page.selectFirst("input[name=version]")?.attr("value"))
-        assertEquals(
-            "Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites une offre " +
-                "depuis l'autre bien accepté du mandat.",
-            plain(page.selectFirst("[data-offer-fixed]")),
-        )
+        assertNotNull(page.selectFirst("[data-offer-reference]"))
+        assertNull(page.selectFirst("[data-offer-fixed]"))
         assertNull(page.selectFirst("select#matchId"))
         assertEquals(MandateLabels.formatNumber(235_000), page.selectFirst("input#rent")?.attr("value"))
         assertTrue(page.selectFirst("input[name=documentIds][value=1]")!!.hasAttr("checked"))
@@ -343,6 +371,7 @@ class OfferFormTemplateTest {
         )
         assertEquals("5", page.selectFirst("input[name=version]")?.attr("value"))
         assertEquals("235 000", page.selectFirst("input#rent")?.attr("value"))
+        assertNull(page.selectFirst("[data-offer-fixed]"))
     }
 
     @Test
