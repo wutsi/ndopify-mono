@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.server.service.AgentTelegramService
 import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.WutsiException
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
+import com.wutsi.ndopify.mandate.server.service.AnswerChannel
 import com.wutsi.ndopify.mandate.server.service.AssignmentService
 import com.wutsi.ndopify.platform.telegram.TelegramCallbackHandler
 import com.wutsi.ndopify.platform.telegram.TelegramClient
@@ -57,13 +58,13 @@ class TelegramAssignmentCallbackHandler(
 
             when (call.action) {
                 TelegramOfferCallback.Action.ACCEPT -> {
-                    val accepted = service.acceptForAgent(link.agentId, call.assignmentId)
+                    val accepted = service.acceptForAgent(link.agentId, call.assignmentId, AnswerChannel.TELEGRAM)
                     toast = ACCEPTED
                     edit(callback, toast, mandateButtons(link.tenantId, accepted))
                 }
 
                 TelegramOfferCallback.Action.DECLINE -> {
-                    service.declineForAgent(link.agentId, call.assignmentId)
+                    service.declineForAgent(link.agentId, call.assignmentId, AnswerChannel.TELEGRAM)
                     toast = DECLINED
                     edit(callback, toast)
                 }

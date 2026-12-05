@@ -15,6 +15,7 @@ import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.AnswerChannel
 import com.wutsi.ndopify.mandate.server.service.AssignmentService
 import com.wutsi.ndopify.platform.telegram.TelegramClient
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
@@ -55,8 +56,8 @@ class TelegramAssignmentCallbackHandlerTest {
     fun setUp() {
         doReturn(link).whenever(telegramService).findByChatId(1000L)
         doReturn(tenant).whenever(tenantService).findById(1L)
-        doReturn(accepted).whenever(service).acceptForAgent(20L, 99L)
-        doReturn(accepted.copy(status = AssignmentStatus.DECLINED)).whenever(service).declineForAgent(20L, 99L)
+        doReturn(accepted).whenever(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
+        doReturn(accepted.copy(status = AssignmentStatus.DECLINED)).whenever(service).declineForAgent(20L, 99L, AnswerChannel.TELEGRAM)
     }
 
     @AfterTest
@@ -68,7 +69,7 @@ class TelegramAssignmentCallbackHandlerTest {
     fun `accept answers the offer and edits it with the mandate link`() {
         handler.handle(callback("accept:99"))
 
-        verify(service).acceptForAgent(20L, 99L)
+        verify(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
         verify(client).answerCallbackQuery("cb-1", "Mandat accepté.")
         verify(client).editMessageText(
             1000L,
@@ -92,7 +93,7 @@ class TelegramAssignmentCallbackHandlerTest {
     fun `decline answers the offer and edits the message, without a button`() {
         handler.handle(callback("decline:99"))
 
-        verify(service).declineForAgent(20L, 99L)
+        verify(service).declineForAgent(20L, 99L, AnswerChannel.TELEGRAM)
         verify(client).answerCallbackQuery("cb-1", "Mandat refusé.")
         verify(client).editMessageText(1000L, 50L, "Offre\n\nMandat refusé.")
     }
@@ -100,7 +101,7 @@ class TelegramAssignmentCallbackHandlerTest {
     @Test
     fun `an offer that is no longer pending says so and drops the buttons`() {
         doThrow(ConflictException(Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING)))
-            .whenever(service).acceptForAgent(20L, 99L)
+            .whenever(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
 
         handler.handle(callback("accept:99"))
 
@@ -111,7 +112,7 @@ class TelegramAssignmentCallbackHandlerTest {
     @Test
     fun `another agent's offer changes nothing and reveals nothing`() {
         doThrow(ForbiddenException(Error(code = ErrorCode.ASSIGNMENT_ACCESS_DENIED)))
-            .whenever(service).acceptForAgent(20L, 99L)
+            .whenever(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
 
         handler.handle(callback("accept:99"))
 
@@ -165,13 +166,13 @@ class TelegramAssignmentCallbackHandlerTest {
 
         handler.handle(callback("accept:99"))
 
-        verify(service).acceptForAgent(20L, 99L)
+        verify(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
         verify(client).answerCallbackQuery("cb-1", "Mandat accepté.")
     }
 
     @Test
     fun `an unexpected failure is contained and the tap still answered`() {
-        doThrow(RuntimeException("boom")).whenever(service).acceptForAgent(20L, 99L)
+        doThrow(RuntimeException("boom")).whenever(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
 
         handler.handle(callback("accept:99"))
 
@@ -184,6 +185,6 @@ class TelegramAssignmentCallbackHandlerTest {
 
         handler.handle(callback("accept:99"))
 
-        verify(service).acceptForAgent(20L, 99L)
+        verify(service).acceptForAgent(20L, 99L, AnswerChannel.TELEGRAM)
     }
 }

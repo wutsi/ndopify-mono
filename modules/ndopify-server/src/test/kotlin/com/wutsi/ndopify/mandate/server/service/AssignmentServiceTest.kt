@@ -1,5 +1,9 @@
 package com.wutsi.ndopify.mandate.server.service
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doAnswer
@@ -23,8 +27,10 @@ import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.event.AssignmentAcceptedEvent
 import com.wutsi.ndopify.mandate.server.event.AssignmentClosedEvent
+import com.wutsi.ndopify.platform.logger.DefaultKVLogger
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.mockito.Mockito.verifyNoInteractions
+import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageRequest
 import java.time.Clock
@@ -35,6 +41,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /** The batch methods behind `MandateJobs`, which no endpoint exposes. */
 class AssignmentServiceTest {
@@ -45,6 +52,7 @@ class AssignmentServiceTest {
     private val dispatcher = mock<MandateDispatcher>()
     private val agentService = mock<AgentService>()
     private val offerNotifier = mock<AssignmentOfferNotifier>()
+    private val kvLogger = DefaultKVLogger()
     private val service = AssignmentService(
         dao = dao,
         mandateDao = mandateDao,
@@ -56,6 +64,7 @@ class AssignmentServiceTest {
         mailet = mock(),
         offerNotifier = offerNotifier,
         dispatcher = dispatcher,
+        log = AssignmentLog(kvLogger),
     )
 
     private val now = 1_800_000_000_000L
@@ -67,6 +76,36 @@ class AssignmentServiceTest {
         status = AssignmentStatus.PENDING,
         expiresAt = Date(now + 60_000),
     )
+
+    private val minute = 60_000L
+
+    // Offered 7 min 59 s ago, on a mandate created 95 min ago: its 2nd offer, after a decline
+    private fun answerable() = offer(1, 10).copy(
+        mandate = MandateEntity(id = 10L, status = MandateStatus.PENDING_ASSIGNMENT, createdAt = Date(now - 95 * minute)),
+        score = 0.75,
+        createdAt = Date(now - 479_000),
+    ).also {
+        doReturn(Optional.of(it)).whenever(dao).findById(1L)
+        doReturn(2L).whenever(dao).countByMandateAndIdLessThanEqual(any(), eq(1L))
+        doReturn(2L).whenever(dao).countByMandate(any())
+        doReturn(1L).whenever(dao).countByMandateAndStatus(any(), eq(AssignmentStatus.DECLINED))
+        doReturn(0L).whenever(dao).countByMandateAndStatus(any(), eq(AssignmentStatus.EXPIRED))
+    }
+
+    private fun captureLog(level: Level = Level.INFO, block: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger(AssignmentLog::class.java) as Logger
+        val previous = logger.level
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.level = level
+        logger.addAppender(appender)
+        try {
+            block()
+        } finally {
+            logger.detachAppender(appender)
+            logger.level = previous
+        }
+        return appender.list.map { it.formattedMessage }
+    }
 
     private fun offered(id: Long, mandateId: Long) = DispatchResult.Offered(
         assignment = offer(id, mandateId),
@@ -156,7 +195,7 @@ class AssignmentServiceTest {
     fun `acceptForAgent - accepts the offer of that agent`() {
         doReturn(Optional.of(offer(1, 10))).whenever(dao).findById(1L)
 
-        val accepted = service.acceptForAgent(agentId = 20L, id = 1L)
+        val accepted = service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.TELEGRAM)
 
         assertEquals(AssignmentStatus.ACCEPTED, accepted.status)
         verify(eventPublisher).publishEvent(AssignmentAcceptedEvent(assignmentId = 1L, tenantId = 1L))
@@ -166,7 +205,7 @@ class AssignmentServiceTest {
     fun `acceptForAgent - another agent's offer is forbidden, before the status`() {
         doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
 
-        val ex = assertFailsWith<ForbiddenException> { service.acceptForAgent(agentId = 30L, id = 1L) }
+        val ex = assertFailsWith<ForbiddenException> { service.acceptForAgent(agentId = 30L, id = 1L, channel = AnswerChannel.TELEGRAM) }
 
         assertEquals(ErrorCode.ASSIGNMENT_ACCESS_DENIED, ex.error.code)
         verify(dao, never()).save(any())
@@ -176,7 +215,7 @@ class AssignmentServiceTest {
     fun `acceptForAgent - an offer past its TTL is not pending`() {
         doReturn(Optional.of(offer(1, 10).copy(expiresAt = Date(now - 1)))).whenever(dao).findById(1L)
 
-        val ex = assertFailsWith<ConflictException> { service.acceptForAgent(agentId = 20L, id = 1L) }
+        val ex = assertFailsWith<ConflictException> { service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.TELEGRAM) }
 
         assertEquals(ErrorCode.ASSIGNMENT_NOT_PENDING, ex.error.code)
     }
@@ -185,10 +224,53 @@ class AssignmentServiceTest {
     fun `declineForAgent - declines the offer of that agent`() {
         doReturn(Optional.of(offer(1, 10))).whenever(dao).findById(1L)
 
-        val declined = service.declineForAgent(agentId = 20L, id = 1L)
+        val declined = service.declineForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API)
 
         assertEquals(AssignmentStatus.DECLINED, declined.status)
         verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 1L, mandateId = 10L, tenantId = 1L, status = AssignmentStatus.DECLINED))
+    }
+
+    @Test
+    fun `acceptForAgent - logs ACCEPTED with channel, attempt, score and response_minutes`() {
+        answerable()
+
+        val lines = captureLog { service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.TELEGRAM) }
+
+        assertTrue(
+            ">>> Mandate#10 Assignment#1 - ACCEPTED agent_id=20 channel=telegram attempt=2 score=0.75 response_minutes=7" in lines,
+            lines.toString(),
+        )
+        val kv = kvLogger.toString()
+        listOf("assignment_id=1", "mandate_id=10", "agent_id=20", "assignment_status=ACCEPTED", "response_minutes=7")
+            .forEach { assertTrue(kv.contains(it), kv) }
+    }
+
+    @Test
+    fun `acceptForAgent - logs ASSIGNED with the mandate's offer counts`() {
+        answerable()
+
+        val lines = captureLog { service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API) }
+
+        assertTrue(
+            ">>> Mandate#10 - ASSIGNED agent_id=20 offers=2 declined=1 expired=0 time_to_assign_minutes=95" in lines,
+            lines.toString(),
+        )
+        // agent_id once: ACCEPTED added it, ASSIGNED doesn't repeat it
+        assertTrue(kvLogger.toString().startsWith("agent_id=20 assignment_id=1 "), kvLogger.toString())
+        assertTrue(kvLogger.toString().contains("time_to_assign_minutes=95"), kvLogger.toString())
+    }
+
+    @Test
+    fun `declineForAgent - logs DECLINED without score`() {
+        answerable()
+
+        val lines = captureLog { service.declineForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API) }
+
+        assertEquals(
+            listOf(">>> Mandate#10 Assignment#1 - DECLINED agent_id=20 channel=api attempt=2 response_minutes=7"),
+            lines,
+        )
+        assertTrue(kvLogger.toString().contains("assignment_status=DECLINED"), kvLogger.toString())
     }
 
     // --- dispatchPending
