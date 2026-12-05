@@ -4368,19 +4368,21 @@
             }
         }
 
-        // #486: the offer of an accepted match, in a grey box like the visit detail: the linked word "Offre" and its
-        // status badge, or "Aucune offre" when the match has none. "Faire une offre" (a secondary button, shown by
-        // fillMatchOffer when the match can take one) sits at the right of that line, inside the box. The number is
-        // in the link's accessible name only (visually hidden), so the line stays short; the price is on the card's
-        // facts line and the offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists
-        // every offer.
+        // #514: the server generates an offer's number (OFF-<year>-<sequence>); the prototype's fixtures carry a
+        // numeric id, so the walk shows that shape until the page reads the server's number.
+        function formatOfferNumber(id) {
+            var n = parseInt(id, 10);
+            return "OFF-" + new Date().getFullYear() + "-" + ("000000" + (isNaN(n) ? 0 : n)).slice(-6);
+        }
+
+        // #514: the offer of an accepted match, in a grey box like the visit detail: its linked number ("Offre n°
+        // OFF-2026-000042", AC-3 asks for the linked number, not a hidden one) and its status badge, or "Aucune offre"
+        // when the match has none. "Faire une offre" (a secondary button, shown by fillMatchOffer when the match can
+        // take one) sits at the right of that line, inside the box. The price is on the card's facts line and the
+        // offer page. No "Voir l'offre" button and no history: the mandate's Offres section lists every offer.
         function fillOfferLink(link, offer) {
             link.href = "offer/show.html?id=" + encodeURIComponent(offer.id);
-            link.textContent = "Offre";
-            var number = document.createElement("span");
-            number.className = "visually-hidden";
-            number.textContent = " n\u00B0 " + offer.id;
-            link.appendChild(number);
+            link.textContent = "Offre n\u00B0 " + formatOfferNumber(offer.id);
         }
 
         // The card's badge: PENDING_OWNER reads the party (le bailleur / le vendeur), short enough for the one line;
@@ -5493,8 +5495,10 @@
             switch (record.status) {
                 case "DRAFT":
                     title = "Brouillon";
-                    body.push("Vous pouvez encore la modifier. Envoyez-la à " + (record.buyerName || "votre client") +
-                        " pour accord : une fois envoyée, ses conditions ne changent\u00A0plus.");
+                    body.push("Vous pouvez encore corriger ses conditions ou supprimer le brouillon.");
+                    // #514: sending is a later story, so a draft carries no send action.
+                    body.push("Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites " +
+                        "une offre depuis l'autre bien accepté du mandat.");
                     draftOffer = true;
                     break;
                 case "PENDING_BUYER":
@@ -5640,20 +5644,12 @@
             stateActions.textContent = "";
             stateActions.hidden = !content.forward && !content.newOffer && !content.draft;
             if (content.draft) {
+                // #514: a draft has Modifier here and Supprimer in the ending section; sending is a later story.
                 var edit = document.createElement("a");
                 edit.className = "btn btn--outline";
                 edit.href = "new.html?offer=" + encodeURIComponent(record.id);
                 edit.textContent = "Modifier";
                 stateActions.appendChild(edit);
-                var sendDraft = document.createElement("button");
-                sendDraft.type = "button";
-                sendDraft.className = "btn btn--primary";
-                sendDraft.textContent = "Envoyer à mon client";
-                sendDraft.addEventListener("click", function () {
-                    sendDraft.textContent = "Envoi…";
-                    window.setTimeout(onSendDraft, 300);
-                });
-                stateActions.appendChild(sendDraft);
             }
             if (content.forward) {
                 var forward = document.createElement("button");
@@ -5798,13 +5794,6 @@
             showFlash(message);
         }
 
-        // A saved draft is already valid (both the form and the server check the terms before saving it): sending it
-        // only starts the customer's approval.
-        function onSendDraft() {
-            transition({ status: "PENDING_BUYER", submittedAt: Date.now() },
-                "Offre envoyée à votre client. Il l'approuve ou la refuse depuis le lien reçu par e-mail.");
-        }
-
         function onForward() {
             var button = $("[data-offer-forward]", stateActions);
             if (!button || button.getAttribute("aria-disabled") === "true") return;
@@ -5906,7 +5895,15 @@
         if (params.get("decline") === "1" && reader.b && canRelay()) showDecline(true);
     }
 
-    /* ---------- offer/new.html — write, save and send an offer (#486) ---------- */
+    /* ---------- offer/new.html — write and save a draft (#514) ---------- */
+
+    // PROTOTYPE: the accepted match's listing may have left the market; ?listing=unpublished opens the locked view.
+    function listingUnpublished(match) {
+        if (new URLSearchParams(window.location.search).get("listing") === "unpublished") return true;
+        var listingMandate = match ? listingMandateOf(match.listingId) : null;
+        var listing = listingMandate ? listingOf(listingMandate) : null;
+        return !!listing && listing.status !== "PUBLISHED";
+    }
 
     function initOfferNew() {
         var params = new URLSearchParams(window.location.search);
@@ -5954,20 +5951,31 @@
         }
         var sale = isSale(mandateId);
         if (stateOf(mandateId).status !== "APPROVED") {
-            lock("Le mandat n'est pas actif", "Un mandat doit être signé par son client avant qu'une offre ne parte.",
-                "Voir le mandat", mandateHref);
+            lock("Le mandat n'est pas actif",
+                "Le mandat doit être signé par votre client avant de pouvoir enregistrer une offre. Envoyez-lui le " +
+                "contrat, puis revenez ici.", "Voir le mandat", mandateHref);
             return;
         }
         var match = acceptedMatchOf(mandateId, matchId);
         if (!match) {
-            lock("Ce bien n'est pas accepté", "Le client doit avoir accepté ce bien avant que vous ne fassiez une offre.",
-                "Voir le mandat", mandateHref);
+            lock("Ce bien n'est pas accepté",
+                "Votre client doit avoir accepté ce bien avant que vous puissiez faire une offre. Une offre ne peut " +
+                "être faite que sur un bien correspondant que votre client a accepté.",
+                "Retour aux biens correspondants", mandateHref);
+            return;
+        }
+        if (listingUnpublished(match)) {
+            lock("Ce bien n'est plus publié",
+                "L'annonce n° " + match.listingId + " a été retirée du marché : aucune offre ne peut être faite sur ce " +
+                "bien. Votre client peut accepter un autre bien correspondant.",
+                "Retour aux biens correspondants", mandateHref);
             return;
         }
         var open = openOfferOfMatch(match.id);
         if (open && (!record || open.id !== record.id)) {
-            lock("Une offre est déjà en cours sur ce bien",
-                "Suivez-la ou retirez-la avant d'en faire une autre.",
+            lock("Une offre existe déjà pour ce bien",
+                "Votre mandat a déjà l'offre n° " + formatOfferNumber(open.id) + " sur ce bien. Ouvrez-la pour la " +
+                "modifier, ou supprimez-la pour faire une nouvelle offre sur ce même bien.",
                 "Voir l'offre", "show.html?id=" + encodeURIComponent(open.id));
             return;
         }
@@ -6133,7 +6141,6 @@
         });
 
         var saveButton = $("[data-offer-save]", form);
-        var sendButton = $("[data-offer-send]", form);
 
         function values() {
             var documents = rows().map(function (row) {
@@ -6225,8 +6232,6 @@
             return errors;
         }
 
-        // Both buttons ask the same questions first; only what happens next differs (a draft is kept, a send freezes
-        // the terms and e-mails the customer).
         function invalid(errors) {
             if (!errors.length) return false;
             showErrors(errors);
@@ -6254,24 +6259,8 @@
             }, 500);
         });
 
-        sendButton.addEventListener("click", function (event) {
-            event.preventDefault();
-            if (sendButton.getAttribute("aria-disabled") === "true") return;
-            clearErrors();
-            if (invalid(validate())) return;
-            var sent = collectRecord();
-            sent.status = "PENDING_BUYER";
-            sent.submittedAt = Date.now();
-            sent.buyerApprovedAt = null;
-            sendButton.setAttribute("aria-disabled", "true");
-            sendButton.textContent = "Envoi…";
-            window.setTimeout(function () {
-                go(sent, "sent");
-            }, 600);
-        });
-
         // A seeded count above the cap (a hand-edited URL): the page says it and keeps six announced documents for
-        // review, so that saving or sending re-checks the limit instead of accepting them.
+        // review, so that saving re-checks the limit instead of accepting them.
         if (params.get("error") === "documents") {
             while (rows().length < 6) {
                 addRow({ type: "OTHER", title: "Document " + (rows().length + 1) }, true);
@@ -6287,10 +6276,10 @@
             $("[data-offer-form-error]").hidden = false;
         }
 
-        // Enter in a field submits the form: it asks for the send, never a native post.
+        // Enter in a field submits the form: it saves the draft, never a native post.
         form.addEventListener("submit", function (event) {
             event.preventDefault();
-            sendButton.click();
+            saveButton.click();
         });
     }
 

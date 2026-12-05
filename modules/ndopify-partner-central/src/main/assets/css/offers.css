@@ -1,0 +1,178 @@
+/* PRD-001, story #514 — the mandate's Offres thread, the accepted match's offer box and the offer form's document rows.
+   Ported from the approved prototype (docs/prd/001-offer-process/prototype/assets/css/app.css): the same tokens, no
+   new colour, size, radius or spacing value. The match cards, the empty state and the alerts reuse the shipped
+   components (.card, .match__facts, .assignments__empty, .alert, .status-tag, .btn). */
+
+/* ---------- The mandate's Offres thread ---------- */
+
+.offer-list {
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.offer-list > li + li {
+    margin-top: var(--space-3);
+}
+
+.offer-row {
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+}
+
+.offer-row:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.offer-row__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.offer-row__title {
+    min-width: 0;
+    font: 600 var(--step-body) / 1.3 var(--font-body);
+}
+
+.offer-row__facts {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+.offer-row__context {
+    font-size: var(--step-hint);
+}
+
+.offer-row__answer {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+/* ---------- The accepted match's offer box ---------- */
+
+/* A grey box like the visit detail: the offer line and "Faire une offre" share one row, the action pushed right. It
+   wraps so the long offer number and the action still reflow at 390 px and at 200 % zoom. */
+.match__offer {
+    margin-top: var(--space-2);
+}
+
+.match__offer-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
+}
+
+.match__offer-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--step-hint);
+}
+
+.match__offer-line .status-tag {
+    margin: 0;
+    padding-inline: var(--space-2);
+}
+
+.match__offer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+}
+
+.match__offer-none {
+    font-size: var(--step-hint);
+}
+
+.match__offer-new {
+    flex: 0 1 auto;
+    margin-inline-start: auto;
+}
+
+/* ---------- The offer form's document rows ---------- */
+
+.offer-document-choice {
+    align-items: flex-start;
+}
+
+.offer-document-choice .choice__detail {
+    font-weight: 400;
+}
+
+/* ---------- The offer form and the draft's page ---------- */
+
+.offer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.offer-head .status-tag {
+    margin: 0;
+}
+
+.offer-meta {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+.offer-sheet {
+    margin-top: var(--space-4);
+}
+
+.offer-sheet h2 {
+    margin-bottom: var(--space-2);
+}
+
+.offer-sheet h3 {
+    margin-top: var(--space-4);
+    font-size: var(--step-h4);
+}
+
+.offer-sheet .review__value {
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-documents {
+    margin: var(--space-3) 0 0;
+    padding-left: var(--space-4);
+    list-style: disc;
+}
+
+.offer-documents li {
+    padding-block: var(--space-1);
+}
+
+.offer-documents__type {
+    font-weight: 600;
+}
+
+.offer-documents__title {
+    font-size: var(--step-hint);
+}
+
+.offer-ending__form {
+    margin-top: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.offer-ending__form > * + * {
+    margin-top: var(--space-3);
+}
+
+.signature-list {
+    margin-top: var(--space-3);
+}

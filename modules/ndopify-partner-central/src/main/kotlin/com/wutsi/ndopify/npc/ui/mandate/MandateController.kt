@@ -25,6 +25,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -41,6 +42,8 @@ import com.wutsi.ndopify.npc.ui.match.MatchController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
+import com.wutsi.ndopify.npc.ui.offer.MandateOfferViews
+import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.PendingVisit
 import com.wutsi.ndopify.npc.ui.visit.PendingVisitCandidate
@@ -101,6 +104,10 @@ import java.time.ZoneOffset
  * visit to confirm is repeated at the top of the approved panel ([PendingVisit]). The visits are another secondary
  * read: failing, they leave the section's "visits unavailable" and hide no match. Past visits aren't shown.
  *
+ * The same signed search shows its *Offres* thread ([MandateOfferViews]) before the matches, and each accepted match's
+ * card carries its offer ([MatchOfferViews]). The offers are one secondary read: failing, the thread says it is
+ * unavailable and the match cards are not rendered at all, since their offer box comes from the same read.
+ *
  * Out of scope for now (and not checked by ndopify-server either): that the mandate is the signed-in agent's.
  */
 @Controller
@@ -116,6 +123,7 @@ class MandateController(
     private val matchClient: NdMatchClient,
     private val visitClient: NdVisitClient,
     private val documentClient: NdMandateDocumentClient,
+    private val offerClient: NdOfferClient,
     locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
     private val clock: Clock,
@@ -159,6 +167,12 @@ class MandateController(
         // The co-brokerage page's outcome (MandateCoBrokerageController): its share was saved, or the page was stale
         const val CO_BROKERAGE_OUTCOME = "coBrokerage"
         const val CO_BROKERAGE_SAVED = "co-brokerage-saved"
+
+        // OfferController redirects to the mandate with this flash after a draft is deleted
+        const val OFFER_DELETED = "offerDeleted"
+
+        private const val OFFER_DELETED_TEXT =
+            "Brouillon supprimé. Le bien peut de nouveau recevoir une offre."
 
         // Request-approval: the customer's e-mail is another member's (ndopify-server's
         // CONTRACT_PARTY_MEMBERSHIP_CONFLICT), it couldn't sign. Not a stale page: the agent must correct it.
@@ -395,6 +409,9 @@ class MandateController(
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
         val visitStats = if (matched) VisitStats.of(visits, now) else null
         val listings = matches?.let { listings(mandate, it) }
+        // The mandate's Offres thread, in one secondary read. Failing, the section says so and the match cards, whose
+        // offer box comes from the same read, are not rendered: an error is not "Aucune offre".
+        val offers = if (matched) lookup("offers of mandate ${mandate.id}") { offerClient.search(mandate.id) } else null
         // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
         // failed read leaves the cards without their block.
         val coBrokerageOffers = matches
@@ -422,6 +439,16 @@ class MandateController(
         )
         val view = view(mandate, locations, listingId, coBrokerage, listing?.publishedAt != null)
         model.addAttribute("mandate", view)
+        // Null on a mandate that isn't a signed search: the template then renders no Offres section at all.
+        model.addAttribute(
+            "offerSection",
+            if (matched) {
+                MandateOfferViews.section(mandate, offers, listings.orEmpty(), locations, formatter())
+            } else {
+                null
+            },
+        )
+        model.addAttribute("matchOffers", MatchOfferViews.byMatch(offers.orEmpty()))
         model.addAttribute(
             "searchStats",
             if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats) } else null,
@@ -521,6 +548,10 @@ class MandateController(
         (model.getAttribute(VISIT_OUTCOME) as? String)?.let { outcome -> visitOutcome(outcome, model) }
         (model.getAttribute(MatchController.OUTCOME) as? String)?.let { outcome ->
             matchOutcome(outcome, model.getAttribute(MatchController.LISTING) as? Long, view, model)
+        }
+        if (model.containsAttribute(OFFER_DELETED)) {
+            model.addAttribute("offerOutcomeText", OFFER_DELETED_TEXT)
+            model.addAttribute("offerOutcomeStyle", "success")
         }
         return VIEW
     }

@@ -1,3 +1,6 @@
+DELETE FROM T_OFFER_DOCUMENT;
+DELETE FROM T_OFFER;
+DELETE FROM T_OFFER_SEQUENCE;
 DELETE FROM T_VISIT;
 DELETE FROM T_MATCH;
 -- Global (no tenant): its rows outlive a tenant-scoped test

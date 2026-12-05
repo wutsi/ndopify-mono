@@ -70,6 +70,26 @@ class MandateAccessService(
     }
 
     /**
+     * For what only the mandate's agent itself may do — record, edit or delete an offer — whatever its application:
+     * an admin acts on nothing. 403 MANDATE_ACCESS_DENIED otherwise.
+     */
+    fun ensureIsAgent(mandate: MandateEntity) {
+        if (!isAgent(mandate)) {
+            throw accessDenied()
+        }
+    }
+
+    /** Whether the caller is the mandate's agent. Never an admin, even one whose party happens to be an agent. */
+    fun isAgent(mandate: MandateEntity): Boolean {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            return false
+        }
+        val agentId = findAgentId(principal)
+        return agentId != null && mandate.agentId == agentId
+    }
+
+    /**
      * Whether the caller may read the customer's nationality on the mandate (PRIV: the purpose is the mandate's agent's
      * work with its customer): an admin, the mandate's agent, or its customer. Not the agent it's only offered to,
      * which reads the derived expat flag alone.

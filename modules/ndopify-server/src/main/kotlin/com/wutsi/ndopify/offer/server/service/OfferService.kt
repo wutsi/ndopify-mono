@@ -1,0 +1,330 @@
+package com.wutsi.ndopify.offer.server.service
+
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.Parameter
+import com.wutsi.ndopify.error.dto.ParameterType
+import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.error.server.exception.ConflictException
+import com.wutsi.ndopify.error.server.exception.NotFoundException
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.server.service.ListingService
+import com.wutsi.ndopify.mandate.dto.DocumentStatus
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.mandate.server.domain.MandateDocumentEntity
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
+import com.wutsi.ndopify.mandate.server.service.MandateAccessService
+import com.wutsi.ndopify.mandate.server.service.MandateDocumentService
+import com.wutsi.ndopify.mandate.server.service.MandateService
+import com.wutsi.ndopify.mandate.server.service.OwnershipDocumentTypes
+import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.match.server.service.MatchService
+import com.wutsi.ndopify.offer.dto.CreateOfferRequest
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.mapper.OfferMapper
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.server.service.TenantService
+import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import jakarta.transaction.Transactional
+import org.springframework.stereotype.Service
+import java.time.Clock
+import java.time.ZoneId
+import java.util.Date
+
+/**
+ * An agent drafts an offer from an ACCEPTED match of its APPROVED SEARCH mandate. The match is the authority: its
+ * PUBLISHED listing is the property, never a client-sent one, and one live offer exists per mandate × listing.
+ */
+@Service
+class OfferService(
+    private val dao: OfferRepository,
+    private val mandateService: MandateService,
+    private val matchService: MatchService,
+    private val listingService: ListingService,
+    private val documentService: MandateDocumentService,
+    private val access: MandateAccessService,
+    private val mapper: OfferMapper,
+    private val numberGenerator: OfferNumberGenerator,
+    private val tenantService: TenantService,
+    private val clock: Clock,
+) {
+    companion object {
+        const val MAX_COMMENT_LENGTH = 1000
+        const val MAX_DOCUMENTS = 5
+    }
+
+    /**
+     * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED],
+     * 409 [ErrorCode.MANDATE_NOT_SEARCH], 404 [ErrorCode.MATCH_NOT_FOUND] (unknown or of another mandate), 409
+     * [ErrorCode.MATCH_NOT_ACCEPTED], 404 [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `matchId` (the listing's type differs from the mandate's), 409
+     * [ErrorCode.OFFER_ALREADY_EXISTS] with `data["offerId"]`, 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `price`,
+     * `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written
+     * on a refusal.
+     *
+     * The one-live-offer check runs under the mandate's lock, so two creates for the same mandate × listing run one
+     * after the other; the number is generated last, in this transaction.
+     */
+    @Transactional
+    fun create(request: CreateOfferRequest): OfferEntity {
+        val mandate = mandateService.findById(request.mandateId)
+        access.ensureIsAgent(mandate)
+        if (mandate.status != MandateStatus.APPROVED) {
+            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
+        }
+        if (mandate.mandateType != MandateType.SEARCH) {
+            throw conflict(ErrorCode.MANDATE_NOT_SEARCH)
+        }
+
+        val match = matchService.findById(request.matchId)
+        if (match.mandate.id != mandate.id) {
+            throw NotFoundException(Error(code = ErrorCode.MATCH_NOT_FOUND))
+        }
+        if (match.status != MatchStatus.ACCEPTED) {
+            throw conflict(ErrorCode.MATCH_NOT_ACCEPTED)
+        }
+
+        val listing = listingService.findById(match.listing.id ?: -1)
+        if (listing.status != ListingStatus.PUBLISHED) {
+            throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
+        }
+        if (listing.listingType != mandate.listingType) {
+            throw invalid("matchId", request.matchId)
+        }
+
+        // Locked before the existence check: a second create for the same listing waits, then sees the first's row
+        mandateService.findById(mandate.id!!, forUpdate = true)
+        if (dao.existsByMandateIdAndListingId(mandate.id!!, listing.id!!)) {
+            val existing = dao.findFirstByMandateIdAndListingIdOrderByIdAsc(mandate.id!!, listing.id!!)
+            throw conflict(ErrorCode.OFFER_ALREADY_EXISTS, mapOf("offerId" to (existing?.id ?: -1)))
+        }
+
+        val rental = mandate.listingType == ListingType.RENTAL
+        validateTerms(
+            request.price,
+            request.advanceRent,
+            request.securityDeposit,
+            request.leaseTerm,
+            request.earnestMoney,
+            request.comment,
+            rental,
+        )
+        validateDocuments(mandate, request.documentIds)
+
+        // Last, once everything is valid: the sequence stays locked until the commit
+        val tenantId = TenantContext.get() ?: throw IllegalStateException("No tenant in context")
+        val tenant = tenantService.findById(tenantId)
+        val now = Date(clock.millis())
+        val number = numberGenerator.generate(tenantId, now.toInstant(), ZoneId.of(tenant.timeZone))
+        return dao.save(
+            OfferEntity(
+                mandate = mandate,
+                match = match,
+                listing = listing,
+                number = number,
+                status = OfferStatus.DRAFT,
+                price = request.price,
+                currencyCode = tenant.currencyCode, // The tenant's, never a client's
+                pricePeriodicityType = if (rental) PeriodicityType.MONTHLY else PeriodicityType.NONE,
+                advanceRent = if (rental) request.advanceRent else null,
+                securityDeposit = if (rental) request.securityDeposit else null,
+                leaseTerm = if (rental) request.leaseTerm else null,
+                earnestMoney = if (rental) null else request.earnestMoney,
+                comment = request.comment,
+                documentIds = request.documentIds,
+                createdAt = now,
+                modifiedAt = now,
+            )
+        )
+    }
+
+    /**
+     * Updates the DRAFT offer in place: the property (mandate, match, listing, number) never changes, only the terms,
+     * the comment and the announced documents, from the version read. Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's
+     * agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED] once the mandate left APPROVED, 409
+     * [ErrorCode.MATCH_NOT_ACCEPTED] once its match left ACCEPTED, 409 [ErrorCode.OFFER_VERSION_CONFLICT] when
+     * `request.version` isn't the offer's, then the same 400 [ErrorCode.HTTP_INVALID_PARAMETER] checks as create on
+     * `price`, `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing
+     * is written on a refusal.
+     */
+    @Transactional
+    fun update(id: Long, request: UpdateOfferRequest): Offer {
+        val offer = findOrNull(id)
+        val mandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureIsAgent(mandate)
+        if (mandate.status != MandateStatus.APPROVED) {
+            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
+        }
+        if (offer.match.status != MatchStatus.ACCEPTED) {
+            throw conflict(ErrorCode.MATCH_NOT_ACCEPTED)
+        }
+        if (request.version != (offer.version ?: 0)) {
+            throw conflict(ErrorCode.OFFER_VERSION_CONFLICT)
+        }
+
+        val rental = offer.listing.listingType == ListingType.RENTAL
+        validateTerms(
+            request.price,
+            request.advanceRent,
+            request.securityDeposit,
+            request.leaseTerm,
+            request.earnestMoney,
+            request.comment,
+            rental,
+        )
+        validateDocuments(mandate, request.documentIds)
+
+        val updated = dao.save(
+            offer.copy(
+                price = request.price,
+                advanceRent = if (rental) request.advanceRent else null,
+                securityDeposit = if (rental) request.securityDeposit else null,
+                leaseTerm = if (rental) request.leaseTerm else null,
+                earnestMoney = if (rental) null else request.earnestMoney,
+                comment = request.comment,
+                documentIds = request.documentIds,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
+        return mapper.toOffer(
+            entity = updated,
+            documents = announcedDocuments(updated, mandate),
+            withDocumentIds = access.isAgent(mandate),
+        )
+    }
+
+    /**
+     * Deletes the DRAFT offer and its document references. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown
+     * or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin). The
+     * mandate is locked before the delete, like create: a create for the same property waits, then sees the row gone,
+     * so the property can receive a new offer.
+     */
+    @Transactional
+    fun delete(id: Long) {
+        val offer = findOrNull(id)
+        val mandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureIsAgent(mandate)
+        // The same lock as create's: the property's one-live-offer rule holds across a delete and a create
+        mandateService.findById(mandate.id ?: -1, forUpdate = true)
+        dao.delete(offer)
+    }
+
+    /**
+     * The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND] when unknown or of another tenant, 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent. The documents resolve the mandate's current figures in the
+     * mandate's order; a deleted one is left out. Only the agent who may edit receives their ids, an admin reads the
+     * figures alone.
+     */
+    @Transactional
+    fun find(id: Long): Offer {
+        val offer = findOrNull(id)
+        val mandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureCanRead(mandate)
+        return mapper.toOffer(
+            entity = offer,
+            documents = announcedDocuments(offer, mandate),
+            withDocumentIds = access.isAgent(mandate),
+        )
+    }
+
+    /**
+     * The mandate's offers, newest first: 404 [ErrorCode.MANDATE_NOT_FOUND], then 403 [ErrorCode.MANDATE_ACCESS_DENIED]
+     * for another agent. Summaries only, never a document nor the terms.
+     */
+    @Transactional
+    fun search(mandateId: Long, limit: Int, offset: Int): List<OfferSummary> {
+        val mandate = mandateService.findById(mandateId)
+        access.ensureCanRead(mandate)
+        return dao.findByMandateIdOrderByIdDesc(mandateId, OffsetLimitPageRequest(offset, limit))
+            .map { offer -> mapper.toSummary(offer) }
+    }
+
+    /** The whole number of the mandate's offers, for the search response's total. */
+    fun count(mandateId: Long): Long = dao.countByMandateId(mandateId)
+
+    private fun findOrNull(id: Long): OfferEntity {
+        return dao.findById(id).orElse(null)
+            ?: throw NotFoundException(Error(code = ErrorCode.OFFER_NOT_FOUND))
+    }
+
+    // The mandate's documents, newest first, restricted to the ids the offer announces: a deleted one is left out
+    private fun announcedDocuments(offer: OfferEntity, mandate: MandateEntity): List<MandateDocumentEntity> {
+        val ids = offer.documentIds.toSet()
+        if (ids.isEmpty()) {
+            return emptyList()
+        }
+        return documentService.search(mandate.id ?: -1).filter { document -> document.id in ids }
+    }
+
+    // A rental states a lease term and advance / deposit; a sale states earnest money and no rental field
+    private fun validateTerms(
+        price: Long,
+        advanceRent: Int?,
+        securityDeposit: Int?,
+        leaseTerm: Int?,
+        earnestMoney: Long?,
+        comment: String?,
+        rental: Boolean,
+    ) {
+        if (price <= 0) {
+            throw invalid("price", price)
+        }
+        if (rental) {
+            if (leaseTerm == null || leaseTerm !in 1..12) {
+                throw invalid("leaseTerm", leaseTerm)
+            }
+            advanceRent?.let { months ->
+                if (months !in 0..24) {
+                    throw invalid("advanceRent", months)
+                }
+            }
+            securityDeposit?.let { months ->
+                if (months !in 0..24) {
+                    throw invalid("securityDeposit", months)
+                }
+            }
+        } else if (earnestMoney != null && earnestMoney < 0) {
+            throw invalid("earnestMoney", earnestMoney)
+        }
+        if ((comment?.length ?: 0) > MAX_COMMENT_LENGTH) {
+            throw invalid("comment", comment)
+        }
+    }
+
+    // At most 5 distinct documents, each an EXTRACTED non-identity document of this mandate
+    private fun validateDocuments(mandate: MandateEntity, documentIds: List<Long>) {
+        if (documentIds.size > MAX_DOCUMENTS || documentIds.distinct().size != documentIds.size) {
+            throw invalid("documentIds", documentIds)
+        }
+        if (documentIds.isEmpty()) {
+            return
+        }
+        val documents = documentService.search(mandate.id ?: -1).associateBy { document -> document.id }
+        documentIds.forEach { id ->
+            val document = documents[id] ?: throw invalid("documentIds", id)
+            if (document.status != DocumentStatus.EXTRACTED || document.type in OwnershipDocumentTypes.IDENTITY) {
+                throw invalid("documentIds", id)
+            }
+        }
+    }
+
+    private fun conflict(code: String, data: Map<String, Any>? = null): ConflictException =
+        ConflictException(Error(code = code, data = data))
+
+    private fun invalid(name: String, value: Any?): BadRequestException = BadRequestException(
+        Error(
+            code = ErrorCode.HTTP_INVALID_PARAMETER,
+            parameter = Parameter(name = name, type = ParameterType.PARAMETER_TYPE_PAYLOAD, value = value),
+        )
+    )
+}

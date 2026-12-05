@@ -34,6 +34,9 @@ data class MatchView(
     /** ACCEPTED and no open visit: the match card books it (*Planifier une visite*, with the property preselected). */
     val schedulable: Boolean = false,
 
+    /** ACCEPTED: the client accepted the property, so it is the only entry point of an offer. */
+    val accepted: Boolean = false,
+
     /** The visit the client asked for, inside the card that led to it; null without one. */
     val visit: VisitCardView? = null,
     /** "Envoyé le 28 oct. 2026"; the only meta line a visit card shows. */

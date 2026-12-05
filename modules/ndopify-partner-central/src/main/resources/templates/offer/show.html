@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle}, 'Une offre entre agents : ses conditions, ses documents annoncés et les actions de l’agent de l’acheteur.', false)}"></head>
+<!--/*
+    The draft's page (OfferController), screen 4 of PRD-001, agent A. It shows the number, the type, the Brouillon
+    badge, the fixed property, the birth date and the sheet of terms and document figures. A draft has only "Modifier"
+    and "Supprimer"; sending to the buyer is a later story, so no send action appears here. The deletion is a
+    server-rendered two-step confirmation: "?delete=1" opens it, the form posts it, never a GET link nor a JavaScript
+    confirm(). An unknown offer and another agent's offer are their own server-rendered views.
+
+    "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" true when the
+    confirmation is open, "outcomeText" / "outcomeStyle" the last action's flash, "unknown" / "denied" the two views
+    without an offer.
+*/-->
+<body data-page="offer">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link" th:if="${offer != null}">
+                <a th:href="${back}" data-back-link>← Retour au mandat</a>
+            </p>
+
+            <div th:if="${unknown}" data-offer-unknown>
+                <div class="alert alert--info">
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h1 class="alert__title">Cette offre n'existe pas, ou elle a été supprimée.</h1>
+                        <p>Vérifiez le lien reçu, ou revenez aux offres du mandat.</p>
+                        <p><a th:href="@{/}">Retour à l'espace agent</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${denied}" data-offer-denied>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h1 class="alert__title">Cette offre n'est pas disponible</h1>
+                        <p>Elle concerne le mandat d'un autre agent.</p>
+                        <p><a th:href="@{/}">Retour à l'espace agent</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <th:block th:if="${offer != null}">
+                <div class="alert alert--success alert--flash" role="status" tabindex="-1" th:if="${outcomeText}"
+                     th:class="|alert alert--${outcomeStyle} alert--flash|" data-offer-flash>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <p th:text="${outcomeText}">Brouillon enregistré.</p>
+                    </div>
+                </div>
+
+                <div class="offer-head">
+                    <h1 th:text="|Offre n° ${offer.number}|">Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type" th:text="${offer.typeLabel}">Location</span>
+                    <span th:class="|status-tag status-tag--${offer.tag.style}|" th:text="${offer.tag.label}"
+                          data-offer-status>Brouillon</span>
+                </div>
+                <p class="offer-meta" data-offer-property>
+                    <span th:text="${offer.listingTitle}">Appartement meublé 2 chambres</span>
+                    <th:block th:if="${offer.place}"> · <span th:text="${offer.place}">Bonapriso,
+                        Douala</span></th:block>
+                    · <a th:href="@{/listings/{id}(id=${offer.listingId})}"
+                         data-offer-listing>annonce n° <span th:text="${offer.listingId}">3012</span></a>
+                </p>
+
+                <!--/* The draft's panel and its two actions; "?delete=1" replaces it with the confirmation below. */-->
+                <section class="mandate-panel" aria-labelledby="draft-title" th:if="${!deleting}" data-offer-panel>
+                    <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
+                    <p>Cette offre n'est pas encore partie chez votre client. Vous pouvez encore corriger ses
+                        conditions ou supprimer le brouillon.</p>
+                    <p>Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites une
+                        offre depuis l'autre bien accepté du mandat.</p>
+                    <div class="mandate-panel__actions" th:if="${offer.editable}">
+                        <a class="btn btn--outline" data-offer-edit
+                           th:href="@{/mandates/{id}/offers/{offerId}/edit(id=${offer.mandateId}, offerId=${offer.id})}">Modifier</a>
+                        <a class="btn btn--danger" data-offer-delete
+                           th:href="@{/offers/{id}(id=${offer.id}, delete=1)}">Supprimer</a>
+                    </div>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value" th:text="${offer.createdAt}">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--/* The deletion: two steps, a server-rendered POST form and a btn--danger submit. */-->
+                <form class="form offer-ending__form" method="post" novalidate data-offer-delete-form
+                      th:if="${deleting}" th:action="@{/offers/{id}/delete(id=${offer.id})}"
+                      aria-labelledby="delete-title">
+                    <h2 class="mandate-panel__title" id="delete-title">Supprimer ce brouillon&nbsp;?</h2>
+                    <p>Le brouillon <span th:text="${offer.number}">OFF-2026-000042</span> et ses conditions seront
+                        supprimés. Cette suppression est définitive. Le bien pourra de nouveau recevoir une offre de ce
+                        mandat.</p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                        <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
+                    </div>
+                </form>
+
+                <section class="offer-sheet" aria-labelledby="terms-title" th:unless="${deleting}"
+                         data-offer-sheet>
+                    <h2 id="terms-title">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item" th:if="${offer.customerName}">
+                            <dt class="review__term">Votre client</dt>
+                            <dd class="review__value" th:text="${offer.customerName}">Sandrine Eboa</dd>
+                        </div>
+                        <th:block th:replace="~{fragments/review :: items(${offer.terms})}"></th:block>
+                    </dl>
+                    <h3>Documents annoncés</h3>
+                    <p class="field__hint">Données lues sur les documents du mandat. Le document n'est pas joint ;
+                        l'original est présenté en main propre.</p>
+                    <ul class="offer-documents" th:unless="${#lists.isEmpty(offer.documents)}"
+                        data-offer-documents>
+                        <li th:each="document : ${offer.documents}">
+                            <span class="offer-documents__type" th:text="${document.typeLabel}">Bulletin de
+                                paie</span> —
+                            <span class="offer-documents__title"><span th:text="${document.title}">octobre
+                                2026</span><th:block th:if="${!#lists.isEmpty(document.figures)}"> ·
+                                <span th:text="${#strings.listJoin(document.figures, ' · ')}">revenu net 450 000
+                                    FCFA</span></th:block></span>
+                        </li>
+                    </ul>
+                    <p class="field__hint" th:if="${#lists.isEmpty(offer.documents)}" data-offer-no-documents>Aucun
+                        document annoncé.</p>
+                </section>
+            </th:block>
+        </div>
+    </main>
+</body>
+</html>

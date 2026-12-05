@@ -39,6 +39,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -60,6 +61,8 @@ import com.wutsi.ndopify.npc.ui.match.MatchFixtures
 import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
+import com.wutsi.ndopify.npc.ui.offer.MandateOfferSectionView
+import com.wutsi.ndopify.npc.ui.offer.MatchOfferCardView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AKWA
@@ -69,6 +72,8 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
 import com.wutsi.ndopify.npc.ui.visit.PendingVisitView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -112,6 +117,7 @@ class MandateControllerTest {
     private val matchClient = mock<NdMatchClient>()
     private val visitClient = mock<NdVisitClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
+    private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
@@ -132,6 +138,7 @@ class MandateControllerTest {
         doReturn(CUSTOMER).whenever(customerClient).get(555)
         doReturn(ACCEPTED).whenever(assignmentClient).accepted(201)
         doReturn(emptyList<MandateDocument>()).whenever(documentClient).search(anyLong())
+        doReturn(emptyList<OfferSummary>()).whenever(offerClient).search(anyLong())
 
         val controller = MandateController(
             currentAgent,
@@ -144,6 +151,7 @@ class MandateControllerTest {
             matchClient,
             visitClient,
             documentClient,
+            offerClient,
             locationClient,
             tenantContext,
             clock,
@@ -998,6 +1006,69 @@ class MandateControllerTest {
         assertNull(model(landlord)["pendingVisit"])
         assertNull(model(assigned)["pendingVisit"])
         verify(visitClient, never()).search(any(), any(), any(), any())
+    }
+
+    // The Offres thread and the match offers (#514)
+
+    private fun offerSummary(
+        id: Long = 8002,
+        number: String = "OFF-2026-000042",
+        matchId: Long = 9001,
+        listingId: Long = 3012,
+    ) = OfferSummary(
+        id = id,
+        number = number,
+        mandateId = 201,
+        matchId = matchId,
+        listingId = listingId,
+        status = OfferStatus.DRAFT,
+        listingType = ListingType.RENTAL,
+        price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+    )
+
+    @Test
+    fun `approved search - the offers read fails - the page stays usable`() {
+        withMatches()
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals("mandate", result.modelAndView?.viewName)
+        assertEquals(201L, mandate(result).id)
+        val section = model(result)["offerSection"] as MandateOfferSectionView
+        assertTrue(section.unavailable)
+        assertTrue(section.rows.isEmpty())
+        assertTrue((model(result)["matchOffers"] as Map<*, *>).isEmpty())
+    }
+
+    @Test
+    fun `not a signed search - no offers section and no offers read`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+        val landlord = mvc.perform(get("/mandates/201")).andReturn()
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+        val assigned = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(landlord)["offerSection"])
+        assertNull(model(assigned)["offerSection"])
+        assertEquals(emptyMap<Long, MatchOfferCardView>(), model(landlord)["matchOffers"])
+        assertEquals(emptyMap<Long, MatchOfferCardView>(), model(assigned)["matchOffers"])
+        verify(offerClient, never()).search(anyLong())
+    }
+
+    @Test
+    fun `approved search - the match offers map is keyed by the offer's match`() {
+        withMatches()
+        doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val offers = model(result)["matchOffers"] as Map<Long, MatchOfferCardView>
+        assertEquals(setOf(9001L), offers.keys)
+        assertEquals(8002L, offers.getValue(9001L).offerId)
+        assertEquals("OFF-2026-000042", offers.getValue(9001L).number)
+        assertEquals("/offers/8002", offers.getValue(9001L).href)
+        assertEquals(MandateRules.Tag("Brouillon", "neutral"), offers.getValue(9001L).tag)
+        assertFalse((model(result)["offerSection"] as MandateOfferSectionView).unavailable)
     }
 
     @Test

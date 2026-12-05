@@ -26,6 +26,12 @@ data class SniffedPage(
  * one with 409 MANDATE_ALREADY_CLOSED, and the pages show it read-only.
  */
 object MandateDocumentRules {
+    /**
+     * The identity pieces an offer never announces. The server's `OwnershipDocumentTypes.IDENTITY` is authoritative; this
+     * is the display-side mirror that keeps them out of the offer form (PRD-001 §6).
+     */
+    val IDENTITY: Set<DocumentType> = setOf(DocumentType.NATIONAL_ID, DocumentType.PASSPORT)
+
     const val MAX_PAGES = 10
 
     /** The most documents one mandate may hold, every type together. */

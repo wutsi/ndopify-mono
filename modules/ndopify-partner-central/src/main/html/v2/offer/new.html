@@ -19,20 +19,22 @@
     <script src="../assets/js/partner-central.js?v=20261204e" defer></script>
 </head>
 <!--
-    The offer form (#486): A writes the offer from an ACCEPTED match, saves it as a draft, or sends it to its own
-    customer, who approves it on the e-signature portal. The terms are prefilled from the listing when it states them
-    (the rent, the advance, the deposit, the lease term; a sale's price), never the search mandate's budget.
+    The offer form (#514): A writes a draft from an ACCEPTED match of an APPROVED SEARCH mandate. The property is the
+    match's listing, fixed: there is no property picker (PRD-001 decision 13), and the terms are prefilled from the
+    listing when it states them (the rent, the advance, the deposit, the lease term; a sale's price), never the search
+    mandate's budget.
 
-    A saved draft is not an incomplete offer: saving runs the same checks as sending — a positive amount, a rental's
-    advance, deposit and lease term, a comment of 1 000 characters at most, five documents at most — and the draft
-    stays editable until it is sent. Sending freezes the terms and e-mails the buyer. The answers are kept when the
-    server refuses (an offer already open, a listing no longer published, a mandate no longer approved, a customer
-    with no e-mail, an e-mail already used by another account): the page re-renders with the sentence and the
-    answers, never a lost submit.
+    A saved draft is not an incomplete offer: saving checks the terms — a positive amount, a rental's advance, deposit
+    and lease term, a comment of 1 000 characters at most, five documents at most — and the draft stays editable.
+    Sending is a later story. The answers are kept when the server refuses (an offer already exists, a listing no
+    longer published, a mandate no longer approved): the page re-renders with the sentence and the answers, never a
+    lost submit.
 
-    PROTOTYPE: ?mandate=&match= opens a new offer for that accepted match (204/9008 the rental sample, 304/9303 the
-    sale one); ?offer=8002 edits a draft; ?error=CODE renders a server refusal; ?outcome= names the flash. Without
-    JavaScript, the markup is the rental form of 204/9008 and stays readable.
+    The three locked views: the match is not accepted, the mandate is not an approved search, or the listing is no
+    longer published. PROTOTYPE: ?mandate=&match= opens a new draft for that accepted match (204/9008 the rental
+    sample, 304/9303 the sale one); ?offer=8002 edits a draft; ?listing=unpublished opens the listing's locked view;
+    ?error=CODE renders a server refusal; ?outcome= names the flash. Without JavaScript, the markup is the rental form
+    of 204/9008 and stays readable.
 -->
 <body data-page="offer-new">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -92,11 +94,8 @@
                     <div class="hint">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                         <div>
-                            <p>Votre client approuve l'offre en ligne avant qu'elle ne parte chez le propriétaire. Une
-                                fois envoyée, ses conditions ne changent plus&nbsp;: pour les modifier, retirez-la et
-                                faites-en une nouvelle.</p>
-                            <p>Le brouillon garde ces conditions sans les envoyer&nbsp;: vous pourrez encore les
-                                corriger jusqu'à l'envoi.</p>
+                            <p>Un brouillon garde ces conditions sans les envoyer&nbsp;: vous pourrez encore les
+                                corriger.</p>
                         </div>
                     </div>
 
@@ -117,6 +116,8 @@
                             <dd class="review__value">300 000 FCFA / mois</dd>
                         </div>
                     </dl>
+                    <p class="field__hint">Le bien est celui que votre client a accepté&nbsp;: il ne peut pas être changé
+                        ici.</p>
 
                     <fieldset class="offer-terms" data-rental-only>
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -290,10 +291,8 @@
 
                     <div class="form__actions">
                         <a class="btn btn--outline" href="../mandate.html?id=204#matches-title" data-cancel-link>Annuler</a>
-                        <button type="submit" class="btn btn--outline" name="action" value="draft"
+                        <button type="submit" class="btn btn--primary" name="action" value="draft"
                                 data-offer-save>Enregistrer le brouillon</button>
-                        <button type="submit" class="btn btn--primary" name="action" value="send"
-                                data-offer-send>Envoyer à mon client</button>
                     </div>
                 </form>
             </div>

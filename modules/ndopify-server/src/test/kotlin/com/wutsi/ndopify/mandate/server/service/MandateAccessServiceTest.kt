@@ -7,6 +7,8 @@ import com.wutsi.ndopify.agent.server.domain.AgentEntity
 import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.server.dao.AssignmentRepository
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
@@ -15,6 +17,8 @@ import com.wutsi.ndopify.security.dto.JwtPrincipal
 import com.wutsi.ndopify.security.server.service.CallerService
 import org.junit.jupiter.api.BeforeEach
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -83,6 +87,54 @@ class MandateAccessServiceTest {
         caller(partyId = null)
 
         assertFalse(service.canSeeNationality(mandate))
+    }
+
+    @Test
+    fun `ensureIsAgent - accepts the mandate's agent`() {
+        caller(partyId = 200L)
+
+        service.ensureIsAgent(mandate)
+    }
+
+    @Test
+    fun `ensureIsAgent - refuses another agent`() {
+        caller(partyId = 300L)
+
+        val ex = assertFailsWith<ForbiddenException> { service.ensureIsAgent(mandate) }
+
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, ex.error.code)
+    }
+
+    @Test
+    fun `ensureIsAgent - refuses an admin`() {
+        caller(partyId = 200L) // Its party happens to be the mandate's agent
+        doReturn(true).whenever(callerService).isAdmin(principal)
+
+        val ex = assertFailsWith<ForbiddenException> { service.ensureIsAgent(mandate) }
+
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, ex.error.code)
+    }
+
+    @Test
+    fun `isAgent - true only for the mandate's agent`() {
+        caller(partyId = 200L)
+
+        assertTrue(service.isAgent(mandate))
+    }
+
+    @Test
+    fun `isAgent - false for another agent`() {
+        caller(partyId = 300L)
+
+        assertFalse(service.isAgent(mandate))
+    }
+
+    @Test
+    fun `isAgent - false for an admin`() {
+        caller(partyId = 200L)
+        doReturn(true).whenever(callerService).isAdmin(principal)
+
+        assertFalse(service.isAgent(mandate))
     }
 
     private fun caller(partyId: Long?) {

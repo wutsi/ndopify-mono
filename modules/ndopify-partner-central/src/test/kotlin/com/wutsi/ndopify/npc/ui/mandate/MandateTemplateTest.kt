@@ -37,6 +37,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
@@ -61,6 +62,8 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
@@ -113,6 +116,7 @@ class MandateTemplateTest {
     private val matchClient = mock<NdMatchClient>()
     private val visitClient = mock<NdVisitClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
+    private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
@@ -131,6 +135,7 @@ class MandateTemplateTest {
         doReturn(CONTRACT).whenever(contractClient).get("c-201")
         doReturn(CUSTOMER).whenever(customerClient).get(555)
         doReturn(ACCEPTED).whenever(assignmentClient).accepted(201)
+        doReturn(emptyList<OfferSummary>()).whenever(offerClient).search(anyLong())
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -158,6 +163,7 @@ class MandateTemplateTest {
                     matchClient,
                     visitClient,
                     documentClient,
+                    offerClient,
                     locationClient,
                     tenantContext,
                     clock,
@@ -1968,6 +1974,161 @@ class MandateTemplateTest {
     @Test
     fun `no matches section before signature`() {
         assertNull(render(get("/mandates/201")).selectFirst("[data-matches-section]"))
+    }
+
+    // The Offres thread and the accepted match's offer box (#514)
+
+    private fun offerSummary(
+        id: Long = 8002,
+        number: String = "OFF-2026-000042",
+        matchId: Long = 9001,
+        listingId: Long = 3012,
+        createdAt: Date = date("2026-12-09T09:00:00Z"),
+    ) = OfferSummary(
+        id = id,
+        number = number,
+        mandateId = 201,
+        matchId = matchId,
+        listingId = listingId,
+        status = OfferStatus.DRAFT,
+        listingType = ListingType.RENTAL,
+        price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+        createdAt = createdAt,
+        modifiedAt = createdAt,
+    )
+
+    private fun plain(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')
+
+    @Test
+    fun `shows the Offres section on an approved search only`() {
+        assertEquals("Offres", render(APPROVED).selectFirst("[data-offers-section] h2")?.text())
+        assertNull(render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-offers-section]"))
+        assertNull(render(MANDATE).selectFirst("[data-offers-section]"))
+    }
+
+    @Test
+    fun `thread lists the offers newest first`() {
+        withMatches(
+            MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED),
+            MatchFixtures.MATCH_B.copy(mandateId = 201, status = MatchStatus.ACCEPTED),
+        )
+        doReturn(
+            listOf(
+                offerSummary(),
+                offerSummary(
+                    id = 8001,
+                    number = "OFF-2026-000039",
+                    matchId = 9003,
+                    listingId = 3041,
+                    createdAt = date("2026-12-08T09:00:00Z"),
+                ),
+            ),
+        ).whenever(offerClient).search(201L)
+
+        val rows = render(APPROVED).select("[data-offers-section] .offer-row")
+
+        assertEquals(2, rows.size)
+        assertEquals("Offre n° OFF-2026-000042 · 235K FCFA / mois", plain(rows[0].selectFirst(".offer-row__title a")))
+        assertEquals("Brouillon", plain(rows[0].selectFirst(".status-tag")))
+        assertTrue(rows[0].selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
+        assertEquals("Créée le 09 déc. 2026 · à finir ou à supprimer", plain(rows[0].selectFirst(".offer-row__facts")))
+        assertEquals("Appartement · 3 chambres · Bonapriso, Douala · annonce n° 3012", plain(rows[0].selectFirst(".offer-row__context")))
+        assertEquals("/listings/3012", rows[0].selectFirst(".offer-row__context a")?.attr("href"))
+        assertEquals("/offers/8002", rows[0].selectFirst(".offer-row__title a")?.attr("href"))
+        assertEquals("Offre n° OFF-2026-000039 · 235K FCFA / mois", plain(rows[1].selectFirst(".offer-row__title a")))
+    }
+
+    @Test
+    fun `offers unavailable is not an empty list and renders no match cards`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+
+        val page = render(APPROVED)
+
+        val section = page.selectFirst("[data-offers-section]")!!
+        assertEquals("Offres indisponibles", plain(section.selectFirst("[data-offers-unavailable] .alert__title")))
+        assertTrue(section.text().contains("Les offres de ce mandat ne peuvent pas être lues pour le moment."))
+        assertTrue(section.text().contains("Recharger"))
+        assertNull(section.selectFirst("[data-offers-empty]"))
+        assertNull(page.selectFirst("[data-matches-section]"))
+        assertNull(page.selectFirst("[data-match]"))
+    }
+
+    @Test
+    fun `empty state shows no Faire une offre`() {
+        val page = render(APPROVED)
+
+        val section = page.selectFirst("[data-offers-section]")!!
+        assertEquals(
+            "Aucune offre pour ce mandat. Quand votre client s'intéresse à un bien, faites-lui une offre depuis le " +
+                "bien correspondant qu'il a accepté.",
+            plain(section.selectFirst("[data-offers-empty]")),
+        )
+        assertFalse(section.text().contains("Faire une offre"))
+        assertNull(section.selectFirst("a[href*='/offers/new']"))
+    }
+
+    @Test
+    fun `accepted match carries the offer box`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
+
+        val box = render(APPROVED).selectFirst("[data-match-id=9001] [data-match-offer]")!!
+
+        assertEquals("/offers/8002", box.selectFirst("[data-match-offer-link]")?.attr("href"))
+    }
+
+    @Test
+    fun `no offer shows Aucune offre and Faire une offre`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+
+        val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+        assertEquals("Aucune offre", plain(card.selectFirst("[data-match-offer-none]")))
+        val link = card.selectFirst("[data-match-offer-new]")!!
+        assertEquals("Faire une offre", link.text())
+        assertEquals("/mandates/201/offers/new?match=9001", link.attr("href"))
+        assertTrue(link.hasClass("btn--secondary"))
+    }
+
+    @Test
+    fun `draft shows the linked number and Brouillon`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
+
+        val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+        assertEquals("Offre n° OFF-2026-000042", plain(card.selectFirst("[data-match-offer-link]")))
+        assertEquals("Brouillon", plain(card.selectFirst("[data-match-offer-tag]")))
+        assertTrue(card.selectFirst("[data-match-offer-tag]")!!.hasClass("status-tag--neutral"))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
+    }
+
+    @Test
+    fun `a non-accepted match has no action`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACTIVE))
+
+        val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+        assertNull(card.selectFirst("[data-match-offer]"))
+        assertFalse(card.text().contains("Faire une offre"))
+        assertFalse(card.text().contains("Aucune offre"))
+    }
+
+    @Test
+    fun `the deleted flash sits in the Offres section`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+
+        val page = render(get("/mandates/201").flashAttr(MandateController.OFFER_DELETED, 8002L))
+
+        val flash = page.selectFirst("[data-offers-section] [data-offer-flash]")!!
+        assertEquals(
+            "Brouillon supprimé. Le bien peut de nouveau recevoir une offre.",
+            plain(flash.selectFirst("[data-offer-flash-text]")),
+        )
+        assertEquals("alert alert--success", flash.className())
+        assertEquals("status", flash.attr("role"))
+        assertEquals("-1", flash.attr("tabindex"))
     }
 
     /** The activity line, in the approved panel of [element]'s page. */

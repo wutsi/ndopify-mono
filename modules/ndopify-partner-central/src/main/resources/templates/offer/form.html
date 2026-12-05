@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${pageTitle}, 'Les conditions, le commentaire et les documents annoncés d’une offre, depuis le bien accepté d’une recherche signée.', false)}"></head>
+<!--/*
+    The offer form (OfferController), screen 3 of PRD-001. An agent opens it from "Faire une offre" on an ACCEPTED
+    match of a signed search: the property is that match's listing, fixed — there is no property picker (decision 13).
+    The terms are pre-filled from the listing; an edit keeps them and the property read-only. The sheet of documents
+    lists only the mandate's eligible documents (extracted, never identity); the identity piece is never offered.
+
+    States: rental (default), sale, errors, no documents, edit, stale version, conflict (an offer already exists),
+    locked-match, locked-mandate, listing-unpublished. Every one is server-rendered and the form posts without any
+    script; "mandate.js" only counts the comment and prevents a double submit.
+
+    "mandate", "match" (null on an edit), "listing", "property" (OfferPropertyView: the fixed property), "sale",
+    "currency", "documents" (OfferDocumentChoiceView), "selectedIds", "form" (OfferForm), "errors" per field,
+    "error" the generic failure, "back" the way back, "editing" / "offerId" / "offerNumber" on an edit, "changed"
+    the stale-version warning, "conflictOfferId" / "conflictNumber" the existing draft, and "locked" one of
+    "match" / "mandate" / "listing".
+*/-->
+<body data-page="offer-form" th:attr="data-currency=${currency}">
+    <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
+    <main id="main" class="page">
+        <div class="column">
+            <p class="back-link">
+                <a th:href="${back}" data-back-link>← Retour aux biens correspondants</a>
+            </p>
+
+            <!--/* The three locked views: nothing can be created, and each says why and the way back. */-->
+            <div th:if="${locked == 'mandate'}" data-offer-locked-mandate>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                </div>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Le mandat n'est pas actif</h2>
+                        <p>Le mandat doit être signé par votre client avant de pouvoir enregistrer une offre.
+                            Envoyez-lui le contrat, puis revenez ici.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" th:href="@{/mandates/{id}(id=${mandate.id})}"
+                               data-offer-mandate-link>Voir le mandat</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${locked == 'match'}" data-offer-locked-match>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                </div>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Ce bien n'est pas accepté</h2>
+                        <p>Votre client doit avoir accepté ce bien avant que vous puissiez faire une offre. Une offre
+                            ne peut être faite que sur un bien correspondant que votre client a accepté.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${locked == 'listing'}" data-offer-locked-listing>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                </div>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Ce bien n'est plus publié</h2>
+                        <p>L'annonce n° <span th:text="${listingId}">3012</span> a été retirée du marché : aucune
+                            offre ne peut être faite sur ce bien. Votre client peut accepter un autre bien
+                            correspondant.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
+                            <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${mandate.id})}">Voir le
+                                mandat</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--/* An offer already exists on this mandate × listing: the stale card's save lands here. It points to
+                 the existing draft only, never to another property. */-->
+            <div th:if="${conflictOfferId != null}" data-offer-conflict>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta" th:if="${property != null}" data-offer-property>
+                        <span th:text="${property.title}">Appartement meublé 2 chambres</span>
+                        <th:block th:if="${property.place}"> · <span th:text="${property.place}">Bonapriso,
+                            Douala</span></th:block>
+                        <th:block th:if="${property.linked}"> ·
+                            <a th:href="@{/listings/{id}(id=${property.listingId})}">annonce n°
+                                <span th:text="${property.listingId}">3012</span></a></th:block>
+                    </p>
+                </div>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Une offre existe déjà pour ce bien</h2>
+                        <p>Votre mandat a déjà
+                            <th:block th:if="${conflictNumber}">l'offre n°
+                                <span th:text="${conflictNumber}">OFF-2026-000042</span></th:block>
+                            <th:block th:unless="${conflictNumber}">une offre</th:block>
+                            sur ce bien. Ouvrez-la pour la modifier, ou supprimez-la pour faire une nouvelle offre sur
+                            ce même bien.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" th:href="@{/offers/{id}(id=${conflictOfferId})}"
+                               data-conflict-offer>Voir l'offre</a>
+                            <a class="btn btn--outline" th:href="${back}">Retour aux biens correspondants</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--/* The form itself: rental, sale, edit, errors, no documents and the stale-version warning. */-->
+            <div th:if="${locked == null and conflictOfferId == null}">
+                <div class="page-intro">
+                    <h1 th:if="${editing}" th:text="|Modifier l'offre n° ${offerNumber}|">Modifier l'offre n°
+                        OFF-2026-000042</h1>
+                    <h1 th:unless="${editing}">Faire une offre</h1>
+                    <p class="offer-meta" data-offer-property>
+                        <span th:text="${property.title}">Appartement meublé 2 chambres</span>
+                        <th:block th:if="${property.place}"> · <span th:text="${property.place}">Bonapriso,
+                            Douala</span></th:block>
+                        <th:block th:if="${property.linked}"> ·
+                            <a th:href="@{/listings/{id}(id=${property.listingId})}">annonce n°
+                                <span th:text="${property.listingId}">3012</span></a></th:block>
+                    </p>
+                </div>
+
+                <form class="form" method="post" novalidate data-offer-form
+                      th:action="${editing} ? @{/mandates/{id}/offers/{offerId}(id=${mandate.id}, offerId=${offerId})}
+                                  : @{/mandates/{id}/offers(id=${mandate.id})}">
+                    <input type="hidden" name="match" th:if="${!editing}" th:value="${match.id}">
+                    <input type="hidden" name="version" th:if="${editing}" th:value="${form.version}">
+
+                    <div class="hint" th:unless="${editing}">
+                        <svg th:replace="~{fragments/icon :: info}"></svg>
+                        <div>
+                            <p>Un brouillon garde ces conditions sans les envoyer : vous pourrez encore les
+                                corriger.</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--warning" role="alert" tabindex="-1" th:if="${changed}"
+                         data-offer-changed>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p class="alert__title">Cette offre a changé</p>
+                            <p>Une autre modification a été enregistrée entre-temps. Vos réponses sont conservées :
+                                vérifiez-les avant d'enregistrer.</p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert--error" role="alert" tabindex="-1" th:if="${error}" data-offer-error>
+                        <svg th:replace="~{fragments/icon :: close}"></svg>
+                        <div>
+                            <p th:text="${error}">Action impossible pour le moment. Réessayez dans quelques
+                                instants.</p>
+                        </div>
+                    </div>
+
+                    <!--/* The step's error summary: one link per field in the prototype's order, to that field. */-->
+                    <div class="alert alert--error" role="alert" tabindex="-1" th:if="${!errors.isEmpty()}"
+                         data-offer-errors>
+                        <svg th:replace="~{fragments/icon :: close}"></svg>
+                        <div>
+                            <p class="alert__title">Corrigez ces champs</p>
+                            <ul class="error-summary__list">
+                                <li th:if="${errors['rent'] != null}"><a href="#rent">Le loyer mensuel</a></li>
+                                <li th:if="${errors['price'] != null}"><a href="#price">Le prix</a></li>
+                                <li th:if="${errors['advanceRent'] != null}"><a href="#advanceRent">L'avance sur
+                                    loyer</a></li>
+                                <li th:if="${errors['securityDeposit'] != null}"><a href="#securityDeposit">La
+                                    caution</a></li>
+                                <li th:if="${errors['leaseTerm'] != null}"><a href="#leaseTerm">La durée du
+                                    bail</a></li>
+                                <li th:if="${errors['comment'] != null}"><a href="#comment">Le commentaire</a></li>
+                                <li th:if="${errors['documentIds'] != null}"><a href="#offer-documents">Les documents
+                                    annoncés</a></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <dl class="review review--reference" data-offer-reference>
+                        <div class="review__item">
+                            <dt class="review__term">Le bien</dt>
+                            <dd class="review__value" th:text="${property.label}">Appartement meublé 2 chambres ·
+                                Bonapriso, Douala</dd>
+                        </div>
+                        <div class="review__item" th:if="${property.askedPrice}">
+                            <dt class="review__term" th:text="${sale} ? 'Prix demandé' : 'Loyer demandé'">Loyer
+                                demandé</dt>
+                            <dd class="review__value" th:text="${property.askedPrice}">300 000 FCFA / mois</dd>
+                        </div>
+                    </dl>
+                    <p class="field__hint" data-offer-fixed th:if="${editing}">Le bien ne change pas : pour offrir sur
+                        un autre bien, supprimez ce brouillon et faites une offre depuis l'autre bien accepté du
+                        mandat.</p>
+                    <p class="field__hint" data-offer-fixed th:unless="${editing}">Le bien est celui que votre client a
+                        accepté : il ne peut pas être changé ici.</p>
+
+                    <fieldset class="choices">
+                        <legend class="choices__legend" th:text="${sale} ? 'Conditions de la vente'
+                            : 'Conditions de la location'">Conditions de la location</legend>
+
+                        <div class="field" th:unless="${sale}">
+                            <label class="field__label" for="rent">Loyer mensuel</label>
+                            <div class="input-unit">
+                                <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
+                                       autocomplete="off" th:value="${form.rent}"
+                                       aria-describedby="rent-error"
+                                       th:attr="aria-invalid=${errors['rent'] != null ? 'true' : null}">
+                                <span aria-hidden="true" class="input-unit__suffix"><th:block
+                                        th:text="${currency}">FCFA</th:block> / mois</span>
+                            </div>
+                            <p class="field__error" id="rent-error" th:if="${errors['rent']}"
+                               th:text="${errors['rent']}" data-rent-error></p>
+                        </div>
+
+                        <div class="field" th:unless="${sale}">
+                            <label class="field__label" for="advanceRent">Avance sur loyer</label>
+                            <select class="input select" id="advanceRent" name="advanceRent"
+                                    aria-describedby="advanceRent-error"
+                                    th:attr="aria-invalid=${errors['advanceRent'] != null ? 'true' : null}">
+                                <option th:each="month : ${advanceOptions}" th:value="${month}"
+                                        th:text="${month == 0} ? 'Pas d’avance' : |${month} mois|"
+                                        th:selected="${#strings.toString(month) == form.advanceRent}">3 mois
+                                </option>
+                            </select>
+                            <p class="field__error" id="advanceRent-error" th:if="${errors['advanceRent']}"
+                               th:text="${errors['advanceRent']}" data-advance-error></p>
+                        </div>
+
+                        <div class="field" th:unless="${sale}">
+                            <label class="field__label" for="securityDeposit">Caution</label>
+                            <select class="input select" id="securityDeposit" name="securityDeposit"
+                                    aria-describedby="securityDeposit-error"
+                                    th:attr="aria-invalid=${errors['securityDeposit'] != null ? 'true' : null}">
+                                <option th:each="month : ${depositOptions}" th:value="${month}"
+                                        th:text="${month == 0} ? 'Pas de caution' : |${month} mois|"
+                                        th:selected="${#strings.toString(month) == form.securityDeposit}">2 mois
+                                </option>
+                            </select>
+                            <p class="field__error" id="securityDeposit-error" th:if="${errors['securityDeposit']}"
+                               th:text="${errors['securityDeposit']}" data-deposit-error></p>
+                        </div>
+
+                        <div class="field" th:unless="${sale}">
+                            <label class="field__label" for="leaseTerm">Durée du bail</label>
+                            <select class="input select" id="leaseTerm" name="leaseTerm"
+                                    aria-describedby="leaseTerm-error"
+                                    th:attr="aria-invalid=${errors['leaseTerm'] != null ? 'true' : null}">
+                                <option value="" th:selected="${#strings.isEmpty(form.leaseTerm)}">Choisissez une
+                                    durée</option>
+                                <option th:each="month : ${leaseTerms}" th:value="${month}"
+                                        th:text="|${month} mois|"
+                                        th:selected="${#strings.toString(month) == form.leaseTerm}">12 mois</option>
+                            </select>
+                            <p class="field__error" id="leaseTerm-error" th:if="${errors['leaseTerm']}"
+                               th:text="${errors['leaseTerm']}" data-lease-term-error></p>
+                        </div>
+
+                        <div class="field" th:if="${sale}">
+                            <label class="field__label" for="price">Prix</label>
+                            <div class="input-unit">
+                                <input class="input" id="price" name="price" type="text" inputmode="numeric"
+                                       autocomplete="off" th:value="${form.price}"
+                                       aria-describedby="price-error"
+                                       th:attr="aria-invalid=${errors['price'] != null ? 'true' : null}">
+                                <span aria-hidden="true" class="input-unit__suffix"
+                                      th:text="${currency}">FCFA</span>
+                            </div>
+                            <p class="field__error" id="price-error" th:if="${errors['price']}"
+                               th:text="${errors['price']}" data-price-error></p>
+                        </div>
+
+                        <div class="field" th:if="${sale}">
+                            <label class="field__label" for="earnestMoney">Arrhes
+                                <span class="field__optional">(facultatif)</span></label>
+                            <div class="input-unit">
+                                <input class="input" id="earnestMoney" name="earnestMoney" type="text"
+                                       inputmode="numeric" autocomplete="off" th:value="${form.earnestMoney}"
+                                       aria-describedby="earnestMoney-hint">
+                                <span aria-hidden="true" class="input-unit__suffix"
+                                      th:text="${currency}">FCFA</span>
+                            </div>
+                            <p class="field__hint" id="earnestMoney-hint">La somme versée pour réserver le bien.
+                                Laissez vide s'il n'y en a pas.</p>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label class="field__label" for="comment">Commentaire
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="comment" name="comment" rows="4"
+                                  maxlength="1000" aria-describedby="comment-counter comment-error"
+                                  th:attr="aria-invalid=${errors['comment'] != null ? 'true' : null}"
+                                  th:text="${form.comment}"></textarea>
+                        <p class="field__counter" id="comment-counter" data-comment-counter
+                           th:text="|${#strings.length(form.comment)} / 1 000|">0 / 1 000</p>
+                        <p class="field__error" id="comment-error" th:if="${errors['comment']}"
+                           th:text="${errors['comment']}" data-comment-error></p>
+                    </div>
+
+                    <fieldset class="choices" id="offer-documents"
+                              aria-describedby="offer-documents-hint offer-documents-cap documentIds-error"
+                              data-offer-documents>
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint" id="offer-documents-hint" th:if="${!#lists.isEmpty(documents)}">Seules
+                            les données lues sur les documents de votre mandat sont reprises. Le document n'est pas
+                            joint et son contenu n'est pas partagé.</p>
+                        <div class="choices" th:unless="${#lists.isEmpty(documents)}"
+                             th:attr="aria-invalid=${errors['documentIds'] != null ? 'true' : null}">
+                            <label class="choice offer-document-choice" th:each="document : ${documents}">
+                                <input type="checkbox" name="documentIds" th:value="${document.id}"
+                                       th:checked="${#lists.contains(selectedIds, document.id)}">
+                                <span><span th:text="${document.label}">Bulletin de paie — octobre 2026</span>
+                                    <span class="choice__detail" th:if="${!#lists.isEmpty(document.figures)}"
+                                          th:text="${#strings.listJoin(document.figures, ' · ')}">Revenu net : 450 000
+                                        FCFA</span></span>
+                            </label>
+                        </div>
+                        <div class="assignments__empty" th:if="${#lists.isEmpty(documents)}"
+                             data-offer-no-documents>
+                            <p>Aucun document dans ce mandat. Vous pouvez enregistrer l'offre sans document : votre
+                                client présentera ses justificatifs au propriétaire.</p>
+                        </div>
+                        <p class="field__hint" id="offer-documents-cap" th:unless="${#lists.isEmpty(documents)}">Cinq
+                            documents au plus peuvent être annoncés.</p>
+                        <p class="field__error" id="documentIds-error" th:if="${errors['documentIds']}"
+                           th:text="${errors['documentIds']}" data-document-error></p>
+                    </fieldset>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:if="${editing}"
+                           th:href="@{/offers/{id}(id=${offerId})}">Annuler</a>
+                        <a class="btn btn--outline" th:unless="${editing}" th:href="${back}">Annuler</a>
+                        <button type="submit" class="btn btn--primary" data-offer-submit
+                                th:text="${errors.isEmpty()} ? 'Enregistrer le brouillon' : 'Corriger et enregistrer'">
+                            Enregistrer le brouillon</button>
+                        <p class="visually-hidden" role="status" data-offer-saving hidden>Enregistrement du
+                            brouillon en cours.</p>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
