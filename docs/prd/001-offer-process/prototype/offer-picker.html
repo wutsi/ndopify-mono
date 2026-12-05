@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Choisir le bien — Ndopify Partner Central</title>
+    <meta name="description" content="Les annonces publiées qui peuvent recevoir une offre d'une recherche signée : la ville du mandat ou toutes les villes, les annonces de l'agent et celles de ses confrères.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/prototype.js" defer></script>
+</head>
+<!--
+    Screen 2 — the property picker (PRD-001 §6, story #514). A opens it from the search mandate's Offres section,
+    before the offer form: the tenant's PUBLISHED listings of the mandate's rental or sale type, its own inventory
+    and other agents' alike, starting on the mandate's city and widening to every city. Picking one opens the offer
+    form with that listing. No customer of another agent is ever named here.
+    States: default (rental, the mandate's city), all-cities, sale, sale-all-cities, empty, unavailable, loading,
+    locked (the mandate is no longer approved).
+    ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default shows. The
+    city filter is a pair of links so it works without JavaScript; production posts a GET with ?city=.
+-->
+<body data-page="offer-picker">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="index.html">Tous les écrans</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-toolbar">
+                <p class="back-link"><a href="mandate-search.html?state=offers">← Retour au mandat</a></p>
+            </div>
+
+            <div data-screen-state="default" data-default data-title="Choisir le bien — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Annonces à Douala">
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Sandrine Eboa · location · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <div class="picker-filter">
+                    <p class="picker-filter__label" id="city-label-default">Ville</p>
+                    <div class="picker-filter__options" role="group" aria-labelledby="city-label-default">
+                        <a class="btn btn--secondary btn--compact" href="offer-picker.html?state=default"
+                           aria-current="true">Douala</a>
+                        <a class="btn btn--outline btn--compact" href="offer-picker.html?state=all-cities">Toutes les
+                            villes</a>
+                    </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="listings-title-default">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listings-title-default">Annonces publiées</h2></div>
+                    </div>
+                    <p class="section-intro">Les locations publiées à Douala, les vôtres comme celles de vos confrères.
+                        Choisissez le bien que votre client propose.</p>
+                    <ul class="picker-list">
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3021">Appartement
+                                    2 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 2 chambres · 70 m² ·
+                                <strong>260K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3021 · publiée le 3 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3021">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 2 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3044">Appartement
+                                    3 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 3 chambres · 110 m² ·
+                                <strong>280K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3044 · publiée le 1 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3044">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 3 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3012">Appartement
+                                    meublé 2 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 2 chambres · 90 m² ·
+                                <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · publiée le 28 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3012">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement meublé 2 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3008">Studio
+                                    meublé</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Akwa, Douala · 1 chambre · 35 m² ·
+                                <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · publiée le 24 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3008">Faire une offre<span
+                                    class="visually-hidden"> sur le studio meublé à Akwa</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3050">Appartement
+                                    2 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Deido, Douala · 2 chambres · 65 m² ·
+                                <strong>200K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3050 · publiée le 18 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3050">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 2 chambres à Deido</span></a></p>
+                        </li>
+                    </ul>
+                    <nav class="picker-pagination" aria-label="Pages d'annonces">
+                        <p class="offer-meta">5 annonces sur 12 à Douala · page 1 sur 3</p>
+                        <p><a class="btn btn--outline btn--compact" href="offer-picker.html?state=loading">Annonces
+                            suivantes</a></p>
+                    </nav>
+                    <p class="hub-note">Prototype : « Annonces suivantes » ouvre l'état de chargement ; en production,
+                        il charge la page suivante.</p>
+                </section>
+            </div>
+
+            <div data-screen-state="all-cities" data-title="Choisir le bien — toutes les villes — Ndopify Partner Central" data-state-label="Toutes les villes" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Sandrine Eboa · location · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <div class="picker-filter">
+                    <p class="picker-filter__label" id="city-label-all">Ville</p>
+                    <div class="picker-filter__options" role="group" aria-labelledby="city-label-all">
+                        <a class="btn btn--outline btn--compact" href="offer-picker.html?state=default">Douala</a>
+                        <a class="btn btn--secondary btn--compact" href="offer-picker.html?state=all-cities"
+                           aria-current="true">Toutes les villes</a>
+                    </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="listings-title-all">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listings-title-all">Annonces publiées</h2></div>
+                    </div>
+                    <p class="section-intro">Toutes les locations publiées, dans la ville du mandat comme ailleurs.
+                        Choisissez le bien que votre client propose.</p>
+                    <ul class="picker-list">
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3070">Studio</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Biyem-Assi, Yaoundé · 1 chambre · 30 m² ·
+                                <strong>120K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3070 · publiée le 5 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3070">Faire une offre<span
+                                    class="visually-hidden"> sur le studio à Biyem-Assi</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3021">Appartement
+                                    2 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 2 chambres · 70 m² ·
+                                <strong>260K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3021 · publiée le 3 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3021">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 2 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3062">Appartement
+                                    2 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bastos, Yaoundé · 2 chambres · 80 m² ·
+                                <strong>250K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3062 · publiée le 2 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3062">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 2 chambres à Bastos</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3044">Appartement
+                                    3 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 3 chambres · 110 m² ·
+                                <strong>280K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3044 · publiée le 1 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3044">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 3 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=rental&amp;listing=3012">Appartement
+                                    meublé 2 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 2 chambres · 90 m² ·
+                                <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · publiée le 28 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=rental&amp;listing=3012">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement meublé 2 chambres à Bonapriso</span></a></p>
+                        </li>
+                    </ul>
+                    <nav class="picker-pagination" aria-label="Pages d'annonces">
+                        <p class="offer-meta">5 annonces sur 23 · page 1 sur 5</p>
+                        <p><a class="btn btn--outline btn--compact" href="offer-picker.html?state=loading">Annonces
+                            suivantes</a></p>
+                    </nav>
+                    <p class="hub-note">Prototype : « Annonces suivantes » ouvre l'état de chargement ; en production,
+                        il charge la page suivante.</p>
+                </section>
+            </div>
+
+            <div data-screen-state="sale" data-title="Choisir le bien — vente — Ndopify Partner Central" data-state-label="Vente — Douala" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Patrice Owona · vente · Bonapriso, Douala · budget
+                        250M FCFA</p>
+                </div>
+
+                <div class="picker-filter">
+                    <p class="picker-filter__label" id="city-label-sale">Ville</p>
+                    <div class="picker-filter__options" role="group" aria-labelledby="city-label-sale">
+                        <a class="btn btn--secondary btn--compact" href="offer-picker.html?state=sale"
+                           aria-current="true">Douala</a>
+                        <a class="btn btn--outline btn--compact" href="offer-picker.html?state=sale-all-cities">Toutes
+                            les villes</a>
+                    </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="listings-title-sale">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listings-title-sale">Annonces publiées</h2></div>
+                    </div>
+                    <p class="section-intro">Les ventes publiées à Douala, les vôtres comme celles de vos confrères.
+                        Choisissez le bien que votre client propose.</p>
+                    <ul class="picker-list">
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=601">Villa
+                                    4 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 4 chambres · 250 m² ·
+                                <strong>250M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 601 · publiée le 2 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=601">Faire une offre<span
+                                    class="visually-hidden"> sur la villa 4 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=604">Villa
+                                    5 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · 5 chambres · 320 m² ·
+                                <strong>320M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 604 · publiée le 27 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=604">Faire une offre<span
+                                    class="visually-hidden"> sur la villa 5 chambres à Bonamoussadi</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=610">Terrain
+                                    500 m²</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Yassa, Douala · 500 m² ·
+                                <strong>45M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 610 · publiée le 20 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=610">Faire une offre<span
+                                    class="visually-hidden"> sur le terrain 500 m² à Yassa</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=615">Immeuble
+                                    6 unités</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Akwa, Douala · 6 unités · 480 m² ·
+                                <strong>480M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 615 · publiée le 12 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=615">Faire une offre<span
+                                    class="visually-hidden"> sur l'immeuble 6 unités à Akwa</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=620">Appartement
+                                    3 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 3 chambres · 110 m² ·
+                                <strong>95M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 620 · publiée le 8 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=620">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 3 chambres à Bonapriso</span></a></p>
+                        </li>
+                    </ul>
+                    <nav class="picker-pagination" aria-label="Pages d'annonces">
+                        <p class="offer-meta">5 annonces sur 9 à Douala · page 1 sur 2</p>
+                        <p><a class="btn btn--outline btn--compact" href="offer-picker.html?state=loading">Annonces
+                            suivantes</a></p>
+                    </nav>
+                    <p class="hub-note">Prototype : « Annonces suivantes » ouvre l'état de chargement ; en production,
+                        il charge la page suivante.</p>
+                </section>
+            </div>
+
+            <div data-screen-state="sale-all-cities" data-title="Choisir le bien — vente, toutes les villes — Ndopify Partner Central" data-state-label="Vente — toutes les villes" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Patrice Owona · vente · Bonapriso, Douala · budget
+                        250M FCFA</p>
+                </div>
+
+                <div class="picker-filter">
+                    <p class="picker-filter__label" id="city-label-sale-all">Ville</p>
+                    <div class="picker-filter__options" role="group" aria-labelledby="city-label-sale-all">
+                        <a class="btn btn--outline btn--compact" href="offer-picker.html?state=sale">Douala</a>
+                        <a class="btn btn--secondary btn--compact" href="offer-picker.html?state=sale-all-cities"
+                           aria-current="true">Toutes les villes</a>
+                    </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="listings-title-sale-all">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listings-title-sale-all">Annonces publiées</h2></div>
+                    </div>
+                    <p class="section-intro">Toutes les ventes publiées, dans la ville du mandat comme ailleurs.
+                        Choisissez le bien que votre client propose.</p>
+                    <ul class="picker-list">
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=640">Villa
+                                    4 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bastos, Yaoundé · 4 chambres · 280 m² ·
+                                <strong>380M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 640 · publiée le 4 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=640">Faire une offre<span
+                                    class="visually-hidden"> sur la villa 4 chambres à Bastos</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=601">Villa
+                                    4 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Annonce d'un confrère</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 4 chambres · 250 m² ·
+                                <strong>250M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 601 · publiée le 2 déc. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=601">Faire une offre<span
+                                    class="visually-hidden"> sur la villa 4 chambres à Bonapriso</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=604">Villa
+                                    5 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · 5 chambres · 320 m² ·
+                                <strong>320M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 604 · publiée le 27 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=604">Faire une offre<span
+                                    class="visually-hidden"> sur la villa 5 chambres à Bonamoussadi</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=645">Terrain
+                                    800 m²</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Odza, Yaoundé · 800 m² ·
+                                <strong>60M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 645 · publiée le 25 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=645">Faire une offre<span
+                                    class="visually-hidden"> sur le terrain 800 m² à Odza</span></a></p>
+                        </li>
+                        <li class="card picker-card">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-form.html?state=sale&amp;listing=620">Appartement
+                                    3 chambres</a></h3>
+                                <span class="status-tag status-tag--type">Votre annonce</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · 3 chambres · 110 m² ·
+                                <strong>95M FCFA</strong></p>
+                            <p class="offer-row__context">Annonce n° 620 · publiée le 8 nov. 2026</p>
+                            <p class="picker-card__action"><a class="btn btn--secondary btn--compact"
+                                    href="offer-form.html?state=sale&amp;listing=620">Faire une offre<span
+                                    class="visually-hidden"> sur l'appartement 3 chambres à Bonapriso</span></a></p>
+                        </li>
+                    </ul>
+                    <nav class="picker-pagination" aria-label="Pages d'annonces">
+                        <p class="offer-meta">5 annonces sur 14 · page 1 sur 3</p>
+                        <p><a class="btn btn--outline btn--compact" href="offer-picker.html?state=loading">Annonces
+                            suivantes</a></p>
+                    </nav>
+                    <p class="hub-note">Prototype : « Annonces suivantes » ouvre l'état de chargement ; en production,
+                        il charge la page suivante.</p>
+                </section>
+            </div>
+
+            <div data-screen-state="empty" data-title="Aucune annonce — Choisir le bien — Ndopify Partner Central" data-state-label="Aucune annonce" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Sandrine Eboa · location · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <div class="picker-filter">
+                    <p class="picker-filter__label" id="city-label-empty">Ville</p>
+                    <div class="picker-filter__options" role="group" aria-labelledby="city-label-empty">
+                        <a class="btn btn--secondary btn--compact" href="offer-picker.html?state=empty"
+                           aria-current="true">Douala</a>
+                        <a class="btn btn--outline btn--compact" href="offer-picker.html?state=all-cities">Toutes les
+                            villes</a>
+                    </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="listings-title-empty">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listings-title-empty">Annonces publiées</h2></div>
+                    </div>
+                    <div class="empty-state">
+                        <p>Aucune annonce publiée à Douala pour cette recherche. Élargissez à toutes les villes, ou
+                            revenez quand une annonce correspond.</p>
+                        <p><a class="btn btn--primary btn--compact" href="offer-picker.html?state=all-cities">Toutes les
+                            villes</a></p>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="unavailable" data-title="Annonces indisponibles — Ndopify Partner Central" data-state-label="Indisponible" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Sandrine Eboa · location · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="listings-title-unavailable">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listings-title-unavailable">Annonces publiées</h2></div>
+                    </div>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Annonces indisponibles</p>
+                            <p>Les annonces publiées ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="offer-picker.html?state=default">Recharger</a></p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="loading" data-title="Chargement des annonces — Ndopify Partner Central" data-state-label="Chargement" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Sandrine Eboa · location · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="mandate-panel" aria-labelledby="listings-title-loading" aria-busy="true">
+                    <h2 class="mandate-panel__title" id="listings-title-loading">Chargement des annonces…</h2>
+                    <p>Quelques secondes. La suite des annonces arrive.</p>
+                    <p class="visually-hidden" role="status">Chargement des annonces en cours.</p>
+                </section>
+            </div>
+
+            <div data-screen-state="locked" data-title="Offres fermées — Choisir le bien — Ndopify Partner Central" data-state-label="Mandat verrouillé" hidden>
+                <div class="page-intro">
+                    <h1>Choisir le bien</h1>
+                    <p class="offer-meta">Recherche de Sandrine Eboa · location · Bonapriso, Douala</p>
+                </div>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Ce mandat ne permet plus de faire une offre</h2>
+                        <p>Il n'est plus approuvé : il a peut-être été fermé ou annulé. Vérifiez son état avant de
+                            reprendre.</p>
+                        <p><a href="mandate-search.html?state=offers">Retour au mandat</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 · écran 2/8 · <span data-state-name>Annonces à Douala</span> · données synthétiques</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>

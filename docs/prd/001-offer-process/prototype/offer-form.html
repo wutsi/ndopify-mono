@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Faire une offre — Ndopify Partner Central</title>
-    <meta name="description" content="Les conditions, le commentaire et les documents annoncés d'une offre, pour une location ou une vente.">
+    <meta name="description" content="Les conditions, le commentaire et les documents annoncés d'une offre, pour une location ou une vente, à partir d'une annonce publiée.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,10 +15,13 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 2 — the offer form (PRD-001 §6). A sets the price and terms, writes a comment, announces 0 to 5 of the
-    mandate's documents (identity documents are never offered), then saves the draft. Sending happens on the offer
-    page, once the draft is saved.
-    States: rental (default), sale, errors, no-documents.
+    Screen 3 — the offer form (PRD-001 §6, story #514). A picks a published listing on the property picker
+    (offer-picker.html) and sets the price and terms, writes a comment and announces 0 to 5 of the mandate's
+    documents (identity documents are never offered), then saves the draft. Sending happens in a later story.
+    The terms are prefilled from the listing; only a draft's edit keeps the property read-only.
+    States: rental (default), sale, errors, no-documents, edit, edit-sale, changed (stale version), conflict
+    (an offer already exists on this mandate × listing), listing-unpublished (locked), saving (busy submit).
+    ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (rental) shows.
 -->
 <body data-page="offer-form">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -42,11 +45,19 @@
             <div data-screen-state="rental" data-default data-title="Faire une offre — Ndopify Partner Central" data-state-label="Location">
                 <div class="page-intro">
                     <h1>Faire une offre</h1>
-                    <p class="offer-meta">Appartement · Bonapriso, Douala ·
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
                         <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                 </div>
 
                 <form class="form" novalidate>
+                    <div class="hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>Un brouillon garde ces conditions sans les envoyer : vous pourrez encore les
+                                corriger.</p>
+                        </div>
+                    </div>
+
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Le bien</dt>
@@ -57,6 +68,7 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
+                    <p class="offer-meta"><a href="offer-picker.html">← Changer de bien</a></p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -64,7 +76,7 @@
                             <label class="field__label" for="rent">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="235 000">
+                                       autocomplete="off" value="300 000">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
                         </div>
@@ -115,9 +127,11 @@
                         <p class="field__counter" id="comment-counter">0 / 1 000</p>
                     </div>
 
-                    <fieldset class="choices" id="offer-documents" aria-describedby="offer-documents-hint">
-                        <legend class="choices__legend">Documents</legend>
-                        <p class="field__hint" id="offer-documents-hint">Choisissez les documents à joindre à l'offre.</p>
+                    <fieldset class="choices" id="offer-documents" aria-describedby="offer-documents-hint offer-documents-cap">
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint" id="offer-documents-hint">Seules les données lues sur les documents de
+                            votre mandat sont reprises. Le document n'est pas joint et son contenu n'est pas
+                            partagé.</p>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PAY_SLIP" checked>
@@ -130,31 +144,29 @@
                                     <span class="choice__detail">Montant garanti : 45 000 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="EMPLOYMENT_CONTRACT">
-                                <span>Contrat de travail
-                                    <span class="choice__detail">CDI, 2 ans d'ancienneté</span></span>
-                            </label>
-                            <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PROOF_OF_FUNDS">
                                 <span>Justificatif de fonds — 12 novembre 2026
                                     <span class="choice__detail">Solde : 12 000 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="TAX_NOTICE">
-                                <span>Avis d'imposition — 2025
-                                    <span class="choice__detail">Revenu déclaré : 7 200 000 FCFA</span></span>
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT">
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="BANK_STATEMENT">
-                                <span>Relevé bancaire — novembre 2026
+                                <input type="checkbox" name="documents" value="OTHER">
+                                <span>Document — relevé bancaire, novembre 2026
                                     <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
                             </label>
                         </div>
+                        <p class="field__hint" id="offer-documents-cap">Cinq documents au plus peuvent être
+                            annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
                         <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer
+                            le brouillon</a>
                     </div>
                 </form>
             </div>
@@ -162,11 +174,19 @@
             <div data-screen-state="sale" data-title="Faire une offre — vente — Ndopify Partner Central" data-state-label="Vente" hidden>
                 <div class="page-intro">
                     <h1>Faire une offre</h1>
-                    <p class="offer-meta">Villa · Bonapriso, Douala ·
+                    <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala ·
                         <a href="listing-public.html?state=published">annonce n° 601</a></p>
                 </div>
 
                 <form class="form" novalidate>
+                    <div class="hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>Un brouillon garde ces conditions sans les envoyer : vous pourrez encore les
+                                corriger.</p>
+                        </div>
+                    </div>
+
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Le bien</dt>
@@ -177,27 +197,28 @@
                             <dd class="review__value">250M FCFA</dd>
                         </div>
                     </dl>
+                    <p class="offer-meta"><a href="offer-picker.html?state=sale">← Changer de bien</a></p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la vente</legend>
                         <div class="field">
-                            <label class="field__label" for="price">Prix</label>
+                            <label class="field__label" for="priceSale">Prix</label>
                             <div class="input-unit">
-                                <input class="input" id="price" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" value="240 000 000">
+                                <input class="input" id="priceSale" name="price" type="text" inputmode="numeric"
+                                       autocomplete="off" value="250 000 000">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
                             </div>
                         </div>
                         <div class="field">
-                            <label class="field__label" for="depositAmount">Arrhes
+                            <label class="field__label" for="depositAmountSale">Arrhes
                                 <span class="field__optional">(facultatif)</span></label>
                             <div class="input-unit">
-                                <input class="input" id="depositAmount" name="depositAmount" type="text"
-                                       inputmode="numeric" autocomplete="off" value="5 000 000"
-                                       aria-describedby="depositAmount-hint">
+                                <input class="input" id="depositAmountSale" name="depositAmount" type="text"
+                                       inputmode="numeric" autocomplete="off" value=""
+                                       aria-describedby="depositAmountSale-hint">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
                             </div>
-                            <p class="field__hint" id="depositAmount-hint">La somme versée pour réserver le bien.
+                            <p class="field__hint" id="depositAmountSale-hint">La somme versée pour réserver le bien.
                                 Laissez vide s'il n'y en a pas.</p>
                         </div>
                     </fieldset>
@@ -211,8 +232,10 @@
                     </div>
 
                     <fieldset class="choices" id="offer-documents-sale" aria-describedby="offer-documents-sale-hint">
-                        <legend class="choices__legend">Documents</legend>
-                        <p class="field__hint" id="offer-documents-sale-hint">Choisissez les documents à joindre à l'offre.</p>
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint" id="offer-documents-sale-hint">Seules les données lues sur les documents
+                            de votre mandat sont reprises. Le document n'est pas joint et son contenu n'est pas
+                            partagé.</p>
                         <div class="choices">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
@@ -225,31 +248,28 @@
                                     <span class="choice__detail">Solde : 65 000 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="TAX_NOTICE">
-                                <span>Avis d'imposition — 2025
+                                <input type="checkbox" name="documents" value="TAX_RECEIPT">
+                                <span>Quittance d'impôt — 2025
                                     <span class="choice__detail">Revenu déclaré : 48 000 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="EMPLOYMENT_CONTRACT">
-                                <span>Contrat de travail
-                                    <span class="choice__detail">CDI, 6 ans d'ancienneté</span></span>
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT">
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="BANK_STATEMENT">
-                                <span>Relevé bancaire — novembre 2026
+                                <input type="checkbox" name="documents" value="OTHER">
+                                <span>Document — relevé bancaire, novembre 2026
                                     <span class="choice__detail">Solde moyen : 12 000 000 FCFA</span></span>
                             </label>
-                            <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="PAY_SLIP">
-                                <span>Bulletin de paie — octobre 2026
-                                    <span class="choice__detail">Revenu net : 4 000 000 FCFA</span></span>
-                            </label>
                         </div>
+                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
                         <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=draft-sale&amp;flash=draft-saved">Enregistrer</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft-sale&amp;flash=draft-saved">Enregistrer
+                            le brouillon</a>
                     </div>
                 </form>
             </div>
@@ -257,7 +277,7 @@
             <div data-screen-state="errors" data-title="Corrigez ces champs — Faire une offre — Ndopify Partner Central" data-state-label="Erreurs de validation" hidden>
                 <div class="page-intro">
                     <h1>Faire une offre</h1>
-                    <p class="offer-meta">Appartement · Bonapriso, Douala ·
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
                         <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                 </div>
 
@@ -268,6 +288,9 @@
                             <ul>
                                 <li><a href="#rentErrors">Le loyer mensuel</a></li>
                                 <li><a href="#leaseTermErrors">La durée du bail</a></li>
+                                <li><a href="#advanceRentErrors">L'avance sur loyer</a></li>
+                                <li><a href="#securityDepositErrors">La caution</a></li>
+                                <li><a href="#commentErrors">Le commentaire</a></li>
                                 <li><a href="#offer-documents-errors">Les documents annoncés</a></li>
                             </ul>
                         </div>
@@ -290,31 +313,41 @@
                             <label class="field__label" for="rentErrors">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rentErrors" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="" aria-invalid="true" aria-describedby="rentErrors-error">
+                                       autocomplete="off" value="0" aria-invalid="true"
+                                       aria-describedby="rentErrors-error">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
                             <p class="field__error" id="rentErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Saisissez un loyer supérieur à 0.</span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRentErrors">Avance sur loyer</label>
-                            <select class="input select" id="advanceRentErrors" name="advanceRent">
+                            <select class="input select" id="advanceRentErrors" name="advanceRent"
+                                    aria-invalid="true" aria-describedby="advanceRentErrors-error">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
-                                <option value="3" selected>3 mois</option>
+                                <option value="3">3 mois</option>
                                 <option value="6">6 mois</option>
                                 <option value="12">12 mois</option>
+                                <option value="24">24 mois</option>
+                                <option value="25" selected>25 mois</option>
                             </select>
+                            <p class="field__error" id="advanceRentErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>L'avance ne peut pas dépasser 24 mois.</span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDepositErrors">Caution</label>
-                            <select class="input select" id="securityDepositErrors" name="securityDeposit">
+                            <select class="input select" id="securityDepositErrors" name="securityDeposit"
+                                    aria-invalid="true" aria-describedby="securityDepositErrors-error">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
-                                <option value="2" selected>2 mois</option>
+                                <option value="2">2 mois</option>
                                 <option value="3">3 mois</option>
                                 <option value="6">6 mois</option>
+                                <option value="12">12 mois</option>
+                                <option value="24">24 mois</option>
+                                <option value="26" selected>26 mois</option>
                             </select>
+                            <p class="field__error" id="securityDepositErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>La caution ne peut pas dépasser 24 mois.</span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTermErrors">Durée du bail</label>
@@ -335,14 +368,16 @@
                     <div class="field">
                         <label class="field__label" for="commentErrors">Commentaire
                             <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="commentErrors" name="comment" rows="4"
-                                  maxlength="1000" aria-describedby="commentErrors-counter">Le client propose 235 000 FCFA par mois, avec 3 mois d'avance et 2 mois de caution.</textarea>
-                        <p class="field__counter" id="commentErrors-counter">96 / 1 000</p>
+                        <textarea class="input input--textarea" id="commentErrors" name="comment" rows="6"
+                                  aria-invalid="true" aria-describedby="commentErrors-counter commentErrors-error">Le client souhaite une réponse rapide : il visite d'autres biens cette semaine et doit se décider avant la fin du mois. Il propose 235 000 FCFA par mois, avec trois mois d'avance et deux mois de caution, pour un bail de douze mois renouvelable. Il souhaite que le bail commence le 1er janvier, que la cuisine soit équipée, que le parking soit inclus et que les charges d'eau froide soient comprises dans le loyer. Il demande aussi que le propriétaire fasse repeindre la chambre principale avant l'entrée. Le client travaille dans une banque, son revenu net est de 450 000 FCFA par mois et il peut fournir ses trois derniers bulletins de paie. Il accepterait de payer le premier loyer dès la signature, par Mobile Money. Il demande enfin que le bail précise que les réparations majeures restent à la charge du propriétaire. Il est joignable en semaine après 18 heures, mais il préfère que les échanges passent par vous. Il souhaite aussi un état des lieux contradictoire à l'entrée et la possibilité de sous-louer une chambre à un étudiant de sa famille. Il demande que le propriétaire confirme par écrit que le logement est raccordé au réseau d'eau de la ville et que le compteur électrique est individuel. Il accepte que la caution soit restituée sous un mois après la remise des clés, une fois les dernières factures vérifiées. Enfin, il souhaite savoir si un local pour garer une moto est disponible dans la cour et si son accès est inclus dans le loyer.</textarea>
+                        <p class="field__counter" id="commentErrors-counter">1 457 / 1 000</p>
+                        <p class="field__error" id="commentErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Le commentaire dépasse 1 000 caractères.</span></p>
                     </div>
 
                     <fieldset class="choices" id="offer-documents-errors" aria-describedby="offer-documents-errors-hint offer-documents-error">
-                        <legend class="choices__legend">Documents</legend>
-                        <p class="field__hint" id="offer-documents-errors-hint">Choisissez les documents à joindre à l'offre.</p>
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint" id="offer-documents-errors-hint">Seules les données lues sur les
+                            documents de votre mandat sont reprises.</p>
                         <div class="choices" aria-invalid="true" aria-describedby="offer-documents-error">
                             <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PAY_SLIP" checked>
@@ -355,33 +390,29 @@
                                     <span class="choice__detail">Montant garanti : 45 000 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="EMPLOYMENT_CONTRACT" checked>
-                                <span>Contrat de travail
-                                    <span class="choice__detail">CDI, 2 ans d'ancienneté</span></span>
-                            </label>
-                            <label class="choice offer-document-choice">
                                 <input type="checkbox" name="documents" value="PROOF_OF_FUNDS" checked>
                                 <span>Justificatif de fonds — 12 novembre 2026
                                     <span class="choice__detail">Solde : 12 000 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="TAX_NOTICE" checked>
-                                <span>Avis d'imposition — 2025
-                                    <span class="choice__detail">Revenu déclaré : 7 200 000 FCFA</span></span>
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT" checked>
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
                             </label>
                             <label class="choice offer-document-choice">
-                                <input type="checkbox" name="documents" value="BANK_STATEMENT" checked>
-                                <span>Relevé bancaire — novembre 2026
-                                    <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
+                                <input type="checkbox" name="documents" value="NATIONAL_ID" checked aria-invalid="true">
+                                <span>Carte nationale d'identité — pièce non autorisée
+                                    <span class="choice__detail">Les pièces d'identité ne sont jamais jointes à une
+                                        offre.</span></span>
                             </label>
                         </div>
-
-                        <p class="field__error" id="offer-documents-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Retirez un document : cinq au plus peuvent être annoncés.</span></p>
+                        <p class="field__error" id="offer-documents-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Retirez la carte nationale d'identité : les pièces d'identité ne sont jamais jointes.</span></p>
                     </fieldset>
 
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer</a>
+                        <a class="btn btn--outline" href="offer-picker.html">Changer de bien</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-updated">Corriger et
+                            enregistrer</a>
                     </div>
                 </form>
             </div>
@@ -389,7 +420,7 @@
             <div data-screen-state="no-documents" data-title="Faire une offre — aucun document — Ndopify Partner Central" data-state-label="Aucun document" hidden>
                 <div class="page-intro">
                     <h1>Faire une offre</h1>
-                    <p class="offer-meta">Appartement · Bonapriso, Douala ·
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
                         <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                 </div>
 
@@ -404,6 +435,7 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
+                    <p class="offer-meta"><a href="offer-picker.html">← Changer de bien</a></p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -411,7 +443,7 @@
                             <label class="field__label" for="rentNoDocuments">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rentNoDocuments" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="235 000">
+                                       autocomplete="off" value="300 000">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
                         </div>
@@ -459,25 +491,420 @@
                     </div>
 
                     <fieldset class="choices" id="offer-documents-no-documents">
-                        <legend class="choices__legend">Documents</legend>
+                        <legend class="choices__legend">Documents annoncés</legend>
                         <div class="empty-state">
-                            <p>Aucun document dans ce mandat. Vous pouvez envoyer l'offre sans document : votre
+                            <p>Aucun document dans ce mandat. Vous pouvez enregistrer l'offre sans document : votre
                                 client présentera ses justificatifs au propriétaire.</p>
                         </div>
                     </fieldset>
 
                     <div class="form__actions">
                         <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer
+                            le brouillon</a>
                     </div>
                 </form>
+            </div>
+
+            <div data-screen-state="edit" data-title="Modifier l'offre OFF-2026-000042 — Ndopify Partner Central" data-state-label="Modifier" hidden>
+                <div class="page-intro">
+                    <h1>Modifier l'offre n° OFF-2026-000042</h1>
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                        <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                </div>
+
+                <form class="form" novalidate>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Le bien</dt>
+                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">300K FCFA / mois</dd>
+                        </div>
+                    </dl>
+                    <p class="field__hint">Le bien ne change pas : pour une autre annonce, supprimez ce brouillon et
+                        faites une nouvelle offre.</p>
+                    <input type="hidden" name="version" value="4">
+
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Conditions de la location</legend>
+                        <div class="field">
+                            <label class="field__label" for="rentEdit">Loyer mensuel</label>
+                            <div class="input-unit">
+                                <input class="input" id="rentEdit" name="rent" type="text" inputmode="numeric"
+                                       autocomplete="off" value="235 000">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="advanceRentEdit">Avance sur loyer</label>
+                            <select class="input select" id="advanceRentEdit" name="advanceRent">
+                                <option value="0">Pas d'avance</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3" selected>3 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="12">12 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="securityDepositEdit">Caution</label>
+                            <select class="input select" id="securityDepositEdit" name="securityDeposit">
+                                <option value="0">Pas de caution</option>
+                                <option value="1">1 mois</option>
+                                <option value="2" selected>2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="6">6 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="leaseTermEdit">Durée du bail</label>
+                            <select class="input select" id="leaseTermEdit" name="leaseTerm">
+                                <option value="">Choisissez une durée</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="9">9 mois</option>
+                                <option value="12" selected>12 mois</option>
+                            </select>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label class="field__label" for="commentEdit">Commentaire
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="commentEdit" name="comment" rows="4"
+                                  maxlength="1000" aria-describedby="commentEdit-counter">Le client propose 235 000 FCFA par mois, avec 3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</textarea>
+                        <p class="field__counter" id="commentEdit-counter">108 / 1 000</p>
+                    </div>
+
+                    <fieldset class="choices" id="offer-documents-edit">
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint">Seules les données lues sur les documents de votre mandat sont reprises.
+                            Le document n'est pas joint et son contenu n'est pas partagé.</p>
+                        <div class="choices">
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PAY_SLIP" checked>
+                                <span>Bulletin de paie — octobre 2026
+                                    <span class="choice__detail">Revenu net : 450 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
+                                <span>Accord de principe bancaire — 18 novembre 2026
+                                    <span class="choice__detail">Montant garanti : 45 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PROOF_OF_FUNDS">
+                                <span>Justificatif de fonds — 12 novembre 2026
+                                    <span class="choice__detail">Solde : 12 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT">
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="OTHER">
+                                <span>Document — relevé bancaire, novembre 2026
+                                    <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
+                            </label>
+                        </div>
+                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                    </fieldset>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=draft">Annuler</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-updated">Enregistrer
+                            le brouillon</a>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="edit-sale" data-title="Modifier l'offre OFF-2026-000041 — Ndopify Partner Central" data-state-label="Modifier — vente" hidden>
+                <div class="page-intro">
+                    <h1>Modifier l'offre n° OFF-2026-000041</h1>
+                    <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala ·
+                        <a href="listing-public.html?state=published">annonce n° 601</a></p>
+                </div>
+
+                <form class="form" novalidate>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Le bien</dt>
+                            <dd class="review__value">Villa 4 chambres · Bonapriso, Douala</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Prix demandé</dt>
+                            <dd class="review__value">250M FCFA</dd>
+                        </div>
+                    </dl>
+                    <p class="field__hint">Le bien ne change pas : pour une autre annonce, supprimez ce brouillon et
+                        faites une nouvelle offre.</p>
+                    <input type="hidden" name="version" value="3">
+
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Conditions de la vente</legend>
+                        <div class="field">
+                            <label class="field__label" for="priceEditSale">Prix</label>
+                            <div class="input-unit">
+                                <input class="input" id="priceEditSale" name="price" type="text" inputmode="numeric"
+                                       autocomplete="off" value="240 000 000">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="depositAmountEditSale">Arrhes
+                                <span class="field__optional">(facultatif)</span></label>
+                            <div class="input-unit">
+                                <input class="input" id="depositAmountEditSale" name="depositAmount" type="text"
+                                       inputmode="numeric" autocomplete="off" value="5 000 000"
+                                       aria-describedby="depositAmountEditSale-hint">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
+                            </div>
+                            <p class="field__hint" id="depositAmountEditSale-hint">La somme versée pour réserver le
+                                bien. Laissez vide s'il n'y en a pas.</p>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label class="field__label" for="commentEditSale">Commentaire
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="commentEditSale" name="comment" rows="4"
+                                  maxlength="1000" aria-describedby="commentEditSale-counter">Offre au prix demandé, avec 5 000 000 FCFA d'arrhes à la signature du compromis.</textarea>
+                        <p class="field__counter" id="commentEditSale-counter">80 / 1 000</p>
+                    </div>
+
+                    <fieldset class="choices" id="offer-documents-edit-sale">
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint">Seules les données lues sur les documents de votre mandat sont reprises.
+                            Le document n'est pas joint et son contenu n'est pas partagé.</p>
+                        <div class="choices">
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
+                                <span>Accord de principe bancaire — 18 novembre 2026
+                                    <span class="choice__detail">Montant garanti : 180 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PROOF_OF_FUNDS" checked>
+                                <span>Justificatif de fonds — 12 novembre 2026
+                                    <span class="choice__detail">Solde : 65 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="TAX_RECEIPT">
+                                <span>Quittance d'impôt — 2025
+                                    <span class="choice__detail">Revenu déclaré : 48 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT">
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="OTHER">
+                                <span>Document — relevé bancaire, novembre 2026
+                                    <span class="choice__detail">Solde moyen : 12 000 000 FCFA</span></span>
+                            </label>
+                        </div>
+                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                    </fieldset>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=draft-sale">Annuler</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft-sale&amp;flash=draft-updated">Enregistrer
+                            le brouillon</a>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="changed" data-title="L'offre a changé — Modifier l'offre OFF-2026-000042 — Ndopify Partner Central" data-state-label="Offre modifiée entre-temps" hidden>
+                <div class="page-intro">
+                    <h1>Modifier l'offre n° OFF-2026-000042</h1>
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                        <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                </div>
+
+                <form class="form" novalidate>
+                    <div class="alert alert--warning" role="alert" tabindex="-1">
+                        <div>
+                            <p class="alert__title">Cette offre a changé</p>
+                            <p>Une autre modification a été enregistrée entre-temps. Vos réponses sont conservées :
+                                vérifiez-les avant d'enregistrer.</p>
+                        </div>
+                    </div>
+
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Le bien</dt>
+                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">300K FCFA / mois</dd>
+                        </div>
+                    </dl>
+                    <p class="field__hint">Le bien ne change pas : pour une autre annonce, supprimez ce brouillon et
+                        faites une nouvelle offre.</p>
+                    <input type="hidden" name="version" value="5">
+
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Conditions de la location</legend>
+                        <div class="field">
+                            <label class="field__label" for="rentChanged">Loyer mensuel</label>
+                            <div class="input-unit">
+                                <input class="input" id="rentChanged" name="rent" type="text" inputmode="numeric"
+                                       autocomplete="off" value="235 000">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="advanceRentChanged">Avance sur loyer</label>
+                            <select class="input select" id="advanceRentChanged" name="advanceRent">
+                                <option value="0">Pas d'avance</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3" selected>3 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="12">12 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="securityDepositChanged">Caution</label>
+                            <select class="input select" id="securityDepositChanged" name="securityDeposit">
+                                <option value="0">Pas de caution</option>
+                                <option value="1">1 mois</option>
+                                <option value="2" selected>2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="6">6 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="leaseTermChanged">Durée du bail</label>
+                            <select class="input select" id="leaseTermChanged" name="leaseTerm">
+                                <option value="">Choisissez une durée</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="9">9 mois</option>
+                                <option value="12" selected>12 mois</option>
+                            </select>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label class="field__label" for="commentChanged">Commentaire
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="commentChanged" name="comment" rows="4"
+                                  maxlength="1000" aria-describedby="commentChanged-counter">Le client propose 235 000 FCFA par mois, avec 3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</textarea>
+                        <p class="field__counter" id="commentChanged-counter">108 / 1 000</p>
+                    </div>
+
+                    <fieldset class="choices" id="offer-documents-changed">
+                        <legend class="choices__legend">Documents annoncés</legend>
+                        <p class="field__hint">Seules les données lues sur les documents de votre mandat sont reprises.
+                            Le document n'est pas joint et son contenu n'est pas partagé.</p>
+                        <div class="choices">
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PAY_SLIP" checked>
+                                <span>Bulletin de paie — octobre 2026
+                                    <span class="choice__detail">Revenu net : 450 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
+                                <span>Accord de principe bancaire — 18 novembre 2026
+                                    <span class="choice__detail">Montant garanti : 45 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PROOF_OF_FUNDS">
+                                <span>Justificatif de fonds — 12 novembre 2026
+                                    <span class="choice__detail">Solde : 12 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT">
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="OTHER">
+                                <span>Document — relevé bancaire, novembre 2026
+                                    <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
+                            </label>
+                        </div>
+                        <p class="field__hint">Cinq documents au plus peuvent être annoncés.</p>
+                    </fieldset>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=draft">Annuler</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-updated">Enregistrer
+                            le brouillon</a>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="conflict" data-title="Une offre existe déjà — Faire une offre — Ndopify Partner Central" data-state-label="Offre déjà existante" hidden>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                        <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                </div>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Une offre existe déjà pour ce bien</h2>
+                        <p>Votre mandat a déjà l'offre n° OFF-2026-000042 sur cette annonce. Ouvrez-la pour la
+                            modifier, ou supprimez-la pour faire une nouvelle offre.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" href="offer-a.html?state=draft">Voir l'offre</a>
+                            <a class="btn btn--outline" href="offer-picker.html">Choisir un autre bien</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="listing-unpublished" data-title="Bien retiré — Faire une offre — Ndopify Partner Central" data-state-label="Bien retiré" hidden>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                        annonce n° 3012</p>
+                </div>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Ce bien n'est plus publié</h2>
+                        <p>L'annonce n° 3012 a été retirée ou n'est plus disponible. Choisissez un autre bien pour
+                            cette recherche.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" href="offer-picker.html">Choisir un autre bien</a>
+                            <a class="btn btn--outline" href="mandate-search.html?state=offers">Retour au mandat</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="saving" data-title="Enregistrement du brouillon — Ndopify Partner Central" data-state-label="Enregistrement" hidden>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                        <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                </div>
+
+                <section class="mandate-panel" aria-labelledby="saving-title" aria-busy="true">
+                    <h2 class="mandate-panel__title" id="saving-title">Enregistrement du brouillon…</h2>
+                    <p>Quelques secondes. Ne fermez pas la page.</p>
+                    <p class="visually-hidden" role="status">Enregistrement du brouillon en cours.</p>
+                </section>
             </div>
         </div>
     </main>
 
     <footer class="proto-footer">
         <div class="proto-footer__inner">
-            <span>Prototype PRD-001 · écran 2/7 · <span data-state-name>Location</span> · données synthétiques</span>
+            <span>Prototype PRD-001 · écran 3/8 · <span data-state-name>Location</span> · données synthétiques</span>
             <a href="index.html">Tous les écrans</a>
         </div>
     </footer>

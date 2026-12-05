@@ -1122,6 +1122,65 @@ h2.alert__title {
     font-size: var(--step-hint);
 }
 
+/* ---------- Property picker (the offer form's first step) ---------- */
+/* Page-level composition: the shipped .card box, the offer-row's title/facts/context lines and the existing
+   buttons. These rules only lay them out; no new colour, size, radius or spacing value. */
+.picker-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.picker-filter__label {
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+.picker-filter__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.picker-list {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 768px) {
+    .picker-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.picker-card > * + * {
+    margin-top: var(--space-2);
+}
+
+.picker-card .offer-row__head {
+    justify-content: space-between;
+}
+
+.picker-card__action {
+    margin-top: var(--space-3);
+}
+
+.picker-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+}
+
 /* The offer form's document rows: the mandate's documents, one checkbox per row. */
 .offer-document-choice {
     align-items: flex-start;

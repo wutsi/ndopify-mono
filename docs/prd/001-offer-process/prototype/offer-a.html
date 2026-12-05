@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Offre n° 8001 — Ndopify Partner Central</title>
+    <title>Offre n° OFF-2026-000042 — Ndopify Partner Central</title>
     <meta name="description" content="Une offre entre agents : ses conditions, ses documents annoncés, son état et les actions de l'agent de l'acheteur.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
@@ -15,13 +15,14 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 3 — the offer page, agent A (PRD-001 §6). A follows the offer and acts: edit a draft, send it to the
-    buyer, forward it to B, withdraw it, declare Sans suite, close. The sheet is immutable once sent: only a draft
-    (or an offer the buyer refused) is editable. No offer is accepted here — the owner's answer comes from the
-    e-signature portal.
-    States: draft (default), awaiting-buyer, buyer-declined, signed, signed-own, with-b, with-owner, accepted,
-    refused, expired, withdrawn, sans-suite, sans-suite-form, close-confirm, closed, draft-sale, accepted-sale,
-    closed-sale, withdraw-form, draft-delete, empty, denied.
+    Screen 4 — the offer page, agent A (PRD-001 §6). Story #514 ships the draft: it is created from the mandate's
+    Offres section through the property picker, saved, then edited or deleted here. The sheet shows the terms and the
+    document figures; sending to the buyer is a later story, so a draft has only "Modifier" and "Supprimer".
+    The other states (awaiting-buyer, signed, with-B, accepted, closed...) are the later stories' samples.
+    States: draft (default), draft-sale, draft-delete, draft-delete-sale (this story); awaiting-buyer, buyer-declined,
+    signed, signed-own, with-owner-own, relay-form-own, refused-own, with-b, with-owner, accepted, refused, expired,
+    withdrawn, sans-suite, sans-suite-form, close-confirm, closed, accepted-sale, closed-sale, withdraw-form, empty,
+    denied (later stories).
 -->
 <body data-page="offer-a">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -46,6 +47,13 @@
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <div>
                     <p>Brouillon enregistré.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="draft-updated" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div>
+                    <p>Modifications enregistrées.</p>
                 </div>
             </div>
 
@@ -105,21 +113,22 @@
                 </div>
             </div>
 
-            <div data-screen-state="draft" data-default data-title="Offre n° 8001, brouillon — Ndopify Partner Central" data-state-label="Brouillon">
+            <div data-screen-state="draft" data-default data-title="Offre n° OFF-2026-000042, brouillon — Ndopify Partner Central" data-state-label="Brouillon">
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--neutral">Brouillon</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="draft-title">
                     <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
-                    <p>Ces conditions ne sont pas encore parties : corrigez-les si besoin, puis envoyez l'offre à
-                        votre client.</p>
+                    <p>Cette offre n'est pas encore partie chez votre client. Vous pouvez encore corriger ses
+                        conditions ou supprimer le brouillon.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--outline" href="offer-form.html?state=rental">Modifier l'offre</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=awaiting-buyer&amp;flash=sent">Envoyer à mon client</a>
+                        <a class="btn btn--outline" href="offer-form.html?state=edit">Modifier</a>
+                        <a class="btn btn--danger" href="offer-a.html?state=draft-delete">Supprimer</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -128,17 +137,15 @@
                         </div>
                     </dl>
                 </section>
-
-                <p class="hub-note">Prototype : <a href="offer-a.html?state=draft-delete">supprimer ce brouillon</a></p>
             </div>
 
-            <div data-screen-state="awaiting-buyer" data-title="Offre n° 8001, attente du client — Ndopify Partner Central" data-state-label="Attente du client" hidden>
+            <div data-screen-state="awaiting-buyer" data-title="Offre n° OFF-2026-000042, attente du client — Ndopify Partner Central" data-state-label="Attente du client" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--info">Attente client</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="awaiting-title">
                     <h2 class="mandate-panel__title" id="awaiting-title">Envoyée à votre client</h2>
@@ -158,13 +165,13 @@
                     <a href="offer-a.html?state=buyer-declined">simuler son refus</a></p>
             </div>
 
-            <div data-screen-state="buyer-declined" data-title="Offre n° 8001, refusée par le client — Ndopify Partner Central" data-state-label="Refusée par votre client" hidden>
+            <div data-screen-state="buyer-declined" data-title="Offre n° OFF-2026-000042, refusée par le client — Ndopify Partner Central" data-state-label="Refusée par votre client" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">Refusée par votre client</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <div class="alert alert--warning">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
@@ -175,13 +182,13 @@
                 </div>
             </div>
 
-            <div data-screen-state="signed" data-title="Offre n° 8001, à transmettre — Ndopify Partner Central" data-state-label="À transmettre" hidden>
+            <div data-screen-state="signed" data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">À transmettre</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="signed-title">
                     <h2 class="mandate-panel__title" id="signed-title">Offre approuvée par votre client</h2>
@@ -203,9 +210,9 @@
                     propre annonce</a></p>
             </div>
 
-            <div data-screen-state="signed-own" data-deal="own" data-title="Offre n° 8030, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce" hidden>
+            <div data-screen-state="signed-own" data-deal="own" data-title="Offre n° OFF-2026-000045, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8030</h1>
+                    <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">À transmettre</span>
                 </div>
@@ -233,13 +240,13 @@
                 </section>
             </div>
 
-            <div data-screen-state="with-b" data-title="Offre n° 8001, chez l'agent du bien — Ndopify Partner Central" data-state-label="Chez l'agent du bien" hidden>
+            <div data-screen-state="with-b" data-title="Offre n° OFF-2026-000042, chez l'agent du bien — Ndopify Partner Central" data-state-label="Chez l'agent du bien" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--info">Chez l'agent du bien</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="with-b-title">
                     <h2 class="mandate-panel__title" id="with-b-title">Chez l'agent du bien</h2>
@@ -261,13 +268,13 @@
                     propriétaire</a></p>
             </div>
 
-            <div data-screen-state="with-owner" data-title="Offre n° 8001, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire" hidden>
+            <div data-screen-state="with-owner" data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--info">Chez le propriétaire</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="with-owner-title">
                     <h2 class="mandate-panel__title" id="with-owner-title">Chez le propriétaire</h2>
@@ -289,9 +296,9 @@
                     <a href="offer-a.html?state=expired">laisser expirer le délai</a></p>
             </div>
 
-            <div data-screen-state="with-owner-own" data-deal="own" data-title="Offre n° 8030, chez votre propriétaire — Ndopify Partner Central" data-state-label="Chez votre propriétaire — votre annonce" hidden>
+            <div data-screen-state="with-owner-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez votre propriétaire — Ndopify Partner Central" data-state-label="Chez votre propriétaire — votre annonce" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8030</h1>
+                    <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--info">Chez le propriétaire</span>
                 </div>
@@ -317,9 +324,9 @@
                 </section>
             </div>
 
-            <div data-screen-state="relay-form-own" data-deal="own" data-nosheet data-title="Mon client refuse — Offre n° 8030 — Ndopify Partner Central" data-state-label="Refus relayé — votre annonce" hidden>
+            <div data-screen-state="relay-form-own" data-deal="own" data-nosheet data-title="Mon client refuse — Offre n° OFF-2026-000045 — Ndopify Partner Central" data-state-label="Refus relayé — votre annonce" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8030</h1>
+                    <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--info">Chez le propriétaire</span>
                 </div>
@@ -352,9 +359,9 @@
                 </form>
             </div>
 
-            <div data-screen-state="refused-own" data-deal="own" data-title="Offre n° 8030, refusée — Ndopify Partner Central" data-state-label="Refusée — votre annonce" hidden>
+            <div data-screen-state="refused-own" data-deal="own" data-title="Offre n° OFF-2026-000045, refusée — Ndopify Partner Central" data-state-label="Refusée — votre annonce" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8030</h1>
+                    <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">Refusée</span>
                 </div>
@@ -367,7 +374,7 @@
                         <h2 class="alert__title">Offre refusée</h2>
                         <p>Le propriétaire a refusé le 10 déc. 2026 ; vous pouvez faire une nouvelle offre.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-form.html?state=rental">Faire une nouvelle
+                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
                                 offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
@@ -384,13 +391,13 @@
                 </div>
             </div>
 
-            <div data-screen-state="accepted" data-title="Offre n° 8001, acceptée — Ndopify Partner Central" data-state-label="Acceptée" hidden>
+            <div data-screen-state="accepted" data-title="Offre n° OFF-2026-000042, acceptée — Ndopify Partner Central" data-state-label="Acceptée" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--success">Acceptée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
 
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -418,13 +425,13 @@
                 </div>
             </div>
 
-            <div data-screen-state="refused" data-title="Offre n° 8001, refusée — Ndopify Partner Central" data-state-label="Refusée" hidden>
+            <div data-screen-state="refused" data-title="Offre n° OFF-2026-000042, refusée — Ndopify Partner Central" data-state-label="Refusée" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">Refusée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <div class="alert alert--warning">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
@@ -434,7 +441,7 @@
                             2 ans minimum. »</p>
                         <p>Refus déclaré par l'agent du bien, pour le compte du propriétaire.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-form.html?state=rental">Faire une nouvelle
+                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
                                 offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
@@ -451,13 +458,13 @@
                 </div>
             </div>
 
-            <div data-screen-state="expired" data-title="Offre n° 8001, expirée — Ndopify Partner Central" data-state-label="Expirée" hidden>
+            <div data-screen-state="expired" data-title="Offre n° OFF-2026-000042, expirée — Ndopify Partner Central" data-state-label="Expirée" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">Expirée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <div class="alert alert--warning">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
@@ -466,7 +473,7 @@
                         <p>Sans réponse du propriétaire avant le 18 déc. 2026. Vous pouvez faire une nouvelle
                             offre ; votre client devra l'approuver de nouveau.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-form.html?state=rental">Faire une nouvelle
+                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
                                 offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
@@ -483,13 +490,13 @@
                 </div>
             </div>
 
-            <div data-screen-state="withdrawn" data-title="Offre n° 8001, retirée — Ndopify Partner Central" data-state-label="Retirée" hidden>
+            <div data-screen-state="withdrawn" data-title="Offre n° OFF-2026-000042, retirée — Ndopify Partner Central" data-state-label="Retirée" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--neutral">Retirée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <div class="alert alert--info">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
@@ -497,20 +504,20 @@
                         <h2 class="alert__title">Offre retirée</h2>
                         <p>Vous l'avez retirée le 10 déc. 2026. Le propriétaire n'a pas eu à répondre.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-form.html?state=rental">Faire une nouvelle
+                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
                                 offre</a>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div data-screen-state="sans-suite" data-title="Offre n° 8001, sans suite — Ndopify Partner Central" data-state-label="Sans suite" hidden>
+            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, sans suite — Ndopify Partner Central" data-state-label="Sans suite" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">Sans suite</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <div class="alert alert--warning">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
@@ -519,7 +526,7 @@
                         <p>Vous avez déclaré le 20 déc. 2026 que le financement de l'acheteur n'a pas été accordé ;
                             les deux mandats sont revenus à actif et l'annonce accepte de nouveau les offres.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-form.html?state=rental">Faire une nouvelle
+                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
                                 offre</a>
                         </div>
                     </div>
@@ -528,11 +535,11 @@
 
             <div data-screen-state="sans-suite-form" data-nosheet data-title="Déclarer Sans suite — Ndopify Partner Central" data-state-label="Sans suite — formulaire" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--success">Acceptée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
 
                 <form class="form offer-ending__form" novalidate aria-labelledby="sans-suite-title">
                     <h2 class="mandate-panel__title" id="sans-suite-title">Déclarer Sans suite</h2>
@@ -565,24 +572,24 @@
 
             <div data-screen-state="close-confirm" data-nosheet data-title="Clôturer la location — Ndopify Partner Central" data-state-label="Clôture — confirmation" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--success">Acceptée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
 
                 <form class="form offer-ending__form" novalidate aria-labelledby="close-title">
                     <h2 class="mandate-panel__title" id="close-title">Clôturer la location&nbsp;?</h2>
-                    <p>Le mandat se fermera au loyer de 235K FCFA / mois. Les deux mandats seront fermés, l'annonce
+                    <p>Le mandat se fermera au loyer de 235 000 FCFA / mois. Les deux mandats seront fermés, l'annonce
                         retirée du marché et les visites en cours annulées.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Loyer enregistré</dt>
-                            <dd class="review__value">235K FCFA / mois</dd>
+                            <dd class="review__value">235 000 FCFA / mois</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Offre</dt>
-                            <dd class="review__value">N° 8001</dd>
+                            <dd class="review__value">N° OFF-2026-000042</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Annonce</dt>
@@ -597,41 +604,41 @@
                 </form>
             </div>
 
-            <div data-screen-state="closed" data-title="Location conclue — Offre n° 8001 — Ndopify Partner Central" data-state-label="Clôturée" hidden>
+            <div data-screen-state="closed" data-title="Location conclue — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Clôturée" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--neutral">Clôturée</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=closed">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=closed">annonce n° 3012</a></p>
 
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
                         <h2 class="alert__title">Location conclue</h2>
-                        <p>Mandat fermé le 22 déc. 2026 au loyer de 235K FCFA / mois, sur l'offre n° 8001 ;
+                        <p>Mandat fermé le 22 déc. 2026 au loyer de 235 000 FCFA / mois, sur l'offre n° OFF-2026-000042 ;
                             l'<a href="listing-public.html?state=closed">annonce n° 3012</a> est retirée du marché.</p>
                         <p><a href="mandate-search.html?state=closed">Voir le mandat fermé</a></p>
                     </div>
                 </div>
             </div>
 
-            <div data-screen-state="draft-sale" data-deal="sale" data-title="Offre n° 8020, brouillon — Ndopify Partner Central" data-state-label="Brouillon — vente" hidden>
+            <div data-screen-state="draft-sale" data-deal="sale" data-title="Offre n° OFF-2026-000041, brouillon — Ndopify Partner Central" data-state-label="Brouillon — vente" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8020</h1>
+                    <h1>Offre n° OFF-2026-000041</h1>
                     <span class="status-tag status-tag--type">Vente</span>
                     <span class="status-tag status-tag--neutral">Brouillon</span>
                 </div>
-                <p class="offer-meta">Villa · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 601</a></p>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 601</a></p>
 
                 <section class="mandate-panel" aria-labelledby="draft-sale-title">
                     <h2 class="mandate-panel__title" id="draft-sale-title">Brouillon</h2>
-                    <p>Ces conditions ne sont pas encore parties : corrigez-les si besoin, puis envoyez l'offre à
-                        votre client.</p>
+                    <p>Cette offre n'est pas encore partie chez votre client. Vous pouvez encore corriger ses
+                        conditions ou supprimer le brouillon.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--outline" href="offer-form.html?state=sale">Modifier l'offre</a>
-                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-sign-sale">Envoyer à mon
-                            client</a>
+                        <a class="btn btn--outline" href="offer-form.html?state=edit-sale">Modifier</a>
+                        <a class="btn btn--danger" href="offer-a.html?state=draft-delete-sale">Supprimer</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -642,13 +649,13 @@
                 </section>
             </div>
 
-            <div data-screen-state="accepted-sale" data-deal="sale" data-title="Offre n° 8020, acceptée — Ndopify Partner Central" data-state-label="Acceptée — vente" hidden>
+            <div data-screen-state="accepted-sale" data-deal="sale" data-title="Offre n° OFF-2026-000041, acceptée — Ndopify Partner Central" data-state-label="Acceptée — vente" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8020</h1>
+                    <h1>Offre n° OFF-2026-000041</h1>
                     <span class="status-tag status-tag--type">Vente</span>
                     <span class="status-tag status-tag--success">Acceptée</span>
                 </div>
-                <p class="offer-meta">Villa · Bonapriso, Douala · <a href="listing-public.html?state=under-offer-sale">annonce n° 601</a></p>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer-sale">annonce n° 601</a></p>
 
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -676,19 +683,19 @@
                 </div>
             </div>
 
-            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Offre n° 8020 — Ndopify Partner Central" data-state-label="Clôturée — vente" hidden>
+            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Offre n° OFF-2026-000041 — Ndopify Partner Central" data-state-label="Clôturée — vente" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8020</h1>
+                    <h1>Offre n° OFF-2026-000041</h1>
                     <span class="status-tag status-tag--type">Vente</span>
                     <span class="status-tag status-tag--neutral">Clôturée</span>
                 </div>
-                <p class="offer-meta">Villa · Bonapriso, Douala · <a href="listing-public.html?state=closed-sale">annonce n° 601</a></p>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · <a href="listing-public.html?state=closed-sale">annonce n° 601</a></p>
 
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
                         <h2 class="alert__title">Vente conclue</h2>
-                        <p>Mandat fermé le 21 déc. 2026 au prix de 240M FCFA, sur l'offre n° 8020 ;
+                        <p>Mandat fermé le 21 déc. 2026 au prix de 240M FCFA, sur l'offre n° OFF-2026-000041 ;
                             l'<a href="listing-public.html?state=closed-sale">annonce n° 601</a> est retirée du marché.</p>
                         <p><a href="mandate-search.html?state=closed-sale">Voir le mandat fermé</a></p>
                     </div>
@@ -697,11 +704,11 @@
 
             <div data-screen-state="withdraw-form" data-nosheet data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — confirmation" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--info">Attente client</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <form class="form offer-ending__form" novalidate aria-labelledby="withdraw-title">
                     <h2 class="mandate-panel__title" id="withdraw-title">Retirer cette offre&nbsp;?</h2>
@@ -716,19 +723,40 @@
 
             <div data-screen-state="draft-delete" data-nosheet data-title="Supprimer le brouillon — Ndopify Partner Central" data-state-label="Suppression — confirmation" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° 8001</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--neutral">Brouillon</span>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
-                <form class="form offer-ending__form" novalidate aria-labelledby="delete-title">
+                <form class="form offer-ending__form" method="post" action="mandate-search.html?state=offers-deleted&amp;flash=draft-deleted" novalidate aria-labelledby="delete-title">
                     <h2 class="mandate-panel__title" id="delete-title">Supprimer ce brouillon&nbsp;?</h2>
-                    <p>Le brouillon et ses conditions seront supprimés. Votre client n'a rien reçu et le propriétaire
-                        n'a rien vu.</p>
+                    <p>Le brouillon OFF-2026-000042 et ses conditions seront supprimés. Cette suppression est
+                        définitive. Le bien pourra de nouveau recevoir une offre de ce mandat.</p>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-a.html?state=draft">Retour</a>
-                        <a class="btn btn--danger" href="mandate-search.html?state=offers&amp;flash=draft-deleted">Supprimer le brouillon</a>
+                        <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="draft-delete-sale" data-nosheet data-title="Supprimer le brouillon — vente — Ndopify Partner Central" data-state-label="Suppression — vente" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000041</h1>
+                    <span class="status-tag status-tag--type">Vente</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 601</a></p>
+
+                <form class="form offer-ending__form" method="post" action="mandate-search.html?state=offers-deleted&amp;flash=draft-deleted" novalidate aria-labelledby="delete-sale-title">
+                    <h2 class="mandate-panel__title" id="delete-sale-title">Supprimer ce brouillon&nbsp;?</h2>
+                    <p>Le brouillon OFF-2026-000041 et ses conditions seront supprimés. Cette suppression est
+                        définitive. Le bien pourra de nouveau recevoir une offre de ce mandat.</p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=draft-sale">Retour</a>
+                        <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
                     </div>
                 </form>
             </div>
@@ -765,7 +793,7 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">235K FCFA / mois</dd>
+                        <dd class="review__value">235 000 FCFA / mois</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Avance</dt>
@@ -781,18 +809,18 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Le client propose 235K FCFA par mois, avec
+                        <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois, avec
                             3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</dd>
                     </div>
                 </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
+                <h3>Documents annoncés</h3>
+                <p class="field__hint">Données lues sur les documents du mandat. Le document n'est pas joint ;
+                    l'original est présenté en main propre.</p>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450K FCFA</span></li>
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450 000 FCFA</span></li>
                     <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 45M FCFA</span></li>
+                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 45 000 000 FCFA</span></li>
                 </ul>
             </section>
 
@@ -805,26 +833,26 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Prix</dt>
-                        <dd class="review__value">240M FCFA</dd>
+                        <dd class="review__value">240 000 000 FCFA</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Arrhes</dt>
-                        <dd class="review__value">5M FCFA</dd>
+                        <dd class="review__value">5 000 000 FCFA</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Offre au prix demandé, avec 5M FCFA
+                        <dd class="review__value review__multiline">Offre au prix demandé, avec 5 000 000 FCFA
                             d'arrhes à la signature du compromis.</dd>
                     </div>
                 </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
+                <h3>Documents annoncés</h3>
+                <p class="field__hint">Données lues sur les documents du mandat. Le document n'est pas joint ;
+                    l'original est présenté en main propre.</p>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 180M FCFA</span></li>
+                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 180 000 000 FCFA</span></li>
                     <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 nov. 2026 · solde 65M FCFA</span></li>
+                        <span class="offer-documents__title">12 nov. 2026 · solde 65 000 000 FCFA</span></li>
                 </ul>
             </section>
 
@@ -837,7 +865,7 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">225K FCFA / mois</dd>
+                        <dd class="review__value">225 000 FCFA / mois</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Avance</dt>
@@ -853,7 +881,7 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Le client propose 225K FCFA par mois, avec
+                        <dd class="review__value review__multiline">Le client propose 225 000 FCFA par mois, avec
                             2 mois d'avance.</dd>
                     </div>
                 </dl>
@@ -862,7 +890,7 @@
                     propre.</p>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450K FCFA</span></li>
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450 000 FCFA</span></li>
                 </ul>
             </section>
         </div>
@@ -870,7 +898,7 @@
 
     <footer class="proto-footer">
         <div class="proto-footer__inner">
-            <span>Prototype PRD-001 · écran 3/7 · <span data-state-name>Brouillon</span> · données synthétiques</span>
+            <span>Prototype PRD-001 · écran 4/8 · <span data-state-name>Brouillon</span> · données synthétiques</span>
             <a href="index.html">Tous les écrans</a>
         </div>
     </footer>

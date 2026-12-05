@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres sur un mandat — prototype PRD-001</title>
-    <meta name="description" content="Prototype statique des sept écrans de PRD-001, Offres sur un mandat : offres, signature, relais, clôture.">
+    <meta name="description" content="Prototype statique des huit écrans de PRD-001, Offres sur un mandat : sélecteur de bien, brouillon, signature, relais, clôture.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -30,7 +30,7 @@
         <div class="column column--wide">
             <div class="page-intro">
                 <h1>Offres sur un mandat</h1>
-                <p class="section-intro">Prototype statique de PRD-001. Sept écrans, de la recherche du client à la
+                <p class="section-intro">Prototype statique de PRD-001. Huit écrans, de la recherche du client à la
                     clôture, sur les trois surfaces : Partner Central (agents A et B), le portail de signature
                     (acheteur et propriétaire) et le site public.</p>
             </div>
@@ -43,6 +43,9 @@
                         l'afficher.</p>
                     <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact, aucune
                         pièce d'identité, aucun document réel.</p>
+                    <p><strong>Histoire #514 (cette histoire) :</strong> le sélecteur de bien, le formulaire du
+                        brouillon, la page du brouillon et sa suppression. Les autres états sont les échantillons des
+                        histoires suivantes du PRD.</p>
                 </div>
             </div>
 
@@ -51,36 +54,71 @@
                 <div class="hub-grid">
                     <article class="card hub-card">
                         <h3>1. Recherche — Offres</h3>
-                        <p class="hub-note">Le fil des offres d'une recherche signée, l'état vide et l'échec de lecture,
-                            le mandat fermé qui nomme son offre.</p>
+                        <p class="hub-note">Le fil des offres d'une recherche signée, le brouillon, l'état vide,
+                            l'échec de lecture et le mandat non signé. La section <em>Offres</em> côté A n'existe que
+                            sur une recherche approuvée : un mandat d'annonce n'en a pas, seulement ses offres reçues
+                            (histoire suivante).</p>
+                        <p class="hub-note"><strong>#514 :</strong> le brouillon dans le fil et le lien vers le
+                            sélecteur.</p>
                         <ul class="hub-card__states">
-                            <li><a href="mandate-search.html?state=offers">Offres <code>offers</code></a></li>
-                            <li><a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><a href="mandate-search.html?state=offers">Offres, avec le brouillon <code>offers</code></a></li>
+                            <li><a href="mandate-search.html?state=offers-deleted">Brouillon supprimé <code>offers-deleted</code></a></li>
                             <li><a href="mandate-search.html?state=empty">Aucune offre <code>empty</code></a></li>
                             <li><a href="mandate-search.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
+                            <li><a href="mandate-search.html?state=unsigned">Mandat non signé <code>unsigned</code></a></li>
+                            <li><a href="mandate-search.html?state=under-offer">Sous offre — histoire suivante <code>under-offer</code></a></li>
                             <li><a href="mandate-search.html?state=closed">Fermé, nomme l'offre <code>closed</code></a></li>
                             <li><a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                         </ul>
                     </article>
 
                     <article class="card hub-card">
-                        <h3>2. Offre — formulaire</h3>
-                        <p class="hub-note">Conditions, commentaire, documents du mandat (jamais d'identité), erreurs de
-                            validation, aucun document, envoi en cours.</p>
+                        <h3>2. Choisir le bien — #514</h3>
+                        <p class="hub-note">Les annonces publiées du type du mandat, les vôtres et celles de vos
+                            confrères. On part de la ville du mandat, « Toutes les villes » élargit, et la pagination
+                            est bornée.</p>
                         <ul class="hub-card__states">
-                            <li><a href="offer-form.html?state=rental">Location <code>rental</code></a></li>
-                            <li><a href="offer-form.html?state=sale">Vente <code>sale</code></a></li>
-                            <li><a href="offer-form.html?state=errors">Erreurs <code>errors</code></a></li>
-                            <li><a href="offer-form.html?state=no-documents">Aucun document dans le mandat <code>no-documents</code></a></li>
+                            <li><a href="offer-picker.html?state=default">Ville du mandat <code>default</code></a></li>
+                            <li><a href="offer-picker.html?state=all-cities">Toutes les villes <code>all-cities</code></a></li>
+                            <li><a href="offer-picker.html?state=sale">Vente — ville du mandat <code>sale</code></a></li>
+                            <li><a href="offer-picker.html?state=sale-all-cities">Vente — toutes les villes <code>sale-all-cities</code></a></li>
+                            <li><a href="offer-picker.html?state=empty">Aucune annonce <code>empty</code></a></li>
+                            <li><a href="offer-picker.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
+                            <li><a href="offer-picker.html?state=loading">Chargement <code>loading</code></a></li>
+                            <li><a href="offer-picker.html?state=locked">Mandat verrouillé <code>locked</code></a></li>
                         </ul>
                     </article>
 
                     <article class="card hub-card">
-                        <h3>3. Offre — page A</h3>
-                        <p class="hub-note">Brouillon, attente du client, signature, relais, acceptation, refus,
-                            expiration, retrait, Sans suite, clôture, offre inconnue, refus d'accès.</p>
+                        <h3>3. Offre — formulaire — #514</h3>
+                        <p class="hub-note">Le bien choisi, les conditions préremplies depuis l'annonce,
+                            le commentaire et les documents du mandat (jamais d'identité). Erreurs de validation,
+                            aucun document, modification, version périmée, offre déjà existante et bien retiré.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="offer-form.html?state=rental">Location <code>rental</code></a></li>
+                            <li><a href="offer-form.html?state=sale">Vente <code>sale</code></a></li>
+                            <li><a href="offer-form.html?state=errors">Erreurs <code>errors</code></a></li>
+                            <li><a href="offer-form.html?state=no-documents">Aucun document <code>no-documents</code></a></li>
+                            <li><a href="offer-form.html?state=edit">Modifier <code>edit</code></a></li>
+                            <li><a href="offer-form.html?state=edit-sale">Modifier — vente <code>edit-sale</code></a></li>
+                            <li><a href="offer-form.html?state=changed">Version périmée <code>changed</code></a></li>
+                            <li><a href="offer-form.html?state=conflict">Offre déjà existante <code>conflict</code></a></li>
+                            <li><a href="offer-form.html?state=listing-unpublished">Bien retiré <code>listing-unpublished</code></a></li>
+                            <li><a href="offer-form.html?state=saving">Enregistrement <code>saving</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>4. Offre — page A</h3>
+                        <p class="hub-note">Le brouillon avec son numéro, ses conditions, ses documents et sa date,
+                            plus <em>Modifier</em> et <em>Supprimer</em>. Les autres états (attente du client,
+                            signature, relais, acceptation, refus, clôture) sont les histoires suivantes.</p>
+                        <p class="hub-note"><strong>#514 :</strong> brouillon, brouillon vente, suppression.</p>
                         <ul class="hub-card__states">
                             <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
+                            <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
+                            <li><a href="offer-a.html?state=draft-delete">Supprimer — confirmation <code>draft-delete</code></a></li>
+                            <li><a href="offer-a.html?state=draft-delete-sale">Supprimer — vente <code>draft-delete-sale</code></a></li>
                             <li><a href="offer-a.html?state=awaiting-buyer">Attente du client <code>awaiting-buyer</code></a></li>
                             <li><a href="offer-a.html?state=buyer-declined">Refus du client <code>buyer-declined</code></a></li>
                             <li><a href="offer-a.html?state=signed">À transmettre <code>signed</code></a></li>
@@ -96,11 +134,9 @@
                             <li><a href="offer-a.html?state=withdrawn">Retirée <code>withdrawn</code></a></li>
                             <li><a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
                             <li><a href="offer-a.html?state=closed">Clôturée <code>closed</code></a></li>
-                            <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
                             <li><a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
                             <li><a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
                             <li><a href="offer-a.html?state=withdraw-form">Retirer — confirmation <code>withdraw-form</code></a></li>
-                            <li><a href="offer-a.html?state=draft-delete">Supprimer — confirmation <code>draft-delete</code></a></li>
                             <li><a href="offer-a.html?state=close-confirm">Clôturer — confirmation <code>close-confirm</code></a></li>
                             <li><a href="offer-a.html?state=sans-suite-form">Sans suite — formulaire <code>sans-suite-form</code></a></li>
                             <li><a href="offer-a.html?state=empty">Offre inconnue <code>empty</code></a></li>
@@ -114,8 +150,9 @@
                 <h2 id="b-title">Partner Central — agent B (le bien)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>4. Mandat d'annonce — Offres reçues</h3>
-                        <p class="hub-note">Les offres à relayer, l'état vide et l'échec de lecture, l'annonce sous offre.</p>
+                        <h3>5. Mandat d'annonce — Offres reçues</h3>
+                        <p class="hub-note">Les offres à relayer, l'état vide et l'échec de lecture, l'annonce sous offre.
+                            Histoire suivante : un mandat d'annonce ne permet jamais de créer une offre côté A.</p>
                         <ul class="hub-card__states">
                             <li><a href="mandate-listing.html?state=offers">Offres reçues <code>offers</code></a></li>
                             <li><a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
@@ -125,7 +162,7 @@
                     </article>
 
                     <article class="card hub-card">
-                        <h3>5. Offre — page B</h3>
+                        <h3>6. Offre — page B</h3>
                         <p class="hub-note">À transmettre, chez le propriétaire, répondue, expirée, refus relayé,
                             échec de transmission. Aucun « Accepter ».</p>
                         <ul class="hub-card__states">
@@ -147,7 +184,7 @@
                 <h2 id="customer-title">Portail de signature — acheteur et propriétaire</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>6. Offre — page client</h3>
+                        <h3>7. Offre — page client</h3>
                         <p class="hub-note">L'acheteur lit et signe, le propriétaire approuve ou refuse. Une offre
                             répondue donne un PDF final unique.</p>
                         <ul class="hub-card__states">
@@ -182,7 +219,7 @@
                 <h2 id="public-title">Site public</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>7. Annonce publique</h3>
+                        <h3>8. Annonce publique</h3>
                         <p class="hub-note">Publiée, sous offre (visible et visitable), fermée — location et vente.</p>
                         <ul class="hub-card__states">
                             <li><a href="listing-public.html?state=published">Publiée <code>published</code></a></li>
@@ -198,33 +235,40 @@
                         <dl class="review review--compact">
                             <div class="review__item">
                                 <dt class="review__term">Location suivie</dt>
-                                <dd class="review__value">Offre 8001 · 235 000 FCFA / mois · Sandrine Eboa · annonce 3012
-                                    (co-courtage, l'agent du bien est B).</dd>
+                                <dd class="review__value">Offre OFF-2026-000042 · 235 000 FCFA / mois · Sandrine Eboa ·
+                                    annonce 3012 (co-courtage, l'agent du bien est B).</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Vente</dt>
-                                <dd class="review__value">Offre 8020 · 240 000 000 FCFA · 5 000 000 FCFA d'arrhes ·
-                                    Patrice Owona · villa 601 (propriétaire 301).</dd>
+                                <dd class="review__value">Offre OFF-2026-000041 · 240 000 000 FCFA · 5 000 000 FCFA
+                                    d'arrhes · Patrice Owona · villa 601.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Sélecteur</dt>
+                                <dd class="review__value">Douala : annonces 3012 (300K), 3021 (260K), 3044 (280K), 3008
+                                    (150K), 3050 (200K) ; toutes les villes : 3062 et 3070 à Yaoundé. Vente : 601
+                                    (250M), 604 (320M), 610, 615, 620, 640, 645.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Annonce de l'agent</dt>
-                                <dd class="review__value">La même offre 8001 côté B · 235 000 FCFA / mois · Sandrine
-                                    Eboa · annonce 3012 de Marlyse Tchana ; la liste des offres reçues ajoute 8011 à
-                                    8013.</dd>
+                                <dd class="review__value">La même offre OFF-2026-000042 côté B · 235 000 FCFA / mois ·
+                                    Sandrine Eboa · annonce 3012 de Marlyse Tchana ; la liste des offres reçues ajoute
+                                    OFF-2026-000048 à OFF-2026-000050.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Offre sur son annonce</dt>
-                                <dd class="review__value">Offre 8030 · 225 000 FCFA / mois · l'agent porte les deux
-                                    côtés (échantillon <code>signed-own</code>).</dd>
+                                <dd class="review__value">Offre OFF-2026-000045 · 225 000 FCFA / mois · l'agent porte
+                                    les deux côtés (échantillon <code>signed-own</code>).</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Sans suite</dt>
-                                <dd class="review__value">Offre 8001 acceptée le 13 décembre 2026, sans suite le
-                                    20 décembre 2026 (financement refusé) : les deux mandats reviennent à actif.</dd>
+                                <dd class="review__value">Offre OFF-2026-000042 acceptée le 13 décembre 2026, sans suite
+                                    le 20 décembre 2026 (financement refusé) : les deux mandats reviennent à actif.</dd>
                             </div>
                         </dl>
-                        <p class="hub-note">Les fils des écrans 1 et 4 listent plusieurs offres ; la page d'offre est
-                            l'échantillon d'état de l'offre 8001, côté A comme côté B. Le hub est l'index des états.</p>
+                        <p class="hub-note">Les fils des écrans 1 et 5 listent plusieurs offres ; la page d'offre est
+                            l'échantillon d'état de l'offre OFF-2026-000042, côté A comme côté B. Le hub est l'index des
+                            états.</p>
                         <p class="hub-note"><a href="README.md">Lire la note de conception complète</a> : parcours,
                             personas, points de risque, états, composants et jetons, critique et questions ouvertes.</p>
                     </article>
