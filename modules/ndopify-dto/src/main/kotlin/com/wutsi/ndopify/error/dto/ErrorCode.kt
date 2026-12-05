@@ -139,6 +139,15 @@ object ErrorCode {
     val OFFER_NOT_FOUND = "$PREFIX:offer:not-found"
     val OFFER_ALREADY_EXISTS = "$PREFIX:offer:already-exists"
     val OFFER_VERSION_CONFLICT = "$PREFIX:offer:version-conflict"
+    val OFFER_NOT_DRAFT = "$PREFIX:offer:not-draft"
+    val OFFER_NOT_AWAITING_BUYER = "$PREFIX:offer:not-awaiting-buyer"
+    val OFFER_NOT_WITHDRAWABLE = "$PREFIX:offer:not-withdrawable"
+    val OFFER_EXPIRED = "$PREFIX:offer:expired"
+    val OFFER_CONTENT_MISMATCH = "$PREFIX:offer:content-mismatch"
+
+    /** The caller is not the offer's buyer (an e-signature token of the search mandate customer's party). */
+    val OFFER_ACCESS_DENIED = "$PREFIX:offer:access-denied"
+    val OFFER_SIGNATURE_NOT_FOUND = "$PREFIX:offer:signature-not-found"
 
     val PARTY_NOT_FOUND = "$PREFIX:party:not-found"
     val PARTY_EMAIL_ALREADY_EXISTS = "$PREFIX:party:email-already-exists"

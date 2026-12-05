@@ -16,6 +16,9 @@ data class OfferSummary(
     val status: OfferStatus = OfferStatus.UNKNOWN,
     val listingType: ListingType = ListingType.UNKNOWN,
     val price: Money = Money(),
+
+    /** The date the buyer must answer by, once sent. */
+    val deadline: Date? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
 )
