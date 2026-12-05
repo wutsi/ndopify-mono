@@ -248,6 +248,46 @@ part of `ListingStats`, so a failed read leaves the whole listing line out; ther
 - The Partner Central listing page (`listing.html`) shows the same `.listing-stats` markup as the card; this
   prototype has no such page, so it is not drawn again.
 
+**This slice — story #541** (the empty offer box carries the offer icon; PRD-001 §6, 2026-12-05). The
+#514/#515/#516/#534 baseline is not redesigned: this adds one decorative icon to the `none` state of the match card's
+offer box and touches nothing else.
+
+- **What changed.** An accepted match with no offer still renders *Aucune offre* in the same grey
+  `.match__offer-box`, but the line now starts with the **same decorative price-tag icon** #535 gave the filled offer
+  line (`.match__offer-icon`, the shipped `svg.icon` with its 24 × 24 viewBox, `aria-hidden="true"`,
+  `focusable="false"`), before the text. *Aucune offre* and the light-blue *Faire une offre* action are unchanged; so
+  is every filled line, its linked number, its badge and the rest of the card. The icon is decorative: the state
+  stays carried by the visible text (AC-3).
+- **CSS.** `.match__offer-none` now shares the filled line's rule: `.match__offer-line, .match__offer-none` is one
+  flex row (`display: flex`, `flex-wrap: wrap`, `align-items: center`, `gap: var(--space-2)`, `min-width: 0`,
+  `font-size: var(--step-hint)`), and the old one-line `.match__offer-none` block is folded into it. The icon keeps
+  `--color-info-fg` from `.match__offer-icon`. No new token, size, colour or hard-coded value. The icon and the text
+  stay one group at the left; the action keeps `margin-inline-start: auto`, and the box's `flex-wrap` moves it to its
+  own line before anything collides.
+- **States and screens.** `mandate-search.html`, the match card's `none` box, in **every** state that renders one:
+  `offers` (match 9011), `offers-deleted` (2), `offers-sent`, `offers-signed`, `offers-client-refused`,
+  `offers-expired`, `offers-withdrawn`, `stats-zero` and `empty` (2) — 11 boxes. The filled line (`offers`,
+  `#match-9008`, *Brouillon*) is the unchanged default; `unavailable` (no cards: an error is not *Aucune offre*) and
+  the non-accepted match (no box) are unchanged. No new screen and no new state.
+- **Journey and risk (UX-1, UX-2).** A, the buyer's agent, scans the accepted matches of a signed search between
+  visits; the risk is that the empty row reads as a note while the filled one reads as an object, so the entry point
+  (*Faire une offre*) is missed. The shared icon makes both rows the same object at a glance. The personas walked are
+  the distracted mobile user (one column at 390 px) and the screen-reader user (*Aucune offre* is announced, the icon
+  is not), and the flow is the mandate's match cards (#514) — the maps cover the agent's field journey, the offer
+  flow still rests on PRD-001 §6, as §1 records. States covered: default (`offers`, filled + empty), empty/none (the
+  list above), unavailable (unchanged), loading (the submit's busy state, unchanged).
+- **Critique (UX-4).** `impeccable detect` ran on `mandate-search.html` and `assets/css/app.css`: only the standing
+  findings (Montserrat; the monospace hash; the 13 px `.search-stats` line under 360 px; the primary's documented
+  contrast), none from this change and no new value. `impeccable shot` has no Chrome/Chromium here, so the
+  390/768/1440 px look was checked by rendering the exact cards and stylesheet through macOS QuickLook's WebKit: the
+  full cards at 1440 px, then the same cards in fixed 390 px and 195 px (390 at 200 %) columns. At 390 px the icon
+  and *Aucune offre* sit left and *Faire une offre* right on one row; at 195 px the box reflows to icon, text, action
+  with no horizontal overflow and no collision; 768 px is the 390 layout with more room. The reviewer should still
+  glance at 390 px in a device emulator.
+- **Reuse (DS-1, DS-2).** The shipped #535 price-tag SVG and `.match__offer-icon`, the `--color-info-fg` role,
+  `--space-2`, `--step-hint`, the shipped `.match__offer-box` and `.match__offer-new`. No new component, variant,
+  token or value; no DESIGN.md change, and no production template or standing prototype touched here.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -469,6 +509,8 @@ compositions, replacing the removed `.picker-*` ones, and they add no colour, si
 number is shown as the link's text (`Offre n° OFF-2026-000042`) rather than the shipped pattern's hidden number,
 because AC-3 asks for the linked number; the box wraps so the longer line still reflows at 390 px and 200 % zoom. If
 the design owner wants this as a named DESIGN.md component, it is a design-system change, not a prototype decision.
+**#541.** The `none` box leads with the same `.match__offer-icon` (decorative) and shares the filled line's flex rule;
+the two variants now differ only in the text, the link and the badge.
 
 **Display rules.** Short amounts on lists and cards, full amounts on the offer sheet, the PDF and every legal-looking
 block. Dates with their year, tenant-formatted in production (`TenantFormatter`); one status badge per item plus one
@@ -607,6 +649,9 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   text, no control to reach. At 390 px the owner's sign block, the relay form and the closed-offer info list are one
   column; the badges carry their words. No new focus order or target size: the shipped buttons, fields and info-list
   rows are reused.
+- **#541.** The empty box's price-tag icon is decorative (`aria-hidden="true"`, `focusable="false"`); *Aucune offre*
+  stays the state a screen reader announces, then the *Faire une offre* link. The icon and text share one flex row;
+  the link keeps its 44 px target, and the box's existing wrap moves the action below the row at 390 px and 200 % zoom.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
