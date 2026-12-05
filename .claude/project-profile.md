@@ -99,7 +99,7 @@ agent_models:
   # dispatcher, runs on the session's model.
   claude:                      # Claude Code aliases: opus | sonnet | haiku | inherit
     product-manager: opus
-    analyst: opus
+    analyst: sonnet
     designer: sonnet
     developer: sonnet
     reviewer: opus

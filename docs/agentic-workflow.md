@@ -42,10 +42,10 @@ filed in Backlog for you to triage.
 
 | Agent | Role | Model | May / may not |
 | --- | --- | --- | --- |
-| `product-manager` | Writes the PRD, and has the UI prototype built for a UI feature | `deepseek/deepseek-v4-pro#high` | may edit only `docs/prd/`, run shell commands, and launch only `designer`; never files the story, writes production code or a plan |
+| `product-manager` | Writes the PRD, and has the UI prototype built for a UI feature | `deepseek/deepseek-flash#high` | may edit only `docs/prd/`, run shell commands, and launch only `designer`; never files the story, writes production code or a plan |
 | `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the default branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
 | `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under `prototype.dir` or a PRD's `prototype/`; no production code, no git, no issue edits; launched by the analyst or the product-manager, never by you |
-| `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
+| `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash#high` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
 | `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head; never moves a story to Done |
 

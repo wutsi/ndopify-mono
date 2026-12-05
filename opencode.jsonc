@@ -33,10 +33,10 @@
   // that Markdown frontmatter, and a model set there wins over this block, so
   // the Markdown files must not set `model` at all.
   "agents": {
-    "product-manager": { "model": "deepseek/deepseek-v4-pro#high" },
+    "product-manager": { "model": "deepseek/deepseek-flash#high" },
     "analyst": { "model": "deepseek/deepseek-flash#high" },
     "designer": { "model": "deepseek/deepseek-flash#high" },
-    "developer": { "model": "deepseek/deepseek-flash" },
+    "developer": { "model": "deepseek/deepseek-flash#high" },
     "deployer": { "model": "deepseek/deepseek-flash" },
 
     // The reviewer reads a whole PR, its story, plan and module rules across
