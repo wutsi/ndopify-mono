@@ -442,7 +442,7 @@
                     <div class="matches__head">
                         <h2 id="matches-title">Biens correspondants</h2>
                     </div>
-                    <p data-matches-intro>Les biens qui correspondent à la recherche du client, les vôtres comme ceux
+                    <p class="matches__intro" data-matches-intro>Les biens qui correspondent à la recherche du client, les vôtres comme ceux
                         publiés par d'autres agents. Envoyez-les-lui ou écartez-les.</p>
 
                     <div class="alert alert--warning" th:if="${ms.visitsUnavailable and !ms.unavailable}" data-visits-unavailable>
@@ -547,6 +547,7 @@
                                                 <div class="match__offer-box">
                                                     <p class="match__offer-line" th:if="${offer != null}"
                                                        data-match-offer-line>
+                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
                                                         <a class="match__offer-link" th:href="@{${offer.href}}"
                                                            data-match-offer-link>Offre n° <span
                                                                 th:text="${offer.number}">OFF-2026-000042</span></a>

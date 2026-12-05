@@ -36,7 +36,7 @@
         </div>
     </div>
 
-    <p th:if="${!section.unavailable and !#lists.isEmpty(section.rows)}" data-offers-intro>Les offres faites à votre
+    <p class="offers__intro" th:if="${!section.unavailable and !#lists.isEmpty(section.rows)}" data-offers-intro>Les offres faites à votre
         client, de la plus récente à la plus ancienne. Un brouillon reste modifiable et supprimable jusqu'à son envoi.</p>
 
     <ul class="offer-list" th:unless="${section.unavailable or #lists.isEmpty(section.rows)}" data-offers-list>
