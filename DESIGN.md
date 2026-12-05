@@ -272,6 +272,36 @@ Never a JavaScript `confirm()`. A destructive action takes two steps, both worki
 
 The result comes back as an outcome flash (below).
 
+#### Danger zone (placement)
+
+An action that deletes or cancels the page's own object (delete a document or a draft offer, cancel a mandate,
+disconnect Telegram) sits in a danger zone: the page's last section, after everything else, away from the
+page's other actions.
+
+- **Content:** a heading that names the action ("Supprimer le document", "Annuler le mandat"), never "Zone de
+  danger" or "Danger"; one sentence on what will happen and what can't be undone; the `btn--danger` link of
+  step 1. Several such actions share one section, under a neutral heading ("Actions irréversibles").
+- **Confirmation:** step 2 renders in the same section, in place of the link, and the link's anchor points at the
+  section's heading (`#end-title`).
+- **State:** render the section only when the action is possible; never an empty section or a disabled
+  `btn--danger`.
+- **Not a destructive action:** an action that ends the object normally (*Fermer le mandat*) stays with the
+  page's other actions, not in the danger zone.
+
+Exceptions — the action stays where it is, still `btn--danger` and still two steps:
+
+- **The page exists for that decision:** a visit request's *Refuser la demande* sits beside *Accepter*, and
+  *Annuler la visite* / *Déclarer l'absence* sit in the visit's action panel. Moving one answer to the bottom
+  would hide half of the decision.
+- **The action targets an item, not the page's object:** removing a row of a list goes on that row, or on the
+  item's own page.
+- **The page has nothing else:** when the destructive action is the page's only action (Telegram once
+  connected), it needs no separate section.
+- **The confirmation view itself:** step 2's `btn--danger` submit is that view's main action, next to the way
+  back.
+- **Not an object's page:** wizards, forms and public pages have no danger zone; leaving one is *Retour* or
+  *Annuler*, never `btn--danger`.
+
 ### Status badges
 
 A status badge is a small pill that names an item's state in words. Partner Central's class is `.status-tag`
@@ -624,6 +654,8 @@ source doc is updated.
   don't put two status badges on one item.
 - Don't confirm a destructive action with JavaScript `confirm()`; render the confirmation server-side, with a
   `btn--danger` button that names the action.
+- Do put an action that deletes or cancels the page's own object in a last section headed by the action's name
+  (*Danger zone*); don't place it beside the page's other actions, unless it's the decision the page exists for.
 - Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
 - Do keep a message to a short title and one sentence (what happened, then what to do); don't explain the cause or
   add details the user doesn't need to act — see *Message length*.
