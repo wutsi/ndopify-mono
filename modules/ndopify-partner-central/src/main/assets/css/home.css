@@ -975,8 +975,10 @@ h1.alert__title {
     }
 }
 
-/* The end section follows Sa recherche without the sections' separator: its box and a gap set it apart. */
-.home-section + .mandate-close {
+/* The end section follows Sa recherche (the offer page's danger zone, "Conditions de l'offre") without the sections'
+   separator: its box and a gap set it apart. */
+.home-section + .mandate-close,
+.offer-sheet + .mandate-close {
     margin-top: var(--space-4);
     padding-top: 0;
     border-top: 0;

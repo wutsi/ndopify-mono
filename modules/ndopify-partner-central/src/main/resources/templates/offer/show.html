@@ -3,10 +3,13 @@
 <head th:replace="~{fragments/head :: head(${pageTitle}, 'Une offre entre agents : ses conditions, ses documents annoncés et les actions de l’agent de l’acheteur.', false)}"></head>
 <!--/*
     The draft's page (OfferController), screen 4 of PRD-001, agent A. It shows the number, the type, the Brouillon
-    badge, the fixed property, the birth date and the sheet of terms and document figures. A draft has only "Modifier"
-    and "Supprimer"; sending to the buyer is a later story, so no send action appears here. The deletion is a
-    server-rendered two-step confirmation: "?delete=1" opens it, the form posts it, never a GET link nor a JavaScript
-    confirm(). An unknown offer and another agent's offer are their own server-rendered views.
+    badge, the fixed property, the birth date and the sheet of terms and document figures. The draft's panel says its
+    state in one sentence and has "Modifier"; sending to the buyer is a later story, so no send action appears here.
+    "Supprimer le brouillon" is the page's last section, its danger zone (DESIGN.md, Destructive actions, Danger zone
+    (placement); the mandate page's .mandate-close, reused), shown only when the offer is deletable. The deletion is a
+    server-rendered two-step confirmation that opens in that section, under its kept heading: "?delete=1" opens it,
+    the form posts it, never a GET link nor a JavaScript confirm(). An unknown offer and another agent's offer are
+    their own server-rendered views.
 
     "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" true when the
     confirmation is open, "outcomeText" / "outcomeStyle" the last action's flash, "unknown" / "denied" the two views
@@ -65,18 +68,13 @@
                          data-offer-listing>annonce n° <span th:text="${offer.listingId}">3012</span></a>
                 </p>
 
-                <!--/* The draft's panel and its two actions; "?delete=1" replaces it with the confirmation below. */-->
-                <section class="mandate-panel" aria-labelledby="draft-title" th:if="${!deleting}" data-offer-panel>
+                <!--/* The draft's panel: one sentence and its one non-destructive action. */-->
+                <section class="mandate-panel" aria-labelledby="draft-title" data-offer-panel>
                     <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
-                    <p>Cette offre n'est pas encore partie chez votre client. Vous pouvez encore corriger ses
-                        conditions ou supprimer le brouillon.</p>
-                    <p>Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites une
-                        offre depuis l'autre bien accepté du mandat.</p>
+                    <p>Ce brouillon n'est pas encore parti chez votre client.</p>
                     <div class="mandate-panel__actions" th:if="${offer.editable}">
                         <a class="btn btn--outline" data-offer-edit
                            th:href="@{/mandates/{id}/offers/{offerId}/edit(id=${offer.mandateId}, offerId=${offer.id})}">Modifier</a>
-                        <a class="btn btn--danger" data-offer-delete
-                           th:href="@{/offers/{id}(id=${offer.id}, delete=1)}">Supprimer</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -86,22 +84,7 @@
                     </dl>
                 </section>
 
-                <!--/* The deletion: two steps, a server-rendered POST form and a btn--danger submit. */-->
-                <form class="form offer-ending__form" method="post" novalidate data-offer-delete-form
-                      th:if="${deleting}" th:action="@{/offers/{id}/delete(id=${offer.id})}"
-                      aria-labelledby="delete-title">
-                    <h2 class="mandate-panel__title" id="delete-title">Supprimer ce brouillon&nbsp;?</h2>
-                    <p>Le brouillon <span th:text="${offer.number}">OFF-2026-000042</span> et ses conditions seront
-                        supprimés. Cette suppression est définitive. Le bien pourra de nouveau recevoir une offre de ce
-                        mandat.</p>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                        <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
-                    </div>
-                </form>
-
-                <section class="offer-sheet" aria-labelledby="terms-title" th:unless="${deleting}"
-                         data-offer-sheet>
+                <section class="offer-sheet" aria-labelledby="terms-title" data-offer-sheet>
                     <h2 id="terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference">
                         <div class="review__item" th:if="${offer.customerName}">
@@ -124,6 +107,33 @@
                     </ul>
                     <p class="field__hint" th:if="${#lists.isEmpty(offer.documents)}" data-offer-no-documents>Aucun
                         document annoncé.</p>
+                </section>
+
+                <!--/*
+                    The danger zone: the page's last section, headed by the action it holds. "?delete=1" replaces its
+                    sentence and link with the two-step confirmation, a server-rendered POST form and a btn--danger
+                    submit; the heading stays, the link's anchor.
+                */-->
+                <section class="home-section mandate-close" aria-labelledby="delete-title" th:if="${offer.deletable}"
+                         data-offer-danger>
+                    <h2 class="mandate-panel__title" id="delete-title">Supprimer le brouillon</h2>
+                    <th:block th:unless="${deleting}">
+                        <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>
+                        <div class="mandate-panel__actions mandate-close__buttons">
+                            <a class="btn btn--danger" data-offer-delete
+                               th:href="@{|/offers/${offer.id}?delete=1#delete-title|}">Supprimer le brouillon</a>
+                        </div>
+                    </th:block>
+                    <form class="form mandate-close__form" method="post" novalidate data-offer-delete-form
+                          th:if="${deleting}" th:action="@{/offers/{id}/delete(id=${offer.id})}"
+                          aria-labelledby="delete-title">
+                        <p>Le brouillon <span th:text="${offer.number}">OFF-2026-000042</span> sera supprimé et le
+                            bien pourra recevoir une autre offre. Définitif.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
+                        </div>
+                    </form>
                 </section>
             </th:block>
         </div>
