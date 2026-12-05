@@ -14,13 +14,23 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="assets/css/app.css">
     <script src="assets/js/prototype.js" defer></script>
+    <!-- The portal's enhancement (esignature.js in production): "Signer l'offre" and "Refuser l'offre" wait for the consent box. -->
+    <script src="assets/js/offer-sign.js" defer></script>
 </head>
 <!--
     Screen 7 — the offer page on the e-signature portal (PRD-001 §6), for the buyer and the owner. Both sign from
     their own link; the page shows only the offer, never the other side's contact details and never an identity
-    document. States: buyer-sign (default), buyer-sign-sale, buyer-signed, buyer-refused, buyer-refuse-form,
-    owner-review, owner-review-sale, owner-approve-confirm, owner-approved, owner-refused, owner-refuse-form, expired.
-    The link/code step of the portal is not re-prototyped here: it is the shipped sign page.
+    document. The listing agent's and the owner's identity and contact never show on the buyer's states, and no page
+    says the buyer is verified (the code proves control of the e-mail, not identity).
+    States, #515 (the buyer): signin-intro, signin-intro-error, signin-code, signin-code-error (signed out: nothing of
+    the offer, the contract sign page's e-mail then code steps and messages), not-yours, buyer-sign (default),
+    buyer-sign-sale, buyer-sign-error and buyer-refuse-error (signed or refused without the box: the no-JavaScript
+    fallback, nothing recorded; with JavaScript, offer-sign.js keeps both "Signer l'offre" and "Refuser l'offre"
+    aria-disabled until the one consent box is ticked), buyer-refuse-form, buyer-signed (date and time, hash, QR code;
+    no final-PDF promise, that is #521), buyer-refused, buyer-withdrawn, buyer-expired; the flash content-changed on
+    buyer-sign (the offer changed since it was shown: shown again, nothing signed).
+    Later stories (the owner, #516/#518): owner-review, owner-review-sale, owner-approve-confirm, owner-approved,
+    owner-refused, owner-refuse-form, expired.
 -->
 <body data-page="offer-customer">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -37,95 +47,14 @@
 
     <main id="main" class="page">
         <div class="column">
-            <div class="page-intro" data-deal-block="rental" data-header>
-                <div class="offer-head">
-                    <h1>Offre n° OFF-2026-000042</h1>
-                    <span class="status-tag status-tag--type">Location</span>
+            <!-- #515: a sign or refuse whose hash no longer matches the frozen offer: nothing is signed, the offer shows again. -->
+            <div class="alert alert--warning alert--flash" role="status" tabindex="-1" data-flash="content-changed" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p class="alert__title">Offre mise à jour</p>
+                    <p>Rien n'a été signé. Relisez-la avant de signer.</p>
                 </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · acheteur : Sandrine Eboa</p>
             </div>
-
-            <div class="page-intro" data-deal-block="sale" data-header hidden>
-                <div class="offer-head">
-                    <h1>Offre n° OFF-2026-000041</h1>
-                    <span class="status-tag status-tag--type">Vente</span>
-                </div>
-                <p class="offer-meta">Villa · Bonapriso, Douala · acheteur : Patrice Owona</p>
-            </div>
-
-            <section class="offer-sheet" data-sheet="rental" aria-labelledby="customer-terms-rental">
-                <h2 id="customer-terms-rental">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Acheteur</dt>
-                        <dd class="review__value">Sandrine Eboa</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">235K FCFA / mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Avance</dt>
-                        <dd class="review__value">3 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Caution</dt>
-                        <dd class="review__value">2 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Durée du bail</dt>
-                        <dd class="review__value">12 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">L'acheteur propose 235K FCFA par mois, avec
-                            3 mois d'avance et 2 mois de caution.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450K FCFA</span></li>
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 45M FCFA</span></li>
-                </ul>
-                <p class="field__hint">Cette offre est un document de négociation, pas un contrat de bail.</p>
-            </section>
-
-            <section class="offer-sheet" data-sheet="sale" aria-labelledby="customer-terms-sale" hidden>
-                <h2 id="customer-terms-sale">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Acheteur</dt>
-                        <dd class="review__value">Patrice Owona</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Prix</dt>
-                        <dd class="review__value">240M FCFA</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Arrhes</dt>
-                        <dd class="review__value">5M FCFA</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Offre au prix demandé, avec 5M FCFA
-                            d'arrhes à la signature du compromis.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 180M FCFA</span></li>
-                    <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 novembre 2026 · solde 65M FCFA</span></li>
-                </ul>
-                <p class="field__hint">Cette offre est un document de négociation, pas un contrat de vente.</p>
-            </section>
 
             <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="signed" hidden>
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -148,13 +77,103 @@
                 </div>
             </div>
 
-            <div data-screen-state="buyer-sign" data-default data-title="Offre n° OFF-2026-000042 à signer — Ndopify" data-state-label="Acheteur — à signer">
-                <section class="sign-block" aria-labelledby="buyer-sign-title">
+            <div class="page-intro" data-deal-block="rental" data-header>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · acheteur : Sandrine Eboa</p>
+            </div>
+
+            <div class="page-intro" data-deal-block="sale" data-header hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000041</h1>
+                    <span class="status-tag status-tag--type">Vente</span>
+                </div>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · acheteur : Patrice Owona</p>
+            </div>
+
+            <section class="offer-sheet" data-sheet="rental" aria-labelledby="customer-terms-rental">
+                <h2 id="customer-terms-rental">Conditions de l'offre</h2>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Acheteur</dt>
+                        <dd class="review__value">Sandrine Eboa</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Loyer mensuel</dt>
+                        <dd class="review__value">235 000 FCFA / mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Avance</dt>
+                        <dd class="review__value">3 mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Caution</dt>
+                        <dd class="review__value">2 mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Durée du bail</dt>
+                        <dd class="review__value">12 mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Commentaire</dt>
+                        <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois, avec
+                            3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</dd>
+                    </div>
+                </dl>
+                <h3>Documents</h3>
+                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                    propre.</p>
+                <ul class="offer-documents">
+                    <li><span class="offer-documents__type">Bulletin de paie</span> —
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450 000 FCFA</span></li>
+                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 45 000 000 FCFA</span></li>
+                </ul>
+                <p class="field__hint">Cette offre est un document de négociation, pas un contrat de bail.</p>
+            </section>
+
+            <section class="offer-sheet" data-sheet="sale" aria-labelledby="customer-terms-sale" hidden>
+                <h2 id="customer-terms-sale">Conditions de l'offre</h2>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Acheteur</dt>
+                        <dd class="review__value">Patrice Owona</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Prix</dt>
+                        <dd class="review__value">240 000 000 FCFA</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Arrhes</dt>
+                        <dd class="review__value">5 000 000 FCFA</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Commentaire</dt>
+                        <dd class="review__value review__multiline">Offre au prix demandé, avec 5 000 000 FCFA
+                            d'arrhes à la signature du compromis.</dd>
+                    </div>
+                </dl>
+                <h3>Documents</h3>
+                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                    propre.</p>
+                <ul class="offer-documents">
+                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 180 000 000 FCFA</span></li>
+                    <li><span class="offer-documents__type">Justificatif de fonds</span> —
+                        <span class="offer-documents__title">12 novembre 2026 · solde 65 000 000 FCFA</span></li>
+                </ul>
+                <p class="field__hint">Cette offre est un document de négociation, pas un contrat de vente.</p>
+            </section>
+
+            <div data-screen-state="buyer-sign" data-default data-title="Offre n° OFF-2026-000042 à signer — Ndopify" data-state-label="Acheteur — à signer — #515">
+                <section class="sign-block" aria-labelledby="buyer-sign-title" data-consent-scope>
                     <div class="section-head">
                         <h2 class="sign-block__title" id="buyer-sign-title">Votre signature</h2>
                         <span class="status-tag status-tag--warning">À signer</span>
                     </div>
-                    <p>Lisez les conditions ci-dessus, puis signez pour envoyer l'offre au propriétaire.</p>
+                    <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Signataire</dt>
@@ -164,30 +183,37 @@
                             <dt class="review__term">Date de signature</dt>
                             <dd class="review__value">10 décembre 2026</dd>
                         </div>
+                        <div class="review__item">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value">16 décembre 2026</dd>
+                        </div>
                     </dl>
                     <div class="field">
                         <label class="choice">
-                            <input type="checkbox" name="consent" value="yes">
-                            <span>J'ai lu l'offre et j'accepte de la signer électroniquement.</span>
+                            <input type="checkbox" id="buyer-sign-consent" name="consent" value="yes" data-consent aria-describedby="buyer-sign-consent-hint">
+                            <span>J'ai lu l'offre et j'accepte d'y répondre électroniquement.</span>
                         </label>
-                        <p class="field__hint">En signant, nous enregistrons la date, l'heure et l'appareil
-                            utilisés.</p>
+                        <p class="field__hint" id="buyer-sign-consent-hint">Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la
+                            date, l'heure et l'appareil utilisés.</p>
                     </div>
                     <div class="sign-actions">
-                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-signed&amp;flash=signed">Signer l'offre</a>
-                        <a class="btn btn--danger" href="offer-customer.html?state=buyer-refuse-form">Refuser
+                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-sign-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--danger" href="offer-customer.html?state=buyer-refuse-form" aria-describedby="buyer-sign-consent-hint" data-consent-submit>Refuser
                             l'offre</a>
                     </div>
                 </section>
+                <p class="hub-note">Prototype : <a href="offer-customer.html?state=buyer-sign-error">sans JavaScript, signer sans cocher la case</a> ·
+                    <a href="offer-customer.html?state=buyer-refuse-error">refuser sans cocher la case</a> ·
+                    <a href="offer-customer.html?state=buyer-sign&amp;flash=content-changed">offre mise à jour</a></p>
             </div>
 
-            <div data-screen-state="buyer-sign-sale" data-deal="sale" data-title="Offre n° OFF-2026-000041 à signer — Ndopify" data-state-label="Acheteur — vente, à signer" hidden>
-                <section class="sign-block" aria-labelledby="buyer-sign-sale-title">
+            <div data-screen-state="buyer-sign-sale" data-deal="sale" data-title="Offre n° OFF-2026-000041 à signer — Ndopify" data-state-label="Acheteur — vente, à signer — #515" hidden>
+                <section class="sign-block" aria-labelledby="buyer-sign-sale-title" data-consent-scope>
                     <div class="section-head">
                         <h2 class="sign-block__title" id="buyer-sign-sale-title">Votre signature</h2>
                         <span class="status-tag status-tag--warning">À signer</span>
                     </div>
-                    <p>Lisez les conditions ci-dessus, puis signez pour envoyer l'offre au vendeur.</p>
+                    <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Signataire</dt>
@@ -197,66 +223,317 @@
                             <dt class="review__term">Date de signature</dt>
                             <dd class="review__value">5 décembre 2026</dd>
                         </div>
+                        <div class="review__item">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value">12 décembre 2026</dd>
+                        </div>
                     </dl>
                     <div class="field">
                         <label class="choice">
-                            <input type="checkbox" name="consent" value="yes">
-                            <span>J'ai lu l'offre et j'accepte de la signer électroniquement.</span>
+                            <input type="checkbox" id="buyer-sign-sale-consent" name="consent" value="yes" data-consent aria-describedby="buyer-sign-sale-consent-hint">
+                            <span>J'ai lu l'offre et j'accepte d'y répondre électroniquement.</span>
                         </label>
-                        <p class="field__hint">En signant, nous enregistrons la date, l'heure et l'appareil
-                            utilisés.</p>
+                        <p class="field__hint" id="buyer-sign-sale-consent-hint">Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la
+                            date, l'heure et l'appareil utilisés.</p>
                     </div>
                     <div class="sign-actions">
-                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-signed&amp;flash=signed">Signer l'offre</a>
-                        <a class="btn btn--danger" href="offer-customer.html?state=buyer-refuse-form">Refuser
+                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-sign-sale-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--danger" href="offer-customer.html?state=buyer-refuse-form" aria-describedby="buyer-sign-sale-consent-hint" data-consent-submit>Refuser
                             l'offre</a>
                     </div>
                 </section>
             </div>
 
-            <div data-screen-state="buyer-signed" data-nosheet data-title="Offre signée — Ndopify" data-state-label="Acheteur — signée" hidden>
+            <!-- #515: the sheet follows the proof (data-sheet-after): the link keeps showing what was signed. No final-PDF
+                 promise until #521 ships. A second submit (double tap, other tab) lands here unchanged. -->
+            <div data-screen-state="buyer-signed" data-sheet-after data-title="Offre signée — Ndopify" data-state-label="Acheteur — signée — #515" hidden>
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
-                        <h1 class="alert__title">Votre accord est enregistré</h1>
-                        <p>L'offre part chez le propriétaire.</p>
-                        <p>Vous recevrez le PDF final, avec les deux signatures, une fois qu'il aura répondu.</p>
-                        <p>Vous pouvez fermer cette page.</p>
+                        <h1 class="alert__title">Votre signature est enregistrée</h1>
+                        <p>Votre agent en est prévenu et vous tient informé de la suite.</p>
                     </div>
                 </div>
+                <section class="sign-block" aria-labelledby="buyer-proof-title">
+                    <h2 class="sign-block__title" id="buyer-proof-title">Votre signature</h2>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                        <div class="signature-qr__lines">
+                            <p>Offre n° <span class="nowrap">OFF-2026-000042</span></p>
+                            <p>Signée par Sandrine Eboa le 10 décembre 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                            <p class="field__hint">Scannez le QR code pour vérifier cette signature.</p>
+                        </div>
+                    </div>
+                </section>
             </div>
 
-            <div data-screen-state="buyer-refused" data-nosheet data-title="Offre refusée — Ndopify" data-state-label="Acheteur — refusée" hidden>
+            <div data-screen-state="buyer-refused" data-nosheet data-title="Offre refusée — Ndopify" data-state-label="Acheteur — refusée — #515" hidden>
                 <div class="alert alert--info">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                     <div>
                         <h1 class="alert__title">Vous avez refusé cette offre</h1>
                         <p>Votre agent en est prévenu et peut vous proposer une nouvelle offre.</p>
-                        <p>Vous pouvez fermer cette page.</p>
                     </div>
                 </div>
             </div>
 
-            <div data-screen-state="buyer-refuse-form" data-nosheet data-title="Refuser l'offre — Ndopify" data-state-label="Acheteur — refuser" hidden>
+            <div data-screen-state="buyer-refuse-form" data-nosheet data-title="Refuser l'offre — Ndopify" data-state-label="Acheteur — refuser — #515" hidden>
                 <div class="page-intro">
                     <h1>Refuser cette offre</h1>
                 </div>
                 <form class="form offer-ending__form" novalidate aria-labelledby="buyer-refuse-title">
                     <h2 class="mandate-panel__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>Votre agent en sera prévenu. Vous pourrez revenir sur votre décision avec lui ; cette page ne
-                        permettra plus de signer après le refus.</p>
+                    <p>Votre agent en sera prévenu et l'offre s'arrêtera là, sans retour possible.</p>
                     <div class="field">
                         <label class="field__label" for="buyerRefuseComment">Précisions
                             <span class="field__optional">(facultatif)</span></label>
                         <textarea class="input input--textarea" id="buyerRefuseComment" name="comment" rows="3"
-                                  maxlength="1000" aria-describedby="buyerRefuseComment-hint"></textarea>
-                        <p class="field__hint" id="buyerRefuseComment-hint">Ce qui ne vous convient pas, en une
-                            phrase.</p>
+                                  maxlength="500" aria-describedby="buyerRefuseComment-counter"></textarea>
+                        <p class="field__counter" id="buyerRefuseComment-counter">0 / 500</p>
                     </div>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-customer.html?state=buyer-sign">Retour</a>
                         <a class="btn btn--danger" href="offer-customer.html?state=buyer-refused&amp;flash=refused">Refuser l'offre</a>
                     </div>
+                </form>
+            </div>
+
+            <div data-screen-state="buyer-sign-error" data-title="Offre non signée — Ndopify" data-state-label="Acheteur — consentement manquant — #515" hidden>
+                <section class="sign-block" aria-labelledby="buyer-sign-error-title" data-consent-scope>
+                    <div class="section-head">
+                        <h2 class="sign-block__title" id="buyer-sign-error-title">Votre signature</h2>
+                        <span class="status-tag status-tag--warning">À signer</span>
+                    </div>
+                    <div class="alert alert--error" role="alert" tabindex="-1">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        <div>
+                            <p class="alert__title">Offre non signée</p>
+                            <ul>
+                                <li><a href="#buyer-sign-error-consent">Cochez la case de consentement</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Signataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Date de signature</dt>
+                            <dd class="review__value">10 décembre 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value">16 décembre 2026</dd>
+                        </div>
+                    </dl>
+                    <div class="field">
+                        <label class="choice">
+                            <input type="checkbox" id="buyer-sign-error-consent" name="consent" value="yes" data-consent aria-invalid="true" aria-describedby="buyer-sign-error-consent-error buyer-sign-error-consent-hint">
+                            <span>J'ai lu l'offre et j'accepte d'y répondre électroniquement.</span>
+                        </label>
+                        <p class="field__error" id="buyer-sign-error-consent-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Cochez la case pour signer l'offre.</span></p>
+                        <p class="field__hint" id="buyer-sign-error-consent-hint">Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la
+                            date, l'heure et l'appareil utilisés.</p>
+                    </div>
+                    <div class="sign-actions">
+                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-sign-error-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--danger" href="offer-customer.html?state=buyer-refuse-form" aria-describedby="buyer-sign-error-consent-hint" data-consent-submit>Refuser
+                            l'offre</a>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="buyer-refuse-error" data-title="Offre non refusée — Ndopify" data-state-label="Acheteur — refus sans consentement — #515" hidden>
+                <section class="sign-block" aria-labelledby="buyer-refuse-error-title" data-consent-scope>
+                    <div class="section-head">
+                        <h2 class="sign-block__title" id="buyer-refuse-error-title">Votre signature</h2>
+                        <span class="status-tag status-tag--warning">À signer</span>
+                    </div>
+                    <div class="alert alert--error" role="alert" tabindex="-1">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        <div>
+                            <p class="alert__title">Offre non refusée</p>
+                            <ul>
+                                <li><a href="#buyer-refuse-error-consent">Cochez la case de consentement</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Signataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Date de signature</dt>
+                            <dd class="review__value">10 décembre 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value">16 décembre 2026</dd>
+                        </div>
+                    </dl>
+                    <div class="field">
+                        <label class="choice">
+                            <input type="checkbox" id="buyer-refuse-error-consent" name="consent" value="yes" data-consent aria-invalid="true" aria-describedby="buyer-refuse-error-consent-error buyer-refuse-error-consent-hint">
+                            <span>J'ai lu l'offre et j'accepte d'y répondre électroniquement.</span>
+                        </label>
+                        <p class="field__error" id="buyer-refuse-error-consent-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Cochez la case pour refuser l'offre.</span></p>
+                        <p class="field__hint" id="buyer-refuse-error-consent-hint">Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la
+                            date, l'heure et l'appareil utilisés.</p>
+                    </div>
+                    <div class="sign-actions">
+                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-refuse-error-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--danger" href="offer-customer.html?state=buyer-refuse-form" aria-describedby="buyer-refuse-error-consent-hint" data-consent-submit>Refuser
+                            l'offre</a>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="buyer-withdrawn" data-nosheet data-title="Offre retirée — Ndopify" data-state-label="Acheteur — retirée — #515" hidden>
+                <div class="alert alert--info">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Offre retirée</h1>
+                        <p>Votre agent a retiré cette offre : il n'y a plus rien à signer.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="buyer-expired" data-nosheet data-title="Offre expirée — Ndopify" data-state-label="Acheteur — expirée — #515" hidden>
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Délai de signature dépassé</h1>
+                        <p>Cette offre ne peut plus être signée. Contactez votre agent pour une nouvelle offre.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #515: a signed-in person who is not the offer's buyer. No offer data. -->
+            <div data-screen-state="not-yours" data-nosheet data-title="Offre non disponible — Ndopify" data-state-label="Pas votre offre — #515" hidden>
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Offre non disponible</h1>
+                        <p>Elle est destinée à une autre personne. Déconnectez-vous pour ouvrir votre propre lien.</p>
+                    </div>
+                </div>
+                <form class="form" novalidate>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-customer.html?state=signin-intro">Se déconnecter</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- #515: the link opened signed out — the contract sign page's steps (sign.html), server-rendered forms.
+                 Nothing of the offer shows: no number, no property, no agent, no deadline. -->
+            <div data-screen-state="signin-intro" data-nosheet data-title="Votre offre à signer — Ndopify" data-state-label="Déconnecté — e-mail — #515" hidden>
+                <div class="page-intro">
+                    <h1>Votre offre à signer</h1>
+                </div>
+                <form class="form" novalidate aria-labelledby="signin-intro-title">
+                    <h2 class="mandate-panel__title" id="signin-intro-title">Vérification de votre adresse</h2>
+                    <p>Pour votre sécurité, seule la personne à qui cette offre est destinée peut l'ouvrir. Saisissez
+                        l'adresse e-mail à laquelle vous avez reçu ce lien&nbsp;: nous allons vous y envoyer un code de
+                        vérification à 6&nbsp;chiffres.</p>
+                    <div class="field">
+                        <label class="field__label" for="signin-intro-email">Adresse e-mail</label>
+                        <input class="input" id="signin-intro-email" name="email" type="email" autocomplete="email" required
+                               aria-describedby="signin-intro-hint">
+                    </div>
+                    <div class="hint" id="signin-intro-hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>Cette adresse n'est pas la vôtre&nbsp;? Ne continuez pas, et prévenez l'agent qui vous a
+                                envoyé ce lien.</p>
+                        </div>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--primary" href="offer-customer.html?state=signin-code">S'authentifier</a>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="signin-intro-error" data-nosheet data-title="Votre offre à signer — Ndopify" data-state-label="Déconnecté — e-mail — code refusé — #515" hidden>
+                <div class="page-intro">
+                    <h1>Votre offre à signer</h1>
+                </div>
+                <form class="form" novalidate aria-labelledby="signin-intro-error-title">
+                    <h2 class="mandate-panel__title" id="signin-intro-error-title">Vérification de votre adresse</h2>
+                    <p>Pour votre sécurité, seule la personne à qui cette offre est destinée peut l'ouvrir. Saisissez
+                        l'adresse e-mail à laquelle vous avez reçu ce lien&nbsp;: nous allons vous y envoyer un code de
+                        vérification à 6&nbsp;chiffres.</p>
+                    <div class="field">
+                        <label class="field__label" for="signin-intro-error-email">Adresse e-mail</label>
+                        <input class="input" id="signin-intro-error-email" name="email" type="email" autocomplete="email" required value="client@exemple.com"
+                               aria-describedby="signin-intro-error-hint signin-intro-error-email-error" aria-invalid="true">
+                    <p class="field__error" id="signin-intro-error-email-error" role="alert"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Trop de demandes de code. Réessayez dans 42 minutes.</span></p>
+                    </div>
+                    <div class="hint" id="signin-intro-error-hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>Cette adresse n'est pas la vôtre&nbsp;? Ne continuez pas, et prévenez l'agent qui vous a
+                                envoyé ce lien.</p>
+                        </div>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--primary" href="offer-customer.html?state=signin-code">S'authentifier</a>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="signin-code" data-nosheet data-title="Saisissez votre code — Ndopify" data-state-label="Déconnecté — code — #515" hidden>
+                <div class="page-intro">
+                    <h1>Votre offre à signer</h1>
+                </div>
+                <form class="form" novalidate aria-labelledby="signin-code-title">
+                    <h2 class="mandate-panel__title" id="signin-code-title">Saisissez votre code</h2>
+                    <p>Nous avons envoyé un code à 6&nbsp;chiffres à <strong>c•••@exemple.com</strong>.</p>
+                    <div class="field">
+                        <label class="field__label" for="signin-code-code">Code de vérification</label>
+                        <input class="input" id="signin-code-code" name="code" type="text" inputmode="numeric"
+                               autocomplete="one-time-code" pattern="[0-9]*" required
+                               aria-describedby="signin-code-code-hint">
+                        <p class="field__hint" id="signin-code-code-hint">Valable 5&nbsp;minutes, jusqu'à 14&nbsp;h&nbsp;35</p>
+                    </div>
+                    <p>Code expiré ou jamais reçu&nbsp;?
+                        <a href="offer-customer.html?state=signin-code">Recevoir un nouveau code</a></p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-customer.html?state=signin-intro">Précédent</a>
+                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-sign">Suivant</a>
+                    </div>
+                    <p class="hub-note">Prototype : <a href="offer-customer.html?state=signin-code-error">code incorrect</a> ·
+                        <a href="offer-customer.html?state=not-yours">connecté, mais pas l'acheteur</a></p>
+                </form>
+            </div>
+
+            <div data-screen-state="signin-code-error" data-nosheet data-title="Saisissez votre code — Ndopify" data-state-label="Déconnecté — code incorrect — #515" hidden>
+                <div class="page-intro">
+                    <h1>Votre offre à signer</h1>
+                </div>
+                <form class="form" novalidate aria-labelledby="signin-code-error-title">
+                    <h2 class="mandate-panel__title" id="signin-code-error-title">Saisissez votre code</h2>
+                    <p>Nous avons envoyé un code à 6&nbsp;chiffres à <strong>c•••@exemple.com</strong>.</p>
+                    <div class="field">
+                        <label class="field__label" for="signin-code-error-code">Code de vérification</label>
+                        <input class="input" id="signin-code-error-code" name="code" type="text" inputmode="numeric"
+                               autocomplete="one-time-code" pattern="[0-9]*" required
+                               aria-describedby="signin-code-error-code-hint signin-code-error-code-error" aria-invalid="true">
+                        <p class="field__error" id="signin-code-error-code-error" role="alert"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Code incorrect. Encore 2 essais avant le blocage de votre compte.</span></p>
+                        <p class="field__hint" id="signin-code-error-code-hint">Valable 5&nbsp;minutes, jusqu'à 14&nbsp;h&nbsp;35</p>
+                    </div>
+                    <p>Code expiré ou jamais reçu&nbsp;?
+                        <a href="offer-customer.html?state=signin-code">Recevoir un nouveau code</a></p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-customer.html?state=signin-intro">Précédent</a>
+                        <a class="btn btn--primary" href="offer-customer.html?state=buyer-sign">Suivant</a>
+                    </div>
+                    <p class="hub-note">Prototype : <a href="offer-customer.html?state=signin-code-error">code incorrect</a> ·
+                        <a href="offer-customer.html?state=not-yours">connecté, mais pas l'acheteur</a></p>
                 </form>
             </div>
 
@@ -398,7 +675,7 @@
                 </form>
             </div>
 
-            <div data-screen-state="expired" data-nosheet data-title="Offre expirée — Ndopify" data-state-label="Expirée" hidden>
+            <div data-screen-state="expired" data-nosheet data-title="Offre expirée — Ndopify" data-state-label="Expirée — propriétaire, histoire suivante" hidden>
                 <div class="alert alert--info">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                     <div>

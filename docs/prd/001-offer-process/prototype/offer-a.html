@@ -18,13 +18,19 @@
     Screen 4 — the offer page, agent A (PRD-001 §6). Story #514 ships the draft: it is created from the accepted
     match's card (match 9008, listing 3012), saved, then edited or deleted here. Its property is fixed: changing it
     means deleting the draft and making another offer from the accepted match. The sheet shows the terms and the
-    document figures; sending to the buyer is a later story, so a draft has only "Modifier" and "Supprimer".
-    The other states (awaiting-buyer, signed, with-B, accepted, closed...) are the later stories' samples.
-    States: draft (default), draft-sale, draft-delete, draft-delete-sale (this story); awaiting-buyer, buyer-declined,
-    signed, signed-own, with-owner-own, relay-form-own, refused-own, with-b, with-owner, accepted, refused, expired,
-    withdrawn, sans-suite, sans-suite-form, sans-suite-form-sale, close-confirm, close-confirm-sale, closed, accepted-sale,
-    closed-sale,
-    withdraw-form, withdraw-form-signed, withdraw-form-own, empty, denied (later stories).
+    document figures. Story #515 adds the send (Envoyer au client, its in-panel confirmation and its refusals), the
+    buyer's answer as A sees it (signed with the signature's QR code, refused, expired) and the withdrawal.
+    States: draft (default), draft-sale, draft-delete, draft-delete-sale (#514);
+    send-confirm, send-confirm-sale, send-unpublished, send-match, send-mandate, awaiting-buyer, withdraw-form,
+    signed-515, withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
+    send-changed, withdrawn);
+    signed (#516 sample, with Envoyer à l'agent du bien), signed-own, with-owner-own, relay-form-own, refused-own, with-b,
+    with-owner, accepted, refused, expired (the owner's deadline, #518), sans-suite, sans-suite-form,
+    sans-suite-form-sale, close-confirm, close-confirm-sale, closed, accepted-sale, closed-sale, withdraw-form-own,
+    empty, denied (later stories).
+    Sent (#515): the terms and the document figures are frozen at sending; no Modifier, no Supprimer, no back to
+    draft. The send's confirmation renders in the draft's panel, in place of its actions (the decision the page exists
+    for), with the sheet below it so A reads what will freeze.
     Layout (#527; DESIGN.md, Destructive actions, Danger zone (placement)): the panel says the state in one sentence
     and holds the non-destructive actions. The actions that delete or cancel the offer itself (Supprimer le brouillon,
     Retirer l'offre, Déclarer Sans suite) sit in the danger zone, the page's last section after "Conditions de
@@ -73,6 +79,23 @@
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <div>
                     <p>Offre envoyée à votre client.</p>
+                </div>
+            </div>
+
+            <!-- #515: a send that did nothing because the page was out of date (409), post-redirect-get. -->
+            <div class="alert alert--warning alert--flash" role="status" tabindex="-1" data-flash="already-sent" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p class="alert__title">Offre déjà envoyée</p>
+                    <p>Elle attend la signature de votre client.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning alert--flash" role="status" tabindex="-1" data-flash="send-changed" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p class="alert__title">Offre non envoyée</p>
+                    <p>Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le.</p>
                 </div>
             </div>
 
@@ -139,6 +162,7 @@
                     <p>Ce brouillon n'est pas encore parti chez votre client.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit">Modifier</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=send-confirm#send-title">Envoyer au client</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -149,30 +173,35 @@
                 </section>
             </div>
 
-            <div data-screen-state="awaiting-buyer" data-title="Offre n° OFF-2026-000042, attente du client — Ndopify Partner Central" data-state-label="Attente du client" hidden>
+            <div data-screen-state="awaiting-buyer" data-title="Offre n° OFF-2026-000042, attente du client — Ndopify Partner Central" data-state-label="Attente client — #515" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--info">Attente client</span>
+                    <span class="status-tag status-tag--neutral">Attente client</span>
                 </div>
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="awaiting-title">
                     <h2 class="mandate-panel__title" id="awaiting-title">Envoyée à votre client</h2>
-                    <p>Sandrine Eboa l'approuve ou la refuse depuis le lien reçu par e-mail.</p>
+                    <p>Sandrine Eboa la signe ou la refuse depuis le lien reçu par e-mail.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Envoyée au client</dt>
-                            <dd class="review__value">9 déc. 2026</dd>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value">16 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
 
-                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed">simuler l'accord du client</a> ·
-                    <a href="offer-a.html?state=buyer-declined">simuler son refus</a></p>
+                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed-515">simuler la signature du client</a> ·
+                    <a href="offer-a.html?state=buyer-declined">simuler son refus</a> ·
+                    <a href="offer-a.html?state=buyer-expired">laisser passer la date limite</a></p>
             </div>
 
-            <div data-screen-state="buyer-declined" data-title="Offre n° OFF-2026-000042, refusée par le client — Ndopify Partner Central" data-state-label="Refusée par votre client" hidden>
+            <div data-screen-state="buyer-declined" data-title="Offre n° OFF-2026-000042, refusée par votre client — Ndopify Partner Central" data-state-label="Refusée par votre client — #515" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -184,12 +213,242 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Offre refusée par votre client</h2>
-                        <p>Refusée le 10 déc. 2026, elle reste consultable.</p>
+                        <p>Elle est close : faites une nouvelle offre si votre client le souhaite.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers-client-refused#match-9008-client-refused">Faire
+                                une nouvelle offre</a>
+                        </div>
+                        <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Refusée le</dt>
+                            <dd class="review__value">10 déc. 2026 à 18:05</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Précisions</dt>
+                            <dd class="review__value">« Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA. »</dd>
+                        </div>
+                        </dl>
                     </div>
                 </div>
             </div>
 
-            <div data-screen-state="signed" data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre" hidden>
+            <div data-screen-state="buyer-expired" data-title="Offre n° OFF-2026-000042, expirée — Ndopify Partner Central" data-state-label="Expirée, client — #515" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--warning">Expirée</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre expirée</h2>
+                        <p>Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers-expired#match-9008-expired">Faire
+                                une nouvelle offre</a>
+                        </div>
+                        <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Délai dépassé le</dt>
+                            <dd class="review__value">16 déc. 2026</dd>
+                        </div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="signed-515" data-title="Offre n° OFF-2026-000042, signée par votre client — Ndopify Partner Central" data-state-label="À transmettre — #515" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--warning">À transmettre</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="signed-515-title">
+                    <h2 class="mandate-panel__title" id="signed-515-title">Signée par votre client</h2>
+                    <p>Sandrine Eboa a signé ces conditions, qui ne changent plus.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Signature de votre client</dt>
+                            <dd class="review__value">
+                                <div class="signature-qr">
+                                    <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                                    <div class="signature-qr__lines">
+                                        <p>Sandrine Eboa</p>
+                                        <p>Signée le 10 déc. 2026 à 09:14</p>
+                                        <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                                    </div>
+                                </div>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <p class="hub-note">Prototype : la suite, <em>Envoyer à l'agent du bien</em>, est l'histoire #516
+                    (<a href="offer-a.html?state=signed">échantillon <code>signed</code></a>).</p>
+            </div>
+
+            <!-- #515: the send's confirmation, server-rendered in the draft's panel in place of its actions (?send=1#send-title
+                 in production). The sheet stays below: it is what will freeze. No danger zone while it is open. -->
+            <div data-screen-state="send-confirm" data-title="Envoyer au client — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Envoi — confirmation — #515" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="send-panel-title">
+                    <h2 class="mandate-panel__title" id="send-panel-title">Brouillon</h2>
+                    <p>Ce brouillon n'est pas encore parti chez votre client.</p>
+                    <form class="form offer-ending__form" novalidate aria-labelledby="send-title">
+                        <h3 class="mandate-panel__title" id="send-title">Envoyer au client&nbsp;?</h3>
+                        <p>Sandrine Eboa la recevra par e-mail, à signer avant le 16 déc. 2026. Ses conditions ne pourront plus être modifiées.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="offer-a.html?state=draft">Retour</a>
+                            <a class="btn btn--primary" href="offer-a.html?state=awaiting-buyer&amp;flash=sent">Envoyer au client</a>
+                        </div>
+                    </form>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <div data-screen-state="send-confirm-sale" data-deal="sale" data-title="Envoyer au client — Offre n° OFF-2026-000041 — Ndopify Partner Central" data-state-label="Envoi — vente — #515" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000041</h1>
+                    <span class="status-tag status-tag--type">Vente</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 601</a></p>
+
+                <section class="mandate-panel" aria-labelledby="send-sale-panel-title">
+                    <h2 class="mandate-panel__title" id="send-sale-panel-title">Brouillon</h2>
+                    <p>Ce brouillon n'est pas encore parti chez votre client.</p>
+                    <form class="form offer-ending__form" novalidate aria-labelledby="send-sale-title">
+                        <h3 class="mandate-panel__title" id="send-sale-title">Envoyer au client&nbsp;?</h3>
+                        <p>Patrice Owona la recevra par e-mail, à signer avant le 12 déc. 2026. Ses conditions ne pourront plus être modifiées.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="offer-a.html?state=draft-sale">Retour</a>
+                            <a class="btn btn--primary" href="offer-a.html?state=awaiting-buyer&amp;flash=sent">Envoyer au client</a>
+                        </div>
+                    </form>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">4 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- #515: a refused send (AC-3), post-redirect-get: nothing sent, no e-mail. The draft stays, without
+                 Envoyer au client or Modifier (both would be refused); only its deletion is left. -->
+            <div data-screen-state="send-unpublished" data-title="Offre non envoyée — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Envoi refusé, annonce retirée — #515" hidden>
+                <div class="alert alert--warning alert--flash" role="status" tabindex="-1">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <p class="alert__title">Offre non envoyée</p>
+                        <p>L'annonce n° 3012 n'est plus publiée. <a href="mandate-search.html?state=offers#matches-title">Voir les biens du mandat</a></p>
+                    </div>
+                </div>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="send-unpublished-panel-title">
+                    <h2 class="mandate-panel__title" id="send-unpublished-panel-title">Brouillon</h2>
+                    <p>L'annonce n'étant plus publiée, ce brouillon ne peut plus partir.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- #515: a refused send (AC-3), post-redirect-get: nothing sent, no e-mail. The draft stays, without
+                 Envoyer au client or Modifier (both would be refused); only its deletion is left. -->
+            <div data-screen-state="send-match" data-title="Offre non envoyée — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Envoi refusé, bien non accepté — #515" hidden>
+                <div class="alert alert--warning alert--flash" role="status" tabindex="-1">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <p class="alert__title">Offre non envoyée</p>
+                        <p>Votre client n'a plus accepté ce bien. <a href="mandate-search.html?state=offers#matches-title">Voir les biens du mandat</a></p>
+                    </div>
+                </div>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="send-match-panel-title">
+                    <h2 class="mandate-panel__title" id="send-match-panel-title">Brouillon</h2>
+                    <p>Votre client n'ayant plus accepté ce bien, ce brouillon ne peut plus partir.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- #515: a refused send (AC-3), post-redirect-get: nothing sent, no e-mail. The draft stays, without
+                 Envoyer au client or Modifier (both would be refused); only its deletion is left. -->
+            <div data-screen-state="send-mandate" data-title="Offre non envoyée — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Envoi refusé, mandat non actif — #515" hidden>
+                <div class="alert alert--warning alert--flash" role="status" tabindex="-1">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <p class="alert__title">Offre non envoyée</p>
+                        <p>Le mandat n° 204 n'est plus actif. <a href="mandate-search.html?state=offers">Voir le mandat</a></p>
+                    </div>
+                </div>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="send-mandate-panel-title">
+                    <h2 class="mandate-panel__title" id="send-mandate-panel-title">Brouillon</h2>
+                    <p>Le mandat n'étant plus actif, ce brouillon ne peut plus partir.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <div data-screen-state="signed" data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre — #516, envoi à l'agent du bien" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -501,7 +760,7 @@
                 </div>
             </div>
 
-            <div data-screen-state="withdrawn" data-title="Offre n° OFF-2026-000042, retirée — Ndopify Partner Central" data-state-label="Retirée" hidden>
+            <div data-screen-state="withdrawn" data-title="Offre n° OFF-2026-000042, retirée — Ndopify Partner Central" data-state-label="Retirée — #515" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -513,11 +772,21 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Offre retirée</h2>
-                        <p>Vous l'avez retirée le 10 déc. 2026, avant toute réponse du propriétaire.</p>
+                        <p>Vous l'avez retirée : plus personne n'a à y répondre.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers-withdrawn#match-9008-withdrawn">Faire
                                 une nouvelle offre</a>
                         </div>
+                        <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Retirée le</dt>
+                            <dd class="review__value">11 déc. 2026 à 08:40</dd>
+                        </div>
+                        </dl>
                     </div>
                 </div>
             </div>
@@ -670,6 +939,7 @@
                     <p>Ce brouillon n'est pas encore parti chez votre client.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit-sale">Modifier</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=send-confirm-sale#send-sale-title">Envoyer au client</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -734,27 +1004,31 @@
                 step 2 renders in the danger zone at the bottom. Production opens them from a query parameter and the section heading's
                 anchor on the same page (?delete=1#delete-title, as the mandate page's ?end=cancel#end-title).
             -->
-            <div data-screen-state="withdraw-form" data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — confirmation" hidden>
+            <div data-screen-state="withdraw-form" data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — attente client — #515" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--info">Attente client</span>
+                    <span class="status-tag status-tag--neutral">Attente client</span>
                 </div>
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="withdraw-panel-title">
                     <h2 class="mandate-panel__title" id="withdraw-panel-title">Envoyée à votre client</h2>
-                    <p>Sandrine Eboa l'approuve ou la refuse depuis le lien reçu par e-mail.</p>
+                    <p>Sandrine Eboa la signe ou la refuse depuis le lien reçu par e-mail.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Envoyée au client</dt>
-                            <dd class="review__value">9 déc. 2026</dd>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value">16 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
             </div>
 
-            <div data-screen-state="withdraw-form-signed" data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — offre approuvée" hidden>
+            <div data-screen-state="withdraw-form-signed" data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — signée par votre client — #515" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -763,15 +1037,25 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="withdraw-signed-panel-title">
-                    <h2 class="mandate-panel__title" id="withdraw-signed-panel-title">Offre approuvée par votre client</h2>
-                    <p>Envoyez-la à l'agent du bien, qui la transmettra au propriétaire.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-a.html?state=with-b&amp;flash=sent-to-b">Envoyer à l'agent du bien</a>
-                    </div>
+                    <h2 class="mandate-panel__title" id="withdraw-signed-panel-title">Signée par votre client</h2>
+                    <p>Sandrine Eboa a signé ces conditions, qui ne changent plus.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
-                            <dt class="review__term">Accord de votre client</dt>
-                            <dd class="review__value">10 déc. 2026</dd>
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Signature de votre client</dt>
+                            <dd class="review__value">
+                                <div class="signature-qr">
+                                    <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                                    <div class="signature-qr__lines">
+                                        <p>Sandrine Eboa</p>
+                                        <p>Signée le 10 déc. 2026 à 09:14</p>
+                                        <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                                    </div>
+                                </div>
+                            </dd>
                         </div>
                     </dl>
                 </section>
@@ -847,6 +1131,7 @@
                     <p>Ce brouillon n'est pas encore parti chez votre client.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit">Modifier</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=send-confirm#send-title">Envoyer au client</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -871,6 +1156,7 @@
                     <p>Ce brouillon n'est pas encore parti chez votre client.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit-sale">Modifier</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=send-confirm-sale#send-sale-title">Envoyer au client</a>
                     </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -1065,7 +1351,7 @@
             <section class="home-section mandate-close" aria-labelledby="withdraw-title" data-screen-bar="withdraw-form" hidden>
                 <h2 class="mandate-panel__title" id="withdraw-title">Retirer l'offre</h2>
                 <form class="form mandate-close__form" novalidate aria-labelledby="withdraw-title">
-                    <p>Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
+                    <p>Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-a.html?state=awaiting-buyer">Retour</a>
                         <a class="btn btn--danger" href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirer l'offre</a>
@@ -1084,12 +1370,45 @@
             <section class="home-section mandate-close" aria-labelledby="withdraw-signed-title" data-screen-bar="withdraw-form-signed" hidden>
                 <h2 class="mandate-panel__title" id="withdraw-signed-title">Retirer l'offre</h2>
                 <form class="form mandate-close__form" novalidate aria-labelledby="withdraw-signed-title">
-                    <p>Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
+                    <p>La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="offer-a.html?state=signed">Retour</a>
+                        <a class="btn btn--outline" href="offer-a.html?state=signed-515">Retour</a>
                         <a class="btn btn--danger" href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirer l'offre</a>
                     </div>
                 </form>
+            </section>
+
+            <!-- #515: the signed offer's withdrawal, and the deletion left to a draft that can no longer be sent. -->
+            <section class="home-section mandate-close" aria-labelledby="signed-515-end-title" data-screen-bar="signed-515" hidden>
+                <h2 class="mandate-panel__title" id="signed-515-end-title">Retirer l'offre</h2>
+                <p>L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=withdraw-form-signed#withdraw-signed-title">Retirer l'offre</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="send-unpublished-end-title" data-screen-bar="send-unpublished" hidden>
+                <h2 class="mandate-panel__title" id="send-unpublished-end-title">Supprimer le brouillon</h2>
+                <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=draft-delete#delete-title">Supprimer le brouillon</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="send-match-end-title" data-screen-bar="send-match" hidden>
+                <h2 class="mandate-panel__title" id="send-match-end-title">Supprimer le brouillon</h2>
+                <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=draft-delete#delete-title">Supprimer le brouillon</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="send-mandate-end-title" data-screen-bar="send-mandate" hidden>
+                <h2 class="mandate-panel__title" id="send-mandate-end-title">Supprimer le brouillon</h2>
+                <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=draft-delete#delete-title">Supprimer le brouillon</a>
+                </div>
             </section>
 
             <section class="home-section mandate-close" aria-labelledby="signed-own-end-title" data-screen-bar="signed-own" hidden>

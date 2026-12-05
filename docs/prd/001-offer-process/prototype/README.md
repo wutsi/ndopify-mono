@@ -1,11 +1,11 @@
 # PRD-001 — Offres sur un mandat · prototype
 
 Static prototype for **PRD-001, Offres sur un mandat** (`docs/prd/001-offer-process/README.md`, §5–§7 and §11), with
-decision 13 (2026-12-05) applied. Eight screens across Partner Central, the e-signature portal and the public site,
+decision 13 (2026-12-05) applied. Nine screens across Partner Central, the e-signature portal and the public site,
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#514**.
+  **#515** (this slice); #514's are the shipped baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`; production renders all three on the server.
@@ -53,6 +53,36 @@ to which story.
   the decision the page exists for (exception *the page exists for that decision*). This covers B's whole page, which
   therefore has **no danger zone**, and A's own-listing states.
 
+**This slice — story #515** (the buyer signs or refuses; grooming decisions of 2026-12-05). The #514 draft and the
+#527 layout are the baseline and are not redesigned. The delta:
+
+- **Send (A).** The draft's panel gains *Envoyer au client* (primary) beside *Modifier*. Its confirmation is
+  server-rendered **in the panel**, in place of its actions, like the relay form (the decision the page exists for):
+  it names the buyer, gives the deadline (send + 7 days) and says the terms can no longer be changed. The sheet stays
+  below, so A reads what will freeze. A refused send is a warning flash (*Offre non envoyée*) with the reason and the
+  way back: listing no longer published, match no longer accepted, mandate not active (the draft then has no
+  *Envoyer* and no *Modifier*, only its deletion), stale version (`send-changed`), already sent (`already-sent`).
+- **Sent = frozen (decisions 2, 6).** *Attente client* has no *Modifier*, *Supprimer* or *Envoyer*; only *Retirer
+  l'offre*, in the danger zone. The panel's info list gains *À signer avant le*.
+- **Signed (`signed-515`).** *À transmettre*, the sentence *Sandrine Eboa a signé ces conditions, qui ne changent
+  plus.*, the buyer's signature row (QR code, name, date and time, hash) and *Retirer l'offre* in the danger zone.
+  No *Envoyer à l'agent du bien*: that is #516, whose sample stays as `signed`.
+- **Closed by the buyer or the clock (decisions 3, 7).** `buyer-declined` is now closed: *Refusée par votre client*,
+  the buyer's comment as a *Précisions* row, *Faire une nouvelle offre*. `buyer-expired` is new: the buyer did not
+  sign in time. `withdrawn`'s sentence now fits a withdrawal before the buyer answered as well as after.
+- **Match card and thread (AC-17).** An open offer shows its number and badge and **no** *Faire une offre*; a closed
+  one shows the last offer's number and badge **and** *Faire une offre* again.
+- **The buyer's page (e-signature portal).** Signed out, nothing of the offer: the contract sign page's e-mail then
+  code steps and messages. A *not yours* view. *Signer l'offre* and *Refuser l'offre* both wait for the one consent box
+  (a script enhancement, see §4). The sign block gains the deadline, a consent error for each answer (the
+  no-JavaScript fallback), the frozen
+  content's *Offre mise à jour* flash; the refusal is final with an optional *Précisions* (500 max, counter); the
+  confirmation shows the signature's QR code, date and time and hash, and **no final-PDF promise** (#521). New
+  closed views: withdrawn, expired. The terms now show **in full** (an offer to sign, DESIGN.md *Displaying values*).
+- **The public check page (`verify-offer.html`).** The contracts' `verify.html`, for an offer signature: number,
+  signer, date and time, hash, and never the terms (decided 2026-12-05); *non valide* for an unknown hash; an error
+  page for anything else.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -91,6 +121,27 @@ visits and then losing the commission — and the product speaks in short French
 | The **match card is stale** (it shows *Faire une offre* while an offer already exists) | Form save | The conflict view names the existing offer and links it; it points to the offer, never to another property. |
 | A **loses his place** on a phone | Whole flow | One column at 390 px, visible labels, full-width actions, no hover-only control, every state reachable by URL; the offer box wraps rather than widening the page. |
 
+**#515 risk points, and the answers in the prototype.** The journey is A → send → the buyer's link (sign-in by code)
+→ sign or refuse → A told → A withdraws, or the deadline passes. Neither journey map covers it yet; this is the
+record the map owners can lift from.
+
+| Risk | Who, where | Design answer |
+|---|---|---|
+| A **sends the wrong terms**, then cannot fix them | A, draft → send | The confirmation sits above the full sheet and says *Ses conditions ne pourront plus être modifiées*; *Retour* keeps the draft. After the send the page has no edit path, only withdrawal and a new offer. |
+| A **does not know how long the buyer has** | A, awaiting | *À signer avant le* (a date, decided 2026-12-05) on the confirmation, in the panel's info list and in the thread row; the buyer sees the same date. |
+| A **sends twice** (double tap, two tabs) | A, send | The second send changes nothing and lands on *Attente client* with the *Offre déjà envoyée* warning. |
+| A **sends a dead offer** (listing withdrawn, match dropped, mandate ended) | A, send | *Offre non envoyée* says which, with the way back (*Voir les biens du mandat* / *Voir le mandat*); the draft loses *Envoyer* and *Modifier* and keeps its deletion in the danger zone. |
+| The buyer **fears a scam** when a link asks for his e-mail | Buyer, signed out | The portal's known steps and wording (e-mail, 6-digit code, *Cette adresse n'est pas la vôtre ? Ne continuez pas…*); nothing of the offer shows before the code. |
+| **Someone else opens the link** (forwarded e-mail, shared phone) | Signed-out / other person | No offer data signed out; signed in as someone else: *Offre non disponible* and *Se déconnecter*, no data. |
+| The buyer **signs something he did not read** | Buyer, sign | The full sheet in full amounts, the documents' frozen figures with the in-person note, the negotiation-document sentence, then the consent box. *Signer l'offre* and *Refuser l'offre* stay inactive until the box is ticked; without JavaScript, signing or refusing without the box re-renders with the error by the box and in the summary, and records nothing. |
+| The buyer **signs a version that changed** | Buyer, sign | The hash mismatch re-shows the offer with *Offre mise à jour — Rien n'a été signé.* |
+| The buyer **refuses by mistake** (a tap on the wrong button) | Buyer, refuse | The refusal needs the same consent box as the signature, then its own confirmation step. |
+| The buyer **thinks a refusal can be undone** | Buyer, refuse | The confirmation says the offer stops there, *sans retour possible*; the result says his agent may propose a new offer. |
+| The buyer **expects a copy** that does not exist yet | Buyer, signed | No PDF promise (#521). The link keeps showing what he signed, under his signature's proof, and the QR opens the public check. |
+| A **is not sure the buyer really signed** | A, signed | The signature row: name, date and time, hash and the QR code, which opens the public check page. Never *vérifié*: the code proves the e-mail only. |
+| A **loses the property** after a refusal, expiry or withdrawal | A, match card | The closed offer keeps its number and badge on the card, and *Faire une offre* is back beside it. |
+| **A late link** after withdrawal or expiry | Buyer | *Offre retirée* / *Délai de signature dépassé*, no action, a way forward (*Contactez votre agent*). |
+
 ---
 
 ## 2. States (UX-2)
@@ -103,14 +154,19 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 | # | Screen | File | States (`?state=`) | Story |
 |---|---|---|---|---|
 | 1 | Search mandate — Offres (A) | `mandate-search.html` | `offers` (default, with the draft), `offers-deleted`, `empty`, `unavailable`, `unsigned` | **#514** |
+|   |   |   | `offers-sent`, `offers-signed` (open), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515** |
 |   |   |   | `under-offer`, `closed` (names its offer), `closed-sale` | later |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
+|   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
 | 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
 | 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
-|   |   |   | `awaiting-buyer`, `buyer-declined`, `signed`, `signed-own`, `with-owner-own`, `relay-form-own`, `refused-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired`, `withdrawn`, `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `close-confirm`, `close-confirm-sale`, `closed`, `accepted-sale`, `closed-sale`, `withdraw-form`, `withdraw-form-signed`, `withdraw-form-own`, `empty`, `denied` | later |
+|   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `signed-515`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
+|   |   |   | `signed` (#516: *Envoyer à l'agent du bien*), `signed-own`, `with-owner-own`, `relay-form-own`, `refused-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired` (the owner's deadline, #518), `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `close-confirm`, `close-confirm-sale`, `closed`, `accepted-sale`, `closed-sale`, `withdraw-form-own`, `empty`, `denied` | later |
 | 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `under-offer`, `empty`, `unavailable` | later |
 | 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `expired`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale` (no danger zone, #527) | later |
-| 7 | Offer page — customer | `offer-customer.html` | `buyer-sign` (default), `buyer-sign-sale`, `buyer-signed`, `buyer-refused`, `buyer-refuse-form`, `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `expired` | later |
+| 7 | Offer page — customer | `offer-customer.html` | `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`, `not-yours`, `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-error`, `buyer-refuse-form`, `buyer-signed`, `buyer-refused`, `buyer-withdrawn`, `buyer-expired`; flashes `signed`, `refused`, `content-changed` | **#515** |
+|   |   |   | `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `expired` (the owner's) | later |
+| 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
 | 8 | Public listing | `listing-public.html` | `published` (default), `under-offer`, `under-offer-sale`, `closed` (Loué), `closed-sale` (Vendu) | later |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
@@ -123,6 +179,16 @@ sheet; the delete confirmation and the deleted thread. The thread's *Brouillon* 
 saved / updated* flash is the success; the conflict and the locked views (unpublished listing, inactive mandate,
 non-accepted match, another agent's offer) are the denied states. Mobile is the same markup at 390 px; every screen is
 one column and the match cards stack.
+
+**#515 coverage.** Default: the buyer's `buyer-sign`, A's `awaiting-buyer`. Success: `sent`, `signed`, `refused`,
+`withdrawn` flashes and the `signed-515` / `buyer-signed` proofs. Error: `buyer-sign-error` and `buyer-refuse-error` (consent;
+field error and summary, nothing recorded), the sign-in's throttle and wrong-code messages. Warning (nothing done): `already-sent`, `send-changed`,
+`content-changed`. Denied: `send-unpublished`, `send-match`, `send-mandate`, `not-yours`, and the signed-out steps
+(no offer data). Closed: `buyer-declined`, `buyer-expired`, `withdrawn`, and the buyer's `buyer-refused`,
+`buyer-withdrawn`, `buyer-expired`. Interrupted and returning: the signed-out link → code → the same offer; a link
+reopened after an answer says which, with no action (AC-10). Public: `verify-offer.html`'s valid, invalid and
+error. Loading stays the submit's busy state (#514 `saving`); no new loading view. Mobile: the same markup, one
+column; the signature's QR stacks above its lines when the value column is narrow.
 
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
@@ -147,10 +213,18 @@ when the read failed would be false.
 | **Delete the draft** | `offer-a.html?state=draft` → the danger zone's *Supprimer le brouillon* → `offer-a.html?state=draft-delete#delete-title` (the form in the same section, the panel and the sheet still above) → *Supprimer le brouillon* (a POST form) → `mandate-search.html?state=offers-deleted&flash=draft-deleted` (the offer is gone from the thread, the card returns to *Aucune offre* + *Faire une offre*) |
 | **Existing offer** | `offer-form.html?state=conflict` → the existing offer `offer-a.html?state=draft` |
 | **Locked** | `offer-form.html?state=locked-match` (match not accepted), `offer-form.html?state=locked-mandate` (mandate not active), `offer-form.html?state=listing-unpublished` (listing withdrawn), `offer-a.html?state=denied` (another agent's offer) |
-| **Buyer signs** | `offer-a.html?state=awaiting-buyer` → `offer-a.html?state=signed`; the buyer's view is `offer-customer.html?state=buyer-sign` |
+| **Send (#515)** | `offer-a.html?state=draft` → *Envoyer au client* → `send-confirm#send-title` (in the panel, the sheet below) → *Envoyer au client* → `awaiting-buyer&flash=sent`; sale: `draft-sale` → `send-confirm-sale#send-sale-title` |
+| **Send refused (#515)** | `send-unpublished`, `send-match`, `send-mandate` (the way back, then only *Supprimer le brouillon*); `draft&flash=send-changed`; `awaiting-buyer&flash=already-sent` |
+| **Buyer signs in (#515)** | `offer-customer.html?state=signin-intro` → `signin-code` → `buyer-sign`; errors `signin-intro-error`, `signin-code-error`; `not-yours` |
+| **Buyer signs (#515)** | `buyer-sign` → (no box: `buyer-sign-error`) → *Signer l'offre* → `buyer-signed&flash=signed` (proof, QR → `verify-offer.html`); A: `offer-a.html?state=awaiting-buyer` → `signed-515`; card `mandate-search.html?state=offers-signed#match-9008-signed` |
+| **Buyer refuses (#515)** | `buyer-sign` → tick the box → *Refuser l'offre* (no box, no JavaScript: `buyer-refuse-error`) → `buyer-refuse-form` → `buyer-refused&flash=refused`; A: `buyer-declined` → *Faire une nouvelle offre* → `mandate-search.html?state=offers-client-refused#match-9008-client-refused` |
+| **Expiry (#515)** | A: `awaiting-buyer` → `buyer-expired` → `offers-expired#match-9008-expired`; buyer: `buyer-expired` |
+| **Withdraw (#515)** | `awaiting-buyer` → `withdraw-form#withdraw-title`, or `signed-515` → `withdraw-form-signed#withdraw-signed-title` → `withdrawn&flash=withdrawn` → `offers-withdrawn#match-9008-withdrawn`; buyer: `buyer-withdrawn` |
+| **Check a signature (#515)** | the QR on `signed-515` or `buyer-signed` → `verify-offer.html?state=valid`; `invalid`, `error` |
+| **Buyer signs (#516 onward)** | `offer-a.html?state=signed` (the #516 sample, with *Envoyer à l'agent du bien*) |
 | **Relay** | `offer-a.html?state=signed` → `with-b` → `offer-b.html?state=to-send` → `with-owner` |
 | **Accept** | `offer-b.html?state=with-owner` → `approved`; `offer-a.html?state=accepted`; `mandate-search.html?state=under-offer`; `listing-public.html?state=under-offer` |
-| **Withdraw** | `offer-a.html?state=awaiting-buyer` / `signed` / `signed-own` → the danger zone's *Retirer l'offre* → `withdraw-form#withdraw-title` / `withdraw-form-signed#withdraw-signed-title` / `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
+| **Withdraw (own listing, later)** | `offer-a.html?state=signed-own` → `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
 | **Relay the owner's refusal** | `offer-b.html?state=to-send` / `with-owner` / `expired` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel) → `refused`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
 | **Fall through / close** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone: *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` → `sans-suite`, or *Clôturer la location* → `close-confirm#close-title` → `closed`; sale: `accepted-sale` → `sans-suite-form-sale` / `close-confirm-sale#close-sale-title` → `closed-sale` (both steps open in the zone, the accepted panel kept) |
 
@@ -218,6 +292,62 @@ type badge; the badge's tone follows the reader's next action. *Brouillon* keeps
 tone the earlier prototype used); if design prefers "in progress", it is `info`. *Votre annonce* / *Annonce d'un
 confrère* uses the ink `--type` kind badge, never a status tone.
 
+**#515 reuse.**
+
+- *Envoyer au client* is `btn--primary` in `.mandate-panel__actions`, beside the outline *Modifier*: the page's one
+  primary. Its confirmation is `.offer-ending__form` inside the panel (#527's in-panel pattern), `btn--primary`
+  submit (sending is final but not destructive) beside *Retour*.
+- The refused sends and the 409s are the outcome flash (`alert--warning alert--flash`, title + one sentence + the
+  link); the closed states reuse the closed-offer alert (`refused` / `expired` / `withdrawn`) with its info list and
+  *Faire une nouvelle offre*.
+- The danger zone is #527's `.mandate-close`, unchanged: *Retirer l'offre* on `awaiting-buyer` and `signed-515`,
+  *Supprimer le brouillon* on the three refused-send states; none while the send confirmation is open.
+- The closed match card's box is the shipped `.match__offer-box`: the offer line (link + badge) and
+  `.match__offer-new` together, which the box already wraps.
+- The buyer's sign-in reuses `sign.html`'s copy and messages (`OtpLockMessage`, `SignController.CODE_WRONG`) with the
+  prototype's `.form`, `.field`, `.input`, `.hint`, `.field__error` and `.form__actions`. The prototype has no
+  `.progress` bar (not in its stylesheet), so the steps are titled instead; the port keeps the portal's own bar.
+- **Consent gate (decided 2026-12-05).** *Signer l'offre* and *Refuser l'offre* both wait for the one consent box, as
+  the contract sign page's *Signer électroniquement* does. It is an enhancement only. The markup renders both buttons
+  active, so the page works without JavaScript. `assets/js/offer-sign.js` (the portal's `esignature.js` in
+  production) sets `aria-disabled="true"` on both at load and removes it when the box is ticked.
+  - The buttons stay focusable and announced, and take DESIGN.md's disabled button style. A click while inactive
+    moves the focus to the box.
+  - Both are described by the box's hint, *Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la date,
+    l'heure et l'appareil utilisés.* (sign.html's consent hint, extended; a consent notice, exempt from *Field
+    hints*).
+  - **The box's label changed** from *J'ai lu l'offre et j'accepte de la signer électroniquement.* to *J'ai lu l'offre
+    et j'accepte d'y répondre électroniquement.*: ticking "j'accepte de la signer" to refuse would contradict the
+    refusal.
+  - Hooks: `data-consent-scope`, `data-consent`, `data-consent-submit`, on the rental, the sale and the two error sign
+    blocks.
+- **The no-JavaScript fallback, and the server's check behind the script.** In production *Refuser l'offre* is a
+  submit of the same form as *Signer l'offre* (it posts the box), not a link. The server answers a refusal without the
+  box with `buyer-refuse-error`, a signature without it with `buyer-sign-error`, and records nothing. A refusal with
+  the box opens its confirmation (`buyer-refuse-form`), which carries the consent to its final submit. The
+  prototype's buttons are links standing for those submits. Both error states reuse the offer form's error summary
+  (`alert--error` with links) plus `.field__error` and `aria-invalid` on the box. The refusal's counter is
+  `.field__counter`.
+- `verify-offer.html` is `verify.html`'s structure (success / error alert, `review` list, `hint`) in this folder's
+  stylesheet, without the download button (no PDF until #521, and no link to the offer).
+- **New page-level composition (DS-2 note): `.signature-qr`.** The QR code beside the signer, the date and time and
+  the hash. It is the shipped contract signature block (`ndopify-server` `contract/signatures.html`: 96 px QR, then the
+  lines) laid out with tokens only (`--space-1`, `--space-3`, `--color-border`); `.hash` is the e-signature portal's
+  shipped class, re-declared. No new token or value. Contracts show this block only in the PDF, so no web component
+  exists yet: if the design owner wants it named in DESIGN.md (*Signature proof*), that is a design-system change.
+- QR placeholder: `assets/images/qr-placeholder.svg`, synthetic and not scannable (PRIV-19); production shows the
+  server's QR image of `/verify/offers/{offerId}/{hash}`.
+
+**#515 badge tones** (DESIGN.md *Status badges*: the tone says what the reader must do).
+
+| Label | Tone | Why |
+|---|---|---|
+| *Attente client* | `neutral` | The customer's move (DESIGN.md: *En attente*). It was `info` in the earlier later-story sample. Confirmed 2026-12-05, on the offer page, the thread and the match card. |
+| *À transmettre* | `warning` | "À + infinitif", the agent's next action, which is #516's. Confirmed 2026-12-05: kept for both stories. |
+| *Refusée par votre client* | `warning` | Closed, but A can offer again (like an expired match). |
+| *Expirée* | `warning` | The same: re-offerable. |
+| *Retirée* | `neutral` | A's own act, over. Unchanged. |
+
 **Document types.** The form uses the real `DocumentType`s and their French labels — *Bulletin de paie*
 (`PAY_SLIP`), *Accord de principe bancaire* (`BANK_PRE_APPROVAL`), *Justificatif de fonds* (`PROOF_OF_FUNDS`),
 *Contrat de bail* (`LEASE_CONTRACT`), *Facture d'eau ou d'électricité* (`UTILITY_BILL`), *Quittance d'impôt*
@@ -236,9 +366,14 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   validation error, as a rejected answer with no figure, file, image, path or storage URL. The error says identity
   documents are never attached. No screen shows one.
 - **Extracted figures only.** Each document is a type, a title and its figures; the sheet says the document is not
-  attached and the original is presented in person. Never a file, a page, a path or a URL (PRIV-7). The offer
-  references the mandate's documents, so the sheet shows their **current** figures: a replaced or re-read document
-  changes what the offer shows, and a deleted one is left out. The prototype shows that current read.
+  attached and the original is presented in person. Never a file, a page, a path or a URL (PRIV-7). A **draft**
+  shows the documents' current figures; from the **send** on (#515, decision 6), every page shows the figures frozen
+  at sending, and a later re-read or deletion changes nothing.
+- **#515, the buyer's page.** Signed out, nothing of the offer. It never names or contacts the listing's agent or the
+  owner, and never says the buyer is verified. The *not yours* view shows no offer data. The buyer's e-mail appears
+  only masked on the code step (`c•••@exemple.com`, synthetic).
+- **#515, the public check.** Only the offer number, the signer's name, the date and time and the hash: no terms, no
+  link to the offer, no IP address, browser or salt. The QR placeholder is not a real code.
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
   named are A's own client and, later, the listing agent B (an agent, not the owner).
 - **Synthetic fixtures.** Names, amounts, dates, addresses, offer numbers and documents are invented (PRIV-19). The
@@ -288,6 +423,26 @@ views, and the form keeps every answer when the server refuses.
 - Seen in the renders and left as it is: the sheet's *Commentaire* breaks where the source line breaks
   (`review__multiline` keeps the source's newlines). That predates this story; the production value has no such
   breaks.
+
+**#515 pass (UX-4).**
+
+- `impeccable detect` ran on `offer-a.html`, `offer-customer.html`, `mandate-search.html`, `verify-offer.html`,
+  `index.html` and `app.css`. It raised the standing findings in the table below, plus one new: the monospace hash
+  (`design-system-font`). It stands: it is the e-signature portal's shipped `.hash`, monospace so the 64 characters
+  can be compared one by one.
+- Headless Chrome rendered `send-confirm`, `signed-515`, `send-unpublished`, `draft` at 1440 px, `buyer-declined`,
+  `buyer-signed`, `buyer-sign-error`, `signin-intro-error`, `verify-offer` at 768 px, and `offers-client-refused` at
+  1440 px:
+  - the send confirmation opens in the panel, the sheet below it;
+  - the signature row's QR stacks above its lines in the info list's value column at every width, and the hash wraps
+    inside it;
+  - the closed card's box holds the number, the badge and *Faire une offre* on one row at 1440 px.
+- Fixed during the pass: a thread row repeated its badge (*Refusée par votre client le …* → *Refusée le …*); the
+  buyer's sheet showed short amounts (now full, an offer to sign); the buyer's comment differed from A's (now the same
+  text); the buyer's refusal hint explained the field (removed, the counter gives the limit); `.cta-row` is not in
+  this stylesheet (the sign-in steps use `.form__actions`); flashes on the buyer's page moved above the offer head.
+- The 390 px check is the same as #527's: Chrome's headless minimum is 500 px, so the reviewer should look at 390 in
+  a device emulator.
 
 **Critique (UX-4), #514.** `impeccable detect` ran on the changed HTML files and the stylesheet. Fixed during this pass: the
 property picker and every `.picker-*` rule are gone; *Changer de bien* and *Choisir un autre bien* are replaced by the
@@ -380,6 +535,33 @@ These are the choices the PRD leaves open; the prototype is the place to confirm
     assumption *e* below. Each step names its action under the shared heading (*Clôturer la location ?*, *Déclarer
     Sans suite ?*).
 
+**#515 assumptions and questions.**
+
+19. **The deadline shows a date only** (*À signer avant le 16 déc. 2026*), on A's page, the send confirmation, the
+    thread and the buyer's page (decided 2026-12-05), like the contract sign page. The send, signature, refusal and
+    withdrawal stamps keep their time. Which instant of that day the server takes as the cut-off is the plan's call;
+    the page says only the date.
+20. **The send confirmation's deadline** is computed when the confirmation renders; the send recomputes it. With a
+    date only, the two differ only across midnight. Accepted as harmless.
+21. **The refused-send draft keeps only its deletion.** With the listing unpublished, the match no longer accepted or
+    the mandate inactive, *Modifier* would be refused too (#514's locked views), so the panel drops it.
+22. **The QR on A's page is a link** to the check page, so it works on the phone that shows it; the buyer's is too.
+23. **The buyer's confirmation keeps the sheet below his proof** (`data-sheet-after`): with no PDF until #521, the link
+    is his only way to reread what he signed.
+24. **No contact for A on the buyer's closed views** (expired, withdrawn): they say *Contactez votre agent* without a
+    number. The contract sign page gives the agent's WhatsApp; adding it here means the buyer's read carries A's name
+    and phone.
+25. **`withdraw-form-signed` is now #515's** (no *Envoyer à l'agent du bien* in its panel); the #516 `signed` sample's
+    danger zone still links to it.
+26. **Sale samples.** The sale gets `send-confirm-sale` and `buyer-sign-sale`; the rest of the #515 matrix is the rental
+    only (assumption *j*).
+
+**Decided at the 2026-12-05 review.** *Attente client* is `neutral`; *À transmettre* stays `warning`; the signed
+panel's sentence stays (*Sandrine Eboa a signé ces conditions, qui ne changent plus.*); the deadline is a date only;
+*Signer l'offre* and *Refuser l'offre* both wait for the one consent box (enhancement, with a no-JavaScript error for
+each); `verify-offer.html` shows only the offer number, the signer, the date and time and the hash, never the terms. No
+question is left open on this delta.
+
 **Carried over for the later stories** (unchanged from the first prototype pass; kept so the whole PRD's record
 stays in one place):
 
@@ -406,17 +588,19 @@ design-system change, not a prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #514 marked
+  index.html                    hub: every screen and state, #515 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, draft-sale, delete; #527 danger zone)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues
   offer-b.html                  screen 6 — offer page, agent B
-  offer-customer.html           screen 7 — e-signature offer page (buyer and owner)
+  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; owner later)
+  verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing
   offer-pdf.html                annex — final PDF
   README.md                     this note
   assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout
   assets/js/prototype.js        state switcher (review only; default works without it)
-  assets/images/                local logo and photo placeholders (SVG)
+  assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
+  assets/images/                local logo, photo and QR-code placeholders (SVG)
 ```

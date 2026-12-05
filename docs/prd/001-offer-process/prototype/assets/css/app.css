@@ -1239,6 +1239,39 @@ h2.alert__title {
     padding-block: var(--space-2);
 }
 
+/* A signature's proof (#515): the QR code beside the signer, the date and time and the hash — the shipped contract
+   signature block (ndopify-server contract/signatures.html: 96 px QR, then the lines), laid out with tokens only.
+   The QR wraps above the lines when the row is too narrow. */
+.signature-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.signature-qr__code {
+    flex: none;
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+}
+
+.signature-qr__lines {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.signature-qr__lines > * + * {
+    margin-top: var(--space-1);
+}
+
+/* A 64-character SHA-256: monospace, so that it can be compared character by character, and wrapped anywhere on a
+   phone. The e-signature portal's shipped .hash (esignature.css), re-declared. */
+.hash {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375em;
+    overflow-wrap: anywhere;
+}
+
 /* ---------- e-signature portal ---------- */
 .sign-block {
     margin-top: var(--space-4);
