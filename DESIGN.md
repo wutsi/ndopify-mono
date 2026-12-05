@@ -334,7 +334,7 @@ Alerts, flashes, banners and field errors are read on a 390px phone, at a glance
   "Code bloqué"), then one sentence, about 20 words at most (two lines at 390px). A second sentence only when it is
   the action.
 - **Order:** what happened, then what to do. Leave out the why unless it changes what the user does, and any detail
-  they don't need to act (it goes in a field hint or the item's page).
+  they don't need to act (it goes on the item's page, or nowhere — not in a field hint, see *Field hints*).
 - **The action** is an imperative or a link with the verb ("Contactez le support", "Voir les documents du mandat"), not
   a description of what the user could do.
 - **No padding:** no apology, no "Veuillez", no "Nous vous informons que", and the body never repeats the title.
@@ -512,6 +512,28 @@ empty list.
   source doc doesn't specify option-group layout) but is now the established implementation pattern — follow it for
   any new checkbox/radio group rather than reintroducing a horizontal/auto-fit layout.
 
+#### Field hints
+
+Users don't read helper text; they are trained and know the app. A hint (`field__hint`), or a helper line under a
+heading or a section, is the exception, not the default:
+
+- **Only when the user would otherwise get it wrong:** a format, a unit, a limit or a constraint they can't guess
+  ("En m²", "5 Mo max", "Recto et verso"). Never to explain how the feature works, where a value comes from, what
+  happens next or why the field exists.
+- **Length:** one clause, about 10 words, no final period; never two sentences, never chained with ";" or ":".
+- **Show, don't tell:** a value the user can't change is a read-only field, not a hint saying so; a group of fields
+  with a shared trait gets at most one line above the group, never the same hint repeated on each field.
+- **The public wizards and the e-signature portal** serve occasional users: the same test applies, so they may need
+  a few more format hints — still one clause each.
+- **Exempt:** legal, consent and privacy notices (PRIV) and the contract text, which keep their full wording.
+
+| Before                                                                                       | After                         |
+|----------------------------------------------------------------------------------------------|-------------------------------|
+| Le prix est celui de l'offre acceptée ; il n'est pas modifiable.                             | *(read-only field, no hint)*  |
+| Le bien est celui que votre client a accepté : il ne peut pas être changé ici.               | *(read-only field, no hint)*  |
+| Données lues sur les documents du mandat. Le document n'est pas joint ; … (on every field)   | *(no hint)*                   |
+| Indiquez la surface habitable du bien en mètres carrés, hors balcons et terrasses.           | Hors balcons et terrasses, m² |
+
 ### Multi-step forms (wizards)
 
 Not a source-doc rule either, but the established implementation pattern for `rechercher.html` / `louer.html` /
@@ -605,6 +627,8 @@ source doc is updated.
 - Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
 - Do keep a message to a short title and one sentence (what happened, then what to do); don't explain the cause or
   add details the user doesn't need to act — see *Message length*.
+- Do give a field a hint only for a format, unit or limit the user would otherwise get wrong, in one clause; don't
+  explain how the feature works — see *Field hints*.
 - Don't show a date without its year, except as "Aujourd'hui" / "Demain".
 - Don't re-declare a token's hex in a module stylesheet; alias the token instead.
 - Don't invent new hex values, font sizes, or spacing values — extend the token tables above instead.
