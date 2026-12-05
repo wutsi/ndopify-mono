@@ -29,8 +29,9 @@
     aria-disabled until the one consent box is ticked), buyer-refuse-form, buyer-signed (date and time, hash, QR code;
     no final-PDF promise, that is #521), buyer-refused, buyer-withdrawn, buyer-expired; the flash content-changed on
     buyer-sign (the offer changed since it was shown: shown again, nothing signed).
-    Later stories (the owner, #516/#518): owner-review, owner-review-sale, owner-approve-confirm, owner-approved,
-    owner-refused, owner-refuse-form, expired.
+    #516 (the owner decides, the buyer reads the answer): owner-review, owner-review-sale, owner-approve-confirm,
+    owner-approved, owner-refused, owner-refuse-form, buyer-approved, buyer-refused-owner (read-only: no decision, no
+    owner identity, no PDF promise). No owner deadline in this slice; expired is #518's.
 -->
 <body data-page="offer-customer">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -102,7 +103,7 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">235 000 FCFA / mois</dd>
+                        <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Avance</dt>
@@ -127,9 +128,9 @@
                     propre.</p>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450 000 FCFA</span></li>
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
                     <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 45 000 000 FCFA</span></li>
+                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
                 </ul>
                 <p class="field__hint">Cette offre est un document de négociation, pas un contrat de bail.</p>
             </section>
@@ -143,11 +144,11 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Prix</dt>
-                        <dd class="review__value">240 000 000 FCFA</dd>
+                        <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Arrhes</dt>
-                        <dd class="review__value">5 000 000 FCFA</dd>
+                        <dd class="review__value">5&nbsp;000&nbsp;000&nbsp;FCFA</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Commentaire</dt>
@@ -160,9 +161,9 @@
                     propre.</p>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 180 000 000 FCFA</span></li>
+                        <span class="offer-documents__title">18 novembre 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
                     <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 novembre 2026 · solde 65 000 000 FCFA</span></li>
+                        <span class="offer-documents__title">12 novembre 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
                 </ul>
                 <p class="field__hint">Cette offre est un document de négociation, pas un contrat de vente.</p>
             </section>
@@ -266,6 +267,30 @@
                         </div>
                     </div>
                 </section>
+                <p class="hub-note">Prototype : <a href="offer-customer.html?state=buyer-approved">simuler l'accord du
+                    propriétaire</a> · <a href="offer-customer.html?state=buyer-refused-owner">simuler son refus</a></p>
+            </div>
+
+            <!-- #516: the buyer reopens his link after the owner answered. The outcome only: no decision, no owner
+                 identity or contact, no final-PDF promise (#521). The signed proof above stays the pre-answer view. -->
+            <div data-screen-state="buyer-approved" data-sheet-after data-title="Offre acceptée — Ndopify" data-state-label="Acheteur — le propriétaire a accepté — #516" hidden>
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h1 class="alert__title">Le propriétaire a accepté votre offre</h1>
+                        <p>Le 13 décembre 2026. Votre agent vous tiendra informé de la suite.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="buyer-refused-owner" data-sheet-after data-title="Offre refusée — Ndopify" data-state-label="Acheteur — le propriétaire a refusé — #516" hidden>
+                <div class="alert alert--info">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Le propriétaire a refusé votre offre</h1>
+                        <p>Votre agent en est informé et peut vous proposer une autre offre.</p>
+                    </div>
+                </div>
             </div>
 
             <div data-screen-state="buyer-refused" data-nosheet data-title="Offre refusée — Ndopify" data-state-label="Acheteur — refusée — #515" hidden>
@@ -543,16 +568,11 @@
                         <h2 class="sign-block__title" id="owner-review-title">Votre décision</h2>
                         <span class="status-tag status-tag--warning">À décider</span>
                     </div>
-                    <p>L'acheteur a approuvé ces conditions le 10 décembre 2026. Répondez avant le
-                        18 décembre 2026.</p>
+                    <p>L'acheteur a approuvé ces conditions le 10 décembre 2026.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Acheteur</dt>
                             <dd class="review__value">Sandrine Eboa</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Date limite</dt>
-                            <dd class="review__value">18 décembre 2026</dd>
                         </div>
                     </dl>
                     <div class="field">
@@ -578,16 +598,11 @@
                         <h2 class="sign-block__title" id="owner-review-sale-title">Votre décision</h2>
                         <span class="status-tag status-tag--warning">À décider</span>
                     </div>
-                    <p>L'acheteur a approuvé ces conditions le 5 décembre 2026. Répondez avant le
-                        13 décembre 2026.</p>
+                    <p>L'acheteur a approuvé ces conditions le 5 décembre 2026.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Acheteur</dt>
                             <dd class="review__value">Patrice Owona</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Date limite</dt>
-                            <dd class="review__value">13 décembre 2026</dd>
                         </div>
                     </dl>
                     <div class="field">
@@ -615,7 +630,7 @@
                     <h2 class="mandate-panel__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
                     <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
                         n'acceptera plus d'offres.</p>
-                    <p>Le PDF final avec les deux signatures vous sera envoyé.</p>
+                    <p>L'agent de l'acheteur en sera prévenu.</p>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-customer.html?state=owner-review">Retour</a>
                         <a class="btn btn--primary" href="offer-customer.html?state=owner-approved&amp;flash=approved">Approuver

@@ -5,13 +5,19 @@ decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-sign
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#515** (this slice); #514's are the shipped baseline.
+  **#516** (this slice); #514's, #515's, #527's, #534's and #535's are the shipped baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`; production renders all three on the server.
 - **Data:** synthetic (PRIV-19); no real person, no contact detail, no identity document.
-- **Surface:** French UI, code and comments in English. Amounts are short on lists and cards (`235K FCFA / mois`) and
-  in full on the offer sheet and the PDF (`235 000 FCFA / mois`), as DESIGN.md's *Displaying values* requires.
+- **Surface:** French UI, code and comments in English. Amounts are short on lists, cards, rows, summaries and
+  budgets (`235K FCFA / mois`) and in full on the offer sheet, the customer pages, the close/legal statements and the
+  document figures (`235 000 FCFA / mois`), as DESIGN.md's *Displaying values* requires. **These pages show
+  `TenantFormatter`'s output for the sample tenant** (`FCFA` is its `currencySymbol`): `money` groups thousands with
+  non-breaking spaces, rendered here as `&nbsp;` between the groups and before the currency, and `compactMoney` uses
+  the tenant's compact form and decimal separator; the ` / mois` suffix belongs to the view, with normal spaces.
+  Production calls `TenantFormatter` and never hard-codes a currency, a pattern or `&nbsp;`; this is sample data, not
+  the rule. A free-text comment and a quoted customer's words keep their own wording: they are not formatter output.
 - **Portability:** the CSS, JS, logo and photos are local under `assets/`. The only external reference is the Google
   Fonts stylesheet for Lora and Montserrat (DESIGN.md's brand faces); offline, the declared fallbacks apply and no
   layout depends on the webfont. `assets/images/logo.svg` is a stand-in for the shipped `logo.png`.
@@ -82,6 +88,109 @@ to which story.
 - **The public check page (`verify-offer.html`).** The contracts' `verify.html`, for an offer signature: number,
   signer, date and time, hash, and never the terms (decided 2026-12-05); *non valide* for an unknown hash; an error
   page for anything else.
+
+**This slice — story #516** (B relays the offer, the owner decides; PRD-001 §5.5, §5.6, §7, §9 decisions 2, 3, 11
+and 12; grooming decisions of 2026-12-05). The #514 draft, the #515 buyer signature, the #527 layout and the #534/#535
+mandate pages are the baseline and are not redesigned. The delta:
+
+- **Owner deadline is #518; final PDF is #521.** No #516 state shows an owner deadline or a date the code does not
+  enforce: the pages say only that the owner's answer is awaited. `offer-a`'s `with-owner`, `with-owner-own` and
+  `relay-form-own`, `offer-b`'s `with-owner`, `with-owner-sale`, `relay-form` and `relay-form-sale`, and
+  `offer-customer`'s `owner-review` / `owner-review-sale` (whose *Date limite* row is gone) are reworded; the
+  `mandate-listing` thread facts read *en attente de la réponse du propriétaire* instead of *réponse attendue avant
+  le …*. Every **#515 buyer deadline** stays (`À signer avant le 16 déc. 2026`, the send confirmation,
+  `awaiting-buyer`, the buyer's sign block). The owner's `expired` state stays **#518**'s sample. *Le PDF final avec
+  les deux signatures vous sera envoyé.* is gone from `owner-approve-confirm`, which now says the buyer's agent is
+  told; no #516 state promises a copy.
+- **The buyer reads the answer.** `offer-customer` gains `buyer-approved` and `buyer-refused-owner`, read-only: the
+  owner's answer, no decision, no owner identity or contact, no PDF promise. The frozen sheet stays below
+  (`data-sheet-after`) as the buyer's only reread; `buyer-signed` stays the pre-answer view with its proof.
+- **Competing offers close by acceptance.** `mandate-listing`'s `under-offer` thread already worded the closed offer
+  *fermée par l'acceptation de l'offre n° …*; it now opens `offer-b.html?state=closed-by-acceptance`, which shows that
+  reason, the buyer's name, the frozen amount and **no action** (the `refused` state stays the owner's or agent's own
+  refusal). `mandate-search`'s `under-offer` thread adds the buyer's other offer, *Refusée* `neutral`,
+  *Votre client a accepté une autre offre · fermée le 13 déc. 2026*, opening `offer-a.html?state=closed-by-acceptance`
+  (same reason, no action). Both closed states set `data-nosheet`: the page's shared sheet belongs to the accepted
+  offer, not to this one.
+- **Withdrawal stops at the handoff (decision 11).** The `signed` and `signed-own` states keep *Retirer l'offre* in
+  the danger zone; `with-b`, `with-owner`, `with-owner-own` and the later states offer none.
+- **Own inventory (decision 12).** `signed-own` → `with-owner-own` keeps one *Transmettre au propriétaire* step (no
+  *Envoyer à l'agent du bien*); `with-owner-own` and `relay-form-own` keep *Mon client refuse*, with **no**
+  *Approuver* and no owner deadline; `refused-own` is the outcome.
+- **B's page.** `offer-b` has no *Accepter* and no edit; it carries *Transmettre au propriétaire* and *Mon client
+  refuse*. The relay form keeps the four reasons (*Prix*, *Conditions*, *Bien indisponible*, *Autre*) and the
+  optional *Précisions* (1 000 max); its copy now says the refusal is declared **for the owner's account**. The
+  buyer's name and the frozen terms are shown on the sheet **in full** (amounts no longer short), with the *Données
+  lues sur les documents du mandat. L'original est présenté en main propre.* note and the buyer's signature date and
+  time. No contact detail, no identity document.
+- **The owner's page.** `owner-review` keeps the buyer's name, the frozen sheet in full, the documents' figures and
+  note, the negotiation-record sentence, the consent box and *Approuver l'offre* / *Refuser l'offre*;
+  `owner-refuse-form` keeps the reason list and *Précisions*. No buyer contact, no identity document, no owner
+  identity to the buyer, no *vérifié*, no deadline and no PDF promise.
+- **Mandates.** `mandate-search?state=under-offer` and `mandate-listing?state=under-offer` both read *Sous offre*
+  (`success`); the listing stays published; the threads name the accepted offer. `listing-public.html` is untouched
+  (#517).
+
+**#516 states.** `offer-a.html`: `signed`, `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`,
+`refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance`. `offer-b.html`: `to-send`,
+`with-owner`, `approved`, `refused`, `closed-by-acceptance`, `relay-form`, `forward-error`, `to-send-sale`,
+`with-owner-sale`, `relay-form-sale`. `offer-customer.html`: `owner-review`, `owner-review-sale`,
+`owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`,
+`buyer-refused-owner`. `mandate-listing.html`: `under-offer`. `mandate-search.html`: `under-offer`. All are linked
+from `index.html`, marked **#516**; `offer-b`'s and `offer-a`'s `expired` stay #518's. The default, empty, error and
+denied states are the baseline's.
+
+**#516 journey and risk (UX-1, UX-2).** The flow is A hands the buyer-signed offer to B (or transmits it directly on
+his own listing), B transmits it to the owner, the owner decides on the e-signature portal from the `e-signature`
+JWT's party, and the buyer reopens his link to read the answer. The audience and its voice are the journey maps'
+field agents and the two customers (UX-1: A fears being bypassed; B fears being asked to accept for her owner and
+carrying a refusal with no record; the owner fears deciding without the full offer or a trace; the buyer fears a
+commitment taken for him). The states the flow implies (UX-2) are the default `to-send` / `owner-review` /
+`buyer-sign`, the empty and unavailable reads (the baseline), the refused transmission (`forward-error`), the denied
+views (`offer-a?state=denied`, `not-yours`, signed out), the owner's refusal with its reason and the relayed refusal,
+the competing offers closed by the acceptance, and the interrupted-and-returning buyer and owner links.
+
+The risk points this slice answers:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| B is asked to accept for her owner | B's page | There is no *Accepter* anywhere; *Transmettre au propriétaire* and *Mon client refuse* only, and the refusal says it is declared for the owner's account. |
+| The owner decides on a half-read offer | Owner review | The full frozen sheet, the document figures with the in-person note, the negotiation-record sentence, the consent box; *Approuver* / *Refuser* below it. |
+| The owner's answer is a deadline the code does not enforce | Owner review, A, B | No date and no countdown in this slice; only *la réponse … est attendue* (#518). |
+| The buyer reopens the link and thinks he must sign again | Buyer link | `buyer-approved` / `buyer-refused-owner`: the outcome, no action, no owner identity or contact, no PDF promise; the signed proof remains the pre-answer view. |
+| A competing offer disappears with no trace | Threads, B/A offer | The thread's *fermée par l'acceptation de l'offre n° …* / *votre client a accepté une autre offre* and the `closed-by-acceptance` page, dated, with no action. |
+| A relayed refusal is mistaken for the owner's own signature | B relay form, A `refused` | The form says *pour son compte*; A's page says *Refus déclaré par l'agent du bien, pour le compte du propriétaire.*; no QR or owner signature is claimed. |
+| The buyer's data crosses sides | B and owner pages | Buyer's name and frozen figures only; never a contact, an identity document, a file, a page, a path or a URL. |
+| Own inventory becomes a self-acceptance | `signed-own`, `with-owner-own` | One *Transmettre au propriétaire* step, *Mon client refuse* available, no *Approuver* anywhere for an agent. |
+
+**#516 reuse (DS-1, DS-2).** No new component, variant, token or CSS. The states reuse `alert--success` /
+`alert--info` / `alert--warning`, `status-tag--success` / `--info` / `--warning` / `--neutral` / `--type`,
+`offer-head`, `offer-meta`, `mandate-panel` and its actions, `review review--reference` (+ `signature-list`),
+`sign-block`, `.signature-qr` (the buyer's and A's proof, already shipped), `.form`, `.choices` / `.choice`,
+`.field`, `.input--textarea`, `.field__counter`, `.form__actions`, `btn--primary` / `--outline` / `--danger`.
+`closed-by-acceptance` is the info alert + the shipped info list, not a new component. B's sheet now uses full
+amounts because it is an offer to read in full (DESIGN.md *Displaying values*), while the thread keeps the short
+form. The closed states set `data-nosheet` so the accepted offer's sheet is never shown under another offer.
+
+**#516 assumptions.** (1) `buyer-approved` / `buyer-refused-owner` are the brief's names; the buyer sees the outcome
+only, not the owner's reason or *Précisions* — the owner's words stay on the owner's side, as the buyer's contact
+never reaches the owner. (2) The owner's approval keeps the approved baseline (alert + frozen sheet); AC-12's
+date/time/hash/QR confirmation is the template's reuse of the shipped `.signature-qr` block (the buyer's), not
+redrawn here. (3) The closed competing offers are samples on offerings that are not the accepted offer, so their
+pages show the reason and facts in an info list rather than the accepted offer's sheet; the thread keeps the short
+amount. (4) The sale keeps its samples (`owner-review-sale`, `to-send-sale`, `with-owner-sale`, `relay-form-sale`,
+`accepted-sale`); the buyer's post-answer states are the rental sample, the same template rendering the sale sheet.
+
+**#516 critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `offer-customer.html`,
+`mandate-listing.html`, `mandate-search.html`, `index.html` and `app.css`. No new finding from this delta; the standing
+findings below remain, with the reason they stand: the info list's *cramped-padding* (DESIGN.md's `md` block padding
+on every `.review__item`), *overused font* (Montserrat is DESIGN.md's body face), *low contrast* on `btn--primary`
+(white on the brand primary, pre-existing), the monospace hash (`design-system-font`, the e-signature portal's shipped
+`.hash`) and the hub's *em-dash* advisory (house style). There is no new CSS and no new component. The 390/768/1440
+pass is a CSS/structure review plus the detector (the environment has no Chrome for `impeccable shot`, as in #515):
+the new states are one column, the info list stacks its term above the value under 640 px, the alert's review list
+wraps, and the badges carry their words. The owner review, the buyer's answer and the closed states add no horizontal
+overflow path; B's full amounts wrap inside the existing `.review` value column.
 
 **This slice — story #534** (the mandate stats count its offers; grooming decisions of 2026-12-05). Nothing else
 is redesigned. The delta adds an offer segment, always **last**, to the two existing activity lines, and leaves a zero
@@ -211,17 +320,22 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |---|---|---|---|---|
 | 1 | Search mandate — Offres (A) | `mandate-search.html` | `offers` (default, with the draft), `offers-deleted`, `empty`, `unavailable`, `unsigned` | **#514** |
 |   |   |   | `offers-sent`, `offers-signed` (open), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515** |
-|   |   |   | `under-offer`, `closed` (names its offer), `closed-sale` | later |
+|   |   |   | `under-offer` (with the buyer's other offer closed by the acceptance) | **#516** |
+|   |   |   | `closed` (names its offer), `closed-sale` | later |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 |   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
 | 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
 | 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
 |   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `signed-515`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
-|   |   |   | `signed` (#516: *Envoyer à l'agent du bien*), `signed-own`, `with-owner-own`, `relay-form-own`, `refused-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired` (the owner's deadline, #518), `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `close-confirm`, `close-confirm-sale`, `closed`, `accepted-sale`, `closed-sale`, `withdraw-form-own`, `empty`, `denied` | later |
-| 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `under-offer`, `empty`, `unavailable` | later |
-| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `expired`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale` (no danger zone, #527) | later |
+|   |   |   | `signed` (*Envoyer à l'agent du bien*), `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`, `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
+|   |   |   | `expired` (the owner's deadline), `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `close-confirm`, `close-confirm-sale`, `closed`, `closed-sale`, `withdraw-form-own`, `empty`, `denied` | later |
+| 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `empty`, `unavailable` | later |
+|   |   |   | `under-offer` (the accepted offer and the competing one closed by it) | **#516** |
+| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `closed-by-acceptance`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale` (no danger zone, #527) | **#516** |
+|   |   |   | `expired` (the owner's deadline) | later |
 | 7 | Offer page — customer | `offer-customer.html` | `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`, `not-yours`, `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-error`, `buyer-refuse-form`, `buyer-signed`, `buyer-refused`, `buyer-withdrawn`, `buyer-expired`; flashes `signed`, `refused`, `content-changed` | **#515** |
-|   |   |   | `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `expired` (the owner's) | later |
+|   |   |   | `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`, `buyer-refused-owner` | **#516** |
+|   |   |   | `expired` (the owner's) | later |
 | 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
 | 8 | Public listing | `listing-public.html` | `published` (default), `under-offer`, `under-offer-sale`, `closed` (Loué), `closed-sale` (Vendu) | later |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
@@ -245,6 +359,16 @@ field error and summary, nothing recorded), the sign-in's throttle and wrong-cod
 reopened after an answer says which, with no action (AC-10). Public: `verify-offer.html`'s valid, invalid and
 error. Loading stays the submit's busy state (#514 `saving`); no new loading view. Mobile: the same markup, one
 column; the signature's QR stacks above its lines when the value column is narrow.
+
+**#516 coverage.** Default: B's `to-send`, the owner's `owner-review`, the buyer's `buyer-sign` (pre-answer, #515).
+Success: A's `accepted`, the owner's `owner-approved` alert, B's `approved`, the `buyer-approved` view, the
+`forwarded`/`refused-relay` flashes. Warning/closed: `owner-refused`, A's `refused` and
+`refused-own`, B's `refused`, the `closed-by-acceptance` states, the `buyer-refused-owner` view. Denied: the baseline's
+`denied`, `not-yours`, signed out, and `forward-error` (a transmission that wrote nothing). Partial: B's relay form with
+its reason and *Précisions*, the owner's refuse form. Empty: the baseline's `empty` / `unavailable`; no #516 state
+invents a new empty list. Interrupted and returning: the owner's signed-out link → code → the review; the buyer's link
+after the answer → the outcome only. Mobile: one column; the owner's sign block, the relay form and the closed-offer
+info list stack, and the amounts wrap in the info list's value column. Loading stays the submit's busy state.
 
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
@@ -277,11 +401,15 @@ when the read failed would be false.
 | **Expiry (#515)** | A: `awaiting-buyer` → `buyer-expired` → `offers-expired#match-9008-expired`; buyer: `buyer-expired` |
 | **Withdraw (#515)** | `awaiting-buyer` → `withdraw-form#withdraw-title`, or `signed-515` → `withdraw-form-signed#withdraw-signed-title` → `withdrawn&flash=withdrawn` → `offers-withdrawn#match-9008-withdrawn`; buyer: `buyer-withdrawn` |
 | **Check a signature (#515)** | the QR on `signed-515` or `buyer-signed` → `verify-offer.html?state=valid`; `invalid`, `error` |
-| **Buyer signs (#516 onward)** | `offer-a.html?state=signed` (the #516 sample, with *Envoyer à l'agent du bien*) |
-| **Relay** | `offer-a.html?state=signed` → `with-b` → `offer-b.html?state=to-send` → `with-owner` |
-| **Accept** | `offer-b.html?state=with-owner` → `approved`; `offer-a.html?state=accepted`; `mandate-search.html?state=under-offer`; `listing-public.html?state=under-offer` |
+| **Hand the signed offer to B (#516)** | `offer-a.html?state=signed` (with *Envoyer à l'agent du bien*) → *Envoyer à l'agent du bien* → `with-b&flash=sent-to-b`; B: `mandate-listing.html?state=offers` → *Ouvrir et transmettre* → `offer-b.html?state=to-send` |
+| **B transmits to the owner (#516)** | `offer-b.html?state=to-send` → *Transmettre au propriétaire* → `with-owner&flash=forwarded`; a refused transmission: `forward-error` |
+| **The owner decides (#516)** | `offer-customer.html?state=owner-review` (the frozen sheet above, no deadline) → *Approuver l'offre* → `owner-approve-confirm` → *Approuver l'offre* → `owner-approved&flash=approved`; or *Refuser l'offre* → `owner-refuse-form` → *Confirmer le refus* → `owner-refused&flash=refused` |
+| **The buyer reads the answer (#516)** | `buyer-signed` → `buyer-approved` (owner approved) or `buyer-refused-owner` (owner refused), read-only, no owner identity or contact, no PDF promise |
+| **Accept (#516)** | `owner-approved` → `offer-a.html?state=accepted`; `offer-b.html?state=approved`; `mandate-search.html?state=under-offer` and `mandate-listing.html?state=under-offer` (both *Sous offre*); `listing-public.html?state=under-offer` is #517's sample, unchanged |
+| **Competing offers close (#516)** | `mandate-listing.html?state=under-offer` → the closed offer `offer-b.html?state=closed-by-acceptance` (reason, no action); `mandate-search.html?state=under-offer` → `offer-a.html?state=closed-by-acceptance` (*votre client a accepté une autre offre*) |
+| **Own inventory (#516)** | `offer-a.html?state=signed-own` → *Transmettre au propriétaire* → `with-owner-own&flash=forwarded` (one step, *Mon client refuse*, no *Approuver*) → `relay-form-own#relay-own-title` → `refused-own&flash=refused-relay` |
 | **Withdraw (own listing, later)** | `offer-a.html?state=signed-own` → `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
-| **Relay the owner's refusal** | `offer-b.html?state=to-send` / `with-owner` / `expired` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel) → `refused`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
+| **Relay the owner's refusal (#516)** | `offer-b.html?state=to-send` / `with-owner` / `forward-error` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel, declared *pour le compte* of the owner) → `refused&flash=refused-relay`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
 | **Fall through / close** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone: *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` → `sans-suite`, or *Clôturer la location* → `close-confirm#close-title` → `closed`; sale: `accepted-sale` → `sans-suite-form-sale` / `close-confirm-sale#close-sale-title` → `closed-sale` (both steps open in the zone, the accepted panel kept) |
 
 The prototype's transitions are links (the state switcher) so the chain can be walked in one browser; each link stands
@@ -404,6 +532,18 @@ confrère* uses the ink `--type` kind badge, never a status tone.
 | *Expirée* | `warning` | The same: re-offerable. |
 | *Retirée* | `neutral` | A's own act, over. Unchanged. |
 
+**#516 badge tones** (the same DESIGN.md rule; the tone says what the reader must do).
+
+| Label | Tone | Why |
+|---|---|---|
+| *Chez l'agent du bien* | `info` | In progress, nothing for A to do; B has the move. |
+| *Chez le propriétaire* | `info` | In progress, the owner's move; B may relay a refusal. |
+| *Acceptée* | `success` | A positive answer; both mandates are under offer. |
+| *Refusée* (A's own or relayed) | `warning` | A may make a new offer. |
+| *Refusée* (B, and a competing offer) | `neutral` | Over for B; nothing left to do. |
+| *Sous offre* | `success` | The deal is parked, the listing stays visible and visitable. |
+| *À décider* (the owner's review) | `warning` | The owner has something to do. |
+
 **Document types.** The form uses the real `DocumentType`s and their French labels — *Bulletin de paie*
 (`PAY_SLIP`), *Accord de principe bancaire* (`BANK_PRE_APPROVAL`), *Justificatif de fonds* (`PROOF_OF_FUNDS`),
 *Contrat de bail* (`LEASE_CONTRACT`), *Facture d'eau ou d'électricité* (`UTILITY_BILL`), *Quittance d'impôt*
@@ -430,6 +570,14 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   only masked on the code step (`c•••@exemple.com`, synthetic).
 - **#515, the public check.** Only the offer number, the signer's name, the date and time and the hash: no terms, no
   link to the offer, no IP address, browser or salt. The QR placeholder is not a real code.
+- **#516, B and the owner.** Both read the buyer's name and the frozen type, title and figures only: never the
+  buyer's e-mail or phone, the mandate's other data, an identity document, or a document's file, page, path or
+  storage URL. The owner's sheet has the *Données lues sur les documents du mandat. L'original est présenté en main
+  propre.* note. B's relayed refusal is recorded for the owner's account with B's identity and time, no owner
+  signature and no QR.
+- **#516, the buyer reads the answer.** `buyer-approved` / `buyer-refused-owner` show the outcome only: no owner
+  identity or contact, no reason or *Précisions*, no decision, no PDF promise. The owner's page never shows the
+  buyer's contact, and the buyer's page never shows the owner's.
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
   named are A's own client and, later, the listing agent B (an agent, not the owner).
 - **Synthetic fixtures.** Names, amounts, dates, addresses, offer numbers and documents are invented (PRIV-19). The
@@ -454,6 +602,11 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   inside the wide column. No page scrolls sideways.
 - With JavaScript off, each default state is the complete page; the state switcher is review-only. Every non-default
   state is pre-rendered with `hidden`, so the default is what a no-script browser sees.
+- **#516.** The owner's review, the approve/refuse confirmations, the relay form and the buyer's post-answer views are
+  server-rendered forms/alerts; every link and submit works without JavaScript. The buyer's answer states are read-only
+  text, no control to reach. At 390 px the owner's sign block, the relay form and the closed-offer info list are one
+  column; the badges carry their words. No new focus order or target size: the shipped buttons, fields and info-list
+  rows are reused.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
@@ -629,9 +782,9 @@ stays in one place):
 | d | The final PDF names only the buyer (*Le propriétaire du bien, identité non reproduite*); if the owner's copy must name the owner, the one PDF becomes two variants. |
 | e | The sale close reuses the rental's two-step confirmation (`close-confirm-sale`, #527; the earlier direct `accepted-sale` → `closed-sale` link is gone). |
 | f | The e-signature link/code step is the shipped `sign.html` OTP step; the prototype starts on the offer, signed in. |
-| g | *Sous offre* is `info` (in progress; the visitor has nothing to do and the visits continue). |
+| g | *Sous offre* is `success` (the deal is parked; the visitor has nothing to do and the visits continue). |
 | h | The public visit action keeps the shipped *Contacter l'agent* popup; the prototype shows an inline visit block so the "keeps taking visits" state is visible. |
-| i | The owner's answer is due seven days after B transmits the offer; the samples are synthetic and show a date, never a countdown. |
+| i | The owner's seven-day deadline is #518's: #516 shows no date, no countdown and no deadline copy; the owner's answer is only said to be awaited. |
 | j | The rental offer carries the full state set; the sale samples cover the form, the buyer and owner decision, acceptance, closing and the public states, not a second full matrix. |
 | k | Story #535 delta (mandate page, `mandate-search.html`, `mandate-listing.html`, `assets/css/app.css`): the Documents, Offres and Biens correspondants intros already share `.section-intro` (`--step-hint`), unchanged. `.offer-row` becomes a bordered card like the production `.doc-row` (`--color-border`, `--color-surface`, `--space-3` `--space-4` padding, `--space-3` under 360 px, first row included, `--space-2` between rows); the match cards use only the `.offer-row__*` children, so they are untouched. The accepted match's offer line gets a leading price-tag icon (`.match__offer-icon`, `--color-info-fg`, decorative). No new token. |
 
@@ -645,14 +798,14 @@ design-system change, not a prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515 and #534 marked
+  index.html                    hub: every screen and state, #516 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn)
-  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance)
+  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
-  offer-b.html                  screen 6 — offer page, agent B
-  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; owner later)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance)
+  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing
   offer-pdf.html                annex — final PDF
