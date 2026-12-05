@@ -34,6 +34,7 @@ class AssignmentEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("assignment_id", event.assignmentId)
             logger.add("mandate_id", event.mandateId)
+            logger.add("closed_status", event.status)
 
             val assignment = dispatcher.dispatch(event.mandateId)
             logger.add("new_assignment_id", assignment?.id)

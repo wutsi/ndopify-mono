@@ -231,6 +231,7 @@ class AssignmentService(
                 assignmentId = closed.id!!,
                 mandateId = closed.mandate.id!!,
                 tenantId = TenantContext.get()!!,
+                status = status,
             )
         )
         return closed

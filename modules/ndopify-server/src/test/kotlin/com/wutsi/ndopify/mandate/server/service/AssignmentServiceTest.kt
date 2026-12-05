@@ -98,8 +98,8 @@ class AssignmentServiceTest {
         verify(dao, org.mockito.Mockito.times(2)).save(saved.capture())
         assertEquals(listOf(AssignmentStatus.EXPIRED, AssignmentStatus.EXPIRED), saved.allValues.map { it.status })
         assertEquals(listOf(now, now), saved.allValues.map { it.modifiedAt.time })
-        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 1, mandateId = 10, tenantId = 1))
-        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 2, mandateId = 20, tenantId = 1))
+        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 1, mandateId = 10, tenantId = 1, status = AssignmentStatus.EXPIRED))
+        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 2, mandateId = 20, tenantId = 1, status = AssignmentStatus.EXPIRED))
     }
 
     @Test
@@ -111,7 +111,7 @@ class AssignmentServiceTest {
 
         assertEquals(1, service.expireDue())
 
-        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 2, mandateId = 20, tenantId = 1))
+        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 2, mandateId = 20, tenantId = 1, status = AssignmentStatus.EXPIRED))
     }
 
     @Test
@@ -188,7 +188,7 @@ class AssignmentServiceTest {
         val declined = service.declineForAgent(agentId = 20L, id = 1L)
 
         assertEquals(AssignmentStatus.DECLINED, declined.status)
-        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 1L, mandateId = 10L, tenantId = 1L))
+        verify(eventPublisher).publishEvent(AssignmentClosedEvent(assignmentId = 1L, mandateId = 10L, tenantId = 1L, status = AssignmentStatus.DECLINED))
     }
 
     // --- dispatchPending
