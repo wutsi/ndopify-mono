@@ -1122,29 +1122,10 @@ h2.alert__title {
     font-size: var(--step-hint);
 }
 
-/* ---------- Property picker (the offer form's first step) ---------- */
+/* ---------- Match cards (Biens correspondants, the offer's only entry point) ---------- */
 /* Page-level composition: the shipped .card box, the offer-row's title/facts/context lines and the existing
    buttons. These rules only lay them out; no new colour, size, radius or spacing value. */
-.picker-filter {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-top: var(--space-3);
-}
-
-.picker-filter__label {
-    font-size: var(--step-hint);
-    font-weight: 600;
-}
-
-.picker-filter__options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.picker-list {
+.match-list {
     display: grid;
     gap: var(--space-3);
     margin: var(--space-3) 0 0;
@@ -1152,33 +1133,59 @@ h2.alert__title {
     list-style: none;
 }
 
-@media (min-width: 768px) {
-    .picker-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-.picker-card > * + * {
+.match-card > * + * {
     margin-top: var(--space-2);
 }
 
-.picker-card .offer-row__head {
+.match-card .offer-row__head {
     justify-content: space-between;
 }
 
-.picker-card__action {
-    margin-top: var(--space-3);
+/* The shipped #486 offer section of an accepted match: a grey box like the visit detail, the offer line and
+   "Faire une offre" sharing one row, the action pushed right. Wraps so the long offer number and the action still
+   reflow at 390 px and at 200 % zoom. */
+.match__offer {
+    margin-top: var(--space-2);
 }
 
-.picker-pagination {
+.match__offer-box {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-3);
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
+}
+
+.match__offer-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--step-hint);
+}
+
+.match__offer-line .status-tag {
+    margin: 0;
+    padding-inline: var(--space-2);
+}
+
+.match__offer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    font-weight: 600;
+}
+
+.match__offer-none {
+    font-size: var(--step-hint);
+}
+
+.match__offer-new {
+    flex: 0 1 auto;
+    margin-inline-start: auto;
 }
 
 /* The offer form's document rows: the mandate's documents, one checkbox per row. */

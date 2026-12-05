@@ -15,8 +15,9 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 4 — the offer page, agent A (PRD-001 §6). Story #514 ships the draft: it is created from the mandate's
-    Offres section through the property picker, saved, then edited or deleted here. The sheet shows the terms and the
+    Screen 4 — the offer page, agent A (PRD-001 §6). Story #514 ships the draft: it is created from the accepted
+    match's card (match 9008, listing 3012), saved, then edited or deleted here. Its property is fixed: changing it
+    means deleting the draft and making another offer from the accepted match. The sheet shows the terms and the
     document figures; sending to the buyer is a later story, so a draft has only "Modifier" and "Supprimer".
     The other states (awaiting-buyer, signed, with-B, accepted, closed...) are the later stories' samples.
     States: draft (default), draft-sale, draft-delete, draft-delete-sale (this story); awaiting-buyer, buyer-declined,
@@ -40,7 +41,7 @@
     <main id="main" class="page">
         <div class="column">
             <div class="page-toolbar">
-                <p class="back-link"><a href="mandate-search.html?state=offers">← Retour au mandat</a></p>
+                <p class="back-link"><a href="mandate-search.html?state=offers#matches-title">← Retour au mandat</a></p>
             </div>
 
             <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="draft-saved" hidden>
@@ -126,6 +127,8 @@
                     <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
                     <p>Cette offre n'est pas encore partie chez votre client. Vous pouvez encore corriger ses
                         conditions ou supprimer le brouillon.</p>
+                    <p>Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites une
+                        offre depuis l'autre bien accepté du mandat.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit">Modifier</a>
                         <a class="btn btn--danger" href="offer-a.html?state=draft-delete">Supprimer</a>
@@ -374,8 +377,8 @@
                         <h2 class="alert__title">Offre refusée</h2>
                         <p>Le propriétaire a refusé le 10 déc. 2026 ; vous pouvez faire une nouvelle offre.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
-                                offre</a>
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
+                                une nouvelle offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
                             <div class="review__item">
@@ -441,8 +444,8 @@
                             2 ans minimum. »</p>
                         <p>Refus déclaré par l'agent du bien, pour le compte du propriétaire.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
-                                offre</a>
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
+                                une nouvelle offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
                             <div class="review__item">
@@ -473,8 +476,8 @@
                         <p>Sans réponse du propriétaire avant le 18 déc. 2026. Vous pouvez faire une nouvelle
                             offre ; votre client devra l'approuver de nouveau.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
-                                offre</a>
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
+                                une nouvelle offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
                             <div class="review__item">
@@ -504,8 +507,8 @@
                         <h2 class="alert__title">Offre retirée</h2>
                         <p>Vous l'avez retirée le 10 déc. 2026. Le propriétaire n'a pas eu à répondre.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
-                                offre</a>
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
+                                une nouvelle offre</a>
                         </div>
                     </div>
                 </div>
@@ -526,8 +529,8 @@
                         <p>Vous avez déclaré le 20 déc. 2026 que le financement de l'acheteur n'a pas été accordé ;
                             les deux mandats sont revenus à actif et l'annonce accepte de nouveau les offres.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--primary" href="offer-picker.html">Faire une nouvelle
-                                offre</a>
+                            <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
+                                une nouvelle offre</a>
                         </div>
                     </div>
                 </div>
@@ -636,6 +639,8 @@
                     <h2 class="mandate-panel__title" id="draft-sale-title">Brouillon</h2>
                     <p>Cette offre n'est pas encore partie chez votre client. Vous pouvez encore corriger ses
                         conditions ou supprimer le brouillon.</p>
+                    <p>Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites une
+                        offre depuis l'autre bien accepté du mandat.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit-sale">Modifier</a>
                         <a class="btn btn--danger" href="offer-a.html?state=draft-delete-sale">Supprimer</a>

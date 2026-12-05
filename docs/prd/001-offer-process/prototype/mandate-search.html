@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres — Recherche de Sandrine Eboa — Ndopify Partner Central</title>
-    <meta name="description" content="Les offres d'une recherche signée, l'état vide, l'échec de lecture et le mandat fermé qui nomme son offre.">
+    <meta name="description" content="Les offres d'une recherche signée et les biens correspondants : la carte du bien accepté porte l'offre, l'état vide, l'échec de lecture et le mandat fermé qui nomme son offre.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,9 +15,11 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 1 — the search mandate's Offres thread (PRD-001 §6, story #514 for the draft). A reads every offer of the
-    mandate, opens its draft, and starts one through the property picker. Only an APPROVED SEARCH mandate has this
-    section: an unsigned search (state unsigned) and a listing mandate (screen 5) show none.
+    Screen 1 — the search mandate: its Offres thread (PRD-001 §6) and its Biens correspondants cards. Story #514 adds
+    the accepted match's Offre section: "Faire une offre" until an offer exists, then its number and "Brouillon". The
+    offer starts only from that card (decision 13, 2026-12-05): the Offres section has no "Faire une offre" of its own,
+    and a property that never matched is never offered. Only an APPROVED SEARCH mandate has the section: an unsigned
+    search (state unsigned) and a listing mandate (screen 5) show none.
     States: offers (default, with the draft), offers-deleted, empty, unavailable, unsigned (this story);
     under-offer, closed (rental), closed-sale (later stories).
     ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (offers) shows.
@@ -60,10 +62,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="offers-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="offers-title">Offres</h2></div>
-                        <a class="btn btn--primary btn--compact" href="offer-picker.html">Faire une offre</a>
-                    </div>
+                    <h2 id="offers-title">Offres</h2>
                     <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.
                         Un brouillon reste modifiable et supprimable jusqu'à son envoi.</p>
                     <ul class="offer-list">
@@ -99,6 +98,57 @@
                         </li>
                     </ul>
                 </section>
+
+                <section class="home-section" aria-labelledby="matches-title">
+                    <h2 id="matches-title">Biens correspondants</h2>
+                    <p class="section-intro">Les biens publiés qui correspondent à la recherche. L'offre d'un bien
+                        s'ouvre depuis la carte du bien que votre client a accepté.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-line">
+                                        <a class="match__offer-link" href="offer-a.html?state=draft">Offre n°
+                                            OFF-2026-000042</a>
+                                        <span class="status-tag status-tag--neutral">Brouillon</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9011">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">Aucune offre</p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
             </div>
 
             <div data-screen-state="offers-deleted" data-title="Brouillon supprimé — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Brouillon supprimé" hidden>
@@ -113,10 +163,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="offers-deleted-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="offers-deleted-title">Offres</h2></div>
-                        <a class="btn btn--primary btn--compact" href="offer-picker.html">Faire une offre</a>
-                    </div>
+                    <h2 id="offers-deleted-title">Offres</h2>
                     <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.
                         Le brouillon supprimé a libéré son bien.</p>
                     <ul class="offer-list">
@@ -142,6 +189,55 @@
                         </li>
                     </ul>
                 </section>
+
+                <section class="home-section" aria-labelledby="matches-deleted-title">
+                    <h2 id="matches-deleted-title">Biens correspondants</h2>
+                    <p class="section-intro">Le bien accepté n'a plus d'offre : sa carte reprend <em>Faire une
+                        offre</em>.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008-deleted">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">Aucune offre</p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9011-deleted">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">Aucune offre</p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014-deleted">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
             </div>
 
             <div data-screen-state="unsigned" data-title="Mandat non signé — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Mandat non signé" hidden>
@@ -160,7 +256,7 @@
                     <div>
                         <h2 class="alert__title">Le mandat attend la signature de votre client</h2>
                         <p>Les offres s'ouvrent quand votre client a signé son mandat. Envoyez-lui le contrat, puis
-                            revenez ici pour faire une offre.</p>
+                            revenez ici pour faire une offre depuis le bien qu'il aura accepté.</p>
                         <p><a href="index.html">Retour à l'espace agent</a></p>
                     </div>
                 </div>
@@ -217,15 +313,60 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="empty-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="empty-title">Offres</h2></div>
-                        <a class="btn btn--primary btn--compact" href="offer-picker.html">Faire une
-                            offre</a>
-                    </div>
+                    <h2 id="empty-title">Offres</h2>
                     <div class="empty-state">
                         <p>Aucune offre pour ce mandat. Quand votre client s'intéresse à un bien, faites-lui une
-                            offre.</p>
+                            offre depuis le bien correspondant qu'il a accepté.</p>
                     </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="matches-empty-title">
+                    <h2 id="matches-empty-title">Biens correspondants</h2>
+                    <p class="section-intro">L'offre d'un bien s'ouvre depuis la carte du bien que votre client a
+                        accepté.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008-empty">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">Aucune offre</p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9011-empty">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">Aucune offre</p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014-empty">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
                 </section>
             </div>
 

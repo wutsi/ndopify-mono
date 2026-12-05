@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres sur un mandat — prototype PRD-001</title>
-    <meta name="description" content="Prototype statique des huit écrans de PRD-001, Offres sur un mandat : sélecteur de bien, brouillon, signature, relais, clôture.">
+    <meta name="description" content="Prototype statique des huit écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -43,9 +43,11 @@
                         l'afficher.</p>
                     <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact, aucune
                         pièce d'identité, aucun document réel.</p>
-                    <p><strong>Histoire #514 (cette histoire) :</strong> le sélecteur de bien, le formulaire du
-                        brouillon, la page du brouillon et sa suppression. Les autres états sont les échantillons des
-                        histoires suivantes du PRD.</p>
+                    <p><strong>Histoire #514 (cette histoire) :</strong> le fil des offres de la recherche, la carte du
+                        bien accepté avec son action <em>Faire une offre</em>, le formulaire du brouillon, la page du
+                        brouillon et sa suppression. Une offre ne part que d'un bien accepté (décision 13) : il n'y a
+                        plus de sélecteur de bien. Les autres états sont les échantillons des histoires suivantes du
+                        PRD.</p>
                 </div>
             </div>
 
@@ -58,8 +60,8 @@
                             l'échec de lecture et le mandat non signé. La section <em>Offres</em> côté A n'existe que
                             sur une recherche approuvée : un mandat d'annonce n'en a pas, seulement ses offres reçues
                             (histoire suivante).</p>
-                        <p class="hub-note"><strong>#514 :</strong> le brouillon dans le fil et le lien vers le
-                            sélecteur.</p>
+                        <p class="hub-note"><strong>#514 :</strong> le brouillon dans le fil. La section n'a pas de
+                            <em>Faire une offre</em> : l'entrée est la carte du bien accepté.</p>
                         <ul class="hub-card__states">
                             <li><a href="mandate-search.html?state=offers">Offres, avec le brouillon <code>offers</code></a></li>
                             <li><a href="mandate-search.html?state=offers-deleted">Brouillon supprimé <code>offers-deleted</code></a></li>
@@ -73,27 +75,26 @@
                     </article>
 
                     <article class="card hub-card">
-                        <h3>2. Choisir le bien — #514</h3>
-                        <p class="hub-note">Les annonces publiées du type du mandat, les vôtres et celles de vos
-                            confrères. On part de la ville du mandat, « Toutes les villes » élargit, et la pagination
-                            est bornée.</p>
+                        <h3>2. Bien correspondant — Offre — #514</h3>
+                        <p class="hub-note">La carte du bien accepté est le seul point d'entrée d'une offre (décision
+                            13). Sans offre, un boîte grise lit <em>Aucune offre</em> et porte <em>Faire une offre</em>
+                            à sa droite ; avec un brouillon, elle montre le numéro lié et <em>Brouillon</em>, sans
+                            seconde action. Un bien non accepté n'a aucune action.</p>
                         <ul class="hub-card__states">
-                            <li><a href="offer-picker.html?state=default">Ville du mandat <code>default</code></a></li>
-                            <li><a href="offer-picker.html?state=all-cities">Toutes les villes <code>all-cities</code></a></li>
-                            <li><a href="offer-picker.html?state=sale">Vente — ville du mandat <code>sale</code></a></li>
-                            <li><a href="offer-picker.html?state=sale-all-cities">Vente — toutes les villes <code>sale-all-cities</code></a></li>
-                            <li><a href="offer-picker.html?state=empty">Aucune annonce <code>empty</code></a></li>
-                            <li><a href="offer-picker.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
-                            <li><a href="offer-picker.html?state=loading">Chargement <code>loading</code></a></li>
-                            <li><a href="offer-picker.html?state=locked">Mandat verrouillé <code>locked</code></a></li>
+                            <li><a href="mandate-search.html?state=offers#match-9008">Bien accepté, brouillon <code>offers</code></a></li>
+                            <li><a href="mandate-search.html?state=offers#match-9011">Bien accepté, aucune offre <code>offers</code></a></li>
+                            <li><a href="mandate-search.html?state=offers#match-9014">Bien non accepté, aucune action <code>offers</code></a></li>
+                            <li><a href="mandate-search.html?state=offers-deleted#match-9008-deleted">Après suppression, l'action revient <code>offers-deleted</code></a></li>
+                            <li><a href="mandate-search.html?state=empty#match-9008-empty">Aucune offre, la carte reste <code>empty</code></a></li>
                         </ul>
                     </article>
 
                     <article class="card hub-card">
                         <h3>3. Offre — formulaire — #514</h3>
-                        <p class="hub-note">Le bien choisi, les conditions préremplies depuis l'annonce,
-                            le commentaire et les documents du mandat (jamais d'identité). Erreurs de validation,
-                            aucun document, modification, version périmée, offre déjà existante et bien retiré.</p>
+                        <p class="hub-note">Le bien accepté, les conditions préremplies depuis l'annonce, le
+                            commentaire et les documents du mandat (jamais d'identité). Le bien est fixe : aucun
+                            sélecteur. Erreurs de validation, aucun document, modification, version périmée, offre
+                            déjà existante, bien retiré, bien non accepté et mandat non actif.</p>
                         <ul class="hub-card__states">
                             <li><a href="offer-form.html?state=rental">Location <code>rental</code></a></li>
                             <li><a href="offer-form.html?state=sale">Vente <code>sale</code></a></li>
@@ -103,6 +104,8 @@
                             <li><a href="offer-form.html?state=edit-sale">Modifier — vente <code>edit-sale</code></a></li>
                             <li><a href="offer-form.html?state=changed">Version périmée <code>changed</code></a></li>
                             <li><a href="offer-form.html?state=conflict">Offre déjà existante <code>conflict</code></a></li>
+                            <li><a href="offer-form.html?state=locked-match">Bien non accepté <code>locked-match</code></a></li>
+                            <li><a href="offer-form.html?state=locked-mandate">Mandat non actif <code>locked-mandate</code></a></li>
                             <li><a href="offer-form.html?state=listing-unpublished">Bien retiré <code>listing-unpublished</code></a></li>
                             <li><a href="offer-form.html?state=saving">Enregistrement <code>saving</code></a></li>
                         </ul>
@@ -111,9 +114,11 @@
                     <article class="card hub-card">
                         <h3>4. Offre — page A</h3>
                         <p class="hub-note">Le brouillon avec son numéro, ses conditions, ses documents et sa date,
-                            plus <em>Modifier</em> et <em>Supprimer</em>. Les autres états (attente du client,
+                            plus <em>Modifier</em> et <em>Supprimer</em>. Son bien est fixe : le changer passe par la
+                            suppression puis une offre depuis l'autre bien accepté. Les autres états (attente du client,
                             signature, relais, acceptation, refus, clôture) sont les histoires suivantes.</p>
-                        <p class="hub-note"><strong>#514 :</strong> brouillon, brouillon vente, suppression.</p>
+                        <p class="hub-note"><strong>#514 :</strong> brouillon venu du bien accepté 9008 (annonce
+                            3012), brouillon vente, suppression.</p>
                         <ul class="hub-card__states">
                             <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
                             <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
@@ -236,18 +241,19 @@
                             <div class="review__item">
                                 <dt class="review__term">Location suivie</dt>
                                 <dd class="review__value">Offre OFF-2026-000042 · 235 000 FCFA / mois · Sandrine Eboa ·
-                                    annonce 3012 (co-courtage, l'agent du bien est B).</dd>
+                                    annonce 3012 (co-courtage, l'agent du bien est B), créée depuis le bien accepté
+                                    9008.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Biens correspondants</dt>
+                                <dd class="review__value">Bien 9008 · annonce 3012 · brouillon OFF-2026-000042 ;
+                                    bien 9011 · annonce 3021 · accepté, aucune offre ; bien 9014 · annonce 3008 ·
+                                    nouveau, non accepté, aucune action.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Vente</dt>
                                 <dd class="review__value">Offre OFF-2026-000041 · 240 000 000 FCFA · 5 000 000 FCFA
                                     d'arrhes · Patrice Owona · villa 601.</dd>
-                            </div>
-                            <div class="review__item">
-                                <dt class="review__term">Sélecteur</dt>
-                                <dd class="review__value">Douala : annonces 3012 (300K), 3021 (260K), 3044 (280K), 3008
-                                    (150K), 3050 (200K) ; toutes les villes : 3062 et 3070 à Yaoundé. Vente : 601
-                                    (250M), 604 (320M), 610, 615, 620, 640, 645.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Annonce de l'agent</dt>

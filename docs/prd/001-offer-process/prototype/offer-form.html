@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Faire une offre — Ndopify Partner Central</title>
-    <meta name="description" content="Les conditions, le commentaire et les documents annoncés d'une offre, pour une location ou une vente, à partir d'une annonce publiée.">
+    <meta name="description" content="Les conditions, le commentaire et les documents annoncés d'une offre, pour une location ou une vente, depuis le bien accepté d'une recherche signée.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,12 +15,14 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 3 — the offer form (PRD-001 §6, story #514). A picks a published listing on the property picker
-    (offer-picker.html) and sets the price and terms, writes a comment and announces 0 to 5 of the mandate's
-    documents (identity documents are never offered), then saves the draft. Sending happens in a later story.
-    The terms are prefilled from the listing; only a draft's edit keeps the property read-only.
+    Screen 3 — the offer form (PRD-001 §6, story #514). A opens it from "Faire une offre" on an ACCEPTED match of
+    the search mandate (sample: match 9008, listing 3012, mandate 204), sets the price and terms, writes a comment and
+    announces 0 to 5 of the mandate's documents (identity documents are never offered), then saves the draft. The
+    property is that match's listing, fixed: there is no property picker (decision 13, 2026-12-05). Sending happens
+    in a later story. The terms are prefilled from the listing; an edit keeps the property read-only.
     States: rental (default), sale, errors, no-documents, edit, edit-sale, changed (stale version), conflict
-    (an offer already exists on this mandate × listing), listing-unpublished (locked), saving (busy submit).
+    (an offer already exists on this mandate × listing), locked-match (match not accepted), locked-mandate (mandate not
+    an approved search), listing-unpublished (locked), saving (busy submit).
     ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (rental) shows.
 -->
 <body data-page="offer-form">
@@ -39,7 +41,7 @@
     <main id="main" class="page">
         <div class="column">
             <div class="page-toolbar">
-                <p class="back-link"><a href="mandate-search.html?state=offers">← Retour au mandat</a></p>
+                <p class="back-link"><a href="mandate-search.html#matches-title">← Retour aux biens correspondants</a></p>
             </div>
 
             <div data-screen-state="rental" data-default data-title="Faire une offre — Ndopify Partner Central" data-state-label="Location">
@@ -68,7 +70,7 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="offer-meta"><a href="offer-picker.html">← Changer de bien</a></p>
+                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -164,7 +166,7 @@
                     </fieldset>
 
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
+                        <a class="btn btn--outline" href="mandate-search.html#matches-title">Annuler</a>
                         <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer
                             le brouillon</a>
                     </div>
@@ -197,7 +199,7 @@
                             <dd class="review__value">250M FCFA</dd>
                         </div>
                     </dl>
-                    <p class="offer-meta"><a href="offer-picker.html?state=sale">← Changer de bien</a></p>
+                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la vente</legend>
@@ -267,7 +269,7 @@
                     </fieldset>
 
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
+                        <a class="btn btn--outline" href="mandate-search.html#matches-title">Annuler</a>
                         <a class="btn btn--primary" href="offer-a.html?state=draft-sale&amp;flash=draft-saved">Enregistrer
                             le brouillon</a>
                     </div>
@@ -306,6 +308,7 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
+                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -410,8 +413,8 @@
                     </fieldset>
 
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="offer-picker.html">Changer de bien</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-updated">Corriger et
+                        <a class="btn btn--outline" href="mandate-search.html#matches-title">Annuler</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Corriger et
                             enregistrer</a>
                     </div>
                 </form>
@@ -435,7 +438,7 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="offer-meta"><a href="offer-picker.html">← Changer de bien</a></p>
+                    <p class="field__hint">Le bien est celui que votre client a accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -499,7 +502,7 @@
                     </fieldset>
 
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="mandate-search.html?state=offers">Annuler</a>
+                        <a class="btn btn--outline" href="mandate-search.html#matches-title">Annuler</a>
                         <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-saved">Enregistrer
                             le brouillon</a>
                     </div>
@@ -524,8 +527,8 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien ne change pas : pour une autre annonce, supprimez ce brouillon et
-                        faites une nouvelle offre.</p>
+                    <p class="field__hint">Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon
+                        et faites une offre depuis l'autre bien accepté du mandat.</p>
                     <input type="hidden" name="version" value="4">
 
                     <fieldset class="choices">
@@ -641,8 +644,8 @@
                             <dd class="review__value">250M FCFA</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien ne change pas : pour une autre annonce, supprimez ce brouillon et
-                        faites une nouvelle offre.</p>
+                    <p class="field__hint">Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon
+                        et faites une offre depuis l'autre bien accepté du mandat.</p>
                     <input type="hidden" name="version" value="3">
 
                     <fieldset class="choices">
@@ -745,8 +748,8 @@
                             <dd class="review__value">300K FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint">Le bien ne change pas : pour une autre annonce, supprimez ce brouillon et
-                        faites une nouvelle offre.</p>
+                    <p class="field__hint">Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon
+                        et faites une offre depuis l'autre bien accepté du mandat.</p>
                     <input type="hidden" name="version" value="5">
 
                     <fieldset class="choices">
@@ -855,11 +858,52 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Une offre existe déjà pour ce bien</h2>
-                        <p>Votre mandat a déjà l'offre n° OFF-2026-000042 sur cette annonce. Ouvrez-la pour la
-                            modifier, ou supprimez-la pour faire une nouvelle offre.</p>
+                        <p>Votre mandat a déjà l'offre n° OFF-2026-000042 sur ce bien. Ouvrez-la pour la modifier, ou
+                            supprimez-la pour faire une nouvelle offre sur ce même bien.</p>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--secondary" href="offer-a.html?state=draft">Voir l'offre</a>
-                            <a class="btn btn--outline" href="offer-picker.html">Choisir un autre bien</a>
+                            <a class="btn btn--outline" href="mandate-search.html#matches-title">Retour aux biens
+                                correspondants</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="locked-match" data-title="Bien non accepté — Faire une offre — Ndopify Partner Central" data-state-label="Bien non accepté" hidden>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta">Studio · Bonamoussadi, Douala · annonce n° 3008</p>
+                </div>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Ce bien n'est pas accepté</h2>
+                        <p>Votre client doit avoir accepté ce bien avant que vous puissiez faire une offre. Une offre
+                            ne peut être faite que sur un bien correspondant que votre client a accepté.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" href="mandate-search.html#matches-title">Retour aux biens
+                                correspondants</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="locked-mandate" data-title="Mandat non actif — Faire une offre — Ndopify Partner Central" data-state-label="Mandat non actif" hidden>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                    <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                        <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                </div>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Le mandat n'est pas actif</h2>
+                        <p>Le mandat doit être signé par votre client avant de pouvoir enregistrer une offre.
+                            Envoyez-lui le contrat, puis revenez ici.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" href="mandate-search.html?state=unsigned">Voir le mandat</a>
                         </div>
                     </div>
                 </div>
@@ -876,11 +920,12 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Ce bien n'est plus publié</h2>
-                        <p>L'annonce n° 3012 a été retirée ou n'est plus disponible. Choisissez un autre bien pour
-                            cette recherche.</p>
+                        <p>L'annonce n° 3012 a été retirée du marché : aucune offre ne peut être faite sur ce bien.
+                            Votre client peut accepter un autre bien correspondant.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--secondary" href="offer-picker.html">Choisir un autre bien</a>
-                            <a class="btn btn--outline" href="mandate-search.html?state=offers">Retour au mandat</a>
+                            <a class="btn btn--secondary" href="mandate-search.html#matches-title">Retour aux biens
+                                correspondants</a>
+                            <a class="btn btn--outline" href="mandate-search.html">Voir le mandat</a>
                         </div>
                     </div>
                 </div>
