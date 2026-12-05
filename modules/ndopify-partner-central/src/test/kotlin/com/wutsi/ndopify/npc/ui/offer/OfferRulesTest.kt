@@ -1,0 +1,286 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.DocumentField
+import com.wutsi.ndopify.mandate.dto.DocumentStatus
+import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
+import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_OFFER
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_OFFER
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class OfferRulesTest {
+    @Test
+    fun `prefills a rental from the listing`() {
+        val form = OfferRules.forListing(RENTAL)
+
+        assertEquals(MandateLabels.formatNumber(300_000), form.rent)
+        assertEquals("", form.price)
+        assertEquals("3", form.advanceRent)
+        assertEquals("2", form.securityDeposit)
+        assertEquals("12", form.leaseTerm)
+        assertEquals("", form.comment)
+        assertEquals(emptyList(), form.documentIds)
+    }
+
+    @Test
+    fun `a listing lease term of 24 pre-fills none`() {
+        val form = OfferRules.forListing(RENTAL.copy(leaseTerm = 24))
+
+        assertEquals("", form.leaseTerm)
+    }
+
+    @Test
+    fun `a rental without advance nor deposit pre-fills zero`() {
+        val form = OfferRules.forListing(RENTAL.copy(advanceRent = null, securityDeposit = null))
+
+        assertEquals("0", form.advanceRent)
+        assertEquals("0", form.securityDeposit)
+    }
+
+    @Test
+    fun `prefills a sale`() {
+        val form = OfferRules.forListing(SALE)
+
+        assertEquals(MandateLabels.formatNumber(250_000_000), form.price)
+        assertEquals("", form.rent)
+        assertEquals("", form.advanceRent)
+        assertEquals("", form.securityDeposit)
+        assertEquals("", form.leaseTerm)
+        assertEquals("", form.earnestMoney)
+    }
+
+    @Test
+    fun `form of a rental offer`() {
+        val form = OfferRules.forOffer(RENTAL_OFFER)
+
+        assertEquals(MandateLabels.formatNumber(235_000), form.rent)
+        assertEquals("3", form.advanceRent)
+        assertEquals("2", form.securityDeposit)
+        assertEquals("12", form.leaseTerm)
+        assertEquals(RENTAL_OFFER.comment, form.comment)
+        assertEquals(listOf(1L), form.documentIds)
+        assertEquals(4L, form.version)
+    }
+
+    @Test
+    fun `form of a sale offer`() {
+        val form = OfferRules.forOffer(SALE_OFFER)
+
+        assertEquals(MandateLabels.formatNumber(240_000_000), form.price)
+        assertEquals(MandateLabels.formatNumber(5_000_000), form.earnestMoney)
+        assertEquals(SALE_OFFER.comment, form.comment)
+        assertEquals(3L, form.version)
+    }
+
+    @Test
+    fun `errors - a zero rent`() {
+        val errors = OfferRules.errors(
+            OfferForm(rent = "0", advanceRent = "0", securityDeposit = "0", leaseTerm = "12"),
+            RENTAL,
+            eligibleIds = emptyList(),
+        )
+
+        assertEquals("Saisissez un loyer supérieur à 0.", errors["rent"])
+    }
+
+    @Test
+    fun `errors - a zero price`() {
+        val errors = OfferRules.errors(OfferForm(price = "0"), SALE, eligibleIds = emptyList())
+
+        assertEquals("Saisissez un prix supérieur à 0.", errors["price"])
+    }
+
+    @Test
+    fun `errors - a missing lease term`() {
+        val errors = OfferRules.errors(
+            OfferForm(rent = "300 000", advanceRent = "0", securityDeposit = "0", leaseTerm = ""),
+            RENTAL,
+            eligibleIds = emptyList(),
+        )
+
+        assertEquals("Indiquez la durée du bail.", errors["leaseTerm"])
+    }
+
+    @Test
+    fun `errors - an advance over 24`() {
+        val errors = OfferRules.errors(
+            OfferForm(rent = "300 000", advanceRent = "25", securityDeposit = "0", leaseTerm = "12"),
+            RENTAL,
+            eligibleIds = emptyList(),
+        )
+
+        assertEquals("L'avance ne peut pas dépasser 24 mois.", errors["advanceRent"])
+    }
+
+    @Test
+    fun `errors - a deposit over 24`() {
+        val errors = OfferRules.errors(
+            OfferForm(rent = "300 000", advanceRent = "0", securityDeposit = "25", leaseTerm = "12"),
+            RENTAL,
+            eligibleIds = emptyList(),
+        )
+
+        assertEquals("La caution ne peut pas dépasser 24 mois.", errors["securityDeposit"])
+    }
+
+    @Test
+    fun `errors - a comment over 1000 characters`() {
+        val errors = OfferRules.errors(
+            OfferForm(rent = "300 000", advanceRent = "0", securityDeposit = "0", leaseTerm = "12", comment = "x".repeat(1001)),
+            RENTAL,
+            eligibleIds = emptyList(),
+        )
+
+        assertEquals("Le commentaire dépasse 1 000 caractères.", errors["comment"])
+    }
+
+    @Test
+    fun `errors - a document outside the eligible ones`() {
+        val form = OfferForm(
+            rent = "300 000",
+            advanceRent = "0",
+            securityDeposit = "0",
+            leaseTerm = "12",
+            documentIds = listOf(1, 2),
+        )
+
+        val errors = OfferRules.errors(form, RENTAL, eligibleIds = listOf(1))
+
+        assertEquals(
+            "Retirez la carte nationale d'identité : les pièces d'identité ne sont jamais jointes.",
+            errors["documentIds"],
+        )
+    }
+
+    @Test
+    fun `errors - a valid rental`() {
+        val form = OfferForm(
+            rent = "300 000",
+            advanceRent = "3",
+            securityDeposit = "2",
+            leaseTerm = "12",
+            comment = "Bon dossier.",
+            documentIds = listOf(1),
+        )
+
+        assertTrue(OfferRules.errors(form, RENTAL, eligibleIds = listOf(1)).isEmpty())
+    }
+
+    @Test
+    fun `createRequest carries the mandate and the match and no listing`() {
+        val form = OfferForm(
+            rent = "235 000",
+            advanceRent = "3",
+            securityDeposit = "2",
+            leaseTerm = "12",
+            comment = "  Le client propose 235 000 FCFA.  ",
+            documentIds = listOf(1, 2),
+        )
+
+        val request = OfferRules.createRequest(204, 9008, form)
+
+        assertEquals(204L, request.mandateId)
+        assertEquals(9008L, request.matchId)
+        assertEquals(235_000L, request.price)
+        assertEquals(3, request.advanceRent)
+        assertEquals(2, request.securityDeposit)
+        assertEquals(12, request.leaseTerm)
+        assertEquals("Le client propose 235 000 FCFA.", request.comment)
+        assertEquals(listOf(1L, 2L), request.documentIds)
+    }
+
+    @Test
+    fun `createRequest of a sale carries the earnest money`() {
+        val form = OfferForm(price = "240 000 000", earnestMoney = "5 000 000")
+
+        val request = OfferRules.createRequest(204, 9007, form)
+
+        assertEquals(240_000_000L, request.price)
+        assertEquals(5_000_000L, request.earnestMoney)
+        assertEquals(null, request.advanceRent)
+        assertEquals(null, request.leaseTerm)
+    }
+
+    @Test
+    fun `updateRequest carries the version and no mandate nor match`() {
+        val form = OfferForm(
+            price = "240 000 000",
+            earnestMoney = "5 000 000",
+            comment = "Conditions revues.",
+            documentIds = listOf(3),
+            version = 7,
+        )
+
+        val request = OfferRules.updateRequest(form)
+
+        assertEquals(
+            UpdateOfferRequest(
+                version = 7,
+                price = 240_000_000,
+                earnestMoney = 5_000_000,
+                comment = "Conditions revues.",
+                documentIds = listOf(3),
+            ),
+            request,
+        )
+    }
+
+    @Test
+    fun `eligible keeps only extracted non-identity documents`() {
+        val documents = listOf(
+            document(1, DocumentType.PAY_SLIP, DocumentStatus.EXTRACTED),
+            document(2, DocumentType.PASSPORT, DocumentStatus.EXTRACTED),
+            document(3, DocumentType.PROOF_OF_FUNDS, DocumentStatus.UPLOADED),
+            document(4, DocumentType.BANK_PRE_APPROVAL, DocumentStatus.EXTRACTED),
+            document(5, DocumentType.NATIONAL_ID, DocumentStatus.EXTRACTED),
+            document(6, DocumentType.OTHER, DocumentStatus.FAILED),
+        )
+
+        assertEquals(listOf(1L, 4L), OfferRules.eligible(documents).map { it.id })
+    }
+
+    @Test
+    fun `a draft reads Brouillon in neutral`() {
+        assertEquals(MandateRules.Tag("Brouillon", "neutral"), OfferRules.tag(OfferStatus.DRAFT))
+    }
+
+    @Test
+    fun `the type reads Location or Vente`() {
+        assertEquals("Location", OfferRules.typeLabel(ListingType.RENTAL))
+        assertEquals("Vente", OfferRules.typeLabel(ListingType.SALE))
+    }
+
+    @Test
+    fun `the price is full and monthly for a rental`() {
+        assertEquals(
+            FORMATTER.money(235_000) + " / mois",
+            OfferRules.price(RENTAL_OFFER.price, FORMATTER),
+        )
+        assertEquals(
+            FORMATTER.money(240_000_000),
+            OfferRules.price(SALE_OFFER.price, FORMATTER),
+        )
+    }
+
+    @Test
+    fun `the document label is the shared one`() {
+        assertEquals("Bulletin de paie", OfferRules.documentLabel(DocumentType.PAY_SLIP))
+    }
+
+    private fun document(id: Long, type: DocumentType, status: DocumentStatus) = MandateDocument(
+        id = id,
+        type = type,
+        status = status,
+        fields = listOf(DocumentField("netSalary", "450000")),
+    )
+}

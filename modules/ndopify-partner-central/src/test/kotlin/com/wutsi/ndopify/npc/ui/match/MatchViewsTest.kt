@@ -132,6 +132,18 @@ class MatchViewsTest {
     }
 
     @Test
+    fun `accepted - an accepted match carries the flag`() {
+        val view = section(listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED))).matches.single()
+
+        assertTrue(view.accepted)
+    }
+
+    @Test
+    fun `accepted - an active match does not`() {
+        assertFalse(section(listOf(MATCH_A)).matches.single().accepted)
+    }
+
+    @Test
     fun `resendable - a proposed match`() {
         assertTrue(section(listOf(MATCH_A.copy(status = MatchStatus.PROPOSED))).matches.single().resendable)
     }

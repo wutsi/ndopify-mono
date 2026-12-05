@@ -1,0 +1,175 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.DocumentStatus
+import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.npc.ui.document.MandateDocumentLabels
+import com.wutsi.ndopify.npc.ui.document.MandateDocumentRules
+import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
+import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
+import com.wutsi.ndopify.offer.dto.CreateOfferRequest
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.web.core.service.TenantFormatter
+
+/**
+ * The offer form's pure rules: the prefill from a listing or an existing offer, the local validation, and the
+ * requests sent to ndopify-server. The offer's property is the accepted match's listing, so neither request names it;
+ * the server re-checks every rule and stays authoritative.
+ *
+ * A rental carries its rent, advance, deposit and lease term; a sale its price and an optional earnest money. The
+ * form's fields are the ids the page's error summary and fields use.
+ */
+object OfferRules {
+    /** A comment is 1 000 characters at most. */
+    const val MAX_COMMENT = 1000
+
+    /** An advance or a deposit is 24 months at most. */
+    const val MAX_MONTHS = 24
+
+    /** The lease terms the form offers: 1 to 12 months. */
+    val LEASE_TERMS: IntRange = 1..12
+
+    const val RENT_REQUIRED = "Saisissez un loyer supérieur à 0."
+    const val PRICE_REQUIRED = "Saisissez un prix supérieur à 0."
+    const val LEASE_TERM_REQUIRED = "Indiquez la durée du bail."
+    const val ADVANCE_TOO_LONG = "L'avance ne peut pas dépasser 24 mois."
+    const val DEPOSIT_TOO_LONG = "La caution ne peut pas dépasser 24 mois."
+    const val COMMENT_TOO_LONG = "Le commentaire dépasse 1 000 caractères."
+    const val DOCUMENT_NOT_ELIGIBLE =
+        "Retirez la carte nationale d'identité : les pièces d'identité ne sont jamais jointes."
+
+    /**
+     * The form pre-filled from a listing, as the approved prototype does: the full amount, a rental's advance and
+     * deposit as their months (0 when the listing states none) and its lease term only when it is one the form offers
+     * (1 to 12). A sale leaves every rental field empty.
+     */
+    fun forListing(listing: Listing): OfferForm =
+        if (FindPropertyRules.isSale(listing.listingType)) {
+            OfferForm(price = MandateLabels.formatNumber(listing.price))
+        } else {
+            OfferForm(
+                rent = MandateLabels.formatNumber(listing.price),
+                advanceRent = (listing.advanceRent ?: 0).toString(),
+                securityDeposit = (listing.securityDeposit ?: 0).toString(),
+                leaseTerm = listing.leaseTerm?.takeIf { it in LEASE_TERMS }?.toString() ?: "",
+            )
+        }
+
+    /** The form of an existing offer, prefilled in full so an edit changes only what the agent means to. */
+    fun forOffer(offer: Offer): OfferForm {
+        val rental = !FindPropertyRules.isSale(offer.listingType)
+        return OfferForm(
+            rent = if (rental) MandateLabels.formatNumber(offer.price.amount) else "",
+            price = if (rental) "" else MandateLabels.formatNumber(offer.price.amount),
+            advanceRent = if (rental) (offer.advanceRent ?: 0).toString() else "",
+            securityDeposit = if (rental) (offer.securityDeposit ?: 0).toString() else "",
+            leaseTerm = if (rental) (offer.leaseTerm?.toString() ?: "") else "",
+            earnestMoney = if (rental) "" else (offer.earnestMoney?.amount?.let { MandateLabels.formatNumber(it) } ?: ""),
+            comment = offer.comment.orEmpty(),
+            documentIds = offer.documentIds,
+            version = offer.version,
+        )
+    }
+
+    /**
+     * The form's French errors by field id: a rent or price above 0, a rental's lease term (1 to 12), its advance and
+     * deposit (0 to 24 months), a comment of 1 000 characters at most, and only the documents the mandate offers
+     * ([eligibleIds]). An ineligible id is the identity piece the prototype's error rejects: the server also refuses a
+     * foreign or non-extracted document.
+     */
+    fun errors(form: OfferForm, listing: Listing, eligibleIds: Collection<Long>): Map<String, String> {
+        val errors = linkedMapOf<String, String>()
+        if (FindPropertyRules.isSale(listing.listingType)) {
+            if ((FindPropertyRules.parseAmount(form.price) ?: 0) <= 0) errors["price"] = PRICE_REQUIRED
+        } else {
+            if ((FindPropertyRules.parseAmount(form.rent) ?: 0) <= 0) errors["rent"] = RENT_REQUIRED
+            if (form.leaseTerm.trim().toIntOrNull() !in LEASE_TERMS) errors["leaseTerm"] = LEASE_TERM_REQUIRED
+            if ((form.advanceRent.trim().toIntOrNull() ?: 0) !in 0..MAX_MONTHS) {
+                errors["advanceRent"] = ADVANCE_TOO_LONG
+            }
+            if ((form.securityDeposit.trim().toIntOrNull() ?: 0) !in 0..MAX_MONTHS) {
+                errors["securityDeposit"] = DEPOSIT_TOO_LONG
+            }
+        }
+        if (form.comment.length > MAX_COMMENT) errors["comment"] = COMMENT_TOO_LONG
+        if (form.documentIds.any { it !in eligibleIds }) errors["documentIds"] = DOCUMENT_NOT_ELIGIBLE
+        return errors
+    }
+
+    /**
+     * The create request: the mandate and the accepted match, never a listing (the server derives it). A rental sends
+     * its rent and terms, a sale its price and earnest money; a blank optional amount is null.
+     */
+    fun createRequest(mandateId: Long, matchId: Long, form: OfferForm): CreateOfferRequest =
+        CreateOfferRequest(
+            mandateId = mandateId,
+            matchId = matchId,
+            price = amount(form),
+            advanceRent = months(form.advanceRent),
+            securityDeposit = months(form.securityDeposit),
+            leaseTerm = months(form.leaseTerm),
+            earnestMoney = FindPropertyRules.parseAmount(form.earnestMoney),
+            comment = comment(form),
+            documentIds = form.documentIds,
+        )
+
+    /** The update request: the offer's terms from the version the agent read; no mandate, match nor listing. */
+    fun updateRequest(form: OfferForm): UpdateOfferRequest =
+        UpdateOfferRequest(
+            version = form.version,
+            price = amount(form),
+            advanceRent = months(form.advanceRent),
+            securityDeposit = months(form.securityDeposit),
+            leaseTerm = months(form.leaseTerm),
+            earnestMoney = FindPropertyRules.parseAmount(form.earnestMoney),
+            comment = comment(form),
+            documentIds = form.documentIds,
+        )
+
+    /** The mandate's documents an offer may announce: extracted, never an identity piece, in the mandate's order. */
+    fun eligible(documents: List<MandateDocument>): List<MandateDocument> =
+        documents.filter {
+            it.status == DocumentStatus.EXTRACTED && it.type !in MandateDocumentRules.IDENTITY
+        }
+
+    /** `Brouillon` is `neutral`, as the approved 2026-12-05 prototype; an unknown status reads the same. */
+    fun tag(status: OfferStatus): MandateRules.Tag = TAGS[status] ?: TAGS.getValue(OfferStatus.DRAFT)
+
+    /** "Location" or "Vente". */
+    fun typeLabel(listingType: ListingType): String = when (listingType) {
+        ListingType.RENTAL -> "Location"
+        ListingType.SALE -> "Vente"
+        else -> ""
+    }
+
+    /** The full amount, the tenant's money; a monthly price adds " / mois". */
+    fun price(price: Money, formatter: TenantFormatter): String {
+        val amount = if (price.currency.isBlank()) {
+            formatter.money(price.amount)
+        } else {
+            formatter.money(price.amount, price.currency)
+        }
+        return if (price.periodicity == PeriodicityType.MONTHLY) "$amount / mois" else amount
+    }
+
+    /** A document type's French name, shared with the mandate's documents. */
+    fun documentLabel(type: DocumentType): String = MandateDocumentLabels.type(type)
+
+    private val TAGS: Map<OfferStatus, MandateRules.Tag> =
+        mapOf(OfferStatus.DRAFT to MandateRules.Tag("Brouillon", "neutral"))
+
+    // A rental's rent, a sale's price: only one is filled by the prefill.
+    private fun amount(form: OfferForm): Long =
+        (FindPropertyRules.parseAmount(form.rent) ?: FindPropertyRules.parseAmount(form.price)) ?: 0
+
+    private fun months(value: String): Int? = value.trim().toIntOrNull()
+
+    private fun comment(form: OfferForm): String? = form.comment.trim().ifEmpty { null }
+}
