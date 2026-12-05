@@ -195,7 +195,7 @@ No project glossary exists; these terms move to `GLOSSARY.md` when the offer mod
 
 ## 11. Handoff to design
 
-- **Story:** not filed · PRD-001
+- **Story:** #513 · PRD-001
 - **Module(s):** `ndopify-server`, `ndopify-dto`, `ndopify-partner-central`, `ndopify-esignature`, `ndopify-web`
 - **Prototype directory:** `prototype/` in this PRD's folder
 - **Screens & states:** see §6 (do not repeat)
