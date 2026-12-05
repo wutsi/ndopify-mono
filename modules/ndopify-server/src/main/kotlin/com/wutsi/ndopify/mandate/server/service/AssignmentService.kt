@@ -132,6 +132,7 @@ class AssignmentService(
     fun sendAssignedEmail(id: Long) {
         val assignment = findById(id)
         if (assignment.status != AssignmentStatus.ACCEPTED) {
+            log.debug(assignment, "NOTIFY_SKIPPED", mapOf("status" to assignment.status))
             return
         }
 
@@ -229,7 +230,9 @@ class AssignmentService(
     fun sendOfferNotification(id: Long) {
         val assignment = findById(id)
         if (assignment.status != AssignmentStatus.PENDING) {
-            return // Already answered or expired: nothing to offer anymore
+            // Already answered or expired: nothing to offer anymore
+            log.debug(assignment, "NOTIFY_SKIPPED", mapOf("status" to assignment.status))
+            return
         }
         offerNotifier.send(assignment, agentService.findById(assignment.agentId))
     }

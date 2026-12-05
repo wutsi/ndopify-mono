@@ -265,6 +265,28 @@ class AssignmentServiceTest {
         verifyNoInteractions(offerNotifier)
     }
 
+    @Test
+    fun `sendOfferNotification - a non-pending offer logs NOTIFY_SKIPPED at DEBUG`() {
+        doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
+
+        val lines = captureLog(Level.DEBUG) { service.sendOfferNotification(1L) }
+
+        assertEquals(listOf(">>> Mandate#10 Assignment#1 - NOTIFY_SKIPPED status=ACCEPTED"), lines)
+        assertEquals("", kvLogger.toString())
+    }
+
+    // --- sendAssignedEmail
+
+    @Test
+    fun `sendAssignedEmail - a non-accepted offer logs NOTIFY_SKIPPED at DEBUG`() {
+        doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.DECLINED))).whenever(dao).findById(1L)
+
+        val lines = captureLog(Level.DEBUG) { service.sendAssignedEmail(1L) }
+
+        assertEquals(listOf(">>> Mandate#10 Assignment#1 - NOTIFY_SKIPPED status=DECLINED"), lines)
+        assertEquals("", kvLogger.toString())
+    }
+
     // --- acceptForAgent / declineForAgent (the Telegram path: no JWT)
 
     @Test
