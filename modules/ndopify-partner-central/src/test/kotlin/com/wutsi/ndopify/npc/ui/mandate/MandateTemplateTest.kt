@@ -2095,14 +2095,21 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `no offer renders no offer icon`() {
+    fun `no offer renders the offer icon before Aucune offre`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
 
         val box = render(APPROVED).selectFirst("[data-match-id=9001] .match__offer-box")!!
+        val none = box.selectFirst("[data-match-offer-none]")!!
 
-        assertEquals("Aucune offre", plain(box.selectFirst("[data-match-offer-none]")))
+        val icon = none.children().single()
+        assertEquals("span", icon.tagName())
+        assertTrue(icon.hasClass("match__offer-icon"))
+        val svg = icon.selectFirst("svg")!!
+        assertTrue(svg.hasClass("icon"))
+        assertEquals("true", svg.attr("aria-hidden"))
+        assertEquals("false", svg.attr("focusable"))
+        assertEquals("Aucune offre", plain(none))
         assertNotNull(box.selectFirst("[data-match-offer-new]"))
-        assertNull(box.selectFirst(".match__offer-icon"))
     }
 
     @Test

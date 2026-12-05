@@ -541,6 +541,8 @@
                                                 prototype. An offer shows its linked number ("Offre n° OFF-…") and its
                                                 badge; with none, "Aucune offre" and "Faire une offre" open the form
                                                 with this match preselected. A non-accepted match has no box.
+                                                #541: the empty box leads with the same decorative offer icon as the
+                                                filled line, "Aucune offre" and "Faire une offre" unchanged.
                                             -->
                                             <div class="match__offer" th:if="${match.accepted}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
@@ -555,7 +557,10 @@
                                                               th:text="${offer.tag.label}" data-match-offer-tag>Brouillon</span>
                                                     </p>
                                                     <th:block th:if="${offer == null}">
-                                                        <p class="match__offer-none" data-match-offer-none>Aucune offre</p>
+                                                        <p class="match__offer-none" data-match-offer-none>
+                                                            <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
+                                                            Aucune offre
+                                                        </p>
                                                         <a class="btn btn--secondary btn--compact match__offer-new"
                                                            data-match-offer-new
                                                            th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>
