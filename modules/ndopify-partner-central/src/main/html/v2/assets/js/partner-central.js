@@ -3129,7 +3129,8 @@
             documents: [],
             initial: { status: "DRAFT", createdAt: -1 }
         },
-        // Match 9006 · sent to the buyer, waiting for the buyer's answer.
+        // Match 9006 · sent to the buyer, waiting for the buyer's answer. #515: the state is AWAITING_BUYER (the
+        // earlier sample's PENDING_BUYER), frozen at sending with a 7-day deadline (a date only).
         8008: {
             matchId: "9006", searchMandateId: "204", listingMandateId: null, listingId: "3002",
             listingType: "RENTAL", selfA: true, selfB: true,
@@ -3137,7 +3138,7 @@
             buyerName: "Sandrine Eboa", ownerName: null,
             price: 230000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
             comment: "Le client demande un bail de 12 mois.", documents: [],
-            initial: { status: "PENDING_BUYER", createdAt: -2, submittedAt: -1 }
+            initial: { status: "AWAITING_BUYER", createdAt: -2, sentAt: -1, deadline: 6 }
         },
         // Match 9004 · forwarded to the owner, the 48 h deadline is the only thing left.
         8009: {
@@ -3267,7 +3268,7 @@
     };
 
     // A closed offer is a record; an open one is what a new offer must wait for (one open offer per match).
-    var OFFER_OPEN = ["DRAFT", "PENDING_BUYER", "SUBMITTED", "PENDING_OWNER"];
+    var OFFER_OPEN = ["DRAFT", "PENDING_BUYER", "SUBMITTED", "PENDING_OWNER", "AWAITING_BUYER", "BUYER_SIGNED"];
     // The listing side reads an offer from the buyer's approval onwards; never a draft, a pending buyer or a buyer's no.
     var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED"];
     // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, closed,
@@ -3275,8 +3276,13 @@
     var OFFER_SECTION_HIDDEN = ["REJECTED", "REJECTED_BY_BUYER", "EXPIRED", "WITHDRAWN", "CLOSED"];
     // The tone says what the reader must do (DESIGN.md, Status badges): info while nothing is asked of the agent,
     // warning when the agent has something to do, success when the deal is done, neutral once it is over.
+    // #515 (approved 2026-12-05): Attente client is neutral (the customer's move), À transmettre warning (A's next
+    // move, #516's send), Refusée par votre client and Expirée warning (A may offer again), Retirée neutral.
     var OFFER_TAGS = {
         DRAFT: ["Brouillon", "info"],
+        AWAITING_BUYER: ["Attente client", "neutral"],
+        BUYER_SIGNED: ["À transmettre", "warning"],
+        BUYER_REFUSED: ["Refusée par votre client", "warning"],
         PENDING_BUYER: ["Attente client", "info"],
         SUBMITTED: ["Transmise", "info"],
         PENDING_OWNER: ["Chez le propriétaire", "info"],
@@ -3365,7 +3371,24 @@
     // The last thing that happened to the offer: what its lists sort on, newest first.
     function offerLastAt(offer) {
         return Math.max(offer.createdAt || 0, offer.submittedAt || 0, offer.buyerApprovedAt || 0,
-            offer.forwardedAt || 0, offer.answeredAt || 0, offer.withdrawnAt || 0, offer.ownerApprovedAt || 0);
+            offer.forwardedAt || 0, offer.answeredAt || 0, offer.withdrawnAt || 0, offer.ownerApprovedAt || 0,
+            offer.sentAt || 0, offer.decidedAt || 0, offer.expiredAt || 0);
+    }
+
+    // #515: the buyer has 7 days from the send (ndopify.offer.buyer.ttl-days); the deadline is shown as a date only.
+    var OFFER_BUYER_TTL_DAYS = 7;
+
+    // #515: "9 déc. 2026 à 14:32", the send, the signature, the refusal and the withdrawal.
+    function offerDateTime(ms) {
+        var d = new Date(ms);
+        return formatShortDate(ms) + " à " + String(d.getHours()).padStart(2, "0") + ":" +
+            String(d.getMinutes()).padStart(2, "0");
+    }
+
+    // #515: an offer awaiting the buyer past its deadline is no longer withdrawable, even before the job closes it.
+    function offerWithdrawable(offer) {
+        return offer.status === "BUYER_SIGNED" ||
+            (offer.status === "AWAITING_BUYER" && (!offer.deadline || offer.deadline > Date.now()));
     }
 
     function offerIsOpen(offer) {
@@ -4454,6 +4477,22 @@
             if (listingSide && offer.status === "PENDING_OWNER") {
                 return "réponse attendue avant le " + tightDate(formatVisitAt(offer.expiresAt));
             }
+            // #515: the buyer's side of a sent offer, each row its step's date; a deadline is a date only.
+            if (offer.status === "AWAITING_BUYER") {
+                return "Envoyée le " + tightDate(formatShortDate(offer.sentAt)) + " · à signer avant le " +
+                    tightDate(formatShortDate(offer.deadline));
+            }
+            if (offer.status === "BUYER_SIGNED") return "Signée le " + tightDate(formatShortDate(offer.decidedAt));
+            if (offer.status === "BUYER_REFUSED") return "Refusée le " + tightDate(formatShortDate(offer.decidedAt));
+            if (offer.status === "EXPIRED" && offer.deadline) {
+                return "Non signée avant le " + tightDate(formatShortDate(offer.deadline));
+            }
+            if (offer.status === "WITHDRAWN" && offer.sentAt) {
+                return "Retirée le " + tightDate(formatShortDate(offer.withdrawnAt));
+            }
+            if (offer.status === "DRAFT") {
+                return "Créée le " + tightDate(formatShortDate(offer.createdAt)) + " · à finir ou à supprimer";
+            }
             return "le " + tightDate(formatShortDate(offerLastAt(offer)));
         }
 
@@ -4490,8 +4529,12 @@
                 return;
             }
             error.hidden = true;
+            // #515: A's thread lists every offer, the closed ones included (the approved thread); the listing side
+            // keeps the offers to follow.
             var offers = (mode === "none" ? [] : (listingSide ? offersOfListing(listing.id) : searchOffers))
-                .filter(offerShownInSection);
+                .filter(function (offer) {
+                    return !listingSide || offerShownInSection(offer);
+                });
             var template = $("[data-offers-template]", section);
             list.textContent = "";
             offers.forEach(function (offer) {
@@ -5365,6 +5408,25 @@
             lock("Cette offre n'existe pas, ou elle a été supprimée.");
             return;
         }
+        // #515 review switch: ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows this offer in
+        // that state with sample dates (not saved), as the approved offer-a.html's states do.
+        var SAMPLE_STATES = {
+            AWAITING_BUYER: { sentAt: -1, deadline: 6 },
+            BUYER_SIGNED: { sentAt: -2, deadline: 5, decidedAt: -1, legalName: record.buyerName,
+                signatureHash: "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd" },
+            BUYER_REFUSED: { sentAt: -2, deadline: 5, decidedAt: -1,
+                refusalComment: "Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA." },
+            EXPIRED: { sentAt: -8, deadline: -1, expiredAt: -1 },
+            WITHDRAWN: { sentAt: -2, deadline: 5, withdrawnAt: -1 }
+        };
+        var sample = SAMPLE_STATES[params.get("status")];
+        if (sample && record.searchMandateId) {
+            record.status = params.get("status");
+            Object.keys(sample).forEach(function (key) {
+                var value = sample[key];
+                record[key] = typeof value === "number" ? Date.now() + value * DAY_MS : value;
+            });
+        }
         var reader = offerReader(record, params.get("as"));
         if (!reader.a && !reader.b) {
             lock(reader.locked === "stage"
@@ -5403,13 +5465,16 @@
         }
 
         var flash = $("[data-offer-flash]");
-        function showFlash(text, tone) {
+        function showFlash(text, tone, title) {
             tone = tone || "success";
             flash.className = "alert alert--" + tone;
             flash.setAttribute("role", tone === "error" ? "alert" : "status");
             $all("[data-offer-flash-icon]", flash).forEach(function (icon) {
                 icon.hidden = icon.getAttribute("data-offer-flash-icon") !== tone;
             });
+            var flashTitle = $("[data-offer-flash-title]", flash);
+            flashTitle.textContent = title || "";
+            flashTitle.hidden = !title;
             $("[data-offer-flash-text]").textContent = text;
             flash.hidden = false;
             flash.focus();
@@ -5417,14 +5482,42 @@
 
         var OUTCOME_FLASHES = {
             draft: ["success", "Brouillon enregistré. Vous pouvez encore le modifier avant de l'envoyer à votre client."],
-            sent: ["success", "Offre envoyée à votre client. Il l'approuve ou la refuse depuis le lien reçu par e-mail."],
-            withdrawn: ["success", "Offre retirée. Le propriétaire n'aura pas à répondre."],
+            // #515 (approved 2026-12-05): the send and the withdrawal; a 409 says what changed, with its title.
+            sent: ["success", "Offre envoyée à votre client."],
+            withdrawn: ["success", "Offre retirée."],
+            "already-sent": ["warning", "Elle attend la signature de votre client.", "Offre déjà envoyée"],
+            "send-changed": ["warning", "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le.",
+                "Offre non envoyée"],
             forwarded: ["success", "Offre transmise au propriétaire. Réponse attendue sous 48 h."],
             declined: ["success", "Refus déclaré. L'agent de l'acheteur est prévenu."],
             accepted: ["success", "Offre acceptée : le mandat est clôturé et l'annonce retirée du marché."]
         };
         var outcome = OUTCOME_FLASHES[params.get("outcome")];
-        if (outcome) showFlash(outcome[1], outcome[0]);
+        if (outcome) showFlash(outcome[1], outcome[0], outcome[2]);
+
+        // #515: a send refused because the draft can no longer leave (?outcome=send-unpublished|send-match|
+        // send-mandate): a warning flash with the reason and the way back; the draft keeps only its deletion.
+        var BLOCKED_SENDS = {
+            "send-unpublished": ["L'annonce n° " + record.listingId + " n'est plus publiée.", "Voir les biens du mandat",
+                "#matches-title", "L'annonce n'étant plus publiée, ce brouillon ne peut plus partir."],
+            "send-match": ["Votre client n'a plus accepté ce bien.", "Voir les biens du mandat", "#matches-title",
+                "Votre client n'ayant plus accepté ce bien, ce brouillon ne peut plus partir."],
+            "send-mandate": ["Le mandat n° " + record.searchMandateId + " n'est plus actif.", "Voir le mandat", "",
+                "Le mandat n'étant plus actif, ce brouillon ne peut plus partir."]
+        };
+        var blocked = record.status === "DRAFT" ? BLOCKED_SENDS[params.get("outcome")] : null;
+        if (blocked) {
+            var blockedBox = $("[data-offer-blocked]");
+            $("[data-offer-blocked-text]", blockedBox).textContent = blocked[0] + " ";
+            var blockedLink = $("[data-offer-blocked-link]", blockedBox);
+            blockedLink.textContent = blocked[1];
+            blockedLink.href = "../mandate.html?id=" + encodeURIComponent(record.searchMandateId) + blocked[2];
+            blockedBox.hidden = false;
+            blockedBox.focus();
+        }
+        // #515: ?send=1 opens the send's confirmation in the draft's panel, ?withdraw=1 the withdrawal's in the
+        // danger zone, as production's server-rendered steps do.
+        var sending = params.get("send") === "1" && record.status === "DRAFT" && !blocked;
 
         // A refused action (the server's 409): the page keeps its state and says what to do. A forward asks for
         // nothing, and a refusal keeps its reason and comment in the form, so nothing the agent typed is lost.
@@ -5466,6 +5559,9 @@
         var prototypeBox = $("[data-offer-prototype]");
         var buyerApprove = $("[data-offer-buyer-approve]");
         var ownerApprove = $("[data-offer-owner-approve]");
+        var buyerSign = $("[data-offer-buyer-sign]");
+        var buyerRefuse = $("[data-offer-buyer-refuse]");
+        var buyerExpire = $("[data-offer-buyer-expire]");
 
         function paragraph(text, className) {
             var p = document.createElement("p");
@@ -5506,9 +5602,24 @@
             switch (record.status) {
                 case "DRAFT":
                     title = "Brouillon";
-                    // #514: sending is a later story, so a draft carries no send action. #527: one sentence.
-                    body.push("Ce brouillon n'est pas encore parti chez votre client.");
-                    draftOffer = true;
+                    // #527: one sentence. #515: Modifier and Envoyer au client, unless a send was refused.
+                    body.push(blocked ? blocked[3] : "Ce brouillon n'est pas encore parti chez votre client.");
+                    draftOffer = !blocked;
+                    break;
+                // #515: sent to the buyer, frozen; he signs or refuses it from the link he received.
+                case "AWAITING_BUYER":
+                    title = "Envoyée à votre client";
+                    body.push((record.buyerName || "Votre client") + " la signe ou la refuse depuis le lien reçu par e-mail.");
+                    break;
+                case "BUYER_SIGNED":
+                    title = "Signée par votre client";
+                    body.push((record.buyerName || "Votre client") + " a signé ces conditions, qui ne changent plus.");
+                    break;
+                case "BUYER_REFUSED":
+                    tone = "warning";
+                    title = "Offre refusée par votre client";
+                    body.push("Elle est close : faites une nouvelle offre si votre client le souhaite.");
+                    newOffer = reader.a && searchActive();
                     break;
                 case "PENDING_BUYER":
                     title = "En attente de l'accord de votre client";
@@ -5566,6 +5677,12 @@
                 case "WITHDRAWN":
                     tone = "info";
                     title = "Offre retirée";
+                    if (record.sentAt && !record.forwardedAt) {
+                        // #515: withdrawn before or after the buyer's signature.
+                        body.push("Vous l'avez retirée : plus personne n'a à y répondre.");
+                        newOffer = reader.a && searchActive();
+                        break;
+                    }
                     body.push(reader.a
                         ? "Vous l'avez retirée le " + formatDate(record.withdrawnAt) + ". Le propriétaire n'a pas eu à répondre."
                         : "L'agent de l'acheteur l'a retirée le " + formatDate(record.withdrawnAt) + ".");
@@ -5574,6 +5691,12 @@
                 case "EXPIRED":
                     tone = "warning";
                     title = "Offre expirée";
+                    if (record.deadline && !record.forwardedAt) {
+                        // #515: the buyer did not sign before the deadline.
+                        body.push("Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.");
+                        newOffer = reader.a && searchActive();
+                        break;
+                    }
                     body.push("Sans réponse du propriétaire avant le " + formatVisitAt(record.expiresAt) +
                         ". Faites une nouvelle offre si le bien est toujours libre.");
                     newOffer = reader.a && searchActive();
@@ -5589,6 +5712,52 @@
                 draft: draftOffer };
         }
 
+        // #515: the buyer's signature, as the signed contract shows it: the QR code (it opens the public check page),
+        // the signer, the date and time and the hash.
+        function signatureNode() {
+            var box = document.createElement("div");
+            box.className = "signature-qr";
+            var code = document.createElement("a");
+            code.className = "signature-qr__code";
+            code.href = "#";
+            var img = document.createElement("img");
+            img.src = "../assets/images/qr-placeholder.svg";
+            img.width = 96;
+            img.height = 96;
+            img.alt = "Vérifier la signature (QR code)";
+            code.appendChild(img);
+            box.appendChild(code);
+            var lines = document.createElement("div");
+            lines.className = "signature-qr__lines";
+            lines.appendChild(paragraph(record.legalName || record.buyerName || "Votre client"));
+            lines.appendChild(paragraph("Signée le " + offerDateTime(record.decidedAt)));
+            var hash = document.createElement("p");
+            hash.appendChild(document.createTextNode("Hash\u00A0: "));
+            var value = document.createElement("span");
+            value.className = "hash";
+            value.textContent = record.signatureHash || "";
+            hash.appendChild(value);
+            lines.appendChild(hash);
+            box.appendChild(lines);
+            return box;
+        }
+
+        function renderSentDates(row) {
+            if (record.status === "DRAFT") {
+                row("Créée le", formatShortDate(record.createdAt));
+                return;
+            }
+            row("Envoyée au client", offerDateTime(record.sentAt));
+            if (record.status === "AWAITING_BUYER") row("À signer avant le", formatShortDate(record.deadline));
+            if (record.status === "BUYER_SIGNED") row("Signature de votre client", signatureNode());
+            if (record.status === "BUYER_REFUSED") {
+                row("Refusée le", offerDateTime(record.decidedAt));
+                if (record.refusalComment) row("Précisions", "« " + record.refusalComment + " »");
+            }
+            if (record.status === "EXPIRED") row("Délai dépassé le", formatShortDate(record.deadline));
+            if (record.status === "WITHDRAWN") row("Retirée le", offerDateTime(record.withdrawnAt));
+        }
+
         function renderDates() {
             dates.textContent = "";
             function row(label, value) {
@@ -5600,10 +5769,19 @@
                 dt.textContent = label;
                 var dd = document.createElement("dd");
                 dd.className = "review__value";
-                dd.textContent = typeof value === "string" ? value : formatDate(value);
+                if (value instanceof Node) {
+                    dd.appendChild(value);
+                } else {
+                    dd.textContent = typeof value === "string" ? value : formatDate(value);
+                }
                 item.appendChild(dt);
                 item.appendChild(dd);
                 dates.appendChild(item);
+            }
+            // #515: a draft and the buyer's side of a sent offer read the approved rows.
+            if (record.status === "DRAFT" || record.sentAt) {
+                renderSentDates(row);
+                return;
             }
             row("Créée le", record.createdAt);
             row("Envoyée à l'acheteur", record.submittedAt);
@@ -5651,15 +5829,23 @@
                 }
             }
             stateActions.textContent = "";
-            stateActions.hidden = !content.forward && !content.newOffer && !content.draft;
+            stateActions.hidden = (!content.forward && !content.newOffer && !content.draft) ||
+                (content.draft && sending);
             if (content.draft) {
-                // #514: a draft has Modifier here and Supprimer in the ending section; sending is a later story.
+                // #514: a draft has Modifier here and Supprimer in the ending section. #515: and Envoyer au client,
+                // the page's one primary; ?send=1 opens its confirmation in their place.
                 var edit = document.createElement("a");
                 edit.className = "btn btn--outline";
                 edit.href = "new.html?offer=" + encodeURIComponent(record.id);
                 edit.textContent = "Modifier";
                 stateActions.appendChild(edit);
+                var sendLink = document.createElement("a");
+                sendLink.className = "btn btn--primary";
+                sendLink.href = "show.html?id=" + encodeURIComponent(record.id) + "&send=1#send-title";
+                sendLink.textContent = "Envoyer au client";
+                stateActions.appendChild(sendLink);
             }
+            syncSend(content.draft && sending);
             if (content.forward) {
                 var forward = document.createElement("button");
                 forward.type = "button";
@@ -5687,9 +5873,39 @@
         }
 
         function canEnd() {
+            // #515: no danger zone while the send confirmation is open; a sent offer is withdrawable while the buyer
+            // has it (not past its deadline) or once he signed it.
+            if (record.status === "DRAFT" && sending) return false;
+            if (record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED") {
+                return reader.a && offerWithdrawable(record);
+            }
             return reader.a && (record.status === "DRAFT" || record.status === "PENDING_BUYER" ||
                 record.status === "SUBMITTED" || record.status === "PENDING_OWNER");
         }
+
+        // #515: the send's confirmation, in the draft's panel: it names the buyer, the deadline (a date only) and
+        // says the terms freeze. Production renders it server-side on ?send=1 and posts it.
+        var sendForm = $("[data-offer-send-form]");
+        function syncSend(open) {
+            sendForm.hidden = !open;
+            if (!open) return;
+            $("[data-offer-send-buyer]", sendForm).textContent = record.buyerName || "Votre client";
+            $("[data-offer-send-deadline]", sendForm).textContent =
+                formatShortDate(Date.now() + OFFER_BUYER_TTL_DAYS * DAY_MS);
+            $("[data-offer-send-back]", sendForm).href = "show.html?id=" + encodeURIComponent(record.id);
+        }
+        sendForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var submit = $("button[type=submit]", sendForm);
+            if (submit.getAttribute("aria-disabled") === "true") return;
+            submit.setAttribute("aria-disabled", "true");
+            var now = Date.now();
+            record.status = "AWAITING_BUYER";
+            record.sentAt = now;
+            record.deadline = now + OFFER_BUYER_TTL_DAYS * DAY_MS;
+            saveOfferRecord(record);
+            window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=sent";
+        });
 
         function syncEnding() {
             var possible = canEnd();
@@ -5701,6 +5917,10 @@
                 return;
             }
             var draft = record.status === "DRAFT";
+            // #515: the withdrawal of an offer the buyer has, or has signed.
+            var buyerText = record.status === "BUYER_SIGNED"
+                ? "La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif."
+                : "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.";
             endingOpen.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
             // #527: the danger zone's heading names the action and stays when the confirmation opens.
             endingTitle.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
@@ -5709,13 +5929,27 @@
                 : "L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.";
             endingText.textContent = draft
                 ? "Le brouillon " + record.id + " sera supprimé et le bien pourra recevoir une autre offre. Définitif."
-                : "Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec " +
+                : record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED" ? buyerText
+                    : "Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec " +
                     "un nouvel accord de votre client. Définitif.";
             endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
         }
 
         // The prototype's two approvals, marked as such: the customers answer on the e-signature portal.
         function syncPrototype() {
+            // #515: the buyer signs, refuses or lets the deadline pass on the e-signature portal.
+            var awaiting = record.status === "AWAITING_BUYER" && reader.a;
+            buyerSign.hidden = !awaiting;
+            buyerRefuse.hidden = !awaiting;
+            buyerExpire.hidden = !awaiting;
+            if (awaiting) {
+                prototypeBox.hidden = false;
+                buyerApprove.hidden = true;
+                ownerApprove.hidden = true;
+                $("[data-offer-prototype-text]").textContent =
+                    "Votre client signe ou refuse depuis le portail de signature, hors de cette page.";
+                return;
+            }
             var showBuyerDemo = record.status === "PENDING_BUYER" && reader.a;
             var showOwnerDemo = record.status === "PENDING_OWNER";
             prototypeBox.hidden = !showBuyerDemo && !showOwnerDemo;
@@ -5817,6 +6051,25 @@
             }, 600);
         }
 
+        // #515: the buyer's three answers, simulated (the e-signature portal records them).
+        buyerSign.addEventListener("click", function () {
+            if (record.status !== "AWAITING_BUYER") return;
+            transition({ status: "BUYER_SIGNED", decidedAt: Date.now(), legalName: record.buyerName,
+                signatureHash: "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd" },
+            "Votre client a signé l'offre.");
+        });
+        buyerRefuse.addEventListener("click", function () {
+            if (record.status !== "AWAITING_BUYER") return;
+            transition({ status: "BUYER_REFUSED", decidedAt: Date.now(),
+                refusalComment: "Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA." },
+            "Votre client a refusé l'offre.");
+        });
+        buyerExpire.addEventListener("click", function () {
+            if (record.status !== "AWAITING_BUYER") return;
+            transition({ status: "EXPIRED", deadline: Date.now() - 1, expiredAt: Date.now() },
+                "Votre client n'a pas signé à temps.");
+        });
+
         $("[data-offer-buyer-approve]").addEventListener("click", function () {
             if (record.status !== "PENDING_BUYER") return;
             transition({ status: "SUBMITTED", buyerApprovedAt: Date.now() },
@@ -5899,12 +6152,20 @@
             endingSubmit.textContent = "Retrait…";
             window.setTimeout(function () {
                 record.withdrawnAt = Date.now();
-                transition({ status: "WITHDRAWN" }, "Offre retirée. Le propriétaire n'aura pas à répondre.");
+                transition({ status: "WITHDRAWN" }, record.sentAt ? "Offre retirée."
+                    : "Offre retirée. Le propriétaire n'aura pas à répondre.");
             }, 600);
         });
 
         renderState();
         if (params.get("decline") === "1" && reader.b && canRelay()) showDecline(true);
+        // #515: ?withdraw=1#withdraw-title opens the withdrawal's confirmation in the danger zone.
+        if (params.get("withdraw") === "1" && !ending.hidden && record.status !== "DRAFT") {
+            endingButtons.hidden = true;
+            endingLead.hidden = true;
+            endingOpen.setAttribute("aria-expanded", "true");
+            endingForm.hidden = false;
+        }
     }
 
     /* ---------- offer/new.html — write and save a draft (#514) ---------- */
