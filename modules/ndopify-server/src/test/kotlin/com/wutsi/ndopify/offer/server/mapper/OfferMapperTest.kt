@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.offer.server.mapper
 
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.DocumentType
@@ -20,6 +23,7 @@ import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.util.jpa.JsonHelper
 import tools.jackson.databind.json.JsonMapper
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.util.Date
 import kotlin.test.Test
@@ -31,7 +35,8 @@ import kotlin.test.assertTrue
 /** Maps an offer and the mandate documents it announces; never a page, a path nor a URL. */
 class OfferMapperTest {
     private val codec = DocumentDataCodec(JsonHelper(JsonMapper.builder().build()))
-    private val mapper = OfferMapper(MandateDocumentMapper(codec))
+    private val clock = mock<Clock>()
+    private val mapper = OfferMapper(MandateDocumentMapper(codec), clock)
 
     private val mandate = MandateEntity(id = 1L)
     private val match = MatchEntity(id = 2L)
@@ -190,6 +195,25 @@ class OfferMapperTest {
         assertEquals(Date(6000), offer.expiredAt)
         assertNull(offer.contentHash) // Only the buyer's read carries it
         assertTrue(offer.signatures.isEmpty())
+    }
+
+    @Test
+    fun `a late offer reads EXPIRED in the page and the thread`() {
+        doReturn(5000L).whenever(clock).millis()
+        val late = entity().copy(status = OfferStatus.AWAITING_BUYER, deadline = Date(4000))
+
+        assertEquals(OfferStatus.EXPIRED, mapper.toOffer(late, emptyList(), withDocumentIds = true).status)
+        assertEquals(OfferStatus.EXPIRED, mapper.toSummary(late).status)
+    }
+
+    @Test
+    fun `an offer before its deadline, or answered, keeps its status`() {
+        doReturn(5000L).whenever(clock).millis()
+        val awaiting = entity().copy(status = OfferStatus.AWAITING_BUYER, deadline = Date(6000))
+        val signed = entity().copy(status = OfferStatus.BUYER_SIGNED, deadline = Date(4000))
+
+        assertEquals(OfferStatus.AWAITING_BUYER, mapper.toSummary(awaiting).status)
+        assertEquals(OfferStatus.BUYER_SIGNED, mapper.toSummary(signed).status)
     }
 
     @Test

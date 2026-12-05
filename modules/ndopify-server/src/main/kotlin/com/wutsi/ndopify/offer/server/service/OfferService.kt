@@ -47,8 +47,9 @@ import java.util.Date
 
 /**
  * An agent drafts an offer from an ACCEPTED match of its APPROVED SEARCH mandate. The match is the authority: its
- * PUBLISHED listing is the property, never a client-sent one, and one open offer ([OfferStatuses.OPEN]) exists per
- * mandate × listing. Only a DRAFT is edited or deleted; [OfferSendService] sends it.
+ * PUBLISHED listing is the property, never a client-sent one, and one open offer ([OfferStatuses.isOpen]) exists per
+ * mandate × listing. Every read shows the status the offer has now: a late one reads `EXPIRED` ([OfferMapper]).
+ * Only a DRAFT is edited or deleted; [OfferSendService] sends it.
  */
 @Service
 class OfferService(
@@ -78,8 +79,9 @@ class OfferService(
      * [ErrorCode.MATCH_NOT_ACCEPTED], 404 [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400
      * [ErrorCode.HTTP_INVALID_PARAMETER] on `matchId` (the listing's type differs from the mandate's), 409
      * [ErrorCode.OFFER_ALREADY_EXISTS] with `data["offerId"]` (an open offer holds the listing; a refused, withdrawn
-     * or expired one frees it), 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `price`, `earnestMoney`, `leaseTerm`,
-     * `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written on a refusal.
+     * or expired one frees it, and so does a late one, [OfferStatuses.isLate], before the expiry job closes it), 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `price`, `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`,
+     * `comment`, then on `documentIds`. Nothing is written on a refusal.
      *
      * The one-open-offer check runs under the mandate's lock, so two creates for the same mandate × listing run one
      * after the other; the number is generated last, in this transaction.
@@ -113,13 +115,12 @@ class OfferService(
 
         // Locked before the existence check: a second create for the same listing waits, then sees the first's row
         mandateService.findById(mandate.id!!, forUpdate = true)
-        if (dao.existsByMandateIdAndListingIdAndStatusIn(mandate.id!!, listing.id!!, OfferStatuses.OPEN)) {
-            val existing = dao.findFirstByMandateIdAndListingIdAndStatusInOrderByIdAsc(
-                mandate.id!!,
-                listing.id!!,
-                OfferStatuses.OPEN,
-            )
-            throw conflict(ErrorCode.OFFER_ALREADY_EXISTS, mapOf("offerId" to (existing?.id ?: -1)))
+        val now = Date(clock.millis())
+        val existing = dao
+            .findByMandateIdAndListingIdAndStatusInOrderByIdAsc(mandate.id!!, listing.id!!, OfferStatuses.OPEN)
+            .firstOrNull { offer -> OfferStatuses.isOpen(offer, now) }
+        if (existing != null) {
+            throw conflict(ErrorCode.OFFER_ALREADY_EXISTS, mapOf("offerId" to (existing.id ?: -1)))
         }
 
         val rental = mandate.listingType == ListingType.RENTAL
@@ -137,7 +138,6 @@ class OfferService(
         // Last, once everything is valid: the sequence stays locked until the commit
         val tenantId = TenantContext.get() ?: throw IllegalStateException("No tenant in context")
         val tenant = tenantService.findById(tenantId)
-        val now = Date(clock.millis())
         val number = numberGenerator.generate(tenantId, now.toInstant(), ZoneId.of(tenant.timeZone))
         return dao.save(
             OfferEntity(

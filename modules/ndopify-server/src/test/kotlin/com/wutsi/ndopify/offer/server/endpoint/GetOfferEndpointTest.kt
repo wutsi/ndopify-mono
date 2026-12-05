@@ -100,6 +100,18 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `an offer past its deadline reads expired before the job runs`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'AWAITING_BUYER', deadline = '2026-01-17 10:00:00' WHERE id = 5001",
+        )
+
+        assertEquals(OfferStatus.EXPIRED, get(5001).status)
+        // Nothing is written: the job closes it
+        val stored = jdbc.queryForObject("SELECT status FROM T_OFFER WHERE id = 5001", String::class.java)
+        assertEquals("AWAITING_BUYER", stored)
+    }
+
+    @Test
     fun `leaves out a deleted document`() {
         jdbc.update("DELETE FROM T_OFFER_DOCUMENT WHERE document_id = 1002")
         jdbc.update("DELETE FROM T_MANDATE_DOCUMENT WHERE id = 1002")

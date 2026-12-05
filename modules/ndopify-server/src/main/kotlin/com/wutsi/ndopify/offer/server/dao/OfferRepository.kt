@@ -18,19 +18,15 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
     /** The whole set of a mandate's offers, for the thread's total. */
     fun countByMandateId(mandateId: Long): Long
 
-    /** Whether the mandate has an offer in [statuses] on the listing: one open offer per mandate × listing. */
-    fun existsByMandateIdAndListingIdAndStatusIn(
+    /**
+     * The mandate's offers in [statuses] on the listing, oldest first: the one-open-offer check, which then leaves out
+     * a late one (`OfferStatuses.isLate`), and the conflict names the first left.
+     */
+    fun findByMandateIdAndListingIdAndStatusInOrderByIdAsc(
         mandateId: Long,
         listingId: Long,
         statuses: Collection<OfferStatus>,
-    ): Boolean
-
-    /** The open offer the create conflict names. */
-    fun findFirstByMandateIdAndListingIdAndStatusInOrderByIdAsc(
-        mandateId: Long,
-        listingId: Long,
-        statuses: Collection<OfferStatus>,
-    ): OfferEntity?
+    ): List<OfferEntity>
 
     // Serializes the transitions of an offer (send, sign, refuse, withdraw, expire): each re-checks the status and the
     // deadline under the lock, so concurrent ones end in exactly one outcome. Take it before the offer is loaded in the

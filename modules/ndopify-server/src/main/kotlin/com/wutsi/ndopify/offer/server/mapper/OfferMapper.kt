@@ -10,9 +10,12 @@ import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
+import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import org.springframework.stereotype.Service
+import java.time.Clock
+import java.util.Date
 
 /**
  * Maps an offer to its contract: its terms and money in the tenant's currency, its summary for the mandate's thread,
@@ -20,9 +23,15 @@ import org.springframework.stereotype.Service
  * picks them). A document is only ever projected as its type, title and extracted figures ([toOfferDocument]), never
  * a page, a path, a storage URL nor its raw data. The content hash is mapped for the buyer's read only (the caller
  * passes it); a signature's evidence (IP address, user agent, salt, e-mail) is never mapped.
+ *
+ * Every read maps the status the offer has now ([OfferStatuses.status]): a late offer reads `EXPIRED` for its agent,
+ * its thread and its buyer alike, before the expiry job closes it.
  */
 @Service
-class OfferMapper(private val documentMapper: MandateDocumentMapper) {
+class OfferMapper(
+    private val documentMapper: MandateDocumentMapper,
+    private val clock: Clock,
+) {
     fun toOffer(
         entity: OfferEntity,
         documents: List<OfferDocument>,
@@ -37,7 +46,7 @@ class OfferMapper(private val documentMapper: MandateDocumentMapper) {
             mandateId = entity.mandate.id ?: -1,
             matchId = entity.match.id ?: -1,
             listingId = entity.listing.id ?: -1,
-            status = entity.status,
+            status = OfferStatuses.status(entity, now()),
             listingType = entity.listing.listingType,
             price = Money(entity.price, entity.currencyCode, entity.pricePeriodicityType),
             advanceRent = entity.advanceRent,
@@ -69,7 +78,7 @@ class OfferMapper(private val documentMapper: MandateDocumentMapper) {
             mandateId = entity.mandate.id ?: -1,
             matchId = entity.match.id ?: -1,
             listingId = entity.listing.id ?: -1,
-            status = entity.status,
+            status = OfferStatuses.status(entity, now()),
             listingType = entity.listing.listingType,
             price = Money(entity.price, entity.currencyCode, entity.pricePeriodicityType),
             deadline = entity.deadline,
@@ -111,6 +120,8 @@ class OfferMapper(private val documentMapper: MandateDocumentMapper) {
         eSignaturePortalUrl?.takeIf { it.isNotBlank() }?.let { url ->
             "${url.trimEnd('/')}/verify/offers/$offerId/$signatureHash"
         }
+
+    private fun now(): Date = Date(clock.millis())
 
     /** A mandate document's current projection: what a DRAFT shows, and what a send freezes. */
     fun toOfferDocument(entity: MandateDocumentEntity): OfferDocument {

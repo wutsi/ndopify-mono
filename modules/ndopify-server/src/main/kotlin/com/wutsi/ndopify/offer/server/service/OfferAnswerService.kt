@@ -20,6 +20,7 @@ import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
+import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredEvent
 import com.wutsi.ndopify.offer.server.mapper.OfferMapper
@@ -76,8 +77,8 @@ class OfferAnswerService(
 
     /**
      * The offer behind the buyer's link, as frozen when it was sent: its terms, the snapshot of its documents (never
-     * their ids), the buyer's name, its [Offer.contentHash] — which his sign or refuse sends back — and his answers. An
-     * offer still awaiting him past its deadline reads `EXPIRED`, before the expiry job runs. Errors, in order: 404
+     * their ids), the buyer's name, its [Offer.contentHash] — which his sign or refuse sends back — and his answers. A
+     * late offer ([OfferStatuses.isLate]) reads `EXPIRED`, before the expiry job runs. Errors, in order: 404
      * [ErrorCode.OFFER_NOT_FOUND] (an unknown link, a DRAFT, another tenant's), 401 without a token, 403
      * [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer from the e-signature portal).
      */
@@ -85,7 +86,6 @@ class OfferAnswerService(
     fun findByLink(linkId: String): Offer {
         val offer = dao.findByLinkId(linkId)?.takeIf { it.status != OfferStatus.DRAFT } ?: throw notFound()
         val customer = access.ensureIsBuyer(offer)
-        val status = if (isLate(offer, now())) OfferStatus.EXPIRED else offer.status
         return mapper.toOffer(
             entity = offer,
             documents = offerService.documents(offer, offer.mandate),
@@ -93,7 +93,7 @@ class OfferAnswerService(
             customerName = customer.party.fullName(),
             signatures = offerService.signatures(offer),
             contentHash = offer.contentHash,
-        ).copy(status = status)
+        )
     }
 
     /**
@@ -207,7 +207,7 @@ class OfferAnswerService(
     fun expire(id: Long): Boolean {
         val offer = dao.findByIdForUpdate(id) ?: return false
         val now = now()
-        if (!isLate(offer, now)) {
+        if (!OfferStatuses.isLate(offer, now)) {
             return false
         }
         close(offer, OfferStatus.EXPIRED, OfferAnswerOutcome.EXPIRED, Date(now.time / 1000 * 1000))
@@ -235,7 +235,7 @@ class OfferAnswerService(
             throw conflict(ErrorCode.OFFER_NOT_AWAITING_BUYER)
         }
         val now = now()
-        if (isLate(offer, now)) {
+        if (OfferStatuses.isLate(offer, now)) {
             throw conflict(ErrorCode.OFFER_EXPIRED)
         }
         val frozen = offer.contentHash
@@ -281,9 +281,6 @@ class OfferAnswerService(
             throw invalid("contentHash")
         }
     }
-
-    private fun isLate(offer: OfferEntity, now: Date): Boolean =
-        offer.status == OfferStatus.AWAITING_BUYER && offer.deadline?.before(now) == true
 
     private fun now(): Date = Date(clock.millis())
 

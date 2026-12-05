@@ -15,6 +15,7 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.SendOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.event.OfferSentEvent
 import com.wutsi.ndopify.offer.server.mail.OfferSentMailet
 import com.wutsi.ndopify.util.jpa.JsonHelper
@@ -139,9 +140,9 @@ class OfferSendService(
         val mandate = mandateService.findById(offer.mandate.id ?: -1)
         access.ensureIsAgent(mandate)
         val now = Date(clock.millis())
-        val withdrawable = when (offer.status) {
-            OfferStatus.AWAITING_BUYER -> offer.deadline?.before(now) != true
-            OfferStatus.BUYER_SIGNED -> true
+        // A late offer ([OfferStatuses.isLate]) is already expired
+        val withdrawable = when (OfferStatuses.status(offer, now)) {
+            OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED -> true
             else -> false
         }
         if (!withdrawable) {

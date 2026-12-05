@@ -6,8 +6,10 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,6 +18,9 @@ import kotlin.test.assertFalse
 /** The mandate's *Offres* thread: its agent or an admin, newest first, summaries only. */
 @Sql(value = ["/db/test/clean.sql", "/db/test/offer/OfferEndpoint.sql"])
 class SearchOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
+
     @Test
     fun `requires mandate-id`() {
         val response = rest.getForEntity("/v1/offers", ErrorResponse::class.java)
@@ -41,6 +46,17 @@ class SearchOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(listOf(108L, 107L), offers.map { it.listingId })
         assertEquals(listOf(1L, 1L), offers.map { it.mandateId })
         assertEquals(2L, response.body!!.total)
+    }
+
+    @Test
+    fun `an offer past its deadline reads expired in the thread`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'AWAITING_BUYER', deadline = '2026-01-17 10:00:00' WHERE id = 5001",
+        )
+
+        val offers = rest.getForEntity("/v1/offers?mandate-id=1", SearchOfferResponse::class.java).body!!.offers
+
+        assertEquals(OfferStatus.EXPIRED, offers.first { it.id == 5001L }.status)
     }
 
     @Test
