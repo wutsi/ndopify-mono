@@ -157,11 +157,17 @@ For `UI: no`, skip this step.
 ## 3. Plan
 
 Use `superpowers:writing-plans`, passing the enriched story body and, for `UI: yes`, the approved prototype as the
-design. Write the plan to `<plans.dir>/<plans.naming.pattern>` from the profile. Build `<title>` with
-`plans.naming.title` and `plans.naming.max_title_length`: lowercase, accents removed, non-alphanumeric runs collapsed
-to one `-`, at most that many characters. For example, issue `123` titled *Add CSV export* becomes
+design. Resolve the plan's directory first, then write the plan to `<plan-dir>/<plans.naming.pattern>`. Build
+`<title>` with `plans.naming.title` and `plans.naming.max_title_length`: lowercase, accents removed, non-alphanumeric
+runs collapsed to one `-`, at most that many characters. For example, issue `123` titled *Add CSV export* becomes
 `123-add-csv-export.md`. The filename is part of the contract: if the skill proposes its dated filename, use this name
 instead.
+
+Resolve `<plan-dir>` from the story's design home: read the story's parent (`gh issue view <id> --json parent`, or its
+`Part of #N` line when the sub-issue link is absent), then the epic body's `**PRD:**` link. An epic citing a PRD files
+the plan at `<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>`; a story with no PRD, or an epic citing none, files it at
+`<plans.dir>`. An epic citing several PRDs, and a PRD link that does not resolve to a folder committed on the default
+branch, are a stop and ask — never guess the location.
 
 The plan treats the approved prototype as the baseline: for `UI: yes`, its first implementation step ports the
 approved prototype into the production templates/components and updates the module's `prototype.dir` standing
@@ -183,7 +189,7 @@ is not `push`, stop and ask: this agent publishes by pushing the plan to the def
 git -C <worktree> status --porcelain
 git fetch origin
 git -C <worktree> rebase origin/<repository.default_branch>
-git -C <worktree> add <plans.dir>/<id>-<title>.md
+git -C <worktree> add <plan-dir>/<id>-<title>.md
 git -C <worktree> add MEMORY.md                  # only when the plan produced a lesson
 git -C <worktree> add <prototype-paths>          # UI: yes only, from the PRD's prototype/ or the profile's prototype.dir
 git -C <worktree> diff --cached --name-only      # only the plan, MEMORY.md when added, the prototype files
@@ -222,7 +228,7 @@ Comment the plan's URL — and, for `UI: yes`, the prototype paths — on the st
 `tracker.statuses.ready` with the ids you read above:
 
 ```bash
-gh issue comment <id> --body "Plan: https://github.com/<owner>/<repo>/blob/<repository.default_branch>/<plans.dir>/<id>-<title>.md
+gh issue comment <id> --body "Plan: https://github.com/<owner>/<repo>/blob/<repository.default_branch>/<plan-dir>/<id>-<title>.md
 Prototype: <prototype-paths>"
 gh project item-edit --project-id <project-id> --id <item-id> \
   --field-id <status-field-id> --single-select-option-id <ready-option-id>
@@ -259,8 +265,8 @@ without the prototype approved and committed.
 
 - every open question is answered, or recorded as an assumption in the story;
 - for `UI: yes`, the approved prototype is committed and linked from the story;
-- the plan is on the default branch as `<plans.dir>/<id>-<title>.md` (verify with
-  `git fetch && git log --oneline origin/<repository.default_branch> -- <plans.dir>/<id>-<title>.md`);
+- the plan is on the default branch as `<plan-dir>/<id>-<title>.md` (verify with
+  `git fetch && git log --oneline origin/<repository.default_branch> -- <plan-dir>/<id>-<title>.md`);
 - every open story-level prerequisite named by the plan has a `blockedBy` link, and no parent, shared-code or closed
   story is linked;
 - the grooming worktree and its branch are removed (a gate keeps them for the resume);

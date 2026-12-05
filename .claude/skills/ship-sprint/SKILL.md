@@ -16,7 +16,8 @@ Ready. An id that is not in Ready is not added.
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
 `MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
 supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`, `plans.dir`,
-`version_file` and `shared_modules`. If the profile is missing or its `platform` is not `github`, stop and ask.
+`plans.prd_subdir`, `prd.dir`, `version_file` and `shared_modules`. If the profile is missing or its `platform` is not
+`github`, stop and ask.
 
 ## Preconditions
 
@@ -103,10 +104,11 @@ prose such as "Part of #294" or "after #297" is ignored.
 
 ### Plan modules
 
-For every queued story, read its plan at `<plans.dir>/<id>-*.md` and collect every `modules/<name>` path it names in
-*Global Constraints* and *File Structure*. A story whose plan is missing, or whose modules cannot be read there, is a
-stop and ask — never guess them from the title. These modules are the *Modules* column of the run file and the input
-of the pairing rule.
+For every queued story, read its plan like the analyst files it: under `<plans.dir>/<id>-*.md`, or, when the story's
+epic cites a PRD, under `<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>/<id>-*.md`. Collect every `modules/<name>` path it
+names in *Global Constraints* and *File Structure*. A story whose plan is missing, whose epic's PRD link does not
+resolve, or whose modules cannot be read there, is a stop and ask — never guess them from the title. These modules are
+the *Modules* column of the run file and the input of the pairing rule.
 
 ## Lanes
 

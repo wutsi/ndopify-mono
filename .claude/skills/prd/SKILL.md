@@ -30,7 +30,7 @@ Neither phase re-asks what the product document or the other phase settled.
 Create `<prd.dir>/<NNN>-<slug>/` and write its `README.md` from `prd-template.md` in this directory:
 
 - `NNN` is the next free three-digit number in `<prd.dir>/README.md`; never reuse one. The folder is `NNN-<slug>`.
-- The folder is the PRD's home: `README.md` (the PRD), `prototype/` (the HTML the designer builds), `images/` (screenshots and diagrams the PRD embeds). Add the artifact folders as their content arrives.
+- The folder is the PRD's home: `README.md` (the PRD), `prototype/` (the HTML the designer builds), `images/` (screenshots and diagrams the PRD embeds), `plans/` (the plans of the epic's stories). Add the artifact folders as their content arrives.
 - Add or update the PRD's row in `<prd.dir>/README.md`: number, slug, status, story link, prototype path. Status is `draft` until the owner approves, then `ready`; the product-manager fills the prototype column after approving the prototype. When the index does not exist, create it with those columns.
 - Set the header's `UI: yes|no` during the interview; a `yes` makes §6 and §11 required.
 - Cite the PRD as `PRD-NNN` in the story body; the id survives a folder rename.

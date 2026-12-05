@@ -203,6 +203,7 @@ No project glossary exists; these terms move to `GLOSSARY.md` when the offer mod
 - **Story:** #513 · PRD-001
 - **Module(s):** `ndopify-server`, `ndopify-dto`, `ndopify-partner-central`, `ndopify-esignature`, `ndopify-web`
 - **Prototype directory:** `prototype/` in this PRD's folder
+- **Plans:** `plans/` in this PRD's folder
 - **Screens & states:** see §6 (do not repeat)
 - **Sample data:** rental and sale offers in every state, each started from an accepted match and its card; an
   own-inventory one; a co-brokerage one; a relayed refusal; a fall-through; a closed deal naming its offer

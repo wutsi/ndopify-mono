@@ -4,7 +4,8 @@ One folder per PRD, named `<NNN>-<slug>/`:
 
 - `README.md` — the PRD itself;
 - `prototype/` — the HTML the designer builds and the user approves;
-- `images/` — screenshots and diagrams the PRD embeds.
+- `images/` — screenshots and diagrams the PRD embeds;
+- `plans/` — the plans of the stories under the PRD's epic, and only them.
 
 The number is allocated from the table below, never reused, and cited as `PRD-NNN` in stories, plans and branches.
 
