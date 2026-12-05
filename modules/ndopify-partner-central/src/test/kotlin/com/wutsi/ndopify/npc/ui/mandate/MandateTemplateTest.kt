@@ -2569,7 +2569,8 @@ class MandateTemplateTest {
 
     @Test
     fun `a sale's co-brokerage section reads the share, the estimate and the base`() {
-        doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+        doReturn(MANDATE.copy(mandateType = MandateType.LISTING, listingType = ListingType.SALE))
+            .whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
             .whenever(mandateClient).coBrokerage(201)
 
@@ -2590,6 +2591,7 @@ class MandateTemplateTest {
 
     @Test
     fun `the contract terms section sits above the co-brokerage`() {
+        doReturn(MANDATE.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
 
         val page = render(get("/mandates/201"))
@@ -2601,7 +2603,8 @@ class MandateTemplateTest {
 
     @Test
     fun `a closed mandate's co-brokerage has no modifier`() {
-        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(MANDATE.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+            .whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
 
         val section = coBrokerageSection()
@@ -2628,10 +2631,24 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `no co-brokerage read renders no section`() {
+    fun `a listing mandate without a readable offer renders no section`() {
+        doReturn(MANDATE.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+
         val page = render(get("/mandates/201"))
 
         assertNull(page.selectFirst("[data-co-brokerage]"))
+    }
+
+    @Test
+    fun `a search mandate renders no section and reads no offer`() {
+        // MANDATE is a SEARCH one: its share is never consumed (#525), even when an offer could be read
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+        doReturn(CoBrokerage(50)).whenever(mandateClient).coBrokerage(201)
+
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-co-brokerage]"))
+        verify(mandateClient, never()).coBrokerage(201)
     }
 
     private fun coBrokerageSection() = render(get("/mandates/201")).selectFirst("[data-co-brokerage]")

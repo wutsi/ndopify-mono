@@ -25,8 +25,8 @@ import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 
 /**
- * The co-brokerage page of one of the agent's mandates (`mandate/co-brokerage.html`), reached from the mandate page's
- * *Modifier*. The agent sets the share of its own commission a co-broking agent earns (a whole number 0..50, 50 by
+ * The co-brokerage page of one of the agent's LISTING mandates (`mandate/co-brokerage.html`), reached from the
+ * mandate page's *Modifier*. The agent sets the share of its own commission a co-broking agent earns (a whole number 0..50, 50 by
  * default): a mandate condition, not a contract term, so the page never shows nor changes the contract.
  *
  * `GET /mandates/{id}/co-brokerage` pre-fills the form from the mandate's offer and repeats that offer above the field
@@ -36,6 +36,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * ndopify-server's own co-brokerage action — never the mandate's update, which would cancel a contract out for
  * signature — and comes back to the mandate page with [MandateController.CO_BROKERAGE_SAVED]; a 403 / 404 / 409 (the
  * mandate moved on) is [MandateController.CHANGED], anything else [MandateController.FAILED].
+ *
+ * Only a LISTING mandate has a share to set: a SEARCH mandate's share is never consumed (#525), so its direct `GET` and
+ * `POST` go back to its mandate page first, with no flash, no read of the offer and no write (the server would answer
+ * 400 `MANDATE_NOT_LISTING`).
  *
  * The form posts without any script: the rules mirror ndopify-server's.
  */
@@ -60,6 +64,7 @@ class MandateCoBrokerageController(
         val agent = currentAgent.get() ?: throw SignInRequiredException()
 
         val mandate = id.toLongOrNull()?.let { load(it) } ?: return "redirect:/"
+        if (mandate.mandateType != MandateType.LISTING) return back(mandate.id)
         if (mandate.status !in MandateRules.ACTIVE) {
             return "redirect:/mandates/${mandate.id}"
         }
@@ -90,6 +95,7 @@ class MandateCoBrokerageController(
         val agent = currentAgent.get() ?: throw SignInRequiredException()
 
         val mandate = load(id) ?: return "redirect:/"
+        if (mandate.mandateType != MandateType.LISTING) return back(id)
         val errors = MandateCoBrokerageRules.errors(form)
         if (errors.isNotEmpty()) {
             if (mandate.status !in MandateRules.ACTIVE) {
@@ -151,8 +157,8 @@ class MandateCoBrokerageController(
         lookup("mandate $id") { mandateClient.get(id) }
 
     /**
-     * Whether the mandate's listing is published: false without a listing (a SEARCH mandate included), null when the
-     * read failed — the server would then refuse the write, so the page goes back instead of rendering a form.
+     * Whether the mandate's listing is published: false without a listing (a SEARCH mandate, defensively: it never gets
+     * here), null when the read failed — the server would then refuse the write, so the page goes back instead of rendering a form.
      */
     private fun published(mandate: Mandate, agent: Agent): Boolean? {
         if (mandate.mandateType != MandateType.LISTING) return false

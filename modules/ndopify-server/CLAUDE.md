@@ -406,15 +406,18 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   percentage 0..50, `ndopify.mandate.co-brokerage.rate` (50) on creation, a mandate condition and never a contract
   term: `GET|POST /v1/mandates/{id}/co-brokerage` (`MandateEndpoints`, `CoBrokerage(rate, amount, base)` /
   `UpdateMandateCoBrokerageRequest(rate, version)`) is its own action, for the assigned agent or an admin (404
-  `MANDATE_NOT_FOUND` → 403 `MANDATE_ACCESS_DENIED` → 409 `MANDATE_ALREADY_CLOSED` → 409
+  `MANDATE_NOT_FOUND` → 403 `MANDATE_ACCESS_DENIED` → 400 `MANDATE_NOT_LISTING` on a SEARCH mandate, whatever its
+  status (#525, `MandateService.ensureIsListing`, the read included) → 409 `MANDATE_ALREADY_CLOSED` → 409
   `MANDATE_CO_BROKERAGE_LOCKED` on a LISTING mandate whose listing has a `published_at` (#440) → 400
   `HTTP_INVALID_PARAMETER` on `rate` → 409 `MANDATE_VERSION_CONFLICT`), under the mandate's lock, and leaves the
   contract's status, content and signature request untouched (it never goes through `POST /{id}`, which would cancel
   a PENDING_APPROVAL contract). The lock keys on `published_at != null` (ever published: PUBLISHED, SOLD and RENTED
   alike), and comes from the listing domain through the mandate's `MandateListingPublication` interface, implemented
   by `ListingMandatePublication` over `ListingRepository.existsByMandateIdAndPublishedAtIsNotNull`: the mandate never
-  depends on the listing one, and the write stores nothing. A SEARCH mandate, and a LISTING mandate whose listing is
-  unpublished or absent, stay editable; the listing projection and the co-brokerage e-mail are unchanged.
+  depends on the listing one, and the write stores nothing. Only a LISTING mandate has the action (#525): the offer
+  agents see comes from the listing's mandate, so a SEARCH mandate's stored rate (the column and its default stay) is
+  inert and both endpoints answer 400 `MANDATE_NOT_LISTING`; a LISTING mandate whose listing is unpublished or absent
+  stays editable. The listing projection and the co-brokerage e-mail are unchanged.
   **Nationality** (#448): `T_MANDATE.nationality` (`V31_0`, `VARCHAR(2) NULL`, no backfill) is the customer's
   nationality given with that mandate, an ISO 3166-1 alpha-2 code — stored on the mandate only, never on
   `T_CUSTOMER` / `T_PARTY`, so correcting it on one mandate never changes the customer's others. `MandateNationality`

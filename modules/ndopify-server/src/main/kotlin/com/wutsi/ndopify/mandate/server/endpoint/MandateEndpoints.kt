@@ -100,18 +100,24 @@ class MandateEndpoints(
     }
 
     /**
-     * The mandate's co-brokerage offer, for its agent (or an admin): the share and the estimate on its own figures.
-     * Never the customer's: the offer is an arrangement between agents, and the contract it derives from states the
-     * full commission.
+     * The co-brokerage offer of a LISTING mandate, for its agent (or an admin): the share and the estimate on its own
+     * figures. Never the customer's: the offer is an arrangement between agents, and the contract it derives from
+     * states the full commission. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED], 400 [ErrorCode.MANDATE_NOT_LISTING] (a SEARCH mandate's share is never
+     * consumed, #525).
      */
     @GetMapping("/{id}/co-brokerage")
     fun coBrokerage(@PathVariable id: Long): GetMandateCoBrokerageResponse {
         val mandate = service.findById(id)
         access.ensureCanUpdate(mandate)
+        service.ensureIsListing(mandate)
         return GetMandateCoBrokerageResponse(service.coBrokerage(mandate))
     }
 
-    /** Sets the mandate's co-brokerage share; its contract, if any, is untouched. */
+    /**
+     * Sets a LISTING mandate's co-brokerage share; its contract, if any, is untouched. Errors in the order of
+     * [MandateService.updateCoBrokerage].
+     */
     @PostMapping("/{id}/co-brokerage")
     fun updateCoBrokerage(
         @PathVariable id: Long,

@@ -179,7 +179,17 @@ class MandateService(
     }
 
     /**
-     * The mandate's co-brokerage offer, estimated on its own figures: its contract's success commission on the base the
+     * The co-brokerage share exists only where the flow consumes it: a LISTING mandate (#525). A SEARCH mandate's
+     * stored rate is inert, so both co-brokerage endpoints answer 400 MANDATE_NOT_LISTING for it, whatever its status.
+     */
+    fun ensureIsListing(mandate: MandateEntity) {
+        if (mandate.mandateType != MandateType.LISTING) {
+            throw BadRequestException(error = Error(code = ErrorCode.MANDATE_NOT_LISTING))
+        }
+    }
+
+    /**
+     * The LISTING mandate's co-brokerage offer, estimated on its own figures (the caller runs [ensureIsListing] first): its contract's success commission on the base the
      * mandate names (a sale's price, or a rental's rent × its lease term) times its share. The share alone when one of
      * them is unknown; never a computed zero for a missing figure.
      */
@@ -195,8 +205,8 @@ class MandateService(
     }
 
     /**
-     * Sets the mandate's co-brokerage share: 404 MANDATE_NOT_FOUND, 403 MANDATE_ACCESS_DENIED, 409
-     * MANDATE_ALREADY_CLOSED, 409 MANDATE_CO_BROKERAGE_LOCKED (a LISTING mandate whose listing is published), 400
+     * Sets a LISTING mandate's co-brokerage share: 404 MANDATE_NOT_FOUND, 403 MANDATE_ACCESS_DENIED, 400
+     * MANDATE_NOT_LISTING (a SEARCH mandate, whatever its status; see [ensureIsListing]), 409 MANDATE_ALREADY_CLOSED, 409 MANDATE_CO_BROKERAGE_LOCKED (a LISTING mandate whose listing is published), 400
      * HTTP_INVALID_PARAMETER (rate outside 0..50), then 409 MANDATE_VERSION_CONFLICT. It is a mandate condition, not a
      * contract term: the contract keeps its status, its content and its signature request.
      */
@@ -204,8 +214,9 @@ class MandateService(
     fun updateCoBrokerage(id: Long, request: UpdateMandateCoBrokerageRequest): MandateEntity {
         val mandate = findByIdForUpdate(id)
         access.ensureCanUpdate(mandate)
+        ensureIsListing(mandate)
         ensureNotClosed(mandate)
-        if (mandate.mandateType == MandateType.LISTING && listingPublication.isPublished(mandate.id!!)) {
+        if (listingPublication.isPublished(mandate.id!!)) {
             throw ConflictException(error = Error(code = ErrorCode.MANDATE_CO_BROKERAGE_LOCKED))
         }
         if (request.rate !in CoBrokerageEstimates.MIN_RATE..CoBrokerageEstimates.MAX_RATE) {

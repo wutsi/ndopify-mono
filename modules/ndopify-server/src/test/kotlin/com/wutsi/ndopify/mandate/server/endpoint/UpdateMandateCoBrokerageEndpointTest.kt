@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * The mandate's own co-brokerage action: its agent (or an admin) sets the share, 0..50. It is a mandate condition, not
+ * A LISTING mandate's own co-brokerage action (a SEARCH mandate has none, #525): its agent (or an admin) sets the share, 0..50. It is a mandate condition, not
  * a contract term: the contract keeps its status, its content and its signature request.
  */
 @Sql(value = ["/db/test/clean.sql", "/db/test/mandate/UpdateMandateCoBrokerageEndpoint.sql"])
@@ -175,8 +175,33 @@ class UpdateMandateCoBrokerageEndpointTest : AuthorizationAwareEndpointIntegrati
     }
 
     @Test
+    fun `update - a cancelled search mandate is 400 and stores nothing`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/12/co-brokerage",
+            UpdateMandateCoBrokerageRequest(rate = 20, version = 0),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_NOT_LISTING, response.body!!.error.code)
+        assertEquals(50, mandateDao.findById(12).get().coBrokerageRate)
+    }
+
+    @Test
+    fun `update - an unknown mandate is 404`() {
+        val response = rest.postForEntity(
+            "/v1/mandates/999/co-brokerage",
+            UpdateMandateCoBrokerageRequest(rate = 20, version = 0),
+            ErrorResponse::class.java,
+        )
+
+        assertEquals(HttpStatus.NOT_FOUND, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, response.body!!.error.code)
+    }
+
+    @Test
     fun `update - another agent is 403`() {
-        // Mandate 8 is agent 30's; the caller is agent 20
+        // Mandate 8 is agent 30's SEARCH mandate; the caller is agent 20: the 403 wins over the 400
         val response = rest.postForEntity(
             "/v1/mandates/8/co-brokerage",
             UpdateMandateCoBrokerageRequest(rate = 20, version = 0),

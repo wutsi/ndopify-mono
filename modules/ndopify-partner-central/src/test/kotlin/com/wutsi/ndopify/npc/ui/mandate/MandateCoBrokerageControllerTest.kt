@@ -48,12 +48,15 @@ class MandateCoBrokerageControllerTest {
     private val mandateClient = mock<NdMandateClient>()
     private val listingClient = mock<NdListingClient>()
     private val tenantContext = mock<TenantContext>()
+
+    // The form only exists for a LISTING mandate (#525); MANDATE itself is a SEARCH one.
+    private val listingMandate = MANDATE.copy(mandateType = MandateType.LISTING)
     private lateinit var mvc: MockMvc
 
     @BeforeEach
     fun setUp() {
         doReturn(AGENT).whenever(currentAgent).get()
-        doReturn(MANDATE).whenever(mandateClient).get(201)
+        doReturn(listingMandate).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
             .whenever(mandateClient).coBrokerage(201)
         doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
@@ -82,7 +85,7 @@ class MandateCoBrokerageControllerTest {
 
         assertEquals("mandate/co-brokerage", result.modelAndView?.viewName)
         assertEquals(MandateCoBrokerageForm(rate = "50"), model(result)["form"])
-        assertEquals(MANDATE, model(result)["mandate"])
+        assertEquals(listingMandate, model(result)["mandate"])
     }
 
     @Test
@@ -105,12 +108,46 @@ class MandateCoBrokerageControllerTest {
         val request = argumentCaptor<UpdateMandateCoBrokerageRequest>()
         verify(mandateClient).updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), request.capture())
         assertEquals(30, request.firstValue.rate)
-        assertEquals(MANDATE.version, request.firstValue.version)
+        assertEquals(listingMandate.version, request.firstValue.version)
+    }
+
+    @Test
+    fun `a search mandate's form URL goes back to its page`() {
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertNull(outcome(result))
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never()).coBrokerage(any())
+    }
+
+    @Test
+    fun `a search mandate's form post goes back and writes nothing`() {
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(form("30")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertNull(outcome(result))
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never())
+            .updateCoBrokerage(org.mockito.ArgumentMatchers.eq(201L), any())
+    }
+
+    @Test
+    fun `a search mandate's invalid form post goes back too`() {
+        doReturn(MANDATE).whenever(mandateClient).get(201)
+
+        val result = mvc.perform(form("51")).andReturn()
+
+        assertEquals("redirect:/mandates/201", result.modelAndView?.viewName)
+        assertNull(outcome(result))
+        verify(mandateClient, com.nhaarman.mockitokotlin2.never()).coBrokerage(any())
     }
 
     @Test
     fun `a closed mandate goes back to its page`() {
-        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(listingMandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
 
         val result = mvc.perform(get("/mandates/201/co-brokerage")).andReturn()
 
@@ -120,7 +157,7 @@ class MandateCoBrokerageControllerTest {
 
     @Test
     fun `an invalid share on a closed mandate goes back to its page`() {
-        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(listingMandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
 
         val result = mvc.perform(form("51")).andReturn()
 
@@ -130,7 +167,7 @@ class MandateCoBrokerageControllerTest {
 
     @Test
     fun `a valid share on a closed mandate is not sent`() {
-        doReturn(MANDATE.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(listingMandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
 
         val result = mvc.perform(form("30")).andReturn()
 

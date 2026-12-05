@@ -29,12 +29,12 @@ INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
     (30, 1, 300, 2370201);
 
 -- 1: a sale with a 5 % contract   3: closed   7: waiting for approval, its contract out for signature
--- 8: another agent's
+-- 8: another agent's (SEARCH, for the 403-before-400 order)   9: a cancelled listing
 INSERT INTO T_CONTRACT(
     id, tenant_id, number, type, status, content_url, content_hash, duration_months, commission_rate,
     commission_rate_percent, signature_requested_at, signature_deadline
 ) VALUES
-    ('c-1', 1, 'MNDT-2026-000001', 'SALE_SEARCH', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/1.html', NULL, 6, 5, 5.00, NULL, NULL),
+    ('c-1', 1, 'MNDT-2026-000001', 'SALE_LISTING', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/1.html', NULL, 6, 5, 5.00, NULL, NULL),
     ('c-3', 1, 'MNDT-2026-000003', 'SALE_LISTING', 'SIGNED', 'https://cdn.ndopify.com/3.html', NULL, 6, 5, 5.00, NULL, NULL),
     ('c-7', 1, 'MNDT-2026-000007', 'SALE_LISTING', 'PENDING_SIGNATURE', 'https://cdn.ndopify.com/7.html', 'hash-7', 6, 5, 5.00,
      '2024-06-11 00:00:00', '2024-06-18 00:00:00');
@@ -44,11 +44,11 @@ INSERT INTO T_MANDATE(
     rooms, price, price_periodicity_type, currency_code, final_price, co_brokerage_rate, version,
     created_at, modified_at
 ) VALUES
-    (1, 1, 10, 20, 'c-1', 'ASSIGNED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
+    (1, 1, 10, 20, 'c-1', 'ASSIGNED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (3, 1, 10, 20, 'c-3', 'CLOSED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 30000000, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (7, 1, 10, 20, 'c-7', 'PENDING_APPROVAL', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (8, 1, 10, 30, NULL, 'ASSIGNED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
-    (9, 1, 10, 20, NULL, 'CANCELLED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+    (9, 1, 10, 20, NULL, 'CANCELLED', 'LISTING', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', NULL, 50, 0, '2024-06-10 00:00:00', '2024-06-10 00:00:00');
 
 -- #440: 10 is a published listing's mandate (frozen share), 11 one whose listing is still a draft (editable)
 INSERT INTO T_CONTRACT(
@@ -72,3 +72,11 @@ INSERT INTO T_LISTING(
 ) VALUES
     (1000, 1, 0, 10, 20, 'RESIDENTIAL', 'SALE', 'PUBLISHED', 2370201, 25000000, 'XAF', 'NONE', '2024-06-10 00:00:00', '2024-06-10 00:00:00', '2024-06-11 00:00:00', true),
     (1001, 1, 0, 11, 20, 'RESIDENTIAL', 'SALE', 'DRAFT', 2370201, 25000000, 'XAF', 'NONE', '2024-06-10 00:00:00', '2024-06-10 00:00:00', NULL, false);
+
+-- 12: a CANCELLED SEARCH mandate: the type wins over the closed status (#525)
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, city_id, property_type,
+    rooms, price, price_periodicity_type, currency_code, co_brokerage_rate, version, created_at, modified_at
+) VALUES
+    (12, 1, 10, 20, 'CANCELLED', 'SEARCH', 'SALE', 2370201, 'APARTMENT', '2', 25000000, 'NONE', 'XAF', 50, 0,
+     '2024-06-10 00:00:00', '2024-06-10 00:00:00');

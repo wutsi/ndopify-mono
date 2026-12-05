@@ -284,6 +284,23 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `a search mandate does not read its co-brokerage offer`() {
+        // The default mandate (PENDING) is a SEARCH one: its share is never consumed (#525)
+        mvc.perform(get("/mandates/201")).andReturn()
+
+        verify(mandateClient, never()).coBrokerage(any())
+    }
+
+    @Test
+    fun `a listing mandate reads its co-brokerage offer`() {
+        doReturn(listingMandate).whenever(mandateClient).get(201)
+
+        mvc.perform(get("/mandates/201")).andReturn()
+
+        verify(mandateClient).coBrokerage(201)
+    }
+
+    @Test
     fun `approved landlord - draft listing - no hosted visits`() {
         doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)

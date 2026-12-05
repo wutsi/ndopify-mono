@@ -428,9 +428,14 @@ class MandateController(
         }
         val listingId = listingId(mandate)
         val listing = listingId?.let { listing(mandate, it) }
-        // The co-brokerage share and its estimate: an arrangement between agents, read with the page's other secondary
-        // reads. Failing, the section is left out.
-        val coBrokerage = lookup("co-brokerage of mandate ${mandate.id}") { mandateClient.coBrokerage(mandate.id) }
+        // A LISTING mandate's co-brokerage share and its estimate: an arrangement between agents, read with the page's
+        // other secondary reads. Failing, the section is left out. A SEARCH mandate's share is never consumed (#525),
+        // so its page never asks and renders no section.
+        val coBrokerage = if (mandate.mandateType == MandateType.LISTING) {
+            lookup("co-brokerage of mandate ${mandate.id}") { mandateClient.coBrokerage(mandate.id) }
+        } else {
+            null
+        }
         // One lookup for the whole page, the listing's place included.
         val locations = locations(
             mandate,
