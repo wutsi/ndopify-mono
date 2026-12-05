@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.CrudRepository
 import org.springframework.stereotype.Repository
+import java.util.Date
 
 @Repository
 interface OfferRepository : CrudRepository<OfferEntity, Long> {
@@ -45,4 +46,13 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT o FROM OfferEntity o WHERE o.linkId = :linkId")
     fun findByLinkIdForUpdate(linkId: String): OfferEntity?
+
+    /**
+     * The ids of the offers in [status] whose deadline is before [now], oldest deadline first: the expiry job's batch.
+     * Ids only: each offer is then locked and re-read in its own transaction.
+     */
+    @Query(
+        "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.deadline < :now ORDER BY o.deadline ASC, o.id ASC"
+    )
+    fun findIdsByStatusAndDeadlineBefore(status: OfferStatus, now: Date, page: Pageable): List<Long>
 }

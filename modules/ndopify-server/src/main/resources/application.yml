@@ -416,6 +416,8 @@ ndopify:
     offer:
         buyer:
             ttl-days: 7                    # The buyer has 7 days from the send to sign or refuse, then it expires
+        expire:
+            cron: "0 0 * * * ?"            # Every hour: offers the buyer didn't answer by their deadline
 
     party:
         kyc:

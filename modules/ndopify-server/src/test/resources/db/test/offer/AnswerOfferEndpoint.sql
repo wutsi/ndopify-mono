@@ -1,6 +1,6 @@
--- On top of OfferEndpoint.sql: the offers sent to their buyer, the buyer's and another customer's sign-in, and the
--- portal the QR codes point to
-UPDATE T_TENANT SET e_signature_portal_url = 'https://sign.ndopify.com' WHERE id = 1;
+-- On top of OfferEndpoint.sql: the offers sent to their buyer, the buyer's and another customer's sign-in, the
+-- portal the QR codes point to, and Partner Central, where the agent's answer notification links to
+UPDATE T_TENANT SET e_signature_portal_url = 'https://sign.ndopify.com', partner_central_url = 'https://partner.ndopify.com' WHERE id = 1;
 UPDATE T_TENANT SET e_signature_portal_url = 'https://sign.other.localhost' WHERE id = 2;
 
 -- 101: another customer of tenant 1

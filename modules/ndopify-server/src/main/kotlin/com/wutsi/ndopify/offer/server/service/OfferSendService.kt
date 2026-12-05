@@ -31,7 +31,8 @@ import java.util.UUID
  * A sends his DRAFT offer to his customer, the buyer: the offer is frozen — its terms are never edited again, and the
  * announced documents' figures are copied into its [OfferSnapshot] with their [OfferHasher.contentHash] — and gets a
  * random link and a deadline of `ndopify.offer.buyer.ttl-days` (7) from now. The buyer is given `e-signature` access
- * and e-mailed the link once the send is committed ([OfferSentEvent]).
+ * and e-mailed the link once the send is committed ([OfferSentEvent]). A sent offer is never edited again: A may only
+ * [withdraw] it.
  */
 @Service
 class OfferSendService(
@@ -118,6 +119,36 @@ class OfferSendService(
         val customer = customerService.findById(mandate.customerId)
         mailet.send(offer, customer, agent)
         return true
+    }
+
+    /**
+     * A withdraws the offer he sent: it becomes `WITHDRAWN` with its `withdrawnAt`, closed for good, which frees the
+     * mandate × listing for a new offer. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another
+     * tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin nor the buyer), then
+     * under the lock 409 [ErrorCode.OFFER_NOT_WITHDRAWABLE] unless it is `AWAITING_BUYER` and not past its deadline, or
+     * `BUYER_SIGNED`: a DRAFT is deleted, never withdrawn, and a refused, withdrawn or expired offer — or one past its
+     * deadline the expiry job hasn't closed yet — is already over. Nothing is written on a refusal. Neither the buyer
+     * nor the agent is notified.
+     *
+     * The offer is locked first ([OfferRepository.findByIdForUpdate]), so a withdrawal racing the buyer's answer or the
+     * expiry job ends in exactly one outcome.
+     */
+    @Transactional
+    fun withdraw(id: Long) {
+        val offer = dao.findByIdForUpdate(id) ?: throw NotFoundException(Error(code = ErrorCode.OFFER_NOT_FOUND))
+        val mandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureIsAgent(mandate)
+        val now = Date(clock.millis())
+        val withdrawable = when (offer.status) {
+            OfferStatus.AWAITING_BUYER -> offer.deadline?.before(now) != true
+            OfferStatus.BUYER_SIGNED -> true
+            else -> false
+        }
+        if (!withdrawable) {
+            throw conflict(ErrorCode.OFFER_NOT_WITHDRAWABLE)
+        }
+        val stamp = Date(now.time / 1000 * 1000) // To the second, as stored (DATETIME)
+        dao.save(offer.copy(status = OfferStatus.WITHDRAWN, withdrawnAt = stamp, modifiedAt = stamp))
     }
 
     private fun conflict(code: String): ConflictException = ConflictException(Error(code = code))

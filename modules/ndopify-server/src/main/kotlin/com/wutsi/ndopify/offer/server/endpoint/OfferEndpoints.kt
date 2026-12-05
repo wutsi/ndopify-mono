@@ -117,6 +117,17 @@ class OfferEndpoints(
     }
 
     /**
+     * A withdraws the offer he sent; answers 200 with no body. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin), then 409
+     * [ErrorCode.OFFER_NOT_WITHDRAWABLE] unless it awaits the buyer before its deadline or the buyer signed it (see
+     * [OfferSendService.withdraw]). No e-mail to the buyer.
+     */
+    @PostMapping("/{id}/withdraw")
+    fun withdraw(@PathVariable id: Long) {
+        sendService.withdraw(id)
+    }
+
+    /**
      * The frozen offer behind the buyer's link, with its content hash and his answers; `EXPIRED` once past its deadline.
      * Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown link, a DRAFT, another tenant's), 401
      * [ErrorCode.AUTH_UNAUTHORIZED], 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer, from the e-signature

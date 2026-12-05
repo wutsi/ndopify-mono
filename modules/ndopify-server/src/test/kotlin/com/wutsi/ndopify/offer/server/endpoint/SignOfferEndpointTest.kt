@@ -18,6 +18,7 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -68,6 +69,23 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
             listOf(OfferAnswerOutcome.SIGNED),
             recorder.events.filter { it.offerId == 5001L && it.tenantId == 1L }.map { it.outcome },
         )
+    }
+
+    @Test
+    fun `the agent is told once`() {
+        assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
+        sign(LINK, request()) // The second tap: refused, nobody told again
+
+        // Agent 20 has no Telegram chat: one e-mail, with the outcome and the link, never a figure
+        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
+        assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
+        val message = smtp.receivedMessages.single()
+        assertEquals("Kim Possible <kim.possible@example.com>", message.allRecipients.single().toString())
+        val body = message.content.toString()
+        assertTrue(body.contains("Bonne nouvelle")) // ASCII only: the copy is OfferAnsweredMailetTest's
+        assertTrue(body.contains("OFF-2026-000100"))
+        assertTrue(body.contains("/offers/5001"))
+        assertFalse(body.contains("150 000"))
     }
 
     @Test

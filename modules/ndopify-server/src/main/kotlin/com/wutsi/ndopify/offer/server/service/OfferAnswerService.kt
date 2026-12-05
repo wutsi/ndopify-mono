@@ -28,8 +28,11 @@ import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import jakarta.transaction.Transactional
 import org.apache.commons.validator.routines.InetAddressValidator
+import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
+import org.springframework.transaction.support.TransactionTemplate
 import java.io.ByteArrayInputStream
 import java.time.Clock
 import java.util.Date
@@ -45,7 +48,8 @@ import java.util.UUID
  *
  * Sign and refuse lock the offer by its link ([OfferRepository.findByLinkIdForUpdate]) before reading it, and re-check
  * its status and deadline under that lock, so a double tap, another tab, a withdrawal or the expiry job racing them
- * end in exactly one outcome. The evidence is never logged and never leaves the server: errors name a parameter, never
+ * end in exactly one outcome. The expiry ([expire]) closes, under the same lock, the offers the buyer let lapse; every
+ * closing publishes [OfferAnsweredEvent], whose listener has [notifyAnswered] tell the agent once. The evidence is never logged and never leaves the server: errors name a parameter, never
  * its value.
  */
 @Service
@@ -58,9 +62,13 @@ class OfferAnswerService(
     private val tenantService: TenantService,
     private val storageProvider: StorageServiceProvider,
     private val eventPublisher: ApplicationEventPublisher,
+    private val notifier: OfferAnsweredNotifier,
+    private val tx: TransactionTemplate,
     private val clock: Clock,
 ) {
     companion object {
+        private val LOGGER = LoggerFactory.getLogger(OfferAnswerService::class.java)
+        const val BATCH_SIZE = 100
         const val MAX_IP_ADDRESS_LENGTH = 45
         const val MAX_USER_AGENT_LENGTH = 1024
         const val MAX_COMMENT_LENGTH = 500
@@ -168,6 +176,55 @@ class OfferAnswerService(
         return mapper.toSignatureCheck(offer, signature)
     }
 
+    /**
+     * The expiry job's run for the current tenant: every `AWAITING_BUYER` offer past its deadline, oldest first,
+     * [BATCH_SIZE] per run, each [expire]d in its own transaction — one failing is logged (its id only) and the others
+     * go on. Returns how many expired.
+     */
+    fun expireDue(): Int {
+        val ids = dao.findIdsByStatusAndDeadlineBefore(
+            status = OfferStatus.AWAITING_BUYER,
+            now = now(),
+            page = PageRequest.of(0, BATCH_SIZE),
+        )
+        return ids.count { id ->
+            try {
+                tx.execute { expire(id) } == true
+            } catch (ex: Exception) {
+                LOGGER.warn("Offer#$id - Unable to expire", ex)
+                false
+            }
+        }
+    }
+
+    /**
+     * Expires one offer: locked first ([OfferRepository.findByIdForUpdate]), then re-checked, so that an offer signed,
+     * refused or withdrawn since the job read it is left alone. An `AWAITING_BUYER` offer past its deadline becomes
+     * `EXPIRED` with its `expiredAt`, and [OfferAnsweredEvent] ([OfferAnswerOutcome.EXPIRED]) is published; returns
+     * false for anything else (unknown, another status, before its deadline). The buyer is not e-mailed.
+     */
+    @Transactional
+    fun expire(id: Long): Boolean {
+        val offer = dao.findByIdForUpdate(id) ?: return false
+        val now = now()
+        if (!isLate(offer, now)) {
+            return false
+        }
+        close(offer, OfferStatus.EXPIRED, OfferAnswerOutcome.EXPIRED, Date(now.time / 1000 * 1000))
+        return true
+    }
+
+    /**
+     * Tells the offer's agent how its buyer answered, once the closing is committed ([OfferAnsweredNotifier]). Returns
+     * whether someone was told: nothing for an unknown offer nor a mandate without agent. Called with `TenantContext`
+     * set.
+     */
+    @Transactional
+    fun notifyAnswered(offerId: Long, outcome: OfferAnswerOutcome): Boolean {
+        val offer = dao.findById(offerId).orElse(null) ?: return false
+        return notifier.send(offer, outcome)
+    }
+
     private data class Answerable(val offer: OfferEntity, val customer: CustomerEntity, val now: Date)
 
     // Locked before it is read in this transaction, then re-checked under the lock
@@ -190,7 +247,13 @@ class OfferAnswerService(
     }
 
     private fun close(offer: OfferEntity, status: OfferStatus, outcome: OfferAnswerOutcome, now: Date) {
-        val closed = dao.save(offer.copy(status = status, modifiedAt = now))
+        val closed = dao.save(
+            offer.copy(
+                status = status,
+                expiredAt = if (status == OfferStatus.EXPIRED) now else offer.expiredAt,
+                modifiedAt = now,
+            )
+        )
         eventPublisher.publishEvent(
             OfferAnsweredEvent(offerId = closed.id!!, tenantId = closed.tenantId!!, outcome = outcome)
         )

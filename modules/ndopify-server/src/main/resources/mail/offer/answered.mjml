@@ -1,0 +1,60 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-section css-class="main-content">
+            <mj-column>
+                <!-- Logo -->
+                <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+
+                <!-- Divider with class for CSS injection -->
+                <mj-divider css-class="divider"/>
+
+                <!-- Body Text: the outcome only, never a figure nor the buyer's comment -->
+                <mj-text>
+                    Bonjour <strong>{{recipient_name}}</strong>,
+                </mj-text>
+                {{#signed}}
+                <mj-text>
+                    Bonne nouvelle&#160;: <strong>{{customer_name}}</strong> a signé l'offre n°
+                    <strong>{{offer_number}}</strong> pour le bien <strong>{{listing_title}}</strong>.
+                </mj-text>
+                {{/signed}}
+                {{#refused}}
+                <mj-text>
+                    <strong>{{customer_name}}</strong> a refusé l'offre n° <strong>{{offer_number}}</strong> pour le
+                    bien <strong>{{listing_title}}</strong>. L'offre est close.
+                </mj-text>
+                {{/refused}}
+                {{#expired}}
+                <mj-text>
+                    <strong>{{customer_name}}</strong> n'a pas répondu à temps à l'offre n°
+                    <strong>{{offer_number}}</strong> pour le bien <strong>{{listing_title}}</strong>. L'offre a expiré.
+                </mj-text>
+                {{/expired}}
+
+                <mj-text>
+                    Retrouvez l'offre pour la suite.
+                </mj-text>
+
+                {{#offer_url}}
+                <!-- Button with class for CSS injection -->
+                <mj-spacer/>
+                <mj-button mj-class="button-primary" href="{{offer_url}}" align="center">
+                    Voir l'offre
+                </mj-button>
+                <mj-spacer/>
+                {{/offer_url}}
+
+                <!-- Sign-off -->
+                <mj-spacer/>
+                <mj-text>
+                    Cordialement,
+                    <br/>
+                    L'équipe {{tenant_name}}
+                </mj-text>
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml>
