@@ -5772,7 +5772,6 @@
 
         var documents = $("[data-offer-documents]");
         var documentsEmpty = $("[data-offer-documents-empty]");
-        var documentsNote = $("[data-offer-documents-note]");
         var documentCount = (record.documents || []).length;
         documents.textContent = "";
         (record.documents || []).forEach(function (doc) {
@@ -5791,9 +5790,6 @@
         });
         documents.hidden = !documentCount;
         documentsEmpty.hidden = !!documentCount;
-        // B is the one who must know the buyer brings these papers to the owner; A's own page leaves the line out,
-        // as #486 approved it.
-        documentsNote.hidden = !documentCount || !reader.b;
 
         function transition(changes, message) {
             Object.keys(changes).forEach(function (key) {
