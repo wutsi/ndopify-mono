@@ -39,7 +39,10 @@ tracker:
       ndopify-web: web
 
 plans:
+  # A story whose epic cites a PRD files its plan under that PRD: <prd.dir>/<NNN>-<slug>/<prd_subdir>/.
+  # Every other story files it under dir.
   dir: docs/superpowers/plans
+  prd_subdir: plans
   naming:
     pattern: "<id>-<title>.md"
     title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
@@ -99,6 +102,6 @@ shared_modules:
     version_property: ndopify-web-core.version
 ```
 
-**Static permissions:** the product-manager's `edit` permission is bound to `prd.dir`, the analyst's to `plans.dir`,
-and the designer's to `prototype.dir` and every PRD's `prototype/` folder; the analyst's `git push` allow is
-`origin *`. Update the agent file if a repository moves one of those directories.
+**Static permissions:** the product-manager's `edit` permission is bound to `prd.dir`, the analyst's to `plans.dir`
+and every PRD's `plans/` folder, and the designer's to `prototype.dir` and every PRD's `prototype/` folder; the
+analyst's `git push` allow is `origin *`. Update the agent file if a repository moves one of those directories.

@@ -19,8 +19,9 @@ You dispatch no agent.
 - Read the PRD's `README.md` in full, the PRD index, and `references.product_doc` / `references.design_system` when a
   slice touches a screen. Do not re-ask what they answer.
 - Read what already cites it: `gh issue list --search "PRD-NNN in:body" --state all`, and
-  `grep -rl "PRD-NNN" <plans.dir>` — then the plans and open stories on the same domain, by the PRD's feature word and
-  glossary terms. A story or plan that contradicts the PRD is reported to the user, never followed and never forked.
+  `grep -rl "PRD-NNN" <plans.dir> <prd path>/<plans.prd_subdir>` — then the plans and open stories on the same domain,
+  by the PRD's feature word and glossary terms. A story or plan that contradicts the PRD is reported to the user,
+  never followed and never forked.
 - Preconditions — stop and say which one fails: the profile's `platform` is `github`; the PRD folder is committed on
   the default branch (`git ls-files <prd path>` is not empty — a story that cites an uncommitted PRD sends the
   developer to a file its checkout lacks); the PRD has its index row; §9 has no blocking open question. A PRD still
