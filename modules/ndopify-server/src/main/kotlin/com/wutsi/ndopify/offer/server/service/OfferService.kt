@@ -25,6 +25,7 @@ import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.mapper.OfferMapper
@@ -107,7 +108,7 @@ class OfferService(
         }
 
         val rental = mandate.listingType == ListingType.RENTAL
-        validateTerms(request, rental)
+        validateTerms(request.price, request.advanceRent, request.securityDeposit, request.leaseTerm, request.comment, rental)
         validateDocuments(mandate, request.documentIds)
 
         // Last, once everything is valid: the sequence stays locked until the commit
@@ -135,6 +136,70 @@ class OfferService(
                 modifiedAt = now,
             )
         )
+    }
+
+    /**
+     * Updates the DRAFT offer in place: the property (mandate, match, listing, number) never changes, only the terms,
+     * the comment and the announced documents, from the version read. Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's
+     * agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED] once the mandate left APPROVED, 409
+     * [ErrorCode.MATCH_NOT_ACCEPTED] once its match left ACCEPTED, 409 [ErrorCode.OFFER_VERSION_CONFLICT] when
+     * `request.version` isn't the offer's, then the same 400 [ErrorCode.HTTP_INVALID_PARAMETER] checks as create on
+     * `price`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written on a
+     * refusal.
+     */
+    @Transactional
+    fun update(id: Long, request: UpdateOfferRequest): Offer {
+        val offer = findOrNull(id)
+        val mandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureIsAgent(mandate)
+        if (mandate.status != MandateStatus.APPROVED) {
+            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
+        }
+        if (offer.match.status != MatchStatus.ACCEPTED) {
+            throw conflict(ErrorCode.MATCH_NOT_ACCEPTED)
+        }
+        if (request.version != (offer.version ?: 0)) {
+            throw conflict(ErrorCode.OFFER_VERSION_CONFLICT)
+        }
+
+        val rental = offer.listing.listingType == ListingType.RENTAL
+        validateTerms(request.price, request.advanceRent, request.securityDeposit, request.leaseTerm, request.comment, rental)
+        validateDocuments(mandate, request.documentIds)
+
+        val updated = dao.save(
+            offer.copy(
+                price = request.price,
+                advanceRent = if (rental) request.advanceRent else null,
+                securityDeposit = if (rental) request.securityDeposit else null,
+                leaseTerm = if (rental) request.leaseTerm else null,
+                earnestMoney = if (rental) null else request.earnestMoney,
+                comment = request.comment,
+                documentIds = request.documentIds,
+                modifiedAt = Date(clock.millis()),
+            )
+        )
+        return mapper.toOffer(
+            entity = updated,
+            documents = announcedDocuments(updated, mandate),
+            withDocumentIds = access.isAgent(mandate),
+        )
+    }
+
+    /**
+     * Deletes the DRAFT offer and its document references. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown
+     * or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin). The
+     * mandate is locked before the delete, like create: a create for the same property waits, then sees the row gone,
+     * so the property can receive a new offer.
+     */
+    @Transactional
+    fun delete(id: Long) {
+        val offer = findOrNull(id)
+        val mandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureIsAgent(mandate)
+        // The same lock as create's: the property's one-live-offer rule holds across a delete and a create
+        mandateService.findById(mandate.id ?: -1, forUpdate = true)
+        dao.delete(offer)
     }
 
     /**
@@ -185,28 +250,34 @@ class OfferService(
     }
 
     // A rental states a lease term and advance / deposit; a sale states earnest money and no rental field
-    private fun validateTerms(request: CreateOfferRequest, rental: Boolean) {
-        if (request.price <= 0) {
-            throw invalid("price", request.price)
+    private fun validateTerms(
+        price: Long,
+        advanceRent: Int?,
+        securityDeposit: Int?,
+        leaseTerm: Int?,
+        comment: String?,
+        rental: Boolean,
+    ) {
+        if (price <= 0) {
+            throw invalid("price", price)
         }
         if (rental) {
-            val leaseTerm = request.leaseTerm
             if (leaseTerm == null || leaseTerm !in 1..12) {
                 throw invalid("leaseTerm", leaseTerm)
             }
-            request.advanceRent?.let { months ->
+            advanceRent?.let { months ->
                 if (months !in 0..24) {
                     throw invalid("advanceRent", months)
                 }
             }
-            request.securityDeposit?.let { months ->
+            securityDeposit?.let { months ->
                 if (months !in 0..24) {
                     throw invalid("securityDeposit", months)
                 }
             }
         }
-        if ((request.comment?.length ?: 0) > MAX_COMMENT_LENGTH) {
-            throw invalid("comment", request.comment)
+        if ((comment?.length ?: 0) > MAX_COMMENT_LENGTH) {
+            throw invalid("comment", comment)
         }
     }
 

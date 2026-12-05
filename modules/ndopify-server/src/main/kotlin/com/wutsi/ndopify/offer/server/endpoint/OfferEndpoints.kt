@@ -10,14 +10,18 @@ import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.service.OfferService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import org.springframework.http.HttpStatus
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
 /**
@@ -63,5 +67,28 @@ class OfferEndpoints(private val service: OfferService) {
     @GetMapping("/{id}")
     fun get(@PathVariable id: Long): GetOfferResponse {
         return GetOfferResponse(offer = service.find(id))
+    }
+
+    /**
+     * Updates the DRAFT offer in place; answers 200 with no body. Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's
+     * agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED], 409 [ErrorCode.MATCH_NOT_ACCEPTED], 409
+     * [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), then the terms' and the documents' 400s. Nothing is
+     * written on a refusal.
+     */
+    @PostMapping("/{id}")
+    fun update(@PathVariable id: Long, @RequestBody request: UpdateOfferRequest) {
+        service.update(id, request)
+    }
+
+    /**
+     * Deletes the DRAFT offer and its document references; answers 204 with no body. Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), then 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the
+     * mandate's agent only, never an admin).
+     */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun delete(@PathVariable id: Long) {
+        service.delete(id)
     }
 }
