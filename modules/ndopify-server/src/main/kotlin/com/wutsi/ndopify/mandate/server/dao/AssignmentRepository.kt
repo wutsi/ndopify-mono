@@ -25,6 +25,13 @@ interface AssignmentRepository : CrudRepository<AssignmentEntity, Long>, JpaSpec
 
     fun countByMandateAndStatus(mandate: MandateEntity, status: AssignmentStatus): Long
 
+    fun countByMandate(mandate: MandateEntity): Long
+
+    /** The offer's rank among its mandate's offers: 1 for the first. */
+    fun countByMandateAndIdLessThanEqual(mandate: MandateEntity, id: Long): Long
+
+    fun countByMandateAndAgentIdAndStatus(mandate: MandateEntity, agentId: Long, status: AssignmentStatus): Long
+
     fun existsByMandateAndAgentIdAndStatus(mandate: MandateEntity, agentId: Long, status: AssignmentStatus): Boolean
 
     fun findByStatusAndExpiresAtBefore(status: AssignmentStatus, date: Date, page: Pageable): List<AssignmentEntity>

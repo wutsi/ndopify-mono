@@ -42,6 +42,7 @@ class AssignmentService(
     private val mailet: MandateAssignedMailet,
     private val offerNotifier: AssignmentOfferNotifier,
     private val dispatcher: MandateDispatcher,
+    private val log: AssignmentLog,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(AssignmentService::class.java)
@@ -81,7 +82,7 @@ class AssignmentService(
     @Transactional
     fun accept(id: Long): AssignmentEntity {
         findById(id) // 404 before 401 / 403, then 409 (see findPendingForAgent)
-        return acceptForAgent(accessService.callerAgentId(), id)
+        return acceptForAgent(accessService.callerAgentId(), id, AnswerChannel.API)
     }
 
     /**
@@ -91,12 +92,17 @@ class AssignmentService(
      * 404 `ASSIGNMENT_NOT_FOUND` → 403 `ASSIGNMENT_ACCESS_DENIED` for another agent's offer → 409
      * `ASSIGNMENT_NOT_PENDING` once it is no longer PENDING or past its TTL, or its mandate is no longer
      * PENDING_ASSIGNMENT.
+     *
+     * A 409 logs `ANSWER_REFUSED` with its reason (`LATE`, `ALREADY_<status>` or `MANDATE_<status>`); a 403 logs
+     * nothing about the offer. Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast)
+     * and the mandate's `ASSIGNED` (how many offers it took).
      */
     @Transactional
-    fun acceptForAgent(agentId: Long, id: Long): AssignmentEntity {
+    fun acceptForAgent(agentId: Long, id: Long, channel: AnswerChannel): AssignmentEntity {
         val assignment = findPendingForAgent(id, agentId)
         if (assignment.mandate.status != MandateStatus.PENDING_ASSIGNMENT) {
             // Ex: cancelled meanwhile. Accepting would revive it
+            logRefused(assignment, "MANDATE_${assignment.mandate.status}")
             throw ConflictException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING))
         }
         val now = Date(clock.millis())
@@ -108,6 +114,8 @@ class AssignmentService(
             )
         )
         val accepted = dao.save(assignment.copy(status = AssignmentStatus.ACCEPTED, modifiedAt = now))
+        logAnswer(accepted, "ACCEPTED", channel, now)
+        logAssigned(accepted, now)
 
         // The customer is told who its agent is, after commit, by a listener of this event
         eventPublisher.publishEvent(
@@ -124,6 +132,7 @@ class AssignmentService(
     fun sendAssignedEmail(id: Long) {
         val assignment = findById(id)
         if (assignment.status != AssignmentStatus.ACCEPTED) {
+            log.debug(assignment, "NOTIFY_SKIPPED", mapOf("status" to assignment.status))
             return
         }
 
@@ -138,26 +147,30 @@ class AssignmentService(
     @Transactional
     fun decline(id: Long): AssignmentEntity {
         findById(id) // 404 before 401 / 403, then 409 (see findPendingForAgent)
-        return declineForAgent(accessService.callerAgentId(), id)
+        return declineForAgent(accessService.callerAgentId(), id, AnswerChannel.API)
     }
 
     /**
      * Declines an offer on behalf of its agent, and re-dispatches its mandate after commit. Takes the agent id because
      * its caller has no JWT (the Telegram bot); [decline] is the API's entry point. Same errors as
-     * [acceptForAgent].
+     * [acceptForAgent]. Once saved, logs `DECLINED` with the [channel] the agent answered from and how fast.
      */
     @Transactional
-    fun declineForAgent(agentId: Long, id: Long): AssignmentEntity =
-        close(findPendingForAgent(id, agentId), AssignmentStatus.DECLINED)
+    fun declineForAgent(agentId: Long, id: Long, channel: AnswerChannel): AssignmentEntity =
+        close(findPendingForAgent(id, agentId), AssignmentStatus.DECLINED, channel)
 
-    /** Expires a PENDING offer now, even before its TTL; its mandate is re-dispatched after commit. */
+    /**
+     * Expires a PENDING offer now, even before its TTL; its mandate is re-dispatched after commit. Logs `EXPIRED`
+     * (`overdue_minutes=0` when forced early), and adds it to the request's logger.
+     */
     @Transactional
     fun expire(id: Long): AssignmentEntity =
         close(ensurePending(findById(id), ignoreTtl = true), AssignmentStatus.EXPIRED)
 
     /**
      * Expires the PENDING offers past their TTL; their mandates are re-dispatched after commit. Not @Transactional:
-     * each save commits on its own, so one failing offer doesn't roll back the others.
+     * each save commits on its own, so one failing offer doesn't roll back the others. Each offer logs its own
+     * `EXPIRED` line, but adds nothing to the job's logger: `ASSIGN_EXPIRE_SUMMARY` sums the batch up.
      */
     fun expireDue(): Int {
         val now = Date(clock.millis())
@@ -166,7 +179,7 @@ class AssignmentService(
         var failed = 0
         due.forEach { assignment ->
             try {
-                close(assignment, AssignmentStatus.EXPIRED)
+                close(assignment, AssignmentStatus.EXPIRED, kv = false)
                 expired++
             } catch (ex: Exception) {
                 failed++
@@ -217,40 +230,121 @@ class AssignmentService(
     fun sendOfferNotification(id: Long) {
         val assignment = findById(id)
         if (assignment.status != AssignmentStatus.PENDING) {
-            return // Already answered or expired: nothing to offer anymore
+            // Already answered or expired: nothing to offer anymore
+            log.debug(assignment, "NOTIFY_SKIPPED", mapOf("status" to assignment.status))
+            return
         }
         offerNotifier.send(assignment, agentService.findById(assignment.agentId))
     }
 
     // DECLINED or EXPIRED. The mandate is offered to the next agent AFTER COMMIT (AssignmentEventListener): a failing
     // re-dispatch never fails, nor rolls back, the decline / expiry. MandateJobs.dispatch catches any it missed
-    private fun close(assignment: AssignmentEntity, status: AssignmentStatus): AssignmentEntity {
-        val closed = dao.save(assignment.copy(status = status, modifiedAt = Date(clock.millis())))
+    private fun close(
+        assignment: AssignmentEntity,
+        status: AssignmentStatus,
+        channel: AnswerChannel? = null,
+        kv: Boolean = true,
+    ): AssignmentEntity {
+        val now = Date(clock.millis())
+        val closed = dao.save(assignment.copy(status = status, modifiedAt = now))
+        if (status == AssignmentStatus.DECLINED) {
+            logAnswer(closed, "DECLINED", channel, now)
+        } else {
+            logExpired(closed, now, kv)
+        }
         eventPublisher.publishEvent(
             AssignmentClosedEvent(
                 assignmentId = closed.id!!,
                 mandateId = closed.mandate.id!!,
                 tenantId = TenantContext.get()!!,
+                status = status,
             )
         )
         return closed
     }
 
-    // 404 → 403 → 409: someone else's offer is refused before its status is revealed
+    // ACCEPTED / DECLINED. The request's logger has no assignment field yet: they're added once, here
+    private fun logAnswer(assignment: AssignmentEntity, event: String, channel: AnswerChannel?, now: Date) {
+        log.context(assignment)
+        log.info(
+            assignment,
+            event,
+            mapOf(
+                "agent_id" to assignment.agentId,
+                "channel" to channel?.logValue,
+                "attempt" to dao.countByMandateAndIdLessThanEqual(assignment.mandate, assignment.id!!),
+                "score" to assignment.score.takeIf { assignment.status == AssignmentStatus.ACCEPTED },
+                "response_minutes" to AssignmentLog.minutesSince(assignment.createdAt, now),
+            ),
+        )
+    }
+
+    // After the save, so agent_expired_on_mandate counts this offer too
+    private fun logExpired(expired: AssignmentEntity, now: Date, kv: Boolean) {
+        if (kv) {
+            log.context(expired)
+        }
+        log.info(
+            expired,
+            "EXPIRED",
+            mapOf(
+                "agent_id" to expired.agentId,
+                "attempt" to dao.countByMandateAndIdLessThanEqual(expired.mandate, expired.id!!),
+                "overdue_minutes" to AssignmentLog.minutesSince(expired.expiresAt, now),
+                "agent_expired_on_mandate" to
+                    dao.countByMandateAndAgentIdAndStatus(expired.mandate, expired.agentId, AssignmentStatus.EXPIRED),
+            ),
+            kv = kv,
+        )
+    }
+
+    // After the ACCEPTED save, so its counts are the mandate's final ones. agent_id is already in the KV (ACCEPTED)
+    private fun logAssigned(accepted: AssignmentEntity, now: Date) {
+        val mandate = accepted.mandate
+        log.infoMandate(
+            mandate,
+            "ASSIGNED",
+            mapOf(
+                "agent_id" to accepted.agentId,
+                "offers" to dao.countByMandate(mandate),
+                "declined" to dao.countByMandateAndStatus(mandate, AssignmentStatus.DECLINED),
+                "expired" to dao.countByMandateAndStatus(mandate, AssignmentStatus.EXPIRED),
+                "time_to_assign_minutes" to AssignmentLog.minutesSince(mandate.createdAt, now),
+            ),
+            kvExcept = setOf("agent_id"),
+        )
+    }
+
+    // 404 → 403 → 409: someone else's offer is refused before its status is revealed, and before anything about it
+    // is logged. Only an answer's 409 logs ANSWER_REFUSED
     private fun findPendingForAgent(id: Long, agentId: Long): AssignmentEntity {
         val assignment = findById(id)
         if (assignment.agentId != agentId) {
             throw ForbiddenException(error = Error(code = ErrorCode.ASSIGNMENT_ACCESS_DENIED))
         }
-        return ensurePending(assignment)
-    }
-
-    private fun ensurePending(assignment: AssignmentEntity, ignoreTtl: Boolean = false): AssignmentEntity {
-        // Accepted / declined late (after the TTL) counts as expired, even if the expiry job didn't run yet
-        val late = !ignoreTtl && assignment.expiresAt.before(Date(clock.millis()))
-        if (assignment.status != AssignmentStatus.PENDING || late) {
+        notPendingReason(assignment, ignoreTtl = false)?.let { reason ->
+            logRefused(assignment, reason)
             throw ConflictException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING))
         }
         return assignment
+    }
+
+    private fun ensurePending(assignment: AssignmentEntity, ignoreTtl: Boolean = false): AssignmentEntity {
+        if (notPendingReason(assignment, ignoreTtl) != null) {
+            throw ConflictException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING))
+        }
+        return assignment
+    }
+
+    // ALREADY_<status> wins over LATE. Accepted / declined late (after the TTL) counts as expired, even if the
+    // expiry job didn't run yet
+    private fun notPendingReason(assignment: AssignmentEntity, ignoreTtl: Boolean): String? = when {
+        assignment.status != AssignmentStatus.PENDING -> "ALREADY_${assignment.status}"
+        !ignoreTtl && assignment.expiresAt.before(Date(clock.millis())) -> "LATE"
+        else -> null
+    }
+
+    private fun logRefused(assignment: AssignmentEntity, reason: String) {
+        log.info(assignment, "ANSWER_REFUSED", mapOf("agent_id" to assignment.agentId, "reason" to reason))
     }
 }

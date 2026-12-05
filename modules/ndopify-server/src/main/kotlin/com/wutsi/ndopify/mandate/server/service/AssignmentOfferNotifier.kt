@@ -14,12 +14,16 @@ import org.springframework.stereotype.Service
  * The e-mail is also the fallback of a failed Telegram send (a blocked bot, a deleted chat, Telegram down), so that
  * an offer is never lost. The failure is logged without the bot token nor the Telegram URL. No retry, no delivery
  * tracking: the offer's own deadline and re-dispatch are the only safety net.
+ *
+ * Each delivery logs `OFFER_SENT channel=telegram|email|email_fallback` (`email`: the agent has no chat;
+ * `email_fallback`: Telegram failed), never the chat id.
  */
 @Service
 class AssignmentOfferNotifier(
     private val botlet: MandateOfferBotlet,
     private val mailet: MandateOfferMailet,
     private val telegramService: AgentTelegramService,
+    private val log: AssignmentLog,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(AssignmentOfferNotifier::class.java)
@@ -29,6 +33,7 @@ class AssignmentOfferNotifier(
         val chatId = telegramService.chatId(agent.id!!)
         if (chatId == null) {
             mailet.send(assignment, agent)
+            sent(assignment, agent, "email")
             return
         }
 
@@ -38,6 +43,14 @@ class AssignmentOfferNotifier(
             // Any transport failure falls back, not only TelegramException: an offer is never lost
             LOGGER.warn("Telegram offer failed for Assignment#${assignment.id}, falling back to e-mail", ex)
             mailet.send(assignment, agent)
+            sent(assignment, agent, "email_fallback")
+            return
         }
+        sent(assignment, agent, "telegram")
+    }
+
+    // The listener's logger already has assignment_id
+    private fun sent(assignment: AssignmentEntity, agent: AgentEntity, channel: String) {
+        log.info(assignment, "OFFER_SENT", mapOf("agent_id" to agent.id, "channel" to channel))
     }
 }

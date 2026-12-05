@@ -523,7 +523,14 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   property, its rent or price), anything else `<name>.mjml`; type-specific wording goes in the template, not the mailet. The dispatch always
   runs: there's no switch to turn it off. Two ops endpoints (`@OpsEndpoint`, see `platform/endpoint`): `POST
   /v1/mandates/{id}/dispatch` (offers a mandate now, same rules) and `POST /v1/assignments/{id}/expire` (expires an
-  offer now). Config: `ndopify.mandate.assignment.*`. `MandateDispatcherTest` covers every case of the algorithm —
+  offer now). After the offer, `AssignmentLog` writes the answer and delivery lines in the dispatcher's format
+  (`>>> Mandate#<m> Assignment#<a> - <EVENT> k=v ...`): `ACCEPTED` / `DECLINED` (`channel=api|telegram`, `attempt`,
+  `response_minutes`), `EXPIRED` (`overdue_minutes`, `agent_expired_on_mandate`), `ANSWER_REFUSED` (`reason=LATE` /
+  `ALREADY_<status>` / `MANDATE_<status>`), `OFFER_SENT` (`channel=telegram|email|email_fallback`), the DEBUG
+  `NOTIFY_SKIPPED`, and the mandate's `ASSIGNED` (`offers`, `declined`, `expired`, `time_to_assign_minutes`);
+  `TelegramAssignmentCallbackHandler` logs each tap's `TELEGRAM_CALLBACK` outcome, and the re-dispatch's KV line has
+  `closed_status`. They carry ids, statuses, counts and minutes only — never a name, an e-mail, a phone or a chat id —
+  and a 403 logs nothing about the offer. Config: `ndopify.mandate.assignment.*`. `MandateDispatcherTest` covers every case of the algorithm —
   keep it that way when changing it. The wiring is covered by the endpoint tests (`CreateMandateEndpointTest`,
   `DispatchMandateEndpointTest`, `Decline` / `ExpireAssignmentEndpointTest`) and the listener / job unit tests.
 - **contract** — contracts to be signed by parties (`ContractEntity` + its `ContractPartyEntity`s, UUID ids;
