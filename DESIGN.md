@@ -280,13 +280,15 @@ page's other actions.
 
 - **Content:** a heading that names the action ("Supprimer le document", "Annuler le mandat"), never "Zone de
   danger" or "Danger"; one sentence on what will happen and what can't be undone; the `btn--danger` link of
-  step 1. Several such actions share one section, under a neutral heading ("Actions irréversibles").
+  step 1. Several such actions share one section, under a heading that names what they end ("Fin du mandat") or a
+  neutral one ("Actions irréversibles").
 - **Confirmation:** step 2 renders in the same section, in place of the link, and the link's anchor points at the
   section's heading (`#end-title`).
 - **State:** render the section only when the action is possible; never an empty section or a disabled
   `btn--danger`.
-- **Not a destructive action:** an action that ends the object normally (*Fermer le mandat*) stays with the
-  page's other actions, not in the danger zone.
+- **Other final actions:** an action that ends the object normally (*Fermer le mandat*) is final too, so it shares
+  the danger zone with the destructive one (*Annuler le mandat*), each keeping its own style (`btn--outline` and
+  `btn--danger`); the reader picks between the ways to end the object in one place.
 
 Exceptions — the action stays where it is, still `btn--danger` and still two steps:
 
@@ -654,8 +656,8 @@ source doc is updated.
   don't put two status badges on one item.
 - Don't confirm a destructive action with JavaScript `confirm()`; render the confirmation server-side, with a
   `btn--danger` button that names the action.
-- Do put an action that deletes or cancels the page's own object in a last section headed by the action's name
-  (*Danger zone*); don't place it beside the page's other actions, unless it's the decision the page exists for.
+- Do put the actions that delete, cancel or end the page's own object together in a last section (*Danger zone*);
+  don't place them beside the page's other actions, unless one is the decision the page exists for.
 - Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
 - Do keep a message to a short title and one sentence (what happened, then what to do); don't explain the cause or
   add details the user doesn't need to act — see *Message length*.
