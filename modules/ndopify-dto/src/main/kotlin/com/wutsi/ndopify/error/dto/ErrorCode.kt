@@ -95,7 +95,7 @@ object ErrorCode {
     val MANDATE_ACCESS_DENIED = "$PREFIX:mandate:access-denied"
     val MANDATE_NOT_FOUND = "$PREFIX:mandate:not-found"
 
-    /** The ownership verdict only exists for a LISTING mandate (#297). */
+    /** The action only exists on a LISTING mandate: the ownership verdict (#297), the co-brokerage share (#525). */
     val MANDATE_NOT_LISTING = "$PREFIX:mandate:not-listing"
 
     /** An override is refused unless the mandate still has an identity and an ownership document (#377). */
