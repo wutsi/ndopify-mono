@@ -2027,17 +2027,91 @@ class MandateTemplateTest {
             ),
         ).whenever(offerClient).search(201L)
 
-        val rows = render(APPROVED).select("[data-offers-section] .offer-row")
+        val page = render(APPROVED)
+        val rows = page.select("[data-offers-section] .offer-row")
 
         assertEquals(2, rows.size)
+        // #535: each row is a plain list item of the offers list, a bordered card.
+        assertEquals(2, page.select("[data-offers-list] > li.offer-row").size)
+        assertTrue(rows.all { it.hasClass("offer-row") })
         assertEquals("Offre n° OFF-2026-000042 · 235K FCFA / mois", plain(rows[0].selectFirst(".offer-row__title a")))
         assertEquals("Brouillon", plain(rows[0].selectFirst(".status-tag")))
         assertTrue(rows[0].selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
         assertEquals("Créée le 09 déc. 2026 · à finir ou à supprimer", plain(rows[0].selectFirst(".offer-row__facts")))
         assertEquals("Appartement · 3 chambres · Bonapriso, Douala · annonce n° 3012", plain(rows[0].selectFirst(".offer-row__context")))
+        assertTrue(rows[0].selectFirst(".offer-row__title a")!!.hasAttr("data-offer-link"))
+        assertTrue(rows[0].selectFirst(".offer-row__context a")!!.hasAttr("data-offer-listing"))
         assertEquals("/listings/3012", rows[0].selectFirst(".offer-row__context a")?.attr("href"))
         assertEquals("/offers/8002", rows[0].selectFirst(".offer-row__title a")?.attr("href"))
         assertEquals("Offre n° OFF-2026-000039 · 235K FCFA / mois", plain(rows[1].selectFirst(".offer-row__title a")))
+    }
+
+    @Test
+    fun `the Offres and Biens correspondants intros share the hint-size classes`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
+
+        val page = render(APPROVED)
+
+        val offersIntro = page.selectFirst("[data-offers-intro]")!!
+        assertEquals("offers__intro", offersIntro.className())
+        assertEquals(
+            "Les offres faites à votre client, de la plus récente à la plus ancienne. Un brouillon reste modifiable " +
+                "et supprimable jusqu'à son envoi.",
+            plain(offersIntro),
+        )
+        val matchesIntro = page.selectFirst("[data-matches-intro]")!!
+        assertEquals("matches__intro", matchesIntro.className())
+        assertEquals(
+            "Les biens qui correspondent à la recherche du client, les vôtres comme ceux publiés par d'autres " +
+                "agents. Envoyez-les-lui ou écartez-les.",
+            plain(matchesIntro),
+        )
+    }
+
+    @Test
+    fun `the offer line starts with a decorative offer icon, before the link`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
+
+        val line = render(APPROVED).selectFirst("[data-match-offer-line]")!!
+        val children = line.children()
+
+        assertEquals(3, children.size)
+        val icon = children[0]
+        assertEquals("span", icon.tagName())
+        assertTrue(icon.hasClass("match__offer-icon"))
+        assertEquals(1, icon.select("svg").size)
+        val svg = icon.selectFirst("svg")!!
+        assertTrue(svg.hasClass("icon"))
+        assertEquals("true", svg.attr("aria-hidden"))
+        assertEquals("false", svg.attr("focusable"))
+
+        val link = children[1]
+        assertEquals("a", link.tagName())
+        assertTrue(link.hasAttr("data-match-offer-link"))
+        assertEquals("Offre n° OFF-2026-000042", plain(link))
+        assertNull(link.selectFirst("svg"))
+        assertEquals("Brouillon", plain(children[2]))
+        assertTrue(children[2].hasAttr("data-match-offer-tag"))
+    }
+
+    @Test
+    fun `no offer renders the offer icon before Aucune offre`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+
+        val box = render(APPROVED).selectFirst("[data-match-id=9001] .match__offer-box")!!
+        val none = box.selectFirst("[data-match-offer-none]")!!
+
+        val icon = none.children().single()
+        assertEquals("span", icon.tagName())
+        assertTrue(icon.hasClass("match__offer-icon"))
+        val svg = icon.selectFirst("svg")!!
+        assertTrue(svg.hasClass("icon"))
+        assertEquals("true", svg.attr("aria-hidden"))
+        assertEquals("false", svg.attr("focusable"))
+        assertEquals("Aucune offre", plain(none))
+        assertNotNull(box.selectFirst("[data-match-offer-new]"))
     }
 
     @Test

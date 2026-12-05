@@ -47,12 +47,19 @@
                         bien accepté avec son action <em>Faire une offre</em>, le formulaire du brouillon, la page du
                         brouillon et sa suppression. Une offre ne part que d'un bien accepté (décision 13) : il n'y a
                         plus de sélecteur de bien.</p>
-                    <p><strong>Histoire #515 (cette histoire) :</strong> l'envoi au client (confirmation, date limite à
+                    <p><strong>Histoire #515 (livrée) :</strong> l'envoi au client (confirmation, date limite à
                         7 jours, refus d'envoi), la signature ou le refus du client sur le portail (connexion par
                         e-mail et code, consentement, preuve avec QR code), le retrait, l'expiration, et la page
                         publique de vérification. Un refus du client clôt l'offre ; on n'édite plus une offre envoyée.
-                        Les états marqués <strong>#515</strong> sont ceux de cette histoire ; les autres sont des
-                        échantillons des histoires suivantes.</p>
+                        Les états marqués <strong>#515</strong> sont ceux de cette histoire ; #516 et #534
+                        s'ajoutent aux états déjà livrés.</p>
+                    <p><strong>Histoire #516 (cette histoire) :</strong> A envoie l'offre signée à l'agent du bien, B la
+                        transmet au propriétaire, qui approuve ou refuse depuis le même lien ; B peut relayer un refus,
+                        jamais une acceptation. L'acceptation met les deux mandats <em>Sous offre</em> et ferme les offres
+                        concurrentes (motif « fermée par l'acceptation de l'offre n° … »). Aucune date limite du
+                        propriétaire (#518) et aucune promesse de PDF (#521) : les pages disent seulement que la réponse
+                        est attendue ; l'acheteur qui rouvre son lien lit la réponse. Les états marqués
+                        <strong>#516</strong> sont ceux de cette histoire.</p>
                     <p><strong>Histoire #534 :</strong> la ligne d'activité compte les offres, en dernier — « 2 offres »
                         sur une recherche (toutes ses offres, le total du fil <em>Offres</em>), « 3 offres » sur
                         une annonce (les <em>Offres reçues</em> de #516) —, sur la page du mandat et sur les cartes de
@@ -87,7 +94,7 @@
                             <li><strong>#534</strong> <a href="mandate-search.html?state=stats-zero">Activité, aucune offre <code>stats-zero</code></a></li>
                             <li><strong>#534</strong> <a href="mandate-search.html?state=stats-unavailable">Activité, offres indisponibles <code>stats-unavailable</code></a></li>
                             <li><strong>#534</strong> <a href="mandate-search.html?state=stats-offers-only">Activité, une offre seule <code>stats-offers-only</code></a></li>
-                            <li><a href="mandate-search.html?state=under-offer">Sous offre — histoire suivante <code>under-offer</code></a></li>
+                            <li><strong>#516</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                             <li><a href="mandate-search.html?state=closed">Fermé, nomme l'offre <code>closed</code></a></li>
                             <li><a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                         </ul>
@@ -139,13 +146,17 @@
                         <h3>4. Offre — page A</h3>
                         <p class="hub-note">Le brouillon avec son numéro, ses conditions, ses documents et sa date,
                             plus <em>Modifier</em> et <em>Supprimer</em>. Son bien est fixe : le changer passe par la
-                            suppression puis une offre depuis l'autre bien accepté. Les autres états (attente du client,
-                            signature, relais, acceptation, refus, clôture) sont les histoires suivantes.</p>
+                            suppression puis une offre depuis l'autre bien accepté. Les états de clôture restent les
+                            histoires suivantes.</p>
                         <p class="hub-note"><strong>#514 :</strong> brouillon venu du bien accepté 9008 (annonce
                             3012), brouillon vente, suppression.</p>
                         <p class="hub-note"><strong>#515 :</strong> <em>Envoyer au client</em> et sa confirmation dans
                             le panneau, les refus d'envoi, l'attente avec sa date limite, la signature avec son QR code,
                             le refus et l'expiration (offre close, <em>Faire une nouvelle offre</em>), le retrait.</p>
+                        <p class="hub-note"><strong>#516 :</strong> l'envoi à l'agent du bien, l'offre chez B, puis chez le
+                            propriétaire ; son annonce (un seul <em>Transmettre au propriétaire</em>, <em>Mon client
+                            refuse</em>) ; l'acceptation et le refus relayé ; l'offre concurrente fermée par
+                            l'acceptation. Aucune date limite du propriétaire ici (#518).</p>
                         <ul class="hub-card__states">
                             <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
                             <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
@@ -165,19 +176,20 @@
                             <li><strong>#515</strong> <a href="offer-a.html?state=buyer-declined">Refusée par votre client <code>buyer-declined</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=buyer-expired">Expirée, client <code>buyer-expired</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirée <code>withdrawn</code></a></li>
-                            <li><a href="offer-a.html?state=signed">À transmettre, avec l'envoi à l'agent du bien — #516 <code>signed</code></a></li>
-                            <li><a href="offer-a.html?state=signed-own">À transmettre — son annonce <code>signed-own</code></a></li>
-                            <li><a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
-                            <li><a href="offer-a.html?state=relay-form-own">Refus relayé — son annonce <code>relay-form-own</code></a></li>
-                            <li><a href="offer-a.html?state=refused-own">Refusée — son annonce <code>refused-own</code></a></li>
-                            <li><a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
-                            <li><a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
-                            <li><a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
-                            <li><a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=signed">À transmettre, avec l'envoi à l'agent du bien <code>signed</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=signed-own">À transmettre — son annonce <code>signed-own</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=relay-form-own">Refus relayé — son annonce <code>relay-form-own</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=refused-own">Refusée — son annonce <code>refused-own</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
                             <li><a href="offer-a.html?state=expired">Expirée, propriétaire — #518 <code>expired</code></a></li>
                             <li><a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
                             <li><a href="offer-a.html?state=closed">Clôturée <code>closed</code></a></li>
-                            <li><a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
                             <li><a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
                             <li><a href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer — son annonce <code>withdraw-form-own</code></a></li>
                             <li><a href="offer-a.html?state=close-confirm#close-title">Clôturer — confirmation <code>close-confirm</code></a></li>
@@ -196,11 +208,12 @@
                 <div class="hub-grid">
                     <article class="card hub-card">
                         <h3>5. Mandat d'annonce — Offres reçues</h3>
-                        <p class="hub-note">Les offres à relayer, l'état vide et l'échec de lecture, l'annonce sous offre.
-                            Histoire suivante : un mandat d'annonce ne permet jamais de créer une offre côté A.</p>
+                        <p class="hub-note"><strong>#516 :</strong> les offres à relayer, l'état vide et l'échec de
+                            lecture, l'annonce <em>Sous offre</em> (l'offre acceptée et l'offre concurrente fermée par
+                            l'acceptation). Un mandat d'annonce ne permet jamais de créer une offre côté A.</p>
                         <ul class="hub-card__states">
                             <li><a href="mandate-listing.html?state=offers">Offres reçues <code>offers</code></a></li>
-                            <li><a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><strong>#516</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                             <li><a href="mandate-listing.html?state=empty">Aucune offre <code>empty</code></a></li>
                             <li><a href="mandate-listing.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
                             <li><strong>#534</strong> <a href="mandate-listing.html?state=stats">Activité, 3 offres <code>stats</code></a></li>
@@ -223,19 +236,22 @@
 
                     <article class="card hub-card">
                         <h3>6. Offre — page B</h3>
-                        <p class="hub-note">À transmettre, chez le propriétaire, répondue, expirée, refus relayé,
-                            échec de transmission. Aucun « Accepter ».</p>
+                        <p class="hub-note"><strong>#516 :</strong> à transmettre, chez le propriétaire, répondue,
+                            refus relayé (pour le compte du propriétaire), échec de transmission, offre concurrente
+                            fermée par l'acceptation. Aucun « Accepter », aucune modification ; la réponse du
+                            propriétaire est attendue, sans date limite (#518).</p>
                         <ul class="hub-card__states">
-                            <li><a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
-                            <li><a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
-                            <li><a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
-                            <li><a href="offer-b.html?state=refused">Refusée <code>refused</code></a></li>
-                            <li><a href="offer-b.html?state=expired">Expirée <code>expired</code></a></li>
-                            <li><a href="offer-b.html?state=relay-form">Refus relayé — formulaire <code>relay-form</code></a></li>
-                            <li><a href="offer-b.html?state=forward-error">Transmission refusée <code>forward-error</code></a></li>
-                            <li><a href="offer-b.html?state=to-send-sale">À transmettre — vente <code>to-send-sale</code></a></li>
-                            <li><a href="offer-b.html?state=with-owner-sale">Chez le propriétaire — vente <code>with-owner-sale</code></a></li>
-                            <li><a href="offer-b.html?state=relay-form-sale#relay-sale-title">Refus relayé — vente <code>relay-form-sale</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=refused">Refusée <code>refused</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
+                            <li><a href="offer-b.html?state=expired">Expirée — #518 <code>expired</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=relay-form">Refus relayé — formulaire <code>relay-form</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=forward-error">Transmission refusée <code>forward-error</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=to-send-sale">À transmettre — vente <code>to-send-sale</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=with-owner-sale">Chez le propriétaire — vente <code>with-owner-sale</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-b.html?state=relay-form-sale#relay-sale-title">Refus relayé — vente <code>relay-form-sale</code></a></li>
                         </ul>
                     </article>
                 </div>
@@ -252,6 +268,11 @@
                             de l'offre ; jamais l'identité ni le contact de l'agent du bien ou du propriétaire, jamais
                             « vérifié », et aucune promesse de PDF. Signer et refuser attendent la même case de
                             consentement.</p>
+                        <p class="hub-note"><strong>#516 :</strong> le côté propriétaire — l'offre gelée, les documents,
+                            la sentence de négociation, la case de consentement, <em>Approuver l'offre</em> /
+                            <em>Refuser l'offre</em>, la raison et les précisions — sans contact de l'acheteur, sans
+                            date limite (#518) et sans promesse de PDF (#521). L'acheteur qui rouvre son lien lit
+                            seulement la réponse du propriétaire, sans décision possible.</p>
                         <ul class="hub-card__states">
                             <li><strong>#515</strong> <a href="offer-customer.html?state=signin-intro">Déconnecté — e-mail <code>signin-intro</code></a></li>
                             <li><strong>#515</strong> <a href="offer-customer.html?state=signin-intro-error">Déconnecté — trop de demandes <code>signin-intro-error</code></a></li>
@@ -268,12 +289,14 @@
                             <li><strong>#515</strong> <a href="offer-customer.html?state=buyer-refused&amp;flash=refused">Refusée par l'acheteur <code>buyer-refused</code></a></li>
                             <li><strong>#515</strong> <a href="offer-customer.html?state=buyer-withdrawn">Retirée par l'agent <code>buyer-withdrawn</code></a></li>
                             <li><strong>#515</strong> <a href="offer-customer.html?state=buyer-expired">Délai dépassé <code>buyer-expired</code></a></li>
-                            <li><a href="offer-customer.html?state=owner-review">Propriétaire — à décider <code>owner-review</code></a></li>
-                            <li><a href="offer-customer.html?state=owner-review-sale">Propriétaire — vente <code>owner-review-sale</code></a></li>
-                            <li><a href="offer-customer.html?state=owner-approve-confirm">Approuver — confirmation <code>owner-approve-confirm</code></a></li>
-                            <li><a href="offer-customer.html?state=owner-approved">Approuvée <code>owner-approved</code></a></li>
-                            <li><a href="offer-customer.html?state=owner-refused">Refusée par le propriétaire <code>owner-refused</code></a></li>
-                            <li><a href="offer-customer.html?state=owner-refuse-form">Refuser — formulaire <code>owner-refuse-form</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=owner-review">Propriétaire — à décider <code>owner-review</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=owner-review-sale">Propriétaire — vente <code>owner-review-sale</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=owner-approve-confirm">Approuver — confirmation <code>owner-approve-confirm</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=owner-approved">Approuvée <code>owner-approved</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=owner-refused">Refusée par le propriétaire <code>owner-refused</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=owner-refuse-form">Refuser — formulaire <code>owner-refuse-form</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=buyer-approved">Acheteur — le propriétaire a accepté <code>buyer-approved</code></a></li>
+                            <li><strong>#516</strong> <a href="offer-customer.html?state=buyer-refused-owner">Acheteur — le propriétaire a refusé <code>buyer-refused-owner</code></a></li>
                             <li><a href="offer-customer.html?state=expired">Expirée — propriétaire, #518 <code>expired</code></a></li>
                         </ul>
                     </article>
@@ -322,7 +345,7 @@
                         <dl class="review review--compact">
                             <div class="review__item">
                                 <dt class="review__term">Location suivie</dt>
-                                <dd class="review__value">Offre OFF-2026-000042 · 235 000 FCFA / mois · Sandrine Eboa ·
+                                <dd class="review__value">Offre OFF-2026-000042 · 235K FCFA / mois · Sandrine Eboa ·
                                     annonce 3012 (co-courtage, l'agent du bien est B), créée depuis le bien accepté
                                     9008 le 9 décembre 2026, envoyée le 9 décembre 2026 à 14:32, à signer avant le
                                     16 décembre 2026 ; signée le 10 décembre 2026 à 09:14, ou refusée le
@@ -336,18 +359,19 @@
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Vente</dt>
-                                <dd class="review__value">Offre OFF-2026-000041 · 240 000 000 FCFA · 5 000 000 FCFA
+                                <dd class="review__value">Offre OFF-2026-000041 · 240M FCFA · 5M FCFA
                                     d'arrhes · Patrice Owona · villa 601.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Annonce de l'agent</dt>
-                                <dd class="review__value">La même offre OFF-2026-000042 côté B · 235 000 FCFA / mois ·
+                                <dd class="review__value">La même offre OFF-2026-000042 côté B · 235K FCFA / mois ·
                                     Sandrine Eboa · annonce 3012 de Marlyse Tchana ; la liste des offres reçues ajoute
-                                    OFF-2026-000048 à OFF-2026-000050.</dd>
+                                    OFF-2026-000048 à OFF-2026-000050. L'acceptation de OFF-2026-000042 ferme
+                                    OFF-2026-000048 côté annonce et OFF-2026-000043 côté recherche.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Offre sur son annonce</dt>
-                                <dd class="review__value">Offre OFF-2026-000045 · 225 000 FCFA / mois · l'agent porte
+                                <dd class="review__value">Offre OFF-2026-000045 · 225K FCFA / mois · l'agent porte
                                     les deux côtés (échantillon <code>signed-own</code>).</dd>
                             </div>
                             <div class="review__item">

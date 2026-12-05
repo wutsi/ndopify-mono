@@ -80,8 +80,9 @@ Scheduled jobs live in `<domain>/server/job/`: `KycJobs` (party), `MandateJobs` 
 (contract), `ListingJobs` (listing, every 15 minutes: `verify`, the UNDER_VERIFICATION listings through
 `ListingVerifierService`; `publish`, the VERIFIED ones sent for publication, then the PUBLISHING ones through `ListingPublisherService`;
 `close`, daily, the PUBLISHED listings of closed mandates) and
-`MatchJobs` (match: `notifyAgents` hourly, `autoPropose` every 15 minutes (hourly in prod), `rematch` and `expire`
-daily, `remindAcceptedWithoutVisit` and `nudgeAcceptedWithoutVisitAgent` daily, see *match* below), and
+`MatchJobs` (match: `notifyAgents` hourly, `autoPropose` the immediate proposal's fallback, every 15 minutes (hourly in
+prod), `rematch` and `expire` daily, `remindAcceptedWithoutVisit` and `nudgeAcceptedWithoutVisitAgent` daily, see
+*match* below), and
 `VisitJobs` (visit: `expire` hourly, `reminder` every 15 minutes, `noShow` hourly, see *visit* below). They loop over the
 active tenants, setting `TenantContext` for each.
 
@@ -854,11 +855,16 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   e-mail, no event. The customer can no longer answer it (409 `MATCH_NOT_PROPOSED`); the agent may propose it again
   (new `proposedAt` and e-mail) or dismiss it. A resend of a PROPOSED match also restarts `proposedAt`, so it gets 7
   more days; an ACCEPTED one keeps its clock (see *Proposal*). Config: `ndopify.match.*`. Tenant-scoped.
-  **Auto-proposal**: `MatchJobs.autoPropose` (every 15 minutes, hourly in prod, `ndopify.match.auto-propose.cron`)
-  has `MatchAutoProposalService.autoProposeDue` propose the `ACTIVE` matches of an `APPROVED` search whose listing is
-  `PUBLISHED` and that the agent owns (`coBrokerage = FALSE`: a co-brokerage listing is proposed only when the agent
-  decides to, `after-hours` being 0 so own inventory goes out at the next run): `batch-size` (100) matches per run,
-  grouped by mandate, the 20 best-ranked per proposal (ties by score then id), through `MatchProposalService.propose` —
+  **Auto-proposal**: an own match is proposed as soon as the matching commits it. `MatchEventListener.onMandateApproved`
+  (after `proposeOrigin`) calls `MatchAutoProposalService.autoProposeMandate`, and `onListingPublished` (after
+  `matchListing`) calls `autoProposeListing`: the job's query, `findStalled` scoped by its `mandateId` / `listingId`, so
+  "due" is defined once, with the same `after-hours` cut-off and ranking. `MatchJobs.autoPropose` (every 15 minutes,
+  hourly in prod, `ndopify.match.auto-propose.cron`) stays the fallback for a failed propose, a lost run, `rematch` and
+  `POST /run`: it has `MatchAutoProposalService.autoProposeDue` propose the `ACTIVE` matches of an `APPROVED` search
+  whose listing is `PUBLISHED` and that the agent owns (`coBrokerage = FALSE`: a co-brokerage listing is proposed only
+  when the agent decides to, `after-hours` being 0 so own inventory goes out at once): `batch-size` (100) matches per
+  run, grouped by mandate, the 20 best-ranked per proposal (ties by score then id), through
+  `MatchProposalService.propose` —
   so the customer gets the normal proposal e-mail and can accept/reject it. Once a mandate's proposal is committed,
   `MatchesAutoProposedEvent` → `MatchEventListener.onMatchesAutoProposed` has `MatchAutoProposedNotifier` tell its agent
   once, naming the customer and the proposed properties with a link to the mandate: Telegram through

@@ -24,10 +24,10 @@
     send-confirm, send-confirm-sale, send-unpublished, send-match, send-mandate, awaiting-buyer, withdraw-form,
     signed-515, withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
     send-changed, withdrawn);
-    signed (#516 sample, with Envoyer à l'agent du bien), signed-own, with-owner-own, relay-form-own, refused-own, with-b,
-    with-owner, accepted, refused, expired (the owner's deadline, #518), sans-suite, sans-suite-form,
-    sans-suite-form-sale, close-confirm, close-confirm-sale, closed, accepted-sale, closed-sale, withdraw-form-own,
-    empty, denied (later stories).
+    signed (with Envoyer à l'agent du bien), signed-own, with-b, with-owner, with-owner-own, relay-form-own, refused-own,
+    accepted, refused, closed-by-acceptance (#516; no owner deadline and no PDF promise);
+    expired (the owner's deadline, #518), sans-suite, sans-suite-form, sans-suite-form-sale, close-confirm,
+    close-confirm-sale, closed, accepted-sale, closed-sale, withdraw-form-own, empty, denied (later stories).
     Sent (#515): the terms and the document figures are frozen at sending; no Modifier, no Supprimer, no back to
     draft. The send's confirmation renders in the draft's panel, in place of its actions (the decision the page exists
     for), with the sheet below it so A reads what will freeze.
@@ -539,7 +539,7 @@
 
                 <section class="mandate-panel" aria-labelledby="with-owner-title">
                     <h2 class="mandate-panel__title" id="with-owner-title">Chez le propriétaire</h2>
-                    <p>Réponse du propriétaire attendue avant le 18 déc. 2026.</p>
+                    <p>La réponse du propriétaire est attendue.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Accord de votre client</dt>
@@ -553,8 +553,7 @@
                 </section>
 
                 <p class="hub-note">Prototype : <a href="offer-a.html?state=accepted">simuler l'accord du
-                    propriétaire</a> · <a href="offer-a.html?state=refused">simuler son refus</a> ·
-                    <a href="offer-a.html?state=expired">laisser expirer le délai</a></p>
+                    propriétaire</a> · <a href="offer-a.html?state=refused">simuler son refus</a></p>
             </div>
 
             <div data-screen-state="with-owner-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez votre propriétaire — Ndopify Partner Central" data-state-label="Chez votre propriétaire — votre annonce" hidden>
@@ -567,7 +566,7 @@
 
                 <section class="mandate-panel" aria-labelledby="own-owner-title">
                     <h2 class="mandate-panel__title" id="own-owner-title">Chez votre propriétaire</h2>
-                    <p>Réponse de votre propriétaire attendue avant le 17 déc. 2026.</p>
+                    <p>La réponse de votre propriétaire est attendue.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--danger" href="offer-a.html?state=relay-form-own#relay-own-title">Mon client refuse</a>
                     </div>
@@ -595,11 +594,11 @@
 
                 <section class="mandate-panel" aria-labelledby="relay-own-panel-title">
                     <h2 class="mandate-panel__title" id="relay-own-panel-title">Chez votre propriétaire</h2>
-                    <p>Réponse de votre propriétaire attendue avant le 17 déc. 2026.</p>
+                    <p>La réponse de votre propriétaire est attendue.</p>
                     <!-- The confirmation, in the panel in place of its action (the decision this page exists for). -->
                     <form class="form offer-ending__form" novalidate aria-labelledby="relay-own-title">
                         <h3 class="mandate-panel__title" id="relay-own-title">Mon client refuse</h3>
-                        <p>Le propriétaire refuse cette offre : l'offre s'arrête là.</p>
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'offre s'arrête là.</p>
                         <fieldset class="choices">
                             <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                             <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
@@ -647,7 +646,7 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Offre refusée</h2>
-                        <p>Votre propriétaire l'a refusée le 10 déc. 2026.</p>
+                        <p>Vous avez relayé le refus de votre propriétaire le 10 déc. 2026, pour son compte.</p>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--primary" href="mandate-search.html?state=offers#matches-title">Faire
                                 une nouvelle offre</a>
@@ -658,7 +657,7 @@
                                 <dd class="review__value">10 déc. 2026</dd>
                             </div>
                             <div class="review__item">
-                                <dt class="review__term">Refus du propriétaire</dt>
+                                <dt class="review__term">Refus relayé</dt>
                                 <dd class="review__value">10 déc. 2026 · Conditions</dd>
                             </div>
                         </dl>
@@ -723,6 +722,41 @@
                             <div class="review__item">
                                 <dt class="review__term">Précisions</dt>
                                 <dd class="review__value">« Le propriétaire veut un bail de 2 ans minimum. »</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #516: the buyer accepted another offer; this open offer of the same search mandate closed as Refusée
+                 (neutral: nothing left to do). No action, no frozen sheet: the sheet above is the accepted offer's. -->
+            <div data-screen-state="closed-by-acceptance" data-nosheet data-title="Offre n° OFF-2026-000043, fermée — Ndopify Partner Central" data-state-label="Fermée par acceptation — #516" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000043</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Refusée</span>
+                </div>
+                <p class="offer-meta">Appartement 2 chambres · Akwa, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 3021</a></p>
+
+                <div class="alert alert--info">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre fermée</h2>
+                        <p>Votre client a accepté une autre offre, l'offre n° OFF-2026-000042, le 13 déc. 2026 : cette
+                            offre s'arrête là.</p>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer mensuel</dt>
+                                <dd class="review__value">230K FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Fermée le</dt>
+                                <dd class="review__value">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Motif</dt>
+                                <dd class="review__value">Votre client a accepté une autre offre</dd>
                             </div>
                         </dl>
                     </div>
@@ -916,7 +950,7 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
                         <h2 class="alert__title">Location conclue</h2>
-                        <p>Mandat fermé le 22 déc. 2026 au loyer de 235 000 FCFA / mois, l'<a href="listing-public.html?state=closed">annonce
+                        <p>Mandat fermé le 22 déc. 2026 au loyer de 235&nbsp;000&nbsp;FCFA / mois, l'<a href="listing-public.html?state=closed">annonce
                             n° 3012</a> retirée du marché.</p>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--outline" href="mandate-search.html?state=closed">Voir le mandat fermé</a>
@@ -990,7 +1024,7 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
                         <h2 class="alert__title">Vente conclue</h2>
-                        <p>Mandat fermé le 21 déc. 2026 au prix de 240M FCFA, l'<a href="listing-public.html?state=closed-sale">annonce
+                        <p>Mandat fermé le 21 déc. 2026 au prix de 240&nbsp;000&nbsp;000&nbsp;FCFA, l'<a href="listing-public.html?state=closed-sale">annonce
                             n° 601</a> retirée du marché.</p>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--outline" href="mandate-search.html?state=closed-sale">Voir le mandat fermé</a>
@@ -1199,7 +1233,7 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">235 000 FCFA / mois</dd>
+                        <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Avance</dt>
@@ -1222,9 +1256,9 @@
                 <h3>Documents</h3>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450 000 FCFA</span></li>
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
                     <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 45 000 000 FCFA</span></li>
+                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
                 </ul>
             </section>
 
@@ -1237,11 +1271,11 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Prix</dt>
-                        <dd class="review__value">240 000 000 FCFA</dd>
+                        <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Arrhes</dt>
-                        <dd class="review__value">5 000 000 FCFA</dd>
+                        <dd class="review__value">5&nbsp;000&nbsp;000&nbsp;FCFA</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Commentaire</dt>
@@ -1252,9 +1286,9 @@
                 <h3>Documents</h3>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 180 000 000 FCFA</span></li>
+                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
                     <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 nov. 2026 · solde 65 000 000 FCFA</span></li>
+                        <span class="offer-documents__title">12 nov. 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
                 </ul>
             </section>
 
@@ -1267,7 +1301,7 @@
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">225 000 FCFA / mois</dd>
+                        <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
                     </div>
                     <div class="review__item">
                         <dt class="review__term">Avance</dt>
@@ -1290,7 +1324,7 @@
                 <h3>Documents</h3>
                 <ul class="offer-documents">
                     <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450 000 FCFA</span></li>
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
                 </ul>
             </section>
 
@@ -1468,12 +1502,12 @@
             <section class="home-section mandate-close" aria-labelledby="close-title" data-screen-bar="close-confirm" hidden>
                 <h2 class="mandate-panel__title" id="close-title">Fin de l'offre</h2>
                 <form class="form mandate-close__form" novalidate aria-labelledby="close-title">
-                    <p>Clôturer la location&nbsp;? Le mandat se fermera au loyer de 235 000 FCFA / mois. Les deux mandats seront fermés, l'annonce
+                    <p>Clôturer la location&nbsp;? Le mandat se fermera au loyer de 235&nbsp;000&nbsp;FCFA / mois. Les deux mandats seront fermés, l'annonce
                         retirée du marché et les visites en cours annulées.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Loyer enregistré</dt>
-                            <dd class="review__value">235 000 FCFA / mois</dd>
+                            <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Offre</dt>
@@ -1530,12 +1564,12 @@
             <section class="home-section mandate-close" aria-labelledby="close-sale-title" data-screen-bar="close-confirm-sale" hidden>
                 <h2 class="mandate-panel__title" id="close-sale-title">Fin de l'offre</h2>
                 <form class="form mandate-close__form" novalidate aria-labelledby="close-sale-title">
-                    <p>Clôturer la vente&nbsp;? Le mandat se fermera au prix de 240 000 000 FCFA. Les deux mandats seront fermés, l'annonce
+                    <p>Clôturer la vente&nbsp;? Le mandat se fermera au prix de 240&nbsp;000&nbsp;000&nbsp;FCFA. Les deux mandats seront fermés, l'annonce
                         retirée du marché et les visites en cours annulées.</p>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Prix enregistré</dt>
-                            <dd class="review__value">240 000 000 FCFA</dd>
+                            <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Offre</dt>

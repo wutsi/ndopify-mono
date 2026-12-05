@@ -442,7 +442,7 @@
                     <div class="matches__head">
                         <h2 id="matches-title">Biens correspondants</h2>
                     </div>
-                    <p data-matches-intro>Les biens qui correspondent à la recherche du client, les vôtres comme ceux
+                    <p class="matches__intro" data-matches-intro>Les biens qui correspondent à la recherche du client, les vôtres comme ceux
                         publiés par d'autres agents. Envoyez-les-lui ou écartez-les.</p>
 
                     <div class="alert alert--warning" th:if="${ms.visitsUnavailable and !ms.unavailable}" data-visits-unavailable>
@@ -544,12 +544,15 @@
                                                 the client, signed) holds the property, no action; a closed one
                                                 (refused, expired, withdrawn) keeps its number and badge and offers
                                                 "Faire une offre" again. A non-accepted match has no box.
+                                                #541: the empty box leads with the same decorative offer icon as the
+                                                filled line, "Aucune offre" and "Faire une offre" unchanged.
                                             -->
                                             <div class="match__offer" th:if="${match.accepted}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
                                                 <div class="match__offer-box">
                                                     <p class="match__offer-line" th:if="${offer != null}"
                                                        data-match-offer-line>
+                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
                                                         <a class="match__offer-link" th:href="@{${offer.href}}"
                                                            data-match-offer-link>Offre n° <span
                                                                 th:text="${offer.number}">OFF-2026-000042</span></a>
@@ -557,7 +560,10 @@
                                                               th:text="${offer.tag.label}" data-match-offer-tag>Brouillon</span>
                                                     </p>
                                                     <p class="match__offer-none" th:if="${offer == null}"
-                                                       data-match-offer-none>Aucune offre</p>
+                                                       data-match-offer-none>
+                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
+                                                        Aucune offre
+                                                    </p>
                                                     <a class="btn btn--secondary btn--compact match__offer-new"
                                                        th:if="${offer == null or !offer.open}" data-match-offer-new
                                                        th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>

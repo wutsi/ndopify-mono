@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.match.server.service
 
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
@@ -54,6 +55,8 @@ class MatchAutoProposalServiceTest {
             before = Date.from(Instant.parse("2026-11-14T12:00:00Z")), // after-hours = 0: now, not 24 h ago
             mandateStatus = MandateStatus.APPROVED,
             listingStatus = ListingStatus.PUBLISHED,
+            mandateId = null,
+            listingId = null,
             page = PageRequest.of(0, 100),
         )
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
@@ -80,6 +83,8 @@ class MatchAutoProposalServiceTest {
                 before = Date.from(Instant.parse("2026-11-13T12:00:00Z")), // after-hours = 24: a day before now
                 mandateStatus = MandateStatus.APPROVED,
                 listingStatus = ListingStatus.PUBLISHED,
+                mandateId = null,
+                listingId = null,
                 page = PageRequest.of(0, 100),
             )
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
@@ -91,6 +96,8 @@ class MatchAutoProposalServiceTest {
             before = Date.from(Instant.parse("2026-11-13T12:00:00Z")),
             mandateStatus = MandateStatus.APPROVED,
             listingStatus = ListingStatus.PUBLISHED,
+            mandateId = null,
+            listingId = null,
             page = PageRequest.of(0, 100),
         )
         verify(proposalService).propose(listOf(10L))
@@ -99,7 +106,7 @@ class MatchAutoProposalServiceTest {
     @Test
     fun `keeps the best 20 per mandate`() {
         doReturn((1L..25L).map { match(id = it, mandateId = 1, score = it.toDouble()) })
-            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+            .whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
 
         assertEquals(20, service.autoProposeDue())
@@ -111,7 +118,7 @@ class MatchAutoProposalServiceTest {
     fun `the top 20 are the best ranks, not the best scores`() {
         doReturn(
             (1L..25L).map { match(id = it, mandateId = 1, score = (26L - it).toDouble(), rankingScore = it.toDouble()) },
-        ).whenever(dao).findStalled(any(), any(), any(), any(), any())
+        ).whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
 
         assertEquals(20, service.autoProposeDue())
@@ -127,7 +134,7 @@ class MatchAutoProposalServiceTest {
                 match(id = 11, mandateId = 1, score = 0.9, rankingScore = 0.8),
                 match(id = 13, mandateId = 1, score = 0.7, rankingScore = 0.8),
             ),
-        ).whenever(dao).findStalled(any(), any(), any(), any(), any())
+        ).whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
 
         service.autoProposeDue()
@@ -138,7 +145,7 @@ class MatchAutoProposalServiceTest {
     @Test
     fun `an optimistic-lock conflict skips that mandate only`() {
         doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9), match(id = 20, mandateId = 2, score = 0.8)))
-            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+            .whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doThrow(ObjectOptimisticLockingFailureException(MatchEntity::class.java, 10L))
             .whenever(proposalService).propose(listOf(10L))
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(listOf(20L))
@@ -151,7 +158,7 @@ class MatchAutoProposalServiceTest {
     @Test
     fun `a failed proposal publishes nothing`() {
         doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9)))
-            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+            .whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doThrow(ObjectOptimisticLockingFailureException(MatchEntity::class.java, 10L))
             .whenever(proposalService).propose(listOf(10L))
 
@@ -163,7 +170,7 @@ class MatchAutoProposalServiceTest {
     @Test
     fun `publishes one auto-proposal event per mandate`() {
         doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9), match(id = 20, mandateId = 2, score = 0.8)))
-            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+            .whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
 
         service.autoProposeDue()
@@ -178,7 +185,7 @@ class MatchAutoProposalServiceTest {
     @Test
     fun `a rejected notification publish still counts the proposal`() {
         doReturn(listOf(match(id = 10, mandateId = 1, score = 0.9)))
-            .whenever(dao).findStalled(any(), any(), any(), any(), any())
+            .whenever(dao).findStalled(any(), any(), any(), any(), anyOrNull(), anyOrNull(), any())
         doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(listOf(10L))
         doThrow(IllegalStateException("executor rejected"))
             .whenever(eventPublisher).publishEvent(any<MatchesAutoProposedEvent>())
@@ -186,6 +193,69 @@ class MatchAutoProposalServiceTest {
         assertEquals(1, service.autoProposeDue())
 
         verify(proposalService).propose(listOf(10L))
+    }
+
+    @Test
+    fun `autoProposeMandate proposes the mandate's due own matches, best rank first`() {
+        stubDue(listOf(match(id = 11, mandateId = 1, score = 0.5), match(id = 10, mandateId = 1, score = 0.9)), mandateId = 1)
+        doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
+
+        assertEquals(2, service.autoProposeMandate(1))
+
+        verify(proposalService).propose(listOf(10L, 11L))
+        val event = argumentCaptor<MatchesAutoProposedEvent>()
+        verify(eventPublisher).publishEvent(event.capture())
+        assertEquals(listOf(10L, 11L), event.firstValue.matchIds)
+    }
+
+    @Test
+    fun `autoProposeMandate proposes nothing when no match is due`() {
+        stubDue(emptyList<MatchEntity>(), mandateId = 1)
+
+        assertEquals(0, service.autoProposeMandate(1))
+
+        verifyNoInteractions(proposalService, eventPublisher)
+    }
+
+    @Test
+    fun `autoProposeListing proposes each mandate with a due match on the listing`() {
+        stubDue(listOf(match(id = 10, mandateId = 1, score = 0.9), match(id = 20, mandateId = 2, score = 0.8)), listingId = 101)
+        stubDue(listOf(match(id = 10, mandateId = 1, score = 0.9), match(id = 12, mandateId = 1, score = 0.6)), mandateId = 1)
+        stubDue(listOf(match(id = 20, mandateId = 2, score = 0.8)), mandateId = 2)
+        doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(any())
+
+        assertEquals(3, service.autoProposeListing(101))
+
+        verify(proposalService).propose(listOf(10L, 12L)) // the mandate's due matches, not only the listing's
+        verify(proposalService).propose(listOf(20L))
+    }
+
+    @Test
+    fun `autoProposeListing - a failing mandate does not stop the others`() {
+        stubDue(listOf(match(id = 10, mandateId = 1, score = 0.9), match(id = 20, mandateId = 2, score = 0.8)), listingId = 101)
+        stubDue(listOf(match(id = 10, mandateId = 1, score = 0.9)), mandateId = 1)
+        stubDue(listOf(match(id = 20, mandateId = 2, score = 0.8)), mandateId = 2)
+        doThrow(ObjectOptimisticLockingFailureException(MatchEntity::class.java, 10L))
+            .whenever(proposalService).propose(listOf(10L))
+        doReturn(emptyList<MatchEntity>()).whenever(proposalService).propose(listOf(20L))
+
+        assertEquals(1, service.autoProposeListing(101))
+
+        val event = argumentCaptor<MatchesAutoProposedEvent>()
+        verify(eventPublisher).publishEvent(event.capture()) // one event: mandate 2's only
+        assertEquals(listOf(20L), event.firstValue.matchIds)
+    }
+
+    private fun stubDue(matches: List<MatchEntity>, mandateId: Long? = null, listingId: Long? = null) {
+        doReturn(matches).whenever(dao).findStalled(
+            status = MatchStatus.ACTIVE,
+            before = Date.from(Instant.parse("2026-11-14T12:00:00Z")),
+            mandateStatus = MandateStatus.APPROVED,
+            listingStatus = ListingStatus.PUBLISHED,
+            mandateId = mandateId,
+            listingId = listingId,
+            page = PageRequest.of(0, 100),
+        )
     }
 
     private fun match(id: Long, mandateId: Long, score: Double, rankingScore: Double = score) = MatchEntity(

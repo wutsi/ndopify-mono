@@ -580,7 +580,8 @@
                 -->
                 <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
                     <h2 id="offers-title">Offres</h2>
-                    <p data-offers-intro>Les offres faites à votre client, de la plus récente à la plus ancienne.</p>
+                    <p class="offers__intro" data-offers-intro>Les offres faites à votre client, de la plus récente à la
+                        plus ancienne.</p>
                     <ul class="offer-list" data-offer-list></ul>
                     <p class="assignments__empty" hidden data-offers-empty>Aucune offre à suivre pour ce mandat. Quand
                         votre client accepte un bien, faites-lui une offre : elle apparaîtra ici.</p>
@@ -604,7 +605,8 @@
                         <h2 id="matches-title">Biens correspondants</h2>
                         <button type="button" class="btn btn--primary" hidden data-match-send-kept></button>
                     </div>
-                    <p>Les biens de vos annonces publiées qui correspondent à la recherche du client.</p>
+                    <p class="matches__intro">Les biens de vos annonces publiées qui correspondent à la recherche du
+                        client.</p>
 
                     <div class="alert alert--success" role="status" hidden data-match-flash>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -709,15 +711,20 @@
                                     line, inside the box, when the match can take one (no offer or only closed ones);
                                     an open offer hides it. With no offer the box reads "Aucune offre" and holds the
                                     action at the right of that message. The offer or the new-offer link is the
-                                    no-JavaScript route too.
+                                    no-JavaScript route too. #541: the empty box leads with the same decorative offer
+                                    icon as the filled line, "Aucune offre" unchanged.
                                 -->
                                 <div class="match__offer" data-match-offer hidden>
                                     <div class="match__offer-box">
                                         <p class="match__offer-line" data-match-offer-line hidden>
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
                                             <a class="match__offer-link" data-match-offer-link></a>
                                             <span class="status-tag" data-match-offer-tag hidden></span>
                                         </p>
-                                        <p class="match__offer-none" data-match-offer-none hidden>Aucune offre</p>
+                                        <p class="match__offer-none" data-match-offer-none hidden>
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            Aucune offre
+                                        </p>
                                         <a class="btn btn--secondary btn--compact match__offer-new"
                                            data-match-offer-new hidden>Faire une offre</a>
                                     </div>
