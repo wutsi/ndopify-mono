@@ -158,14 +158,18 @@ class AssignmentService(
     fun declineForAgent(agentId: Long, id: Long, channel: AnswerChannel): AssignmentEntity =
         close(findPendingForAgent(id, agentId), AssignmentStatus.DECLINED, channel)
 
-    /** Expires a PENDING offer now, even before its TTL; its mandate is re-dispatched after commit. */
+    /**
+     * Expires a PENDING offer now, even before its TTL; its mandate is re-dispatched after commit. Logs `EXPIRED`
+     * (`overdue_minutes=0` when forced early), and adds it to the request's logger.
+     */
     @Transactional
     fun expire(id: Long): AssignmentEntity =
         close(ensurePending(findById(id), ignoreTtl = true), AssignmentStatus.EXPIRED)
 
     /**
      * Expires the PENDING offers past their TTL; their mandates are re-dispatched after commit. Not @Transactional:
-     * each save commits on its own, so one failing offer doesn't roll back the others.
+     * each save commits on its own, so one failing offer doesn't roll back the others. Each offer logs its own
+     * `EXPIRED` line, but adds nothing to the job's logger: `ASSIGN_EXPIRE_SUMMARY` sums the batch up.
      */
     fun expireDue(): Int {
         val now = Date(clock.millis())
@@ -174,7 +178,7 @@ class AssignmentService(
         var failed = 0
         due.forEach { assignment ->
             try {
-                close(assignment, AssignmentStatus.EXPIRED)
+                close(assignment, AssignmentStatus.EXPIRED, kv = false)
                 expired++
             } catch (ex: Exception) {
                 failed++
@@ -236,11 +240,14 @@ class AssignmentService(
         assignment: AssignmentEntity,
         status: AssignmentStatus,
         channel: AnswerChannel? = null,
+        kv: Boolean = true,
     ): AssignmentEntity {
         val now = Date(clock.millis())
         val closed = dao.save(assignment.copy(status = status, modifiedAt = now))
         if (status == AssignmentStatus.DECLINED) {
             logAnswer(closed, "DECLINED", channel, now)
+        } else {
+            logExpired(closed, now, kv)
         }
         eventPublisher.publishEvent(
             AssignmentClosedEvent(
@@ -266,6 +273,25 @@ class AssignmentService(
                 "score" to assignment.score.takeIf { assignment.status == AssignmentStatus.ACCEPTED },
                 "response_minutes" to AssignmentLog.minutesSince(assignment.createdAt, now),
             ),
+        )
+    }
+
+    // After the save, so agent_expired_on_mandate counts this offer too
+    private fun logExpired(expired: AssignmentEntity, now: Date, kv: Boolean) {
+        if (kv) {
+            log.context(expired)
+        }
+        log.info(
+            expired,
+            "EXPIRED",
+            mapOf(
+                "agent_id" to expired.agentId,
+                "attempt" to dao.countByMandateAndIdLessThanEqual(expired.mandate, expired.id!!),
+                "overdue_minutes" to AssignmentLog.minutesSince(expired.expiresAt, now),
+                "agent_expired_on_mandate" to
+                    dao.countByMandateAndAgentIdAndStatus(expired.mandate, expired.agentId, AssignmentStatus.EXPIRED),
+            ),
+            kv = kv,
         )
     }
 

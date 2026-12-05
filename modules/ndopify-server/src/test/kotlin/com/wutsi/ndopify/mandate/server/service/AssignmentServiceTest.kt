@@ -10,6 +10,7 @@ import com.nhaarman.mockitokotlin2.doAnswer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.inOrder
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
@@ -164,6 +165,81 @@ class AssignmentServiceTest {
             Date(now),
             PageRequest.of(0, AssignmentService.BATCH_SIZE),
         )
+    }
+
+    @Test
+    fun `expireDue - logs EXPIRED per offer with overdue_minutes and agent_expired_on_mandate`() {
+        val first = offer(1, 10).copy(expiresAt = Date(now - 12 * minute))
+        val second = offer(2, 20).copy(expiresAt = Date(now - 3 * minute))
+        doReturn(listOf(first, second)).whenever(dao).findByStatusAndExpiresAtBefore(any(), any(), any())
+        doReturn(1L).whenever(dao).countByMandateAndIdLessThanEqual(any(), eq(1L))
+        doReturn(3L).whenever(dao).countByMandateAndIdLessThanEqual(any(), eq(2L))
+        doReturn(2L).whenever(dao).countByMandateAndAgentIdAndStatus(any(), eq(20L), eq(AssignmentStatus.EXPIRED))
+
+        val lines = captureLog { service.expireDue() }
+
+        assertEquals(
+            listOf(
+                ">>> Mandate#10 Assignment#1 - EXPIRED agent_id=20 attempt=1 overdue_minutes=12 agent_expired_on_mandate=2",
+                ">>> Mandate#20 Assignment#2 - EXPIRED agent_id=20 attempt=3 overdue_minutes=3 agent_expired_on_mandate=2",
+            ),
+            lines.filter { "- EXPIRED " in it },
+        )
+        // Counted after the save, so the offer just expired is included
+        val order = inOrder(dao)
+        order.verify(dao).save(any())
+        order.verify(dao).countByMandateAndAgentIdAndStatus(any(), eq(20L), eq(AssignmentStatus.EXPIRED))
+        assertEquals("", kvLogger.toString())
+    }
+
+    @Test
+    fun `expireDue - the summary line is unchanged`() {
+        doReturn(listOf(offer(1, 10))).whenever(dao).findByStatusAndExpiresAtBefore(any(), any(), any())
+        val logger = LoggerFactory.getLogger(AssignmentService::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            service.expireDue()
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertEquals(
+            listOf(">>> ASSIGN_EXPIRE_SUMMARY due=1 expired=1 failed=0"),
+            appender.list.map { it.formattedMessage },
+        )
+    }
+
+    @Test
+    fun `expireDue - a failing expiry logs no EXPIRED line`() {
+        doReturn(listOf(offer(1, 10))).whenever(dao).findByStatusAndExpiresAtBefore(any(), any(), any())
+        doThrow(IllegalStateException("boom")).whenever(dao).save(any())
+
+        val lines = captureLog { service.expireDue() }
+
+        assertEquals(emptyList(), lines)
+    }
+
+    @Test
+    fun `forced expiry before the TTL logs overdue_minutes=0`() {
+        doReturn(Optional.of(offer(1, 10))).whenever(dao).findById(1L) // expires in a minute
+        doReturn(1L).whenever(dao).countByMandateAndIdLessThanEqual(any(), eq(1L))
+        doReturn(1L).whenever(dao).countByMandateAndAgentIdAndStatus(any(), eq(20L), eq(AssignmentStatus.EXPIRED))
+
+        val lines = captureLog { service.expire(1L) }
+
+        assertEquals(
+            listOf(">>> Mandate#10 Assignment#1 - EXPIRED agent_id=20 attempt=1 overdue_minutes=0 agent_expired_on_mandate=1"),
+            lines,
+        )
+        val kv = kvLogger.toString()
+        listOf(
+            "assignment_id=1",
+            "mandate_id=10",
+            "assignment_status=EXPIRED",
+            "overdue_minutes=0",
+            "agent_expired_on_mandate=1",
+        ).forEach { assertTrue(kv.contains(it), kv) }
     }
 
     // --- sendOfferNotification
