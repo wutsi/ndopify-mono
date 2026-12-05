@@ -61,7 +61,9 @@ lease or sale).
 1. Create an offer on any published listing from the search mandate, own inventory included.
 2. Terms: rental — rent, advance, deposit, lease term, comment; sale — price, arrhes, comment.
 3. Mandate documents with extracted data; never an identity document.
-4. Buyer signs with link and code; a refusal returns the offer to A, editable.
+4. Buyer signs with link and code; a refusal returns the offer to A, editable. Once the buyer has signed, the
+   offer is locked: A may only send it on or withdraw it, and changing a term requires a new offer, signed again by
+   the buyer. It can be withdrawn only until it is with B.
 5. A sends to B; B e-mails the owner a link to the offer on the e-signature portal; the owner signs approve or refuse
    there; B may relay a refusal, never an acceptance.
 6. Acceptance: both mandates *Sous offre*; listing visible and visitable, no offers; other open offers close.
@@ -88,7 +90,8 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 - **Make an offer:** A opens the search mandate or a published listing → picks the property → sets price, terms,
   comment and documents → sends it to the buyer.
 - **Buyer signs:** opens the link → reads the offer and extracted data → signs (link, code, consent) or refuses; a
-  refusal returns it to A, editable.
+  refusal returns it to A, editable. Once signed, the offer is locked: A can only send it on or withdraw it, and a
+  change needs a new offer, signed again by the buyer.
 - **Relay:** A sends to B → B e-mails the owner a link to the offer on the e-signature portal → the owner signs
   approve or refuse there.
 - **Accept:** both mandates read *Sous offre* → the listing stays public, badged *Sous offre*, and keeps taking
@@ -106,7 +109,7 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 |---|---|---|---|---|---|---|
 | Search mandate — *Offres* | Mandate page | Offer thread, start one | Number, property, price, state | Faire une offre; open | A | empty; unavailable; closed names the offer |
 | Offer form | *Faire une offre* | Set terms, attach documents | Price, terms, comment, documents (no ID) | Save; send | A | validation; no documents |
-| Offer page — A | *Offres* | Follow and act | Terms, extracted data, state, dates, signatures | Send on; withdraw; *Sans suite*; close | A | draft; awaiting buyer; signed; with B; with owner; accepted; refused; expired; withdrawn; *Sans suite*; closed; empty; denied; mobile |
+| Offer page — A | *Offres* | Follow and act | Terms, extracted data, state, dates, signatures | Send on; withdraw until B has it; *Sans suite*; close | A | draft; awaiting buyer; signed; with B; with owner; accepted; refused; expired; withdrawn; *Sans suite*; closed; empty; denied; mobile |
 | Listing mandate — *Offres reçues* | Listing mandate | Offers to relay | Number, buyer, price, state | Open; send to owner; relay refusal | B | empty; unavailable |
 | Offer page — B | *Offres reçues* | Send to the owner, record the answer | Terms, extracted data, buyer, deadline | Transmettre; Mon client refuse | B | to send; with owner; answered; expired |
 | Offer page — customer | E-mailed link | Sign or decide | Property, terms, extracted data, buyer, deadline | Signer/Approuver; Refuser; PDF once answered | Buyer, owner | signed; approved; refused; expired |
@@ -121,7 +124,8 @@ beside the price and keeps the visit action. A refusal names who refused; a rela
 
 ## 7. Roles, data & permissions
 
-- **A** sees every offer of his mandates; creates, edits a draft, sends, withdraws, records *Sans suite*, closes.
+- **A** sees every offer of his mandates; creates, edits a draft, sends, withdraws until B has it, records *Sans
+  suite*, closes. A signed offer is read-only: it can only be sent on or withdrawn.
 - **The buyer** sees only his own offer and terms; never B's or the owner's identity or contact.
 - **B** sees an offer after the buyer signs; the buyer's name and extracted data, never his contact.
 - **The owner** sees an offer once sent: the buyer's name, terms and extracted data, never contact details.
@@ -165,6 +169,7 @@ Customers remain unverified and must not be presented as verified.
 | 8 | One open offer per customer × property; owner deadline seven days, tenant-configurable | No duplicates; the tenant decides | Unlimited offers; no deadline; one fixed value |
 | 9 | The two handoffs stay manual; *offre* is the buyer's, the agent's mandate offer is *mandat proposé* | The agents call first; two different things | Automatic forwarding; one word for both |
 | 10 | One final PDF, e-mailed to both customers once the owner has answered | One document with both answers and the evidence; no half-signed copy | A PDF at each signature; no PDF |
+| 11 | A buyer-signed offer is locked: A may only send it on or withdraw it until B has it; changing a term needs a new offer, signed again by the buyer | The buyer signed specific terms; no silent edit; one trace | Editing after signature; changing terms in place |
 
 ### Open questions
 
