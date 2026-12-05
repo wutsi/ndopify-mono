@@ -44,6 +44,7 @@ object PublicEndpoints {
         matcher.matcher(HttpMethod.GET, "/v1/listings/*"),
         matcher.matcher(HttpMethod.GET, "/v1/listings/*/images"),
         matcher.matcher(HttpMethod.GET, "/v1/contracts/*/signatures/*"), // e-signature's verify page
+        matcher.matcher(HttpMethod.GET, "/v1/offers/*/signatures/*"), // e-signature's offer verify page
     )
 
     fun isTenant(request: HttpServletRequest): Boolean = TENANT.any { it.matches(request) }

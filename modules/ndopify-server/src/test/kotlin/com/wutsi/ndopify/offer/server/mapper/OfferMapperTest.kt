@@ -10,8 +10,11 @@ import com.wutsi.ndopify.mandate.server.service.document.DocumentDataCodec
 import com.wutsi.ndopify.mandate.server.service.document.LandTitle
 import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.util.jpa.JsonHelper
@@ -206,4 +209,61 @@ class OfferMapperTest {
         assertEquals(Date(1000), summary.createdAt)
         assertEquals(Date(2000), summary.modifiedAt)
     }
+
+    @Test
+    fun `toSignature gives a signature its public proof, never its evidence`() {
+        val signature = mapper.toSignature(answer(OfferSignatureDecision.SIGNED), "https://sign.ndopify.com/")
+
+        assertEquals(OfferSignatureRole.BUYER, signature.role)
+        assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
+        assertEquals("Synthetic Customer", signature.legalName)
+        assertEquals(Date(7000), signature.decidedAt)
+        assertEquals("b".repeat(64), signature.signatureHash)
+        assertEquals("https://storage.example.com/qr.png", signature.qrCodeUrl)
+        assertEquals("https://sign.ndopify.com/verify/offers/4/${"b".repeat(64)}", signature.verifyUrl)
+        assertNull(signature.comment)
+    }
+
+    @Test
+    fun `toSignature has no check page without a portal`() {
+        assertNull(mapper.toSignature(answer(OfferSignatureDecision.SIGNED), null).verifyUrl)
+        assertNull(mapper.toSignature(answer(OfferSignatureDecision.SIGNED), " ").verifyUrl)
+    }
+
+    @Test
+    fun `toSignature gives a refusal its comment only`() {
+        val signature = mapper.toSignature(answer(OfferSignatureDecision.REFUSED), "https://sign.ndopify.com")
+
+        assertEquals(OfferSignatureDecision.REFUSED, signature.decision)
+        assertEquals("Trop cher", signature.comment)
+        assertNull(signature.signatureHash)
+        assertNull(signature.qrCodeUrl)
+        assertNull(signature.verifyUrl)
+    }
+
+    @Test
+    fun `toSignatureCheck names the offer, the signer and when`() {
+        val check = mapper.toSignatureCheck(entity(), answer(OfferSignatureDecision.SIGNED))
+
+        assertEquals("OFF-2026-000001", check.offerNumber)
+        assertEquals("Synthetic Customer", check.legalName)
+        assertEquals(Date(7000), check.signedAt)
+    }
+
+    // Both kinds of answer carry every column, to show what each mapping drops
+    private fun answer(decision: OfferSignatureDecision) = OfferSignatureEntity(
+        offerId = 4L,
+        role = OfferSignatureRole.BUYER,
+        decision = decision,
+        partyId = 100L,
+        legalName = "Synthetic Customer",
+        legalEmail = "customer@example.com",
+        decidedAt = Date(7000),
+        ipAddress = "192.168.1.10",
+        userAgent = "Mozilla/5.0",
+        signatureSalt = "0".repeat(32),
+        signatureHash = "b".repeat(64),
+        qrCodeUrl = "https://storage.example.com/qr.png",
+        comment = "Trop cher",
+    )
 }

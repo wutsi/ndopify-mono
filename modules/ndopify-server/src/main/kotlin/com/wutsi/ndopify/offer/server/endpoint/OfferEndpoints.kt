@@ -8,10 +8,14 @@ import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
+import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.offer.dto.SendOfferRequest
+import com.wutsi.ndopify.offer.dto.SignOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import com.wutsi.ndopify.offer.server.service.OfferAnswerService
 import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.offer.server.service.OfferService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
@@ -29,13 +33,15 @@ import org.springframework.web.bind.annotation.RestController
 /**
  * An agent drafts an offer from an ACCEPTED match of its APPROVED SEARCH mandate: its agent alone may create it, its
  * agent or an admin may read it. [OfferService] owns the rules and the access checks, since it resolves them from the
- * offer's mandate.
+ * offer's mandate. The buyer reads, signs or refuses it through its random link (`/links/{linkId}`,
+ * [OfferAnswerService], his e-signature token only), and anyone may check a signature from its QR code.
  */
 @RestController
 @RequestMapping("/v1/offers")
 class OfferEndpoints(
     private val service: OfferService,
     private val sendService: OfferSendService,
+    private val answerService: OfferAnswerService,
 ) {
     /**
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
@@ -108,5 +114,45 @@ class OfferEndpoints(
     @PostMapping("/{id}/send")
     fun send(@PathVariable id: Long, @RequestBody request: SendOfferRequest) {
         sendService.send(id, request)
+    }
+
+    /**
+     * The frozen offer behind the buyer's link, with its content hash and his answers; `EXPIRED` once past its deadline.
+     * Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown link, a DRAFT, another tenant's), 401
+     * [ErrorCode.AUTH_UNAUTHORIZED], 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer, from the e-signature
+     * portal: no admin bypass).
+     */
+    @GetMapping("/links/{linkId}")
+    fun getByLink(@PathVariable linkId: String): GetOfferResponse {
+        return GetOfferResponse(offer = answerService.findByLink(linkId))
+    }
+
+    /**
+     * The buyer signs the offer; answers 200 with no body. Errors, in order: 400 [ErrorCode.HTTP_INVALID_PARAMETER] on
+     * `ipAddress`, `userAgent`, `contentHash`; 404 [ErrorCode.OFFER_NOT_FOUND]; 401; 403 [ErrorCode.OFFER_ACCESS_DENIED];
+     * 409 [ErrorCode.OFFER_NOT_AWAITING_BUYER], 409 [ErrorCode.OFFER_EXPIRED], 409 [ErrorCode.OFFER_CONTENT_MISMATCH]
+     * (see [OfferAnswerService.sign]). Nothing is written on a refusal.
+     */
+    @PostMapping("/links/{linkId}/sign")
+    fun sign(@PathVariable linkId: String, @RequestBody request: SignOfferRequest) {
+        answerService.sign(linkId, request)
+    }
+
+    /**
+     * The buyer refuses the offer, which closes it; answers 200 with no body. Errors: as [sign], with a 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `comment` (over 500) after `contentHash` (see [OfferAnswerService.refuse]).
+     */
+    @PostMapping("/links/{linkId}/refuse")
+    fun refuse(@PathVariable linkId: String, @RequestBody request: RefuseOfferRequest) {
+        answerService.refuse(linkId, request)
+    }
+
+    /**
+     * Public, without a token (the tenant from `X-Tenant-ID`): the check of a buyer's signature its QR code opens — the
+     * offer's number, the signer and when, never the terms. 404 [ErrorCode.OFFER_SIGNATURE_NOT_FOUND] otherwise.
+     */
+    @GetMapping("/{id}/signatures/{hash}")
+    fun getSignature(@PathVariable id: Long, @PathVariable hash: String): GetOfferSignatureResponse {
+        return GetOfferSignatureResponse(signature = answerService.findSignature(id, hash))
     }
 }

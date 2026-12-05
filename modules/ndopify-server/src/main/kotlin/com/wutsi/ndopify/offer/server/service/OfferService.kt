@@ -25,10 +25,12 @@ import com.wutsi.ndopify.match.server.service.MatchService
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.mapper.OfferMapper
@@ -60,6 +62,7 @@ class OfferService(
     private val numberGenerator: OfferNumberGenerator,
     private val tenantService: TenantService,
     private val customerService: CustomerService,
+    private val signatureDao: OfferSignatureRepository,
     private val json: JsonHelper,
     private val clock: Clock,
 ) {
@@ -239,7 +242,8 @@ class OfferService(
      * The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND] when unknown or of another tenant, 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent. A DRAFT's documents resolve the mandate's current figures in
      * the mandate's order, a deleted one left out; a sent offer (any other status) shows the ones frozen at sending
-     * ([OfferSnapshot]). Only the agent who may edit receives their ids, an admin reads the figures alone.
+     * ([OfferSnapshot]). Only the agent who may edit receives their ids, an admin reads the figures alone. The buyer's
+     * answers come with their public proof (see [signatures]), never the content hash.
      */
     @Transactional
     fun find(id: Long): Offer {
@@ -251,7 +255,24 @@ class OfferService(
             documents = documents(offer, mandate),
             withDocumentIds = access.isAgent(mandate),
             customerName = customerName(mandate),
+            signatures = signatures(offer),
         )
+    }
+
+    /**
+     * The offer's answers, oldest first, with their public proof (a signature's hash, QR code and check page, a
+     * refusal's comment), never their evidence. A DRAFT has none.
+     */
+    fun signatures(offer: OfferEntity): List<OfferSignature> {
+        if (offer.status == OfferStatus.DRAFT) {
+            return emptyList()
+        }
+        val signatures = signatureDao.findByOfferIdOrderByDecidedAtAsc(offer.id ?: -1)
+        if (signatures.isEmpty()) {
+            return emptyList()
+        }
+        val portalUrl = tenantService.findById(offer.tenantId ?: -1).eSignaturePortalUrl
+        return signatures.map { signature -> mapper.toSignature(signature, portalUrl) }
     }
 
     /**
@@ -291,15 +312,15 @@ class OfferService(
     fun liveDocuments(offer: OfferEntity, mandate: MandateEntity): List<OfferDocument> =
         announcedDocuments(offer, mandate).map { document -> mapper.toOfferDocument(document) }
 
-    // A DRAFT reads its documents live; once sent, the snapshot is the offer's
-    private fun documents(offer: OfferEntity, mandate: MandateEntity): List<OfferDocument> =
+    /** The documents the offer shows: a DRAFT reads them live, a sent offer its [OfferSnapshot]. */
+    fun documents(offer: OfferEntity, mandate: MandateEntity): List<OfferDocument> =
         if (offer.status == OfferStatus.DRAFT) {
             liveDocuments(offer, mandate)
         } else {
             OfferSnapshot.read(offer.snapshot, json)?.documents ?: emptyList()
         }
 
-    private fun customerName(mandate: MandateEntity): String =
+    fun customerName(mandate: MandateEntity): String =
         customerService.findByIdOrNull(mandate.customerId)?.let { customer -> customer.party.fullName() } ?: ""
 
     private fun ensureDraft(offer: OfferEntity) {

@@ -10,6 +10,7 @@ import com.wutsi.ndopify.mandate.server.service.document.DocumentDataCodec
 import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -25,6 +26,7 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -160,6 +162,43 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(LocalDate.of(2026, 7, 1), offer.documents[0].issuedAt)
         assertTrue(offer.sentAt != null)
         assertTrue(offer.deadline!!.after(offer.sentAt))
+    }
+
+    @Test
+    fun `an answered offer shows the buyer's answer, never its evidence`() {
+        jdbc.update("UPDATE T_TENANT SET e_signature_portal_url = 'https://sign.ndopify.com' WHERE id = 1")
+        jdbc.update(
+            """
+            UPDATE T_OFFER SET status = 'BUYER_SIGNED', sent_at = '2026-12-01 10:00:00', deadline = '2026-12-08 10:00:00',
+              link_id = '5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c', content_hash = ?, snapshot = '{"documents":[]}'
+            WHERE id = 5001
+            """.trimIndent(),
+            "a".repeat(64),
+        )
+        jdbc.update(
+            """
+            INSERT INTO T_OFFER_SIGNATURE(tenant_id, offer_id, role, decision, party_id, legal_name, legal_email,
+              decided_at, ip_address, user_agent, signature_salt, signature_hash, qr_code_url)
+            VALUES (1, 5001, 'BUYER', 'SIGNED', 100, 'Synthetic Customer', 'customer@example.com', '2026-12-02 09:30:00',
+              '192.168.1.10', 'Mozilla/5.0 (Synthetic)', '0123456789abcdef0123456789abcdef', ?, 'https://storage.example.com/qr.png')
+            """.trimIndent(),
+            "b".repeat(64),
+        )
+
+        val offer = get(5001)
+
+        val signature = offer.signatures.single()
+        assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
+        assertEquals("Synthetic Customer", signature.legalName)
+        assertEquals("b".repeat(64), signature.signatureHash)
+        assertEquals("https://storage.example.com/qr.png", signature.qrCodeUrl)
+        assertEquals("https://sign.ndopify.com/verify/offers/5001/${"b".repeat(64)}", signature.verifyUrl)
+        assertNull(offer.contentHash) // Only the buyer's read carries it
+
+        val body = rest.getForEntity("/v1/offers/5001", String::class.java).body!!
+        listOf("192.168.1.10", "Mozilla", "0123456789abcdef", "customer@example.com").forEach { text ->
+            assertFalse(body.contains(text), text)
+        }
     }
 
     @Test
