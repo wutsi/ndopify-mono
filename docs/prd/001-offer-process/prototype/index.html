@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offres sur un mandat — prototype PRD-001</title>
+    <meta name="description" content="Prototype statique des sept écrans de PRD-001, Offres sur un mandat : offres, signature, relais, clôture.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="README.md">Note de conception</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Offres sur un mandat</h1>
+                <p class="section-intro">Prototype statique de PRD-001. Sept écrans, de la recherche du client à la
+                    clôture, sur les trois surfaces : Partner Central (agents A et B), le portail de signature
+                    (acheteur et propriétaire) et le site public.</p>
+            </div>
+
+            <div class="hint">
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p>Chaque écran s'ouvre sur son état par défaut, entièrement lisible sans JavaScript. Le lien
+                        <code>?state=…</code> montre un autre état, pré-rendu dans la même page ; le script ne fait que
+                        l'afficher.</p>
+                    <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact, aucune
+                        pièce d'identité, aucun document réel.</p>
+                </div>
+            </div>
+
+            <section class="home-section" aria-labelledby="a-title">
+                <h2 id="a-title">Partner Central — agent A (l'acheteur)</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>1. Recherche — Offres</h3>
+                        <p class="hub-note">Le fil des offres d'une recherche signée, l'état vide et l'échec de lecture,
+                            le mandat fermé qui nomme son offre.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="mandate-search.html?state=offers">Offres <code>offers</code></a></li>
+                            <li><a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><a href="mandate-search.html?state=empty">Aucune offre <code>empty</code></a></li>
+                            <li><a href="mandate-search.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
+                            <li><a href="mandate-search.html?state=closed">Fermé, nomme l'offre <code>closed</code></a></li>
+                            <li><a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>2. Offre — formulaire</h3>
+                        <p class="hub-note">Conditions, commentaire, documents du mandat (jamais d'identité), erreurs de
+                            validation, aucun document, envoi en cours.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="offer-form.html?state=rental">Location <code>rental</code></a></li>
+                            <li><a href="offer-form.html?state=sale">Vente <code>sale</code></a></li>
+                            <li><a href="offer-form.html?state=errors">Erreurs <code>errors</code></a></li>
+                            <li><a href="offer-form.html?state=no-documents">Aucun document dans le mandat <code>no-documents</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>3. Offre — page A</h3>
+                        <p class="hub-note">Brouillon, attente du client, signature, relais, acceptation, refus,
+                            expiration, retrait, Sans suite, clôture, offre inconnue, refus d'accès.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
+                            <li><a href="offer-a.html?state=awaiting-buyer">Attente du client <code>awaiting-buyer</code></a></li>
+                            <li><a href="offer-a.html?state=buyer-declined">Refus du client <code>buyer-declined</code></a></li>
+                            <li><a href="offer-a.html?state=signed">À transmettre <code>signed</code></a></li>
+                            <li><a href="offer-a.html?state=signed-own">À transmettre — son annonce <code>signed-own</code></a></li>
+                            <li><a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
+                            <li><a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
+                            <li><a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
+                            <li><a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
+                            <li><a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
+                            <li><a href="offer-a.html?state=expired">Expirée <code>expired</code></a></li>
+                            <li><a href="offer-a.html?state=withdrawn">Retirée <code>withdrawn</code></a></li>
+                            <li><a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
+                            <li><a href="offer-a.html?state=closed">Clôturée <code>closed</code></a></li>
+                            <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
+                            <li><a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
+                            <li><a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
+                            <li><a href="offer-a.html?state=withdraw-form">Retirer — confirmation <code>withdraw-form</code></a></li>
+                            <li><a href="offer-a.html?state=draft-delete">Supprimer — confirmation <code>draft-delete</code></a></li>
+                            <li><a href="offer-a.html?state=close-confirm">Clôturer — confirmation <code>close-confirm</code></a></li>
+                            <li><a href="offer-a.html?state=sans-suite-form">Sans suite — formulaire <code>sans-suite-form</code></a></li>
+                            <li><a href="offer-a.html?state=empty">Offre inconnue <code>empty</code></a></li>
+                            <li><a href="offer-a.html?state=denied">Refus d'accès <code>denied</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="home-section" aria-labelledby="b-title">
+                <h2 id="b-title">Partner Central — agent B (le bien)</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>4. Mandat d'annonce — Offres reçues</h3>
+                        <p class="hub-note">Les offres à relayer, l'état vide et l'échec de lecture, l'annonce sous offre.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="mandate-listing.html?state=offers">Offres reçues <code>offers</code></a></li>
+                            <li><a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><a href="mandate-listing.html?state=empty">Aucune offre <code>empty</code></a></li>
+                            <li><a href="mandate-listing.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>5. Offre — page B</h3>
+                        <p class="hub-note">À transmettre, chez le propriétaire, répondue, expirée, refus relayé,
+                            échec de transmission. Aucun « Accepter ».</p>
+                        <ul class="hub-card__states">
+                            <li><a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
+                            <li><a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
+                            <li><a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
+                            <li><a href="offer-b.html?state=refused">Refusée <code>refused</code></a></li>
+                            <li><a href="offer-b.html?state=expired">Expirée <code>expired</code></a></li>
+                            <li><a href="offer-b.html?state=relay-form">Refus relayé — formulaire <code>relay-form</code></a></li>
+                            <li><a href="offer-b.html?state=forward-error">Transmission refusée <code>forward-error</code></a></li>
+                            <li><a href="offer-b.html?state=to-send-sale">À transmettre — vente <code>to-send-sale</code></a></li>
+                            <li><a href="offer-b.html?state=with-owner-sale">Chez le propriétaire — vente <code>with-owner-sale</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="home-section" aria-labelledby="customer-title">
+                <h2 id="customer-title">Portail de signature — acheteur et propriétaire</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>6. Offre — page client</h3>
+                        <p class="hub-note">L'acheteur lit et signe, le propriétaire approuve ou refuse. Une offre
+                            répondue donne un PDF final unique.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="offer-customer.html?state=buyer-sign">Signer — acheteur <code>buyer-sign</code></a></li>
+                            <li><a href="offer-customer.html?state=buyer-sign-sale">Signer — vente <code>buyer-sign-sale</code></a></li>
+                            <li><a href="offer-customer.html?state=buyer-signed">Signée <code>buyer-signed</code></a></li>
+                            <li><a href="offer-customer.html?state=buyer-refused">Refusée par l'acheteur <code>buyer-refused</code></a></li>
+                            <li><a href="offer-customer.html?state=buyer-refuse-form">Refuser — confirmation <code>buyer-refuse-form</code></a></li>
+                            <li><a href="offer-customer.html?state=owner-review">Propriétaire — à décider <code>owner-review</code></a></li>
+                            <li><a href="offer-customer.html?state=owner-review-sale">Propriétaire — vente <code>owner-review-sale</code></a></li>
+                            <li><a href="offer-customer.html?state=owner-approve-confirm">Approuver — confirmation <code>owner-approve-confirm</code></a></li>
+                            <li><a href="offer-customer.html?state=owner-approved">Approuvée <code>owner-approved</code></a></li>
+                            <li><a href="offer-customer.html?state=owner-refused">Refusée par le propriétaire <code>owner-refused</code></a></li>
+                            <li><a href="offer-customer.html?state=owner-refuse-form">Refuser — formulaire <code>owner-refuse-form</code></a></li>
+                            <li><a href="offer-customer.html?state=expired">Expirée <code>expired</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>Annexe. PDF final</h3>
+                        <p class="hub-note">Le document unique envoyé aux deux clients une fois le propriétaire ayant
+                            répondu. Même contenu que la page de l'offre, avec les deux signatures et leurs preuves.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="offer-pdf.html?state=approved">Offre approuvée <code>approved</code></a></li>
+                            <li><a href="offer-pdf.html?state=refused">Offre refusée <code>refused</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="home-section" aria-labelledby="public-title">
+                <h2 id="public-title">Site public</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>7. Annonce publique</h3>
+                        <p class="hub-note">Publiée, sous offre (visible et visitable), fermée — location et vente.</p>
+                        <ul class="hub-card__states">
+                            <li><a href="listing-public.html?state=published">Publiée <code>published</code></a></li>
+                            <li><a href="listing-public.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><a href="listing-public.html?state=under-offer-sale">Sous offre — vente <code>under-offer-sale</code></a></li>
+                            <li><a href="listing-public.html?state=closed">Louée <code>closed</code></a></li>
+                            <li><a href="listing-public.html?state=closed-sale">Vendue <code>closed-sale</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>Données des échantillons</h3>
+                        <dl class="review review--compact">
+                            <div class="review__item">
+                                <dt class="review__term">Location suivie</dt>
+                                <dd class="review__value">Offre 8001 · 235 000 FCFA / mois · Sandrine Eboa · annonce 3012
+                                    (co-courtage, l'agent du bien est B).</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Vente</dt>
+                                <dd class="review__value">Offre 8020 · 240 000 000 FCFA · 5 000 000 FCFA d'arrhes ·
+                                    Patrice Owona · villa 601 (propriétaire 301).</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Annonce de l'agent</dt>
+                                <dd class="review__value">La même offre 8001 côté B · 235 000 FCFA / mois · Sandrine
+                                    Eboa · annonce 3012 de Marlyse Tchana ; la liste des offres reçues ajoute 8011 à
+                                    8013.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Offre sur son annonce</dt>
+                                <dd class="review__value">Offre 8030 · 225 000 FCFA / mois · l'agent porte les deux
+                                    côtés (échantillon <code>signed-own</code>).</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Sans suite</dt>
+                                <dd class="review__value">Offre 8001 acceptée le 13 décembre 2026, sans suite le
+                                    20 décembre 2026 (financement refusé) : les deux mandats reviennent à actif.</dd>
+                            </div>
+                        </dl>
+                        <p class="hub-note">Les fils des écrans 1 et 4 listent plusieurs offres ; la page d'offre est
+                            l'échantillon d'état de l'offre 8001, côté A comme côté B. Le hub est l'index des états.</p>
+                        <p class="hub-note"><a href="README.md">Lire la note de conception complète</a> : parcours,
+                            personas, points de risque, états, composants et jetons, critique et questions ouvertes.</p>
+                    </article>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 — données synthétiques, aucun document réel.</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>

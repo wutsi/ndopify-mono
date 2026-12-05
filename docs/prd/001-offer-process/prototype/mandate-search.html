@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offres — Recherche de Sandrine Eboa — Ndopify Partner Central</title>
+    <meta name="description" content="Les offres d'une recherche signée, l'état vide, l'échec de lecture et le mandat fermé qui nomme son offre.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/prototype.js" defer></script>
+</head>
+<!--
+    Screen 1 — the search mandate's Offres thread (PRD-001 §6). A reads every offer of the mandate and starts one.
+    States: offers (default), under-offer, empty, unavailable, closed (rental), closed-sale.
+    ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (offers) shows.
+-->
+<body data-page="mandate-search">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="index.html">Tous les écrans</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-toolbar">
+                <p class="back-link"><a href="index.html">← Retour à l'espace agent</a></p>
+            </div>
+
+            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="draft-deleted" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div>
+                    <p>Brouillon supprimé.</p>
+                </div>
+            </div>
+
+            <div data-screen-state="offers" data-default data-title="Offres — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Offres">
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="offers-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="offers-title">Offres</h2></div>
+                        <a class="btn btn--primary btn--compact" href="offer-form.html?state=rental">Faire une offre</a>
+                    </div>
+                    <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=with-owner">Offre n° 8001 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                            </div>
+                            <p class="offer-row__facts">Réponse attendue avant le 18 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=refused">Offre n° 8003 ·
+                                    240K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Refusée le 30 nov. 2026 · Conditions</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=withdrawn">Offre n° 8004 ·
+                                    225K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Retirée</span>
+                            </div>
+                            <p class="offer-row__facts">Retirée le 28 nov. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="under-offer" data-title="Sous offre — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Sous offre" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Sous offre</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="under-offer-title">
+                    <h2 id="under-offer-title">Offres</h2>
+                    <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=accepted">Offre n° 8001 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--success">Acceptée</span>
+                            </div>
+                            <p class="offer-row__facts">Accord du bailleur le 13 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=refused">Offre n° 8003 ·
+                                    240K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Refusée le 30 nov. 2026 · Conditions</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="empty" data-title="Aucune offre — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Aucune offre" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="empty-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="empty-title">Offres</h2></div>
+                        <a class="btn btn--primary btn--compact" href="offer-form.html?state=rental">Faire une
+                            offre</a>
+                    </div>
+                    <div class="empty-state">
+                        <p>Aucune offre pour ce mandat. Quand votre client s'intéresse à un bien, faites-lui une
+                            offre.</p>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="unavailable" data-title="Offres indisponibles — Ndopify Partner Central" data-state-label="Indisponible" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="unavailable-title">
+                    <h2 id="unavailable-title">Offres</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate-search.html?state=offers">Recharger</a></p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="closed" data-title="Location conclue — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Fermé" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Clôturé le 22 déc. 2026</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <p class="alert__title">Location conclue</p>
+                        <p>Offre n° <a href="offer-a.html?state=closed">8001</a> · 235K FCFA / mois · clôturée le
+                            22 déc. 2026.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="closed-sale" data-title="Vente conclue — Recherche de Patrice Owona — Ndopify Partner Central" data-state-label="Fermé — vente" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Patrice Owona</h1>
+                        <span class="status-tag status-tag--type">Vente</span>
+                        <span class="status-tag status-tag--success">Clôturé le 21 déc. 2026</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 303 · villa 4 chambres · Bonapriso, Douala · budget
+                        250M FCFA</p>
+                </div>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <p class="alert__title">Vente conclue</p>
+                        <p>Offre n° <a href="offer-a.html?state=closed-sale">8020</a> · 240M FCFA · clôturée le
+                            21 déc. 2026.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 · écran 1/7 · <span data-state-name>Offres</span> · données synthétiques</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>

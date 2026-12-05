@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Façade de l'immeuble et portail">
+  <rect width="1200" height="800" fill="#d8ecf8"/>
+  <path d="M0 640h1200v160H0z" fill="#bfc6b7"/>
+  <rect x="160" y="120" width="660" height="520" fill="#e7dfd2"/>
+  <rect x="160" y="120" width="660" height="40" fill="#d6cbba"/>
+  <rect x="210" y="200" width="120" height="100" fill="#9db7c8"/>
+  <rect x="380" y="200" width="120" height="100" fill="#9db7c8"/>
+  <rect x="550" y="200" width="120" height="100" fill="#9db7c8"/>
+  <rect x="210" y="360" width="120" height="100" fill="#9db7c8"/>
+  <rect x="380" y="360" width="120" height="100" fill="#9db7c8"/>
+  <rect x="550" y="360" width="120" height="100" fill="#9db7c8"/>
+  <rect x="640" y="520" width="110" height="120" fill="#6b7a86"/>
+  <rect x="880" y="430" width="220" height="210" fill="#cfc7b8"/>
+  <rect x="880" y="430" width="220" height="18" fill="#a99d8b"/>
+  <path d="M820 640V410c0-90 60-160 140-160" fill="none" stroke="#6b7a86" stroke-width="12"/>
+  <path d="M900 250c-70-40-60-130 10-160 70 30 80 120-10 160z" fill="#7a9b76"/>
+  <path d="M900 250c-90-40-100-120-60-160 60 40 80 100 60 160z" fill="#8aa987"/>
+  <rect x="20" y="660" width="1160" height="16" rx="8" fill="#7c8b99"/>
+</svg>

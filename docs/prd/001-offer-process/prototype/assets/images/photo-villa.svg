@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Villa avec jardin et terrasse">
+  <rect width="1200" height="800" fill="#d8ecf8"/>
+  <rect y="600" width="1200" height="200" fill="#a9bc9b"/>
+  <rect x="180" y="250" width="620" height="360" fill="#f3efe7"/>
+  <path d="M150 260 490 90l340 170z" fill="#8a6f5a"/>
+  <rect x="230" y="330" width="120" height="110" fill="#9db7c8"/>
+  <rect x="430" y="330" width="120" height="110" fill="#9db7c8"/>
+  <rect x="630" y="330" width="110" height="110" fill="#9db7c8"/>
+  <rect x="430" y="480" width="120" height="130" fill="#6b7a86"/>
+  <rect x="180" y="590" width="760" height="20" fill="#e0d8ca"/>
+  <rect x="980" y="410" width="26" height="200" fill="#7a5f4a"/>
+  <path d="M993 410c-90-50-80-170 0-210 80 40 90 160 0 210z" fill="#7a9b76"/>
+  <path d="M993 410c-120-30-140-130-110-190 70 20 120 100 110 190z" fill="#8aa987"/>
+  <rect x="60" y="640" width="1080" height="14" rx="7" fill="#8a9b7f"/>
+  <rect x="240" y="640" width="180" height="90" fill="#b98d6f"/>
+</svg>

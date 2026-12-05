@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Cuisine équipée avec plan de travail et fenêtre">
+  <rect width="1200" height="800" fill="#f4f1ea"/>
+  <rect y="600" width="1200" height="200" fill="#cfc2b1"/>
+  <rect x="760" y="100" width="300" height="280" fill="#cfe6f4"/>
+  <rect x="760" y="100" width="300" height="280" fill="none" stroke="#faf7f2" stroke-width="14"/>
+  <rect x="760" y="238" width="300" height="12" fill="#faf7f2"/>
+  <rect x="80" y="180" width="560" height="220" rx="6" fill="#dfe7ee"/>
+  <rect x="80" y="400" width="600" height="40" fill="#b9c0c6"/>
+  <rect x="80" y="440" width="600" height="220" fill="#e6ebef"/>
+  <path d="M260 440v220M440 440v220M80 550h600" stroke="#c2cad0" stroke-width="6"/>
+  <rect x="120" y="478" width="60" height="16" rx="8" fill="#8a9aa8"/>
+  <rect x="300" y="478" width="60" height="16" rx="8" fill="#8a9aa8"/>
+  <rect x="480" y="478" width="60" height="16" rx="8" fill="#8a9aa8"/>
+  <rect x="700" y="400" width="140" height="40" fill="#b9c0c6"/>
+  <rect x="720" y="370" width="100" height="30" rx="4" fill="#8a9aa8"/>
+  <rect x="880" y="120" width="120" height="260" fill="#a8836a"/>
+  <rect x="900" y="150" width="80" height="90" fill="#f4f1ea"/>
+  <rect x="900" y="260" width="80" height="90" fill="#f4f1ea"/>
+  <path d="M140 130h450v50H140z" fill="#8a9aa8"/>
+  <rect x="180" y="95" width="120" height="35" rx="6" fill="#7c8b99"/>
+</svg>
