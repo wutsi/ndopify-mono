@@ -30,7 +30,7 @@
         <div class="column column--wide">
             <div class="page-intro">
                 <h1>Offres sur un mandat</h1>
-                <p class="section-intro">Prototype statique de PRD-001. Neuf écrans, de la recherche du client à la
+                <p class="section-intro">Prototype statique de PRD-001. Dix écrans, de la recherche du client à la
                     clôture, sur les trois surfaces : Partner Central (agents A et B), le portail de signature
                     (acheteur et propriétaire) et le site public.</p>
             </div>
@@ -53,6 +53,10 @@
                         publique de vérification. Un refus du client clôt l'offre ; on n'édite plus une offre envoyée.
                         Les états marqués <strong>#515</strong> sont ceux de cette histoire ; les autres sont des
                         échantillons des histoires suivantes.</p>
+                    <p><strong>Histoire #534 :</strong> la ligne d'activité compte les offres, en dernier — « 2 offres »
+                        sur une recherche (toutes ses offres, le total du fil <em>Offres</em>), « 3 offres » sur
+                        une annonce (les <em>Offres reçues</em> de #516) —, sur la page du mandat et sur les cartes de
+                        <em>Mes mandats</em>. Rien pour zéro. Les états marqués <strong>#534</strong> sont les siens.</p>
                 </div>
             </div>
 
@@ -78,6 +82,11 @@
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-client-refused">Refusée par votre client <code>offers-client-refused</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-expired">Expirée <code>offers-expired</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-withdrawn">Retirée <code>offers-withdrawn</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats">Activité, 2 offres <code>stats</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-one">Activité, 1 offre <code>stats-one</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-zero">Activité, aucune offre <code>stats-zero</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-unavailable">Activité, offres indisponibles <code>stats-unavailable</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-offers-only">Activité, une offre seule <code>stats-offers-only</code></a></li>
                             <li><a href="mandate-search.html?state=under-offer">Sous offre — histoire suivante <code>under-offer</code></a></li>
                             <li><a href="mandate-search.html?state=closed">Fermé, nomme l'offre <code>closed</code></a></li>
                             <li><a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
@@ -194,6 +203,21 @@
                             <li><a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                             <li><a href="mandate-listing.html?state=empty">Aucune offre <code>empty</code></a></li>
                             <li><a href="mandate-listing.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats">Activité, 3 offres <code>stats</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats-one">Activité, 1 offre <code>stats-one</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats-zero">Activité, aucune offre reçue <code>stats-zero</code></a></li>
+                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats-unavailable">Activité indisponible, pas de ligne <code>stats-unavailable</code></a></li>
+                        </ul>
+                    </article>
+
+                    <article class="card hub-card">
+                        <h3>10. Mes mandats — cartes</h3>
+                        <p class="hub-note"><strong>#534 :</strong> les cartes de l'espace agent, recherches (A) et
+                            annonces (B). La ligne d'activité finit par ses offres ; rien pour zéro ; sans statistiques,
+                            pas de ligne.</p>
+                        <ul class="hub-card__states">
+                            <li><strong>#534</strong> <a href="mandates.html?state=cards">Recherche et annonce, avec et sans offres <code>cards</code></a></li>
+                            <li><strong>#534</strong> <a href="mandates.html?state=stats-unavailable">Statistiques indisponibles, pas de ligne <code>stats-unavailable</code></a></li>
                         </ul>
                     </article>
 

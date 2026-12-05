@@ -18,6 +18,7 @@
     Screen 5 — the listing mandate's Offres reçues thread (PRD-001 §6). B sees the offers from the buyer's approval
     onwards, opens one to forward it to the owner, and follows the answer. States: offers (default), under-offer,
     empty, unavailable. No Accepter: the owner answers on the e-signature portal.
+    #534: stats, stats-one, stats-zero, stats-unavailable — the listing's activity line counts its received offers.
 -->
 <body data-page="mandate-listing">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -205,6 +206,199 @@
                             <p><a href="mandate-listing.html?state=offers">Recharger</a></p>
                         </div>
                     </div>
+                </section>
+            </div>
+            <!-- #534: the listing's activity line counts the offers it has received (#516's Offres reçues, the same
+                 set as the thread below): stats (3), stats-one (1, singular), stats-zero (no segment),
+                 stats-unavailable (ListingStats can't be read: the whole line is left out, never "0 offre";
+                 the offer count travels inside ListingStats, so there is no partial line). -->
+            <div data-screen-state="stats" data-title="Activité — 3 offres — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité, 3 offres — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 3&nbsp;offres</span></span>
+                    </p>
+                </div>
+
+                <section class="mandate-panel" aria-labelledby="next-stats-title">
+                    <h2 class="mandate-panel__title" id="next-stats-title">Une offre attend d'être transmise</h2>
+                    <p>Sandrine Eboa a approuvé l'offre n° OFF-2026-000042 le 10 déc. 2026 : transmettez-la à votre
+                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="stats-received-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="stats-received-title">Offres reçues</h2></div>
+                    </div>
+                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
+                        ancienne. Aucune ne s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">À transmettre</span>
+                            </div>
+                            <p class="offer-row__facts">Sandrine Eboa · approuvée par l'acheteur le 10 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
+                                    300K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                            </div>
+                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 19 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
+                                    290K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-one" data-title="Activité — 1 offre — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité, 1 offre — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></span>
+                    </p>
+                </div>
+
+                <section class="mandate-panel" aria-labelledby="next-stats-one-title">
+                    <h2 class="mandate-panel__title" id="next-stats-one-title">Une offre attend d'être transmise</h2>
+                    <p>Sandrine Eboa a approuvé l'offre n° OFF-2026-000042 le 10 déc. 2026 : transmettez-la à votre
+                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="stats-one-received-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="stats-one-received-title">Offres reçues</h2></div>
+                    </div>
+                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
+                        ancienne. Aucune ne s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">À transmettre</span>
+                            </div>
+                            <p class="offer-row__facts">Sandrine Eboa · approuvée par l'acheteur le 10 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-zero" data-title="Activité — aucune offre reçue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité, aucune offre reçue — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="stats-zero-received-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="stats-zero-received-title">Offres reçues</h2></div>
+                    </div>
+                    <div class="empty-state">
+                        <p>Aucune offre reçue. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît
+                            ici, prête à être transmise à votre propriétaire.</p>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-unavailable" data-title="Activité indisponible — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité indisponible — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <!-- #534: ListingStats can't be read: the whole activity line is left out, as today and as on the card. -->
+                </div>
+
+                <section class="mandate-panel" aria-labelledby="next-stats-unavailable-title">
+                    <h2 class="mandate-panel__title" id="next-stats-unavailable-title">Une offre attend d'être transmise</h2>
+                    <p>Sandrine Eboa a approuvé l'offre n° OFF-2026-000042 le 10 déc. 2026 : transmettez-la à votre
+                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="stats-unavailable-received-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="stats-unavailable-received-title">Offres reçues</h2></div>
+                    </div>
+                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
+                        ancienne. Aucune ne s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">À transmettre</span>
+                            </div>
+                            <p class="offer-row__facts">Sandrine Eboa · approuvée par l'acheteur le 10 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
+                                    300K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                            </div>
+                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 19 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
+                                    290K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
                 </section>
             </div>
         </div>

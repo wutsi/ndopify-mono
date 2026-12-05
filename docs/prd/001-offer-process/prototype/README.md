@@ -1,7 +1,7 @@
 # PRD-001 — Offres sur un mandat · prototype
 
 Static prototype for **PRD-001, Offres sur un mandat** (`docs/prd/001-offer-process/README.md`, §5–§7 and §11), with
-decision 13 (2026-12-05) applied. Nine screens across Partner Central, the e-signature portal and the public site,
+decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-signature portal and the public site,
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
@@ -82,6 +82,62 @@ to which story.
 - **The public check page (`verify-offer.html`).** The contracts' `verify.html`, for an offer signature: number,
   signer, date and time, hash, and never the terms (decided 2026-12-05); *non valide* for an unknown hash; an error
   page for anything else.
+
+**This slice — story #534** (the mandate stats count its offers; grooming decisions of 2026-12-05). Nothing else
+is redesigned. The delta adds an offer segment, always **last**, to the two existing activity lines, and leaves a zero
+out as the other segments already are:
+
+- **Search line** (`.search-stats`, *Activité de la recherche*): « 12 biens · 1 intéressé · 3 visites · 2 offres »,
+  « 1 offre » for one. The figure is the mandate's *Offres* thread total, **every state** (draft, sent, signed,
+  refused, withdrawn, expired…); each sample's thread on `mandate-search.html` has exactly that many rows. A search
+  with offers but no pool nor visit still shows its line (« 1 offre », `stats-offers-only`).
+- **Listing line** (`.listing-stats`, *Activité de l'annonce*): « 2 personnes intéressées · 3 visites · 3 offres »,
+  « 1 offre » for one (the user's call at approval, 2026-12-05: no « reçues »). The figure is #516's *Offres reçues* set, the thread on `mandate-listing.html`;
+  an offer still on A's side is never in it. The count travels inside `ListingStats` (the same read as the interest
+  and the visits), so there is no partial line: when `ListingStats` can't be read (`stats-unavailable`), the whole
+  listing line is left out, as today and as on the card, while the *Offres reçues* thread (a separate read) still shows.
+- **Mandate page.** The line sits under the mandate's meta line in `page-intro` (this prototype has no APPROVED
+  panel; production keeps it where it is, in that panel and in the listing panel). On the search page, when the
+  offers can't be read (`stats-unavailable`), the line shows **without** its offer segment, never « 0 offre », above
+  the existing *Offres indisponibles* alert.
+- **Mes mandats** (`mandates.html`, new, screen 10). The cards are `fragments/mandate-card.html`'s structure with the
+  standing prototype's markup: search with 2 offers, with 1, with none, with offers only; listing with 3 received,
+  with 1, with none. `stats-unavailable`: the stats can't be read, so every activity line is left out, as today. The
+  search line still links to the mandate's *Biens correspondants*.
+- **Wrap (one CSS change).** The search line used to stay on one line with an ellipsis (`white-space: nowrap`); with
+  the offer segment last, a larger pool (« 124 biens · 12 intéressés · 10 visites · 12 offres ») or a 320px phone
+  would cut exactly the new figure. It now wraps like `.listing-stats`. Within a segment the number and its word,
+  and the `·` and the segment before it, are joined by a no-break space, so a line breaks only between segments.
+- **No JavaScript.** Each state is a server render; `prototype.js` only picks the state.
+
+**#534 states.** `mandate-search.html`: `stats`, `stats-one`, `stats-zero`, `stats-unavailable`,
+`stats-offers-only`. `mandate-listing.html`: `stats`, `stats-one`, `stats-zero`, `stats-unavailable`.
+`mandates.html`: `cards` (default), `stats-unavailable`. All are linked from `index.html`, marked **#534**.
+
+**#534 reuse (DS-1, DS-2).** No new component, variant or token: the activity lines, the mandate card, its listing
+line, the status and type tags and the chart / magnifier / key icons are the shipped ones, ported into `app.css`
+under *#534* with their class names, so the implementation keeps `home.css` and `partner-central.css` as they are
+except the search line's wrap. The copy adds no hint.
+
+**#534 journey and risk (UX-1, UX-2).** A scans *Mes mandats* on a phone between visits; the risk is a mandate under
+offer that looks like the others and gets no follow-up. B's risk is the same on a listing that has received offers.
+The segment answers it at a glance, in the place they already read. The other risk is a false figure: a « 0 » after a
+failed read would tell A there is no offer when there may be several, so a failed read drops the segment (page) or
+the line (search card, listing page and listing card), never shows zero.
+
+**#534 critique (UX-4).** `impeccable detect` on the three pages and the hub, and captures at 360, 390, 768 and
+1440 px (no horizontal scroll at any width). Fixed: `mandates.html` went from `h1` straight to the cards' `h3`; it now
+has the page `h1` *Espace agent* and the section `h2` *Mes mandats*, as on the real home page. Standing, with reason:
+*overused font* (Montserrat is DESIGN.md's brand face); *low contrast* on `btn--primary` (DESIGN.md's primary token,
+pre-existing on every page); the hub's *cramped padding* on `review__item` and its em-dash advisory (unchanged by this
+slice). Long names on a 360px card push *Actif* under the title, as on the shipped cards.
+
+**#534 assumptions and questions.** Decided by the analyst (2026-12-05): the listing side's received-offer count is
+part of `ListingStats`, so a failed read leaves the whole listing line out; there is no partial line.
+
+- The search line now wraps instead of truncating (above). Accept, or keep one line and let the segment be cut?
+- The Partner Central listing page (`listing.html`) shows the same `.listing-stats` markup as the card; this
+  prototype has no such page, so it is not drawn again.
 
 ---
 
@@ -588,18 +644,19 @@ design-system change, not a prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515 marked
-  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards
+  index.html                    hub: every screen and state, #515 and #534 marked
+  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn)
-  mandate-listing.html          screen 5 — listing mandate, Offres reçues
+  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*)
+  mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
   offer-b.html                  screen 6 — offer page, agent B
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; owner later)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines
   assets/js/prototype.js        state switcher (review only; default works without it)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)

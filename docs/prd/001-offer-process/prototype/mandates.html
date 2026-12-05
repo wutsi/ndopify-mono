@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mes mandats — Ndopify Partner Central</title>
+    <meta name="description" content="Les cartes de Mes mandats : la ligne d'activité d'une recherche et d'une annonce compte leurs offres (histoire #534).">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/prototype.js" defer></script>
+</head>
+<!--
+    Screen 10 (#534) — Mes mandats on the Espace agent (Partner Central's index.html). The cards are
+    fragments/mandate-card.html's structure and the standing prototype's markup, unchanged but for the activity
+    lines, which gain an offer segment last:
+    - a search's line (data-search-stats, a link to the mandate's Biens correspondants) ends with « N offres »,
+      every offer of the mandate whatever its state, the Offres thread's total; « 1 offre »; none for zero;
+    - a published listing's line (data-listing-stats) ends with « N offres », #516's Offres reçues set;
+      « 1 offre »; none for zero.
+    States: cards (default: with and without offers, singular), stats-unavailable (GET /v1/mandates/stats and
+    /v1/listings/stats can't be read: every line is left out, as today). Only the Mes mandats section is shown; the
+    rest of the Espace agent is unchanged.
+-->
+<body data-page="agent-home">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="index.html">Tous les écrans</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Espace agent</h1>
+            </div>
+
+            <div data-screen-state="cards" data-default data-title="Mes mandats — Ndopify Partner Central" data-state-label="Cartes — #534">
+                <section class="home-section" aria-labelledby="mandates-cards-title">
+                    <h2 id="mandates-cards-title">Mes mandats</h2>
+                    <p>Les mandats que vous suivez, de leur approbation par le client jusqu'à leur fermeture.</p>
+
+                    <ul class="assignments" data-mandates>
+                        <!-- Search with 2 offers: the segment comes last, the same figure as the mandate page's Offres thread. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="204">
+                            <article aria-labelledby="mandate-204-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-204-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats">Sandrine Eboa</a>
+                                            <span class="mandate-card__kind">Locataire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonapriso</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>250K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="search-stats mandate-card__search-stats" data-search-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span class="visually-hidden">Activité de la recherche : </span>
+                                    <a href="mandate-search.html?state=stats#matches-stats-title" data-search-stats-link><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites&nbsp;· 2&nbsp;offres</span></a>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Search with 1 offer: singular. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="209">
+                            <article aria-labelledby="mandate-209-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-209-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-one">Yannick Mballa</a>
+                                            <span class="mandate-card__kind">Locataire · Studio</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonamoussadi</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>150K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="search-stats mandate-card__search-stats" data-search-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span class="visually-hidden">Activité de la recherche : </span>
+                                    <a href="mandate-search.html?state=stats-one#matches-stats-one-title" data-search-stats-link><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></a>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Search with no offer: no offer segment, the line as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="202">
+                            <article aria-labelledby="mandate-202-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-202-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-zero">Grâce Nkoulou</a>
+                                            <span class="mandate-card__kind">Locataire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Akwa</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>200K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="search-stats mandate-card__search-stats" data-search-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span class="visually-hidden">Activité de la recherche : </span>
+                                    <a href="mandate-search.html?state=stats-zero#matches-stats-zero-title" data-search-stats-link><span>6&nbsp;biens&nbsp;· 3&nbsp;intéressés&nbsp;· 3&nbsp;visites</span></a>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Search whose pool and visits are all zero but with an offer: the line still shows (assumption 3). -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="210">
+                            <article aria-labelledby="mandate-210-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-210-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-offers-only">Nadège Atangana</a>
+                                            <span class="mandate-card__kind">Locataire · Maison</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteurs</dt>
+                                        <dd>Kotto, Logpom</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>250K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 3 à 6 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="search-stats mandate-card__search-stats" data-search-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span class="visually-hidden">Activité de la recherche : </span>
+                                    <a href="mandate-search.html?state=stats-offers-only#stats-offers-only-offers-title" data-search-stats-link><span>1&nbsp;offre</span></a>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Listing with 3 received offers (#516's Offres reçues): the segment comes last. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="203">
+                            <article aria-labelledby="mandate-203-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-203-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats">Mme Ngo Bassong</a>
+                                            <span class="mandate-card__kind">Propriétaire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonapriso</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>300K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                                <p class="listing-stats" data-listing-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 3&nbsp;offres</span></span>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Listing with 1 received offer: singular. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="211">
+                            <article aria-labelledby="mandate-211-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-211-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats-one">Emmanuel Tchoua</a>
+                                            <span class="mandate-card__kind">Propriétaire · Villa</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bastos</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>850K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats-one" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                                <p class="listing-stats" data-listing-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></span>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Listing with no received offer (an offer still on A's side is not counted): no offer segment. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="212">
+                            <article aria-labelledby="mandate-212-cards-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-212-cards-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats-zero">Carine Ndongo</a>
+                                            <span class="mandate-card__kind">Propriétaire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Makepe</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>180K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats-zero" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                                <p class="listing-stats" data-listing-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites</span></span>
+                                </p>
+                            </article>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-unavailable" data-title="Mes mandats — Ndopify Partner Central" data-state-label="Activité indisponible — #534" hidden>
+                <section class="home-section" aria-labelledby="mandates-stats-unavailable-title">
+                    <h2 id="mandates-stats-unavailable-title">Mes mandats</h2>
+                    <p>Les mandats que vous suivez, de leur approbation par le client jusqu'à leur fermeture.</p>
+
+                    <ul class="assignments" data-mandates>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="204">
+                            <article aria-labelledby="mandate-204-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-204-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats">Sandrine Eboa</a>
+                                            <span class="mandate-card__kind">Locataire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonapriso</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>250K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        </li>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="209">
+                            <article aria-labelledby="mandate-209-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-209-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-one">Yannick Mballa</a>
+                                            <span class="mandate-card__kind">Locataire · Studio</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonamoussadi</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>150K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        </li>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="202">
+                            <article aria-labelledby="mandate-202-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-202-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-zero">Grâce Nkoulou</a>
+                                            <span class="mandate-card__kind">Locataire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Akwa</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>200K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        </li>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="210">
+                            <article aria-labelledby="mandate-210-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-210-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-offers-only">Nadège Atangana</a>
+                                            <span class="mandate-card__kind">Locataire · Maison</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteurs</dt>
+                                        <dd>Kotto, Logpom</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>250K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 3 à 6 mois</dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        </li>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="203">
+                            <article aria-labelledby="mandate-203-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-203-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats">Mme Ngo Bassong</a>
+                                            <span class="mandate-card__kind">Propriétaire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonapriso</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>300K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="211">
+                            <article aria-labelledby="mandate-211-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-211-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats-one">Emmanuel Tchoua</a>
+                                            <span class="mandate-card__kind">Propriétaire · Villa</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bastos</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>850K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats-one" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Stats unavailable: the line is left out, as today. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="212">
+                            <article aria-labelledby="mandate-212-na-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-212-na-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats-zero">Carine Ndongo</a>
+                                            <span class="mandate-card__kind">Propriétaire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Makepe</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>180K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats-zero" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                            </article>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 · écran 10 · <span data-state-name>Cartes</span> · données synthétiques</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>

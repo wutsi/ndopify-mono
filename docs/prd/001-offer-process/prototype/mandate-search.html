@@ -23,6 +23,7 @@
     States: offers (default, with the draft), offers-deleted, empty, unavailable, unsigned (#514);
     offers-sent, offers-signed (open: the number and the badge, no "Faire une offre"), offers-client-refused,
     offers-expired, offers-withdrawn (closed: the last offer's number and badge, and "Faire une offre" again) (#515);
+    stats, stats-one, stats-zero, stats-unavailable, stats-offers-only (#534: the activity line counts the offers);
     under-offer, closed (rental), closed-sale (later stories).
     ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (offers) shows.
 -->
@@ -738,6 +739,282 @@
                             </div>
                             <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
                             <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- #534: the activity line counts the mandate's offers, every state, the same figure as the Offres
+                 thread below it. stats (2), stats-one (1, singular), stats-zero (no segment), stats-unavailable (the
+                 offers can't be read: no segment, never "0 offre"), stats-offers-only (no pool nor visit: the line
+                 still shows). -->
+            <div data-screen-state="stats" data-title="Activité — 2 offres — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Activité, 2 offres — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                    <!-- #534: the activity line (APPROVED panel in production), offers last; zero segments left out. -->
+                    <p class="search-stats" data-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites&nbsp;· 2&nbsp;offres</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="stats-offers-title">
+                    <h2 id="stats-offers-title">Offres</h2>
+                    <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.
+                        Un brouillon reste modifiable et supprimable jusqu'à son envoi.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=draft">Offre n°
+                                    OFF-2026-000042 · 235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Brouillon</span>
+                            </div>
+                            <p class="offer-row__facts">Créée le 9 déc. 2026 · à finir ou à supprimer</p>
+                            <p class="offer-row__context">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=buyer-declined">Offre n°
+                                    OFF-2026-000039 · 240K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">Refusée par votre client</span>
+                            </div>
+                            <p class="offer-row__facts">Refusée le 30 nov. 2026</p>
+                            <p class="offer-row__context">Appartement 2 chambres · Akwa, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 2990</a></p>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="matches-stats-title">
+                    <h2 id="matches-stats-title">Biens correspondants</h2>
+                    <p class="section-intro">L'offre d'un bien s'ouvre depuis la carte du bien que votre client a
+                        accepté.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008-stats">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-line">
+                                        <a class="match__offer-link" href="offer-a.html?state=draft">Offre n°
+                                            OFF-2026-000042</a>
+                                        <span class="status-tag status-tag--neutral">Brouillon</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014-stats">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-one" data-title="Activité — 1 offre — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Activité, 1 offre — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                    <!-- #534: the activity line (APPROVED panel in production), offers last; zero segments left out. -->
+                    <p class="search-stats" data-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="stats-one-offers-title">
+                    <h2 id="stats-one-offers-title">Offres</h2>
+                    <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.
+                        Un brouillon reste modifiable et supprimable jusqu'à son envoi.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=draft">Offre n°
+                                    OFF-2026-000042 · 235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Brouillon</span>
+                            </div>
+                            <p class="offer-row__facts">Créée le 9 déc. 2026 · à finir ou à supprimer</p>
+                            <p class="offer-row__context">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="matches-stats-one-title">
+                    <h2 id="matches-stats-one-title">Biens correspondants</h2>
+                    <p class="section-intro">L'offre d'un bien s'ouvre depuis la carte du bien que votre client a
+                        accepté.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008-stats-one">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-line">
+                                        <a class="match__offer-link" href="offer-a.html?state=draft">Offre n°
+                                            OFF-2026-000042</a>
+                                        <span class="status-tag status-tag--neutral">Brouillon</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014-stats-one">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-zero" data-title="Activité — aucune offre — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Activité, aucune offre — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                    <!-- #534: the activity line (APPROVED panel in production), offers last; zero segments left out. -->
+                    <p class="search-stats" data-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="stats-zero-offers-title">
+                    <h2 id="stats-zero-offers-title">Offres</h2>
+                    <div class="empty-state">
+                        <p>Aucune offre pour ce mandat. Quand votre client s'intéresse à un bien, faites-lui une
+                            offre depuis le bien correspondant qu'il a accepté.</p>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="matches-stats-zero-title">
+                    <h2 id="matches-stats-zero-title">Biens correspondants</h2>
+                    <p class="section-intro">L'offre d'un bien s'ouvre depuis la carte du bien que votre client a
+                        accepté.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008-stats-zero">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">Aucune offre</p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014-stats-zero">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-unavailable" data-title="Activité — offres indisponibles — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Activité, offres indisponibles — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                    <!-- #534: the activity line (APPROVED panel in production), offers last; zero segments left out. -->
+                    <p class="search-stats" data-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="stats-unavailable-offers-title">
+                    <h2 id="stats-unavailable-offers-title">Offres</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate-search.html?state=stats">Recharger</a></p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="stats-offers-only" data-title="Activité — une offre, aucun bien — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Activité, une offre seule — #534" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                    <!-- #534: the activity line (APPROVED panel in production), offers last; zero segments left out. -->
+                    <p class="search-stats" data-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span>1&nbsp;offre</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="stats-offers-only-offers-title">
+                    <h2 id="stats-offers-only-offers-title">Offres</h2>
+                    <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.
+                        Un brouillon reste modifiable et supprimable jusqu'à son envoi.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=withdrawn">Offre n°
+                                    OFF-2026-000031 · 225K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Retirée</span>
+                            </div>
+                            <p class="offer-row__facts">Retirée le 28 nov. 2026</p>
+                            <p class="offer-row__context">Studio · Bonamoussadi, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 2985</a></p>
                         </li>
                     </ul>
                 </section>
