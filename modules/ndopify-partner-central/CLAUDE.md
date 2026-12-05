@@ -380,15 +380,19 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   contract's `signatureRequestedAt` (`MandateRules.requestedAt`), and the
   days given to sign are its deadline less that date (`MandateRules.signatureTtlDays`): partner-central has no TTL
   setting of its own, so it can't drift from ndopify-server's `ndopify.contract.signature.ttl-days`.
-  **Co-courtage** (#427) is its own section right after the customer's contact card and above the progress: the
-  mandate's share of its own commission a co-broking agent earns (`GET /v1/mandates/{id}/co-brokerage`,
-  `MandateController`'s secondary read — failing, no section), the row's parts — the share, the estimate and the base
+  **Co-courtage** (#427, #525) is its own section, on a **LISTING mandate only**, right after the customer's contact
+  card and above the progress: the mandate's share of its own commission a co-broking agent earns
+  (`GET /v1/mandates/{id}/co-brokerage`, `MandateController`'s secondary read — failing, no section), the row's parts — the share, the estimate and the base
   it was computed on (`CoBrokerageLabels.parts`: compact amounts, the base in parentheses — `50 % — 6,25M FCFA
   (sur 250M FCFA)`), the share alone without an estimate — each emphasised as the prototype does
   (`CoBrokerageView.parts`). The section carries no hint of its own: *Termes du contrat*'s commission hint already
   words what the estimate is computed on. #440: once the mandate's listing is published (`Listing.publishedAt`, so
   PUBLISHED, SOLD and RENTED alike), the section is frozen — no *Modifier* link, the share and its estimate still read
-  (a CLOSED / CANCELLED mandate keeps its existing read-only state). The
+  (a CLOSED / CANCELLED mandate keeps its existing read-only state). #525: a SEARCH mandate has no co-brokerage share
+  to set (its share is never consumed): its page renders no section and no *Modifier*, and `MandateController` makes
+  no `GET /v1/mandates/{id}/co-brokerage` call for it (the server would answer 400 `MANDATE_NOT_LISTING`); a direct
+  `GET|POST /mandates/{id}/co-brokerage` on a SEARCH mandate redirects to its mandate page with no form, no write and
+  no flash. The form page itself is unchanged for a LISTING mandate. The
   *Modifier* link only while the mandate is ACTIVE and its listing unpublished (`CoBrokerageView.editable`), to
   `GET|POST /mandates/{id}/co-brokerage` (`MandateCoBrokerageController`, `templates/mandate/co-brokerage.html`,
   `MandateCoBrokerageForm` /
