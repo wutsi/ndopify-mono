@@ -2,6 +2,7 @@ package com.wutsi.ndopify.match.server.event
 
 import com.wutsi.ndopify.listing.server.event.ListingPublishedEvent
 import com.wutsi.ndopify.mandate.server.event.MandateApprovedEvent
+import com.wutsi.ndopify.match.server.service.MatchAutoProposalService
 import com.wutsi.ndopify.match.server.service.MatchInterestService
 import com.wutsi.ndopify.match.server.service.MatchProposalService
 import com.wutsi.ndopify.match.server.service.MatchService
@@ -23,12 +24,17 @@ import org.springframework.transaction.event.TransactionalEventListener
  * rolls back, it: it's only logged (`POST /v1/matches/run` re-runs a mandate). That thread has no request: the tenant
  * and a logger are set on it for the duration of the call, and removed afterwards since the executor threads are
  * reused.
+ *
+ * Once a run has committed its matches, the agent's own due matches are proposed at once (the same
+ * [MatchAutoProposalService] path as the job, scoped to the mandate / listing), so a customer no longer waits for the
+ * next run of `MatchJobs.autoPropose`, which stays the fallback for what this misses.
  */
 @Component
 class MatchEventListener(
     private val service: MatchService,
     private val proposalService: MatchProposalService,
     private val interestService: MatchInterestService,
+    private val autoProposalService: MatchAutoProposalService,
 ) {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -46,6 +52,7 @@ class MatchEventListener(
             // A search seeded from a listing: its listing is accepted at once, the customer asked for it
             val originMatchId = interestService.proposeOrigin(event.mandateId)
             logger.add("origin_match_id", originMatchId)
+            logger.add("auto_proposed_count", autoProposalService.autoProposeMandate(event.mandateId))
             logger.add("success", true)
         } catch (ex: Exception) {
             logger.add("success", false)
@@ -70,6 +77,7 @@ class MatchEventListener(
 
             val count = service.matchListing(event.listingId)
             logger.add("match_count", count)
+            logger.add("auto_proposed_count", autoProposalService.autoProposeListing(event.listingId))
             logger.add("success", true)
         } catch (ex: Exception) {
             logger.add("success", false)

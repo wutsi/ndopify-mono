@@ -57,7 +57,10 @@ class MatchAutoProposalService(
             .sumOf { autoProposeMandate(it) }
 
     private fun due(mandateId: Long?, listingId: Long?): List<MatchEntity> {
-        val before = Date(clock.millis() - afterHours * HOUR_MILLIS)
+        // created_at is a whole-second DATETIME (MySQL rounds it half up): compare at that precision, so a match
+        // created by the run that just committed is due now and not stored up to a second ahead of the cut-off
+        val cutoff = clock.millis() - afterHours * HOUR_MILLIS
+        val before = Date((cutoff + 500) / 1000 * 1000)
         return dao.findStalled(
             status = MatchStatus.ACTIVE,
             before = before,

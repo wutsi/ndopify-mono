@@ -53,7 +53,10 @@ class MatchJobs(
         forEachTenant("expire", "match(es)") { proposalService.expireDue() }
     }
 
-    /** Proposes the agent's own untouched matches to the customer on each run; co-brokerage waits for the agent. */
+    /**
+     * The safety net of the immediate proposal: proposes the agent's own untouched matches the listener missed (a
+     * failed propose, a crash, a full executor queue, `rematch`, the ops run); co-brokerage waits for the agent.
+     */
     @Scheduled(cron = "\${ndopify.match.auto-propose.cron}")
     fun autoPropose() {
         forEachTenant("autoPropose", "match(es)") { autoProposalService.autoProposeDue() }
