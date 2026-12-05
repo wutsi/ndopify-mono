@@ -273,6 +273,78 @@ class AssignmentServiceTest {
         assertTrue(kvLogger.toString().contains("assignment_status=DECLINED"), kvLogger.toString())
     }
 
+    // --- ANSWER_REFUSED
+
+    @Test
+    fun `an answer past the TTL logs ANSWER_REFUSED reason=LATE`() {
+        doReturn(Optional.of(offer(1, 10).copy(expiresAt = Date(now - 1)))).whenever(dao).findById(1L)
+
+        val lines = captureLog {
+            val ex = assertFailsWith<ConflictException> {
+                service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API)
+            }
+            assertEquals(ErrorCode.ASSIGNMENT_NOT_PENDING, ex.error.code)
+        }
+
+        assertEquals(listOf(">>> Mandate#10 Assignment#1 - ANSWER_REFUSED agent_id=20 reason=LATE"), lines)
+        assertEquals("agent_id=20 reason=LATE", kvLogger.toString())
+    }
+
+    @Test
+    fun `an answer to a declined offer logs reason=ALREADY_DECLINED, even past the TTL`() {
+        doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.DECLINED, expiresAt = Date(now - 1))))
+            .whenever(dao).findById(1L)
+
+        val lines = captureLog {
+            val ex = assertFailsWith<ConflictException> {
+                service.declineForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.TELEGRAM)
+            }
+            assertEquals(ErrorCode.ASSIGNMENT_NOT_PENDING, ex.error.code)
+        }
+
+        assertEquals(listOf(">>> Mandate#10 Assignment#1 - ANSWER_REFUSED agent_id=20 reason=ALREADY_DECLINED"), lines)
+    }
+
+    @Test
+    fun `accepting an offer whose mandate is cancelled logs reason=MANDATE_CANCELLED`() {
+        val offer = offer(1, 10).copy(mandate = MandateEntity(id = 10L, status = MandateStatus.CANCELLED))
+        doReturn(Optional.of(offer)).whenever(dao).findById(1L)
+
+        val lines = captureLog {
+            val ex = assertFailsWith<ConflictException> {
+                service.acceptForAgent(agentId = 20L, id = 1L, channel = AnswerChannel.API)
+            }
+            assertEquals(ErrorCode.ASSIGNMENT_NOT_PENDING, ex.error.code)
+        }
+
+        assertEquals(listOf(">>> Mandate#10 Assignment#1 - ANSWER_REFUSED agent_id=20 reason=MANDATE_CANCELLED"), lines)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `another agent's offer logs no ANSWER_REFUSED and no assignment field`() {
+        doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.DECLINED))).whenever(dao).findById(1L)
+
+        val lines = captureLog(Level.DEBUG) {
+            assertFailsWith<ForbiddenException> {
+                service.declineForAgent(agentId = 30L, id = 1L, channel = AnswerChannel.API)
+            }
+        }
+
+        assertEquals(emptyList(), lines)
+        assertEquals("", kvLogger.toString())
+    }
+
+    @Test
+    fun `a forced expiry of a non-pending offer logs no ANSWER_REFUSED`() {
+        doReturn(Optional.of(offer(1, 10).copy(status = AssignmentStatus.ACCEPTED))).whenever(dao).findById(1L)
+
+        val lines = captureLog { assertFailsWith<ConflictException> { service.expire(1L) } }
+
+        assertEquals(emptyList(), lines)
+        assertEquals("", kvLogger.toString())
+    }
+
     // --- dispatchPending
 
     @Test

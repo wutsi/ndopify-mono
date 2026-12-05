@@ -93,7 +93,8 @@ class AssignmentService(
      * `ASSIGNMENT_NOT_PENDING` once it is no longer PENDING or past its TTL, or its mandate is no longer
      * PENDING_ASSIGNMENT.
      *
-     * Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast) and the mandate's
+     * A 409 logs `ANSWER_REFUSED` with its reason (`LATE`, `ALREADY_<status>` or `MANDATE_<status>`); a 403 logs
+     * nothing about the offer. Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast) and the mandate's
      * `ASSIGNED` (how many offers it took).
      */
     @Transactional
@@ -101,6 +102,7 @@ class AssignmentService(
         val assignment = findPendingForAgent(id, agentId)
         if (assignment.mandate.status != MandateStatus.PENDING_ASSIGNMENT) {
             // Ex: cancelled meanwhile. Accepting would revive it
+            logRefused(assignment, "MANDATE_${assignment.mandate.status}")
             throw ConflictException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING))
         }
         val now = Date(clock.millis())
@@ -284,21 +286,36 @@ class AssignmentService(
         )
     }
 
-    // 404 → 403 → 409: someone else's offer is refused before its status is revealed
+    // 404 → 403 → 409: someone else's offer is refused before its status is revealed, and before anything about it
+    // is logged. Only an answer's 409 logs ANSWER_REFUSED
     private fun findPendingForAgent(id: Long, agentId: Long): AssignmentEntity {
         val assignment = findById(id)
         if (assignment.agentId != agentId) {
             throw ForbiddenException(error = Error(code = ErrorCode.ASSIGNMENT_ACCESS_DENIED))
         }
-        return ensurePending(assignment)
-    }
-
-    private fun ensurePending(assignment: AssignmentEntity, ignoreTtl: Boolean = false): AssignmentEntity {
-        // Accepted / declined late (after the TTL) counts as expired, even if the expiry job didn't run yet
-        val late = !ignoreTtl && assignment.expiresAt.before(Date(clock.millis()))
-        if (assignment.status != AssignmentStatus.PENDING || late) {
+        notPendingReason(assignment, ignoreTtl = false)?.let { reason ->
+            logRefused(assignment, reason)
             throw ConflictException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING))
         }
         return assignment
+    }
+
+    private fun ensurePending(assignment: AssignmentEntity, ignoreTtl: Boolean = false): AssignmentEntity {
+        if (notPendingReason(assignment, ignoreTtl) != null) {
+            throw ConflictException(error = Error(code = ErrorCode.ASSIGNMENT_NOT_PENDING))
+        }
+        return assignment
+    }
+
+    // ALREADY_<status> wins over LATE. Accepted / declined late (after the TTL) counts as expired, even if the
+    // expiry job didn't run yet
+    private fun notPendingReason(assignment: AssignmentEntity, ignoreTtl: Boolean): String? = when {
+        assignment.status != AssignmentStatus.PENDING -> "ALREADY_${assignment.status}"
+        !ignoreTtl && assignment.expiresAt.before(Date(clock.millis())) -> "LATE"
+        else -> null
+    }
+
+    private fun logRefused(assignment: AssignmentEntity, reason: String) {
+        log.info(assignment, "ANSWER_REFUSED", mapOf("agent_id" to assignment.agentId, "reason" to reason))
     }
 }
