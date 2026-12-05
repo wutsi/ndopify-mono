@@ -110,9 +110,7 @@
                         </div>
                         <th:block th:replace="~{fragments/review :: items(${offer.terms})}"></th:block>
                     </dl>
-                    <h3>Documents annoncés</h3>
-                    <p class="field__hint">Données lues sur les documents du mandat. Le document n'est pas joint ;
-                        l'original est présenté en main propre.</p>
+                    <h3>Documents</h3>
                     <ul class="offer-documents" th:unless="${#lists.isEmpty(offer.documents)}"
                         data-offer-documents>
                         <li th:each="document : ${offer.documents}">
