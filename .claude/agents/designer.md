@@ -66,6 +66,8 @@ story has one, the module's `prototype.dir` otherwise:
   never restyle or re-implement one the system already has; a component or variant `DESIGN.md` does not define is a
   `GATE: question` (DS-2), not a prototype decision — you cannot edit `DESIGN.md`;
 - keep the markup and CSS consistent with the existing prototypes; add no production templates or components;
+- keep the copy minimal: users are trained and don't read helper text, so no hint by default and never one that
+  explains how the feature works — follow `DESIGN.md` *Field hints* and *Message length*;
 - keep basic accessibility: labels, focus order, and contrast from the project's tokens.
 
 You may run the design skills' read-only checks (for example `impeccable detect`); do not otherwise run shell
