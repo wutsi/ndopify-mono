@@ -179,7 +179,10 @@
     background: var(--color-surface-alt);
 }
 
-.match__offer-line {
+/* The empty box carries the same decorative price-tag icon as the filled line (#541), so both offer lines read
+   alike: one flex row, the icon in the info tone, its text at the hint size. */
+.match__offer-line,
+.match__offer-none {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -209,10 +212,6 @@
     align-items: center;
     min-height: var(--target);
     font-weight: 600;
-}
-
-.match__offer-none {
-    font-size: var(--step-hint);
 }
 
 /* #514: the secondary (light blue) "Faire une offre" action sits at the right of the offer line, inside the box, and
