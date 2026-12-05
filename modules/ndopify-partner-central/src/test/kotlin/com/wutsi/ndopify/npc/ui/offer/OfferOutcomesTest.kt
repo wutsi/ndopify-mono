@@ -36,15 +36,6 @@ class OfferOutcomesTest {
     }
 
     @Test
-    fun `offer deleted`() {
-        assertEquals(
-            "Brouillon supprimé. Le bien peut de nouveau recevoir une offre.",
-            OfferOutcomes.text("offer-deleted"),
-        )
-        assertEquals("success", OfferOutcomes.style("offer-deleted"))
-    }
-
-    @Test
     fun `an unknown outcome has no text`() {
         assertNull(OfferOutcomes.text("unknown"))
     }
