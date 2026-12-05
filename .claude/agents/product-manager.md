@@ -67,6 +67,8 @@ Dispatch the `designer` (the `subagent` tool, `agent: designer`) with:
 - the absolute worktree path;
 - the module(s), screens, states and sample data the PRD carries.
 
+When the subagent tool takes a `model`, pass the profile's `agent_models.<harness>.designer` (`claude` under Claude Code), if set.
+
 Relay its `GATE: question` to the product owner, one question at a time, and resume the same designer session with the
 answers. If an answer changes the product, update the PRD and its decision log before resuming: the prototype never
 decides product. Relay `GATE: prototype`, show the changed paths, and resume with the owner's feedback until approved.

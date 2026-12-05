@@ -144,7 +144,7 @@ brief must contain:
 - which pages/modules are affected and which existing prototype pages and design tokens to follow;
 - the states the acceptance criteria imply: default, empty, error, loading, and a narrow/mobile viewport.
 
-Launch the `designer` subagent (the `subagent` tool, `agent: designer`) and wait for its report. If its report has
+Launch the `designer` subagent (the `subagent` tool, `agent: designer`) and wait for its report. When the subagent tool takes a `model`, pass the profile's `agent_models.<harness>.designer` (`claude` under Claude Code), if set. If its report has
 `OUTCOME: gate` and `GATE: question`, relay the questions in `NOTES` to the user (one at a time), then resume the same
 designer session with the answers. If it has `GATE: prototype`, show the user the changed paths from `NOTES` and ask for
 approval. Resume the designer with any feedback until the user approves. Do not write the plan or move the story

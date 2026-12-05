@@ -62,8 +62,9 @@ review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md
 
 ## When editing an agent
 
-- **Models stay in `opencode.jsonc`.** The Markdown files are shared with Claude Code, whose `model` field accepts only
-  its own aliases; a model set here wins over the config block and breaks the other harness.
+- **No model in the agent files.** OpenCode's models are in `opencode.jsonc`, Claude Code's in the profile's
+  `agent_models.claude`, passed by the dispatcher. The Markdown files are shared by both harnesses; a `model` set here wins
+  over both and breaks one of them.
 - **Keep the prompt project-agnostic.** Repository values (paths, statuses, branch pattern, prototype directory) belong
   in [`../project-profile.md`](../project-profile.md); the static permissions bound to `plans.dir`, `prototype.dir` and
   `prd.dir` are the one exception, and the profile's closing note says to update the agent if one of them moves.

@@ -41,6 +41,10 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
   Run the <agent> agent for <mode> <id> in <repository path>. Follow your instructions to their "Done when".
   ```
 
+- Model: pass the profile's `agent_models.<harness>.<agent>` as the subagent tool's `model` (`claude` under Claude
+  Code). When the harness or the agent has no entry, or the tool takes no model (OpenCode, configured in
+  `opencode.jsonc`), pass none.
+
 - Keep the child session id. The agent's final message is its report, in the format of `.claude/agent-report.md` —
   `OUTCOME`, `GATE`, `STORY`, `BRANCH`, `WORKTREE`, `PR`, `PLAN`, `PROTOTYPE`, `STATUS`, `RELEASES`, `APPROVAL`,
   `NEXT`, `NOTES`. Read that, never its tool transcript.

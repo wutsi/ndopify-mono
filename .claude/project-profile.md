@@ -8,6 +8,9 @@ touched module's instructions win over this profile. The profile wins over the a
 and asks when a value it needs is missing. Only `platform: github` (with `tracker.provider: github-projects`) is
 supported.
 
+**Models:** the agent files never name a model. OpenCode reads them from `opencode.jsonc` (`agents.<id>.model`); Claude
+Code from `agent_models.claude` below, which whoever dispatches an agent passes as the subagent tool's `model`.
+
 ```yaml
 platform: github
 
@@ -87,6 +90,20 @@ verification:
   notes: "ktlint + tests + coverage gate; ndopify-server needs local MySQL"
 
 version_file: pom.xml
+
+agent_models:
+  # The model each workflow agent runs on, per harness, for a harness that takes the model at dispatch: the
+  # dispatcher (the story skill for the analyst, developer, reviewer and deployer; the analyst or product-manager
+  # for the designer) passes agent_models.<harness>.<agent> as the subagent tool's `model`. A harness with no entry
+  # here passes none. OpenCode has none: its models are in opencode.jsonc. An agent started by hand, outside a
+  # dispatcher, runs on the session's model.
+  claude:                      # Claude Code aliases: opus | sonnet | haiku | inherit
+    product-manager: opus
+    analyst: opus
+    designer: sonnet
+    developer: sonnet
+    reviewer: opus
+    deployer: haiku
 
 shared_modules:
   # Release order. A later module may depend on an earlier one.
