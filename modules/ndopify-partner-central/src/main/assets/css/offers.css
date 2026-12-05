@@ -5,24 +5,35 @@
 
 /* ---------- The mandate's Offres thread ---------- */
 
+/* #535: the Offres and Biens correspondants intros take the Documents intro's hint size (no new token). */
+.offers__intro,
+.matches__intro {
+    font-size: var(--step-hint);
+}
+
 .offer-list {
     margin: var(--space-3) 0 0;
     padding: 0;
     list-style: none;
 }
 
+/* #535: the documents list's gap between rows. */
 .offer-list > li + li {
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
 }
 
+/* #535: a bordered card like the document row, the first row included. Applies to .offer-row itself only: the match
+   cards use the .match__offer-* classes, never .offer-row. */
 .offer-row {
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
 }
 
-.offer-row:first-child {
-    padding-top: 0;
-    border-top: 0;
+@media (max-width: 359px) {
+    .offer-row {
+        padding: var(--space-3);
+    }
 }
 
 .offer-row__head {
@@ -81,6 +92,17 @@
 .match__offer-line .status-tag {
     margin: 0;
     padding-inline: var(--space-2);
+}
+
+/* #535: the offer line starts with a decorative offer icon, in the info tone of the document rows' icon. The icon's
+   default top margin (partner-central.css) misaligns it in the flex line, so it is zeroed. */
+.match__offer-icon {
+    display: inline-flex;
+    color: var(--color-info-fg);
+}
+
+.match__offer-icon .icon {
+    margin-top: 0;
 }
 
 .match__offer-link {
