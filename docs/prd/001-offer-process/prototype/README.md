@@ -633,6 +633,7 @@ stays in one place):
 | h | The public visit action keeps the shipped *Contacter l'agent* popup; the prototype shows an inline visit block so the "keeps taking visits" state is visible. |
 | i | The owner's answer is due seven days after B transmits the offer; the samples are synthetic and show a date, never a countdown. |
 | j | The rental offer carries the full state set; the sale samples cover the form, the buyer and owner decision, acceptance, closing and the public states, not a second full matrix. |
+| k | Story #535 delta (mandate page, `mandate-search.html`, `mandate-listing.html`, `assets/css/app.css`): the Documents, Offres and Biens correspondants intros already share `.section-intro` (`--step-hint`), unchanged. `.offer-row` becomes a bordered card like the production `.doc-row` (`--color-border`, `--color-surface`, `--space-3` `--space-4` padding, `--space-3` under 360 px, first row included, `--space-2` between rows); the match cards use only the `.offer-row__*` children, so they are untouched. The accepted match's offer line gets a leading price-tag icon (`.match__offer-icon`, `--color-info-fg`, decorative). No new token. |
 
 No DESIGN.md component or token is missing for this story: the screens reuse the shipped inventory, and the match
 card's offer section is the shipped #486/#487 pattern. If the design owner wants that box named in DESIGN.md, it is a
