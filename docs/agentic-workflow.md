@@ -49,7 +49,8 @@ filed in Backlog for you to triage.
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, no force-push except `--force-with-lease` after a rebase |
 | `deployer` | Merges the approved pull request, waits for its deployment, closes the story, moves it to In Testing | `deepseek/deepseek-flash` | no file edits, no push, no pull-request creation; only merges an approved head; never moves a story to Done |
 
-Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents`, not in the agent Markdown files; the keys
+Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents` for OpenCode, and in the profile's `agent_models.claude`
+([`.claude/project-profile.md`](../.claude/project-profile.md)) for Claude Code — never in the agent Markdown files; the keys
 each agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
 
 The `designer` runs three design skills in sequence — the journey, the visual language, then its own critique; the
