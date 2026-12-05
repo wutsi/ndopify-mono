@@ -18,24 +18,17 @@
     <script src="../assets/js/partner-central.js?v=20261204f" defer></script>
 </head>
 <!--
-    The offer page (#486, #487): one page for both agents, its copy and its actions following the reader.
+    The offer page (#514): A's draft, its number, its terms, its documents' figures and its two actions, Modifier and
+    Supprimer. Sending to the buyer is a later story, so a draft shows no send action. The later states (#486/#487's
+    sent, forwarded, answered and closed offers) stay for those stories: B's side, the buyer's and owner's answers on
+    the e-signature portal, and the closed deal.
 
-    A (the search's agent) reads its own match's offers in every state and creates, edits, sends and withdraws them.
-    B (the listing's agent) reads the offers of its listing from SUBMITTED onwards — never a DRAFT, a PENDING_BUYER
-    or a REJECTED_BY_BUYER — forwards the offer to its owner, declares the owner's refusal on the phone, and follows
-    the answer. Neither agent ever answers for a customer: the buyer and the owner approve on the e-signature portal,
-    which this prototype does not show; the page only shows the resulting state, with a demo control marked as the
-    prototype's for the two approvals so the whole chain can be walked (accepted match → draft → sent → buyer
-    approved → forwarded → owner approved → both mandates closed).
-
-    No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The sheet is immutable once sent: only
-    a DRAFT has "Modifier", a new offer is how a counter-offer is made.
+    No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
+    on another property, the draft is deleted and a new offer is made from the other accepted match.
 
     PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b forces the reader (otherwise the
     fixture's sides decide), and a side without access gets the locked view; ?error=CODE renders a refused action on
-    the page (OFFER_OWNER_EMAIL_MISSING, OFFER_PARTY_MEMBERSHIP_CONFLICT, LISTING_NOT_PUBLISHED,
-    OFFER_NOT_SUBMITTED, OFFER_NOT_OPEN); ?outcome= names the flash. Without JavaScript, the markup is offer 8001 and
-    stays readable.
+    the page; ?outcome= names the flash. Without JavaScript, the markup is offer 8001 and stays readable.
 -->
 <body data-page="offer-show">
     <a class="skip-link" href="#main">Aller au contenu</a>

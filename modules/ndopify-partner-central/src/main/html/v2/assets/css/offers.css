@@ -159,10 +159,10 @@
 
 /* ---------- The match's offer line and its "Faire une offre" action (search mandate page) ---------- */
 
-/* The offer follows the match's facts, in a grey box like the visit detail: the linked word "Offre" and its status
-   badge, or "Aucune offre" when there is none, and "Faire une offre" (the secondary action) at the right of that same
-   line. The link keeps the mandate card's listing-link style (weight and target height), so "Offre" reads as the way
-   into the offer, not as body text. */
+/* The offer follows the match's facts, in a grey box like the visit detail: the linked number "Offre n° ..." and its
+   status badge, or "Aucune offre" when there is none, and "Faire une offre" (the secondary action) at the right of
+   that same line. The link keeps the mandate card's listing-link style (weight and target height), so the number
+   reads as the way into the offer, not as body text. */
 .match__offer {
     margin-top: var(--space-2);
 }
@@ -171,7 +171,7 @@
    one row, the action pushed to the right. */
 .match__offer-box {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-3);
@@ -181,12 +181,11 @@
 
 .match__offer-line {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
     font-size: var(--step-hint);
-    white-space: nowrap;
 }
 
 .match__offer-line .status-tag {
@@ -206,9 +205,10 @@
     font-size: var(--step-hint);
 }
 
-/* #486: the secondary (light blue) "Faire une offre" action sits at the right of the offer line, inside the box. */
+/* #514: the secondary (light blue) "Faire une offre" action sits at the right of the offer line, inside the box, and
+   wraps under it rather than widening the page at 390 px. */
 .match__offer-new {
-    flex: none;
+    flex: 0 1 auto;
     margin-inline-start: auto;
 }
 
