@@ -500,9 +500,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   offre*), while the rest of the page stays usable. `OfferController` (`ui/offer/`, `templates/offer/form.html` and
   `show.html`) serves `GET|POST /mandates/{id}/offers`, `GET /offers/{id}` (+ `?delete=1`), `GET|POST
   /mandates/{id}/offers/{offerId}` and `POST /offers/{id}/delete`. The form is opened from the accepted match and its
-  property is that match's listing, fixed (no picker; the fixed-property hint); the terms are prefilled from the
-  listing through `OfferRules.forListing`, the documents are the mandate's `EXTRACTED` non-identity ones
-  (`MandateDocumentRules.IDENTITY`), and the form's field errors are `OfferRules.errors`, with the server's 400 mapped
+  property is that match's listing, fixed (no picker, no hint: DESIGN.md *Field hints*); the terms are prefilled from
+  the listing through `OfferRules.forListing`, the *Documents* fieldset lists the mandate's `EXTRACTED` non-identity
+  ones (`MandateDocumentRules.IDENTITY`), and the form's field errors are `OfferRules.errors`, with the server's 400 mapped
   back by `OfferRules.serverError`. The three locked views are *Ce bien n'est pas accepté*, *Le mandat n'est pas
   actif* and *Ce bien n'est plus publié*; a second offer on the mandate × listing opens the conflict view pointing at
   the existing draft. A draft page shows its number, *Brouillon*, the fixed property, its terms and document figures,

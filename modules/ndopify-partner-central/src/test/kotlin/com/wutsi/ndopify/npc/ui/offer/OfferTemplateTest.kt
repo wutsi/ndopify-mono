@@ -154,11 +154,27 @@ class OfferTemplateTest {
         assertEquals(listOf("Votre client", "Loyer mensuel", "Avance", "Caution", "Durée du bail", "Commentaire"), terms)
         assertTrue(plain(sheet)!!.contains(norm(TenantFixtures.FORMATTER.money(235_000) + " / mois")))
         assertTrue(plain(sheet)!!.contains("Ray Sponsible"))
-        assertEquals("Documents annoncés", sheet.selectFirst("h3")?.text())
+        assertEquals("Documents", sheet.selectFirst("h3")?.text())
+        assertNull(sheet.selectFirst("h3 + .field__hint"))
+        assertTrue(sheet.selectFirst("h3")!!.nextElementSibling()!!.hasAttr("data-offer-documents"))
         val document = sheet.selectFirst("[data-offer-documents] li")!!
         assertEquals("Bulletin de paie", document.selectFirst(".offer-documents__type")?.text())
         assertTrue(plain(document)!!.contains("Mois de paie : Octobre 2026"))
         assertTrue(plain(document)!!.contains("Salaire net"))
+    }
+
+    @Test
+    fun `the sheet with no document`() {
+        doReturn(offer.copy(documents = emptyList(), documentIds = emptyList())).whenever(offerClient).get(8002)
+
+        val page = render(get("/offers/8002"))
+
+        val sheet = page.selectFirst("[data-offer-sheet]")!!
+        assertEquals("Documents", sheet.selectFirst("h3")?.text())
+        val next = sheet.selectFirst("h3")!!.nextElementSibling()!!
+        assertTrue(next.hasAttr("data-offer-no-documents"))
+        assertEquals("Aucun document annoncé.", plain(next))
+        assertNull(sheet.selectFirst("[data-offer-documents]"))
     }
 
     @Test

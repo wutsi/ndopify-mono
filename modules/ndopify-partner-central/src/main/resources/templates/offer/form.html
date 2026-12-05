@@ -178,8 +178,7 @@
                                 <li th:if="${errors['leaseTerm'] != null}"><a href="#leaseTerm">La durée du
                                     bail</a></li>
                                 <li th:if="${errors['comment'] != null}"><a href="#comment">Le commentaire</a></li>
-                                <li th:if="${errors['documentIds'] != null}"><a href="#offer-documents">Les documents
-                                    annoncés</a></li>
+                                <li th:if="${errors['documentIds'] != null}"><a href="#offer-documents">Les documents</a></li>
                             </ul>
                         </div>
                     </div>
@@ -196,11 +195,6 @@
                             <dd class="review__value" th:text="${property.askedPrice}">300 000 FCFA / mois</dd>
                         </div>
                     </dl>
-                    <p class="field__hint" data-offer-fixed th:if="${editing}">Le bien ne change pas : pour offrir sur
-                        un autre bien, supprimez ce brouillon et faites une offre depuis l'autre bien accepté du
-                        mandat.</p>
-                    <p class="field__hint" data-offer-fixed th:unless="${editing}">Le bien est celui que votre client a
-                        accepté : il ne peut pas être changé ici.</p>
 
                     <fieldset class="choices">
                         <legend class="choices__legend" th:text="${sale} ? 'Conditions de la vente'
@@ -306,12 +300,12 @@
                     </div>
 
                     <fieldset class="choices" id="offer-documents"
-                              aria-describedby="offer-documents-hint offer-documents-cap documentIds-error"
+                              th:attr="aria-describedby=${#lists.isEmpty(documents)
+                                  ? (errors['documentIds'] != null ? 'documentIds-error' : null)
+                                  : (errors['documentIds'] != null ? 'offer-documents-cap documentIds-error'
+                                      : 'offer-documents-cap')}"
                               data-offer-documents>
-                        <legend class="choices__legend">Documents annoncés</legend>
-                        <p class="field__hint" id="offer-documents-hint" th:if="${!#lists.isEmpty(documents)}">Seules
-                            les données lues sur les documents de votre mandat sont reprises. Le document n'est pas
-                            joint et son contenu n'est pas partagé.</p>
+                        <legend class="choices__legend">Documents</legend>
                         <div class="choices" th:unless="${#lists.isEmpty(documents)}"
                              th:attr="aria-invalid=${errors['documentIds'] != null ? 'true' : null}">
                             <label class="choice offer-document-choice" th:each="document : ${documents}">
