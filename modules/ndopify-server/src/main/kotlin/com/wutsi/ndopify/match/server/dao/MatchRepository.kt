@@ -52,11 +52,14 @@ interface MatchRepository : CrudRepository<MatchEntity, Long>, JpaSpecificationE
     ): Boolean
 
     // The own matches an agent left untouched for too long (MatchAutoProposalService): a co-brokerage listing is never
-    // proposed without the agent. Oldest first, tenant-filtered
+    // proposed without the agent. The whole batch of the job, or one mandate's / one listing's due matches: a null scope
+    // is no filter. Oldest first, tenant-filtered
     @Query(
         "SELECT m FROM MatchEntity m WHERE m.status = :status AND m.createdAt <= :before " +
             "AND m.coBrokerage = FALSE " +
             "AND m.mandate.status = :mandateStatus AND m.listing.status = :listingStatus " +
+            "AND (:mandateId IS NULL OR m.mandate.id = :mandateId) " +
+            "AND (:listingId IS NULL OR m.listing.id = :listingId) " +
             "ORDER BY m.createdAt ASC, m.id ASC"
     )
     fun findStalled(
@@ -64,6 +67,8 @@ interface MatchRepository : CrudRepository<MatchEntity, Long>, JpaSpecificationE
         @Param("before") before: Date,
         @Param("mandateStatus") mandateStatus: MandateStatus,
         @Param("listingStatus") listingStatus: ListingStatus,
+        @Param("mandateId") mandateId: Long?,
+        @Param("listingId") listingId: Long?,
         page: Pageable,
     ): List<MatchEntity>
 
