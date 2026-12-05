@@ -128,9 +128,13 @@ When the story cites a PRD (`PRD-NNN`), resolve it by matching `NNN-*` under `pr
 is the product input, and its `prototype/` folder is the design workspace. Take `UI:` from the PRD. A missing or
 ambiguous match is a question.
 
-When the PRD index marks it `ready` and its Prototype column is set, the prototype is already approved: use it, add
-its paths to the story, and skip the designer dispatch. Otherwise brief the `designer` subagent before writing the
-plan. The brief must contain:
+When the PRD index marks it `ready` and its Prototype column is set, the prototype is already approved: use it and
+skip the designer dispatch, provided every acceptance criterion of the story maps to a page and a state that
+prototype shows. Map each one in the story — `Prototype: PRD-001 offer-form (rental, sale, errors); delta: none` — so
+a skip is a recorded check, not an omission. When the story needs a screen or a state the prototype does not show,
+dispatch the `designer` for that delta only: it extends the approved design in the PRD's `prototype/` folder and never
+redesigns it. When the story has no approved PRD prototype, brief the `designer` subagent before writing the plan. The
+brief must contain:
 
 - the story id, title, and the enriched story body and acceptance criteria;
 - the prototype directory: for a story that cites a PRD (`PRD-NNN`), that PRD's `prototype/` folder under `prd.dir`;
@@ -147,7 +151,8 @@ approval. Resume the designer with any feedback until the user approves. Do not 
 forward before that approval.
 
 After approval, add the prototype paths and a short "Prototype approved" note to the story, and make the acceptance
-criteria match the approved prototype. For `UI: no`, skip this step.
+criteria match the approved prototype — for a PRD story, the delta's paths on top of the mapping already recorded.
+For `UI: no`, skip this step.
 
 ## 3. Plan
 

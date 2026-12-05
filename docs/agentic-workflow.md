@@ -34,8 +34,9 @@ built when the story changes UI.
 A feature that needs a product description first goes through the `product-manager` agent: it runs the `prd` skill and
 creates `docs/prd/<NNN>-<slug>/`, then — for a `UI: yes` feature — has the designer build and approve `prototype/` in
 that folder. The story cites `PRD-NNN`, and the analyst reuses the approved prototype instead of dispatching the
-designer again. When the PRD is several stories, the `prd-to-story` skill cuts it into an epic and its vertical-slice
-sub-issues, all filed in Backlog for you to triage.
+designer again — except for a screen or a state the prototype does not show, which the designer adds as a delta. When
+the PRD is several stories, the `prd-to-story` skill cuts it into an epic and its vertical-slice sub-issues, all
+filed in Backlog for you to triage.
 
 ## The agents
 
