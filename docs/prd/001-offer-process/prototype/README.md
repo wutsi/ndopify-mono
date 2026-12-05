@@ -62,7 +62,7 @@ read is *unavailable*, never an empty list; *loading* is the form's busy state; 
 |---|---|---|
 | 1. Search mandate — Offres (A) | `mandate-search.html` | `offers` (default), `under-offer`, `empty`, `unavailable`, `closed` (names its offer), `closed-sale` |
 | 2. Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents` |
-| 3. Offer page — A | `offer-a.html` | `draft` (default), `awaiting-buyer`, `buyer-declined`, `signed`, `signed-own`, `with-owner-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired`, `withdrawn`, `sans-suite`, `sans-suite-form`, `close-confirm`, `closed`, `draft-sale`, `accepted-sale`, `closed-sale`, `withdraw-form`, `draft-delete`, `empty`, `denied` |
+| 3. Offer page — A | `offer-a.html` | `draft` (default), `awaiting-buyer`, `buyer-declined`, `signed`, `signed-own`, `with-owner-own`, `relay-form-own`, `refused-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired`, `withdrawn`, `sans-suite`, `sans-suite-form`, `close-confirm`, `closed`, `draft-sale`, `accepted-sale`, `closed-sale`, `withdraw-form`, `draft-delete`, `empty`, `denied` |
 | 4. Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `under-offer`, `empty`, `unavailable` |
 | 5. Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `expired`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale` |
 | 6. Offer page — customer | `offer-customer.html` | `buyer-sign` (default), `buyer-sign-sale`, `buyer-signed`, `buyer-refused`, `buyer-refuse-form`, `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `expired` |
@@ -101,6 +101,10 @@ The offer form only saves drafts: **Enregistrer** lands on the offer page's draf
 
 Every completed action lands on the next state with `?flash=<key>`; the target page shows a one-line success flash
 (role="status") above its content.
+
+**A == B (own inventory).** `signed-own` goes directly to `with-owner-own`: the buyer-signed terms stay read-only,
+withdrawal is possible only until the transmission, and the agent never accepts for the owner. The same page carries
+B's relay-refusal action (`relay-form-own` → `refused-own`).
 
 **Sample thread vs. offer page.** Screens 1 and 4 list a thread of several offers (`8001/8003/8004` on A,
 `8001/8011–8013` on B). The offer pages are the *state* samples of the main offer 8001; a row opens the matching

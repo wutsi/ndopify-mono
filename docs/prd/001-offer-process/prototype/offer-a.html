@@ -98,6 +98,13 @@
                 </div>
             </div>
 
+            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="refused-relay" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <div>
+                    <p>Refus du propriétaire enregistré.</p>
+                </div>
+            </div>
+
             <div data-screen-state="draft" data-default data-title="Offre n° 8001, brouillon — Ndopify Partner Central" data-state-label="Brouillon">
                 <div class="offer-head">
                     <h1>Offre n° 8001</h1>
@@ -292,7 +299,11 @@
 
                 <section class="mandate-panel" aria-labelledby="own-owner-title">
                     <h2 class="mandate-panel__title" id="own-owner-title">Chez votre propriétaire</h2>
-                    <p>Transmise à votre propriétaire le 10 déc. 2026 ; réponse attendue avant le 17 déc. 2026.</p>
+                    <p>Transmise à votre propriétaire le 10 déc. 2026 ; réponse attendue avant le 17 déc. 2026, ou
+                        déclarez son refus s'il vous le donne de vive voix.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--danger" href="offer-a.html?state=relay-form-own">Mon client refuse</a>
+                    </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Accord de votre client</dt>
@@ -304,6 +315,73 @@
                         </div>
                     </dl>
                 </section>
+            </div>
+
+            <div data-screen-state="relay-form-own" data-deal="own" data-nosheet data-title="Mon client refuse — Offre n° 8030 — Ndopify Partner Central" data-state-label="Refus relayé — votre annonce" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° 8030</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                </div>
+                <p class="offer-meta">Studio · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 4025</a> · votre annonce</p>
+
+                <form class="form offer-ending__form" novalidate aria-labelledby="relay-own-title">
+                    <h2 class="mandate-panel__title" id="relay-own-title">Mon client refuse</h2>
+                    <p>Le propriétaire refuse cette offre : l'offre s'arrête là.</p>
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
+                        <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
+                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
+                            indisponible</label>
+                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                    </fieldset>
+                    <div class="field">
+                        <label class="field__label" for="relayOwnComment">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="relayOwnComment" name="comment" rows="3"
+                                  maxlength="1000" aria-describedby="relayOwnComment-hint"></textarea>
+                        <p class="field__hint" id="relayOwnComment-hint">Ce que votre propriétaire vous a dit, en une
+                            phrase.</p>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=with-owner-own">Annuler</a>
+                        <a class="btn btn--danger" href="offer-a.html?state=refused-own&amp;flash=refused-relay">Déclarer le refus</a>
+                    </div>
+                </form>
+            </div>
+
+            <div data-screen-state="refused-own" data-deal="own" data-title="Offre n° 8030, refusée — Ndopify Partner Central" data-state-label="Refusée — votre annonce" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° 8030</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--warning">Refusée</span>
+                </div>
+                <p class="offer-meta">Studio · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 4025</a> · votre annonce</p>
+
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre refusée</h2>
+                        <p>Le propriétaire a refusé le 10 déc. 2026 ; vous pouvez faire une nouvelle offre.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--primary" href="offer-form.html?state=rental">Faire une nouvelle
+                                offre</a>
+                        </div>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Accord de votre client</dt>
+                                <dd class="review__value">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Refus du propriétaire</dt>
+                                <dd class="review__value">10 déc. 2026 · Conditions</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
             </div>
 
             <div data-screen-state="accepted" data-title="Offre n° 8001, acceptée — Ndopify Partner Central" data-state-label="Acceptée" hidden>
