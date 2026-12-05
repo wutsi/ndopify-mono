@@ -27,6 +27,16 @@ tracker:
     review: In review
     in_testing: In Testing
     done: Done
+  issue_labels:                # the labels `prd-to-story` files with
+    epic: enhancement
+    story: enhancement
+  story_title:                 # `<scope>: <capability>`, the scope rendered from the modules a slice touches
+    separator: ", "
+    prefixes:
+      ndopify-server: server
+      ndopify-partner-central: npc
+      ndopify-esignature: esignature
+      ndopify-web: web
 
 plans:
   dir: docs/superpowers/plans
