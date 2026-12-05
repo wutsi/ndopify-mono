@@ -68,7 +68,8 @@ class OfferService(
      * [ErrorCode.MATCH_NOT_ACCEPTED], 404 [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400
      * [ErrorCode.HTTP_INVALID_PARAMETER] on `matchId` (the listing's type differs from the mandate's), 409
      * [ErrorCode.OFFER_ALREADY_EXISTS] with `data["offerId"]`, 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `price`,
-     * `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written on a refusal.
+     * `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written
+     * on a refusal.
      *
      * The one-live-offer check runs under the mandate's lock, so two creates for the same mandate × listing run one
      * after the other; the number is generated last, in this transaction.
@@ -108,7 +109,15 @@ class OfferService(
         }
 
         val rental = mandate.listingType == ListingType.RENTAL
-        validateTerms(request.price, request.advanceRent, request.securityDeposit, request.leaseTerm, request.comment, rental)
+        validateTerms(
+            request.price,
+            request.advanceRent,
+            request.securityDeposit,
+            request.leaseTerm,
+            request.earnestMoney,
+            request.comment,
+            rental,
+        )
         validateDocuments(mandate, request.documentIds)
 
         // Last, once everything is valid: the sequence stays locked until the commit
@@ -145,8 +154,8 @@ class OfferService(
      * agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED] once the mandate left APPROVED, 409
      * [ErrorCode.MATCH_NOT_ACCEPTED] once its match left ACCEPTED, 409 [ErrorCode.OFFER_VERSION_CONFLICT] when
      * `request.version` isn't the offer's, then the same 400 [ErrorCode.HTTP_INVALID_PARAMETER] checks as create on
-     * `price`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written on a
-     * refusal.
+     * `price`, `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing
+     * is written on a refusal.
      */
     @Transactional
     fun update(id: Long, request: UpdateOfferRequest): Offer {
@@ -164,7 +173,15 @@ class OfferService(
         }
 
         val rental = offer.listing.listingType == ListingType.RENTAL
-        validateTerms(request.price, request.advanceRent, request.securityDeposit, request.leaseTerm, request.comment, rental)
+        validateTerms(
+            request.price,
+            request.advanceRent,
+            request.securityDeposit,
+            request.leaseTerm,
+            request.earnestMoney,
+            request.comment,
+            rental,
+        )
         validateDocuments(mandate, request.documentIds)
 
         val updated = dao.save(
@@ -255,6 +272,7 @@ class OfferService(
         advanceRent: Int?,
         securityDeposit: Int?,
         leaseTerm: Int?,
+        earnestMoney: Long?,
         comment: String?,
         rental: Boolean,
     ) {
@@ -275,6 +293,8 @@ class OfferService(
                     throw invalid("securityDeposit", months)
                 }
             }
+        } else if (earnestMoney != null && earnestMoney < 0) {
+            throw invalid("earnestMoney", earnestMoney)
         }
         if ((comment?.length ?: 0) > MAX_COMMENT_LENGTH) {
             throw invalid("comment", comment)

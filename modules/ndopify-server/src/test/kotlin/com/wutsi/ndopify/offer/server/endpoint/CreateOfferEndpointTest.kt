@@ -254,6 +254,16 @@ class CreateOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `rejects a negative earnest money`() {
+        assertRefused(
+            createError(CreateOfferRequest(mandateId = 5, matchId = 8, price = 50000000, earnestMoney = -1)),
+            HttpStatus.BAD_REQUEST,
+            ErrorCode.HTTP_INVALID_PARAMETER,
+            "earnestMoney",
+        )
+    }
+
+    @Test
     fun `rejects a missing lease term`() {
         assertRefused(
             createError(CreateOfferRequest(mandateId = 1, matchId = 1, price = 200000)),
