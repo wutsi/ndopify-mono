@@ -25,6 +25,34 @@ forwarding, no owner answer, no *Sous offre*, no deadline, no *Sans suite*, no c
 states are the later stories' samples, kept so the PRD's whole flow stays readable; §2 and §3 say which state belongs
 to which story.
 
+**Layout fix — story #527** (DESIGN.md › *Destructive actions* › *Danger zone (placement)*). Every agent state of
+`offer-a.html` and `offer-b.html` follows one layout:
+
+- The status panel stands apart from the property line, with a `var(--space-4)` top margin.
+- The panel says the state in **one sentence**. Data stays in the panel's info list; a refusal's comment is now a
+  *Précisions* row and the *Sans suite* reason a *Déclarée le* row.
+- The panel holds the non-destructive actions.
+- The actions that delete or cancel the offer itself sit in the **danger zone**, the page's last section after
+  *Conditions de l'offre*: *Supprimer le brouillon* and *Retirer l'offre*.
+- On an accepted offer the zone holds both ways to end it (DESIGN.md e744ae42, *Other final actions*), under
+  « Fin de l'offre », each keeping its own style: *Clôturer la location* / *Clôturer la vente* (the normal end,
+  `btn--outline`) beside *Déclarer Sans suite* (the abnormal end, `btn--danger`). This mirrors the mandate page's
+  *Fermer le mandat* / *Annuler le mandat*. The accepted panel keeps only its sentence.
+- The danger zone reuses the mandate page's `.mandate-close`:
+  - a visible heading that names the action (« Fin de l'offre » when it holds both endings), which also labels the
+    section;
+  - one sentence on what will happen and that it can't be undone;
+  - the `btn--danger` link in the light-blue box.
+- Its step 2 opens **in the same section**, in place of the sentence and the link. The heading stays, and the link's
+  anchor points at it (`?state=draft-delete#delete-title` here, `?delete=1#delete-title` in production).
+- A state with no such action has no danger zone, and no state has an empty one or a disabled `btn--danger`.
+- *Retirer l'offre* is in the danger zone in **every** state, `awaiting-buyer` included (decision 2026-12-05): the
+  page doesn't exist for the withdrawal decision.
+- The one exception, kept in the panel, still `btn--danger` and two steps, with the confirmation rendered in the panel
+  in place of its actions: *Mon client refuse* and *Déclarer le refus de mon client*. They relay the owner's answer,
+  the decision the page exists for (exception *the page exists for that decision*). This covers B's whole page, which
+  therefore has **no danger zone**, and A's own-listing states.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -78,10 +106,10 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `under-offer`, `closed` (names its offer), `closed-sale` | later |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 | 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
-| 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` | **#514** |
-|   |   |   | `awaiting-buyer`, `buyer-declined`, `signed`, `signed-own`, `with-owner-own`, `relay-form-own`, `refused-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired`, `withdrawn`, `sans-suite`, `sans-suite-form`, `close-confirm`, `closed`, `accepted-sale`, `closed-sale`, `withdraw-form`, `empty`, `denied` | later |
+| 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
+|   |   |   | `awaiting-buyer`, `buyer-declined`, `signed`, `signed-own`, `with-owner-own`, `relay-form-own`, `refused-own`, `with-b`, `with-owner`, `accepted`, `refused`, `expired`, `withdrawn`, `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `close-confirm`, `close-confirm-sale`, `closed`, `accepted-sale`, `closed-sale`, `withdraw-form`, `withdraw-form-signed`, `withdraw-form-own`, `empty`, `denied` | later |
 | 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `under-offer`, `empty`, `unavailable` | later |
-| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `expired`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale` | later |
+| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `expired`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale` (no danger zone, #527) | later |
 | 7 | Offer page — customer | `offer-customer.html` | `buyer-sign` (default), `buyer-sign-sale`, `buyer-signed`, `buyer-refused`, `buyer-refuse-form`, `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `expired` | later |
 | 8 | Public listing | `listing-public.html` | `published` (default), `under-offer`, `under-offer-sale`, `closed` (Loué), `closed-sale` (Vendu) | later |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
@@ -116,13 +144,15 @@ when the read failed would be false.
 | **Follow the draft from the match card** | `mandate-search.html?state=offers#match-9008` → the linked `OFF-2026-000042` → `offer-a.html?state=draft` |
 | **Edit the draft** | `offer-a.html?state=draft` → *Modifier* → `offer-form.html?state=edit` → *Enregistrer le brouillon* → `offer-a.html?state=draft&flash=draft-updated` |
 | **Stale edit** | `offer-form.html?state=changed` (the warning, the answers kept, the save still possible) |
-| **Delete the draft** | `offer-a.html?state=draft` → *Supprimer* → `offer-a.html?state=draft-delete` → *Supprimer le brouillon* (a POST form) → `mandate-search.html?state=offers-deleted&flash=draft-deleted` (the offer is gone from the thread, the card returns to *Aucune offre* + *Faire une offre*) |
+| **Delete the draft** | `offer-a.html?state=draft` → the danger zone's *Supprimer le brouillon* → `offer-a.html?state=draft-delete#delete-title` (the form in the same section, the panel and the sheet still above) → *Supprimer le brouillon* (a POST form) → `mandate-search.html?state=offers-deleted&flash=draft-deleted` (the offer is gone from the thread, the card returns to *Aucune offre* + *Faire une offre*) |
 | **Existing offer** | `offer-form.html?state=conflict` → the existing offer `offer-a.html?state=draft` |
 | **Locked** | `offer-form.html?state=locked-match` (match not accepted), `offer-form.html?state=locked-mandate` (mandate not active), `offer-form.html?state=listing-unpublished` (listing withdrawn), `offer-a.html?state=denied` (another agent's offer) |
 | **Buyer signs** | `offer-a.html?state=awaiting-buyer` → `offer-a.html?state=signed`; the buyer's view is `offer-customer.html?state=buyer-sign` |
 | **Relay** | `offer-a.html?state=signed` → `with-b` → `offer-b.html?state=to-send` → `with-owner` |
 | **Accept** | `offer-b.html?state=with-owner` → `approved`; `offer-a.html?state=accepted`; `mandate-search.html?state=under-offer`; `listing-public.html?state=under-offer` |
-| **Fall through / close** | `offer-a.html?state=accepted` → `sans-suite-form` / `close-confirm` → `closed` |
+| **Withdraw** | `offer-a.html?state=awaiting-buyer` / `signed` / `signed-own` → the danger zone's *Retirer l'offre* → `withdraw-form#withdraw-title` / `withdraw-form-signed#withdraw-signed-title` / `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
+| **Relay the owner's refusal** | `offer-b.html?state=to-send` / `with-owner` / `expired` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel) → `refused`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
+| **Fall through / close** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone: *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` → `sans-suite`, or *Clôturer la location* → `close-confirm#close-title` → `closed`; sale: `accepted-sale` → `sans-suite-form-sale` / `close-confirm-sale#close-sale-title` → `closed-sale` (both steps open in the zone, the accepted panel kept) |
 
 The prototype's transitions are links (the state switcher) so the chain can be walked in one browser; each link stands
 for an action that production posts. The offer form's *Enregistrer le brouillon* is the no-JavaScript form post's
@@ -156,6 +186,20 @@ square corners); the grey `.mandate-panel`; `.section-head`; form fields (`.fiel
 `.input--textarea`, `.input-unit`, `.field__error`, `.field__hint`, `.field__counter`, `.form__actions`); the
 one-option-per-row `.choice` / `.choices` group and `.choice__detail`; the public `.gallery`, `.key-facts`,
 `.audit-note`, `.listing-layout`, `.price-card`, `.cta-bar`; the prototype's `.proto-footer`.
+
+**The danger zone (#527).** It is the mandate page's end section, reused (DS-2):
+
+- markup: `<section class="home-section mandate-close" aria-labelledby="…">`, with a `.mandate-panel__title` h2,
+  `.mandate-panel__actions mandate-close__buttons` and `form mandate-close__form`;
+- CSS: the same class names and tokens as Partner Central's `home.css`. `app.css` adds only the `.offer-sheet ~
+  .mandate-close` selector (gap, no separator), since on the offer page the section follows the sheet, not a
+  `.home-section`;
+- the panel's margin is `.offer-meta + .mandate-panel { margin-top: var(--space-4) }`, which the port adds to
+  `offers.css` (`home.css`'s panel has none).
+
+No new component, variant, token or value. The in-panel confirmations reuse `.offer-ending__form`. In the prototype,
+each state's danger zone is its own `[data-screen-bar]` block. Production renders one section, its buttons and form
+toggled by `hidden` from the query parameter, as `mandate.html` does.
 
 **The match card and its offer box.** The match card is the DESIGN.md card with the established list-card content
 order — title link, one facts line with the short amount in bold, the listing reference, then the offer section. The
@@ -228,7 +272,24 @@ says the property is the one the client accepted, and every locked view says why
 deliberate stress tester meets the empty list, the unavailable read, the stale card's conflict and the three locked
 views, and the form keeps every answer when the server refuses.
 
-**Critique (UX-4).** `impeccable detect` ran on the changed HTML files and the stylesheet. Fixed during this pass: the
+**#527 pass (UX-4).**
+
+- `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `index.html` and `app.css`. It raised only the
+  standing findings in the table below, none from this change.
+- Headless Chrome rendered `draft`, `draft-delete`, `accepted`, `sans-suite-form`, `awaiting-buyer`, `withdraw-form`
+  (before decision 16 moved them to the danger zone, which now renders like `draft-delete`), `relay-form-own`, B's `to-send` and `relay-form` at 1440 px, and `draft-delete` at 768 px:
+  - the danger zone is the last section, after the sheet;
+  - its step 2 replaces the sentence and the link, under the kept heading;
+  - the in-panel exceptions hold their form inside the grey panel;
+  - the submit sits at the right, *Retour* at the left.
+- At 390 px the buttons are full width and stacked, by the shared `.mandate-panel__actions` / `.form__actions` rules.
+  Headless Chrome lays the page out at its 500 px minimum width and crops it to 390, so the 390 px captures are
+  clipped on the right. The reviewer should check that width in a device emulator.
+- Seen in the renders and left as it is: the sheet's *Commentaire* breaks where the source line breaks
+  (`review__multiline` keeps the source's newlines). That predates this story; the production value has no such
+  breaks.
+
+**Critique (UX-4), #514.** `impeccable detect` ran on the changed HTML files and the stylesheet. Fixed during this pass: the
 property picker and every `.picker-*` rule are gone; *Changer de bien* and *Choisir un autre bien* are replaced by the
 fixed property hint and the match-card way back; the conflict state points only to the existing offer; the three locked
 views each say why nothing can be created and offer the way back; the match card's *Faire une offre* is a real link;
@@ -261,9 +322,10 @@ These are the choices the PRD leaves open; the prototype is the place to confirm
 3. **The sample timeline.** The default state is after the draft, `offers-deleted` after its deletion, `empty` with no
    offer at all; the delete lands on the thread and the match card returns to *Aucune offre*. The historical offers sit
    on 2990 and 2985 so the mandate × listing rule is not broken in the samples.
-4. **Delete confirmation.** Production renders the confirmation on `?delete=1` and **POSTs** the deletion to its own
-   action, never through a GET link; the prototype's confirmation is a real `method="post"` form whose action points at
-   the deleted thread so the walk continues. The state switch uses `?state=draft-delete` (rental) and
+4. **Delete confirmation.** Production renders the confirmation on `?delete=1#delete-title` in the danger zone (#527;
+   the panel and the sheet stay on the page) and **POSTs** the deletion to its own action, never through a GET link;
+   the prototype's confirmation is a real `method="post"` form whose action points at the deleted thread so the walk
+   continues. The state switch uses `?state=draft-delete` (rental) and
    `draft-delete-sale` (sale). Deletion is definitive and frees the property, as AC-9 and decision 13 say.
 5. **Draft tone.** *Brouillon* keeps the earlier prototype's `neutral` badge. If design reads it as "something to do",
    `info` is the tone the badge table gives a state in progress.
@@ -293,6 +355,31 @@ These are the choices the PRD leaves open; the prototype is the place to confirm
     closed-offer variant of the card (the latest offer plus *Faire une offre*, which #486 ships), which this slice does
     not prototype.
 
+14. **#527, one sentence per state.** The sentences are the designer's, for approval at this gate. A dropped
+    detail is either a row of the panel's info list (date, reason, comment) or said by the next screen. For example,
+    a new offer's need for a new client approval is said on the withdrawal confirmation.
+15. **#527, the relay refusal is not in the danger zone.** *Mon client refuse* / *Déclarer le refus de mon client*
+    record the owner's answer. That answer is the decision the page exists for, so they stay beside *Transmettre*
+    (DESIGN.md exception *the page exists for that decision*). On `with-owner` and `expired` they are the only action.
+    They stay `btn--danger` and two steps, with the form rendered in the panel. The prototype samples that form once
+    per deal: `relay-form`, on the *Chez votre propriétaire* panel, and `relay-form-sale`. In production it renders in
+    whichever panel the agent clicked (`to-send`, `with-owner`, `expired`, `forward-error`).
+16. **#527, the withdrawal is always in the danger zone (decided 2026-12-05).** *Retirer l'offre* and its
+    confirmation sit in the danger zone in every state: `awaiting-buyer` (`withdraw-form`), `signed`
+    (`withdraw-form-signed`) and `signed-own` (`withdraw-form-own`). The page doesn't exist for the withdrawal
+    decision, so DESIGN.md's exceptions don't apply. On `awaiting-buyer` the panel keeps only its sentence and has no
+    action.
+17. **#527, Sans suite on a sale.** `accepted-sale` gets its own confirmation, `sans-suite-form-sale`, so *Retour*
+    returns to the sale. B's sale samples now open the sale relay form (`relay-form-sale`) instead of the rental one.
+
+18. **#527, Clôturer in the danger zone (DESIGN.md e744ae42).** The normal end shares « Fin de l'offre » with
+    *Déclarer Sans suite*. Its sentence covers both: *Clôturer ferme les deux mandats au loyer de l'offre et Sans suite
+    les rouvre, sans retour possible dans les deux cas.* (*au prix de l'offre* on a sale). `close-confirm` loses
+    `data-nosheet` and opens in the zone like the other confirmations. Because the rental has a confirmation, the sale
+    gets its own, `close-confirm-sale`, which replaces the direct `accepted-sale` → `closed-sale` link and supersedes
+    assumption *e* below. Each step names its action under the shared heading (*Clôturer la location ?*, *Déclarer
+    Sans suite ?*).
+
 **Carried over for the later stories** (unchanged from the first prototype pass; kept so the whole PRD's record
 stays in one place):
 
@@ -302,7 +389,7 @@ stays in one place):
 | b | A may withdraw a draft, an awaiting-buyer offer and a buyer-approved one; withdrawal stops once B has it. |
 | c | The owner's refusal reuses B's four reasons (*Prix*, *Conditions*, *Bien indisponible*, *Autre*) and an optional comment. |
 | d | The final PDF names only the buyer (*Le propriétaire du bien, identité non reproduite*); if the owner's copy must name the owner, the one PDF becomes two variants. |
-| e | The sale close reuses the rental's two-step confirmation; the sale sample links `accepted-sale` to `closed-sale` directly for brevity. |
+| e | The sale close reuses the rental's two-step confirmation (`close-confirm-sale`, #527; the earlier direct `accepted-sale` → `closed-sale` link is gone). |
 | f | The e-signature link/code step is the shipped `sign.html` OTP step; the prototype starts on the offer, signed in. |
 | g | *Sous offre* is `info` (in progress; the visitor has nothing to do and the visits continue). |
 | h | The public visit action keeps the shipped *Contacter l'agent* popup; the prototype shows an inline visit block so the "keeps taking visits" state is visible. |
@@ -322,7 +409,7 @@ prototype/
   index.html                    hub: every screen and state, #514 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, draft-sale, delete)
+  offer-a.html                  screen 4 — offer page, agent A (draft, draft-sale, delete; #527 danger zone)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues
   offer-b.html                  screen 6 — offer page, agent B
   offer-customer.html           screen 7 — e-signature offer page (buyer and owner)

@@ -1076,6 +1076,39 @@ h2.alert__title {
     margin-top: var(--space-3);
 }
 
+/* The offer page's status panel stands apart from the property line (#527). The prototype's .mandate-panel already
+   carries this margin; Partner Central's home.css panel has none, so the port adds this rule to offers.css. */
+.offer-meta + .mandate-panel {
+    margin-top: var(--space-4);
+}
+
+/* The danger zone (#527; DESIGN.md, Danger zone (placement)): the mandate page's .mandate-close, same class names
+   and tokens as home.css, so the port reuses home.css's rules as they are and only adds the .offer-sheet selector.
+   Its heading (.mandate-panel__title) and sentence space themselves through .home-section > * + *. On the offer page
+   it follows "Conditions de l'offre" (.offer-sheet, not a .home-section): a gap sets it apart, no separator. "~"
+   rather than "+", since the prototype keeps one hidden section per state between the sheet and the shown one. */
+.home-section + .mandate-close,
+.offer-sheet ~ .mandate-close {
+    margin-top: var(--space-4);
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* The step-1 btn--danger link: in a light blue box (the info tokens of .hint), centred, full width on phones. */
+.mandate-close__buttons {
+    justify-content: center;
+    padding: var(--space-4);
+    border: 1px solid var(--color-info-border);
+    background: var(--color-info-bg);
+}
+
+/* Its two-step confirmation, opened in place of the buttons. */
+.mandate-close__form {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
 .offer-list {
     margin: var(--space-3) 0 0;
     padding: 0;
