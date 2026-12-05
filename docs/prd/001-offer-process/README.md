@@ -63,7 +63,9 @@ lease or sale).
 3. Mandate documents with extracted data; never an identity document.
 4. Buyer signs with link and code; a refusal returns the offer to A, editable. Once the buyer has signed, the
    offer is locked: A may only send it on or withdraw it, and changing a term requires a new offer, signed again by
-   the buyer. It can be withdrawn only until it is with B.
+   the buyer. It can be withdrawn only until it is with B; when A is also B (own inventory), the A→B handoff
+   collapses — the offer goes from signed directly to the owner, and withdrawal closes when it is transmitted to
+   the owner.
 5. A sends to B; B e-mails the owner a link to the offer on the e-signature portal; the owner signs approve or refuse
    there; B may relay a refusal, never an acceptance.
 6. Acceptance: both mandates *Sous offre*; listing visible and visitable, no offers; other open offers close.
@@ -170,6 +172,7 @@ Customers remain unverified and must not be presented as verified.
 | 9 | The two handoffs stay manual; *offre* is the buyer's, the agent's mandate offer is *mandat proposé* | The agents call first; two different things | Automatic forwarding; one word for both |
 | 10 | One final PDF, e-mailed to both customers once the owner has answered | One document with both answers and the evidence; no half-signed copy | A PDF at each signature; no PDF |
 | 11 | A buyer-signed offer is locked: A may only send it on or withdraw it until B has it; changing a term needs a new offer, signed again by the buyer | The buyer signed specific terms; no silent edit; one trace | Editing after signature; changing terms in place |
+| 12 | When A is also B (own inventory), the A→B handoff collapses: signed-own goes directly to with-owner-own; the buyer-signed terms stay read-only, withdrawal closes when the agent transmits it in the listing role, and the agent never accepts for the owner | One person, two roles; same trace; no self-acceptance | Editing as B; self-acceptance; a separate B step for show |
 
 ### Open questions
 
