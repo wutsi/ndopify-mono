@@ -2,18 +2,26 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/head :: head(${pageTitle}, 'Une offre entre agents : ses conditions, ses documents annoncés et les actions de l’agent de l’acheteur.', false)}"></head>
 <!--/*
-    The draft's page (OfferController), screen 4 of PRD-001, agent A. It shows the number, the type, the Brouillon
-    badge, the fixed property, the birth date and the sheet of terms and document figures. The draft's panel says its
-    state in one sentence and has "Modifier"; sending to the buyer is a later story, so no send action appears here.
-    "Supprimer le brouillon" is the page's last section, its danger zone (DESIGN.md, Destructive actions, Danger zone
-    (placement); the mandate page's .mandate-close, reused), shown only when the offer is deletable. The deletion is a
-    server-rendered two-step confirmation that opens in that section, under its kept heading: "?delete=1" opens it,
-    the form posts it, never a GET link nor a JavaScript confirm(). An unknown offer and another agent's offer are
-    their own server-rendered views.
+    The offer's page (OfferController), screen 4 of PRD-001, agent A. It shows the number, the type, the status badge,
+    the fixed property and the sheet of terms and document figures (frozen once sent, #515). One panel says the state:
+    - a draft: one sentence, "Modifier" and "Envoyer au client"; "?send=1" opens the send confirmation in the panel in
+      place of its actions (a server-rendered POST form naming the buyer and the deadline date), with no danger zone
+      while it is open. A refused send ("blocked") is a warning flash with the reason and the way back, and the draft
+      keeps only its deletion;
+    - awaiting the buyer / signed by him: the send date and time, the deadline (a date only) or the buyer's signature
+      (QR code, name, date and time, hash); "Retirer l'offre" in the danger zone;
+    - refused by the buyer, expired, withdrawn: a closed-offer alert with its dates, the buyer's "Précisions" and
+      "Faire une nouvelle offre" back to the same accepted match.
+    The danger zone is the page's last section (DESIGN.md, Destructive actions, Danger zone (placement); the mandate
+    page's .mandate-close, reused), headed by its action: "Supprimer le brouillon" ("?delete=1") or "Retirer l'offre"
+    ("?withdraw=1"), each a server-rendered two-step confirmation that opens in that section under its kept heading,
+    never a GET link nor a JavaScript confirm(). An admin reads every state without any action. An unknown offer and
+    another agent's offer are their own server-rendered views.
 
-    "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" true when the
-    confirmation is open, "outcomeText" / "outcomeStyle" the last action's flash, "unknown" / "denied" the two views
-    without an offer.
+    "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" / "sending" /
+    "withdrawing" true when that confirmation is open, "sendDeadline" / "offerVersion" the send's deadline date and the version it posts, "blocked" the refused
+    send's reason (send-unpublished, send-match, send-mandate), "outcomeTitle" / "outcomeText" / "outcomeStyle" the
+    last action's flash, "unknown" / "denied" the two views without an offer.
 */-->
 <body data-page="offer">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -47,10 +55,31 @@
 
             <th:block th:if="${offer != null}">
                 <div class="alert alert--success alert--flash" role="status" tabindex="-1" th:if="${outcomeText}"
-                     th:class="|alert alert--${outcomeStyle} alert--flash|" data-offer-flash>
-                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                     th:class="|alert alert--${outcomeStyle} alert--flash|"
+                     th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-offer-flash>
+                    <th:block th:if="${outcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
+                    <th:block th:if="${outcomeStyle == 'warning'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                    <th:block th:if="${outcomeStyle == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
                     <div>
+                        <p class="alert__title" th:if="${outcomeTitle}" th:text="${outcomeTitle}">Offre non envoyée</p>
                         <p th:text="${outcomeText}">Brouillon enregistré.</p>
+                    </div>
+                </div>
+
+                <!--/* #515: a send refused because the draft can no longer leave; nothing was sent. */-->
+                <div class="alert alert--warning alert--flash" role="status" tabindex="-1" th:if="${blocked}"
+                     data-offer-blocked>
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <p class="alert__title">Offre non envoyée</p>
+                        <p th:if="${blocked == 'send-unpublished'}">L'annonce n° <span
+                                th:text="${offer.listingId}">3012</span> n'est plus publiée. <a
+                                th:href="@{|/mandates/${offer.mandateId}#matches-title|}">Voir les biens du mandat</a></p>
+                        <p th:if="${blocked == 'send-match'}">Votre client n'a plus accepté ce bien. <a
+                                th:href="@{|/mandates/${offer.mandateId}#matches-title|}">Voir les biens du mandat</a></p>
+                        <p th:if="${blocked == 'send-mandate'}">Le mandat n° <span
+                                th:text="${offer.mandateId}">204</span> n'est plus actif. <a
+                                th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir le mandat</a></p>
                     </div>
                 </div>
 
@@ -68,14 +97,40 @@
                          data-offer-listing>annonce n° <span th:text="${offer.listingId}">3012</span></a>
                 </p>
 
-                <!--/* The draft's panel: one sentence and its one non-destructive action. */-->
-                <section class="mandate-panel" aria-labelledby="draft-title" data-offer-panel>
+                <!--/*
+                    The draft's panel: one sentence and its non-destructive actions, or, on "?send=1", the send's
+                    confirmation in their place (the sheet below is what will freeze).
+                */-->
+                <section class="mandate-panel" aria-labelledby="draft-title" th:if="${offer.state == 'draft'}"
+                         data-offer-panel>
                     <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
-                    <p>Ce brouillon n'est pas encore parti chez votre client.</p>
-                    <div class="mandate-panel__actions" th:if="${offer.editable}">
-                        <a class="btn btn--outline" data-offer-edit
+                    <p th:if="${blocked == null}">Ce brouillon n'est pas encore parti chez votre client.</p>
+                    <p th:if="${blocked == 'send-unpublished'}">L'annonce n'étant plus publiée, ce brouillon ne peut
+                        plus partir.</p>
+                    <p th:if="${blocked == 'send-match'}">Votre client n'ayant plus accepté ce bien, ce brouillon ne
+                        peut plus partir.</p>
+                    <p th:if="${blocked == 'send-mandate'}">Le mandat n'étant plus actif, ce brouillon ne peut plus
+                        partir.</p>
+                    <div class="mandate-panel__actions"
+                         th:if="${blocked == null and !sending and (offer.editable or offer.sendable)}">
+                        <a class="btn btn--outline" data-offer-edit th:if="${offer.editable}"
                            th:href="@{/mandates/{id}/offers/{offerId}/edit(id=${offer.mandateId}, offerId=${offer.id})}">Modifier</a>
+                        <a class="btn btn--primary" data-offer-send th:if="${offer.sendable}"
+                           th:href="@{|/offers/${offer.id}?send=1#send-title|}">Envoyer au client</a>
                     </div>
+                    <form class="form offer-ending__form" method="post" novalidate data-offer-send-form
+                          th:if="${sending}" th:action="@{/offers/{id}/send(id=${offer.id})}"
+                          aria-labelledby="send-title">
+                        <input type="hidden" name="version" th:value="${offerVersion}">
+                        <h3 class="mandate-panel__title" id="send-title">Envoyer au client&nbsp;?</h3>
+                        <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la recevra par
+                            e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>. Ses
+                            conditions ne pourront plus être modifiées.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--primary">Envoyer au client</button>
+                        </div>
+                    </form>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Créée le</dt>
@@ -83,6 +138,111 @@
                         </div>
                     </dl>
                 </section>
+
+                <!--/* #515: sent, the buyer signs or refuses it from the link he received. */-->
+                <section class="mandate-panel" aria-labelledby="awaiting-title" th:if="${offer.state == 'awaiting'}"
+                         data-offer-panel>
+                    <h2 class="mandate-panel__title" id="awaiting-title">Envoyée à votre client</h2>
+                    <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la signe ou la
+                        refuse depuis le lien reçu par e-mail.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item" th:if="${offer.sentAt}">
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value" th:text="${offer.sentAt}">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item" th:if="${offer.deadline}">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value" th:text="${offer.deadline}">16 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--/*
+                    #515: signed by the buyer, read-only. Its proof is the signed contract's block: the QR code that
+                    opens the public check page, the signer, the date and time and the hash. Sending it on to the
+                    listing's agent is #516.
+                */-->
+                <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
+                         data-offer-panel>
+                    <h2 class="mandate-panel__title" id="signed-title">Signée par votre client</h2>
+                    <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> a signé ces
+                        conditions, qui ne changent plus.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item" th:if="${offer.sentAt}">
+                            <dt class="review__term">Envoyée au client</dt>
+                            <dd class="review__value" th:text="${offer.sentAt}">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item" th:if="${offer.buyerSignature}" th:with="sig=${offer.buyerSignature}">
+                            <dt class="review__term">Signature de votre client</dt>
+                            <dd class="review__value">
+                                <div class="signature-qr" data-offer-signature>
+                                    <a class="signature-qr__code" th:if="${sig.qrCodeUrl}"
+                                       th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}"><img th:src="${sig.qrCodeUrl}"
+                                            width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                                    <div class="signature-qr__lines">
+                                        <p th:text="${sig.legalName}">Sandrine Eboa</p>
+                                        <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
+                                        <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                                    </div>
+                                </div>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--/*
+                    #515: closed by the buyer, the clock or A — the closed-offer alert, its dates and, for A, a new
+                    offer on the same accepted match.
+                */-->
+                <div th:if="${offer.state == 'refused' or offer.state == 'expired' or offer.state == 'withdrawn'}"
+                     th:class="${offer.state == 'withdrawn'} ? 'alert alert--info' : 'alert alert--warning'"
+                     data-offer-closed>
+                    <th:block th:if="${offer.state == 'withdrawn'}"><svg th:replace="~{fragments/icon :: info}"></svg></th:block>
+                    <th:block th:unless="${offer.state == 'withdrawn'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                    <div>
+                        <th:block th:if="${offer.state == 'refused'}">
+                            <h2 class="alert__title">Offre refusée par votre client</h2>
+                            <p>Elle est close : faites une nouvelle offre si votre client le souhaite.</p>
+                        </th:block>
+                        <th:block th:if="${offer.state == 'expired'}">
+                            <h2 class="alert__title">Offre expirée</h2>
+                            <p>Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.</p>
+                        </th:block>
+                        <th:block th:if="${offer.state == 'withdrawn'}">
+                            <h2 class="alert__title">Offre retirée</h2>
+                            <p>Vous l'avez retirée : plus personne n'a à y répondre.</p>
+                        </th:block>
+                        <div class="mandate-panel__actions" th:if="${offer.reofferUrl}">
+                            <a class="btn btn--primary" th:href="@{${offer.reofferUrl}}" data-offer-reoffer>Faire une
+                                nouvelle offre</a>
+                        </div>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item" th:if="${offer.sentAt}">
+                                <dt class="review__term">Envoyée au client</dt>
+                                <dd class="review__value" th:text="${offer.sentAt}">9 déc. 2026 à 14:32</dd>
+                            </div>
+                            <th:block th:if="${offer.state == 'refused' and offer.refusal != null}">
+                                <div class="review__item">
+                                    <dt class="review__term">Refusée le</dt>
+                                    <dd class="review__value" th:text="${offer.refusal.decidedAt}">10 déc. 2026 à 18:05</dd>
+                                </div>
+                                <div class="review__item" th:if="${offer.refusal.comment}">
+                                    <dt class="review__term">Précisions</dt>
+                                    <dd class="review__value review__multiline"
+                                        th:text="|« ${offer.refusal.comment} »|">« Le loyer dépasse mon budget. »</dd>
+                                </div>
+                            </th:block>
+                            <div class="review__item" th:if="${offer.state == 'expired' and offer.deadline != null}">
+                                <dt class="review__term">Délai dépassé le</dt>
+                                <dd class="review__value" th:text="${offer.deadline}">16 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${offer.state == 'withdrawn' and offer.withdrawnAt != null}">
+                                <dt class="review__term">Retirée le</dt>
+                                <dd class="review__value" th:text="${offer.withdrawnAt}">11 déc. 2026 à 08:40</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
 
                 <section class="offer-sheet" aria-labelledby="terms-title" data-offer-sheet>
                     <h2 id="terms-title">Conditions de l'offre</h2>
@@ -110,12 +270,12 @@
                 </section>
 
                 <!--/*
-                    The danger zone: the page's last section, headed by the action it holds. "?delete=1" replaces its
-                    sentence and link with the two-step confirmation, a server-rendered POST form and a btn--danger
-                    submit; the heading stays, the link's anchor.
+                    The danger zone: the page's last section, headed by the action it holds. "?delete=1" / "?withdraw=1"
+                    replaces its sentence and link with the two-step confirmation, a server-rendered POST form and a
+                    btn--danger submit; the heading stays, the link's anchor. None while the send confirmation is open.
                 */-->
-                <section class="home-section mandate-close" aria-labelledby="delete-title" th:if="${offer.deletable}"
-                         data-offer-danger>
+                <section class="home-section mandate-close" aria-labelledby="delete-title"
+                         th:if="${offer.deletable and !sending}" data-offer-danger>
                     <h2 class="mandate-panel__title" id="delete-title">Supprimer le brouillon</h2>
                     <th:block th:unless="${deleting}">
                         <p>Le brouillon et ses conditions seront supprimés, sans retour possible.</p>
@@ -132,6 +292,31 @@
                         <div class="form__actions">
                             <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
                             <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="home-section mandate-close" aria-labelledby="withdraw-title"
+                         th:if="${offer.withdrawable}" data-offer-danger>
+                    <h2 class="mandate-panel__title" id="withdraw-title">Retirer l'offre</h2>
+                    <th:block th:unless="${withdrawing}">
+                        <p>L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle
+                            offre.</p>
+                        <div class="mandate-panel__actions mandate-close__buttons">
+                            <a class="btn btn--danger" data-offer-withdraw
+                               th:href="@{|/offers/${offer.id}?withdraw=1#withdraw-title|}">Retirer l'offre</a>
+                        </div>
+                    </th:block>
+                    <form class="form mandate-close__form" method="post" novalidate data-offer-withdraw-form
+                          th:if="${withdrawing}" th:action="@{/offers/{id}/withdraw(id=${offer.id})}"
+                          aria-labelledby="withdraw-title">
+                        <p th:if="${offer.state == 'signed'}">La signature de votre client tombera avec l'offre, et
+                            d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                        <p th:unless="${offer.state == 'signed'}">Le lien de votre client ne permettra plus de la
+                            signer, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--danger">Retirer l'offre</button>
                         </div>
                     </form>
                 </section>

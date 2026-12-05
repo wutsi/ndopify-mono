@@ -5,11 +5,15 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures.MANDATE
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CREATED
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.DEADLINE
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.DECIDED
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.LOCATIONS
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_LISTING_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_LISTING_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_SUMMARY
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SENT
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -65,5 +69,39 @@ class MandateOfferViewsTest {
         assertNull(row.title)
         assertNull(row.place)
         assertEquals(3012L, row.listingId)
+    }
+
+    // #515: each sent state's badge and date line; a deadline is a date only.
+
+    private fun row(status: OfferStatus, modifiedAt: java.util.Date = DECIDED) =
+        MandateOfferViews.section(
+            MANDATE,
+            listOf(RENTAL_SUMMARY.copy(status = status, deadline = DEADLINE, modifiedAt = modifiedAt)),
+            listings,
+            LOCATIONS,
+            FORMATTER,
+        ).rows.single()
+
+    @Test
+    fun `an awaiting offer reads its send date and its deadline`() {
+        val row = row(OfferStatus.AWAITING_BUYER, modifiedAt = SENT)
+
+        assertEquals(MandateRules.Tag("Attente client", "neutral"), row.tag)
+        assertEquals(
+            "Envoyée le ${FORMATTER.date(SENT)} · à signer avant le ${FORMATTER.date(DEADLINE)}",
+            row.dateLine,
+        )
+    }
+
+    @Test
+    fun `a signed, refused, withdrawn or expired offer reads its date`() {
+        assertEquals(MandateRules.Tag("À transmettre", "warning"), row(OfferStatus.BUYER_SIGNED).tag)
+        assertEquals("Signée le ${FORMATTER.date(DECIDED)}", row(OfferStatus.BUYER_SIGNED).dateLine)
+        assertEquals(MandateRules.Tag("Refusée par votre client", "warning"), row(OfferStatus.BUYER_REFUSED).tag)
+        assertEquals("Refusée le ${FORMATTER.date(DECIDED)}", row(OfferStatus.BUYER_REFUSED).dateLine)
+        assertEquals(MandateRules.Tag("Retirée", "neutral"), row(OfferStatus.WITHDRAWN).tag)
+        assertEquals("Retirée le ${FORMATTER.date(DECIDED)}", row(OfferStatus.WITHDRAWN).dateLine)
+        assertEquals(MandateRules.Tag("Expirée", "warning"), row(OfferStatus.EXPIRED).tag)
+        assertEquals("Non signée avant le ${FORMATTER.date(DEADLINE)}", row(OfferStatus.EXPIRED).dateLine)
     }
 }

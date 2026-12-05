@@ -27,6 +27,7 @@ import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
@@ -37,9 +38,13 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClientException
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
+import java.time.Clock
+import java.time.Duration
+import java.util.Date
 
 /**
- * The offer form (`offer/form.html`), the draft's page (`offer/show.html`), its edit and its deletion.
+ * The offer form (`offer/form.html`), the offer's page (`offer/show.html`), the draft's edit, deletion and send, and the
+ * withdrawal of a sent offer.
  *
  * An offer starts only from an accepted match of an approved search ([MatchRules.matched]): the match's card passes
  * `?match=`, the form shows that match's listing and derives every term from it. The property is fixed; changing it
@@ -52,8 +57,16 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * ([OfferRules.serverError]); a 409 `OFFER_ALREADY_EXISTS` opens the conflict view with the existing draft; the other
  * 409 codes and a 404 render their locked view.
  *
- * `GET /offers/{id}` is the draft's page, with `?delete=1` opening the server-rendered confirmation; a 404 / 403 is the
- * unknown / denied view. `GET /mandates/{id}/offers/{offerId}/edit` pre-fills the form from the offer and keeps the
+ * `GET /offers/{id}` is the offer's page, with `?delete=1` opening the draft's deletion confirmation, `?send=1` its send
+ * confirmation (in the panel, naming the buyer and the deadline) and `?withdraw=1` the withdrawal confirmation of an
+ * offer awaiting the buyer or signed by him; each is ignored when the offer can't take that action. A 404 / 403 is the
+ * unknown / denied view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
+ *
+ * `POST /offers/{id}/send` sends the draft at the version the page was read with and comes back with `sent`; its 409s
+ * come back as `send-changed` (`OFFER_VERSION_CONFLICT`), `already-sent` (`OFFER_NOT_DRAFT`) or the draft's blocked
+ * views `send-unpublished` / `send-match` / `send-mandate` (`LISTING_NOT_PUBLISHED`, `MATCH_NOT_ACCEPTED`,
+ * `MANDATE_NOT_APPROVED`). `POST /offers/{id}/withdraw` comes back with `withdrawn`, or `changed` on a 409
+ * (`OFFER_NOT_WITHDRAWABLE`). A 403 / 404 goes back to the page, which says it; anything else is `error`. `GET /mandates/{id}/offers/{offerId}/edit` pre-fills the form from the offer and keeps the
  * property read-only; `POST /mandates/{id}/offers/{offerId}` updates it, re-rendering the answers on a 409
  * `OFFER_VERSION_CONFLICT`, and going back to the mandate (`changed`) when the offer or its match moved on. `POST
  * /offers/{id}/delete` deletes it and returns to the mandate's *Offres* thread with the `offerDeleted` flash.
@@ -71,6 +84,9 @@ class OfferController(
     private val offerClient: NdOfferClient,
     locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
+    private val clock: Clock,
+    /** Mirrors ndopify-server's `ndopify.offer.buyer.ttl-days`, for the send confirmation's deadline only. */
+    @Value("\${ndopify.offer.buyer.ttl-days}") private val buyerTtlDays: Long,
 ) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(OfferController::class.java)
@@ -94,6 +110,15 @@ class OfferController(
         private val CHANGED_STATUSES = setOf(403, 404, 409)
 
         private val GENERIC_ERROR = OfferOutcomes.text(OfferOutcomes.ERROR).orEmpty()
+
+        // A refused send's outcome, by ndopify-server's 409 code; any other refusal is the generic error.
+        private val SEND_OUTCOMES = mapOf(
+            ErrorCode.OFFER_VERSION_CONFLICT to OfferOutcomes.SEND_CHANGED,
+            ErrorCode.OFFER_NOT_DRAFT to OfferOutcomes.ALREADY_SENT,
+            ErrorCode.LISTING_NOT_PUBLISHED to OfferOutcomes.SEND_UNPUBLISHED,
+            ErrorCode.MATCH_NOT_ACCEPTED to OfferOutcomes.SEND_MATCH,
+            ErrorCode.MANDATE_NOT_APPROVED to OfferOutcomes.SEND_MANDATE,
+        )
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -187,6 +212,8 @@ class OfferController(
     fun show(
         @PathVariable id: String,
         @RequestParam(required = false) delete: String?,
+        @RequestParam(required = false) send: String?,
+        @RequestParam(required = false) withdraw: String?,
         @RequestParam(required = false) outcome: String?,
         model: Model,
     ): String {
@@ -207,16 +234,75 @@ class OfferController(
         val formatter = formatter()
         val mandate = loadMandate(offer.mandateId)
         val listing = loadListing(offer.listingId)
-        val view = OfferViews.of(offer, listing, locations(listing), customerName(mandate), formatter)
+        // The mandate's agent acts; anyone else ndopify-server lets read the offer (an admin) only reads.
+        val actor = mandate?.agentId != null && mandate.agentId == agent.id
+        val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
+        val now = Date.from(clock.instant())
+        val view = OfferViews.of(offer, listing, locations(listing), customerName, formatter, actor, now)
+        val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
+        val sending = send == "1" && view.sendable && blocked == null
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
         model.addAttribute("back", BACK.format(offer.mandateId))
         model.addAttribute("deleting", delete == "1" && view.deletable)
-        outcome?.let {
+        model.addAttribute("sending", sending)
+        model.addAttribute("withdrawing", withdraw == "1" && view.withdrawable)
+        model.addAttribute("blocked", blocked)
+        if (sending) {
+            model.addAttribute("offerVersion", offer.version)
+            model.addAttribute(
+                "sendDeadline",
+                formatter.date(Date.from(clock.instant().plus(Duration.ofDays(buyerTtlDays)))),
+            )
+        }
+        outcome?.takeIf { blocked == null }?.let {
+            model.addAttribute("outcomeTitle", OfferOutcomes.title(it))
             model.addAttribute("outcomeText", OfferOutcomes.text(it))
             model.addAttribute("outcomeStyle", OfferOutcomes.style(it))
         }
         return VIEW_SHOW
+    }
+
+    @PostMapping("/offers/{id}/send")
+    fun send(
+        @PathVariable id: String,
+        @RequestParam(required = false) version: String?,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        return try {
+            offerClient.send(offerId, version?.trim()?.toLongOrNull() ?: -1)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.SENT}"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not sent: ${ex.statusCode} ${errorCode(ex)}")
+            when {
+                ex.statusCode.value() in setOf(403, 404) -> "redirect:/offers/$offerId"
+                else -> "redirect:/offers/$offerId?outcome=" + (SEND_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.ERROR)
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not sent", ex)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+        }
+    }
+
+    @PostMapping("/offers/{id}/withdraw")
+    fun withdraw(@PathVariable id: String): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        return try {
+            offerClient.withdraw(offerId)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.WITHDRAWN}"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not withdrawn: ${ex.statusCode} ${errorCode(ex)}")
+            when (ex.statusCode.value()) {
+                403, 404 -> "redirect:/offers/$offerId"
+                409 -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.CHANGED}"
+                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not withdrawn", ex)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+        }
     }
 
     @GetMapping("/mandates/{id}/offers/{offerId}/edit")

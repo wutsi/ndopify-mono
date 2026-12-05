@@ -92,3 +92,6 @@ ndopify:
             enabled: ${SLIM_SELECT_ENABLED:true}
     telegram:
         token-ttl-minutes: 15   # Mirrors ndopify.agent.telegram.token-ttl-minutes on ndopify-server
+    offer:
+        buyer:
+            ttl-days: 7   # Mirrors ndopify.offer.buyer.ttl-days on ndopify-server: the send confirmation's deadline

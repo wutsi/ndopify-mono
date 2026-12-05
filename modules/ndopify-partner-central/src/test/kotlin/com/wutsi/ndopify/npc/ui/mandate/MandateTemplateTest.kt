@@ -1984,15 +1984,17 @@ class MandateTemplateTest {
         matchId: Long = 9001,
         listingId: Long = 3012,
         createdAt: Date = date("2026-12-09T09:00:00Z"),
+        status: OfferStatus = OfferStatus.DRAFT,
     ) = OfferSummary(
         id = id,
         number = number,
         mandateId = 201,
         matchId = matchId,
         listingId = listingId,
-        status = OfferStatus.DRAFT,
+        status = status,
         listingType = ListingType.RENTAL,
         price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+        deadline = date("2026-12-16T09:00:00Z"),
         createdAt = createdAt,
         modifiedAt = createdAt,
     )
@@ -2113,6 +2115,62 @@ class MandateTemplateTest {
         assertNull(card.selectFirst("[data-match-offer]"))
         assertFalse(card.text().contains("Faire une offre"))
         assertFalse(card.text().contains("Aucune offre"))
+    }
+
+    @Test
+    fun `an open offer keeps the card without Faire une offre`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        listOf(
+            OfferStatus.AWAITING_BUYER to ("Attente client" to "status-tag--neutral"),
+            OfferStatus.BUYER_SIGNED to ("À transmettre" to "status-tag--warning"),
+        ).forEach { (status, tag) ->
+            doReturn(listOf(offerSummary(status = status))).whenever(offerClient).search(201L)
+
+            val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+            assertEquals("Offre n° OFF-2026-000042", plain(card.selectFirst("[data-match-offer-link]")), status.name)
+            assertEquals(tag.first, plain(card.selectFirst("[data-match-offer-tag]")), status.name)
+            assertTrue(card.selectFirst("[data-match-offer-tag]")!!.hasClass(tag.second), status.name)
+            assertNull(card.selectFirst("[data-match-offer-new]"), status.name)
+            assertNull(card.selectFirst("[data-match-offer-none]"), status.name)
+        }
+    }
+
+    @Test
+    fun `a closed offer keeps its number and badge and offers Faire une offre again`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        listOf(
+            OfferStatus.BUYER_REFUSED to ("Refusée par votre client" to "status-tag--warning"),
+            OfferStatus.EXPIRED to ("Expirée" to "status-tag--warning"),
+            OfferStatus.WITHDRAWN to ("Retirée" to "status-tag--neutral"),
+        ).forEach { (status, tag) ->
+            doReturn(listOf(offerSummary(status = status))).whenever(offerClient).search(201L)
+
+            val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+
+            assertEquals("Offre n° OFF-2026-000042", plain(card.selectFirst("[data-match-offer-link]")), status.name)
+            assertEquals(tag.first, plain(card.selectFirst("[data-match-offer-tag]")), status.name)
+            assertTrue(card.selectFirst("[data-match-offer-tag]")!!.hasClass(tag.second), status.name)
+            assertNull(card.selectFirst("[data-match-offer-none]"), status.name)
+            val again = card.selectFirst("[data-match-offer-new]")!!
+            assertEquals("Faire une offre", again.text(), status.name)
+            assertEquals("/mandates/201/offers/new?match=9001", again.attr("href"), status.name)
+        }
+    }
+
+    @Test
+    fun `the thread shows each sent state's badge and a date-only deadline`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary(status = OfferStatus.AWAITING_BUYER))).whenever(offerClient).search(201L)
+
+        val row = render(APPROVED).selectFirst("[data-offers-section] .offer-row")!!
+
+        assertEquals("Attente client", plain(row.selectFirst(".status-tag")))
+        assertTrue(row.selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
+        assertEquals(
+            "Envoyée le 09 déc. 2026 · à signer avant le 16 déc. 2026",
+            plain(row.selectFirst(".offer-row__facts")),
+        )
     }
 
     @Test

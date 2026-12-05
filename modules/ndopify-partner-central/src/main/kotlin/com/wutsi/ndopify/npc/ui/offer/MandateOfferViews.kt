@@ -11,7 +11,7 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
  * Builds the mandate page's *Offres* thread from ndopify-server's summaries, newest first. The short price is the row's
- * link text, the badge is [OfferRules.tag] (`Brouillon` is `neutral`) and the property's label and place come from the
+ * link text, the badge is [OfferRules.tag], the date line names the step the offer is at, and the property's label and place come from the
  * page's one listings read: a listing that can't be read leaves them out. [offers] null is [MandateOfferSectionView.unavailable],
  * never an empty thread.
  */
@@ -44,9 +44,21 @@ object MandateOfferViews {
         return MandateOfferSectionView(rows = rows, unavailable = false)
     }
 
+    // A summary carries no send, answer nor withdrawal date: its last change (modifiedAt) is the date of the step it
+    // is at. The deadline is a date only.
     private fun dateLine(offer: OfferSummary, formatter: TenantFormatter): String {
-        val created = "Créée le ${formatter.date(offer.createdAt)}"
-        return if (offer.status == OfferStatus.DRAFT) "$created · à finir ou à supprimer" else created
+        val changed = formatter.date(offer.modifiedAt)
+        val deadline = offer.deadline?.let { formatter.date(it) }
+        return when (offer.status) {
+            OfferStatus.DRAFT -> "Créée le ${formatter.date(offer.createdAt)} · à finir ou à supprimer"
+            OfferStatus.AWAITING_BUYER ->
+                "Envoyée le $changed" + (deadline?.let { " · à signer avant le $it" } ?: "")
+            OfferStatus.BUYER_SIGNED -> "Signée le $changed"
+            OfferStatus.BUYER_REFUSED -> "Refusée le $changed"
+            OfferStatus.WITHDRAWN -> "Retirée le $changed"
+            OfferStatus.EXPIRED -> deadline?.let { "Non signée avant le $it" } ?: "Expirée le $changed"
+            else -> "Créée le ${formatter.date(offer.createdAt)}"
+        }
     }
 
     private fun place(listing: ListingSummary, locations: Map<Long, Location>): String? =

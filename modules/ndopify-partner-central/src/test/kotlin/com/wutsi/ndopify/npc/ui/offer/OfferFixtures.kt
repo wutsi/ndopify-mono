@@ -16,6 +16,9 @@ import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferSignature
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
@@ -30,6 +33,15 @@ import java.util.Date
 /** The working sample of PRD-001: search mandate 204, accepted match 9008, rental listing 3012. */
 object OfferFixtures {
     val CREATED: Date = Date.from(Instant.parse("2026-12-09T09:00:00Z"))
+    val SENT: Date = Date.from(Instant.parse("2026-12-09T13:32:00Z"))
+    val DEADLINE: Date = Date.from(Instant.parse("2026-12-16T13:32:00Z"))
+    val DECIDED: Date = Date.from(Instant.parse("2026-12-10T08:14:00Z"))
+    val WITHDRAWN: Date = Date.from(Instant.parse("2026-12-11T07:40:00Z"))
+
+    /** Before the samples' deadline: an awaiting offer is still withdrawable. */
+    val NOW: Date = Date.from(Instant.parse("2026-12-12T10:00:00Z"))
+
+    const val HASH = "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd"
 
     val LOCATIONS: Map<Long, Location> = listOf(
         Location(id = 100, name = "Douala"),
@@ -185,5 +197,56 @@ object OfferFixtures {
         price = SALE_OFFER.price,
         createdAt = Date(CREATED.time - 86_400_000),
         modifiedAt = Date(CREATED.time - 86_400_000),
+    )
+
+    /** The rental offer, sent to Sandrine Eboa: frozen, awaiting her answer until the deadline. */
+    val AWAITING_OFFER: Offer = RENTAL_OFFER.copy(
+        status = OfferStatus.AWAITING_BUYER,
+        customerName = "Sandrine Eboa",
+        sentAt = SENT,
+        deadline = DEADLINE,
+        modifiedAt = SENT,
+    )
+
+    val SIGNATURE = OfferSignature(
+        role = OfferSignatureRole.BUYER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Sandrine Eboa",
+        decidedAt = DECIDED,
+        signatureHash = HASH,
+        qrCodeUrl = "https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-buyer.png",
+        verifyUrl = "https://sign.ndopify.com/verify/offers/8002/$HASH",
+    )
+
+    val SIGNED_OFFER: Offer = AWAITING_OFFER.copy(
+        status = OfferStatus.BUYER_SIGNED,
+        signatures = listOf(SIGNATURE),
+        modifiedAt = DECIDED,
+    )
+
+    val REFUSED_OFFER: Offer = AWAITING_OFFER.copy(
+        status = OfferStatus.BUYER_REFUSED,
+        signatures = listOf(
+            OfferSignature(
+                role = OfferSignatureRole.BUYER,
+                decision = OfferSignatureDecision.REFUSED,
+                legalName = "Sandrine Eboa",
+                decidedAt = DECIDED,
+                comment = "Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA.",
+            ),
+        ),
+        modifiedAt = DECIDED,
+    )
+
+    val WITHDRAWN_OFFER: Offer = AWAITING_OFFER.copy(
+        status = OfferStatus.WITHDRAWN,
+        withdrawnAt = WITHDRAWN,
+        modifiedAt = WITHDRAWN,
+    )
+
+    val EXPIRED_OFFER: Offer = AWAITING_OFFER.copy(
+        status = OfferStatus.EXPIRED,
+        expiredAt = DEADLINE,
+        modifiedAt = DEADLINE,
     )
 }

@@ -128,6 +128,8 @@ class OfferFormTemplateTest {
                     offerClient,
                     locationClient,
                     tenantContext,
+                    java.time.Clock.systemUTC(),
+                    7,
                 ),
             )
             .setControllerAdvice(SignedInAdvice(), HttpClientErrorHandler(mock()))

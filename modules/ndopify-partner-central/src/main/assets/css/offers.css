@@ -170,3 +170,57 @@
 .signature-list {
     margin-top: var(--space-3);
 }
+
+.signature-list .review__item {
+    padding-block: var(--space-2);
+}
+
+/* #515: the closed offer's alert stands apart from the property line, as the panel does. */
+.offer-meta + .alert {
+    margin-top: var(--space-4);
+}
+
+/* #515: the send's confirmation, in the draft's panel in place of its actions (#527's in-panel pattern). */
+.offer-ending__form {
+    margin-top: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.offer-ending__form > * + * {
+    margin-top: var(--space-3);
+}
+
+/* A signature's proof (#515): the QR code beside the signer, the date and time and the hash — the shipped contract
+   signature block (96 px QR, then the lines), laid out with tokens only. The QR wraps above the lines when the row is
+   too narrow. */
+.signature-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.signature-qr__code {
+    flex: none;
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+}
+
+.signature-qr__lines {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.signature-qr__lines > * + * {
+    margin-top: var(--space-1);
+}
+
+/* A 64-character SHA-256: monospace, so that it can be compared character by character, and wrapped anywhere on a
+   phone. The e-signature portal's .hash, re-declared. */
+.hash {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375em;
+    overflow-wrap: anywhere;
+}

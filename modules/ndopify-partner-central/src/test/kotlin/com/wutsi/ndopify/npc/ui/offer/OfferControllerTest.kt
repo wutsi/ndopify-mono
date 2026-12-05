@@ -52,6 +52,9 @@ import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
+import java.time.Clock
+import java.time.ZoneOffset
+import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -67,6 +70,7 @@ class OfferControllerTest {
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
+    private val clock = Clock.fixed(OfferFixtures.NOW.toInstant(), ZoneOffset.UTC)
     private lateinit var mvc: MockMvc
 
     private val mandate = MatchFixtures.MANDATE
@@ -104,6 +108,8 @@ class OfferControllerTest {
             offerClient,
             locationClient,
             tenantContext,
+            clock,
+            7,
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(HttpClientErrorHandler(mock()))
@@ -742,4 +748,180 @@ class OfferControllerTest {
         status = status,
         fields = listOf(DocumentField("netSalary", "450000"), DocumentField("currency", "XAF")),
     )
+
+    // #515: the send, the withdrawal and who may act
+
+    private fun withOffer(value: com.wutsi.ndopify.offer.dto.Offer) {
+        doReturn(value.copy(mandateId = 204, matchId = 9008, listingId = 3012)).whenever(offerClient).get(8002)
+    }
+
+    @Test
+    fun `a draft is sendable and send=1 opens the confirmation with the deadline date`() {
+        val page = mvc.perform(get("/offers/8002")).andReturn()
+        assertTrue((model(page)["offer"] as OfferView).sendable)
+        assertEquals(false, model(page)["sending"])
+
+        val result = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(true, model(result)["sending"])
+        assertEquals(
+            TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L)),
+            model(result)["sendDeadline"],
+        )
+    }
+
+    @Test
+    fun `send=1 is ignored once the offer is sent`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val result = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
+
+        assertEquals(false, model(result)["sending"])
+    }
+
+    @Test
+    fun `send posts the version and comes back with sent`() {
+        val result = mvc.perform(post("/offers/8002/send").param("version", "4")).andReturn()
+
+        verify(offerClient).send(8002L, 4L)
+        assertEquals("redirect:/offers/8002?outcome=sent", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `each refused send comes back with its reason`() {
+        mapOf(
+            ErrorCode.OFFER_VERSION_CONFLICT to "send-changed",
+            ErrorCode.OFFER_NOT_DRAFT to "already-sent",
+            ErrorCode.LISTING_NOT_PUBLISHED to "send-unpublished",
+            ErrorCode.MATCH_NOT_ACCEPTED to "send-match",
+            ErrorCode.MANDATE_NOT_APPROVED to "send-mandate",
+            "unknown-conflict" to "error",
+        ).forEach { (code, outcome) ->
+            doThrow(conflict(code)).whenever(offerClient).send(any(), any())
+
+            val result = mvc.perform(post("/offers/8002/send").param("version", "4")).andReturn()
+
+            assertEquals("redirect:/offers/8002?outcome=$outcome", result.modelAndView?.viewName, code)
+        }
+    }
+
+    @Test
+    fun `a send refused for access or failing comes back safely`() {
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).send(any(), any())
+        assertEquals(
+            "redirect:/offers/8002",
+            mvc.perform(post("/offers/8002/send").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(badRequest("documentIds")).whenever(offerClient).send(any(), any())
+        assertEquals(
+            "redirect:/offers/8002?outcome=error",
+            mvc.perform(post("/offers/8002/send").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).send(any(), any())
+        assertEquals(
+            "redirect:/offers/8002?outcome=error",
+            mvc.perform(post("/offers/8002/send").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `a refused send's outcome names the blocked view, on a draft only`() {
+        val result = mvc.perform(get("/offers/8002").param("outcome", "send-unpublished")).andReturn()
+        assertEquals("send-unpublished", model(result)["blocked"])
+        assertNull(model(result)["outcomeText"])
+
+        withOffer(OfferFixtures.AWAITING_OFFER)
+        val sent = mvc.perform(get("/offers/8002").param("outcome", "send-unpublished")).andReturn()
+        assertNull(model(sent)["blocked"])
+    }
+
+    @Test
+    fun `withdraw=1 opens the confirmation on an awaiting or a signed offer only`() {
+        assertEquals(
+            false,
+            model(mvc.perform(get("/offers/8002").param("withdraw", "1")).andReturn())["withdrawing"],
+        )
+
+        listOf(OfferFixtures.AWAITING_OFFER, OfferFixtures.SIGNED_OFFER).forEach {
+            withOffer(it)
+            val result = mvc.perform(get("/offers/8002").param("withdraw", "1")).andReturn()
+            assertEquals(true, model(result)["withdrawing"], it.status.name)
+        }
+
+        withOffer(OfferFixtures.AWAITING_OFFER.copy(deadline = Date(OfferFixtures.NOW.time - 1)))
+        assertEquals(
+            false,
+            model(mvc.perform(get("/offers/8002").param("withdraw", "1")).andReturn())["withdrawing"],
+        )
+    }
+
+    @Test
+    fun `withdraw posts and comes back with withdrawn`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val result = mvc.perform(post("/offers/8002/withdraw")).andReturn()
+
+        verify(offerClient).withdraw(8002L)
+        assertEquals("redirect:/offers/8002?outcome=withdrawn", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `a refused withdrawal comes back with changed, a failure with error`() {
+        doThrow(conflict(ErrorCode.OFFER_NOT_WITHDRAWABLE)).whenever(offerClient).withdraw(any())
+        assertEquals(
+            "redirect:/offers/8002?outcome=changed",
+            mvc.perform(post("/offers/8002/withdraw")).andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).withdraw(any())
+        assertEquals(
+            "redirect:/offers/8002",
+            mvc.perform(post("/offers/8002/withdraw")).andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).withdraw(any())
+        assertEquals(
+            "redirect:/offers/8002?outcome=error",
+            mvc.perform(post("/offers/8002/withdraw")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `send and withdraw need a signed-in agent`() {
+        doReturn(null).whenever(currentAgent).get()
+
+        assertEquals("redirect:/login", mvc.perform(post("/offers/8002/send")).andReturn().modelAndView?.viewName)
+        assertEquals("redirect:/login", mvc.perform(post("/offers/8002/withdraw")).andReturn().modelAndView?.viewName)
+        verify(offerClient, never()).send(any(), any())
+        verify(offerClient, never()).withdraw(any())
+    }
+
+    @Test
+    fun `an admin reading another agent's mandate sees no action`() {
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+
+        val draft = mvc.perform(get("/offers/8002").param("send", "1")).andReturn()
+        val view = model(draft)["offer"] as OfferView
+        assertFalse(view.editable)
+        assertFalse(view.deletable)
+        assertFalse(view.sendable)
+        assertEquals(false, model(draft)["sending"])
+
+        withOffer(OfferFixtures.SIGNED_OFFER)
+        val signed = mvc.perform(get("/offers/8002").param("withdraw", "1")).andReturn()
+        assertFalse((model(signed)["offer"] as OfferView).withdrawable)
+        assertEquals(false, model(signed)["withdrawing"])
+    }
+
+    @Test
+    fun `the buyer's name comes from the offer`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        assertEquals("Sandrine Eboa", (model(result)["offer"] as OfferView).customerName)
+    }
 }

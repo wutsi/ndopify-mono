@@ -36,6 +36,42 @@ class OfferOutcomesTest {
     }
 
     @Test
+    fun sent() {
+        assertEquals("Offre envoyée à votre client.", OfferOutcomes.text("sent"))
+        assertNull(OfferOutcomes.title("sent"))
+        assertEquals("success", OfferOutcomes.style("sent"))
+    }
+
+    @Test
+    fun withdrawn() {
+        assertEquals("Offre retirée.", OfferOutcomes.text("withdrawn"))
+        assertEquals("success", OfferOutcomes.style("withdrawn"))
+    }
+
+    @Test
+    fun `already sent`() {
+        assertEquals("Offre déjà envoyée", OfferOutcomes.title("already-sent"))
+        assertEquals("Elle attend la signature de votre client.", OfferOutcomes.text("already-sent"))
+        assertEquals("warning", OfferOutcomes.style("already-sent"))
+    }
+
+    @Test
+    fun `send changed`() {
+        assertEquals("Offre non envoyée", OfferOutcomes.title("send-changed"))
+        assertEquals("Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le.", OfferOutcomes.text("send-changed"))
+        assertEquals("warning", OfferOutcomes.style("send-changed"))
+    }
+
+    @Test
+    fun `a refused send names its reason`() {
+        assertEquals(OfferOutcomes.SEND_UNPUBLISHED, OfferOutcomes.blocked("send-unpublished"))
+        assertEquals(OfferOutcomes.SEND_MATCH, OfferOutcomes.blocked("send-match"))
+        assertEquals(OfferOutcomes.SEND_MANDATE, OfferOutcomes.blocked("send-mandate"))
+        assertNull(OfferOutcomes.blocked("sent"))
+        assertNull(OfferOutcomes.text("send-unpublished"))
+    }
+
+    @Test
     fun `an unknown outcome has no text`() {
         assertNull(OfferOutcomes.text("unknown"))
     }
