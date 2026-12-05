@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/find-property.css">
     <link rel="stylesheet" href="../assets/css/home.css?v=20261130b">
-    <script src="../assets/js/partner-central.js?v=20261130b" defer></script>
+    <script src="../assets/js/partner-central.js?v=20261205a" defer></script>
 </head>
 <!--
     PROTOTYPE: the co-brokerage page (story #427, revised by #440), reached from the mandate page's Co-courtage
@@ -35,8 +35,13 @@
     mandate whose listing is published — redirects to the mandate page (409 MANDATE_CO_BROKERAGE_LOCKED); this
     static prototype cannot redirect server-side, so the URL still renders here.
 
-    The static markup is 301's form (a seller, 50 %); ?id= picks another sample (202 50 %, 302 40 %, 305 0 %,
-    311 30 %). ?errors=invalid reopens it with one French error under the field and every answer kept: ?value= keeps
+    #525: a SEARCH mandate has no co-brokerage share to edit — its share is never consumed. In production the page
+    redirects a direct URL on a SEARCH mandate to /mandates/{id} (no form, no error page, no change notice); the
+    prototype redirects ?id=201, ?id=202 and ?id=104 (every search) to mandate.html?id=… client-side, while a LISTING
+    mandate keeps this form, its look unchanged.
+
+    The static markup is 301's form (a seller sale, 50 %); ?id= picks another LISTING sample (203 at 50 %, 302 40 %,
+    305 0 %). ?errors=invalid reopens it with one French error under the field and every answer kept: ?value= keeps
     the typed answer (e.g. ?id=301&errors=invalid&value=51). The script only pre-fills and checks the answer; the
     wording follows the mandate's type (a sale's commission, a rental's).
 -->

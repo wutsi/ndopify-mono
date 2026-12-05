@@ -20,7 +20,7 @@
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/offers.css?v=20261204f">
-    <script src="assets/js/partner-central.js?v=20261204g" defer></script>
+    <script src="assets/js/partner-central.js?v=20261205a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -70,10 +70,15 @@
     state (share alone).
     v2 (#440): once the listing of a LISTING mandate is published (?listing=published on 301 / 203), the share is
     frozen — no "Modifier", the estimate still read, and the hint says so ("Le co-courtage est figé depuis la
-    publication de l'annonce."). A SEARCH mandate, an unpublished listing and a CLOSED / CANCELLED mandate keep
-    today's render. The section's row no longer carries a bottom border: the status section's top border is the one
-    separator. The match / proposal rate is no longer a filled badge — it sits at the card's fact size, bold, with the
-    compact amount beside it.
+    publication de l'annonce."). An unpublished listing and a CLOSED / CANCELLED mandate keep today's render. The
+    section's row no longer carries a bottom border: the status section's top border is the one separator. The match /
+    proposal rate is no longer a filled badge — it sits at the card's fact size, bold, with the compact amount beside
+    it.
+    v2 (#525): the Co-courtage section belongs to a LISTING mandate only. A SEARCH mandate's page renders no section
+    and no "Modifier" link (its share is never consumed: the co-brokerage offer agents see comes from the listing's
+    mandate), the rest of the page unchanged. The static markup stays 301's render (a seller, sale) and the script
+    hides the section for ?id=201 / 104 and the other searches; a LISTING mandate (301, 203) keeps every state of
+    #427 / #440 exactly, the frozen one included. No empty, loading or new error state: the section is simply absent.
     v2 (#256): a buyer's land search that requires documents (104) keeps "Documents exigés" among the visible criteria,
     with the note that a land for sale whose seller declared none of them is not proposed (any one is enough).
     ?id=104&amp;documents=none requires none: "Aucun document exigé", no note.
@@ -764,7 +769,8 @@
                     price or no lease term is known, the row reads the share alone: no amount, no base, never 0 FCFA.
                     It sits just above the contract's terms, after the proposals and the matches. The static markup is
                     301's render (a seller: 5 % of 250M, 50 % of that); the script re-renders it for ?id= and the
-                    ?price=none state (a mandate whose price is unknown).
+                    ?price=none state (a mandate whose price is unknown). Since #525 the section is a LISTING
+                    mandate's only: a SEARCH mandate's page hides it (and its Modifier link).
                 -->
                 <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
                     <div class="co-brokerage__head">

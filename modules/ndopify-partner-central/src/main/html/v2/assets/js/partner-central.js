@@ -4340,8 +4340,12 @@
         // amount is omitted, with the base, whenever a figure is missing: the row then reads the share alone.
         //
         // #440: a LISTING mandate whose listing is published freezes the share (the server answers 409
-        // MANDATE_CO_BROKERAGE_LOCKED): no Modifier. A SEARCH mandate, an unpublished listing and a CLOSED /
-        // CANCELLED mandate keep today's render.
+        // MANDATE_CO_BROKERAGE_LOCKED): no Modifier. An unpublished listing and a CLOSED / CANCELLED mandate keep
+        // today's render.
+        //
+        // #525: the section belongs to a LISTING mandate only. The co-brokerage offer agents see comes from a
+        // listing's mandate, so a SEARCH mandate's share has no effect and its page renders no section (and no
+        // Modifier link) at all.
         function coBrokerageFrozen(state) {
             if (MANDATES[id].party !== "bailleur") return false;
             if (ACTIVE_STATUSES.indexOf(state.status) === -1) return false;
@@ -4352,6 +4356,12 @@
         function renderCoBrokerage(state) {
             var section = $("[data-co-brokerage]");
             if (!section) return;
+            // #525: absent on a SEARCH mandate, unchanged on a LISTING one (the static markup is 301's render).
+            if (MANDATES[id].party !== "bailleur") {
+                section.hidden = true;
+                return;
+            }
+            section.hidden = false;
             var info = coBrokerageOf(id);
             var frozen = coBrokerageFrozen(state);
             var edit = $("[data-co-brokerage-edit]", section);
@@ -8984,6 +8994,13 @@
         var params = new URLSearchParams(window.location.search);
         var id = params.get("id") || "301";
         if (!MANDATES[id]) return;
+        // #525: a SEARCH mandate has no co-brokerage offer to edit — its share is never consumed. Production
+        // redirects a direct URL to the mandate page (no form, no error page, no change notice); the prototype does
+        // the same client-side, the form page itself unchanged for a LISTING mandate.
+        if (MANDATES[id].party !== "bailleur") {
+            window.location.replace("../mandate.html?id=" + encodeURIComponent(id));
+            return;
+        }
         document.title = "Modifier le co-courtage — Ndopify Partner Central";
         $all("[data-back-link]").forEach(function (a) {
             a.href = "../mandate.html?id=" + encodeURIComponent(id);

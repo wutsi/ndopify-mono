@@ -74,6 +74,45 @@ rentals and sales (decided 2026-11-22): no mandate is filtered on a specialisati
 | `mandate.html`, `offer/show.html`, `assets/js/partner-central.js`, `assets/css/offers.css` (#487) | B relays the offer. A published listing's mandate page gets the shared **`Offres`** section above *Biens correspondants* (after *Propositions et visites* on a listing; #486 ships the search side, this row the listing side): the listing's offers from `SUBMITTED` onwards, newest first — never a draft, a pending buyer or a buyer's refusal, nor a rejected, closed, expired or withdrawn one (the open and accepted offers only) — the offer number and price linked to its page, the buyer's name as context, the last step's date or the owner's deadline, and the status pill; the intro says to forward those still waiting for the owner's answer. The empty state says why it is empty and what happens next, and a failed read says it is unavailable (`?offers=none`, `?offers=unavailable`). The offer page for B: *SUBMITTED* → the sheet, `Transmettre au propriétaire` (the 48 h deadline is set by the forward) and `Mon client refuse`; *PENDING_OWNER* → the forwarded date, the deadline and `Mon client refuse`; the refusal form asks a reason (*Prix* / *Conditions* / *Bien indisponible* / *Autre*, required) and an optional comment (1 000 characters), recorded as relayed by the agent (production renders it on `GET ?decline=1`; `?decline=1` opens it here); the answered state reads the answer, the reason and the comment, with no action. The sheet lists the announced documents as a type + title list, with the sentence that the buyer will present them to the owner, and names the buyer (both B only; A's approved page is unchanged). **No `Accepter` anywhere**: an acceptance is the owner's, on the e-signature portal. Forward refusals render on the page and keep it (`OFFER_OWNER_EMAIL_MISSING`, `OFFER_PARTY_MEMBERSHIP_CONFLICT`, `LISTING_NOT_PUBLISHED`, `OFFER_NOT_SUBMITTED`, `?error=`); a refusal relayed after the offer moved on renders `OFFER_NOT_OPEN` the same way. An own-inventory offer (A == B, `offer/show.html?id=8001` or `?id=8020`) carries both sides' actions on the same page. B never sees A's mandate, the buyer's contact or the documents' content. |
 | `mandate.html`, `offer/show.html`, `assets/js/partner-central.js`, `assets/css/offers.css`, `mandate/close.html` (#489) | A **closed deal names its offer** on both mandate pages: the closed panel keeps *Location conclue* / *Vente conclue* (it was *Bail signé*, which claimed a lease the offer doesn't sign), the final price and its dates, then **`Clôturé sur l'offre n° X · 245K FCFA / mois`** with *Accord de l'acheteur le … · accord du bailleur / du vendeur le …* — the offer number links to its page, the counterpart and the withdrawn listing stay as recorded. A **legacy closure** (the old wizard, no `dealOfferId`) shows no offer line and nothing else changes. The two sides are samples **313** (a closed search) and **314** (its closed listing), both on offer **8007**; **315** is the legacy closure. The deprecated `mandate/close.html` is no longer linked from any page and stays only as the record of a legacy closure until #495. The full chain is walkable here: match **9008** → draft **8002** → sent → buyer approved → forwarded → owner approved → mandates **204** and **203** closed on offer 8002. |
 | `mandate.html`, `offer/new.html`, `offer/show.html`, `assets/js/partner-central.js`, `assets/css/offers.css` (#514) | The offer's **draft** slice, from the accepted match only (PRD-001 decision 13): the accepted match card is the entry point — *Faire une offre* when it has no open offer, its linked number (`Offre n° OFF-2026-…`) and *Brouillon* when it has one; the *Offres* section has no action of its own. The form keeps the match's listing as its property, fixed (no picker, the fixed-property hint) and pre-filled from the listing; saving keeps a draft, and sending is a later story, so a draft shows only *Modifier* / *Supprimer*. The three locked views — the match is not accepted, the mandate is not an approved search, the listing is no longer published — say why and offer the way back; `?listing=unpublished` opens the third. The offer box wraps its longer linked number at 390 px rather than widening the page. |
+| `mandate.html`, `mandate/co-brokerage.html`, `assets/js/partner-central.js` (#525) | The *Co-courtage* section belongs to a **LISTING mandate only**. A SEARCH mandate's page renders no section and no *Modifier* link (its share is never consumed: the co-brokerage offer agents see comes from the listing's mandate), the rest of the page unchanged. A LISTING mandate keeps #427 / #440 exactly — the share, its estimate, *Modifier* while ACTIVE and the listing unpublished, the frozen state once it is published. A direct `mandate/co-brokerage.html` URL on a SEARCH mandate redirects to its mandate page in production (no form, no error page, no change notice); the prototype redirects `?id=201` (and the other searches) client-side, while `?id=301` keeps the form, unchanged. No empty, loading or error state is added: the section is simply absent. |
+
+To review #525 (the co-brokerage share belongs to a LISTING mandate), one URL per state. A SEARCH mandate's page
+renders no *Co-courtage* section and no *Modifier*, the rest of the page unchanged; a LISTING mandate keeps every
+state of #427 / #440 exactly, the frozen one included. No empty, loading nor error state is added: the section is
+simply absent, and no read, list nor request is new.
+
+| URL | State |
+|---|---|
+| `mandate.html?id=201` | A rental search: no *Co-courtage* section, no *Modifier*, the rest of the page unchanged. The static markup is still 301's render; the script switches this variant, like the page's other `?id=`. |
+| `mandate.html?id=104&outcome=accepted` | A sale search, accepted: the same (or accept 104 from `index.html` first). |
+| `mandate.html?id=202` | A search waiting for the client's signature: the same. |
+| `mandate.html?id=301` | A sale listing: the section with *Modifier*, the share and its estimate, as today. |
+| `mandate.html?id=203` | A rental listing: the section with *Modifier*; no contract yet, so the share alone. |
+| `mandate.html?id=301&listing=published` | The frozen listing: the section read-only, no *Modifier* (#440). |
+| `mandate.html?id=203&listing=published` | The same on a rental listing. |
+| `mandate/co-brokerage.html?id=301` | The form, unchanged for a LISTING mandate. |
+| `mandate/co-brokerage.html?id=201` | Opens the mandate page `?id=201`: the redirect, no form, no error page, no change notice. |
+
+Flow (UX-1): the agent opens *Mes mandats* → a mandate page → the *Co-courtage* section on a listing → *Modifier* →
+the form → *Enregistrer* → back to the mandate page with its confirmation. A search mandate ends at its page: no
+section, and a stale form URL comes back silently. Audience: the signed-in agent (démarcheur or agency agent), on a
+phone, in the field. The emotional risk this story removes is a share that looks adjustable but never applies — a
+promise the app could not keep — and a *Modifier* link leading to a form that changes nothing; the redirect adds no
+error or notice to the agent's path. The mandate flow is not in `ux/journeys/partner-central-journeys.md` (it maps
+onboarding, flows A–C); this note derives it from the story's acceptance criteria and the page, and invents no flow.
+States (UX-2): search (201, 104, 202), listing (301 sale, 203 rental), frozen listing (both with `?listing=published`),
+direct form URL (search → mandate page, listing → form), at 390 px and at 768 / 1440 px. Empty, loading and error do
+not apply to this removal: there is no new list, no new request and no new error state.
+
+Critique (UX-4): the variants above were checked at 390, 768 and 1440 px — one column, no horizontal scroll, the
+listing's row and *Modifier* staying on their line, the headings and section order unchanged. Walked as Sam
+(keyboard / screen reader: the hidden section removes its heading and *Modifier* from the tab order and adds no new
+focus target), Casey (phone: one section less to scroll, no new action) and Riley (a stale form URL lands on the
+mandate page, not an error page). The detector's standing
+warnings are not introduced by this change and stand with their reasons: white on `primary` (4.12:1) is the brand
+button DESIGN.md documents and asks not to "fix" silently; Montserrat is the brand's body face
+(`typography.body-md`); the status tag's inset is the existing production component. No new component, variant nor
+token is added.
 
 To review #329 (a mandate's documents), with the session fresh (or `&docs=reset` once): `mandate.html?id=301` (a
 seller: *Titre foncier n° 4521 — Bonapriso* *Analysé*, *Facture d'eau — octobre 2026* *En cours d'analyse*, *Carte
