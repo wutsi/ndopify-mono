@@ -10,7 +10,7 @@ JWT classes) comes from `ndopify-web-core` (package `com.wutsi.ndopify.web.core`
 Package `com.wutsi.ndopify.npc`:
 
 - `ui/<feature>/` — one package per page or wizard (`login`, `join`, `kyc`, `home`, `profile`, `mandate`,
-  `document`, `assignment`, `listing`, `match`, `visit`, `findproperty`, `offerproperty`, `location`, `logout`), shared page infrastructure in `ui/layout/`
+  `document`, `assignment`, `listing`, `match`, `visit`, `offer`, `findproperty`, `offerproperty`, `location`, `logout`), shared page infrastructure in `ui/layout/`
   (`SignedInAdvice`, `HttpClientErrorHandler`). A feature package holds:
   - `<Feature>Controller` — the MVC controller. It renders one template, reads and writes the session, calls the
     clients, and redirects (post-redirect-get, with a flash attribute for the outcome).
@@ -62,7 +62,7 @@ user (#406). A missing meta means on, which every template test renders; off, th
 native selects and `window.NdUtil.locations` (`util.js`) takes the native path.
 `frontend-maven-plugin` runs that build in `generate-resources` (Node is installed by Maven; a clean run needs network
 for `npm ci`), so the bundles are ready before the tests read them. The order is fixed and deliberate — CSS
-`partner-central`, `join`, `find-property`, `offer-property`, `home`, `listing`, `visit`, `profile`, `agent`, `telegram`, `document`;
+`partner-central`, `join`, `find-property`, `offer-property`, `home`, `listing`, `visit`, `profile`, `agent`, `telegram`, `document`, `offers`;
 JS `util`, `direct-upload`, `partner-central`, `home`, `join`, `kyc`, `listing`, `mandate`, `mandate-document`,
 `visit`, `find-property`, `offer-property` — and it preserves every "loaded after" pair the per-page head used to give (a rule later in the CSS
 wins). A page script is still an IIFE gated on `data-page`; it only ships in the shared bundle now. Images stay in
@@ -488,6 +488,30 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   (the verdict carries `overridden` only). The non-overridden state reads as today.
   `src/main/assets/css/ownership.css` (after `document.css` in `build-assets.mjs`) lays it out.
   Prototype: `src/main/html/v2/mandate.html` (approved 2026-11-27).
+- An offer is a draft A makes from an **ACCEPTED match** of an APPROVED SEARCH mandate (PRD-001 decision 13). The
+  mandate page's *Offres* section (`fragments/mandate-offers.html`, `offerSection` from `MandateOfferViews.section`)
+  sits before *Biens correspondants*, only for `MatchRules.matched`: every offer newest first, its number and short
+  price linked to `/offers/{id}`, its badge (*Brouillon*, `neutral`), its date and the property's label, place and
+  listing link; its own empty state and its *Offres indisponibles* state. It has no *Faire une offre* of its own. The
+  accepted match's card carries the property's offer box from `MatchOffers` (`MatchOfferViews.byMatch`, keyed by the
+  offer's `matchId`): its linked number and badge, or *Aucune offre* and *Faire une offre* to
+  `/mandates/{id}/offers/new?match={matchId}`; a non-ACCEPTED match has no box. The offers are one secondary read:
+  failing, the section says it is unavailable and the match cards are not rendered at all (an error is not *Aucune
+  offre*), while the rest of the page stays usable. `OfferController` (`ui/offer/`, `templates/offer/form.html` and
+  `show.html`) serves `GET|POST /mandates/{id}/offers`, `GET /offers/{id}` (+ `?delete=1`), `GET|POST
+  /mandates/{id}/offers/{offerId}` and `POST /offers/{id}/delete`. The form is opened from the accepted match and its
+  property is that match's listing, fixed (no picker; the fixed-property hint); the terms are prefilled from the
+  listing through `OfferRules.forListing`, the documents are the mandate's `EXTRACTED` non-identity ones
+  (`MandateDocumentRules.IDENTITY`), and the form's field errors are `OfferRules.errors`, with the server's 400 mapped
+  back by `OfferRules.serverError`. The three locked views are *Ce bien n'est pas accepté*, *Le mandat n'est pas
+  actif* and *Ce bien n'est plus publié*; a second offer on the mandate × listing opens the conflict view pointing at
+  the existing draft. A draft page shows its number, *Brouillon*, the fixed property, its terms and document figures,
+  and only *Modifier* / *Supprimer* (sending is a later story); the deletion is a server-rendered POST confirmation
+  with a `btn--danger` submit, then back to the mandate with the `offerDeleted` flash (worded by
+  `MandateController.OFFER_DELETED`). `src/main/assets/css/offers.css` (after `document` in `build-assets.mjs`) holds
+  the thread, the offer box's wrapping at 390 px and the form/document rules, all tokens; `mandate.js`'s
+  `offer-form` page script counts the comment and stops a double submit, and every page posts without it. Prototypes:
+  `src/main/html/v2/mandate.html`, `offer/new.html`, `offer/show.html` (approved 2026-12-05).
 - A mandate's **documents** (`MandateDocumentController`, `ui/document/`, `templates/mandate/document-new.html` and
   `templates/mandate/document.html`) are the *Documents* section of the mandate page and a document's own page, on a
   LISTING and a SEARCH mandate alike, for every `MandateRules.SHOWN` status. The section (`fragments/mandate-documents.html`,

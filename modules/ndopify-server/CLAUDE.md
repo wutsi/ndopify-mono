@@ -880,6 +880,25 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   with no channel at all is marked too: nothing to retry), and a failed send leaves it to the next run; a match
   answered, closed or visited meanwhile is skipped (`@Version` / re-check). The nudge goes to `match.agentId` only,
   never the listing agent, and never carries its customer.
+- **offer** — a proposal A (the search's agent) records for its customer's ACCEPTED match (`OfferEntity`, `T_OFFER`,
+  `T_OFFER_DOCUMENT`, `T_OFFER_SEQUENCE`, `V33_0`; `/v1/offers`): create, get, search (newest first, `mandate-id`
+  required), `POST /{id}` (update) and `DELETE /{id}`. It starts only from an ACCEPTED match of an APPROVED SEARCH
+  mandate, and the match is the authority: its PUBLISHED listing, of the mandate's type, is the offer's property
+  (derived from `matchId`, never a client id), so a create request names `mandateId` and `matchId` only. The number is
+  `OFF-<tenant year>-<sequence>`, one gapless sequence per tenant and year generated last in the create transaction
+  (`OfferNumberGenerator`, the `ContractNumberGenerator` pattern). The terms are a rental's rent/advance/deposit/lease
+  term or a sale's price/earnest money, the tenant's currency, `MONTHLY` / `NONE`; a comment of at most 1 000
+  characters; 0..5 distinct `EXTRACTED` mandate documents that are not `OwnershipDocumentTypes.IDENTITY`. Documents are
+  referenced by id: a read resolves their current figures in the mandate's order, a deleted one is left out, and no
+  page/path/URL/raw data ever leaves the server. One non-deleted offer per mandate × listing, checked under
+  `MandateService.findById(..., forUpdate = true)`, which create and delete take; the 409 `OFFER_ALREADY_EXISTS` carries
+  `data["offerId"]`. Create error order: 404 `MANDATE_NOT_FOUND`, 403 `MANDATE_ACCESS_DENIED`, 409
+  `MANDATE_NOT_APPROVED`, 409 `MANDATE_NOT_SEARCH`, 404 `MATCH_NOT_FOUND` (unknown or another mandate's), 409
+  `MATCH_NOT_ACCEPTED`, 404 `LISTING_NOT_FOUND`, 409 `LISTING_NOT_PUBLISHED`, 400 on `matchId` (another type), 409
+  `OFFER_ALREADY_EXISTS`, the terms' 400s, then `documentIds`; update: 404 `OFFER_NOT_FOUND`, 403, 409
+  `MANDATE_NOT_APPROVED`, 409 `MATCH_NOT_ACCEPTED`, 409 `OFFER_VERSION_CONFLICT`, then the same 400s; delete: 404, 403.
+  Writes are the mandate's agent only (`MandateAccessService.ensureIsAgent`, never an admin); reads are its agent or an
+  admin (`ensureCanRead`), and `Offer.documentIds` is only for the agent (`OfferMapper`). Tenant-scoped.
 - **visit** — a customer's visit of a listing an agent matched to its search (`VisitEntity`, `T_VISIT`, `V10_0`,
   `@Version`-ed), see `docs/superpowers/plans/2026-11-02-visit-management.md`. The customer requests an `ON_SITE` or
   `VIDEO` visit (the agent, at the property, calls it on WhatsApp video) of one of its ACCEPTED matches, on a slot in the
