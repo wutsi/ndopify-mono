@@ -1,0 +1,48 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Offre {{offer_number}} · à signer ou refuser avant le {{deadline}}</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
+            <mj-section padding="0">
+                <mj-column>
+                    <!-- Divider with class for CSS injection: the card's only brand mark -->
+                    <mj-divider css-class="divider"/>
+
+                    <!-- Body Text -->
+                    <mj-text>
+                        Bonjour <strong>{{recipient_name}}</strong>,
+                    </mj-text>
+                    <mj-text>
+                        Je vous ai préparé l'offre n° <strong>{{offer_number}}</strong> pour le bien
+                        <strong>{{listing_title}}</strong>. Lisez-la attentivement, puis signez-la ou refusez-la
+                        électroniquement.
+                    </mj-text>
+
+                    {{#deadline}}
+                    <mj-text font-weight="bold">
+                        Vous avez jusqu'au <span class="text-primary">{{deadline}}</span> pour répondre.
+                    </mj-text>
+                    {{/deadline}}
+
+                    <!-- Button with class for CSS injection. The offer's page: the terms show once signed in -->
+                    {{#offer_url}}
+                    <mj-button mj-class="button-primary" href="{{offer_url}}" css-class="nd-btn" align="center">
+                        Lire l'offre
+                    </mj-button>
+                    <mj-spacer/>
+                    {{/offer_url}}
+
+                    {{> mail/fragments/whatsapp-reply.mjml}}
+
+                    <!-- Sign-off -->
+                    <mj-text>
+                        Cordialement,
+                    </mj-text>
+                </mj-column>
+            </mj-section>
+            {{> mail/fragments/agent-footer.mjml}}
+        </mj-wrapper>
+    </mj-body>
+</mjml>

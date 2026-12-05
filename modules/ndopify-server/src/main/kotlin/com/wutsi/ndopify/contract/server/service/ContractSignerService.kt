@@ -24,23 +24,27 @@ class ContractSignerService(
     fun grantAccess(parties: List<ContractPartyEntity>) {
         parties
             .filter { party -> party.signatureRequired && !party.signed }
-            .forEach { party -> grantAccess(party) }
+            .forEach { party -> grantAccess(party.partyId, party.legalEmail) }
     }
 
-    private fun grantAccess(contractParty: ContractPartyEntity) {
-        // An agent already has one; anyone else gets a user from the address the signature e-mail goes to
-        val membership = membershipService.findByPartyIdOrNull(contractParty.partyId)
+    /**
+     * Gives the party a membership of the tenant with `e-signature` access, so that it can sign in to the portal by
+     * code: its own membership (an agent), else the one of the user of [email] (created if needed). 409
+     * [ErrorCode.CONTRACT_PARTY_MEMBERSHIP_CONFLICT] when that address is already a member's as another party: that
+     * member could never sign as this one. Idempotent. Also used by an offer's send, for its buyer.
+     */
+    fun grantAccess(partyId: Long, email: String) {
+        val membership = membershipService.findByPartyIdOrNull(partyId)
             ?: membershipService.findOrCreate(
-                user = userService.findByEmailOrCreate(contractParty.legalEmail),
-                party = partyService.findById(contractParty.partyId),
+                user = userService.findByEmailOrCreate(email),
+                party = partyService.findById(partyId),
             )
 
-        // The address is already a member's, as another party: that member could never sign as this one
-        if (membership.party?.id != contractParty.partyId) {
+        if (membership.party?.id != partyId) {
             throw ConflictException(
                 error = Error(
                     code = ErrorCode.CONTRACT_PARTY_MEMBERSHIP_CONFLICT,
-                    message = "${contractParty.legalEmail} is a member as another party",
+                    message = "The address is a member as another party", // Never the address itself (SEC-4)
                 )
             )
         }

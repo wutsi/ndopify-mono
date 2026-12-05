@@ -10,7 +10,9 @@ import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
+import com.wutsi.ndopify.offer.dto.SendOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.offer.server.service.OfferService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import org.springframework.http.HttpStatus
@@ -31,7 +33,10 @@ import org.springframework.web.bind.annotation.RestController
  */
 @RestController
 @RequestMapping("/v1/offers")
-class OfferEndpoints(private val service: OfferService) {
+class OfferEndpoints(
+    private val service: OfferService,
+    private val sendService: OfferSendService,
+) {
     /**
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
      * [ErrorCode.MANDATE_ACCESS_DENIED], 409 [ErrorCode.MANDATE_NOT_APPROVED], 409 [ErrorCode.MANDATE_NOT_SEARCH], 404
@@ -72,9 +77,9 @@ class OfferEndpoints(private val service: OfferService) {
     /**
      * Updates the DRAFT offer in place; answers 200 with no body. Errors, in order: 404
      * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's
-     * agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED], 409 [ErrorCode.MATCH_NOT_ACCEPTED], 409
-     * [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), then the terms' and the documents' 400s. Nothing is
-     * written on a refusal.
+     * agent only, never an admin), 409 [ErrorCode.OFFER_NOT_DRAFT], 409 [ErrorCode.MANDATE_NOT_APPROVED], 409
+     * [ErrorCode.MATCH_NOT_ACCEPTED], 409 [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), then the terms' and
+     * the documents' 400s. Nothing is written on a refusal.
      */
     @PostMapping("/{id}")
     fun update(@PathVariable id: Long, @RequestBody request: UpdateOfferRequest) {
@@ -84,11 +89,24 @@ class OfferEndpoints(private val service: OfferService) {
     /**
      * Deletes the DRAFT offer and its document references; answers 204 with no body. Errors, in order: 404
      * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), then 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the
-     * mandate's agent only, never an admin).
+     * mandate's agent only, never an admin), 409 [ErrorCode.OFFER_NOT_DRAFT] (a sent offer is withdrawn, never
+     * deleted).
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@PathVariable id: Long) {
         service.delete(id)
+    }
+
+    /**
+     * Sends the DRAFT offer to the buyer, frozen with a deadline; answers 200 with no body. Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin),
+     * 409 [ErrorCode.OFFER_NOT_DRAFT], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 409 [ErrorCode.MANDATE_NOT_APPROVED],
+     * 409 [ErrorCode.MATCH_NOT_ACCEPTED], 409 [ErrorCode.LISTING_NOT_PUBLISHED], then the terms' and the documents'
+     * 400s (see [OfferSendService.send]). Nothing is written nor sent on a refusal.
+     */
+    @PostMapping("/{id}/send")
+    fun send(@PathVariable id: Long, @RequestBody request: SendOfferRequest) {
+        sendService.send(id, request)
     }
 }

@@ -17,6 +17,7 @@ import com.wutsi.ndopify.mandate.server.domain.AssignmentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateDocumentEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.party.server.domain.KycCaseEntity
 import com.wutsi.ndopify.platform.logger.KVLogger
 import jakarta.servlet.http.HttpServletRequest
@@ -90,6 +91,7 @@ class ControllerErrorHandler(private val logger: KVLogger) {
                 AgentEntity::class.java.name -> ErrorCode.AGENT_VERSION_CONFLICT
                 ContractEntity::class.java.name -> ErrorCode.CONTRACT_VERSION_CONFLICT
                 KycCaseEntity::class.java.name -> ErrorCode.KYC_CASE_VERSION_CONFLICT
+                OfferEntity::class.java.name -> ErrorCode.OFFER_VERSION_CONFLICT
                 else -> ErrorCode.HTTP_VERSION_CONFLICT
             },
             status = CONFLICT,

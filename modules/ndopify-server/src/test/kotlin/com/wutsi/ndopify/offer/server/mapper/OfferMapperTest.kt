@@ -96,7 +96,7 @@ class OfferMapperTest {
 
     @Test
     fun `toOffer maps the terms and the money`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = true)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = true)
 
         assertEquals(4, offer.id)
         assertEquals("OFF-2026-000001", offer.number)
@@ -137,7 +137,7 @@ class OfferMapperTest {
 
     @Test
     fun `toOffer maps the announced documents in their order`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = true)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = true)
 
         assertEquals(listOf(DocumentType.LAND_TITLE, DocumentType.PAY_SLIP), offer.documents.map { it.type })
         assertEquals("Titre foncier", offer.documents[0].title)
@@ -150,7 +150,7 @@ class OfferMapperTest {
 
     @Test
     fun `toOffer hides the document ids without the edit right`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = false)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = false)
 
         assertTrue(offer.documentIds.isEmpty())
         assertEquals(2, offer.documents.size)
@@ -158,12 +158,35 @@ class OfferMapperTest {
 
     @Test
     fun `documents never carry a page, a path or a URL`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = true)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = true)
         val forbidden = setOf("path", "pages", "url", "data")
 
         offer.documents.flatMap { it.fields }.forEach { field ->
             assertFalse(forbidden.contains(field.key), field.key)
         }
+    }
+
+    @Test
+    fun `toOffer maps the send, the closings and the buyer's name`() {
+        val sent = entity().copy(
+            status = OfferStatus.WITHDRAWN,
+            sentAt = Date(3000),
+            deadline = Date(4000),
+            withdrawnAt = Date(5000),
+            expiredAt = Date(6000),
+            linkId = "5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c",
+            contentHash = "a".repeat(64),
+        )
+
+        val offer = mapper.toOffer(sent, emptyList(), withDocumentIds = false, customerName = "Synthetic Customer")
+
+        assertEquals("Synthetic Customer", offer.customerName)
+        assertEquals(Date(3000), offer.sentAt)
+        assertEquals(Date(4000), offer.deadline)
+        assertEquals(Date(5000), offer.withdrawnAt)
+        assertEquals(Date(6000), offer.expiredAt)
+        assertNull(offer.contentHash) // Only the buyer's read carries it
+        assertTrue(offer.signatures.isEmpty())
     }
 
     @Test
@@ -178,6 +201,8 @@ class OfferMapperTest {
         assertEquals(OfferStatus.DRAFT, summary.status)
         assertEquals(ListingType.RENTAL, summary.listingType)
         assertEquals(Money(amount = 150000, currency = "XAF", periodicity = PeriodicityType.MONTHLY), summary.price)
+        assertNull(summary.deadline)
+        assertEquals(Date(4000), mapper.toSummary(entity().copy(deadline = Date(4000))).deadline)
         assertEquals(Date(1000), summary.createdAt)
         assertEquals(Date(2000), summary.modifiedAt)
     }

@@ -25,6 +25,8 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.party.dto.IdentificationStatus
 import com.wutsi.ndopify.party.dto.IdentificationType
@@ -146,6 +148,14 @@ class MatchRejectionReasonConverter :
 // offer
 @Converter(autoApply = true)
 class OfferStatusConverter : EnumConverter<OfferStatus>(OfferStatus::class.java, OfferStatus.UNKNOWN)
+
+@Converter(autoApply = true)
+class OfferSignatureRoleConverter :
+    EnumConverter<OfferSignatureRole>(OfferSignatureRole::class.java, OfferSignatureRole.UNKNOWN)
+
+@Converter(autoApply = true)
+class OfferSignatureDecisionConverter :
+    EnumConverter<OfferSignatureDecision>(OfferSignatureDecision::class.java, OfferSignatureDecision.UNKNOWN)
 
 // party
 @Converter(autoApply = true)
