@@ -19,6 +19,7 @@ import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.jsoup.Jsoup
@@ -38,6 +39,7 @@ import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -115,7 +117,7 @@ class OfferTemplateTest {
     private fun norm(text: String): String = text.replace('\u00a0', ' ')
 
     @Test
-    fun `the draft shows its number, Brouillon, its property and only Modifier and Supprimer`() {
+    fun `the draft panel says it in one sentence and keeps only Modifier`() {
         val page = render(get("/offers/8002"))
 
         assertEquals("Offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
@@ -130,11 +132,11 @@ class OfferTemplateTest {
 
         val panel = page.selectFirst("[data-offer-panel]")!!
         assertEquals("Brouillon", panel.selectFirst(".mandate-panel__title")?.text())
-        assertTrue(panel.text().contains("Cette offre n'est pas encore partie chez votre client."))
+        assertEquals(listOf("Ce brouillon n'est pas encore parti chez votre client."), panel.select("p").map { plain(it) })
         assertEquals("/mandates/204/offers/8002/edit", panel.selectFirst("[data-offer-edit]")?.attr("href"))
-        assertEquals("Modifier", panel.selectFirst("[data-offer-edit]")?.text())
-        assertEquals("/offers/8002?delete=1", panel.selectFirst("[data-offer-delete]")?.attr("href"))
-        assertEquals("Supprimer", panel.selectFirst("[data-offer-delete]")?.text())
+        assertEquals(listOf("Modifier"), panel.select(".mandate-panel__actions .btn").map { it.text() })
+        assertNull(panel.selectFirst(".btn--danger"))
+        assertNull(panel.selectFirst("[data-offer-delete]"))
         assertEquals(TenantFixtures.FORMATTER.date(OfferFixtures.CREATED), plain(panel.selectFirst(".signature-list dd")))
         assertFalse(page.text().contains("Envoyer"))
 
@@ -178,21 +180,66 @@ class OfferTemplateTest {
     }
 
     @Test
-    fun `the deletion confirmation is a server-rendered POST form with a danger submit`() {
+    fun `the danger zone is the last section, named by its action`() {
+        val page = render(get("/offers/8002"))
+
+        val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertTrue(zone.hasClass("home-section"))
+        assertTrue(zone.hasClass("mandate-close"))
+        assertEquals("delete-title", zone.attr("aria-labelledby"))
+        assertEquals("Supprimer le brouillon", zone.selectFirst("h2#delete-title")?.text())
+        assertEquals("Le brouillon et ses conditions seront supprimés, sans retour possible.", plain(zone.selectFirst("p")))
+        val link = zone.selectFirst(".mandate-close__buttons a[data-offer-delete]")!!
+        assertEquals("/offers/8002?delete=1#delete-title", link.attr("href"))
+        assertEquals("Supprimer le brouillon", link.text())
+        assertTrue(link.hasClass("btn--danger"))
+        assertTrue(zone.previousElementSibling()!!.hasAttr("data-offer-sheet"))
+        assertNull(zone.nextElementSibling())
+        assertNull(zone.selectFirst("form"))
+        assertEquals(1, page.select("#delete-title").size)
+        assertEquals(1, page.select(".btn--danger").size)
+    }
+
+    @Test
+    fun `the deletion confirmation opens in the danger zone and keeps the page`() {
         val page = render(get("/offers/8002").param("delete", "1"))
 
-        val form = page.selectFirst("form[data-offer-delete-form]")!!
+        val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertEquals("Supprimer le brouillon", zone.selectFirst("h2#delete-title")?.text())
+        assertNull(zone.selectFirst("[data-offer-delete]"))
+        assertNull(zone.selectFirst(".mandate-close__buttons"))
+        val form = zone.selectFirst("form[data-offer-delete-form]")!!
+        assertTrue(form.hasClass("mandate-close__form"))
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/delete", form.attr("action"))
-        assertEquals("Supprimer ce brouillon ?", plain(form.selectFirst("h2")))
-        assertTrue(plain(form)!!.contains("Le brouillon OFF-2026-000042 et ses conditions seront supprimés."))
-        assertEquals("/offers/8002", form.selectFirst("a.btn--outline")?.attr("href"))
+        assertEquals("delete-title", form.attr("aria-labelledby"))
+        assertEquals(
+            "Le brouillon OFF-2026-000042 sera supprimé et le bien pourra recevoir une autre offre. Définitif.",
+            plain(form.selectFirst("p")),
+        )
+        val back = form.selectFirst(".form__actions a.btn--outline")!!
+        assertEquals("Retour", back.text())
+        assertEquals("/offers/8002", back.attr("href"))
         val submit = form.selectFirst("button[type=submit]")!!
         assertEquals("Supprimer le brouillon", submit.text())
         assertTrue(submit.hasClass("btn--danger"))
-        assertNull(page.selectFirst("[data-offer-panel]"))
-        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNotNull(page.selectFirst("[data-offer-panel] [data-offer-edit]"))
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        assertEquals(1, page.select("#delete-title").size)
         assertFalse(page.text().contains("Envoyer"))
+    }
+
+    @Test
+    fun `an offer that can't be deleted has no danger zone, even with delete=1`() {
+        doReturn(offer.copy(status = OfferStatus.UNKNOWN)).whenever(offerClient).get(8002)
+
+        listOf(get("/offers/8002"), get("/offers/8002").param("delete", "1")).forEach { request ->
+            val page = render(request)
+            assertNull(page.selectFirst("[data-offer-danger]"))
+            assertNull(page.selectFirst("form[data-offer-delete-form]"))
+            assertTrue(page.select(".btn--danger").isEmpty())
+            assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        }
     }
 
     @Test

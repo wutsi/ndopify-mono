@@ -5460,6 +5460,7 @@
         var endingForm = $("[data-offer-ending-form]");
         var endingOpen = $("[data-offer-ending-open]");
         var endingTitle = $("[data-offer-ending-title-text]");
+        var endingLead = $("[data-offer-ending-lead]");
         var endingText = $("[data-offer-ending-text]");
         var endingSubmit = $("[data-offer-ending-submit]");
         var prototypeBox = $("[data-offer-prototype]");
@@ -5505,10 +5506,8 @@
             switch (record.status) {
                 case "DRAFT":
                     title = "Brouillon";
-                    body.push("Vous pouvez encore corriger ses conditions ou supprimer le brouillon.");
-                    // #514: sending is a later story, so a draft carries no send action.
-                    body.push("Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites " +
-                        "une offre depuis l'autre bien accepté du mandat.");
+                    // #514: sending is a later story, so a draft carries no send action. #527: one sentence.
+                    body.push("Ce brouillon n'est pas encore parti chez votre client.");
                     draftOffer = true;
                     break;
                 case "PENDING_BUYER":
@@ -5698,15 +5697,20 @@
             if (!possible) {
                 endingForm.hidden = true;
                 endingButtons.hidden = false;
+                endingLead.hidden = false;
                 return;
             }
             var draft = record.status === "DRAFT";
             endingOpen.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
-            endingTitle.textContent = draft ? "Supprimer ce brouillon ?" : "Retirer cette offre ?";
+            // #527: the danger zone's heading names the action and stays when the confirmation opens.
+            endingTitle.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
+            endingLead.textContent = draft
+                ? "Le brouillon et ses conditions seront supprimés, sans retour possible."
+                : "L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.";
             endingText.textContent = draft
-                ? "Ce brouillon disparaît : votre client ne l'a jamais vu. Vous pourrez en écrire un autre."
-                : "Le propriétaire n'aura pas à répondre. Pour changer les conditions, il faudra une nouvelle offre, " +
-                    "avec un nouvel accord de votre client.";
+                ? "Le brouillon " + record.id + " sera supprimé et le bien pourra recevoir une autre offre. Définitif."
+                : "Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec " +
+                    "un nouvel accord de votre client. Définitif.";
             endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
         }
 
@@ -5869,6 +5873,7 @@
         // Withdraw (or delete a draft): a confirmation, named on its button, never a confirm().
         endingOpen.addEventListener("click", function () {
             endingButtons.hidden = true;
+            endingLead.hidden = true;
             endingOpen.setAttribute("aria-expanded", "true");
             endingForm.hidden = false;
             endingSubmit.focus();
@@ -5876,6 +5881,7 @@
         $("[data-offer-ending-cancel]", endingForm).addEventListener("click", function () {
             endingForm.hidden = true;
             endingButtons.hidden = false;
+            endingLead.hidden = false;
             endingOpen.setAttribute("aria-expanded", "false");
             endingOpen.focus();
         });

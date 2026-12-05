@@ -506,8 +506,9 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   back by `OfferRules.serverError`. The three locked views are *Ce bien n'est pas accepté*, *Le mandat n'est pas
   actif* and *Ce bien n'est plus publié*; a second offer on the mandate × listing opens the conflict view pointing at
   the existing draft. A draft page shows its number, *Brouillon*, the fixed property, its terms and document figures,
-  and only *Modifier* / *Supprimer* (sending is a later story); the deletion is a server-rendered POST confirmation
-  with a `btn--danger` submit, then back to the mandate with the `offerDeleted` flash (worded by
+  its panel saying the state in one sentence with *Modifier* (sending is a later story); *Supprimer le brouillon* is
+  the page's last section (DESIGN.md *Danger zone (placement)*, reusing `home.css`'s `.mandate-close`), where
+  `?delete=1` opens the server-rendered POST confirmation with a `btn--danger` submit, then back to the mandate with the `offerDeleted` flash (worded by
   `MandateController.OFFER_DELETED`). `src/main/assets/css/offers.css` (after `document` in `build-assets.mjs`) holds
   the thread, the offer box's wrapping at 390 px and the form/document rules, all tokens; `mandate.js`'s
   `offer-form` page script counts the comment and stops a double submit, and every page posts without it. Prototypes:

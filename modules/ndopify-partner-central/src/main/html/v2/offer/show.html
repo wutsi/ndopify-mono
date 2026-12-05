@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/home.css">
-    <link rel="stylesheet" href="../assets/css/offers.css?v=20261204f">
-    <script src="../assets/js/partner-central.js?v=20261204f" defer></script>
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205a">
+    <script src="../assets/js/partner-central.js?v=20261205a" defer></script>
 </head>
 <!--
-    The offer page (#514): A's draft, its number, its terms, its documents' figures and its two actions, Modifier and
-    Supprimer. Sending to the buyer is a later story, so a draft shows no send action. The later states (#486/#487's
+    The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
+    Supprimer le brouillon in the page's danger zone, its last section (#527). Sending to the buyer is a later story, so a draft shows no send action. The later states (#486/#487's
     sent, forwarded, answered and closed offers) stay for those stories: B's side, the buyer's and owner's answers on
     the e-signature portal, and the closed deal.
 
@@ -219,18 +219,25 @@
                     </div>
                 </div>
 
-                <!-- The destructive actions, apart from the state's own: withdraw an open offer, delete a draft. -->
-                <section class="offer-ending" aria-labelledby="offer-ending-title" hidden data-offer-ending>
-                    <h2 class="visually-hidden" id="offer-ending-title">Retirer l'offre</h2>
-                    <div class="offer-ending__buttons" data-offer-ending-buttons>
+                <!--
+                    The danger zone (#527; DESIGN.md, Destructive actions, Danger zone (placement)): the page's last
+                    section, for the action that deletes or withdraws the offer itself. Its heading names the action
+                    (Supprimer le brouillon / Retirer l'offre); step 2 opens in place of the sentence and the button,
+                    the heading kept. The mandate page's .mandate-close, reused.
+                -->
+                <section class="home-section mandate-close" aria-labelledby="offer-ending-title" hidden data-offer-ending>
+                    <h2 class="mandate-panel__title" id="offer-ending-title" data-offer-ending-title-text>Retirer
+                        l'offre</h2>
+                    <p data-offer-ending-lead>L'offre s'arrêtera ici, sans retour possible : d'autres conditions
+                        demanderont une nouvelle offre.</p>
+                    <div class="mandate-panel__actions mandate-close__buttons" data-offer-ending-buttons>
                         <button type="button" class="btn btn--danger" aria-expanded="false"
                                 aria-controls="offer-ending-form" data-offer-ending-open>Retirer l'offre</button>
                     </div>
-                    <form class="form offer-ending__form" id="offer-ending-form" data-offer-ending-form hidden
-                          novalidate>
-                        <h2 class="mandate-panel__title" data-offer-ending-title-text>Retirer cette offre&nbsp;?</h2>
-                        <p data-offer-ending-text>Le propriétaire n'aura pas à répondre. Pour changer les conditions,
-                            il faudra une nouvelle offre, avec un nouvel accord de votre client.</p>
+                    <form class="form mandate-close__form" id="offer-ending-form" data-offer-ending-form hidden
+                          novalidate aria-labelledby="offer-ending-title">
+                        <p data-offer-ending-text>Le propriétaire n'aura pas à répondre, et d'autres conditions
+                            demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
                         <div class="form__actions">
                             <button type="button" class="btn btn--outline" data-offer-ending-cancel>Retour</button>
                             <button type="submit" class="btn btn--danger" data-offer-ending-submit>Retirer
