@@ -102,6 +102,9 @@ object ErrorCode {
     val MANDATE_OWNERSHIP_OVERRIDE_WITHOUT_DOCUMENTS = "$PREFIX:mandate:ownership-override-without-documents"
     val MANDATE_NOT_ASSIGNED = "$PREFIX:mandate:not-assigned"
     val MANDATE_NOT_APPROVED = "$PREFIX:mandate:not-approved"
+
+    /** An offer only starts from a buyer's SEARCH mandate. */
+    val MANDATE_NOT_SEARCH = "$PREFIX:mandate:not-search"
     val MANDATE_CANNOT_BE_APPROVED = "$PREFIX:mandate:cannot-be-approved"
     val MANDATE_ALREADY_APPROVED = "$PREFIX:mandate:already-approved"
     val MANDATE_ALREADY_CLOSED = "$PREFIX:mandate:already-closed"
@@ -132,6 +135,10 @@ object ErrorCode {
     val MATCH_NOT_ACCEPTED = "$PREFIX:match:not-accepted"
     val MATCH_NOT_PROPOSED = "$PREFIX:match:not-proposed"
     val MATCH_RATE_LIMITED = "$PREFIX:match:rate-limited"
+
+    val OFFER_NOT_FOUND = "$PREFIX:offer:not-found"
+    val OFFER_ALREADY_EXISTS = "$PREFIX:offer:already-exists"
+    val OFFER_VERSION_CONFLICT = "$PREFIX:offer:version-conflict"
 
     val PARTY_NOT_FOUND = "$PREFIX:party:not-found"
     val PARTY_EMAIL_ALREADY_EXISTS = "$PREFIX:party:email-already-exists"
