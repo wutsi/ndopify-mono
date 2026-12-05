@@ -77,4 +77,26 @@ class OfferViewsTest {
 
         assertFalse(view.terms.any { it.label == "Arrhes" })
     }
+
+    @Test
+    fun `the form's property is the listing's label, place and asked price`() {
+        val property = OfferViews.property(RENTAL, LOCATIONS, FORMATTER)
+
+        assertEquals("Appartement · 2 chambres", property.title)
+        assertEquals("Bonapriso, Douala", property.place)
+        assertEquals("Appartement · 2 chambres · Bonapriso, Douala", property.label)
+        assertEquals(3012L, property.listingId)
+        assertEquals(FORMATTER.money(300_000) + " / mois", property.askedPrice)
+        assertTrue(property.linked)
+    }
+
+    @Test
+    fun `a property that can't be read keeps its listing number`() {
+        val property = OfferViews.property(null, 3012, LOCATIONS, FORMATTER)
+
+        assertEquals("Annonce n° 3012", property.label)
+        assertNull(property.place)
+        assertNull(property.askedPrice)
+        assertFalse(property.linked)
+    }
 }

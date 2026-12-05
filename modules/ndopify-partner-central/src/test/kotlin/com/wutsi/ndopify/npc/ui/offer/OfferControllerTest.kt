@@ -1,0 +1,745 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.error.dto.Parameter
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.DocumentField
+import com.wutsi.ndopify.mandate.dto.DocumentStatus
+import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
+import com.wutsi.ndopify.npc.ui.mandate.MandateController
+import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
+import com.wutsi.ndopify.npc.ui.match.MatchFixtures
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.offer.dto.CreateOfferRequest
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
+import com.wutsi.ndopify.web.core.service.TenantContext
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.HttpStatus
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.HttpServerErrorException
+import org.springframework.web.client.ResourceAccessException
+import org.springframework.web.servlet.view.InternalResourceViewResolver
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OfferControllerTest {
+    private val currentAgent = mock<CurrentAgent>()
+    private val mandateClient = mock<NdMandateClient>()
+    private val matchClient = mock<NdMatchClient>()
+    private val listingClient = mock<NdListingClient>()
+    private val documentClient = mock<NdMandateDocumentClient>()
+    private val customerClient = mock<NdCustomerClient>()
+    private val offerClient = mock<NdOfferClient>()
+    private val locationClient = mock<NdLocationClient>()
+    private val tenantContext = mock<TenantContext>()
+    private lateinit var mvc: MockMvc
+
+    private val mandate = MatchFixtures.MANDATE
+    private val match = MatchFixtures.MATCH_A.copy(
+        id = 9008,
+        mandateId = 204,
+        listingId = 3012,
+        status = MatchStatus.ACCEPTED,
+    )
+    private val offer = OfferFixtures.RENTAL_OFFER.copy(mandateId = 204, matchId = 9008, listingId = 3012)
+    private val documents = listOf(
+        document(1, DocumentType.PAY_SLIP, DocumentStatus.EXTRACTED),
+        document(2, DocumentType.NATIONAL_ID, DocumentStatus.EXTRACTED),
+        document(3, DocumentType.PROOF_OF_FUNDS, DocumentStatus.UPLOADED),
+    )
+
+    @BeforeEach
+    fun setUp() {
+        OfferFixtures.mockLocations(locationClient, tenantContext)
+        doReturn(AGENT).whenever(currentAgent).get()
+        doReturn(mandate).whenever(mandateClient).get(204)
+        doReturn(match).whenever(matchClient).get(9008)
+        doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)
+        doReturn(documents).whenever(documentClient).search(204)
+        doReturn(CUSTOMER).whenever(customerClient).get(300)
+        doReturn(offer).whenever(offerClient).get(8002)
+
+        val controller = OfferController(
+            currentAgent,
+            mandateClient,
+            matchClient,
+            listingClient,
+            documentClient,
+            customerClient,
+            offerClient,
+            locationClient,
+            tenantContext,
+        )
+        mvc = MockMvcBuilders.standaloneSetup(controller)
+            .setControllerAdvice(HttpClientErrorHandler(mock()))
+            .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .build()
+    }
+
+    private fun model(result: MvcResult) = result.modelAndView!!.model
+
+    @Suppress("UNCHECKED_CAST")
+    private fun errors(result: MvcResult) = model(result)["errors"] as Map<String, String>
+
+    private fun renderForm(vararg params: Pair<String, String>): MockHttpServletRequestBuilder {
+        val builder = post("/mandates/204/offers").param("match", "9008")
+        params.forEach { (name, value) -> builder.param(name, value) }
+        return builder
+    }
+
+    private fun updateForm(vararg params: Pair<String, String>): MockHttpServletRequestBuilder {
+        val builder = post("/mandates/204/offers/8002")
+        params.forEach { (name, value) -> builder.param(name, value) }
+        return builder
+    }
+
+    private fun badRequest(parameter: String): HttpClientErrorException {
+        val ex = HttpClientErrorException(HttpStatus.BAD_REQUEST)
+        ex.setBodyConvertFunction {
+            ErrorResponse(
+                Error(
+                    code = ErrorCode.HTTP_INVALID_PARAMETER,
+                    parameter = Parameter(name = parameter),
+                ),
+            )
+        }
+        return ex
+    }
+
+    private fun conflict(code: String, data: Map<String, Any>? = null): HttpClientErrorException {
+        val ex = HttpClientErrorException(HttpStatus.CONFLICT)
+        ex.setBodyConvertFunction { ErrorResponse(Error(code = code, data = data)) }
+        return ex
+    }
+
+    // The form
+
+    @Test
+    fun `form is opened from the accepted match`() {
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(mandate, model(result)["mandate"])
+        assertEquals(match, model(result)["match"])
+        assertEquals(OfferFixtures.RENTAL, model(result)["listing"])
+        assertNull(model(result)["locked"])
+        verify(matchClient).get(9008)
+        verify(listingClient).get(3012)
+    }
+
+    @Test
+    fun `form is prefilled from the listing`() {
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        val form = model(result)["form"] as OfferForm
+        assertEquals(MandateLabels.formatNumber(300_000), form.rent)
+        assertEquals("3", form.advanceRent)
+        assertEquals("2", form.securityDeposit)
+        assertEquals("12", form.leaseTerm)
+        assertEquals("", form.price)
+        assertFalse(model(result)["sale"] as Boolean)
+        assertEquals("/mandates/204#matches-title", model(result)["back"])
+    }
+
+    @Test
+    fun `a sale form`() {
+        val saleMandate = mandate.copy(listingType = ListingType.SALE)
+        val saleMatch = match.copy(id = 9007, listingId = 601)
+        doReturn(saleMandate).whenever(mandateClient).get(204)
+        doReturn(saleMatch).whenever(matchClient).get(9007)
+        doReturn(OfferFixtures.SALE).whenever(listingClient).get(601)
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9007")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertTrue(model(result)["sale"] as Boolean)
+        val form = model(result)["form"] as OfferForm
+        assertEquals(MandateLabels.formatNumber(250_000_000), form.price)
+        assertEquals("", form.rent)
+    }
+
+    @Test
+    fun `no eligible document`() {
+        doReturn(
+            listOf(
+                document(2, DocumentType.NATIONAL_ID, DocumentStatus.EXTRACTED),
+                document(3, DocumentType.PROOF_OF_FUNDS, DocumentStatus.UPLOADED),
+            ),
+        ).whenever(documentClient).search(204)
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertTrue((model(result)["documents"] as List<*>).isEmpty())
+    }
+
+    @Test
+    fun `match not accepted is the locked view`() {
+        doReturn(match.copy(status = MatchStatus.ACTIVE)).whenever(matchClient).get(9008)
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferController.LOCKED_MATCH, model(result)["locked"])
+    }
+
+    @Test
+    fun `listing no longer published is the locked view`() {
+        doReturn(OfferFixtures.RENTAL.copy(status = ListingStatus.SOLD)).whenever(listingClient).get(3012)
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferController.LOCKED_LISTING, model(result)["locked"])
+    }
+
+    @Test
+    fun `form of another agent's mandate is refused`() {
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(mandateClient).get(204)
+
+        assertEquals(
+            "redirect:/",
+            mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    // The create
+
+    @Test
+    fun `creates a numbered draft`() {
+        doReturn(8002L).whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm(
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "comment" to "Le client propose 235 000 FCFA par mois.",
+                "documentIds" to "1",
+            ),
+        ).andReturn()
+
+        assertEquals("redirect:/offers/8002?outcome=created", result.modelAndView?.viewName)
+        val request = argumentCaptor<CreateOfferRequest>()
+        verify(offerClient).create(request.capture())
+        assertEquals(204L, request.firstValue.mandateId)
+        assertEquals(9008L, request.firstValue.matchId)
+        assertEquals(235_000L, request.firstValue.price)
+        assertEquals(3, request.firstValue.advanceRent)
+        assertEquals(listOf(1L), request.firstValue.documentIds)
+    }
+
+    @Test
+    fun `server 400 keeps the answers and the field error`() {
+        doThrow(badRequest("price")).whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm(
+                "rent" to "300 000",
+                "advanceRent" to "0",
+                "securityDeposit" to "0",
+                "leaseTerm" to "12",
+            ),
+        ).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferRules.RENT_REQUIRED, errors(result)["rent"])
+        assertEquals("300 000", (model(result)["form"] as OfferForm).rent)
+    }
+
+    @Test
+    fun `conflict points to the existing offer`() {
+        doThrow(conflict(ErrorCode.OFFER_ALREADY_EXISTS, mapOf("offerId" to 8002)))
+            .whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm(
+                "rent" to "300 000",
+                "advanceRent" to "0",
+                "securityDeposit" to "0",
+                "leaseTerm" to "12",
+            ),
+        ).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(8002L, model(result)["conflictOfferId"])
+        assertEquals("OFF-2026-000042", model(result)["conflictNumber"])
+    }
+
+    @Test
+    fun `a server conflict renders the matching locked view`() {
+        val cases = listOf(
+            ErrorCode.MATCH_NOT_ACCEPTED to OfferController.LOCKED_MATCH,
+            ErrorCode.LISTING_NOT_PUBLISHED to OfferController.LOCKED_LISTING,
+            ErrorCode.MANDATE_NOT_APPROVED to OfferController.LOCKED_MANDATE,
+            ErrorCode.MANDATE_NOT_SEARCH to OfferController.LOCKED_MANDATE,
+        )
+        cases.forEach { (code, locked) ->
+            doThrow(conflict(code)).whenever(offerClient).create(any())
+
+            val result = mvc.perform(
+                renderForm(
+                    "rent" to "300 000",
+                    "advanceRent" to "0",
+                    "securityDeposit" to "0",
+                    "leaseTerm" to "12",
+                ),
+            ).andReturn()
+
+            assertEquals("offer/form", result.modelAndView?.viewName)
+            assertEquals(locked, model(result)["locked"], code)
+        }
+    }
+
+    // The draft page, the edit and the delete
+
+    @Test
+    fun `draft page shows only Modifier and Supprimer`() {
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        val view = model(result)["offer"] as OfferView
+        assertEquals("OFF-2026-000042", view.number)
+        assertTrue(view.editable)
+        assertTrue(view.deletable)
+        assertEquals("Ray Sponsible", view.customerName)
+        assertEquals(false, model(result)["deleting"])
+    }
+
+    @Test
+    fun `edit prefills and the property is read-only`() {
+        val result = mvc.perform(get("/mandates/204/offers/8002/edit")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertTrue(model(result)["editing"] as Boolean)
+        assertEquals("OFF-2026-000042", model(result)["offerNumber"])
+        assertEquals(OfferRules.forOffer(offer), model(result)["form"])
+        assertEquals(OfferFixtures.RENTAL, model(result)["listing"])
+    }
+
+    @Test
+    fun `updates the same offer`() {
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "comment" to "Conditions revues.",
+                "documentIds" to "1",
+            ),
+        ).andReturn()
+
+        assertEquals("redirect:/offers/8002?outcome=updated", result.modelAndView?.viewName)
+        val request = argumentCaptor<UpdateOfferRequest>()
+        verify(offerClient).update(eq(8002L), request.capture())
+        assertEquals(4L, request.firstValue.version)
+        assertEquals(235_000L, request.firstValue.price)
+        assertEquals("Conditions revues.", request.firstValue.comment)
+        assertEquals(listOf(1L), request.firstValue.documentIds)
+    }
+
+    @Test
+    fun `stale version keeps the answers and shows changed`() {
+        doThrow(conflict(ErrorCode.OFFER_VERSION_CONFLICT)).whenever(offerClient).update(eq(8002L), any())
+        doReturn(offer.copy(version = 5)).whenever(offerClient).get(8002)
+
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+                "comment" to "Le client propose 235 000 FCFA par mois.",
+            ),
+        ).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(true, model(result)["changed"])
+        val form = model(result)["form"] as OfferForm
+        assertEquals(5L, form.version)
+        assertEquals("235 000", form.rent)
+        assertEquals(emptyMap(), errors(result))
+    }
+
+    @Test
+    fun `delete confirmation is rendered on delete 1`() {
+        val result = mvc.perform(get("/offers/8002").param("delete", "1")).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(true, model(result)["deleting"])
+    }
+
+    @Test
+    fun `delete posts and returns to the mandate`() {
+        val result = mvc.perform(post("/offers/8002/delete")).andReturn()
+
+        verify(offerClient).delete(8002L)
+        assertEquals("redirect:/mandates/204#offers-title", result.modelAndView?.viewName)
+        assertEquals(8002L, result.flashMap[MandateController.OFFER_DELETED])
+    }
+
+    @Test
+    fun `unknown and denied offers`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
+        val unknown = mvc.perform(get("/offers/999")).andReturn()
+        assertEquals("offer/show", unknown.modelAndView?.viewName)
+        assertEquals(true, model(unknown)["unknown"])
+
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).get(8002)
+        val denied = mvc.perform(get("/offers/8002")).andReturn()
+        assertEquals("offer/show", denied.modelAndView?.viewName)
+        assertEquals(true, model(denied)["denied"])
+    }
+
+    @Test
+    fun `not signed in`() {
+        doReturn(null).whenever(currentAgent).get()
+
+        assertEquals("redirect:/login", mvc.perform(get("/offers/8002")).andReturn().modelAndView?.viewName)
+    }
+
+    // The defensive paths: the page never 500s on a moved-on mandate, a stale listing or an unreadable read.
+
+    @Test
+    fun `form - a mandate that isn't a signed search is the locked view`() {
+        doReturn(mandate.copy(status = MandateStatus.ASSIGNED)).whenever(mandateClient).get(204)
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferController.LOCKED_MANDATE, model(result)["locked"])
+    }
+
+    @Test
+    fun `form - a missing or unknown match goes back to the matches`() {
+        assertEquals(
+            "redirect:/mandates/204#matches-title",
+            mvc.perform(get("/mandates/204/offers/new")).andReturn().modelAndView?.viewName,
+        )
+        assertEquals(
+            "redirect:/mandates/204#matches-title",
+            mvc.perform(get("/mandates/204/offers/new").param("match", "9999")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `form - another mandate's match goes back`() {
+        doReturn(match.copy(mandateId = 205)).whenever(matchClient).get(9008)
+
+        assertEquals(
+            "redirect:/mandates/204#matches-title",
+            mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `form - an unreadable location list leaves the property's place out`() {
+        doThrow(ResourceAccessException("down")).whenever(locationClient).search(any())
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(null, (model(result)["property"] as OfferPropertyView).place)
+    }
+
+    @Test
+    fun `create - a mandate that isn't a signed search is the locked view`() {
+        doReturn(mandate.copy(status = MandateStatus.ASSIGNED)).whenever(mandateClient).get(204)
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals(OfferController.LOCKED_MANDATE, model(result)["locked"])
+    }
+
+    @Test
+    fun `create - an unknown match goes back to the matches`() {
+        assertEquals(
+            "redirect:/mandates/204#matches-title",
+            mvc.perform(
+                post("/mandates/204/offers").param("match", "9999")
+                    .param("rent", "300 000")
+                    .param("leaseTerm", "12"),
+            ).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `create - a match no longer accepted is the locked view`() {
+        doReturn(match.copy(status = MatchStatus.ACTIVE)).whenever(matchClient).get(9008)
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals(OfferController.LOCKED_MATCH, model(result)["locked"])
+    }
+
+    @Test
+    fun `create - a listing no longer published is the locked view`() {
+        doReturn(OfferFixtures.RENTAL.copy(status = ListingStatus.SOLD)).whenever(listingClient).get(3012)
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals(OfferController.LOCKED_LISTING, model(result)["locked"])
+    }
+
+    @Test
+    fun `create - a server failure is the generic form error`() {
+        doThrow(HttpServerErrorException(HttpStatus.INTERNAL_SERVER_ERROR))
+            .whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferOutcomes.text(OfferOutcomes.ERROR), model(result)["error"])
+    }
+
+    @Test
+    fun `create - an unmapped field or an unknown conflict is the generic form error`() {
+        doThrow(badRequest("matchId")).whenever(offerClient).create(any())
+        var result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+        assertEquals(OfferOutcomes.text(OfferOutcomes.ERROR), model(result)["error"])
+
+        doThrow(conflict("SOMETHING_ELSE")).whenever(offerClient).create(any())
+        result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+        assertEquals(OfferOutcomes.text(OfferOutcomes.ERROR), model(result)["error"])
+    }
+
+    @Test
+    fun `create - a 403 renders the mandate locked view`() {
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals(OfferController.LOCKED_MANDATE, model(result)["locked"])
+    }
+
+    @Test
+    fun `create - a malformed error body is the generic form error`() {
+        val ex = HttpClientErrorException(HttpStatus.BAD_REQUEST)
+        ex.setBodyConvertFunction { throw IllegalStateException("bad body") }
+        doThrow(ex).whenever(offerClient).create(any())
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals(OfferOutcomes.text(OfferOutcomes.ERROR), model(result)["error"])
+    }
+
+    @Test
+    fun `show - a server failure is the unknown view`() {
+        doThrow(ResourceAccessException("down")).whenever(offerClient).get(8002)
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(true, model(result)["unknown"])
+    }
+
+    @Test
+    fun `show - an unreadable customer leaves the name out`() {
+        doThrow(ResourceAccessException("down")).whenever(customerClient).get(300)
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        assertEquals(null, (model(result)["offer"] as OfferView).customerName)
+    }
+
+    @Test
+    fun `edit - another mandate's offer, or a mandate that moved on, goes back to the offer`() {
+        assertEquals(
+            "redirect:/offers/8002",
+            mvc.perform(get("/mandates/205/offers/8002/edit")).andReturn().modelAndView?.viewName,
+        )
+
+        doReturn(mandate.copy(status = MandateStatus.ASSIGNED)).whenever(mandateClient).get(204)
+        assertEquals(
+            "redirect:/offers/8002",
+            mvc.perform(get("/mandates/204/offers/8002/edit")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `edit - an unreadable listing keeps the property's number`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(listingClient).get(3012)
+
+        val result = mvc.perform(get("/mandates/204/offers/8002/edit")).andReturn()
+
+        val property = model(result)["property"] as OfferPropertyView
+        assertEquals("Annonce n° 3012", property.label)
+        assertEquals(null, property.askedPrice)
+    }
+
+    @Test
+    fun `update - local errors keep the answers`() {
+        val result = mvc.perform(
+            updateForm("version" to "4", "rent" to "0", "leaseTerm" to "", "advanceRent" to "0", "securityDeposit" to "0"),
+        ).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferRules.RENT_REQUIRED, errors(result)["rent"])
+        verify(offerClient, never()).update(any(), any())
+    }
+
+    @Test
+    fun `update - a mandate that moved on goes to the mandate with changed`() {
+        doThrow(conflict(ErrorCode.MANDATE_NOT_APPROVED)).whenever(offerClient).update(eq(8002L), any())
+
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+            ),
+        ).andReturn()
+
+        assertEquals("redirect:/mandates/204", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, result.flashMap[MandateController.OUTCOME])
+    }
+
+    @Test
+    fun `update - an unknown offer goes home`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
+
+        assertEquals(
+            "redirect:/mandates/204",
+            mvc.perform(post("/mandates/204/offers/999").param("version", "1").param("rent", "235 000"))
+                .andReturn().modelAndView?.viewName,
+        )
+        assertEquals(
+            "redirect:/",
+            mvc.perform(post("/mandates/abc/offers/999").param("version", "1").param("rent", "235 000"))
+                .andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `update - a server failure is the generic form error`() {
+        doThrow(ResourceAccessException("down")).whenever(offerClient).update(eq(8002L), any())
+
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+            ),
+        ).andReturn()
+
+        assertEquals(OfferOutcomes.text(OfferOutcomes.ERROR), model(result)["error"])
+    }
+
+    @Test
+    fun `update - an unmapped server refusal is the generic form error`() {
+        doThrow(badRequest("comment")).whenever(offerClient).update(eq(8002L), any())
+
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+            ),
+        ).andReturn()
+
+        assertEquals(OfferOutcomes.text(OfferOutcomes.ERROR), model(result)["error"])
+    }
+
+    @Test
+    fun `update - a stale version whose offer can't be re-read goes to the mandate`() {
+        doThrow(conflict(ErrorCode.OFFER_VERSION_CONFLICT)).whenever(offerClient).update(eq(8002L), any())
+        doReturn(offer).doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(8002)
+
+        val result = mvc.perform(
+            updateForm(
+                "version" to "4",
+                "rent" to "235 000",
+                "advanceRent" to "3",
+                "securityDeposit" to "2",
+                "leaseTerm" to "12",
+            ),
+        ).andReturn()
+
+        assertEquals("redirect:/mandates/204", result.modelAndView?.viewName)
+        assertEquals(MandateController.CHANGED, result.flashMap[MandateController.OUTCOME])
+    }
+
+    @Test
+    fun `delete - a refused or failed deletion comes back safely`() {
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).delete(8002L)
+        assertEquals("redirect:/", mvc.perform(post("/offers/8002/delete")).andReturn().modelAndView?.viewName)
+
+        doThrow(conflict("SOMETHING_ELSE")).whenever(offerClient).delete(8002L)
+        var result = mvc.perform(post("/offers/8002/delete")).andReturn()
+        assertEquals("redirect:/mandates/204#offers-title", result.modelAndView?.viewName)
+        assertEquals(MandateController.FAILED, result.flashMap[MandateController.OUTCOME])
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).delete(8002L)
+        result = mvc.perform(post("/offers/8002/delete")).andReturn()
+        assertEquals(MandateController.FAILED, result.flashMap[MandateController.OUTCOME])
+    }
+
+    private fun document(id: Long, type: DocumentType, status: DocumentStatus) = MandateDocument(
+        id = id,
+        mandateId = 204,
+        type = type,
+        title = "Bulletin de paie — octobre 2026",
+        status = status,
+        fields = listOf(DocumentField("netSalary", "450000"), DocumentField("currency", "XAF")),
+    )
+}

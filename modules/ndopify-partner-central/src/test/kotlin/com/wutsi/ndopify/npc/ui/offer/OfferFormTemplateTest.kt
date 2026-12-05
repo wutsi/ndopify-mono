@@ -1,0 +1,375 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.DocumentField
+import com.wutsi.ndopify.mandate.dto.DocumentStatus
+import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
+import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateDocumentClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMatchClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
+import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
+import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
+import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
+import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
+import com.wutsi.ndopify.npc.ui.match.MatchFixtures
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.web.core.service.TenantContext
+import com.wutsi.ndopify.web.core.service.TenantFormatter
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.HttpStatus
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.client.HttpClientErrorException
+import org.thymeleaf.spring6.SpringTemplateEngine
+import org.thymeleaf.spring6.view.ThymeleafViewResolver
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Renders `templates/offer/form.html` through [OfferController] with a real Thymeleaf engine. */
+class OfferFormTemplateTest {
+    private val currentAgent = mock<CurrentAgent>()
+    private val mandateClient = mock<NdMandateClient>()
+    private val matchClient = mock<NdMatchClient>()
+    private val listingClient = mock<NdListingClient>()
+    private val documentClient = mock<NdMandateDocumentClient>()
+    private val customerClient = mock<NdCustomerClient>()
+    private val offerClient = mock<NdOfferClient>()
+    private val locationClient = mock<NdLocationClient>()
+    private val tenantContext = mock<TenantContext>()
+    private lateinit var mvc: MockMvc
+
+    private val tenantEur = TenantFixtures.TENANT.copy(currencySymbol = "EUR", monetaryFormat = "#,###,##0 EUR")
+    private val formatterEur = TenantFormatter(tenantEur)
+
+    private val mandate = MatchFixtures.MANDATE
+    private val match = MatchFixtures.MATCH_A.copy(
+        id = 9008,
+        mandateId = 204,
+        listingId = 3012,
+        status = MatchStatus.ACCEPTED,
+    )
+    private val offer = OfferFixtures.RENTAL_OFFER.copy(mandateId = 204, matchId = 9008, listingId = 3012)
+    private val documents = listOf(
+        document(1, DocumentType.PAY_SLIP, DocumentStatus.EXTRACTED, "Bulletin de paie — octobre 2026"),
+        document(2, DocumentType.NATIONAL_ID, DocumentStatus.EXTRACTED, "Carte nationale d'identité"),
+        document(4, DocumentType.BANK_PRE_APPROVAL, DocumentStatus.EXTRACTED, "Accord de principe — 18 novembre 2026"),
+        document(5, DocumentType.PASSPORT, DocumentStatus.EXTRACTED, "Passeport"),
+        document(3, DocumentType.PROOF_OF_FUNDS, DocumentStatus.UPLOADED, "Justificatif de fonds"),
+        document(6, DocumentType.OTHER, DocumentStatus.FAILED, "Document"),
+    )
+
+    @BeforeEach
+    fun setUp() {
+        SignedInAdviceTest.signIn()
+        OfferFixtures.mockLocations(locationClient, tenantContext)
+        doReturn(AGENT).whenever(currentAgent).get()
+        doReturn(mandate).whenever(mandateClient).get(204)
+        doReturn(match).whenever(matchClient).get(9008)
+        doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)
+        doReturn(documents).whenever(documentClient).search(204)
+        doReturn(CUSTOMER).whenever(customerClient).get(300)
+        doReturn(offer).whenever(offerClient).get(8002)
+
+        val engine = SpringTemplateEngine().apply {
+            setTemplateResolver(
+                ClassLoaderTemplateResolver().apply {
+                    prefix = "templates/"
+                    suffix = ".html"
+                    characterEncoding = "UTF-8"
+                },
+            )
+        }
+        val viewResolver = ThymeleafViewResolver().apply {
+            templateEngine = engine
+            characterEncoding = "UTF-8"
+        }
+        mvc = MockMvcBuilders
+            .standaloneSetup(
+                OfferController(
+                    currentAgent,
+                    mandateClient,
+                    matchClient,
+                    listingClient,
+                    documentClient,
+                    customerClient,
+                    offerClient,
+                    locationClient,
+                    tenantContext,
+                ),
+            )
+            .setControllerAdvice(SignedInAdvice(), HttpClientErrorHandler(mock()))
+            .setViewResolvers(viewResolver)
+            .build()
+    }
+
+    @AfterEach
+    fun tearDown() {
+        SecurityContextHolder.clearContext()
+    }
+
+    private fun render(request: AbstractMockHttpServletRequestBuilder<*>): Document =
+        Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
+
+    private fun perform(request: MockHttpServletRequestBuilder): MvcResult = mvc.perform(request).andReturn()
+
+    private fun plain(element: org.jsoup.nodes.Element?): String? = element?.text()?.let { norm(it) }
+
+    private fun norm(text: String): String = text.replace('\u00a0', ' ')
+
+    private fun badRequest(parameter: String): HttpClientErrorException {
+        val ex = HttpClientErrorException(HttpStatus.BAD_REQUEST)
+        ex.setBodyConvertFunction {
+            ErrorResponse(Error(code = ErrorCode.HTTP_INVALID_PARAMETER, parameter = com.wutsi.ndopify.error.dto.Parameter(name = parameter)))
+        }
+        return ex
+    }
+
+    private fun conflict(code: String): HttpClientErrorException {
+        val ex = HttpClientErrorException(HttpStatus.CONFLICT)
+        ex.setBodyConvertFunction { ErrorResponse(Error(code = code)) }
+        return ex
+    }
+
+    private fun form(vararg params: Pair<String, String>): MockHttpServletRequestBuilder {
+        val builder = post("/mandates/204/offers").param("match", "9008")
+        params.forEach { (name, value) -> builder.param(name, value) }
+        return builder
+    }
+
+    @Test
+    fun `the rental form has a real label per control and the listing's terms`() {
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        assertEquals("Faire une offre — Ndopify Partner Central", page.title())
+        assertEquals("Faire une offre", page.selectFirst("h1")?.text())
+        val form = page.selectFirst("form[data-offer-form]")!!
+        assertEquals("/mandates/204/offers", form.attr("action"))
+        assertEquals("9008", form.selectFirst("input[name=match]")?.attr("value"))
+
+        mapOf(
+            "rent" to "Loyer mensuel",
+            "advanceRent" to "Avance sur loyer",
+            "securityDeposit" to "Caution",
+            "leaseTerm" to "Durée du bail",
+        ).forEach { (id, label) ->
+            assertEquals(label, page.selectFirst("label[for=$id]")?.text(), id)
+        }
+        assertTrue(page.selectFirst("label[for=comment]")!!.text().startsWith("Commentaire"))
+        assertEquals("Conditions de la location", page.selectFirst("fieldset legend")?.text())
+
+        assertEquals(MandateLabels.formatNumber(300_000), page.selectFirst("input#rent")?.attr("value"))
+        assertEquals("3", page.selectFirst("select#advanceRent option[selected]")?.attr("value"))
+        assertEquals("2", page.selectFirst("select#securityDeposit option[selected]")?.attr("value"))
+        assertEquals("12", page.selectFirst("select#leaseTerm option[selected]")?.attr("value"))
+        assertEquals("FCFA / mois", plain(page.selectFirst(".input-unit__suffix")))
+
+        val reference = plain(page.selectFirst("[data-offer-reference]"))!!
+        assertTrue(reference.contains("Appartement · 2 chambres"))
+        assertTrue(reference.contains("Loyer demandé"))
+        assertTrue(reference.contains(norm(MandateLabels.formatNumber(300_000))))
+        assertEquals(
+            "Le bien est celui que votre client a accepté : il ne peut pas être changé ici.",
+            plain(page.selectFirst("[data-offer-fixed]")),
+        )
+        assertNull(page.selectFirst("select#matchId"))
+    }
+
+    @Test
+    fun `the sale form asks the price and the arrhes`() {
+        val saleMandate = mandate.copy(listingType = ListingType.SALE)
+        val saleMatch = match.copy(id = 9007, listingId = 601)
+        doReturn(saleMandate).whenever(mandateClient).get(204)
+        doReturn(saleMatch).whenever(matchClient).get(9007)
+        doReturn(OfferFixtures.SALE).whenever(listingClient).get(601)
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9007"))
+
+        assertEquals("Conditions de la vente", page.selectFirst("fieldset legend")?.text())
+        assertEquals("Prix", page.selectFirst("label[for=price]")?.text())
+        assertTrue(page.selectFirst("label[for=earnestMoney]")!!.text().startsWith("Arrhes"))
+        assertEquals(MandateLabels.formatNumber(250_000_000), page.selectFirst("input#price")?.attr("value"))
+        assertNull(page.selectFirst("#rent"))
+        assertEquals("FCFA", plain(page.selectFirst("input#price + .input-unit__suffix")))
+        assertTrue(plain(page.selectFirst("[data-offer-reference]"))!!.contains("Prix demandé"))
+    }
+
+    @Test
+    fun `the documents are the eligible ids, never an identity piece`() {
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        val boxes = page.select("input[name=documentIds]")
+        assertEquals(listOf("1", "4"), boxes.map { it.attr("value") })
+        val text = page.selectFirst("[data-offer-documents]")!!.text()
+        assertFalse(text.contains("NATIONAL_ID"))
+        assertFalse(text.contains("PASSPORT"))
+        assertFalse(text.contains("Carte nationale"))
+        assertFalse(text.contains("Passeport"))
+        assertTrue(text.contains("Bulletin de paie — octobre 2026"))
+        assertTrue(text.contains("Accord de principe — 18 novembre 2026"))
+        assertTrue(text.contains("Salaire net"))
+    }
+
+    @Test
+    fun `the no documents state`() {
+        doReturn(emptyList<MandateDocument>()).whenever(documentClient).search(204)
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        assertEquals(
+            "Aucun document dans ce mandat. Vous pouvez enregistrer l'offre sans document : votre client " +
+                "présentera ses justificatifs au propriétaire.",
+            plain(page.selectFirst("[data-offer-no-documents]")),
+        )
+        assertEquals(0, page.select("input[name=documentIds]").size)
+    }
+
+    @Test
+    fun `the error summary links to the fields`() {
+        val result = perform(
+            form(
+                "rent" to "0",
+                "advanceRent" to "25",
+                "securityDeposit" to "25",
+                "leaseTerm" to "",
+                "comment" to "x".repeat(1001),
+                "documentIds" to "99",
+            ),
+        )
+        val page = Jsoup.parse(result.response.contentAsString)
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        val links = page.select("[data-offer-errors] a").map { it.attr("href") }.toSet()
+        assertEquals(
+            setOf("#rent", "#advanceRent", "#securityDeposit", "#leaseTerm", "#comment", "#offer-documents"),
+            links,
+        )
+        assertEquals(OfferRules.RENT_REQUIRED, plain(page.selectFirst("#rent-error")))
+        assertEquals(OfferRules.ADVANCE_TOO_LONG, plain(page.selectFirst("#advanceRent-error")))
+        assertEquals(OfferRules.DEPOSIT_TOO_LONG, plain(page.selectFirst("#securityDeposit-error")))
+        assertEquals(OfferRules.LEASE_TERM_REQUIRED, plain(page.selectFirst("#leaseTerm-error")))
+        assertEquals(OfferRules.COMMENT_TOO_LONG, plain(page.selectFirst("#comment-error")))
+        assertEquals(OfferRules.DOCUMENT_NOT_ELIGIBLE, plain(page.selectFirst("#documentIds-error")))
+        assertEquals("0", page.selectFirst("input#rent")?.attr("value"))
+        assertEquals("25", page.selectFirst("select#advanceRent option[selected]")?.attr("value"))
+        assertEquals("25", page.selectFirst("select#securityDeposit option[selected]")?.attr("value"))
+        assertEquals("Corriger et enregistrer", page.selectFirst("button[data-offer-submit]")?.text())
+    }
+
+    @Test
+    fun `a server refusal shows its field error under the rent`() {
+        doThrow(badRequest("price")).whenever(offerClient).create(any())
+
+        val result = perform(
+            form("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        )
+        val page = Jsoup.parse(result.response.contentAsString)
+
+        assertEquals(OfferRules.RENT_REQUIRED, plain(page.selectFirst("#rent-error")))
+        assertEquals("300 000", page.selectFirst("input#rent")?.attr("value"))
+    }
+
+    @Test
+    fun `the edit form is prefilled, keeps the property and hides the version`() {
+        val page = render(get("/mandates/204/offers/8002/edit"))
+
+        assertEquals("Modifier l'offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
+        assertEquals("Modifier l'offre n° OFF-2026-000042", page.selectFirst("h1")?.text())
+        assertEquals("4", page.selectFirst("input[name=version]")?.attr("value"))
+        assertEquals(
+            "Le bien ne change pas : pour offrir sur un autre bien, supprimez ce brouillon et faites une offre " +
+                "depuis l'autre bien accepté du mandat.",
+            plain(page.selectFirst("[data-offer-fixed]")),
+        )
+        assertNull(page.selectFirst("select#matchId"))
+        assertEquals(MandateLabels.formatNumber(235_000), page.selectFirst("input#rent")?.attr("value"))
+        assertTrue(page.selectFirst("input[name=documentIds][value=1]")!!.hasAttr("checked"))
+        assertEquals("/mandates/204/offers/8002", page.selectFirst("form[data-offer-form]")?.attr("action"))
+    }
+
+    @Test
+    fun `a stale version keeps the answers and shows the changed message`() {
+        doThrow(conflict(ErrorCode.OFFER_VERSION_CONFLICT)).whenever(offerClient).update(eq(8002L), any())
+        doReturn(offer.copy(version = 5)).whenever(offerClient).get(8002)
+
+        val result = perform(
+            post("/mandates/204/offers/8002")
+                .param("version", "4")
+                .param("rent", "235 000")
+                .param("advanceRent", "3")
+                .param("securityDeposit", "2")
+                .param("leaseTerm", "12")
+                .param("comment", "Le client propose 235 000 FCFA par mois."),
+        )
+        val page = Jsoup.parse(result.response.contentAsString)
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals("Cette offre a changé", page.selectFirst("[data-offer-changed] .alert__title")?.text())
+        assertTrue(
+            plain(page.selectFirst("[data-offer-changed]"))!!
+                .contains("Une autre modification a été enregistrée entre-temps."),
+        )
+        assertEquals("5", page.selectFirst("input[name=version]")?.attr("value"))
+        assertEquals("235 000", page.selectFirst("input#rent")?.attr("value"))
+    }
+
+    @Test
+    fun `the amounts use the tenant's currency, never a hard-coded FCFA`() {
+        doReturn(tenantEur).whenever(tenantContext).getTenant()
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        assertEquals("EUR / mois", plain(page.selectFirst(".input-unit__suffix")))
+        assertTrue(plain(page.selectFirst("[data-offer-reference]"))!!.contains(norm(formatterEur.money(300_000) + " / mois")))
+        assertFalse(page.text().contains("FCFA"))
+    }
+
+    @Test
+    fun `the rental form is a script fixture`() {
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        ScriptFixtures.write("offer-form", page)
+        assertNotNull(page.selectFirst("script[src=/assets/dist/app.min.js]"))
+    }
+
+    private fun document(id: Long, type: DocumentType, status: DocumentStatus, title: String) = MandateDocument(
+        id = id,
+        mandateId = 204,
+        type = type,
+        title = title,
+        status = status,
+        fields = listOf(DocumentField("netSalary", "450000"), DocumentField("currency", "XAF")),
+    )
+}

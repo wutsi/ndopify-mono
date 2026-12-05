@@ -277,6 +277,19 @@ class OfferRulesTest {
         assertEquals("Bulletin de paie", OfferRules.documentLabel(DocumentType.PAY_SLIP))
     }
 
+    @Test
+    fun `the server's field errors are worded as the form words them`() {
+        assertEquals(mapOf("price" to OfferRules.PRICE_REQUIRED), OfferRules.serverError("price"))
+        assertEquals(mapOf("rent" to OfferRules.RENT_REQUIRED), OfferRules.serverError("rent"))
+        assertEquals(mapOf("leaseTerm" to OfferRules.LEASE_TERM_REQUIRED), OfferRules.serverError("leaseTerm"))
+        assertEquals(mapOf("advanceRent" to OfferRules.ADVANCE_TOO_LONG), OfferRules.serverError("advanceRent"))
+        assertEquals(mapOf("securityDeposit" to OfferRules.DEPOSIT_TOO_LONG), OfferRules.serverError("securityDeposit"))
+        assertEquals(mapOf("comment" to OfferRules.COMMENT_TOO_LONG), OfferRules.serverError("comment"))
+        assertEquals(mapOf("documentIds" to OfferRules.DOCUMENT_NOT_ELIGIBLE), OfferRules.serverError("documentIds"))
+        assertTrue(OfferRules.serverError("matchId").isEmpty())
+        assertTrue(OfferRules.serverError(null).isEmpty())
+    }
+
     private fun document(id: Long, type: DocumentType, status: DocumentStatus) = MandateDocument(
         id = id,
         type = type,

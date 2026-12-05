@@ -15,6 +15,8 @@ data class OfferView(
     /** "Bonapriso, Douala"; null when the listing can't be read. */
     val place: String?,
     val listingUrl: String,
+    /** The listing's id, for the reference "annonce n° …". */
+    val listingId: Long,
     /** The offer's conditions, in the prototype's order; the comment is multiline. */
     val terms: List<ReviewRowView>,
     val documents: List<OfferDocumentView>,

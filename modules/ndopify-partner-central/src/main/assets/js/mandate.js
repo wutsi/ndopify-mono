@@ -19,7 +19,9 @@
  *   updated as the rate is typed (display only);
  * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
  *   saved line never changes);
- * - closing page: the agreed rent formatted as typed, the same way.
+ * - closing page: the agreed rent formatted as typed, the same way;
+ * - offer form page: the comment counter ("0 / 1 000") and the submit's busy state, so a double click can't save
+ *   twice. Every page still posts without this file.
  * Ported from the prototype (src/main/html/assets/js/partner-central.js: initMandate, initMandateEdit).
  */
 (function () {
@@ -632,6 +634,36 @@
         render();
     }
 
+    /* ---------- offer/form.html (#514) ---------- */
+
+    // The comment counter ("0 / 1 000") and the submit's busy state. The form posts without this script: it only
+    // prevents a double submit, which would create two drafts or two updates.
+    function initOfferForm() {
+        var textarea = $("#comment");
+        var counter = $("[data-comment-counter]");
+        if (textarea && counter) {
+            function renderCount() {
+                counter.textContent = formatNumber(textarea.value.length) + " / " + formatNumber(1000);
+            }
+            textarea.addEventListener("input", renderCount);
+            renderCount();
+        }
+
+        var form = $("form[data-offer-form]");
+        if (!form) return;
+        form.addEventListener("submit", function () {
+            if (form.hasAttribute("data-submitting")) return;
+            form.setAttribute("data-submitting", "true");
+            var status = $("[data-offer-saving]", form);
+            if (status) status.hidden = false;
+            var submit = $("[data-offer-submit]", form);
+            if (submit) {
+                submit.setAttribute("aria-disabled", "true");
+                submit.disabled = true;
+            }
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         var page = document.body.getAttribute("data-page");
         if (page === "mandate") initMandate();
@@ -639,5 +671,6 @@
         if (page === "mandate-close") initMandateClose();
         if (page === "mandate-contract") initMandateContract();
         if (page === "mandate-co-brokerage") initMandateCoBrokerage();
+        if (page === "offer-form") initOfferForm();
     });
 })();

@@ -49,4 +49,24 @@ class OfferDocumentViewsTest {
 
         assertEquals(emptyList(), view.figures)
     }
+
+    @Test
+    fun `a form choice carries its id, its type and title and its figures`() {
+        val view = OfferDocumentViews.choice(
+            com.wutsi.ndopify.mandate.dto.MandateDocument(
+                id = 7,
+                type = DocumentType.PAY_SLIP,
+                title = "octobre 2026",
+                fields = listOf(
+                    DocumentField("netSalary", "450000"),
+                    DocumentField("currency", "XAF"),
+                ),
+            ),
+            FORMATTER,
+        )
+
+        assertEquals(7L, view.id)
+        assertEquals("Bulletin de paie — octobre 2026", view.label)
+        assertEquals(listOf("Salaire net : " + FORMATTER.compactMoney(450_000, "XAF")), view.figures)
+    }
 }

@@ -162,6 +162,22 @@ object OfferRules {
     /** A document type's French name, shared with the mandate's documents. */
     fun documentLabel(type: DocumentType): String = MandateDocumentLabels.type(type)
 
+    /**
+     * The field error of ndopify-server's 400 `HTTP_INVALID_PARAMETER` on [parameter], worded as the form words that
+     * field; empty when the form shows no such field (a hand-edited post the page can't correct). The server names the
+     * DTO's field, `price`, for a rental's rent as for a sale's price; the page renders it under the field its type shows.
+     */
+    fun serverError(parameter: String?): Map<String, String> = when (parameter) {
+        "price" -> mapOf("price" to PRICE_REQUIRED)
+        "rent" -> mapOf("rent" to RENT_REQUIRED)
+        "leaseTerm" -> mapOf("leaseTerm" to LEASE_TERM_REQUIRED)
+        "advanceRent" -> mapOf("advanceRent" to ADVANCE_TOO_LONG)
+        "securityDeposit" -> mapOf("securityDeposit" to DEPOSIT_TOO_LONG)
+        "comment" -> mapOf("comment" to COMMENT_TOO_LONG)
+        "documentIds" -> mapOf("documentIds" to DOCUMENT_NOT_ELIGIBLE)
+        else -> emptyMap()
+    }
+
     private val TAGS: Map<OfferStatus, MandateRules.Tag> =
         mapOf(OfferStatus.DRAFT to MandateRules.Tag("Brouillon", "neutral"))
 

@@ -171,7 +171,9 @@ const ALL_FIXTURES = [
     /* #445: a rental's edit page, with its lease-term select. */
     "mandate-edit-rental",
     /* #448: the two contact steps sent back without a nationality, with their error summary. */
-    "find-contact-errors", "offer-contact-errors"
+    "find-contact-errors", "offer-contact-errors",
+    /* #514: the offer form, with its comment counter and busy submit. */
+    "offer-form"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -187,6 +189,21 @@ for (const name of ["find-contact-errors", "offer-contact-errors"]) {
         assert.equal(document.activeElement, document.querySelector("[data-error-summary]"));
     });
 }
+
+test("offer form: the comment counter follows the typed comment and the submit goes busy (#514)", async () => {
+    const page = await load("offer-form");
+    assert.deepEqual(page.errors, []);
+    const comment = page.document.querySelector("#comment");
+    comment.value = "Bonjour";
+    comment.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    const counter = page.document.querySelector("[data-comment-counter]");
+    assert.equal(counter.textContent.replace(/[\u00A0\u202F]/g, " "), "7 / 1 000");
+
+    const form = page.document.querySelector("form[data-offer-form]");
+    form.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(page.document.querySelector("[data-offer-submit]").getAttribute("aria-disabled"), "true");
+    assert.equal(page.document.querySelector("[data-offer-saving]").hidden, false);
+});
 
 test("mandate, co-brokerage: the new estimate is previewed as the share is typed", async () => {
     const { document, errors } = await load("mandate-co-brokerage");

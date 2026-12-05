@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingStatus
@@ -9,6 +12,8 @@ import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferDocument
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -16,6 +21,9 @@ import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.dto.SearchLocationRequest
+import com.wutsi.ndopify.refdata.dto.SearchLocationResponse
+import com.wutsi.ndopify.web.core.service.TenantContext
 import java.time.Instant
 import java.util.Date
 
@@ -27,6 +35,15 @@ object OfferFixtures {
         Location(id = 100, name = "Douala"),
         Location(id = 1001, name = "Bonapriso"),
     ).associateBy { it.id }
+
+    /** The tenant and the two location names of the offer's samples, for the controllers' sector lookup. */
+    fun mockLocations(locationClient: NdLocationClient, tenantContext: TenantContext) {
+        doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
+        whenever(locationClient.search(any())).thenAnswer { invocation ->
+            val request = invocation.getArgument<SearchLocationRequest>(0)
+            SearchLocationResponse(locations = LOCATIONS.values.filter { it.id in request.ids })
+        }
+    }
 
     val RENTAL = Listing(
         id = 3012,
