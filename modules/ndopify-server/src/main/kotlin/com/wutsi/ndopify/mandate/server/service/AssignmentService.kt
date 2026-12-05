@@ -94,8 +94,8 @@ class AssignmentService(
      * PENDING_ASSIGNMENT.
      *
      * A 409 logs `ANSWER_REFUSED` with its reason (`LATE`, `ALREADY_<status>` or `MANDATE_<status>`); a 403 logs
-     * nothing about the offer. Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast) and the mandate's
-     * `ASSIGNED` (how many offers it took).
+     * nothing about the offer. Once saved, logs `ACCEPTED` (with the [channel] the agent answered from and how fast)
+     * and the mandate's `ASSIGNED` (how many offers it took).
      */
     @Transactional
     fun acceptForAgent(agentId: Long, id: Long, channel: AnswerChannel): AssignmentEntity {
