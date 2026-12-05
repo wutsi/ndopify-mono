@@ -6,6 +6,7 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
@@ -42,13 +43,16 @@ class MandateCoBrokerageTemplateTest {
     private val mandateClient = mock<NdMandateClient>()
     private val listingClient = mock<NdListingClient>()
     private val tenantContext = mock<TenantContext>()
+
+    // The form only exists for a LISTING mandate (#525); MANDATE itself is a SEARCH one.
+    private val listingMandate = MANDATE.copy(mandateType = MandateType.LISTING)
     private lateinit var mvc: MockMvc
 
     @BeforeEach
     fun setUp() {
         SignedInAdviceTest.signIn()
         doReturn(AGENT).whenever(currentAgent).get()
-        doReturn(MANDATE).whenever(mandateClient).get(201)
+        doReturn(listingMandate).whenever(mandateClient).get(201)
         doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
             .whenever(mandateClient).coBrokerage(201)
         doReturn(TenantFixtures.TENANT).whenever(tenantContext).getTenant()
@@ -106,7 +110,7 @@ class MandateCoBrokerageTemplateTest {
 
     @Test
     fun `a rental's page words the location, a sale's the sale`() {
-        doReturn(MANDATE.copy(listingType = com.wutsi.ndopify.listing.dto.ListingType.SALE))
+        doReturn(listingMandate.copy(listingType = ListingType.SALE))
             .whenever(mandateClient).get(201)
 
         val page = render(get("/mandates/201/co-brokerage"))
@@ -119,7 +123,7 @@ class MandateCoBrokerageTemplateTest {
 
     @Test
     fun `the page repeats the current offer and names the sale's basis`() {
-        doReturn(MANDATE.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
+        doReturn(listingMandate.copy(listingType = ListingType.SALE)).whenever(mandateClient).get(201)
 
         val page = render(get("/mandates/201/co-brokerage"))
         val panel = page.selectFirst("[data-co-brokerage-current]")!!
