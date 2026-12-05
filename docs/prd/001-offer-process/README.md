@@ -1,6 +1,6 @@
 # Offers on a mandate
 
-**PRD:** PRD-001 · **Status:** draft
+**PRD:** PRD-001 · **Status:** ready for design
 **Created:** 2026-12-04
 **Sources:** `PRODUCT.md` · grooming conversation of 2026-12-04 (no issue filed)
 
