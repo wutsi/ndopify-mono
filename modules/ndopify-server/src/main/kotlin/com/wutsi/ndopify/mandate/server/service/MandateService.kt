@@ -27,7 +27,6 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.service.RentalTerms
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
