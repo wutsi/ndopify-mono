@@ -9,7 +9,14 @@ import org.springframework.test.context.jdbc.Sql
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@Sql(value = ["/db/test/clean.sql", "/db/test/visit/VisitFixtures.sql", "/db/test/visit/ListingStatsVisits.sql"])
+@Sql(
+    value = [
+        "/db/test/clean.sql",
+        "/db/test/visit/VisitFixtures.sql",
+        "/db/test/visit/ListingStatsVisits.sql",
+        "/db/test/offer/ListingStatsOffers.sql",
+    ],
+)
 class ListingStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Test
     fun `interested clients - one row per id, in request order, zeros included`() {
@@ -29,6 +36,44 @@ class ListingStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(0, stats[1].completedVisits)
         assertEquals(1, stats[2].upcomingVisits) // old request, slot ahead
         assertEquals(1, stats[2].completedVisits)
+    }
+
+    @Test
+    fun `counts the offers the listing received`() {
+        val stats = stats("/v1/listings/stats?listing-id=101")
+
+        assertEquals(2, stats.single().offers)
+    }
+
+    @Test
+    fun `an offer still on the buyer's side is not counted`() {
+        // 101 also has a DRAFT, an AWAITING_BUYER, a BUYER_REFUSED and a WITHDRAWN offer: none reached B
+        val stats = stats("/v1/listings/stats?listing-id=101")
+
+        assertEquals(2, stats.single().offers)
+    }
+
+    @Test
+    fun `a buyer-signed offer counts`() {
+        // #516's received set starts at the buyer's signature: the listing's thread lists it
+        val stats = stats("/v1/listings/stats?listing-id=102")
+
+        assertEquals(1, stats.single().offers)
+    }
+
+    @Test
+    fun `a listing without received offer counts zero`() {
+        val stats = stats("/v1/listings/stats?listing-id=103")
+
+        assertEquals(0, stats.single().offers)
+    }
+
+    @Test
+    fun `another tenant's offers are not counted`() {
+        // Tenant 2's received offer points at listing 101: only the tenant filter keeps it out
+        val stats = stats("/v1/listings/stats?listing-id=101")
+
+        assertEquals(2, stats.single().offers)
     }
 
     @Test

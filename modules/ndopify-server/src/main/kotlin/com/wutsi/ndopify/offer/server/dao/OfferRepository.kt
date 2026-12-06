@@ -16,6 +16,12 @@ interface MandateOfferCount {
     val total: Long
 }
 
+/** Number of offers a listing received. */
+interface ListingOfferCount {
+    val listingId: Long
+    val total: Long
+}
+
 @Repository
 interface OfferRepository : CrudRepository<OfferEntity, Long> {
     /** The offers of a mandate, newest first: the *Offres* thread's page. */
@@ -50,6 +56,16 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
 
     /** The whole received set of a listing, for the thread's total. */
     fun countByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): Long
+
+    /** The offers each listing received ([statuses], `OfferStatuses.RECEIVED`): the listing mandates' activity line. */
+    @Query(
+        "SELECT o.listing.id AS listingId, COUNT(o) AS total FROM OfferEntity o " +
+            "WHERE o.listing.id IN :listingIds AND o.status IN :statuses GROUP BY o.listing.id"
+    )
+    fun countReceivedByListingIds(
+        listingIds: Collection<Long>,
+        statuses: Collection<OfferStatus>,
+    ): List<ListingOfferCount>
 
     /** A listing's offers in [statuses], no page: the acceptance closes its other open offers. */
     fun findByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): List<OfferEntity>
