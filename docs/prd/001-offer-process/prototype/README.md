@@ -288,6 +288,84 @@ offer box and touches nothing else.
   `--space-2`, `--step-hint`, the shipped `.match__offer-box` and `.match__offer-new`. No new component, variant,
   token or value; no DESIGN.md change, and no production template or standing prototype touched here.
 
+**This slice — story #517** (the public listing says *Sous offre*; PRD-001 §5.6, §6 *Accept* and the *Public listing*
+screen, §9 decisions 3 and 9). The approved PRD prototype is the baseline and is not redesigned: `listing-public.html`
+already carried the `under-offer` (rental) and `under-offer-sale` samples, and `index.html` links them. The delta is
+this record and the truthfulness fixes below.
+
+- **The page stays on the market.** The under-offer samples keep the PUBLISHED price, conditions, photos and the
+  *Contacter l'agent* action, which still opens the same visit form (`#visit-under-offer` /
+  `#visit-under-offer-sale`). *Sous offre* is the `badge--info` in `.price-card__status` (above the price on desktop)
+  and under the price in the narrow-screen `.cta-bar`, with the info alert at the top of the content and the short
+  `.price-card__note`.
+- **The visit action is unchanged** (AC-2). The under-offer samples render the same `.form` as `published`; production
+  posts it to the listing's interest endpoint and shows the same `?interest=done#visit` confirmation. No offer action
+  is added, and the page never invites an offer.
+- **The note says only what is true** (AC-1, AC-4): *Une offre a été acceptée par le propriétaire. L'annonce reste
+  visible et les visites continuent ; aucune nouvelle offre n'est acceptée.* The rental and the sale share the one
+  sentence — a rental has a tenant, not a buyer — and neither says the deal is closed or the property sold. The
+  price-card note is the short form: *Une offre a été acceptée. L'annonce reste visible et visitable ; aucune
+  nouvelle offre n'est acceptée.*
+- **Title and social preview** (AC-3): the state's `data-title` names *Sous offre* (`… — Sous offre — Douala |
+  Ndopify`, rental and sale); the description stays the listing's and the canonical URL is unchanged. The static file
+  has one `<head>` — the published one — so the state title is the review's document title through the switcher; in
+  production the server renders the same document title (and its social title) per read, with the listing's
+  description and canonical.
+- **Nothing of the deal crosses to the public page** (AC-6): no buyer or owner identity, offer number, mandate,
+  document or contact. Only *le propriétaire* as a role, in the note. The audit block is the published one. The notice
+  follows the mandate's current state, derived on each read and never stored (AC-7); the page only renders the flag.
+- **Unchanged states** (AC-4): `published` (the default) and the closed `closed` (Loué) / `closed-sale` (Vendu)
+  samples are untouched: no *Sous offre* badge, note, alert or title; the closed samples keep *Loué* / *Vendu* and
+  no call to action.
+
+**#517 states.** `listing-public.html`: `under-offer` (rental) and `under-offer-sale`; the unchanged `published`
+(default), `closed` and `closed-sale`. No new screen or state. `index.html` marks the two under-offer states #517.
+
+**#517 journey and risk (UX-1, UX-2).** The persona is the public visitor (§1): he opens a listing shared in a
+WhatsApp group, wants to see the property and ask for a visit, and fears arriving on a home that is already gone. The
+flow is the listing link → the page (price, photos, conditions, visit action) → *Contacter l'agent* → the visit form.
+The risk this slice answers: the deal is parked, so the page must not look closed (a visitor who believes the home is
+gone leaves, and the visits are still needed if the deal falls through) and must not look open to a second offer (the
+owner accepts no other). States the flow implies (UX-2): the default under-offer render, rental and sale; the
+not-under-offer `published` (unchanged); the closed `closed` / `closed-sale` (unchanged, no action); the narrow
+viewport (390 px, one column, the fixed bar carries the price, the badge and the action). The public page has no empty
+list, no loading view (the visit submit is the baseline's) and no denied view; a failed read is the app's 404, not a
+state of this page.
+
+**#517 reuse (DS-1, DS-2).** No new component, variant, token or CSS. The samples reuse `alert alert--info` (title and
+one sentence), `.badge badge--info` in `.price-card__status` and `.cta-bar`, `.price-card__note` (the info-tinted
+short note), the shipped `.price-card`, `.price-card__price`, `.price-card__terms`, `.price-card__hint`,
+`.price-card__cta`, the `.gallery`, `.review review--reference`, the visit `.form` and the `.cta-bar`. Amounts and dates
+are the tenant formatter's sample output, as the prototype header says. The public badge stays `info`, as the approved
+sample has it (the visitor has nothing to do); the agents' *Sous offre* tags remain #516's `success`.
+
+**#517 assumptions.** (1) The public note does not say *acheteur*: a rental has a tenant, so the shared sentence says
+*une offre a été acceptée par le propriétaire*, true for a rental and a sale. (2) The price-card hint keeps the
+published visit promise (*Un agent vous contacte sous 24 h pour organiser la visite.*), so the visit action reads
+exactly as on a listing that is not under offer (AC-2); the offer fact sits in the note and the alert. (3) The static
+prototype has one `<head>`; AC-3's per-state title is the `data-title` the switcher shows, while production renders the
+title (and its social title) per read. (4) The narrow bar keeps the badge only — the short note is the price card's —
+because the bar has room for the price, the badge and the 44 px action, under a page that already carries the alert.
+
+**#517 critique (UX-4).** A delegated read-only critique (`⚠️ DEGRADED: single-context (delegated read-only run)`:
+Assessment A inline, Assessment B by the detector; no sub-agent isolation and no browser). `impeccable detect` ran on
+`listing-public.html` and `index.html`: only the standing findings — *low contrast* on `btn--primary` (white on the
+brand primary, 4.1:1, documented in DESIGN.md and pre-existing), *cramped padding* on `.review__item` (DESIGN.md's
+`md` block padding), *overused font* (Montserrat is the brand face) and the hub's *em-dash* advisory (house style). No
+new finding and no new CSS. The heuristic pass is strong on status visibility, real-world language, consistency and
+recognition (the badge, the alert and the note name the state; nothing to memorise), weaker on minimalism only because
+the offer fact is repeated at the price, over the content and in the fixed bar — each in its own reading position.
+Personas: Casey (390 px, thumb-reachable action in the fixed bar), Jordan (the note defines *Sous offre* in plain
+language) and Sam (the word carries the state, the alert precedes the sections in document order). No new P1.
+`impeccable shot` has no Chrome/Chromium here (as in #515/#541), so the 390/768/1440 pass is a CSS/structure review:
+at 390 px the aside is
+hidden and the fixed `.cta-bar` carries the price, the badge and *Contacter l'agent*; the page is one column, the alert
+and the review rows stack, the note wraps. At 768 px the same column. At 1440 px the sticky price card shows the badge,
+the note and the CTA, and the bar is hidden. No horizontal overflow; the badge carries its word, never colour alone.
+Fixed during the pass: the rental alert's *acheteur* (now *le propriétaire*, true for a rental and a sale), the
+rental's dropped *Disponible le* (restored on the review list and the price card, as on `published`), and the
+price-card hint (back to the published visit promise, the offer fact in the note).
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -377,7 +455,8 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`, `buyer-refused-owner` | **#516** |
 |   |   |   | `expired` (the owner's) | later |
 | 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
-| 8 | Public listing | `listing-public.html` | `published` (default), `under-offer`, `under-offer-sale`, `closed` (Loué), `closed-sale` (Vendu) | later |
+| 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline |
+|   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
 **Coverage of the brief's required states.** Default, empty, loading, error, success, partial, denied and the
@@ -409,6 +488,13 @@ its reason and *Précisions*, the owner's refuse form. Empty: the baseline's `em
 invents a new empty list. Interrupted and returning: the owner's signed-out link → code → the review; the buyer's link
 after the answer → the outcome only. Mobile: one column; the owner's sign block, the relay form and the closed-offer
 info list stack, and the amounts wrap in the info list's value column. Loading stays the submit's busy state.
+
+**#517 coverage.** Default: the under-offer rental (`under-offer`) and sale (`under-offer-sale`), each with the price
+card, the *Sous offre* badge, the info alert, the short note, the photos and the visit form; the narrow bar repeats the
+price, the badge and the action. Unchanged: `published` (the default, no notice) and the closed `closed` /
+`closed-sale` (no notice, no action). Error/denied: a failed read remains the app's 404; the page has no empty list
+and no loading view (the visit submit is the baseline's). Mobile: one column at 390 px; the aside is hidden and the
+fixed bar carries the state and the action.
 
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
@@ -843,7 +929,7 @@ design-system change, not a prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #516 marked
+  index.html                    hub: every screen and state, #515/#516/#517 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance)
@@ -852,7 +938,7 @@ prototype/
   offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
-  listing-public.html           screen 8 — public listing
+  listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; closed unchanged)
   offer-pdf.html                annex — final PDF
   README.md                     this note
   assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines
