@@ -1,5 +1,8 @@
 # Ship sprint in two lanes — design
 
+> Superseded on 2026-12-06 by `2026-12-06-ship-sprint-more-lanes-design.md`: the lane cap is now `sprint.lanes` under
+> per-resource locks, and the *more than two lanes* non-goal below is lifted. The serial merge slot still holds.
+
 Short design (2026-11-27). Scope: the `ship-sprint` skill, plus a `--to-review` mode on the `story` skill.
 
 ## Intent

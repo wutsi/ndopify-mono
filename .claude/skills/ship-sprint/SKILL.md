@@ -1,14 +1,15 @@
 ---
 name: ship-sprint
-description: Use when asked to ship a whole sprint — every story in Ready, up to two at a time with merges serialized — e.g. "ship the sprint", "ship all ready stories", "run the sprint", "ship-sprint". Not for one story (use `story`'s `ship`).
+description: Use when asked to ship a whole sprint — every story in Ready, several lanes in parallel with merges serialized — e.g. "ship the sprint", "ship all ready stories", "run the sprint", "ship-sprint". Not for one story (use `story`'s `ship`).
 ---
 
 # Ship sprint
 
-You ship the stories in `tracker.statuses.ready` in at most two lanes. A lane is one subagent running the `story`
-skill's `ship <id> --to-review`: it takes the story from `ready` to an approved pull request and stops. You merge the
-approved pull requests one at a time. You compute the queue, pair the lanes, dispatch, relay gates, merge and record
-progress. You never ship, review, merge, push or edit the board yourself.
+You ship the stories in `tracker.statuses.ready` in up to `sprint.lanes` parallel lanes (four when the profile has no
+such value). A lane is one subagent running the `story` skill's `ship <id> --to-review`: it takes the story from
+`ready` to an approved pull request and stops. You merge the approved pull requests one at a time. You compute the
+queue, fill the lanes under the resource locks, dispatch, relay gates, merge and record progress. You never ship,
+review, merge, push or edit the board yourself.
 
 **Arguments:** `$ARGUMENTS` is an optional list of story ids, e.g. `ship-sprint 360 375`. Without it, every story in
 Ready. An id that is not in Ready is not added.
@@ -16,8 +17,8 @@ Ready. An id that is not in Ready is not added.
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
 `MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
 supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`, `plans.dir`,
-`plans.prd_subdir`, `prd.dir`, `version_file` and `shared_modules`. If the profile is missing or its `platform` is not
-`github`, stop and ask.
+`plans.prd_subdir`, `prd.dir`, `version_file`, `shared_modules` and, optionally, `sprint.lanes` (four when absent). If
+the profile is missing or its `platform` is not `github`, stop and ask.
 
 ## Preconditions
 
@@ -32,7 +33,8 @@ supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repos
   `"experimental": { "subagent_depth": 3 }`. Never fall back to running the stories in the main thread.
 - The dispatched `general` subagent must load the `story` skill. If it reports that it cannot, it reads
   `.claude/skills/story/SKILL.md` and follows it; if that is unreadable, stop.
-- The harness must run a subagent in the background. When it cannot, run one lane and say so in the report.
+- The harness must run subagents in the background: `sprint.lanes` lanes plus the merge child. When it cannot, run
+  one lane and say so in the report; when it can run fewer lanes at once, run as many as it can and say so.
 - Never guess a story, a blocker or a pull request. When a value is ambiguous, stop and ask.
 
 ## Snapshot
@@ -106,31 +108,42 @@ prose such as "Part of #294" or "after #297" is ignored.
 
 For every queued story, read its plan like the analyst files it: under `<plans.dir>/<id>-*.md`, or, when the story's
 epic cites a PRD, under `<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>/<id>-*.md`. Collect every `modules/<name>` path it
-names in *Global Constraints* and *File Structure*. A story whose plan is missing, whose epic's PRD link does not
-resolve, or whose modules cannot be read there, is a stop and ask — never guess them from the title. These modules are
-the *Modules* column of the run file and the input of the pairing rule.
+names in *Global Constraints* and *File Structure*, and note whether it names the profile's `version_file` or
+`.github/workflows/`. A story whose plan is missing, whose epic's PRD link does not resolve, or whose modules cannot be
+read there, is a stop and ask — never guess them from the title. These paths are the *Modules* column of the run file
+and the input of the resource locks.
 
-## Lanes
+## Lanes and resource locks
 
-- **Two lane children at most**, always in queue order: lane A takes the first story, lane B the first story the
-  pairing rule allows beside it. A lane is free again when its child reports `staged`, `done`, `gate` or `blocked`;
-  a staged story does not occupy its lane, and neither does one that finished.
+- **Up to `sprint.lanes` lane children at once** (four when the profile has no value). Fill them from the queue: for
+  each free lane, take the earliest story still waiting whose blockers are closed and whose locks are all free, and
+  count its locks as held. When a story's lock is held, leave it waiting and try the next one — a held lock never
+  idles a lane, and a story never starts ahead of an earlier one that could have started. An open blocker that is
+  still in the queue is a wait; one that is not is the queue stop above.
+- **The story locks.** A plan takes every lock its paths name, and a lock admits one story at a time:
+
+  | Lock | Taken by a plan that names | Why |
+  |---|---|---|
+  | server | `modules/ndopify-server` | its endpoint tests share one MySQL schema and one GreenMail port (3025), so two suites at once corrupt each other |
+  | shared | a `shared_modules[].path`, `version_file` or `.github/workflows/` | a release and a `fix dependencies` commit race in the `version_file`, and two workflow edits race in CI |
+
+  Two stories run together only when they share no lock: at most one story touching `ndopify-server`, at most one
+  touching a shared module, `version_file` or `.github/workflows/` — a story may take both, and a story that takes no
+  lock runs beside anything. Two stories may share any other module: their merges are serial, so an overlap surfaces
+  as a merge conflict in the second one, and the deployer stops on it instead of guessing — `MEMORY.md` included,
+  where the *Memory* section of `CLAUDE.md` says to keep both lesson lines.
 - **One merge child at most.** A staged pull request is merged by its own `merge <pr-number>` child, dispatched only
-  when no other merge child is running. The lanes keep running while a merge does. Merges go in approval order: a
-  story is dispatched only once its blockers are closed, so its branch already carries them and approval order never
-  inverts the queue.
-- **The pairing rule.** Two stories may run at the same time only when all of these hold; otherwise the second waits
-  for a free lane:
-  1. neither plan touches a `shared_modules[].path`: a release and a `fix dependencies` commit race in the
-     `version_file`;
-  2. neither plan touches the profile's `version_file` or `.github/workflows/`;
-  3. at most one of the two touches `modules/ndopify-server`: its tests run against one MySQL schema and one GreenMail
-     port (3025), so two suites at once corrupt each other. A merge child builds nothing locally — the deployer only
-     merges and watches CI — so it counts for nothing here.
-- **Two stories may share any other module.** Their merges are serial, so an overlap surfaces as a merge conflict in
-  the second one, and the deployer stops on it instead of guessing — `MEMORY.md` included, where the *Memory* section
-  of `CLAUDE.md` says to keep both lesson lines.
-- **A lane's gate does not stop the other lane**, and the merge slot does not gate the lanes.
+  when no other merge child is running. It is not a lane and does not count against the lane cap; a merge child builds
+  nothing locally — the deployer only merges and watches CI. The lanes keep running while a merge does. Merges go in
+  approval order: a story is dispatched only once its blockers are closed, so its branch already carries them and
+  approval order never inverts the queue.
+- **A lane is free again when its child reports `staged`, `done`, `gate` or `blocked`**; a staged story does not
+  occupy its lane, and neither does one that finished — both release their locks. A shared story has already pushed
+  its library release and version bump to the default branch by the time it stages — its pull request carries only
+  the consumers — so the next shared story branches from them. A gated child is paused, occupies no lane, and keeps
+  its locks while it waits; when its answer comes back, resume it even when every lane is full — it is short, and
+  its questions live only in its session.
+- **A lane's gate does not stop the other lanes**, and the merge slot does not gate the lanes.
 
 ## Run file
 
@@ -141,8 +154,8 @@ repository.
 ```markdown
 # Sprint <date>
 
-Resume: lane A #<id> (<phase>); lane B #<id> (<phase>); merges: <pr>, <pr>
-Lanes: <1|2> — merges: 1 at a time
+Resume: lane A #<id> (<phase>); lane B …; lane C …; merges: <pr>, <pr>
+Lanes: <n> of <cap> — merges: 1 at a time
 
 | # | Lane | Title | Parent | Modules | Reason in the queue |
 |---|---|---|---|---|---|
@@ -159,11 +172,11 @@ Lanes: <1|2> — merges: 1 at a time
 |---|---|---|---|---|
 ```
 
-Update it after each report **and before stopping on a gate or a block**, including the `Resume:` line: both lanes'
-stories and phases, and the merge queue in order. A re-run reads it first: skip the stories already shipped, finish
-or drop the merge queue, re-check the blockers and the pairing rule, and continue from the resume point. A queue head
-left blocked — a red deployment, a refused merge — is re-dispatched as `merge <pr-number>` once its cause is fixed.
-Without a file, start from a fresh snapshot.
+Update it after each report **and before stopping on a gate or a block**, including the `Resume:` line: every running
+lane's story and phase, one clause per lane, and the merge queue in order. A re-run reads it first: skip the stories
+already shipped, finish or drop the merge queue, re-check the blockers and the resource locks, and continue from the
+resume point. A queue head left blocked — a red deployment, a refused merge — is re-dispatched as `merge <pr-number>`
+once its cause is fixed. Without a file, start from a fresh snapshot.
 
 ## Dispatch
 
@@ -184,9 +197,9 @@ STATUS: <board status>|-
 NOTES: <one or more lines; for GATE, one question per line or the prototype paths>
 ```
 
-Start a lane in the background and wait for its completion; two lanes may run together, and you never poll for a
-report. Keep each lane's session id and read only its final report, never its tool transcript. Read the whole report:
-`NOTES` carries the questions or the prototype paths, one per line.
+Start a lane in the background and wait for its completion; up to the lane cap may run together, and you never poll
+for a report. Keep each lane's session id and read only its final report, never its tool transcript. Read the whole
+report: `NOTES` carries the questions or the prototype paths, one per line.
 
 ### A merge
 
@@ -205,9 +218,11 @@ NOTES: <one or more lines>
 
 - Re-read the story's status; already shipped (`tracker.statuses.in_testing` or `tracker.statuses.done`) → skip it and
   update the run file.
-- Re-read its `blockedBy`; a blocker not closed → stop with the blocker's id, its state and `ship <blocker>`.
+- Re-read its `blockedBy`; a blocker still open is a wait when it is in the queue — skip the story and try the next
+  one — and a stop when it is not, with the blocker's id, its state and `ship <blocker>`.
 - An item that gained open sub-issues since the snapshot → skip it and report it as an epic.
-- A lane dispatch: re-read the other lane's story and modules and apply the pairing rule again.
+- A lane dispatch: re-read every other in-flight story's paths — running or gated — and check that the locks this
+  story needs are still free.
 
 ## Reports
 
@@ -216,7 +231,7 @@ NOTES: <one or more lines>
 | lane `staged`, `STATUS` is `tracker.statuses.review` | record the PR, add it to the merge queue, free the lane, dispatch the next story |
 | lane `done`, `STATUS` is `tracker.statuses.done` (library-only) | record it, free the lane, dispatch the next story |
 | lane `done`, any other status | stop: the report and the board disagree |
-| lane `gate` | show `NOTES` labelled with its story id — two lanes can gate at once, so label both — wait for the answer, send it to that lane's session, wait again |
+| lane `gate` | show `NOTES` labelled with its story id — several lanes can gate at once, so label each — wait for the answer, send it to that lane's session, wait again |
 | lane `blocked` | record the reason, stop the run; when the reason is an unmerged story prerequisite, name the exact `gh issue edit <story> --add-blocked-by <blocker>` command and record it in the run file |
 | merge `done`, `STATUS` is `tracker.statuses.in_testing` | record it, drop it from the merge queue, dispatch the next merge or story |
 | merge `blocked` — red deployment, refused merge, surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
@@ -250,5 +265,5 @@ not repeat the children's tool output.
 ## Done when
 
 Every queued story is `tracker.statuses.in_testing` (or `tracker.statuses.done` for a library-only story) and the
-merge queue is empty, or the run stopped on a gate or a block with the run file naming the state of both lanes, the
+merge queue is empty, or the run stopped on a gate or a block with the run file naming the state of every lane, the
 merge queue and the exact resume point.

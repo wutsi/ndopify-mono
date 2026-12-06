@@ -41,6 +41,11 @@ tracker:
       ndopify-esignature: esignature
       ndopify-web: web
 
+sprint:
+  # How many story lanes `ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
+  # multiplier. The locks still serialize the server and shared-module stories (see the skill).
+  lanes: 4
+
 plans:
   # A story whose epic cites a PRD files its plan under that PRD: <prd.dir>/<NNN>-<slug>/<prd_subdir>/.
   # Every other story files it under dir.

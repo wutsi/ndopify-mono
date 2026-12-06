@@ -9,7 +9,7 @@ the `.opencode → .claude` symlink, and Claude Code reads the same directories.
 | Skill | When to invoke it | What it does | Dispatches |
 | --- | --- | --- | --- |
 | [`story`](story/SKILL.md) | grooming, implementing, reviewing, merging or shipping **one** story | validates the argument, dispatches one agent per mode, relays its gates, follows its `NEXT` | `analyst`, `developer`, `reviewer`, `deployer` — and the analyst's `designer` |
-| [`ship-sprint`](ship-sprint/SKILL.md) | shipping **every** story in Ready (or an explicit list), two at a time | computes the queue, pairs the lanes, runs `story ship <id> --to-review` in each, merges the approved PRs one at a time, records progress | `general` subagents, each running `story` |
+| [`ship-sprint`](ship-sprint/SKILL.md) | shipping **every** story in Ready (or an explicit list), several at a time | computes the queue, fills the lanes under the resource locks, runs `story ship <id> --to-review` in each, merges the approved PRs one at a time, records progress | `general` subagents, each running `story` |
 | [`prd`](prd/SKILL.md) | writing a **UI feature's** product requirements document before design and planning | reads the profile and product document, interviews with `brainstorming` then `grill-with-docs`, creates the `PRD-NNN` folder (README, prototype, images) and its index row, stops at the user's approval | the `product-manager` runs it; the `designer` builds the prototype |
 | [`prd-to-story`](prd-to-story/SKILL.md) | turning **one PRD** into an epic and its stories, all in Backlog | reads the PRD as a slicing brief, cuts it into vertical slices (one `writing-plans` session each), files the epic and its sub-issues, links the PRD, stops at the user's approval | no agent |
 
@@ -56,7 +56,8 @@ for a UI feature; `prd-to-story` a `gh` login with board write access and a user
 - **`experimental.subagent_depth: 3`** for `ship-sprint` — the chain is the skill → the sprint subagent → the story's
   phase agents → the developer's implementation agents and the analyst's designer. `story` alone needs depth 2 for the
   same nesting. It is set in [`../../opencode.jsonc`](../../opencode.jsonc).
-- **Background subagents** for two lanes; without them, `ship-sprint` runs one lane and says so.
+- **Background subagents** for the lane cap plus the merge child — the profile's `sprint.lanes`, four when absent;
+  without them, `ship-sprint` runs one lane and says so.
 - **A `gh` login with board access and a `platform: github` profile** — the board read, the PR search and every status
   move go through `gh`, and the profile supplies the labels; see
   [`../agents/README.md#what-a-run-also-needs`](../agents/README.md#what-a-run-also-needs).

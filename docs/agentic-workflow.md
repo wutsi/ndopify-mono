@@ -71,7 +71,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 | `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, In Testing |
 | `story ship <story-id>` | developer → reviewer → deployer | the whole chain |
 | `story ship <story-id> --to-review` | developer → reviewer | stops at the approved pull request |
-| `ship-sprint` | — | every story in Ready (or the ids you pass), up to two lanes at a time under the pairing rule, one merge at a time; the queue lives in `docs/superpowers/sprints/` |
+| `ship-sprint` | — | every story in Ready (or the ids you pass), up to the profile's `sprint.lanes` in parallel under the story locks (one server story, one shared-module story), one merge at a time; the queue lives in `docs/superpowers/sprints/` |
 
 The literal prompt is enough:
 
