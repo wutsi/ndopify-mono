@@ -1234,7 +1234,7 @@ a:hover {
     padding: var(--space-3);
 }
 
-/* ---------- Match cards (Biens correspondants, the offer's only entry point) ---------- */
+/* ---------- Match cards (Suivi des biens, the offer's only entry point) ---------- */
 /* Page-level composition: the shipped .card box, the offer-row's title/facts/context lines and the existing
    buttons. These rules only lay them out; no new colour, size, radius or spacing value. */
 .match-list {
@@ -1253,11 +1253,95 @@ a:hover {
     justify-content: space-between;
 }
 
-/* The shipped #486 offer section of an accepted match: a grey box like the visit detail, the offer line and
-   "Faire une offre" sharing one row, the action pushed right. Wraps so the long offer number and the action still
-   reflow at 390 px and at 200 % zoom. */
+/* #557: the accepted match's visit line, the shipped .visit-detail--match component (visit.css in production): the
+   date and the medium on one line, the requested visit's timer under it, the action at the right from 640 px and
+   under the information, right-aligned, on a phone. No new token; the compact row uses the hint step. */
+.visit-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-alt);
+}
+
+.visit-detail__when {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+}
+
+.visit-detail__icon {
+    display: flex;
+    flex: none;
+    margin-top: 0.15em;
+}
+
+.visit-detail__timer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step-hint);
+}
+
+.visit-detail__cta {
+    align-self: flex-start;
+}
+
+.visit-detail--match {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+}
+
+.visit-detail--match .visit-detail__when,
+.visit-detail--match .visit-detail__timer {
+    grid-column: 1;
+}
+
+.visit-detail--match .visit-detail__when {
+    min-width: 0;
+    font-size: var(--step-hint);
+}
+
+.visit-detail--match .visit-detail__cta {
+    grid-column: 1;
+    justify-self: end;
+}
+
+@media (min-width: 640px) {
+    .visit-detail--match {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .visit-detail--match .visit-detail__when {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .visit-detail--match .visit-detail__timer {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .visit-detail--match .visit-detail__cta {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: center;
+    }
+}
+
+/* The shipped #486 offer section of an accepted match: a grey box like the visit detail. At 640 px and wider the
+   offer line and "Faire une offre" share one row, the action pushed right. The card itself is the query container:
+   below 640 px of CARD width (not viewport width) the box stacks and the action drops under the offer line,
+   right-aligned (#557). A browser without container queries keeps the shipped wrapping row. */
 .match__offer {
     margin-top: var(--space-2);
+    container-type: inline-size;
+    container-name: match-offer;
 }
 
 .match__offer-box {
@@ -1270,12 +1354,30 @@ a:hover {
     background: var(--color-surface-alt);
 }
 
+@container match-offer (min-width: 640px) {
+    .match__offer-box {
+        flex-wrap: nowrap;
+    }
+}
+
+@container match-offer (max-width: 639.98px) {
+    .match__offer-box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .match__offer-new {
+        align-self: flex-end;
+    }
+}
+
 /* The empty box carries the same decorative price-tag icon as the filled line (#541), so both offer lines read
    alike: one flex row, the icon in the info tone, its text at the hint size. */
 .match__offer-line,
 .match__offer-none {
     display: flex;
     flex-wrap: wrap;
+    flex: 1 1 auto;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
@@ -1304,8 +1406,15 @@ a:hover {
 }
 
 .match__offer-new {
-    flex: 0 1 auto;
+    flex: 0 0 auto;
     margin-inline-start: auto;
+    white-space: nowrap;
+}
+
+/* The refused/dismissed counts under the groups (the shipped .match__outcomes / .matches__dismissed lines). */
+.match__outcomes,
+.matches__dismissed {
+    font-size: var(--step-hint);
 }
 
 /* The offer form's document rows: the mandate's documents, one checkbox per row. */
@@ -1855,6 +1964,7 @@ a:hover {
 .hub-card__states a {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-1);
     min-height: var(--target);
 }
 

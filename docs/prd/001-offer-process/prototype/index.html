@@ -110,6 +110,13 @@
                         sur son mandat ; sans offre vivante, la section n'est pas rendue, et une lecture en échec
                         affiche l'alerte, jamais une liste vide. Les états marqués <strong>#555</strong> sont les
                         siens.</p>
+                    <p><strong>Histoire #557 :</strong> la recherche signée n'a plus de fil <em>Offres</em> séparé :
+                        la section <em>Suivi des biens</em> groupe les biens par ce que l'agent doit faire —
+                        <em>Nouveaux · Retenus</em>, <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>,
+                        <em>Sous offre</em> —, avec une ligne de synthèse des comptes. Chaque bien accepté garde sa
+                        visite et son offre (numéro lié, prix court, date utile, étiquette) ; sous 640 px de carte,
+                        <em>Faire une offre</em> passe sous la ligne d'offre, aligné à droite. Les états marqués
+                        <strong>#557</strong> sont les siens.</p>
                 </div>
             </div>
 
@@ -117,63 +124,53 @@
                 <h2 id="a-title">Partner Central — agent A (l'acheteur)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>1. Recherche — Offres</h3>
-                        <p class="hub-note">Le fil des offres d'une recherche signée, le brouillon, l'état vide,
-                            l'échec de lecture et le mandat non signé. La section <em>Offres</em> côté A n'existe que
-                            sur une recherche approuvée : un mandat d'annonce n'en a pas, seulement ses offres reçues
-                            (histoire suivante).</p>
-                        <p class="hub-note"><strong>#514 :</strong> le brouillon dans le fil. La section n'a pas de
-                            <em>Faire une offre</em> : l'entrée est la carte du bien accepté.</p>
-                        <p class="hub-note"><strong>#518 :</strong> le fil par défaut porte aussi une offre expirée
-                            chez le propriétaire (<em>Expirée</em>, warning, <em>Délai dépassé le</em> la date) ; la
-                            carte du bien accepté correspondant garde le numéro de l'offre et reprend <em>Faire une
-                            offre</em>. L'expiration côté acheteur (<code>offers-expired</code>) reste #515 et n'est
-                            jamais montrée à B.</p>
+                        <h3>1. Recherche — Suivi des biens</h3>
+                        <p class="hub-note">Une seule section pour suivre la recherche signée : les biens
+                            correspondants groupés par ce que l'agent doit faire — <em>Nouveaux · Retenus</em>,
+                            <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>, <em>Sous offre</em> —, avec une
+                            ligne de synthèse des comptes. Le fil <em>Offres</em> séparé n'existe plus sur la
+                            recherche ; un mandat d'annonce garde ses <em>Offres reçues</em>.</p>
+                        <p class="hub-note"><strong>#557 :</strong> chaque bien accepté garde sa visite et son offre
+                            (numéro lié, prix court, date utile, étiquette). Sans offre, <em>Aucune offre</em> et
+                            <em>Faire une offre</em> ; une offre ouverte masque l'action ; une offre close réoffrable
+                            la reprend ; une offre acceptée ou fermée par l'acceptation n'en a pas. Sous 640 px de
+                            carte, <em>Faire une offre</em> passe sous la ligne d'offre, aligné à droite. Aucun bouton
+                            <em>Retenir</em> ni envoi groupé.</p>
                         <ul class="hub-card__states">
-                            <li><a href="mandate-search.html?state=offers">Offres, avec le brouillon <code>offers</code></a></li>
-                            <li><a href="mandate-search.html?state=offers-deleted">Brouillon supprimé <code>offers-deleted</code></a></li>
-                            <li><strong>#518</strong> <a href="mandate-search.html?state=offers#match-2975">Offre expirée chez le propriétaire, l'action revient <code>offers</code> (#match-2975)</a></li>
-                            <li><a href="mandate-search.html?state=empty">Aucune offre <code>empty</code></a></li>
-                            <li><a href="mandate-search.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=tracking">Suivi des biens <code>tracking</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=empty">Aucun bien <code>empty</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=unavailable">Biens indisponibles <code>unavailable</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=visits-unavailable">Visites indisponibles <code>visits-unavailable</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=offers-unavailable">Offres indisponibles <code>offers-unavailable</code></a></li>
                             <li><a href="mandate-search.html?state=unsigned">Mandat non signé <code>unsigned</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-sent">Attente client <code>offers-sent</code></a></li>
-                            <li><strong>#515 · #552</strong> <a href="mandate-search.html?state=offers-signed">Chez l'agent du bien <code>offers-signed</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-client-refused">Refusée par votre client <code>offers-client-refused</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-expired">Expirée <code>offers-expired</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-withdrawn">Retirée <code>offers-withdrawn</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats">Activité, 2 offres <code>stats</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-one">Activité, 1 offre <code>stats-one</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-zero">Activité, aucune offre <code>stats-zero</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-unavailable">Activité, offres indisponibles <code>stats-unavailable</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-search.html?state=stats-offers-only">Activité, une offre seule <code>stats-offers-only</code></a></li>
-                            <li><strong>#516</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
-                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed">Fermé, nomme l'offre et ses deux dates <code>closed</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed">Fermé <code>closed</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
-                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed-legacy">Fermé avant les offres, sans ligne d'offre <code>closed-legacy</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed-legacy">Fermé avant les offres <code>closed-legacy</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-offer-unavailable">Fermé, offre indisponible <code>closed-offer-unavailable</code></a></li>
-                            <li><strong>#519</strong> <a href="mandate-search.html?state=fall-through">Sans suite, mandats rouverts <code>fall-through</code></a></li>
                         </ul>
                     </article>
 
                     <article class="card hub-card">
-                        <h3>2. Bien correspondant — Offre — #514</h3>
-                        <p class="hub-note">La carte du bien accepté est le seul point d'entrée d'une offre (décision
-                            13). Sans offre, un boîte grise lit <em>Aucune offre</em> et porte <em>Faire une offre</em>
-                            à sa droite ; avec un brouillon, elle montre le numéro lié et <em>Brouillon</em>, sans
-                            seconde action. Un bien non accepté n'a aucune action.</p>
+                        <h3>2. Bien correspondant — visite et offre</h3>
+                        <p class="hub-note">La carte d'un bien accepté : un état principal, la ligne de visite et la
+                            ligne d'offre. Le numéro de l'offre ouvre sa page ; le prix est court et la date est celle
+                            de l'étape utile. <em>Faire une offre</em> ne revient que sans offre ou après une offre
+                            close réoffrable. Sous 640 px de carte, l'action est sous la ligne d'offre, à droite ; à
+                            partir de 640 px, elle est sur la ligne.</p>
+                        <p class="hub-note"><strong>#557 :</strong> les exemples ci-dessous sont dans
+                            <code>tracking</code> ; l'état <code>under-offer</code> reprend les mêmes cartes sans aucune
+                            action <em>Faire une offre</em>.</p>
                         <ul class="hub-card__states">
-                            <li><a href="mandate-search.html?state=offers#match-9008">Bien accepté, brouillon <code>offers</code></a></li>
-                            <li><a href="mandate-search.html?state=offers#match-9011">Bien accepté, aucune offre <code>offers</code></a></li>
-                            <li><a href="mandate-search.html?state=offers#match-9014">Bien non accepté, aucune action <code>offers</code></a></li>
-                            <li><a href="mandate-search.html?state=offers-deleted#match-9008-deleted">Après suppression, l'action revient <code>offers-deleted</code></a></li>
-                            <li><a href="mandate-search.html?state=empty#match-9008-empty">Aucune offre, la carte reste <code>empty</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-sent#match-9008-sent">Offre ouverte, attente client, sans action <code>offers-sent</code></a></li>
-                            <li><strong>#515 · #552</strong> <a href="mandate-search.html?state=offers-signed#match-9008-signed">Offre ouverte, chez l'agent du bien, sans action <code>offers-signed</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-client-refused#match-9008-client-refused">Offre close, refusée, l'action revient <code>offers-client-refused</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-expired#match-9008-expired">Offre close, expirée, l'action revient <code>offers-expired</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-withdrawn#match-9008-withdrawn">Offre close, retirée, l'action revient <code>offers-withdrawn</code></a></li>
-                            <li><strong>#518</strong> <a href="mandate-search.html?state=offers#match-2975">Offre expirée chez le propriétaire, l'action revient <code>offers</code></a></li>
-                            <li><strong>#519</strong> <a href="mandate-search.html?state=fall-through#match-9008-fall-through">Offre close Sans suite, l'action revient <code>fall-through</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-9014">Nouveau <code>#match-9014</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-9005">Retenu <code>#match-9005</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-2975">Visite demandée <code>#match-2975</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-9008">Brouillon <code>#match-9008</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-2985">Refusée, réoffrable <code>#match-2985</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-9011">Aucune offre <code>#match-9011</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-2990">Chez le propriétaire <code>#match-2990</code></a></li>
+                            <li><a href="mandate-search.html?state=tracking#match-3050">Acceptée <code>#match-3050</code></a></li>
+                            <li><strong>#557</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                         </ul>
                     </article>
 

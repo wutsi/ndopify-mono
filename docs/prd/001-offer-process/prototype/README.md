@@ -984,6 +984,111 @@ copy rule; no static state samples a single offer (the default shows 8, `receive
 and `sent` states are review isolations; production renders one section with both groups and sets the count to their
 total. (5) The other triage counts are unchanged and out of this screen's scope.
 
+**This slice — story #557** (the search mandate's *Suivi des biens* follows the properties by whose turn it is;
+PRD-001 §5.10 and §6, 2026-12-06). The #514/#515/#516/#517/#518/#519/#520/#534/#543/#550/#552/#555 baseline is not
+redesigned: the page's header, tags, outcome flash and closed states stay; the match list becomes the single
+follow-up. The delta:
+
+- **One section, renamed.** The search mandate drops its separate *Offres* thread; the match list is *Suivi des
+  biens* (the anchor stays `matches-title` and the `data-matches-section` hook stays). The listing mandate's
+  *Offres reçues* is untouched. The draft-deletion flash moves into *Suivi des biens*.
+- **Groups.** The cards are grouped, in order: *Nouveaux · Retenus*, *À confirmer*, *À faire*, *En attente*,
+  *Sous offre*. The story's grouping table is evaluated per card, first match wins; a requested visit leads
+  *À confirmer* even when an offer waits on someone else, and keeps its offer line. Refused and dismissed matches
+  stay out of the groups and are counted in the existing small lines. Within a group: requested visits by soonest
+  expiry, confirmed visits soonest first, every other card best score first.
+- **Summary, no paragraph.** The old explanatory paragraph is replaced by one line of counts per non-empty group, in
+  that order; the group headings carry only the label. A group with no card renders no heading and no count.
+- **The card.** Each accepted match keeps one primary state, its visit line and its offer line. The offer line shows
+  the linked number, the offer's compact price (`235K FCFA / mois` for a rental), the relevant date in the tenant's
+  format and the badge. The date is the deadline for *Attente client*, the owner's answer date for
+  *Acceptée*/*Refusée*, the closure date for *Fermée par l'acceptation de l'offre*, and the offer's last change
+  otherwise. A match with no offer shows *Aucune offre* and *Faire une offre*; an open offer hides the action; a
+  closed re-offerable offer shows the line and the action again; an accepted or competing-closed offer shows none.
+- **The narrow wrap.** On a card narrower than 640 px the *Faire une offre* action sits on its own line under the
+  offer line, right-aligned; at 640 px and wider it stays on the offer line, right-aligned. `app.css` implements it
+  with a container query on `.match__offer` (the card's own width, not the viewport's); the production port mirrors
+  it.
+- **No shortlist.** The prototype's *Retenir* action, *Envoyer les N biens retenus* button and shortlist behaviour
+  are not on this page. A `SHORTLISTED` match is displayed in *Nouveaux · Retenus*; sending stays individual.
+
+**#557 states.** `mandate-search.html`: `tracking` (default; the five groups, a new match, a retained match, a
+requested visit with a waiting offer, a draft, a re-offerable refused offer, a match with no offer, an offer with the
+owner, an accepted offer), `under-offer` (the accepted offer last, no *Faire une offre* anywhere), `empty`,
+`unavailable`, `visits-unavailable` (cards without visit lines and the visits alert), `offers-unavailable` (cards
+without offer lines and the offers alert, never an empty state), `unsigned` (the locked view: the mandate awaits the
+client's signature, no section), `closed`, `closed-sale` (the #520 baseline, the section absent), plus the unchanged
+#520 `closed-legacy` and `closed-offer-unavailable`. All are linked from `index.html`; the new states are marked
+**#557**, `unsigned` is the baseline's locked view, and the #520 closed states stay marked #520. The old `offers*`,
+`stats*` and `fall-through` state samples of the previous page are superseded by these grouped states; the offer
+pages and the #520 closed baseline they linked to are unchanged. The #534 activity line stays in the page intro of
+`tracking`/`under-offer` (and loses its visits or offers segment when that read fails), so the *Mes mandats* links
+land on the default page and its activity line; the `stats*` variants are folded into it.
+
+**#557 journey and risk (UX-1, UX-2).** The flow is A opens a signed search between visits and follows each property
+by whose turn it is: propose a new or kept match, confirm the visit the client asked for, finish or re-offer a
+draft/closed offer, wait on the client, the other agent, the owner or a visit, and read the deal *Sous offre*. The
+audience and voice are the journey maps' field agents on a phone (WhatsApp, irregular days), whose core fear is being
+bypassed; the maps cover the contract journey, not the offer flow (PRD-001 §6 is the source; §1 records this). The
+states the flow implies are the default grouped page, the under-offer page, the empty search, the failed
+matches/listings read, the failed visits read (cards without visit lines), the failed offers read (cards without
+offer lines), the unsigned mandate (the locked view, no section), the narrow card, the closed page that names the
+offer, and the no-JavaScript render. Another agent's or an unknown mandate is the app's 403/404 page, not a state of
+this screen; the page is server-rendered and has no loading state (the offer form's busy render is unchanged). The
+risk points
+answered: a property whose next move is the agent's gets lost in a flat list (the five group headings and the
+summary line); a requested visit is buried under an offer that waits on someone else (it leads *À confirmer* and
+keeps its offer line); the offer's price or date is invented (the card shows the offer's own compact price and step
+date); a failed read looks like an empty list (the section says so, no card or no line, never *Aucune offre*); and
+the offer action collides with the long offer line on a phone (it drops under it, right-aligned, below 640 px).
+
+**#557 reuse (DS-1, DS-2).** No new component, variant or token. The section is `.home-section`; the groups reuse
+`.home-offers` / `.home-offers__title` (#555); the cards are the shipped `.card` / `.match-list` / `.match-card` /
+`.offer-row__*`; the visit line is the shipped `.visit-detail` / `.visit-detail--match` component (ported to
+`app.css` with its tokens); the offer box is `.match__offer` / `.match__offer-box` / `.match__offer-line` /
+`.match__offer-none` / `.match__offer-new` (#514/#541); the badges are `.status-tag--info` / `--success` /
+`--warning` / `--neutral`; the flash and the failure alerts are `.alert--success` / `--warning`; the counts line is
+`.section-intro`; the small lines are `.match__outcomes` / `.matches__dismissed`. The only new CSS is the container
+query on `.match__offer` and the ported `.visit-detail*` rules; both use existing tokens. The offer action's
+`flex: 0 0 auto` and `white-space: nowrap` keep its label on one line; no new size, colour, radius or spacing value.
+No `DESIGN.md` change.
+
+**#557 critique (UX-4).** `impeccable detect` ran on `mandate-search.html`, `index.html` and `assets/css/app.css`:
+only the standing findings — *cramped padding* on `.review__item` (DESIGN.md's `md` block padding on the #520 closed
+lists and the hub), *overused font* (Montserrat is DESIGN.md's body face), the monospace `.hash`
+(`design-system-font`, the e-signature portal's shipped component), the 13 px `.search-stats` line under 360 px
+(`design-system-font-size`, #534's), and the hub's *em-dash* advisory (house style). No new finding from this delta.
+The 390/768/1440 px pass used WebKit through Playwright (the environment has no Chrome): full-page captures of
+`tracking`, `under-offer`, `visits-unavailable` and `offers-unavailable` at 390, 768 and 1440 px, plus a
+no-JavaScript capture at 390 px. No horizontal scroll at 320, 390, 768 or 1440 px. At 390 px the summary wraps into
+two lines, the groups are one column, the offer line wraps its number, price/date and badge, and the *Faire une
+offre* action sits on its own line under the offer line, right-aligned (measured: container 301 px). At 768 px the
+card's `.match__offer` measures 641 px, so the action is on the offer line, right-aligned; at 766 px it measures
+639 px and moves under the line, the exact 640 px boundary. At 1440 px the same row layout. Without JavaScript the
+default `tracking` is the complete page: one visible state, five group headings and the summary line; the switcher
+only reveals another state.
+
+**#557 assumptions.** (1) The sample keeps the approved synthetic mandate 204 and adds a new match (9014), a
+retained match (9005), a requested visit with a waiting offer (2975), a draft (9008), a re-offerable buyer-refused
+offer (2985) to show the action rule, a match with no offer (9011), an offer with the owner (2990) and an accepted
+offer (3050). The counts are those cards: `2 · 1 · 3 · 1 · 1`. (2) The reference date labels are sample output of the
+tenant formatter; production uses the offer's own step date and the tenant's format. (3) The visit lines reuse the
+shipped component; the prototype's visit CTAs point to `visit.html`, a placeholder for the production `/visits/{id}`
+page, which is outside PRD-001's prototype. (4) In `under-offer` the other offers are shown closed by the acceptance
+(`CLOSED_BY_ACCEPTANCE`, neutral) and no card offers *Faire une offre*; the re-offerable refused offer keeps its line
+without the action. (5) `visits-unavailable` regroups the requested-visit card by its offer (the visit is unknown)
+and removes every visit block; `offers-unavailable` drops every offer line and regroups the accepted no-offer cards
+into *À faire* / *En attente* by their visit. (6) The grouping rows the sample does not draw (a `PROPOSED` match, an
+`EXPIRED` match, an accepted match with a confirmed visit and no offer) are the plan's template tests; the prototype
+shows the five groups and the offer action's four cases. (7) The #534 `stats*` states are not redrawn separately: the
+activity line stays in the page intro and the *Mes mandats* links land on the default page. (8) The page's
+`matches-title` anchor stays on the default state; the other pre-rendered states use unique heading ids, so no
+duplicate id remains. (9) A new or retained match keeps the production's individual *Envoyer au client* action; the
+prototype does not redraw it, because this delta is the grouping and the offer line, and the *Retenir* action and
+the group send are removed from this page. (10) `tracking` is a composite sample of all five groups, *Sous offre*
+included, so the headings and the summary line are reviewable together; a real active search has no *Sous offre*
+card, and `under-offer` is the real under-offer page.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1735,9 +1840,9 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#555 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#555/#557 marked
   agent-home.html               screen 11 — Espace agent, Offres section (#555: received and sent live offers, count, empty, unavailable)
-  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #519: fall-through; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
+  mandate-search.html           screens 1–2 — search mandate, Suivi des biens (#557: one grouped section, summary line, visit and offer lines, narrow action wrap; tracking, under-offer, empty, unavailable, visits-unavailable, offers-unavailable; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #519: fall-through; #520: closed, closed-sale)
@@ -1748,7 +1853,7 @@ prototype/
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #557 visit line and 640 px offer-action container query
   assets/js/prototype.js        state switcher (review only; default works without it)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)
