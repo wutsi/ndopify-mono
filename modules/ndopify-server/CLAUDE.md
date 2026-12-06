@@ -92,7 +92,7 @@ One line each; the behaviour is in the services' KDoc and the plans under `docs/
   publication jobs.
 - **match** — `MatchEntity`, one row per (search mandate, listing): scoring (`Matcher`), proposal to the customer,
   auto-proposal, reminders, co-brokerage.
-- **offer** — `OfferEntity`, a purchase/rental offer recorded on an ACCEPTED match, sent to the buyer to sign.
+- **offer** — `OfferEntity`, an offer on an ACCEPTED match: buyer signs, the listing's agent relays, the owner answers; acceptance puts both mandates *Sous offre*.
 - **visit** — `VisitEntity`, a customer's visit of a matched listing, check-in code, no-show, feedback.
 - **error** — `WutsiException` subclasses and `ControllerErrorHandler`.
 
