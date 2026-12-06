@@ -5,7 +5,7 @@ decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-sign
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#518** (this slice); #514's, #515's, #516's, #517's, #520's, #527's, #534's, #535's and #543's are the approved
+  **#518** and **#519** (the current slices); #514's, #515's, #516's, #517's, #520's, #527's, #534's, #535's and #543's are the approved
   baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
@@ -668,6 +668,105 @@ the match cards are one column, and the alert's action keeps its 44 px target wi
 column widened; 1440 px is the same wide column (QuickLook's square thumbnail is not a full-page 1440 px capture). The
 reviewer should still glance at 390 px in a device emulator and with JavaScript off.
 
+
+**This slice — story #519** (a fall-through returns both mandates; PRD-001 §5.8 and §6 *Fall through*). The
+#514/#515/#516/#517/#520/#527/#534/#543 baseline is not redesigned. The `sans-suite`, `sans-suite-form` and
+`sans-suite-form-sale` samples already existed as "later"; this slice owns them and adds the server-rendered POST, the
+validation and busy states, and the *Précisions* row. The delta:
+
+- **A declares Sans suite.** `offer-a.html`'s `accepted` and `accepted-sale` keep « Fin de l'offre »: *Clôturer la
+  location* / *Clôturer la vente* (`btn--outline`, #520) beside *Déclarer Sans suite* (`btn--danger`). *Déclarer
+  Sans suite* opens `sans-suite-form` / `sans-suite-form-sale`, a server-rendered `POST` (`method="post"`, the
+  *Déclarer Sans suite* submit) with the four reasons — *Le financement de l'acheteur est refusé*
+  (`FINANCING_DECLINED`), *Le client renonce* (`BUYER_WITHDRAWS`), *Le bien n'est plus disponible*
+  (`PROPERTY_UNAVAILABLE`), *Autre* (`OTHER`) — and the optional *Précisions* (`maxlength="1000"`, counter). *Retour*
+  keeps the accepted page; no JavaScript `confirm()`.
+- **Validation (AC-11).** `sans-suite-form-error` (no reason) and `sans-suite-form-too-long` (*Précisions* over
+  1 000) re-render the confirmation with an `alert--error` summary linking the field, `.field__error` beside the
+  group or the textarea, `aria-invalid`, the chosen reason and the typed *Précisions* kept.
+- **Busy.** `sans-suite-busy` / `sans-suite-busy-sale` reuse the #520 `aria-busy` + visually-hidden `role="status"`
+  pattern while the POST is in flight.
+- **The result.** `sans-suite` reads *Sans suite* (`warning`: A may re-offer), the declaration date, the reason and
+  the *Précisions* when present; the offer keeps its frozen sheet, its documents and its two signatures (*Signature*
+  section); only *Faire une nouvelle offre*. The rental sample; the sale reuses the template.
+- **The search mandate.** `mandate-search.html?state=fall-through`: *Actif* again (no *Sous offre*), the *Offres*
+  thread's accepted row reads *Sans suite* with the declaration date and reason, and the accepted match's card shows
+  the same offer number, *Sans suite* and *Faire une offre*; the competitor closed by the acceptance stays *Refusée*.
+- **The listing mandate.** `mandate-listing.html?state=fall-through`: *Actif* again, no *Sous offre* banner and no
+  action; the *Offres reçues* row reads *Sans suite* with the declaration date and reason; the competitor stays
+  *Refusée*.
+- **B's offer.** `offer-b.html?state=sans-suite`: *Sans suite* (`neutral`: over for B, nothing to do), the
+  declaration date, the reason and the *Précisions*; the frozen sheet and both signatures stay; no transmit, relay or
+  close action.
+- **Public listing.** `listing-public.html?state=published` is the fall-through's public state and is unchanged: no
+  *Sous offre*, the published price, conditions, photos and visit action (AC-6). No new sample.
+- **No notification.** No e-mail is sent; the accepted offer keeps its accepted status and both signatures; the
+  customers' e-signature link is unchanged (customer pages are out of this slice).
+
+**#519 states.** `offer-a.html`: `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `sans-suite-form-error`,
+`sans-suite-form-too-long`, `sans-suite-busy`, `sans-suite-busy-sale`; the *Déclarer Sans suite* action on
+`accepted` / `accepted-sale`. `mandate-search.html`: `fall-through`. `mandate-listing.html`: `fall-through`.
+`offer-b.html`: `sans-suite`. `listing-public.html`: `published` (unchanged baseline). All linked from `index.html`,
+marked **#519**. The default, empty, error, denied and narrow-viewport states are the baseline's.
+
+**#519 coverage.** Default: A's `accepted` / `accepted-sale` with the *Fin de l'offre* zone, B's `approved`. Success:
+`mandate-search` / `mandate-listing` / `offer-b` `sans-suite` and the `sans-suite` flash. Loading: `sans-suite-busy` /
+`sans-suite-busy-sale`. Error: `sans-suite-form-error` (reason missing) and `sans-suite-form-too-long` (over 1 000),
+answers kept, nothing written. Denied: the baseline's `denied` view on `offer-a.html`. Partial: the *Précisions* is
+optional — `sans-suite` shows the row in the sample, and the same template omits it when empty. Empty: the baseline's
+`empty` / `unavailable`; no new empty list. Mobile: one column at 390 px; the choice group stacks, the fields and the
+danger-zone actions are full width, the reason and *Précisions* rows stack in the info list. Non-JS: every state is
+pre-rendered and the confirmation is a server-rendered form; the switcher only reveals a state.
+
+**#519 reuse (DS-1, DS-2).** No new component, variant, token or CSS. The states reuse `.mandate-close` and its
+in-place form (the shipped danger zone, #527), `.offer-head`, `.offer-meta`, `alert--warning` / `--info` /
+`--error`, `alert--flash`, `status-tag--warning` on A (re-offerable) and `status-tag--neutral` on B (over, nothing to
+do), `.review review--reference` with `.review__term` / `.review__value`, `.offer-row` and `.match__offer-box`,
+`mandate-panel__actions`, `btn--outline` / `--danger` / `--primary` / `--secondary`, the `.choices` / `.choice` group,
+`.field`, `.input--textarea`, `.field__hint`, `.field__counter`, `.field__error`, `.form__actions`, the shipped
+`.signature` / `.signature-qr` block, and the `aria-busy` + visually-hidden `role="status"` busy pattern. Dates and
+amounts are the tenant formatter's sample output.
+
+**#519 journey and risk (UX-1, UX-2).** The flow is A reopens the accepted offer after the deal collapses, records
+*Sans suite* with a reason, both mandates return to approved, the listing loses *Sous offre*, and A may re-offer from
+the same accepted match; B reads the ended offer and does nothing. The audience and voice are the journey maps' field
+agents: A fears a temporary collapse being recorded as a close, or an unexplained end he cannot show his client;
+B fears the *Sous offre* she announced to her owner flipping silently, and being asked to act on a deal she did not
+end. The states the flow implies are the default accepted offer, the confirmation, the busy submit, the two
+validation failures, the result with and without *Précisions*, A's reopened mandate and match card, B's reopened
+listing and received offer, the public published listing, and the 390 px single column. The risk points answered:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| A thinks the fall-through closes the deal | Confirmation, result | The sentence says both mandates *redeviendront actifs* and the listing drops *Sous offre*; the result names the declaration and its reason, and offers *Faire une nouvelle offre*. |
+| A records an end he cannot explain | Confirmation, result, B, thread | The four reasons are required; the optional *Précisions* is kept and shown on every read (A's result, A's thread, B's thread and B's offer page). |
+| A cannot offer again from the same property | Result, match card | *Faire une nouvelle offre* on the result; the accepted match's card shows the ended offer and *Faire une offre* again. |
+| B is asked to act on a deal she did not end | B's page, B's thread | No transmit, relay or close action anywhere; the copy says no action is expected; the badge is `neutral`. |
+| B's owner learns of the reversal by chance | B's listing page | The *Sous offre* banner is gone and the row reads *Sans suite* with the date and reason. |
+| The public page keeps *Sous offre* | Public listing | `published` is the state, unchanged: no badge, no note, the visit action kept. |
+| A closed competitor reopens | Threads | The competitor closed by the acceptance stays *Refusée*. |
+
+**#519 critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `mandate-search.html`,
+`mandate-listing.html`, `index.html` and `assets/css/app.css`: only the standing findings — Montserrat as DESIGN.md's
+body face; the documented white-on-primary contrast; the info list's `md` row padding; the monospace hash; the hub's
+em-dash advisory. No new finding and no new CSS. `impeccable shot` has no Chrome/Chromium here (as in #515/#517/#541),
+so the 390/768/1440 pass is a CSS/structure review: the confirmation is one column, the choice group and the fields
+stack, the danger-zone buttons are full width, the reason and *Précisions* rows stack, and the offer numbers wrap. The
+reviewer should still glance at 390 px in a device emulator and with JavaScript off.
+
+**#519 assumptions.** (1) *Sans suite* is `warning` on A's side (A may re-offer) and `neutral` on B's (nothing left to
+do), the two-tone rule DESIGN.md states for an expired match versus an expired visit. (2) The result sample carries
+*Précisions*; when absent, the row is omitted, not left empty. (3) The confirmation is a `POST` form; the prototype's
+submit stands for the production post. The over-1 000 sample keeps a crafted value (1 168 characters) so the field
+error is visible; the server still checks a crafted post. (4) The sale has its confirmation (`sans-suite-form-sale`) and busy render
+(`sans-suite-busy-sale`); its success reuses the rental `sans-suite` result sample, as the sale matrix is not a second
+full matrix (assumption j). (5) The declaration date is the server's, tenant-formatted; the
+sample says 20 déc. 2026. (6) A's thread row and match card keep the same offer number and link to the same
+`sans-suite` result. (7) The search mandate's activity line (#534) is not redrawn here; the sample is the post-#534
+baseline. (8) No e-mail or notification, and the buyer's/owner's e-signature pages are out of this slice. (9) No admin
+view exists in the prototype (the baseline records none); B's `sans-suite` page is the sample for any reader who is not
+A, and it has no action.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -742,6 +841,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `offers-sent`, `offers-signed` (open), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515** |
 |   |   |   | `offers` (default) also carries the owner-expired OFF-2026-000040 and its match 2975 | **#518** |
 |   |   |   | `under-offer` (with the buyer's other offer closed by the acceptance) | **#516** |
+|   |   |   | `fall-through` (active again; the ended offer *Sans suite* in the thread, its card back to *Faire une offre*) | **#519** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale`, `closed-legacy` (no offer line), `closed-offer-unavailable` (offer read failed) | **#520** |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 |   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
@@ -751,19 +851,22 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `signed-515`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
 |   |   |   | `signed` (*Envoyer à l'agent du bien*), `signed-own`, `with-b`, `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
 |   |   |   | `with-owner`, `with-owner-own`, `relay-form-own` (adds *Réponse attendue avant le* the deadline), `expired` (the owner's deadline; *Délai dépassé le*, *Faire une nouvelle offre*) | **#518** |
-|   |   |   | `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-own`, `empty`, `denied` | later |
+|   |   |   | `sans-suite` (the result, with its *Précisions*), `sans-suite-form`, `sans-suite-form-sale` (the confirmation), `sans-suite-form-error`, `sans-suite-form-too-long` (validation), `sans-suite-busy`, `sans-suite-busy-sale` (busy POST); the *Déclarer Sans suite* action on `accepted` / `accepted-sale` | **#519** |
+|   |   |   | `withdraw-form-own`, `empty`, `denied` | later |
 |   |   |   | `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`, `closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on `accepted` / `accepted-sale` | **#520** |
 | 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default; #518: the with-owner deadline and the expired row), `empty`, `unavailable` | **#516 · #518** |
 |   |   |   | `under-offer` (the accepted offer and the competing one closed by it) | **#516** |
+|   |   |   | `fall-through` (active again; the ended offer *Sans suite*, no action) | **#519** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale` | **#520** |
 | 6 | Offer page — B | `offer-b.html` | `to-send` (default), `approved`, `refused`, `closed-by-acceptance`, `forward-error`, `to-send-sale` (no danger zone, #527) | **#516** |
 |   |   |   | `with-owner`, `with-owner-sale`, `relay-form`, `relay-form-sale` (adds the deadline), `expired` (the owner's deadline; *Délai dépassé*, *Déclarer le refus de mon client*) | **#518** |
+|   |   |   | `sans-suite` (the fall-through; reason and *Précisions*, two signatures, no action) | **#519** |
 |   |   |   | `closed` (Location conclue, no action), `closed-sale` | **#520** |
 | 7 | Offer page — customer | `offer-customer.html` | `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`, `not-yours`, `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-error`, `buyer-refuse-form`, `buyer-signed`, `buyer-refused`, `buyer-withdrawn`, `buyer-expired`; flashes `signed`, `refused`, `content-changed` | **#515** |
 |   |   |   | `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`, `buyer-refused-owner` | **#516** |
 |   |   |   | `owner-review`, `owner-review-sale` (adds *Réponse attendue avant le* the deadline), `expired` (shared buyer/owner, no action) | **#518** |
 | 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
-| 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline, confirmed for **#520** |
+| 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline, confirmed for **#520**; `published` is also the **#519** fall-through state |
 |   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
@@ -838,6 +941,15 @@ baseline's `denied` / `not-yours` / signed-out views; the expired customer page 
 is pre-rendered, the switcher only reveals it. Mobile: one column at 390 px; the deadline row stacks under its term,
 the thread rows and match cards stack, and the alert's action is full width.
 
+**#519 coverage.** Default: A's `accepted` / `accepted-sale` with the *Fin de l'offre* zone, B's `approved`. Success:
+`mandate-search` / `mandate-listing` / `offer-b` `sans-suite`, A's `sans-suite` result and the `sans-suite` flash.
+Loading: `sans-suite-busy` / `sans-suite-busy-sale`. Error: `sans-suite-form-error` (no reason) and
+`sans-suite-form-too-long` (*Précisions* over 1 000), with the summary, the field message, `aria-invalid` and the
+answers kept; nothing is written. Denied: the baseline's `denied` view. Partial: *Précisions* is optional; the sample
+shows it and the template omits the row when empty. Empty: the baseline's `empty` / `unavailable`; no new empty list.
+Non-JS: the confirmation is a server-rendered POST and every state is pre-rendered. Mobile: one column; the choices,
+fields, danger-zone buttons and the info rows stack.
+
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
 (screen 5) has no *Faire une offre* and no A-side *Offres* thread — only its later-story *Offres reçues*; a listing
@@ -881,7 +993,7 @@ when the read failed would be false.
 | **Relay the owner's refusal (#516)** | `offer-b.html?state=to-send` / `with-owner` / `forward-error` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel, declared *pour le compte* of the owner) → `refused&flash=refused-relay`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
 | **Close (#520)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Clôturer la location* → `close-confirm#close-title` (the offer, the full price, the listing, what it does; *Retour* keeps the accepted page) → *Confirmer la clôture* → `closed&flash=closed`; sale: `accepted-sale` → `close-confirm-sale#close-sale-title` → `closed-sale&flash=sale-closed`. A slow submit is `close-busy` / `close-busy-sale`; a refused close is `accepted&flash=close-changed`, `accepted&flash=close-not-under-offer` or `sans-suite&flash=close-not-accepted`, with no write and the way forward. The closed offer links to its mandate; `mandate-search.html?state=closed` links back to the offer. |
 | **Close at the offer's price — the mandates (#520)** | `mandate-search.html?state=closed` / `closed-sale` (offer link, full price, *Accord de votre client*, *Accord du propriétaire*, close date) → `offer-a.html?state=closed` / `closed-sale`; `mandate-listing.html?state=closed` / `closed-sale` → `offer-b.html?state=closed` / `closed-sale`; the legacy `closed-legacy` and the failed read `closed-offer-unavailable` stay on the mandate page. |
-| **Fall through (#519, later)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` → `sans-suite`; sale: `accepted-sale` → `sans-suite-form-sale#sans-suite-sale-title` → `sans-suite` (both steps open in the zone, the accepted panel kept) |
+| **Fall through (#519)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` (four reasons required, *Précisions* optional and ≤ 1 000, a server-rendered POST) → *Déclarer Sans suite* → `sans-suite&flash=sans-suite`; no reason: `sans-suite-form-error#sans-suite-error-title`; *Précisions* over 1 000: `sans-suite-form-too-long#sans-suite-long-title` (answers kept); slow submit: `sans-suite-busy` / `sans-suite-busy-sale`. Sale: `accepted-sale` → `sans-suite-form-sale#sans-suite-sale-title`. A's search mandate: `mandate-search.html?state=fall-through` (*Actif*, the thread row *Sans suite*, the card *Faire une offre*); B: `mandate-listing.html?state=fall-through` and `offer-b.html?state=sans-suite` (no action); public: `listing-public.html?state=published` (unchanged). |
 
 The prototype's transitions are links (the state switcher) so the chain can be walked in one browser; each link stands
 for an action that production posts. The offer form's *Enregistrer le brouillon* is the no-JavaScript form post's
@@ -959,6 +1071,15 @@ the threads; the expired states reuse
 `alert--info` on the customer page, with `.status-tag--warning`, `.offer-row`, `.match__offer*` and `btn--primary` /
 `btn--danger`. The thread row and the match card are the shipped #515/#516 closed-offer markup. No new class, token,
 hex, size, radius or CSS; `app.css` is unchanged.
+
+**#519 reuse.** The fall-through reuses the shipped inventory, no new class or value: the accepted offer's
+`.mandate-close` zone and its `.mandate-close__form` (the server-rendered confirmation), the `.choices` / `.choice`
+group, `.field`, `.input--textarea`, `.field__counter`, `.field__error`, `.form__actions` and the three button colours
+(`btn--outline` *Retour*, `btn--danger` submit, `btn--primary` *Faire une nouvelle offre*); the outcome alert
+(`alert--warning` on A, `alert--info` on B) with `.review--reference`; the status tags (`warning` on A, `neutral` on
+B); the thread's `.offer-row` and the match card's `.match__offer-box`; the shipped `.signature` / `.signature-qr`
+block; and the #520 busy pattern (`aria-busy`, the one sentence, a visually-hidden `role="status"`). No DESIGN.md
+change; no CSS change.
 
 **Display rules.** Short amounts on lists and cards, full amounts on the offer sheet, the PDF and every legal-looking
 block. Dates with their year, tenant-formatted in production (`TenantFormatter`); one status badge per item plus one
@@ -1143,6 +1264,15 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   44 px targets and wrap inside the alert; no horizontal scroll. The states are server-rendered and the switcher only
   reveals them, so they work with JavaScript off.
 
+- **#519.** The confirmation is a server-rendered `POST` whose submit names the action (*Déclarer Sans suite*), with
+  *Retour* as the non-final way back; no `confirm()`. The four reasons are one `.choices` group with a real
+  `<legend>`, and each option is a 44 px row. The validation state puts an `alert--error` summary first in focus
+  order, links the field, sets `aria-invalid` and `aria-describedby`, and keeps every answer. The busy state is
+  `aria-busy="true"` with a visually hidden `role="status"`. The result, the thread rows and B's page carry the state
+  in words (`warning` on A, `neutral` on B), never colour alone. At 390 px the choices, fields, danger-zone buttons
+  and info rows stack; the offer number and the *Sans suite* tag wrap inside the card box. Every state is
+  pre-rendered, so the pages work with JavaScript off.
+
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
 user gets a heading link per card, a real link for the offer number and for *Faire une offre*, visible focus, 44px
@@ -1318,6 +1448,16 @@ states keep their own threads. (5) The owner's post-relay refusal view is the sh
 `relayedBy`), not redrawn here; this slice adds the pre-relay expired state. (6) The buyer-stage expiry (#515) is
 unchanged and is not shown on B's side (AC-9).
 
+**#519 assumptions.** (1) *Sans suite* is `warning` on A's side (A may re-offer) and `neutral` on B's (over, nothing
+left to do), the two-tone rule DESIGN.md states for an expired match versus an expired visit. (2) The result sample
+carries *Précisions*; when absent, the row is omitted, not left empty. (3) The confirmation is a `POST` form; the
+prototype's submit stands for the production post; the over-1 000 sample keeps a crafted 1 168-character value so the
+field error is visible. (4) The sale has its confirmation (`sans-suite-form-sale`) and busy
+render (`sans-suite-busy-sale`); its success reuses the rental `sans-suite` result sample. (5) The declaration date is
+the server's, tenant-formatted; the sample says 20 déc. 2026. (6) A's thread row and match card keep the same offer number and link
+to the same `sans-suite` result. (7) The search mandate's activity line (#534) is not redrawn here. (8) No e-mail or
+notification, and the buyer's/owner's e-signature pages are out of this slice.
+
 **Decided at the 2026-12-05 review.** *Attente client* is `neutral`; *À transmettre* stays `warning`; the signed
 panel's sentence stays (*Sandrine Eboa a signé ces conditions, qui ne changent plus.*); the deadline is a date only;
 *Signer l'offre* and *Refuser l'offre* both wait for the one consent box (enhancement, with a no-JavaScript error for
@@ -1352,16 +1492,16 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#520 marked
-  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520 marked
+  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #519: fall-through; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
-  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #520: closed, closed-sale)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
+  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #519: fall-through; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
-  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #543 Signature section; #520: closed, closed-sale)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
-  listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
+  listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   offer-pdf.html                annex — final PDF
   README.md                     this note
   assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block

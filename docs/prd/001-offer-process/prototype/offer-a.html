@@ -28,9 +28,10 @@
     accepted, accepted-sale, refused, closed-by-acceptance (#516);
     with-owner, with-owner-own, relay-form-own and expired (#518: the owner's seven-day deadline, a date only; the
     expired state keeps the owner's sentence, the deadline and Faire une nouvelle offre), sans-suite, sans-suite-form,
-    sans-suite-form-sale (#519), withdraw-form-own, empty, denied (later stories); close-confirm, close-confirm-sale,
+    sans-suite-form-sale, sans-suite-form-error, sans-suite-form-too-long, sans-suite-busy, sans-suite-busy-sale
+    (#519), withdraw-form-own, empty, denied (later stories); close-confirm, close-confirm-sale,
     close-busy, close-busy-sale, closed, closed-sale and the close flashes (#520). #516's samples had no owner deadline;
-    #518 adds it to the open states and confirms the expired one.
+    #518 adds it to the open states and confirms the expired one; #519 owns the Sans suite states.
     Sent (#515): the terms and the document figures are frozen at sending; no Modifier, no Supprimer, no back to
     draft. The send's confirmation renders in the draft's panel, in place of its actions (the decision the page exists
     for), with the sheet below it so A reads what will freeze.
@@ -813,7 +814,7 @@
                 </div>
             </div>
 
-            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, sans suite — Ndopify Partner Central" data-state-label="Sans suite" hidden>
+            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, sans suite — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -833,14 +834,22 @@
                         <dl class="review review--reference signature-list">
                             <div class="review__item">
                                 <dt class="review__term">Déclarée le</dt>
-                                <dd class="review__value">20 déc. 2026 · Financement de l'acheteur refusé</dd>
+                                <dd class="review__value">20 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Motif</dt>
+                                <dd class="review__value">Le financement de l'acheteur est refusé</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Précisions</dt>
+                                <dd class="review__value">« La banque a refusé le prêt le 19 décembre. »</dd>
                             </div>
                         </dl>
                     </div>
                 </div>
             </div>
 
-            <div data-screen-state="sans-suite-form" data-title="Déclarer Sans suite — Ndopify Partner Central" data-state-label="Sans suite — formulaire" hidden>
+            <div data-screen-state="sans-suite-form" data-title="Déclarer Sans suite — Ndopify Partner Central" data-state-label="Sans suite — formulaire — #519" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -1136,7 +1145,83 @@
                 </section>
             </div>
 
-            <div data-screen-state="sans-suite-form-sale" data-deal="sale" data-title="Déclarer Sans suite — vente — Ndopify Partner Central" data-state-label="Sans suite — vente" hidden>
+            <div data-screen-state="sans-suite-form-sale" data-deal="sale" data-title="Déclarer Sans suite — vente — Ndopify Partner Central" data-state-label="Sans suite — vente — #519" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000041</h1>
+                    <span class="status-tag status-tag--type">Vente</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer-sale">annonce n° 601</a></p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Les deux mandats sont sous offre et l'<a href="listing-public.html?state=under-offer-sale">annonce
+                            n° 601</a> n'accepte plus d'offres.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #519: a Sans suite declaration the server refused re-renders the confirmation with the answer kept
+                 and the French message next to the field. The rental shows both failures; the sale reuses the template. -->
+            <div data-screen-state="sans-suite-form-error" data-title="Déclarer Sans suite — raison manquante — Ndopify Partner Central" data-state-label="Sans suite — raison manquante — #519" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Les deux mandats sont sous offre et l'<a href="listing-public.html?state=under-offer">annonce
+                            n° 3012</a> n'accepte plus d'offres.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="sans-suite-form-too-long" data-title="Déclarer Sans suite — précisions trop longues — Ndopify Partner Central" data-state-label="Sans suite — précisions trop longues — #519" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Les deux mandats sont sous offre et l'<a href="listing-public.html?state=under-offer">annonce
+                            n° 3012</a> n'accepte plus d'offres.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #519: the Sans suite POST's busy render, the shipped #520 pattern (aria-busy + a visually-hidden
+                 role="status"). The accepted panel stays; the confirmation is replaced by the busy section. -->
+            <div data-screen-state="sans-suite-busy" data-title="Sans suite en cours — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Sans suite — en cours — #519" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Les deux mandats sont sous offre et l'<a href="listing-public.html?state=under-offer">annonce
+                            n° 3012</a> n'accepte plus d'offres.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="sans-suite-busy-sale" data-deal="sale" data-title="Sans suite en cours — Offre n° OFF-2026-000041 — Ndopify Partner Central" data-state-label="Sans suite — vente, en cours — #519" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000041</h1>
                     <span class="status-tag status-tag--type">Vente</span>
@@ -1744,6 +1829,128 @@
                 </article>
             </section>
 
+            <!-- #519: the confirmation's validation and busy states keep the two signatures; the offer still carries
+                 them, and the reader checks the same proof while the server re-renders. -->
+            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-error-title" data-screen-bar="sans-suite-form-error" hidden>
+                <h2 id="signatures-sans-suite-form-error-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Le propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Mme Ngo Bassong</p>
+                            <p>Signée le 13 déc. 2026 à 16:45</p>
+                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-too-long-title" data-screen-bar="sans-suite-form-too-long" hidden>
+                <h2 id="signatures-sans-suite-form-too-long-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Le propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Mme Ngo Bassong</p>
+                            <p>Signée le 13 déc. 2026 à 16:45</p>
+                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-busy-title" data-screen-bar="sans-suite-busy" hidden>
+                <h2 id="signatures-sans-suite-busy-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Le propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Mme Ngo Bassong</p>
+                            <p>Signée le 13 déc. 2026 à 16:45</p>
+                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-busy-sale-title" data-screen-bar="sans-suite-busy-sale" hidden>
+                <h2 id="signatures-sans-suite-busy-sale-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Patrice Owona</p>
+                            <p>Signée le 5 déc. 2026 à 11:20</p>
+                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Le vendeur</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">M. Etoundi</p>
+                            <p>Signée le 8 déc. 2026 à 10:05</p>
+                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
             <section class="home-section offer-signatures" aria-labelledby="signatures-withdraw-form-signed-title" data-screen-bar="withdraw-form-signed" hidden>
                 <h2 id="signatures-withdraw-form-signed-title">Signature</h2>
                 <article class="signature card">
@@ -2015,9 +2222,9 @@
 
             <section class="home-section mandate-close" aria-labelledby="sans-suite-title" data-screen-bar="sans-suite-form" hidden>
                 <h2 class="mandate-panel__title" id="sans-suite-title">Fin de l'offre</h2>
-                <form class="form mandate-close__form" novalidate aria-labelledby="sans-suite-title">
+                <form class="form mandate-close__form" method="post" action="offer-a.html?state=sans-suite&amp;flash=sans-suite" novalidate aria-labelledby="sans-suite-title">
                     <p>Déclarer Sans suite&nbsp;? Les deux mandats redeviendront actifs et l'annonce retirera la mention <em>Sous offre</em>. Définitif.</p>
-                    <fieldset class="choices">
+                    <fieldset class="choices" id="sansSuiteReason">
                         <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                         <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED"> Le financement de l'acheteur est refusé</label>
                         <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS"> Le client renonce</label>
@@ -2028,13 +2235,14 @@
                         <label class="field__label" for="sansSuiteComment">Précisions
                             <span class="field__optional">(facultatif)</span></label>
                         <textarea class="input input--textarea" id="sansSuiteComment" name="comment" rows="3"
-                                  maxlength="1000" aria-describedby="sansSuiteComment-hint"></textarea>
+                                  maxlength="1000" aria-describedby="sansSuiteComment-counter sansSuiteComment-hint"></textarea>
                         <p class="field__hint" id="sansSuiteComment-hint">Ce qui a mis fin au projet, en une
                             phrase.</p>
+                        <p class="field__counter" id="sansSuiteComment-counter">0 / 1 000</p>
                     </div>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-a.html?state=accepted">Retour</a>
-                        <a class="btn btn--danger" href="offer-a.html?state=sans-suite&amp;flash=sans-suite">Déclarer Sans suite</a>
+                        <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
                     </div>
                 </form>
             </section>
@@ -2077,9 +2285,9 @@
 
             <section class="home-section mandate-close" aria-labelledby="sans-suite-sale-title" data-screen-bar="sans-suite-form-sale" hidden>
                 <h2 class="mandate-panel__title" id="sans-suite-sale-title">Fin de l'offre</h2>
-                <form class="form mandate-close__form" novalidate aria-labelledby="sans-suite-sale-title">
+                <form class="form mandate-close__form" method="post" action="offer-a.html?state=sans-suite&amp;flash=sans-suite" novalidate aria-labelledby="sans-suite-sale-title">
                     <p>Déclarer Sans suite&nbsp;? Les deux mandats redeviendront actifs et l'annonce retirera la mention <em>Sous offre</em>. Définitif.</p>
-                    <fieldset class="choices">
+                    <fieldset class="choices" id="sansSuiteSaleReason">
                         <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                         <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED"> Le financement de l'acheteur est refusé</label>
                         <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS"> Le client renonce</label>
@@ -2090,15 +2298,102 @@
                         <label class="field__label" for="sansSuiteSaleComment">Précisions
                             <span class="field__optional">(facultatif)</span></label>
                         <textarea class="input input--textarea" id="sansSuiteSaleComment" name="comment" rows="3"
-                                  maxlength="1000" aria-describedby="sansSuiteSaleComment-hint"></textarea>
+                                  maxlength="1000" aria-describedby="sansSuiteSaleComment-counter sansSuiteSaleComment-hint"></textarea>
                         <p class="field__hint" id="sansSuiteSaleComment-hint">Ce qui a mis fin au projet, en une
                             phrase.</p>
+                        <p class="field__counter" id="sansSuiteSaleComment-counter">0 / 1 000</p>
                     </div>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-a.html?state=accepted-sale">Retour</a>
-                        <a class="btn btn--danger" href="offer-a.html?state=sans-suite&amp;flash=sans-suite">Déclarer Sans suite</a>
+                        <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
                     </div>
                 </form>
+            </section>
+
+            <!-- #519: the validation failures re-render the same server-side POST with the answer kept. The summary
+                 comes first in focus order and links each field; the message sits next to the field. -->
+            <section class="home-section mandate-close" aria-labelledby="sans-suite-error-title" data-screen-bar="sans-suite-form-error" hidden>
+                <h2 class="mandate-panel__title" id="sans-suite-error-title">Fin de l'offre</h2>
+                <form class="form mandate-close__form" method="post" action="offer-a.html?state=sans-suite&amp;flash=sans-suite" novalidate aria-labelledby="sans-suite-error-title">
+                    <div class="alert alert--error" role="alert" tabindex="-1">
+                        <div>
+                            <p class="alert__title">Corrigez ces champs</p>
+                            <ul>
+                                <li><a href="#sansSuiteReasonError">La raison</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <p>Déclarer Sans suite&nbsp;? Les deux mandats redeviendront actifs et l'annonce retirera la mention <em>Sous offre</em>. Définitif.</p>
+                    <fieldset class="choices" id="sansSuiteReasonError" tabindex="-1" aria-invalid="true" aria-describedby="sansSuiteReasonError-error">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED"> Le financement de l'acheteur est refusé</label>
+                        <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS"> Le client renonce</label>
+                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Le bien n'est plus disponible</label>
+                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                        <p class="field__error" id="sansSuiteReasonError-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Indiquez la raison de la fin de l'offre.</span></p>
+                    </fieldset>
+                    <div class="field">
+                        <label class="field__label" for="sansSuiteCommentError">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="sansSuiteCommentError" name="comment" rows="3"
+                                  maxlength="1000" aria-describedby="sansSuiteCommentError-counter sansSuiteCommentError-hint">Le client attend encore la réponse de sa banque.</textarea>
+                        <p class="field__hint" id="sansSuiteCommentError-hint">Ce qui a mis fin au projet, en une
+                            phrase.</p>
+                        <p class="field__counter" id="sansSuiteCommentError-counter">49 / 1 000</p>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=accepted">Retour</a>
+                        <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="sans-suite-long-title" data-screen-bar="sans-suite-form-too-long" hidden>
+                <h2 class="mandate-panel__title" id="sans-suite-long-title">Fin de l'offre</h2>
+                <form class="form mandate-close__form" method="post" action="offer-a.html?state=sans-suite&amp;flash=sans-suite" novalidate aria-labelledby="sans-suite-long-title">
+                    <div class="alert alert--error" role="alert" tabindex="-1">
+                        <div>
+                            <p class="alert__title">Corrigez ces champs</p>
+                            <ul>
+                                <li><a href="#sansSuiteCommentLong">Les précisions</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <p>Déclarer Sans suite&nbsp;? Les deux mandats redeviendront actifs et l'annonce retirera la mention <em>Sous offre</em>. Définitif.</p>
+                    <fieldset class="choices" id="sansSuiteReasonLong">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED" checked> Le financement de l'acheteur est refusé</label>
+                        <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS"> Le client renonce</label>
+                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Le bien n'est plus disponible</label>
+                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                    </fieldset>
+                    <div class="field">
+                        <label class="field__label" for="sansSuiteCommentLong">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="sansSuiteCommentLong" name="comment" rows="3"
+                                  maxlength="1000" aria-invalid="true" aria-describedby="sansSuiteCommentLong-counter sansSuiteCommentLong-hint sansSuiteCommentLong-error">Le dossier de prêt a été refusé par la banque le 19 décembre 2026. Le client avait pourtant fourni tous ses bulletins de paie et son accord de principe, mais l'établissement a demandé un apport supplémentaire que le client ne peut pas réunir avant la fin du mois. Nous avons cherché une autre banque pendant plusieurs jours, sans succès : les délais de traitement dépassent la date de disponibilité du bien et le propriétaire ne souhaite pas attendre davantage. Le client renonce donc à l'appartement et préfère reporter sa recherche au mois de janvier, le temps de reconstituer son apport. Il a visité deux autres biens avec le même budget et souhaite que nous le recontactions à ce moment-là. Le propriétaire a été informé par l'agent du bien et confirme qu'il remettra l'appartement en location dès aujourd'hui. Aucun autre engagement n'a été pris entre les parties, et le client ne demande pas de remboursement puisque aucun versement n'a été effectué. Il souhaite garder le lien avec notre agence et remercie le propriétaire pour sa compréhension. Nous restons disponibles pour une nouvelle offre dès que sa situation financière sera stabilisée.</textarea>
+                        <p class="field__hint" id="sansSuiteCommentLong-hint">Ce qui a mis fin au projet, en une
+                            phrase.</p>
+                        <p class="field__counter" id="sansSuiteCommentLong-counter">1 168 / 1 000</p>
+                        <p class="field__error" id="sansSuiteCommentLong-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Les précisions dépassent 1 000 caractères.</span></p>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=accepted">Retour</a>
+                        <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="sans-suite-busy-title" data-screen-bar="sans-suite-busy" hidden aria-busy="true">
+                <h2 class="mandate-panel__title" id="sans-suite-busy-title">Sans suite en cours…</h2>
+                <p>Quelques secondes. Ne fermez pas la page.</p>
+                <p class="visually-hidden" role="status">Déclaration Sans suite en cours.</p>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="sans-suite-busy-sale-title" data-screen-bar="sans-suite-busy-sale" hidden aria-busy="true">
+                <h2 class="mandate-panel__title" id="sans-suite-busy-sale-title">Sans suite en cours…</h2>
+                <p>Quelques secondes. Ne fermez pas la page.</p>
+                <p class="visually-hidden" role="status">Déclaration Sans suite de la vente en cours.</p>
             </section>
 
             <section class="home-section mandate-close" aria-labelledby="close-sale-title" data-screen-bar="close-confirm-sale" hidden>

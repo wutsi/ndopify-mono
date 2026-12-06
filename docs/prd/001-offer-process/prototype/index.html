@@ -76,7 +76,7 @@
                         d'accord. Un mandat fermé avant les offres n'affiche aucune ligne d'offre, et une lecture
                         d'offre en échec reste <em>indisponible</em>. Les états marqués <strong>#520</strong> sont les
                         siens ; les états fermés publics (Loué, Vendu) sont la base déjà livrée, inchangée.</p>
-                    <p><strong>Histoire #518 (cette histoire) :</strong> une offre transmise au propriétaire a
+                    <p><strong>Histoire #518 :</strong> une offre transmise au propriétaire a
                         sept jours pour recevoir sa réponse (<code>ndopify.offer.owner.ttl-days</code>). Les pages
                         ouvertes de A, de B et du propriétaire affichent <em>Réponse attendue avant le</em> la date,
                         une date seulement, sans compte à rebours ; passé le délai, A, B et le lien du client lisent
@@ -85,6 +85,13 @@
                         Aucune nouvelle pièce : les états réutilisent <code>alert--warning</code> /
                         <code>alert--info</code>, <code>status-tag--warning</code>, la liste d'informations et les
                         boutons livrés. Les états marqués <strong>#518</strong> sont les siens.</p>
+                    <p><strong>Histoire #519 (cette histoire) :</strong> une offre acceptée peut encore échouer. A
+                        déclare <em>Sans suite</em> avec une raison obligatoire (financement refusé, le client renonce,
+                        le bien n'est plus disponible, autre) et des précisions facultatives ; les deux mandats
+                        redeviennent actifs, l'annonce perd <em>Sous offre</em> et A peut refaire une offre depuis le
+                        même bien accepté. L'offre garde ses conditions, ses documents et ses deux signatures ; B lit
+                        la même fin, sans action. Les états marqués <strong>#519</strong> sont les siens ; l'annonce
+                        publique <em>Publiée</em> est déjà la sienne.</p>
                 </div>
             </div>
 
@@ -126,6 +133,7 @@
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-legacy">Fermé avant les offres, sans ligne d'offre <code>closed-legacy</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-offer-unavailable">Fermé, offre indisponible <code>closed-offer-unavailable</code></a></li>
+                            <li><strong>#519</strong> <a href="mandate-search.html?state=fall-through">Sans suite, mandats rouverts <code>fall-through</code></a></li>
                         </ul>
                     </article>
 
@@ -147,6 +155,7 @@
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-expired#match-9008-expired">Offre close, expirée, l'action revient <code>offers-expired</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-withdrawn#match-9008-withdrawn">Offre close, retirée, l'action revient <code>offers-withdrawn</code></a></li>
                             <li><strong>#518</strong> <a href="mandate-search.html?state=offers#match-2975">Offre expirée chez le propriétaire, l'action revient <code>offers</code></a></li>
+                            <li><strong>#519</strong> <a href="mandate-search.html?state=fall-through#match-9008-fall-through">Offre close Sans suite, l'action revient <code>fall-through</code></a></li>
                         </ul>
                     </article>
 
@@ -196,6 +205,10 @@
                             <em>Clôturer la vente</em> dans <em>Fin de l'offre</em>, la confirmation, l'attente de la
                             clôture, l'offre clôturée avec son prix et ses deux dates d'accord, et les refus de clôture
                             (offre changée, plus acceptée, mandat plus sous offre).</p>
+                        <p class="hub-note"><strong>#519 :</strong> la fin <em>Sans suite</em> d'une offre acceptée — la
+                            confirmation et sa validation (raison requise, précisions facultatives), l'attente, le
+                            résultat qui garde les conditions et les deux signatures, et les mandats rouverts avec
+                            <em>Faire une offre</em>.</p>
                         <ul class="hub-card__states">
                             <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
                             <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
@@ -226,7 +239,7 @@
                             <li><strong>#516</strong> <a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
                             <li><strong>#518</strong> <a href="offer-a.html?state=expired">Expirée, propriétaire <code>expired</code></a></li>
-                            <li><a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=closed">Clôturée, avec son prix et ses deux dates <code>closed</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
@@ -238,8 +251,12 @@
                             <li><strong>#520</strong> <a href="offer-a.html?state=accepted&amp;flash=close-changed">Clôture refusée, offre changée <code>accepted</code> + <code>close-changed</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=accepted&amp;flash=close-not-under-offer">Clôture refusée, mandat plus sous offre <code>accepted</code> + <code>close-not-under-offer</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=sans-suite&amp;flash=close-not-accepted">Clôture refusée, offre plus acceptée <code>sans-suite</code> + <code>close-not-accepted</code></a></li>
-                            <li><a href="offer-a.html?state=sans-suite-form">Sans suite — formulaire <code>sans-suite-form</code></a></li>
-                            <li><a href="offer-a.html?state=sans-suite-form-sale#sans-suite-sale-title">Sans suite — vente <code>sans-suite-form-sale</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite-form">Sans suite — formulaire <code>sans-suite-form</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite-form-sale#sans-suite-sale-title">Sans suite — vente <code>sans-suite-form-sale</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite-form-error#sans-suite-error-title">Sans suite — raison manquante <code>sans-suite-form-error</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite-form-too-long#sans-suite-long-title">Sans suite — précisions trop longues <code>sans-suite-form-too-long</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite-busy#sans-suite-busy-title">Sans suite — en cours <code>sans-suite-busy</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite-busy-sale#sans-suite-busy-sale-title">Sans suite — vente, en cours <code>sans-suite-busy-sale</code></a></li>
                             <li><a href="offer-a.html?state=empty">Offre inconnue <code>empty</code></a></li>
                             <li><a href="offer-a.html?state=denied">Refus d'accès <code>denied</code></a></li>
                         </ul>
@@ -262,6 +279,7 @@
                         <ul class="hub-card__states">
                             <li><strong>#516 · #518</strong> <a href="mandate-listing.html?state=offers">Offres reçues <code>offers</code></a></li>
                             <li><strong>#516</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><strong>#519</strong> <a href="mandate-listing.html?state=fall-through">Sans suite, mandats rouverts <code>fall-through</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-listing.html?state=closed">Fermé, nomme l'offre et ses deux dates <code>closed</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                             <li><a href="mandate-listing.html?state=empty">Aucune offre <code>empty</code></a></li>
@@ -298,6 +316,7 @@
                             <li><strong>#516</strong> <a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
+                            <li><strong>#519</strong> <a href="offer-b.html?state=sans-suite">Sans suite, sans action <code>sans-suite</code></a></li>
                             <li><strong>#520</strong> <a href="offer-b.html?state=closed">Location conclue, sans action <code>closed</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=refused">Refusée <code>refused</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
@@ -391,7 +410,9 @@
                 <div class="hub-grid">
                     <article class="card hub-card">
                         <h3>8. Annonce publique</h3>
-                        <p class="hub-note">Publiée, sous offre (visible et visitable), fermée — location et vente.</p>
+                        <p class="hub-note">Publiée, sous offre (visible et visitable), fermée — location et vente.
+                            L'état <code>published</code> est aussi la vue publique après une <em>Sans suite</em>
+                            (#519) : pas de <em>Sous offre</em>, prix et action de visite inchangés.</p>
                         <ul class="hub-card__states">
                             <li><a href="listing-public.html?state=published">Publiée <code>published</code></a></li>
                             <li><strong>#517</strong> <a href="listing-public.html?state=under-offer">Sous offre <code>under-offer</code></a></li>

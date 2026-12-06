@@ -22,6 +22,7 @@
     competing offer closed by the acceptance shows its reason and no action); with-owner, with-owner-sale,
     relay-form, relay-form-sale and expired add the owner's seven-day deadline (#518, a date only; the expired
     state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and Déclarer le refus de mon client);
+    sans-suite (#519: the fall-through, reason and précisions, no action);
     closed, closed-sale (#520: the accepted offer's deal is closed, no action).
     Layout (#527): the panel says the state in one sentence. "Mon client refuse" / "Déclarer le refus de mon client"
     relay the owner's answer, the decision this page exists for, so they stay in the panel beside "Transmettre"
@@ -131,6 +132,40 @@
                         <div class="mandate-panel__actions">
                             <a class="btn btn--outline" href="listing-public.html?state=under-offer">Voir l'annonce sous offre</a>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #519: the deal fell through. The offer keeps its accepted terms and both signatures; B has no action. -->
+            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, sans suite — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Sans suite</span>
+                </div>
+                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a> · acheteur : Sandrine Eboa</p>
+
+                <div class="alert alert--info">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title">Sans suite</h2>
+                        <p>L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et
+                            l'annonce a retiré la mention <em>Sous offre</em>. Aucune action n'est attendue de votre
+                            part.</p>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Déclarée le</dt>
+                                <dd class="review__value">20 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Motif</dt>
+                                <dd class="review__value">Le financement de l'acheteur est refusé</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Précisions</dt>
+                                <dd class="review__value">« La banque a refusé le prêt le 19 décembre. »</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
             </div>
@@ -589,6 +624,37 @@
 
             <section class="home-section offer-signatures" aria-labelledby="signatures-approved-title" data-screen-bar="approved" hidden>
                 <h2 id="signatures-approved-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">L'acheteur</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Mme Ngo Bassong</p>
+                            <p>Signée le 13 déc. 2026 à 16:45</p>
+                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- #519: the fall-through keeps both signatures; B reads the same proof under the Sans suite state. -->
+            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-title" data-screen-bar="sans-suite" hidden>
+                <h2 id="signatures-sans-suite-title">Signature</h2>
                 <article class="signature card">
                     <h3 class="signature__title">L'acheteur</h3>
                     <div class="signature-qr">

@@ -27,7 +27,7 @@
     match card shows the closed offer and "Faire une offre" again (#518); the buyer-stage expiry (offers-expired) is
     #515's and is never shown to B;
     stats, stats-one, stats-zero, stats-unavailable, stats-offers-only (#534: the activity line counts the offers);
-    under-offer (#516), closed, closed-sale, closed-legacy, closed-offer-unavailable (#520).
+    under-offer (#516), fall-through (#519), closed, closed-sale, closed-legacy, closed-offer-unavailable (#520).
     ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (offers) shows.
 -->
 <body data-page="mandate-search">
@@ -1155,6 +1155,116 @@
                             <p class="offer-row__facts">Refusée le 30 nov. 2026 · Conditions</p>
                             <p class="offer-row__context">Appartement 2 chambres · Akwa, Douala ·
                                 <a href="listing-public.html?state=published">annonce n° 2990</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- #519: the search mandate after a fall-through. Both mandates are approved again, so the header reads
+                 Actif (no Sous offre), the offer thread keeps the ended offer as Sans suite, and the accepted match's
+                 card carries it with Faire une offre. The competitor closed by the acceptance stays closed. -->
+            <div data-screen-state="fall-through" data-title="Sans suite — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="fall-through-offers-title">
+                    <h2 id="fall-through-offers-title">Offres</h2>
+                    <p class="section-intro">Les offres faites à votre client, de la plus récente à la plus ancienne.
+                        L'offre acceptée garde sa trace, sans suite.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=sans-suite">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">Sans suite</span>
+                            </div>
+                            <p class="offer-row__facts">Sans suite le 20 déc. 2026 · Financement de l'acheteur refusé</p>
+                            <p class="offer-row__context">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=closed-by-acceptance">Offre n° OFF-2026-000043 ·
+                                    230K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Votre client a accepté une autre offre · fermée le 13 déc. 2026</p>
+                            <p class="offer-row__context">Appartement 2 chambres · Akwa, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 3021</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-a.html?state=refused">Offre n° OFF-2026-000039 ·
+                                    240K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Refusée le 30 nov. 2026 · Conditions</p>
+                            <p class="offer-row__context">Appartement 2 chambres · Akwa, Douala ·
+                                <a href="listing-public.html?state=published">annonce n° 2990</a></p>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="fall-through-matches-title">
+                    <h2 id="fall-through-matches-title">Biens correspondants</h2>
+                    <p class="section-intro">Le bien est de nouveau disponible : sa carte reprend <em>Faire une
+                        offre</em>, sur le même bien accepté.</p>
+                    <ul class="match-list">
+                        <li class="card match-card" id="match-9008-fall-through">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-line">
+                                        <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                        <a class="match__offer-link" href="offer-a.html?state=sans-suite">Offre n°
+                                            OFF-2026-000042</a>
+                                        <span class="status-tag status-tag--warning">Sans suite</span>
+                                    </p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9011-fall-through">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Appartement
+                                    2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h3>
+                                <span class="status-tag status-tag--success">Intéressé</span>
+                            </div>
+                            <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
+                            <div class="match__offer">
+                                <div class="match__offer-box">
+                                    <p class="match__offer-none">
+                                        <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                        Aucune offre
+                                    </p>
+                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                       href="offer-form.html?state=rental">Faire une offre</a>
+                                </div>
+                            </div>
+                        </li>
+                        <li class="card match-card" id="match-9014-fall-through">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span
+                                    class="visually-hidden">, annonce n° 3008</span></a></h3>
+                                <span class="status-tag status-tag--info">Nouveau</span>
+                            </div>
+                            <p class="offer-row__facts">Bonamoussadi, Douala · <strong>150K FCFA / mois</strong></p>
+                            <p class="offer-row__context">Annonce n° 3008 · studio · envoyé le 8 déc. 2026</p>
                         </li>
                     </ul>
                 </section>

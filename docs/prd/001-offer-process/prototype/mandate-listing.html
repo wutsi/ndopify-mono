@@ -17,7 +17,8 @@
 <!--
     Screen 5 — the listing mandate's Offres reçues thread (PRD-001 §6). B sees the offers from the buyer's approval
     onwards, opens one to forward it to the owner, and follows the answer. States: offers (default), under-offer,
-    closed, closed-sale (#520), empty, unavailable. No Accepter: the owner answers on the e-signature portal.
+    fall-through (#519), closed, closed-sale (#520), empty, unavailable. No Accepter: the owner answers on the
+    e-signature portal.
     #518: the offers thread shows the owner deadline on the with-owner row (réponse attendue avant le ...) and the
     owner-expired row (Expirée, warning, délai dépassé le ...), which opens B's expired page.
     #534: stats, stats-one, stats-zero, stats-unavailable — the listing's activity line counts its received offers.
@@ -160,6 +161,58 @@
                             </div>
                             <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- #519: the listing mandate after a fall-through. It is active again: no Sous offre banner, no action.
+                 The received-offer row keeps the ended offer as Sans suite with the declaration date and reason. -->
+            <div data-screen-state="fall-through" data-title="Sans suite — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="home-section" aria-labelledby="fall-through-received-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="fall-through-received-title">Offres reçues</h2></div>
+                    </div>
+                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
+                        ancienne. L'agent de l'acheteur a mis fin au projet : aucune action n'est attendue de votre
+                        part.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=sans-suite">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Sans suite</span>
+                            </div>
+                            <p class="offer-row__facts">Sandrine Eboa · sans suite le 20 déc. 2026 · Financement de
+                                l'acheteur refusé</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048 ·
+                                    300K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Georges Nkoulou · fermée par l'acceptation de l'offre n° OFF-2026-000042</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
+                                    290K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                         </li>
                     </ul>
                 </section>
