@@ -4634,6 +4634,16 @@
                 // keeps the offer page.
                 link.href = listingSide ? "offer/received.html?id=" + encodeURIComponent(offer.id)
                     : "offer/show.html?id=" + encodeURIComponent(offer.id);
+                // #516: the under-offer thread shows display copies of the accepted, closed and refused offers; each
+                // row opens the page in that sampled state, not in the stored offer's ordinary state.
+                if (mode === "under-offer") {
+                    var rowState = {
+                        OWNER_APPROVED: listingSide ? "approved" : "accepted",
+                        CLOSED_BY_ACCEPTANCE: "closed-by-acceptance",
+                        OWNER_REFUSED: "refused"
+                    }[offer.status];
+                    if (rowState) link.href += "&state=" + rowState;
+                }
                 link.textContent = "Offre n° " + offer.id + " · " + offerAmount(offer, true);
                 var tag = listingSide ? offerTag(offer, { a: false, b: true })
                     : offerTag(offer, { a: true, b: !!offer.selfB });
@@ -10016,6 +10026,9 @@
             record.answeredBy = "OWNER_AGENT";
             record.relayedBy = "Marlyse Tchana";
             record.status = "OWNER_REFUSED";
+            // Persist B's relayed refusal before the redirect: the canned `refused` sample only fills an answer the
+            // stored record does not already carry.
+            saveOfferRecord(record);
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
                 "&state=refused&flash=refused-relay";
         });
