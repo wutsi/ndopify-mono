@@ -239,6 +239,19 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `approved landlord - published listing - the activity line counts the received offers`() {
+        publishedListing()
+        doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed()), VisitFixtures.summary(VisitFixtures.completed())))
+            .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT), receivedSummary(OfferStatus.WITH_OWNER, id = 8011)))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+
+        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites · 2\u00A0offres", view.stats)
+    }
+
+    @Test
     fun `approved landlord - published listing - visits unavailable, interest still shown`() {
         publishedListing()
         doThrow(ResourceAccessException("down"))
