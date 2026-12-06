@@ -10,6 +10,18 @@ import org.springframework.data.repository.CrudRepository
 import org.springframework.stereotype.Repository
 import java.util.Date
 
+/** Number of offers of a mandate, whatever their state. */
+interface MandateOfferCount {
+    val mandateId: Long
+    val total: Long
+}
+
+/** Number of offers a listing received. */
+interface ListingOfferCount {
+    val listingId: Long
+    val total: Long
+}
+
 @Repository
 interface OfferRepository : CrudRepository<OfferEntity, Long> {
     /** The offers of a mandate, newest first: the *Offres* thread's page. */
@@ -17,6 +29,13 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
 
     /** The whole set of a mandate's offers, for the thread's total. */
     fun countByMandateId(mandateId: Long): Long
+
+    /** The offers of each mandate, whatever their state: the search mandates' activity line. */
+    @Query(
+        "SELECT o.mandate.id AS mandateId, COUNT(o) AS total FROM OfferEntity o " +
+            "WHERE o.mandate.id IN :mandateIds GROUP BY o.mandate.id"
+    )
+    fun countByMandateIds(mandateIds: Collection<Long>): List<MandateOfferCount>
 
     /**
      * The mandate's offers in [statuses] on the listing, oldest first: the one-open-offer check, which then leaves out
@@ -37,6 +56,16 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
 
     /** The whole received set of a listing, for the thread's total. */
     fun countByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): Long
+
+    /** The offers each listing received ([statuses], `OfferStatuses.RECEIVED`): the listing mandates' activity line. */
+    @Query(
+        "SELECT o.listing.id AS listingId, COUNT(o) AS total FROM OfferEntity o " +
+            "WHERE o.listing.id IN :listingIds AND o.status IN :statuses GROUP BY o.listing.id"
+    )
+    fun countReceivedByListingIds(
+        listingIds: Collection<Long>,
+        statuses: Collection<OfferStatus>,
+    ): List<ListingOfferCount>
 
     /** A listing's offers in [statuses], no page: the acceptance closes its other open offers. */
     fun findByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): List<OfferEntity>

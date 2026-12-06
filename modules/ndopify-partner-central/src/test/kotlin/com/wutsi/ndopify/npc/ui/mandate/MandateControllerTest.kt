@@ -230,12 +230,25 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
         val view = model(result)["mandateListing"] as MandateListingView
 
-        assertEquals("2 personnes intéressées · 2 visites", view.stats)
+        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites", view.stats)
         assertTrue(model(result)["listingProposals"] is ProposalsView)
         assertNull(model(result)["pendingVisit"])
         verify(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         // The agent is resolved once for the whole page, not again for the listing's clients.
         verify(currentAgent, times(1)).get()
+    }
+
+    @Test
+    fun `approved landlord - published listing - the activity line counts the received offers`() {
+        publishedListing()
+        doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed()), VisitFixtures.summary(VisitFixtures.completed())))
+            .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT), receivedSummary(OfferStatus.WITH_OWNER, id = 8011)))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+
+        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites · 2\u00A0offres", view.stats)
     }
 
     @Test
@@ -246,7 +259,7 @@ class MandateControllerTest {
 
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
-        assertEquals("2 personnes intéressées", view.stats)
+        assertEquals("2\u00A0personnes intéressées", view.stats)
     }
 
     @Test
@@ -765,7 +778,7 @@ class MandateControllerTest {
         )
         verify(listingClient).searchByIds(listOf(3041L, 3012L))
         assertNull(model(result)["dismissing"])
-        assertEquals("2 biens", (model(result)["searchStats"] as SearchStatsView).label)
+        assertEquals("2\u00A0biens", (model(result)["searchStats"] as SearchStatsView).label)
     }
 
     @Test
@@ -794,7 +807,37 @@ class MandateControllerTest {
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertEquals("2 biens · 1 intéressé · 2 visites", (model(result)["searchStats"] as SearchStatsView).label)
+        assertEquals("2\u00A0biens · 1\u00A0intéressé · 2\u00A0visites", (model(result)["searchStats"] as SearchStatsView).label)
+    }
+
+    @Test
+    fun `approved search - the search stats count the offers thread`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
+            .whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
+            .whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals(
+            "2\u00A0biens · 1\u00A0intéressé · 2\u00A0offres",
+            (model(result)["searchStats"] as SearchStatsView).label,
+        )
+    }
+
+    @Test
+    fun `approved search - the offers can't be read - no offer segment`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED), matchB))
+            .whenever(matchClient).search(any(), any(), any())
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val stats = model(result)["searchStats"] as SearchStatsView
+        assertEquals("2\u00A0biens · 1\u00A0intéressé", stats.label)
+        assertTrue(stats.shown)
     }
 
     @Test

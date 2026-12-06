@@ -546,11 +546,11 @@ class HomeTemplateTest {
         doReturn(listOf(MandateSummariesTest.summary(landlord))).whenever(mandateClient).active(AGENT.id)
         doReturn(listOf(ListingSummary(id = 501, mandateId = 203, status = ListingStatus.PUBLISHED)))
             .whenever(listingClient).searchByMandates(any(), any())
-        doReturn(mapOf(501L to ListingStats(501, 2, 1, 2))).whenever(listingClient).stats(listOf(501L))
+        doReturn(mapOf(501L to ListingStats(501, 2, 1, 2, 3))).whenever(listingClient).stats(listOf(501L))
 
         val card = render(get("/")).selectFirst("[data-mandate-card]")!!
 
-        assertEquals("2 personnes intéressées · 3 visites", card.selectFirst("[data-listing-stats] > span > span:last-child")?.text())
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres", card.selectFirst("[data-listing-stats] > span > span:last-child")?.wholeText())
     }
 
     @Test
@@ -570,14 +570,14 @@ class HomeTemplateTest {
     fun `signed search - activity line`() {
         val search = MandateCardsTest.MANDATE.copy(id = 203, status = MandateStatus.APPROVED)
         doReturn(listOf(MandateSummariesTest.summary(search))).whenever(mandateClient).active(AGENT.id)
-        doReturn(mapOf(203L to MandateStats(203, 3, 1, 1, 2))).whenever(mandateClient).stats(any())
+        doReturn(mapOf(203L to MandateStats(203, 3, 1, 1, 2, offers = 2))).whenever(mandateClient).stats(any())
 
         val card = render(get("/")).selectFirst("[data-mandate-card]")!!
 
         val stats = card.selectFirst("[data-search-stats]")!!
         val link = stats.selectFirst("[data-search-stats-link]")!!
         assertEquals("/mandates/203#matches-title", link.attr("href"))
-        assertEquals("3 biens · 1 intéressé · 3 visites", link.text())
+        assertEquals("3\u00A0biens · 1\u00A0intéressé · 3\u00A0visites · 2\u00A0offres", link.wholeText())
         assertNull(card.selectFirst("[data-matches]"))
         assertNull(card.selectFirst("[data-proposals]"))
         assertNull(card.selectFirst(".mandate-card__next"))

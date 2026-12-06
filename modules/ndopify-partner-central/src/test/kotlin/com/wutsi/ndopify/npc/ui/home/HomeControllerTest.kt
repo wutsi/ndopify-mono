@@ -427,7 +427,7 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         verify(mandateClient).stats(listOf(203L, 204L))
-        assertEquals("2 biens · 1 intéressé · 2 visites", mandates(result).first { it.id == 203L }.searchStats?.label)
+        assertEquals("2\u00A0biens · 1\u00A0intéressé · 2\u00A0visites", mandates(result).first { it.id == 203L }.searchStats?.label)
         assertEquals(
             "Aucun bien correspondant pour l'instant",
             mandates(result).first { it.id == 204L }.searchStats?.label,
@@ -534,7 +534,7 @@ class HomeControllerTest {
 
         verify(listingClient).stats(listOf(501L, 502L))
         val cards = mandates(result).associateBy { it.id }
-        assertEquals("2 personnes intéressées · 3 visites", cards[205L]?.stats)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", cards[205L]?.stats)
         assertEquals("Aucune personne intéressée pour l'instant · Aucune visite", cards[206L]?.stats)
         assertNull(cards[207L]?.stats)
     }

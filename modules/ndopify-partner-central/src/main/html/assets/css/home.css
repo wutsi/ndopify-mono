@@ -486,13 +486,14 @@
     flex: none;
 }
 
-/* A signed search: its pool, the client's interest and its visits — one line, even on a phone. */
+/* A signed search: its pool, the client's interest, its visits and its offers. It wraps on a phone, a segment never
+   splitting (its number and word are joined by a no-break space). */
 .search-stats {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
+    align-items: flex-start;
     gap: var(--space-1) var(--space-2);
     font-size: var(--step-hint);
-    white-space: nowrap;
 }
 
 .search-stats .icon {
@@ -502,9 +503,6 @@
 .search-stats > a > span,
 .search-stats > span:not(.visually-hidden) {
     min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
 }
 
 .search-stats > a {

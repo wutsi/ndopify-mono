@@ -782,7 +782,7 @@ class ListingViewsTest {
         val listing = COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT)
         val stats = ListingStatsView.of(ListingStats(501, 1, 0, 1))
 
-        assertEquals("1 personne intéressée · 1 visite", ListingViews.forMandate(approved, 501, listing, formatter, stats)?.stats)
+        assertEquals("1\u00A0personne intéressée · 1\u00A0visite", ListingViews.forMandate(approved, 501, listing, formatter, stats)?.stats)
         assertNull(ListingViews.forMandate(approved, 501, COMPLETE, formatter, stats)?.stats)
     }
 
@@ -1088,7 +1088,7 @@ class ListingViewsTest {
         assertNotNull(view.published)
         assertEquals("Texte public", view.published.description)
         assertEquals("https://ndopify.com/douala/bonapriso/listing/501/appartement", view.publicUrl)
-        assertEquals("2 personnes intéressées · 3 visites", view.stats)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", view.stats)
         assertEquals(7, view.rows.size)
         assertEquals("/mandates/203", view.backUrl)
         assertFalse(view.readOnly)

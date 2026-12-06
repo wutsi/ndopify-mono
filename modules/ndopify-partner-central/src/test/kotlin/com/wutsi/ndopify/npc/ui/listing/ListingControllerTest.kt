@@ -173,11 +173,11 @@ class ListingControllerTest {
     @Test
     fun `published listing - activity line`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT)).whenever(listingClient).get(501)
-        doReturn(mapOf(501L to ListingStats(501, 2, 1, 2))).whenever(listingClient).stats(listOf(501L))
+        doReturn(mapOf(501L to ListingStats(501, 2, 1, 2, 3))).whenever(listingClient).stats(listOf(501L))
 
         val view = model(mvc.perform(get("/listings/501")).andReturn())["listing"] as ListingView
 
-        assertEquals("2 personnes intéressées · 3 visites", view.stats)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres", view.stats)
     }
 
     @Test

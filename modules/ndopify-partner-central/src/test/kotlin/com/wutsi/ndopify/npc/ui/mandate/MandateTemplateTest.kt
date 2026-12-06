@@ -1942,6 +1942,16 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `matches - activity line with offers`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
+            .whenever(offerClient).search(201L)
+
+        val label = render(APPROVED).selectFirst("[data-search-stats] > span > span:last-child")!!
+        assertEquals("1\u00A0bien · 1\u00A0intéressé · 2\u00A0offres", label.wholeText())
+    }
+
+    @Test
     fun `matches - activity line with visits but no pool`() {
         doReturn(VisitFixtures.NOW).whenever(clock).millis()
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.REJECTED))

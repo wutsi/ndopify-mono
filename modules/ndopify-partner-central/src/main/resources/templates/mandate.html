@@ -36,7 +36,7 @@
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
   "searchStats" is a signed search's one-line activity in the approved panel (SearchStatsView: its pool, the
-  client's interest and its visits), null for any other mandate or when the matches can't be read.
+  client's interest, its visits and its offers), null for any other mandate or when the matches can't be read.
   A visit read is secondary: failing, the cards still render without their visit block, the section says the visits
   are unavailable, and no pending callout is shown. Past visits are never shown.
 */-->
@@ -222,10 +222,10 @@
                             <span th:text="${pendingVisit.label}">1 visite à confirmer · 8 h — Sandrine Eboa</span>
                             <svg class="icon mandate-pending__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
                         </a>
-                        <!-- A signed search: its pool, the client's interest and its visits, like the Espace agent's card. -->
+                        <!-- A signed search: its pool, the client's interest, its visits and its offers, like the Espace agent's card. -->
                         <p class="search-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
                             <svg th:replace="~{fragments/icon :: chart}"></svg>
-                            <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites</span></span>
+                            <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
                         </p>
                         <!--
                             A landlord's mandate only (LISTING): its listing. "Créer l'annonce" (POST /mandates/{id}/listing)

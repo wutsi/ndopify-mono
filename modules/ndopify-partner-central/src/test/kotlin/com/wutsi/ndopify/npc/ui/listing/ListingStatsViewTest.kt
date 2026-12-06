@@ -9,13 +9,37 @@ import kotlin.test.assertNull
 class ListingStatsViewTest {
     @Test
     fun label() {
-        assertEquals("2 personnes intéressées · 3 visites", ListingStatsView.of(ListingStats(501, 2, 1, 2))?.label)
-        assertEquals("1 personne intéressée · 1 visite", ListingStatsView.of(ListingStats(501, 1, 0, 1))?.label)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", ListingStatsView.of(ListingStats(501, 2, 1, 2))?.label)
+        assertEquals("1\u00A0personne intéressée · 1\u00A0visite", ListingStatsView.of(ListingStats(501, 1, 0, 1))?.label)
         assertEquals(
             "Aucune personne intéressée pour l'instant · Aucune visite",
             ListingStatsView.of(ListingStats(501, 0, 0, 0))?.label,
         )
-        assertEquals("2 personnes intéressées", ListingStatsView(MatchRules.interest(2), null).label)
+        assertEquals("2\u00A0personnes intéressées", ListingStatsView(MatchRules.interest(2), null, 0).label)
         assertNull(ListingStatsView.of(null))
+    }
+
+    @Test
+    fun `ends with the offers`() {
+        assertEquals(
+            "2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres",
+            ListingStatsView.of(ListingStats(501, 2, 1, 2, 3))?.label,
+        )
+    }
+
+    @Test
+    fun `one offer is singular`() {
+        assertEquals(
+            "2\u00A0personnes intéressées · 3\u00A0visites · 1\u00A0offre",
+            ListingStatsView.of(ListingStats(501, 2, 1, 2, 1))?.label,
+        )
+    }
+
+    @Test
+    fun `no offer, no segment`() {
+        assertEquals(
+            "2\u00A0personnes intéressées · 3\u00A0visites",
+            ListingStatsView.of(ListingStats(501, 2, 1, 2, 0))?.label,
+        )
     }
 }

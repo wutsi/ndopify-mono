@@ -492,7 +492,7 @@ class MandateController(
         )
         model.addAttribute(
             "searchStats",
-            if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats) } else null,
+            if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats, offers?.size) } else null,
         )
         var pendingVisit: PendingVisitView? = null
         if (matched) {
@@ -538,7 +538,7 @@ class MandateController(
         model.addAttribute("currency", formatter().currency())
         val clients = listing?.let { listingClients(agent, it, coBrokerage) }
         val listingStats = clients?.let {
-            ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats)
+            ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats, received?.size ?: 0)
         }
         model.addAttribute(
             "mandateListing",
