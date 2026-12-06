@@ -25,6 +25,9 @@
     States: cards (default: with and without offers, singular), stats-unavailable (GET /v1/mandates/stats and
     /v1/listings/stats can't be read: every line is left out, as today). Only the Mes mandats section is shown; the
     rest of the Espace agent is unchanged.
+    #550 adds under-offer: the mandates in UNDER_OFFER (search and listing) after every APPROVED (Actif) card, each
+    with the Sous offre tag (success); the listing keeps its published line and activity, the search has no activity
+    line (MatchRules.matched = APPROVED only).
 -->
 <body data-page="agent-home">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -540,6 +543,162 @@
                                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
                                     <a href="mandate-listing.html?state=stats-zero" data-listing-number>Annonce</a>
                                     <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                            </article>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- #550: the mandates under offer, listed after every Actif card. A SEARCH mandate under offer keeps a
+                 search card's facts and drops the activity line (production keeps MatchRules.matched = APPROVED only);
+                 a LISTING mandate under offer keeps its published listing line and its #534 activity, still PUBLISHED. -->
+            <div data-screen-state="under-offer" data-title="Sous offre — Mes mandats — Ndopify Partner Central" data-state-label="Sous offre, recherche et annonce — #550" hidden>
+                <section class="home-section" aria-labelledby="mandates-under-offer-title">
+                    <h2 id="mandates-under-offer-title">Mes mandats</h2>
+                    <p>Les mandats que vous suivez, de leur approbation par le client jusqu'à leur fermeture.</p>
+
+                    <ul class="assignments" data-mandates>
+                        <!-- Actif 1/2 (search): every Actif card stays above the Sous offre ones. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="209">
+                            <article aria-labelledby="mandate-209-uo-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-209-uo-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=stats-one">Yannick Mballa</a>
+                                            <span class="mandate-card__kind">Locataire · Studio</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonamoussadi</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>150K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="search-stats mandate-card__search-stats" data-search-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span class="visually-hidden">Activité de la recherche : </span>
+                                    <a href="mandate-search.html?state=stats-one#matches-stats-one-title" data-search-stats-link><span>12&nbsp;biens&nbsp;· 1&nbsp;intéressé&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></a>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Actif 2/2 (listing): its published line and activity are unchanged. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="211">
+                            <article aria-labelledby="mandate-211-uo-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-211-uo-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=stats-one">Emmanuel Tchoua</a>
+                                            <span class="mandate-card__kind">Propriétaire · Villa</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Actif</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bastos</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>850K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=stats-one" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                                <p class="listing-stats" data-listing-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></span>
+                                </p>
+                            </article>
+                        </li>
+                        <!-- Sous offre — search: the card's status is Sous offre; no search activity line (AC-5). -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="204">
+                            <article aria-labelledby="mandate-204-uo-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-204-uo-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="search"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-search.html?state=under-offer">Sandrine Eboa</a>
+                                            <span class="mandate-card__kind">Locataire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Sous offre</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonapriso</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Budget</dt>
+                                        <dd>250K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Emménagement</dt>
+                                        <dd>Dans 1 à 3 mois</dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        </li>
+                        <!-- Sous offre — listing: the listing is still PUBLISHED, so it keeps its line and activity. -->
+                        <li class="mandate-card" data-mandate-card data-mandate-id="203">
+                            <article aria-labelledby="mandate-203-uo-title">
+                                <div class="assignment__head">
+                                    <h3 id="mandate-203-uo-title" class="assignment__type mandate-title">
+                                        <span class="mandate-title__icon" data-mandate-kind="listing"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14.5 8.5l2 2"/></svg></span>
+                                        <span class="mandate-title__text">
+                                            <a class="mandate-card__link" href="mandate-listing.html?state=under-offer">Mme Ngo Bassong</a>
+                                            <span class="mandate-card__kind">Propriétaire · Appartement</span>
+                                            <span class="status-tag status-tag--type" data-deal-tag>Location</span>
+                                        </span>
+                                    </h3>
+                                    <p class="status-tag status-tag--success">Sous offre</p>
+                                </div>
+                                <dl class="assignment__facts">
+                                    <div>
+                                        <dt>Secteur</dt>
+                                        <dd>Bonapriso</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Loyer</dt>
+                                        <dd>300K FCFA / mois</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Disponibilité</dt>
+                                        <dd>Dans moins de 1 mois</dd>
+                                    </div>
+                                </dl>
+                                <p class="mandate-card__listing" data-listing-line>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
+                                    <a href="mandate-listing.html?state=under-offer" data-listing-number>Annonce</a>
+                                    <span class="status-tag status-tag--success" data-listing-status-tag>Publiée</span>
+                                </p>
+                                <p class="listing-stats" data-listing-stats>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                                    <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 3&nbsp;offres</span></span>
                                 </p>
                             </article>
                         </li>

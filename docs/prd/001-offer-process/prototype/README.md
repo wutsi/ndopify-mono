@@ -5,8 +5,8 @@ decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-sign
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#518** and **#519** (the current slices); #514's, #515's, #516's, #517's, #520's, #527's, #534's, #535's and #543's are the approved
-  baseline.
+  **#550** (the current slice); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
+  #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`; production renders all three on the server.
@@ -767,6 +767,55 @@ baseline. (8) No e-mail or notification, and the buyer's/owner's e-signature pag
 view exists in the prototype (the baseline records none); B's `sans-suite` page is the sample for any reader who is not
 A, and it has no action.
 
+**This slice — story #550** (the home lists the mandates under offer in *Mes mandats*; PRD-001 §6, 2026-12-06). The
+#534 cards are the baseline and are not redesigned: the `under-offer` state is the same card anatomy, one status badge
+per card and two card behaviours.
+
+- **The state.** `mandates.html?state=under-offer` lists, after two *Actif* cards (Yannick Mballa, a search; Emmanuel
+  Tchoua, a listing), a SEARCH mandate under offer (Sandrine Eboa, mandate 204) with the *Sous offre* tag, a search
+  card's facts and **no** `[data-search-stats]` line, then a LISTING mandate under offer (Mme Ngo Bassong, mandate 203)
+  with the same tag, a listing card's facts, its `[data-listing-line]` (*Annonce* + *Publiée*) and its
+  `[data-listing-stats]` line (« 2 personnes intéressées · 3 visites · 3 offres »). Both open the mandate page
+  (`mandate-search.html?state=under-offer`, `mandate-listing.html?state=under-offer`).
+- **The rank (AC-3).** The under-offer cards come after every *Actif* card, so a newer under-offer card still comes
+  after an older *Actif* one; the sample puts two *Actif* cards first to show it. The card shows no date, so the order
+  is the rank.
+- **Unchanged (AC-6).** The `cards` default and `stats-unavailable` keep their cards, lines and statuses. A listing
+  under offer is still PUBLISHED: its listing line reads *Publiée* (the existing sub-line, not a new listing status)
+  and its activity line is the #534 one. The tag is `status-tag--success`, as on `mandate-search.html?state=under-offer`
+  and `mandate-listing.html?state=under-offer`.
+- **No new component, token or CSS.** No new hex, size, radius or spacing; `app.css` is unchanged.
+
+**#550 states.** `mandates.html`: `under-offer`; the default `cards` and `stats-unavailable` are unchanged. Linked from
+`index.html`, marked **#550**.
+
+**#550 journey and risk (UX-1, UX-2).** A scans *Mes mandats* on a phone between visits; the risk is a mandate under
+offer that looks like the others and gets no follow-up, or a search under offer whose activity line suggests matching is
+still the next step. The *Sous offre* badge names the state at a glance; the listing card keeps its announcement and
+activity, and a search under offer drops the search line (production keeps `MatchRules.matched` = APPROVED only) so the
+card never claims matching is still the work. States covered: default (`cards`), under offer (search and listing), and
+the unchanged `stats-unavailable`; the page has no empty, loading, error or denied state of its own (the baseline's).
+
+**#550 reuse (DS-1, DS-2).** No new component, variant, token or CSS. The cards reuse `.mandate-card`,
+`.assignment__head` / `__facts`, `.mandate-title*`, `.mandate-card__link`, `.mandate-card__listing`, `.listing-stats`
+and `.status-tag--success` / `--type`, with the shipped icons and DESIGN.md's list-card content order (title link,
+facts, status badge, the listing sub-line).
+
+**#550 critique (UX-4).** `impeccable detect` ran on `mandates.html`, `index.html` and `assets/css/app.css`: only the
+standing findings — Montserrat (DESIGN.md's body face), the info list's `md` row padding, the shipped monospace hash
+(`design-system-font`), the 13 px `.search-stats` line under 360 px (`design-system-font-size`) and the hub's em-dash
+advisory. No new finding and no new CSS. `impeccable shot` has no Chrome/Chromium here (as in #515/#518/#519), so the
+390/768/1440 px pass is a CSS/structure review: one column, the card facts stack below 640 px, the badge keeps its word,
+and the listing line and its activity wrap inside the card; 768 and 1440 px widen the same column. No horizontal
+overflow. The reviewer should still glance at 390 px in a device emulator and with JavaScript off.
+
+**#550 assumptions.** (1) The under-offer cards use the existing mandate samples (204 search, 203 listing), while the
+two *Actif* cards above them are other existing samples (209, 211): one mandate cannot be both. (2) The rank is the card
+order; no date is shown, so the sample demonstrates *Sous offre* after *Actif* without showing acceptance recency. (3)
+A search under offer shows no activity line at all, not a line without its offer segment, because production keeps
+`MatchRules.matched` = APPROVED only (AC-5). (4) One status badge per card: *Sous offre* is the card's status; the
+listing's *Publiée* stays the existing sub-line.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -868,6 +917,8 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 | 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
 | 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline, confirmed for **#520**; `published` is also the **#519** fall-through state |
 |   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
+| 10 | Mes mandats (cartes) | `mandates.html` | `cards` (default), `stats-unavailable` | **#534** |
+|   |   |   | `under-offer` (the *Sous offre* search and listing after every *Actif* card) | **#550** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
 **#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
@@ -1492,12 +1543,12 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #519: fall-through; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #519: fall-through; #520: closed, closed-sale)
-  mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
+  mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
   offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
