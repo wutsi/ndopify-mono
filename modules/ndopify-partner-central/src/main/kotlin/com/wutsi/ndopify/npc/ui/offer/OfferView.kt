@@ -91,7 +91,10 @@ data class OfferView(
  * QR link's accessible name are built here, once, so the page repeats one block per signer without a per-signer copy.
  */
 data class OfferSignatureView(
-    /** The signer's side: *Votre client* for the buyer; *Signataire* for a role the page doesn't know yet. */
+    /**
+     * The signer's side: *Votre client* for the buyer, *Le propriétaire* (*Le vendeur* on a sale) for the owner,
+     * *Signataire* for a role the page doesn't know yet.
+     */
     val roleLabel: String,
     val legalName: String,
     val decidedAt: String,

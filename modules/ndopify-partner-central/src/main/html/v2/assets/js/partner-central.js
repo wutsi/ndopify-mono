@@ -6102,8 +6102,8 @@
         }
 
         // #543: one signature block per signer, the shipped .signature-qr inside a card; the same markup repeats for
-        // every signed signature (the buyer today, the owner with #516). The QR image alone is the link and its alt
-        // names the signer, so two blocks stay distinct.
+        // every signed signature. The QR image alone is the link and its alt names the signer, so two blocks stay
+        // distinct.
         var SIGNED_STATUSES = ["BUYER_SIGNED", "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED",
             "CLOSED_BY_ACCEPTANCE"];
 
