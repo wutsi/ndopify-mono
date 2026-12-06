@@ -25,6 +25,8 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -148,6 +150,13 @@ class MatchRejectionReasonConverter :
 // offer
 @Converter(autoApply = true)
 class OfferStatusConverter : EnumConverter<OfferStatus>(OfferStatus::class.java, OfferStatus.UNKNOWN)
+
+// The close reason and the refusal reason are optional (null when not set)
+@Converter(autoApply = true)
+class OfferCloseReasonConverter : EnumConverter<OfferCloseReason>(OfferCloseReason::class.java, null)
+
+@Converter(autoApply = true)
+class OfferRefusalReasonConverter : EnumConverter<OfferRefusalReason>(OfferRefusalReason::class.java, null)
 
 @Converter(autoApply = true)
 class OfferSignatureRoleConverter :

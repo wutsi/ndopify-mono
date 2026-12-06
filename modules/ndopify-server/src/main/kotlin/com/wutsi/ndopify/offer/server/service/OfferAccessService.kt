@@ -1,29 +1,36 @@
 package com.wutsi.ndopify.offer.server.service
 
+import com.wutsi.ndopify.agent.server.service.AgentService
 import com.wutsi.ndopify.customer.server.domain.CustomerEntity
 import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ForbiddenException
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
+import com.wutsi.ndopify.security.dto.JwtPrincipal
 import com.wutsi.ndopify.security.server.service.CallerService
 import org.springframework.stereotype.Service
 
 /**
- * Who may read, sign or refuse an offer through its buyer's link: the buyer himself — the search mandate's customer —
- * signed in to the e-signature portal, the only application that shows him the offer and asks his consent. **No admin
- * bypass, nobody answers on another's behalf**: not the agent, not an admin, not the buyer from another application.
- * The agent's side (send, read, withdraw) is `MandateAccessService`'s.
+ * Who may read or act on an offer through its whole handoff, which exposes a buyer's financial data: the search
+ * agent (A) reads and writes it, the listing agent (B) reads it to transmit or relay it, and the buyer and the owner
+ * answer from the e-signature portal. **No admin bypass on an act, nobody acts on another's behalf**: an admin reads,
+ * never edits, signs or refuses. The agent's mandate-level rules stay `MandateAccessService`'s.
  */
 @Service
 class OfferAccessService(
     private val callerService: CallerService,
     private val customerService: CustomerService,
+    private val agentService: AgentService,
 ) {
+    /** The customer an offer answers as, with the side of the handoff that customer is on. */
+    data class OfferParty(val role: OfferSignatureRole, val customer: CustomerEntity)
+
     /**
      * Returns the buyer: 401 without a token, 403 [ErrorCode.OFFER_ACCESS_DENIED] unless the token's application is
-     * `e-signature` and its party (through the membership) is the mandate customer's.
+     * `e-signature` and its party (through the membership) is the search mandate's customer.
      */
     fun ensureIsBuyer(offer: OfferEntity): CustomerEntity {
         val principal = callerService.getPrincipal()
@@ -39,5 +46,104 @@ class OfferAccessService(
         return customer
     }
 
+    /**
+     * Returns the owner: 401 without a token, 403 [ErrorCode.OFFER_ACCESS_DENIED] unless the token's application is
+     * `e-signature` and its party is the listing mandate's customer's.
+     */
+    fun ensureIsOwner(offer: OfferEntity): CustomerEntity {
+        val principal = callerService.getPrincipal()
+        if (principal.getApplication() != ApplicationCode.E_SIGNATURE) {
+            throw accessDenied()
+        }
+
+        val partyId = callerService.findPartyIdOrNull(principal)
+        val owner = customerService.findByIdOrNull(offer.listing.mandate.customerId) ?: throw accessDenied()
+        if (partyId == null || owner.party.id != partyId) {
+            throw accessDenied()
+        }
+        return owner
+    }
+
+    /**
+     * Returns which party the caller is: the buyer or the owner, from an `e-signature` token. 401 without a token, 403
+     * [ErrorCode.OFFER_ACCESS_DENIED] for anyone else — an agent, an admin, a customer of neither side.
+     */
+    fun ensureIsParty(offer: OfferEntity): OfferParty {
+        val principal = callerService.getPrincipal()
+        if (principal.getApplication() != ApplicationCode.E_SIGNATURE) {
+            throw accessDenied()
+        }
+
+        val partyId = callerService.findPartyIdOrNull(principal) ?: throw accessDenied()
+        buyer(offer, partyId)?.let { return OfferParty(OfferSignatureRole.BUYER, it) }
+        owner(offer, partyId)?.let { return OfferParty(OfferSignatureRole.OWNER, it) }
+        throw accessDenied()
+    }
+
+    /**
+     * For what only the search agent may do with the offer (forward it, edit or withdraw it): 401 without a token, 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for any other caller, an admin included — an admin never acts on an offer.
+     */
+    fun ensureIsSearchAgent(offer: OfferEntity) {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            throw mandateAccessDenied()
+        }
+
+        val agentId = findAgentId(principal)
+        if (agentId == null || agentId != offer.mandate.agentId) {
+            throw mandateAccessDenied()
+        }
+    }
+
+    /**
+     * For what only the listing agent may do with the offer (transmit it to the owner, relay the owner's refusal):
+     * 401 without a token, 403 [ErrorCode.MANDATE_ACCESS_DENIED] for any other caller, an admin included.
+     */
+    fun ensureIsListingAgent(offer: OfferEntity) {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            throw mandateAccessDenied()
+        }
+
+        val agentId = findAgentId(principal)
+        if (agentId == null || agentId != offer.listing.agent.id) {
+            throw mandateAccessDenied()
+        }
+    }
+
+    /**
+     * Returns whether the caller may edit the offer (the search agent) for a read: the search agent or the listing
+     * agent, or an admin (which reads without editing); 401 without a token, 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone else.
+     */
+    fun ensureCanRead(offer: OfferEntity): Boolean {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) {
+            return false
+        }
+
+        val agentId = findAgentId(principal) ?: throw mandateAccessDenied()
+        val searchAgent = agentId == offer.mandate.agentId
+        val listingAgent = agentId == offer.listing.agent.id
+        if (!searchAgent && !listingAgent) {
+            throw mandateAccessDenied()
+        }
+        return searchAgent
+    }
+
+    private fun buyer(offer: OfferEntity, partyId: Long): CustomerEntity? =
+        customerService.findByIdOrNull(offer.mandate.customerId)?.takeIf { it.party.id == partyId }
+
+    private fun owner(offer: OfferEntity, partyId: Long): CustomerEntity? =
+        customerService.findByIdOrNull(offer.listing.mandate.customerId)?.takeIf { it.party.id == partyId }
+
+    private fun findAgentId(principal: JwtPrincipal): Long? =
+        callerService.findPartyIdOrNull(principal)
+            ?.let { partyId -> agentService.findByPartyIdOrNull(partyId) }
+            ?.id
+
     private fun accessDenied() = ForbiddenException(error = Error(code = ErrorCode.OFFER_ACCESS_DENIED))
+
+    private fun mandateAccessDenied() = ForbiddenException(error = Error(code = ErrorCode.MANDATE_ACCESS_DENIED))
 }

@@ -28,6 +28,22 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
         statuses: Collection<OfferStatus>,
     ): List<OfferEntity>
 
+    /** The offers a listing received ([statuses], ex: `OfferStatuses.RECEIVED`), newest first: B's thread. */
+    fun findByListingIdAndStatusInOrderByIdDesc(
+        listingId: Long,
+        statuses: Collection<OfferStatus>,
+        page: Pageable,
+    ): List<OfferEntity>
+
+    /** The whole received set of a listing, for the thread's total. */
+    fun countByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): Long
+
+    /** A listing's offers in [statuses], no page: the acceptance closes its other open offers. */
+    fun findByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): List<OfferEntity>
+
+    /** A mandate's offers in [statuses], no page: the acceptance closes the buyer's other open offers. */
+    fun findByMandateIdAndStatusIn(mandateId: Long, statuses: Collection<OfferStatus>): List<OfferEntity>
+
     // Serializes the transitions of an offer (send, sign, refuse, withdraw, expire): each re-checks the status and the
     // deadline under the lock, so concurrent ones end in exactly one outcome. Take it before the offer is loaded in the
     // transaction: Hibernate doesn't refresh an entity it already holds.

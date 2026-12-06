@@ -3,6 +3,7 @@ package com.wutsi.ndopify.offer.server.domain
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import jakarta.persistence.CollectionTable
@@ -75,6 +76,16 @@ data class OfferEntity(
     val deadline: Date? = null,
     val withdrawnAt: Date? = null,
     val expiredAt: Date? = null,
+
+    /** Handed by its search agent to the listing's agent (or straight to the owner, see [transmittedAt]). */
+    val forwardedAt: Date? = null,
+
+    /** Handed by the listing's agent to the owner, waiting for his answer. */
+    val transmittedAt: Date? = null,
+
+    /** Closed by the handoff without an answer, with [closeReason]; an owner answer leaves it null. */
+    val closedAt: Date? = null,
+    val closeReason: OfferCloseReason? = null,
 
     /** SHA-256 of the terms and figures frozen at sending (`OfferHasher.contentHash`); stored only. */
     val contentHash: String? = null,

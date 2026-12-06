@@ -10,7 +10,23 @@ import java.util.Date
  */
 object OfferStatuses {
     /** An open offer holds its property: at most one per mandate × listing. The others are closed and final. */
-    val OPEN = setOf(OfferStatus.DRAFT, OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED)
+    val OPEN = setOf(
+        OfferStatus.DRAFT,
+        OfferStatus.AWAITING_BUYER,
+        OfferStatus.BUYER_SIGNED,
+        OfferStatus.WITH_AGENT,
+        OfferStatus.WITH_OWNER,
+    )
+
+    /** The offers a listing received, whatever their outcome: B's received thread and its page. */
+    val RECEIVED = setOf(
+        OfferStatus.BUYER_SIGNED,
+        OfferStatus.WITH_AGENT,
+        OfferStatus.WITH_OWNER,
+        OfferStatus.OWNER_APPROVED,
+        OfferStatus.OWNER_REFUSED,
+        OfferStatus.CLOSED_BY_ACCEPTANCE,
+    )
 
     /** Still awaiting its buyer past its deadline: the expiry job has not closed it yet. */
     fun isLate(offer: OfferEntity, now: Date): Boolean =
