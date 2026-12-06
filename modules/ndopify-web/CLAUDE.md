@@ -27,7 +27,9 @@ Package `com.wutsi.ndopify.web`:
   `ListingPages` builds the `ListingPage` view (every text formatted, never `agentRemarks`); its body (head, gallery,
   content sections) is `templates/fragments/listing-body.html`, shared with `match.html`. A SOLD or RENTED listing keeps
   its public page, marked "Vendu"/"Loué": its price card and bottom bar show its last published listing price, never a
-  closing price, its conditions are left out, and it has no call to action. Its head badge « Propriété auditée »
+  closing price, its conditions are left out, and it has no call to action. While `page.underOffer` (#517) it says
+  *Sous offre* beside the price, with the short note and the info alert, keeping its visit action; a SOLD/RENTED
+  listing never shows it. Its head badge « Propriété auditée »
   (`fragments/listing-body.html`, shared with `match.html`) is green when the owner's identity and title were verified
   at publication (`ListingPage.ownershipVerified`) and yellow when only the agent's audit exists, with a
   visually-hidden « propriétaire non vérifié » so the state never rests on colour; a listing with no audit date renders
