@@ -115,7 +115,7 @@ class ReceivedOfferController(
             OfferRead.Unavailable -> return unavailable(model)
         }
         val listing = loadListing(offer.listingId) ?: return denied(model)
-        if (listing.mandateId != mandate.id || offer.status !in RECEIVED) {
+        if (listing.mandateId != mandate.id || !received(offer)) {
             return denied(model)
         }
 
@@ -234,6 +234,10 @@ class ReceivedOfferController(
             LOGGER.warn("Offer $offerId not read: ${ex.message}")
             OfferRead.Unavailable
         }
+
+    /** As ndopify-server's received thread: [RECEIVED], or an expiry that reached the owner (never a buyer's). */
+    private fun received(offer: Offer): Boolean =
+        offer.status in RECEIVED || (offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)
 
     private fun back(mandateId: Long, offerId: Long, outcome: String? = null): String =
         "redirect:/mandates/$mandateId/offers-received/$offerId" + (outcome?.let { "?outcome=$it" } ?: "")

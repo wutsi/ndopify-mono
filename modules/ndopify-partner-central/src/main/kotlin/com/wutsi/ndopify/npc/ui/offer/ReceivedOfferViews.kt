@@ -61,13 +61,14 @@ object ReceivedOfferViews {
             buyerSignature = buyerSignature?.let { OfferViews.signatureView(it, formatter) },
             buyerApprovedAt = buyerSignature?.let { formatter.date(it.decidedAt) },
             transmittedAt = offer.transmittedAt?.let { OfferViews.dateTime(it, formatter) },
+            ownerDeadline = offer.ownerDeadline?.let { formatter.date(it) },
             ownerSignature = ownerSignature?.let { OfferViews.signatureView(it, formatter) },
             ownerApprovedAt = ownerSignature?.let { formatter.date(it.decidedAt) },
             ownerRefusal = ownerRefusal?.let { OfferViews.refusalView(it, formatter) },
             closedAt = offer.closedAt?.let { OfferViews.dateTime(it, formatter) },
             closeReasonLabel = closeReasonLabel(offer.closeReason),
             transmittable = actor && offer.status == OfferStatus.WITH_AGENT,
-            relayable = actor && offer.status in OfferViews.RELAYABLE,
+            relayable = actor && OfferViews.relayable(offer),
             listingMandateId = listingMandateId,
         )
     }
@@ -126,7 +127,11 @@ object ReceivedOfferViews {
         val changed = formatter.date(offer.modifiedAt)
         return when (offer.status) {
             OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT -> signed ?: "signée le $changed"
-            OfferStatus.WITH_OWNER -> "transmise au propriétaire le $changed · réponse attendue"
+            OfferStatus.WITH_OWNER -> offer.ownerDeadline?.let { "réponse attendue avant le " + formatter.date(it) }
+                ?: "transmise au propriétaire le $changed · réponse attendue"
+            // #518: the owner let his deadline pass (a buyer-stage expiry is never B's to read)
+            OfferStatus.EXPIRED -> offer.ownerDeadline?.let { "délai dépassé le " + formatter.date(it) }
+                ?: "reçue le $changed"
             OfferStatus.OWNER_APPROVED -> offer.closedAt?.let { "clôturée le " + formatter.date(it) }
                 ?: ("accord du propriétaire le " + (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed))
             // The summary carries no reason: the row keeps the date, the reason stays on B's offer page.
@@ -170,6 +175,7 @@ object ReceivedOfferViews {
         OfferStatus.BUYER_SIGNED to "buyer-signed",
         OfferStatus.WITH_AGENT to "to-send",
         OfferStatus.WITH_OWNER to "with-owner",
+        OfferStatus.EXPIRED to "expired",
         OfferStatus.OWNER_APPROVED to "owner-approved",
         OfferStatus.OWNER_REFUSED to "owner-refused",
         OfferStatus.CLOSED_BY_ACCEPTANCE to "closed-by-acceptance",

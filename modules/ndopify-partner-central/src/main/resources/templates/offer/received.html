@@ -118,6 +118,39 @@
                                th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Mon
                                 client refuse</a>
                         </div>
+                        <dl class="review review--reference signature-list" th:if="${received.ownerDeadline}">
+                            <div class="review__item">
+                                <dt class="review__term">Réponse attendue avant le</dt>
+                                <dd class="review__value" th:text="${received.ownerDeadline}">18 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <!--/*
+                    #518: the owner let his deadline pass. B may still declare the refusal he heard; the offer is
+                    never accepted for him.
+                */-->
+                <div class="alert alert--warning" th:if="${received.state == 'expired'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Délai dépassé</h2>
+                        <p>Votre propriétaire n'a pas répondu à temps.</p>
+                        <div class="mandate-panel__actions" th:if="${received.relayable}">
+                            <a class="btn btn--danger" data-received-relay-open
+                               th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Déclarer
+                                le refus de mon client</a>
+                        </div>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item" th:if="${received.transmittedAt}">
+                                <dt class="review__term">Transmise au propriétaire</dt>
+                                <dd class="review__value" th:text="${received.transmittedAt}">11 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.ownerDeadline}">
+                                <dt class="review__term">Délai dépassé le</dt>
+                                <dd class="review__value" th:text="${received.ownerDeadline}">18 déc. 2026</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
 

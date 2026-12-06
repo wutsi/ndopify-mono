@@ -107,6 +107,24 @@ class MandateOfferViewsTest {
         assertEquals("Non signée avant le ${FORMATTER.date(DEADLINE)}", row(OfferStatus.EXPIRED).dateLine)
     }
 
+    // #518: the owner's side is told apart from the buyer's by its deadline, never a second status.
+    @Test
+    fun `the owner's rows read the owner deadline`() {
+        assertEquals(
+            "Transmise au propriétaire le ${FORMATTER.date(SENT)} · réponse attendue avant le " +
+                FORMATTER.date(DEADLINE),
+            summaryRow(RENTAL_SUMMARY.copy(status = OfferStatus.WITH_OWNER, ownerDeadline = DEADLINE)).dateLine,
+        )
+        assertEquals(
+            "Délai dépassé le ${FORMATTER.date(DEADLINE)}",
+            summaryRow(RENTAL_SUMMARY.copy(status = OfferStatus.EXPIRED, ownerDeadline = DEADLINE)).dateLine,
+        )
+        assertEquals(
+            "Non signée avant le ${FORMATTER.date(DEADLINE)}",
+            summaryRow(RENTAL_SUMMARY.copy(status = OfferStatus.EXPIRED, deadline = DEADLINE)).dateLine,
+        )
+    }
+
     // #516: the handoff, the owner's answer and a closure read their step, at the summary's own date for that step.
     @Test
     fun `a handed-off, answered or closed offer reads its step and date`() {

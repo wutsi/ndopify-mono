@@ -6,9 +6,9 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 /**
  * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
  * buyer's frozen terms in full, his signature and the owner's answer. [state] picks the panel: `to-send` (with the
- * agent), `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`, `closed` (an accepted offer whose
- * deal closed at its price), or `other`. B transmits and relays; he never accepts, edits nor closes, and an admin
- * ([transmittable] and [relayable] false) only reads.
+ * agent), `with-owner`, `expired` (the owner's missed deadline, still relayable), `owner-approved`, `owner-refused`,
+ * `closed-by-acceptance`, `closed` (an accepted offer whose deal closed at its price), or `other`. B transmits and
+ * relays; he never accepts, edits nor closes, and an admin ([transmittable] and [relayable] false) only reads.
  */
 data class ReceivedOfferView(
     val id: Long,
@@ -37,6 +37,8 @@ data class ReceivedOfferView(
     val buyerApprovedAt: String? = null,
     /** "1 déc. 2026 à 09:14"; null until the offer reached the owner. */
     val transmittedAt: String?,
+    /** The owner's answer deadline, a date only; null until the offer reaches him. */
+    val ownerDeadline: String? = null,
     /** The owner's approval; null unless he accepted. */
     val ownerSignature: OfferSignatureView?,
     /** "13 déc. 2026"; the owner's approval date; null unless he accepted. */

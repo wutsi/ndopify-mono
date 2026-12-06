@@ -294,6 +294,11 @@ class OfferViewsTest {
         transmittedAt = forwarded,
         modifiedAt = forwarded,
     )
+    private val ownerExpiredOffer = withOwnerOffer.copy(
+        status = OfferStatus.EXPIRED,
+        ownerDeadline = DEADLINE,
+        expiredAt = DEADLINE,
+    )
     private val ownerApprovedOffer = withOwnerOffer.copy(
         status = OfferStatus.OWNER_APPROVED,
         signatures = listOf(OfferFixtures.SIGNATURE, ownerApproved),
@@ -374,6 +379,30 @@ class OfferViewsTest {
         assertTrue(view.relayable)
         assertNull(view.ownerSignature)
         assertNull(view.ownerRefusal)
+    }
+
+    @Test
+    fun `with the owner carries the owner deadline`() {
+        val view = handoff(withOwnerOffer.copy(ownerDeadline = DEADLINE))
+
+        assertEquals(FORMATTER.date(DEADLINE), view.ownerDeadline)
+        assertFalse(view.expiredByOwner)
+    }
+
+    @Test
+    fun `expired by the owner carries the owner deadline and the reoffer`() {
+        val view = handoff(ownerExpiredOffer)
+
+        assertEquals("expired", view.state)
+        assertTrue(view.expiredByOwner)
+        assertEquals(FORMATTER.date(DEADLINE), view.ownerDeadline)
+        assertEquals("/mandates/204/offers/new?match=9008", view.reofferUrl)
+    }
+
+    @Test
+    fun `expired by the owner is relayable, a buyer-stage expiry is not`() {
+        assertTrue(handoff(ownerExpiredOffer, listingAgent = true).relayable)
+        assertFalse(handoff(EXPIRED_OFFER, listingAgent = true).relayable)
     }
 
     @Test

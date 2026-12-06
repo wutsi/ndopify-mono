@@ -225,7 +225,7 @@
                         transmet au propriétaire, et l'offre ne se retire plus.</p>
                 </section>
 
-                <!--/* #516: with the owner; his answer is awaited, with no deadline in this slice (#518). */-->
+                <!--/* #516 / #518: with the owner; his answer is awaited until his deadline, a date only. */-->
                 <section class="mandate-panel" aria-labelledby="with-owner-title" th:if="${offer.state == 'with-owner'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="with-owner-title">Chez le propriétaire</h2>
@@ -234,6 +234,10 @@
                         <div class="review__item" th:if="${offer.transmittedAt}">
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value" th:text="${offer.transmittedAt}">1 déc. 2026 à 09:14</dd>
+                        </div>
+                        <div class="review__item" th:if="${offer.ownerDeadline}">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value" th:text="${offer.ownerDeadline}">18 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -366,7 +370,9 @@
                         </th:block>
                         <th:block th:if="${offer.state == 'expired'}">
                             <h2 class="alert__title">Offre expirée</h2>
-                            <p>Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.</p>
+                            <p th:if="${offer.expiredByOwner}">Le propriétaire n'a pas répondu à temps.</p>
+                            <p th:unless="${offer.expiredByOwner}">Votre client ne l'a pas signée à temps : faites une
+                                nouvelle offre si besoin.</p>
                         </th:block>
                         <th:block th:if="${offer.state == 'withdrawn'}">
                             <h2 class="alert__title">Offre retirée</h2>
@@ -392,9 +398,15 @@
                                         th:text="|« ${offer.refusal.comment} »|">« Le loyer dépasse mon budget. »</dd>
                                 </div>
                             </th:block>
-                            <div class="review__item" th:if="${offer.state == 'expired' and offer.deadline != null}">
+                            <div class="review__item"
+                                 th:if="${offer.state == 'expired' and offer.expiredByOwner and offer.transmittedAt != null}">
+                                <dt class="review__term">Transmise au propriétaire</dt>
+                                <dd class="review__value" th:text="${offer.transmittedAt}">11 déc. 2026</dd>
+                            </div>
+                            <div class="review__item"
+                                 th:if="${offer.state == 'expired' and (offer.ownerDeadline != null or offer.deadline != null)}">
                                 <dt class="review__term">Délai dépassé le</dt>
-                                <dd class="review__value" th:text="${offer.deadline}">16 déc. 2026</dd>
+                                <dd class="review__value" th:text="${offer.ownerDeadline} ?: ${offer.deadline}">16 déc. 2026</dd>
                             </div>
                             <div class="review__item" th:if="${offer.state == 'withdrawn' and offer.withdrawnAt != null}">
                                 <dt class="review__term">Retirée le</dt>

@@ -235,6 +235,57 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
+    fun `the with-owner page shows the answer deadline`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val state = page.selectFirst("[data-received-state]")!!
+        assertEquals(
+            listOf("Réponse attendue avant le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            rows(state),
+        )
+    }
+
+    @Test
+    fun `the expired page says the owner did not answer and still offers the relay`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.EXPIRED,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val state = page.selectFirst("[data-received-state]")!!
+        assertTrue(state.hasClass("alert--warning"))
+        assertEquals("Délai dépassé", plain(state.selectFirst("h2.alert__title")))
+        assertTrue(plain(state)!!.contains("Votre propriétaire n'a pas répondu à temps."))
+        assertEquals(
+            listOf(
+                "Transmise au propriétaire" to
+                    "${TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED)} à " +
+                    TenantFixtures.FORMATTER.time(OfferFixtures.DECIDED),
+                "Délai dépassé le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE),
+            ),
+            rows(state),
+        )
+        assertEquals(
+            "/mandates/203/offers-received/8002?relay=1#relay-title",
+            state.selectFirst("a[data-received-relay-open]")?.attr("href"),
+        )
+        assertNull(page.selectFirst("form[data-received-transmit]"))
+    }
+
+    @Test
     fun `the owner's relayed refusal names the reason and the Precisions`() {
         doReturn(
             withAgent.copy(

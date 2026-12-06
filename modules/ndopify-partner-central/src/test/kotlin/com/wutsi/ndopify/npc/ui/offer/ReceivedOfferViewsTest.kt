@@ -136,6 +136,23 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
+    fun `the expired state carries the owner deadline and stays relayable`() {
+        val view = view(
+            withAgent.copy(
+                status = OfferStatus.EXPIRED,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        )
+
+        assertEquals("expired", view.state)
+        assertEquals(MandateRules.Tag("Expirée", "warning"), view.tag)
+        assertEquals(FORMATTER.date(OfferFixtures.DEADLINE), view.ownerDeadline)
+        assertTrue(view.relayable)
+        assertFalse(view.transmittable)
+    }
+
+    @Test
     fun `the owner's relayed refusal names the reason and Precisions`() {
         val view = view(ownerRefused)
 
@@ -246,6 +263,25 @@ class ReceivedOfferViewsTest {
 
         assertEquals("refus le ${FORMATTER.date(OfferFixtures.DECIDED)}", row.dateLine)
         assertFalse(row.dateLine.contains("Autre"))
+    }
+
+    @Test
+    fun `the with-owner row reads the deadline, the expired one the missed deadline`() {
+        val withOwner = ReceivedOfferViews.section(
+            listOf(summary(OfferStatus.WITH_OWNER).copy(ownerDeadline = OfferFixtures.DEADLINE)),
+            mandate,
+            listing,
+            FORMATTER,
+        ).rows.single()
+        assertEquals("réponse attendue avant le ${FORMATTER.date(OfferFixtures.DEADLINE)}", withOwner.dateLine)
+
+        val expired = ReceivedOfferViews.section(
+            listOf(summary(OfferStatus.EXPIRED).copy(ownerDeadline = OfferFixtures.DEADLINE)),
+            mandate,
+            listing,
+            FORMATTER,
+        ).rows.single()
+        assertEquals("délai dépassé le ${FORMATTER.date(OfferFixtures.DEADLINE)}", expired.dateLine)
     }
 
     @Test
