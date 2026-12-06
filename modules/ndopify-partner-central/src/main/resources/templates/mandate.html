@@ -270,13 +270,19 @@
                                 <span th:text="${m.sale} ? 'au prix de' : 'au loyer de'">au loyer de</span>
                                 <strong th:text="${m.finalPrice}">240 000 FCFA / mois</strong>, <span th:text="${m.age}">12 jours</span>
                                 après son approbation.</p>
-                            <!-- The deal's offer (#520): its number, the frozen price and both approval dates. A legacy
-                                 close has no offer and keeps the price and date above. -->
+                            <!-- The deal's offer (#520): its number, the frozen price, both approval dates and the close
+                                 date. A legacy close has no offer and keeps its price and date. -->
                             <dl class="review review--reference" data-closed-deal>
                                 <div class="review__item" th:if="${m.dealOfferNumber != null}">
                                     <dt class="review__term">Offre</dt>
-                                    <dd class="review__value"><a th:href="@{/offers/{id}(id=${m.dealOfferId})}"
-                                                                 th:text="${m.dealOfferNumber}">OFF-2026-000042</a></dd>
+                                    <dd class="review__value">
+                                        <a th:if="${m.owner}" data-closed-offer-link
+                                           th:href="@{/mandates/{id}/offers-received/{offerId}(id=${m.id}, offerId=${m.dealOfferId})}"
+                                           th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
+                                        <a th:unless="${m.owner}" data-closed-offer-link
+                                           th:href="@{/offers/{id}(id=${m.dealOfferId})}"
+                                           th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
+                                    </dd>
                                 </div>
                                 <div class="review__item" th:if="${m.finalPrice != null}">
                                     <dt class="review__term" th:text="${m.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer de clôture</dt>
@@ -290,6 +296,10 @@
                                 <div class="review__item" th:if="${m.dealOwnerApprovedAt}">
                                     <dt class="review__term">Accord du propriétaire</dt>
                                     <dd class="review__value" th:text="${m.dealOwnerApprovedAt}">13 déc. 2026</dd>
+                                </div>
+                                <div class="review__item" th:if="${m.closedAt != null}">
+                                    <dt class="review__term">Clôturé le</dt>
+                                    <dd class="review__value" th:text="${m.closedAt}">22 déc. 2026</dd>
                                 </div>
                             </dl>
                         </div>

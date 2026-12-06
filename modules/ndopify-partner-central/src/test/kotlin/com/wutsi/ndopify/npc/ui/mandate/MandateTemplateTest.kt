@@ -764,9 +764,13 @@ class MandateTemplateTest {
         )
         assertNull(page.selectFirst("[data-end]"))
         assertEquals(listOf("done", "done", "done", "done"), page.select("[data-mandate-steps] li").map { it.attr("data-state") })
-        // A legacy close: no offer line, no approval dates.
+        // A legacy close: no offer line, no approval dates, the price and close date only.
         assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-deal] a"))
         assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-offer-unavailable]"))
+        assertEquals(
+            listOf("Loyer de clôture", "Clôturé le"),
+            page.select("[data-panel=CLOSED] [data-closed-deal] .review__term").map { it.text() },
+        )
     }
 
     @Test
@@ -871,7 +875,12 @@ class MandateTemplateTest {
 
     @Test
     fun `closed rental names the offer, full price and both dates`() {
-        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007, finalPrice = 235000)
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            dealOfferId = 8007,
+            finalPrice = 235000,
+            closedAt = date("2026-12-22T10:00:00Z"),
+        )
         doReturn(dealOffer()).whenever(offerClient).get(8007)
 
         val page = render(closed)
@@ -880,10 +889,11 @@ class MandateTemplateTest {
         assertEquals("Location conclue", panel.selectFirst(".alert__title")?.text())
         val rows = panel.select("[data-closed-deal] .review__item").map { it.text() }
         assertEquals("Offre OFF-2026-000042", rows[0])
-        assertEquals("/offers/8007", panel.selectFirst("[data-closed-deal] a")?.attr("href"))
+        assertEquals("/offers/8007", panel.selectFirst("[data-closed-offer-link]")?.attr("href"))
         assertEquals("Loyer de clôture 235 000 FCFA / mois", rows[1].replace('\u00a0', ' '))
         assertEquals("Accord de votre client 10 déc. 2026", rows[2])
         assertEquals("Accord du propriétaire 13 déc. 2026", rows[3])
+        assertEquals("Clôturé le 22 déc. 2026", rows[4])
     }
 
     @Test
@@ -917,6 +927,8 @@ class MandateTemplateTest {
 
         val panel = page.selectFirst("[data-panel=CLOSED]")!!
         assertEquals("Accord de l'acquéreur", panel.select("[data-closed-deal] .review__term")[2].text())
+        // B follows the offer on the received-offer page, not A's offer page.
+        assertEquals("/mandates/201/offers-received/8007", panel.selectFirst("[data-closed-offer-link]")?.attr("href"))
     }
 
     @Test
