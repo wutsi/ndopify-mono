@@ -1,11 +1,11 @@
 # PRD-001 — Offres sur un mandat · prototype
 
 Static prototype for **PRD-001, Offres sur un mandat** (`docs/prd/001-offer-process/README.md`, §5–§7 and §11), with
-decision 13 (2026-12-05) applied. Eleven screens across Partner Central, the e-signature portal and the public site,
+decision 13 (2026-12-05) applied. Twelve screens across Partner Central, the e-signature portal and the public site,
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550**, **#552** and **#555** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
+  **#550**, **#552**, **#555**, **#556** and **#557** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
   #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
@@ -251,8 +251,8 @@ slice). Long names on a 360px card push *Actif* under the title, as on the shipp
 part of `ListingStats`, so a failed read leaves the whole listing line out; there is no partial line.
 
 - The search line now wraps instead of truncating (above). Accept, or keep one line and let the segment be cut?
-- The Partner Central listing page (`listing.html`) shows the same `.listing-stats` markup as the card; this
-  prototype has no such page, so it is not drawn again.
+- The Partner Central listing page (`listing.html`) shows the same `.listing-stats` markup as the card; it is now
+  drawn as screen 12 (#556), with that line in the owner's lens.
 
 **This slice — story #541** (the empty offer box carries the offer icon; PRD-001 §6, 2026-12-05). The
 #514/#515/#516/#534 baseline is not redesigned: this adds one decorative icon to the `none` state of the match card's
@@ -1091,6 +1091,85 @@ the group send are removed from this page. (10) `tracking` is a composite sample
 included, so the headings and the summary line are reviewable together; a real active search has no *Sous offre*
 card, and `under-offer` is the real under-offer page.
 
+**This slice — story #556** (the listing page says *Sous offre*, the offer form explains the refusal; PRD-001 §6,
+2026-12-06). The #514–#557 baseline is not redesigned. The delta:
+
+- **The listing page's tag.** `listing.html` is new (screen 12): the published listing's two lenses. A PUBLISHED
+  listing whose mandate is under offer reads *Sous offre* (`success`) with no publication date — the same derived flag
+  #517's public notice and #516's mandate panel already read. The owner's lens (the listing's own agent) adds nothing
+  else: mandate number, *créée le*, public link, activity line and private location stay. A PUBLISHED listing not
+  under offer keeps *Publiée le 20 oct. 2026* (the tag's date); a RENTED / SOLD one keeps *Fermée* (`neutral`). No
+  new read, no server/DTO/web-core/migration change (AC-7).
+- **The read-only sentence.** On another agent's lens (from a *Biens correspondants* card or an agent profile), the
+  state adds **one** `.hint` info sentence: *L'annonce reste visible et visitable, mais n'accepte plus d'offres.* It
+  names no offer, buyer, owner, price or date. The owner's lens has no such sentence (AC-3). The existing *Bien d'un
+  autre agent* line and the co-brokerage note are unchanged; the sentence is the only addition.
+- **The offer form's locked view.** `offer-form.html` gains `listing-under-offer`, the form's existing locked pattern
+  (`alert--warning`, heading, one sentence, way back): *Ce bien est sous offre* / *L'annonce reste visible et
+  visitable, mais n'accepte plus d'offres.* / *Retour aux biens correspondants*. It is what
+  `GET /mandates/{id}/offers/new` and a refused `POST /mandates/{id}/offers` show on `LISTING_UNDER_OFFER`, never the
+  generic failure (AC-5, AC-6). No field error, no generic failure, no form.
+- **Unchanged.** The photo gallery, the agent card, the co-brokerage note, the key facts, the sheet, the remarks, and
+  the owner's public link, activity and private location are the shipped page's; `listing-public.html` (#517), the
+  mandate page's *Sous offre* panel (#516), *Mes mandats* (#550) and *Suivi des biens* (#557) keep their own wording.
+
+**#556 states.** `listing.html`: `under-offer` (default, read-only lens), `owner` (the same listing, the listing's own
+agent's lens), `published` (unchanged), `closed` (RENTED, unchanged), `locked` and `unavailable` (the baseline's two
+failed reads). `offer-form.html`: `listing-under-offer` (locked). All are linked from `index.html`, marked **#556**. No
+other state changes. The page has no empty or loading state of its own: the published branch always has content, a
+failed read is `unavailable`, and the form's locked view is a server render.
+
+**#556 journey and risk (UX-1, UX-2).** The flow is an agent opens a published listing — his own or another agent's —
+and reads its state; another agent then opens the offer form from an accepted match and is refused. The audience and
+voice are the journey maps' field agents (the core fear is being bypassed; a second agent also needs to know what the
+property can still give him before he calls his client). The maps cover the contract journey, not the offer flow
+(PRD-001 §6 is the source; §1 records this). The states the flow implies (UX-2) are the read-only lens under offer
+(default), the owner's lens under offer, the unchanged *Publiée le …* and *Fermée*, the locked and unavailable reads,
+the form's locked view on open and on submit, the narrow viewport and the no-JavaScript render. The risk points:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| The listing still looks open to a second offer | listing page, offer form | The tag *Sous offre* plus one info sentence on the page; the form refuses with the same state and the way back, never a generic failure. |
+| The state leaks the deal | listing page | No offer, buyer, owner, price or date; the sentence only says the property stays visible and visitable. |
+| The owner's page is changed for a second agent's benefit | owner's lens | The tag changes, nothing else; no sentence. |
+| A closed listing looks available again | listing page | *Fermée* (`neutral`) unchanged; *Publiée le …* only for a published listing not under offer. |
+| The tag contradicts the form | listing page, form | One derived flag; the form's locked view says the same state. |
+
+**#556 reuse (DS-1, DS-2).** No new component, variant or token. The tag is `.status-tag--success` (the same *Sous
+offre* as #516/#550) and `.status-tag--neutral` (*Fermée*); the sentence is the shipped `.hint`; the form view is the
+shipped `alert--warning` plus `.mandate-panel__actions`. The listing page's composition is ported from Partner
+Central's `home.css`, `listing.css` and `partner-central.css` (`.mandate-intro`, `.listing-origin*`,
+`.listing-gallery*`, `.listing-facts`, `.listing-sheet*`, `.listing-place*`, `.listing-private*`,
+`.listing-amenities*`, `.listing-notes`, `.agent-card*` and the `review--specs` variant) with their tokens under
+*#556* in `app.css`; the ported rules keep the shipped values and add no new token. No `DESIGN.md` change.
+
+**#556 assumptions.** (1) The tag replaces the publication date (*Sous offre*, not *Sous offre le …*); the owner's
+meta keeps *Mandat n° 203 · créée le 20 oct. 2026*. (2) The AC-3 sentence sits on the read-only lens only. (3) The
+form's copy splits into the locked pattern's heading (*Ce bien est sous offre*) and one sentence (*L'annonce reste
+visible et visitable, mais n'accepte plus d'offres.*); the recommended wording is kept, split into the pattern's
+heading and sentence. (4) The agent card's name is not a link in this prototype: the agent profile is outside
+PRD-001's prototype; production links `/agent?id=…&back=…`. (5) The verification disclosure (the collapsed owner-only
+`<details>`) is not redrawn; the owner's lens shows the blocks the tag sits among (mandate meta, public link, activity,
+private location). (6) The page is the published (or closed) branch; a DRAFT / sent listing's checklist page is
+unchanged and not sampled. (7) `locked` / `unavailable` are the existing page's failed reads, sampled for DS-3. (8) No
+new read: the page branches on `Listing.underOffer` only, as #516 and #517 do.
+
+**#556 critique (UX-4).** `impeccable detect` ran on `listing.html`, `offer-form.html`, `index.html` and
+`assets/css/app.css`: only the standing findings — Montserrat as DESIGN.md's body face, the documented white-on-primary
+contrast, the info list's `md` row padding, the monospace hash, the 13 px `.search-stats` line and the hub's em-dash
+advisory — plus one advisory from this page: the *flat type hierarchy* between the sheet's `h3` block titles and the
+amenities' `h4` group labels. It stands: the sheet uses the shipped scale (`h3` at `--step-h4`; the group label at
+`--step-hint`, weight 600), where the block's hairline and spacing carry the structure, and the detector reads the
+raw heading sizes. No new failure. `impeccable shot` has no Chrome/Chromium here, so the 390/768/1440 px pass is a
+CSS/structure review: at 390 px the listing head wraps the tag under the title, the read-only sentence and the
+co-brokerage note wrap, the gallery is the shipped swipeable strip, the agent card keeps its three columns (avatar,
+name, WhatsApp) and the sheet's spec rows stack the term above the value; the owner's private-location block and the
+form's locked alert are one column, and the form's action is full width. At 768 px the gallery is the 2fr/1fr/1fr
+grid and the sheet's spec rows put the value right; 1440 px is the same wide column. At 195 px (390 px at 200 % zoom)
+the facts' longest line wraps instead of widening the page. No horizontal scroll at 320, 390, 768 or 1440 px, and
+every state is pre-rendered so it works with JavaScript off. The reviewer should still glance at 390 px in a device
+emulator and with JavaScript off.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1170,7 +1249,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 |   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
 |   |   |   | on `offers`: accepted + owner-expired offer, number + badge + *Faire une offre* (`#match-2975`) | **#518** |
-| 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
+| 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `listing-under-offer` (locked: the mandate is under offer, #556), `saving` (busy submit) | **#514 · #556** |
 | 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
 |   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
 |   |   |   | `signed` (fallback: search mandate inactive), `signed-listing`, `signed-unpublished`, `signed-generic` (the four automatic-forward failures; each keeps *Envoyer à l'agent du bien* and *Retirer l'offre*), `with-b`, `with-b-own`, `withdraw-form-with-b`, `withdraw-form-own` | **#552** |
@@ -1196,6 +1275,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 | 10 | Mes mandats (cartes) | `mandates.html` | `cards` (default), `stats-unavailable` | **#534** |
 |   |   |   | `under-offer` (the *Sous offre* search and listing after every *Actif* card) | **#550** |
 | 11 | Espace agent — Offres | `agent-home.html` | `default` (both groups), `received` (Reçues only), `sent` (Envoyées only), `empty` (the section is not rendered), `unavailable` (the error alert, no group) | **#555** |
+| 12 | Listing page (Partner Central) | `listing.html` | `under-offer` (default, another agent's read-only lens: *Sous offre* + the one info sentence), `owner` (the owner's lens: *Sous offre*, verbatim page), `published` (*Publiée le …*, unchanged), `closed` (*Fermée*, unchanged), `locked`, `unavailable` | **#556** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
 **#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
@@ -1332,6 +1412,7 @@ when the read failed would be false.
 | **Close (#520)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Clôturer la location* → `close-confirm#close-title` (the offer, the full price, the listing, what it does; *Retour* keeps the accepted page) → *Confirmer la clôture* → `closed&flash=closed`; sale: `accepted-sale` → `close-confirm-sale#close-sale-title` → `closed-sale&flash=sale-closed`. A slow submit is `close-busy` / `close-busy-sale`; a refused close is `accepted&flash=close-changed`, `accepted&flash=close-not-under-offer` or `sans-suite&flash=close-not-accepted`, with no write and the way forward. The closed offer links to its mandate; `mandate-search.html?state=closed` links back to the offer. |
 | **Close at the offer's price — the mandates (#520)** | `mandate-search.html?state=closed` / `closed-sale` (offer link, full price, *Accord de votre client*, *Accord du propriétaire*, close date) → `offer-a.html?state=closed` / `closed-sale`; `mandate-listing.html?state=closed` / `closed-sale` → `offer-b.html?state=closed` / `closed-sale`; the legacy `closed-legacy` and the failed read `closed-offer-unavailable` stay on the mandate page. |
 | **Fall through (#519)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` (four reasons required, *Précisions* optional and ≤ 1 000, a server-rendered POST) → *Déclarer Sans suite* → `sans-suite&flash=sans-suite`; no reason: `sans-suite-form-error#sans-suite-error-title`; *Précisions* over 1 000: `sans-suite-form-too-long#sans-suite-long-title` (answers kept); slow submit: `sans-suite-busy` / `sans-suite-busy-sale`. Sale: `accepted-sale` → `sans-suite-form-sale#sans-suite-sale-title`. A's search mandate: `mandate-search.html?state=fall-through` (*Actif*, the thread row *Sans suite*, the card *Faire une offre*); B: `mandate-listing.html?state=fall-through` and `offer-b.html?state=sans-suite` (no action); public: `listing-public.html?state=published` (unchanged). |
+| **Listing under offer (#556)** | `listing.html` (default: another agent's read-only lens, *Sous offre* + the one info sentence), `listing.html?state=owner` (the owner's lens), the unchanged `published` and `closed`; from an accepted match, `offer-form.html?state=listing-under-offer` is the locked view the `GET` and a refused `POST` render, with *Retour aux biens correspondants*. |
 
 The prototype's transitions are links (the state switcher) so the chain can be walked in one browser; each link stands
 for an action that production posts. The offer form's *Enregistrer le brouillon* is the no-JavaScript form post's
@@ -1418,6 +1499,14 @@ group, `.field`, `.input--textarea`, `.field__counter`, `.field__error`, `.form_
 B); the thread's `.offer-row` and the match card's `.match__offer-box`; the shipped `.signature` / `.signature-qr`
 block; and the #520 busy pattern (`aria-busy`, the one sentence, a visually-hidden `role="status"`). No DESIGN.md
 change; no CSS change.
+
+**#556 reuse.** The listing page reuses the shipped page composition (`mandate-intro`, `listing-origin*`,
+`listing-gallery*`, `listing-facts`, `listing-sheet*`, `listing-place*`, `listing-private*`, `listing-amenities*`,
+`listing-notes`, `agent-card*`) and DESIGN.md's `review--specs` info-list variant, ported into `app.css` under *#556*
+with the same class names and tokens; the ported rules keep the shipped component's own values and add no new token.
+The story itself adds no component: the tag is `.status-tag--success` / `--neutral`, the read-only sentence is the
+shipped `.hint`, and the form's refusal is the existing locked view (`alert--warning` +
+`.mandate-panel__actions`). No new token; no `DESIGN.md` change.
 
 **Display rules.** Short amounts on lists and cards, full amounts on the offer sheet, the PDF and every legal-looking
 block. Dates with their year, tenant-formatted in production (`TenantFormatter`); one status badge per item plus one
@@ -1550,6 +1639,11 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   property type and the neighbourhood, the offer number, the short price, the status and one date. No contact detail,
   document, file, path or URL; the samples are synthetic (PRIV-19). The received group names another agent's buyer,
   as B's received thread already does; the home adds no identity document and no customer contact.
+- **#556, the listing page and the form.** Another agent's lens shows the published sheet, the listing agent's card
+  (initials, name, WhatsApp link, never a number) and the co-brokerage estimate; never the mandate, the customer, the
+  exact position or the activity. The one under-offer sentence names no offer, buyer, owner, price or date. The
+  owner's lens is the owner's own page (public link, activity, private location). The form's locked view names the
+  property and the state only, and the way back.
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
   named are A's own client, the listing agent B (an agent), and, once the owner has signed, the owner's legal name in
   the signature block (the signature's record, never a contact).
@@ -1621,6 +1715,16 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   status pill carries its word; the date line and the context line are text. The card head wraps at 390 px. The
   empty state renders no section and no count; the failed read uses `role="alert"` and no group. Both are
   server-rendered, so the default works with JavaScript off.
+
+- **#556.** The tag is a status pill carrying its word (*Sous offre*, *Publiée le …*, *Fermée*), never colour alone;
+  the read-only sentence is one `.hint` whose icon is `aria-hidden`, so it is announced as text once. The heading order
+  is the listing `h1`, the section `h2` (*À propos de ce bien*, *Détails de la propriété*) and the sheet's `h3`
+  blocks; no level is skipped. The gallery images carry their alt, the agent card's WhatsApp link its accessible name,
+  and the sheet is a real `<dl>`. At 390 px the head wraps the tag under the title, the gallery is the shipped
+  swipeable strip, the agent card keeps its three columns without overflow, and the spec rows stack the term above the
+  value. At 195 px (390 at 200 % zoom) the longest fact wraps instead of widening the page. The form's locked view is
+  an `alert--warning` with a real link back and no form control. Every state is
+  pre-rendered, so the default works with JavaScript off.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
@@ -1808,6 +1912,16 @@ the server's, tenant-formatted; the sample says 20 déc. 2026. (6) A's thread ro
 to the same `sans-suite` result. (7) The search mandate's activity line (#534) is not redrawn here. (8) No e-mail or
 notification, and the buyer's/owner's e-signature pages are out of this slice.
 
+**#556 assumptions.** (1) The tag replaces the publication date (*Sous offre*, not *Sous offre le …*); the owner's
+meta keeps *Mandat n° 203 · créée le 20 oct. 2026*. (2) The AC-3 sentence sits on the read-only lens only; the
+owner's lens is today's page with the new tag. (3) The form's copy is the locked pattern's heading (*Ce bien est sous
+offre*) plus one sentence (*L'annonce reste visible et visitable, mais n'accepte plus d'offres.*) and the way back;
+the recommended wording is kept, split into the pattern's heading and sentence. (4) The agent card's name is not a
+link in this prototype; production
+links `/agent?id=…&back=…`. (5) The collapsed owner-only verification disclosure is not redrawn. (6) The page is the
+published (or closed) branch; the DRAFT / sent checklist page is unchanged. (7) `locked` / `unavailable` sample the
+existing failed reads. (8) No new read: the page branches on `Listing.underOffer`, as #516 and #517 do.
+
 **Decided at the 2026-12-05 review.** *Attente client* is `neutral`; *À transmettre* stays `warning`; the signed
 panel's sentence stays (*Sandrine Eboa a signé ces conditions, qui ne changent plus.*); the deadline is a date only;
 *Signer l'offre* and *Refuser l'offre* both wait for the one consent box (enhancement, with a no-JavaScript error for
@@ -1842,10 +1956,10 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#555/#557 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557 marked
   agent-home.html               screen 11 — Espace agent, Offres section (#555: received and sent live offers, count, empty, unavailable)
   mandate-search.html           screens 1–2 — search mandate, Suivi des biens (#557: one grouped section, summary line, visit and offer lines, narrow action wrap; tracking, under-offer, empty, unavailable, visits-unavailable, offers-unavailable; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
-  offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
+  offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, listing-under-offer (#556), saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #519: fall-through; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
@@ -1853,9 +1967,10 @@ prototype/
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
+  listing.html                  screen 12 — Partner Central listing page (#556: under-offer read-only lens and owner's lens; published and closed unchanged; locked, unavailable)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #557 visit line and 640 px offer-action container query
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query
   assets/js/prototype.js        state switcher (review only; default works without it)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)

@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Appartement 2 chambres · Bonapriso — Sous offre — Ndopify Partner Central</title>
+    <meta name="description" content="L'annonce d'un bien sous mandat : le bien publié, sa fiche et son état. Sous offre, l'annonce reste visible et visitable mais n'accepte plus d'offres.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/prototype.js" defer></script>
+</head>
+<!--
+    Partner Central — the listing's page (templates/listing.html, story #556), the published listing's read-only lens
+    (another agent, opened from a *Biens correspondants* card or an agent profile) and its owner's lens. The story only
+    changes the status: a PUBLISHED listing whose mandate is under offer reads *Sous offre* (success) with no
+    publication date, and the read-only lens adds one info sentence (the property stays visible and visitable, takes
+    no new offer). The owner's lens is unchanged apart from the tag. A RENTED / SOLD listing still reads *Fermée*, a
+    PUBLISHED one not under offer *Publiée le …*. States: under-offer (default, read-only lens), owner (the same
+    listing, owner's lens), published (unchanged), closed (RENTED, unchanged), locked, unavailable. ?state= chooses
+    one; the others are pre-rendered and hidden, so the default is the no-JavaScript render.
+-->
+<body data-page="listing">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="index.html">Tous les écrans</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div data-screen-state="under-offer" data-default
+                 data-title="Appartement 2 chambres · Bonapriso — Sous offre — Ndopify Partner Central"
+                 data-state-label="Sous offre — vue d'un autre agent">
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html#matches-title">← Retour aux biens correspondants</a></p>
+                </div>
+
+                <div class="stack" data-listing>
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Appartement 2 chambres · Bonapriso</h1>
+                            <p class="status-tag status-tag--success" data-listing-tag>Sous offre</p>
+                        </div>
+                        <!-- Another agent's listing: its mandate, customer and exact position stay hidden. -->
+                        <p class="listing-origin" data-listing-origin>
+                            <span class="status-tag status-tag--info">Bien d'un autre agent</span>
+                            <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
+                        </p>
+                        <p class="listing-origin__co-brokerage" data-listing-co-brokerage>
+                            <span>Co-courtage :</span> <strong>50 % - 150K FCFA</strong>
+                        </p>
+                    </div>
+
+                    <!-- #556, AC-3: the only sentence the state adds on the read-only lens. -->
+                    <div class="hint" data-listing-state>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p>L'annonce reste visible et visitable, mais n'accepte plus d'offres.</p>
+                        </div>
+                    </div>
+
+                    <section class="listing-gallery" aria-label="Photos du bien" data-listing-gallery>
+                        <div class="listing-gallery__grid">
+                            <a class="listing-gallery__item listing-gallery__item--hero" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Salon lumineux avec canapé gris et baie vitrée" width="1200" height="800">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-chambre.svg">
+                                <img src="assets/images/photo-chambre.svg" alt="Chambre principale avec lit double" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-cuisine.svg">
+                                <img src="assets/images/photo-cuisine.svg" alt="Cuisine équipée" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-facade.svg">
+                                <img src="assets/images/photo-facade.svg" alt="Façade de l'immeuble et portail" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Séjour, vue depuis la cuisine" width="600" height="400" loading="lazy">
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="agent-title-under" data-listing-agent>
+                        <h2 id="agent-title-under" class="visually-hidden">L'agent qui publie ce bien</h2>
+                        <div class="agent-card agent-card--standalone" data-agent-card>
+                            <span class="agent-card__avatar" aria-hidden="true">MT</span>
+                            <span class="agent-card__name">Marlyse Tchana</span>
+                            <a class="agent-card__whatsapp" href="https://wa.me/237677123456" target="_blank" rel="noopener"
+                               aria-label="WhatsApp — Marlyse Tchana">
+                                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                WhatsApp
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="about-under" data-listing-about>
+                        <h2 id="about-under">À propos de ce bien</h2>
+                        <div class="listing-description">Au 2e étage d'un petit immeuble calme et sécurisé, cet appartement entièrement meublé offre un grand salon lumineux, deux chambres climatisées avec placards et une cuisine équipée.
+Compteurs d'eau et d'électricité dédiés, gardiennage de jour et parking pour une voiture.</div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="details-under" data-listing-details>
+                        <h2 id="details-under">Détails de la propriété</h2>
+                        <ul class="listing-facts" data-listing-facts>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>2 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>2 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>95 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+
+                        <div class="listing-sheet" data-listing-sheet>
+                            <section class="listing-sheet__block">
+                                <h3>Le bien</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Type de bien</dt>
+                                        <dd class="review__value">Appartement</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Chambres</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Salles de bains</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Surface</dt>
+                                        <dd class="review__value">95 m²</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Meublé</dt>
+                                        <dd class="review__value">Oui</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Parking</dt>
+                                        <dd class="review__value">1</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Emplacement</h3>
+                                <p class="listing-place">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                    <strong>Bonapriso, Douala</strong>
+                                </p>
+                                <p class="listing-place__landmark">Point de repère : Derrière l'école publique</p>
+                                <p class="listing-place__note">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                    <span>L'adresse exacte et l'itinéraire sont communiqués par l'agent avant la visite.</span>
+                                </p>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Équipements</h3>
+                                <div class="listing-amenities">
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès à l'eau</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur d'eau</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Château d'eau, citerne</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Électricité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur dédié</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Groupe électrogène</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès et sécurité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Route bitumée</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Gardiennage de jour</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Loyer et conditions</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Loyer</dt>
+                                        <dd class="review__value">300 000 FCFA / mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Caution</dt>
+                                        <dd class="review__value">2 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Avance</dt>
+                                        <dd class="review__value">3 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Disponible le</dt>
+                                        <dd class="review__value">1 décembre 2026</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Remarques de l'agent</h3>
+                                <p class="listing-notes">Libre depuis le 1er novembre. Le propriétaire accepte un bail de 12 mois renouvelable, avec un état des lieux à l'entrée.</p>
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div data-screen-state="owner"
+                 data-title="Annonce · Appartement 2 chambres · Bonapriso — Sous offre — Ndopify Partner Central"
+                 data-state-label="Sous offre — la vue du propriétaire" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-listing.html?state=offers">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack" data-listing>
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Annonce · Appartement 2 chambres · Bonapriso</h1>
+                            <p class="status-tag status-tag--success" data-listing-tag>Sous offre</p>
+                        </div>
+                        <p class="mandate__meta" data-listing-meta>Mandat n° 203 · créée le 20 oct. 2026</p>
+                        <p class="listing-public" data-listing-public>
+                            <a href="listing-public.html?state=under-offer" target="_blank" rel="noopener">Voir l'annonce en ligne</a>
+                        </p>
+                        <p class="listing-stats" data-listing-stats>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                            <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 3&nbsp;offres</span></span>
+                        </p>
+                    </div>
+
+                    <section class="listing-gallery" aria-label="Photos du bien" data-listing-gallery>
+                        <div class="listing-gallery__grid">
+                            <a class="listing-gallery__item listing-gallery__item--hero" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Salon lumineux avec canapé gris et baie vitrée" width="1200" height="800">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-chambre.svg">
+                                <img src="assets/images/photo-chambre.svg" alt="Chambre principale avec lit double" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-cuisine.svg">
+                                <img src="assets/images/photo-cuisine.svg" alt="Cuisine équipée" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-facade.svg">
+                                <img src="assets/images/photo-facade.svg" alt="Façade de l'immeuble et portail" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Séjour, vue depuis la cuisine" width="600" height="400" loading="lazy">
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="about-owner" data-listing-about>
+                        <h2 id="about-owner">À propos de ce bien</h2>
+                        <div class="listing-description">Au 2e étage d'un petit immeuble calme et sécurisé, cet appartement entièrement meublé offre un grand salon lumineux, deux chambres climatisées avec placards et une cuisine équipée.
+Compteurs d'eau et d'électricité dédiés, gardiennage de jour et parking pour une voiture.</div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="details-owner" data-listing-details>
+                        <h2 id="details-owner">Détails de la propriété</h2>
+                        <ul class="listing-facts" data-listing-facts>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>2 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>2 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>95 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+
+                        <div class="listing-sheet" data-listing-sheet>
+                            <section class="listing-sheet__block">
+                                <h3>Le bien</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Type de bien</dt>
+                                        <dd class="review__value">Appartement</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Chambres</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Salles de bains</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Surface</dt>
+                                        <dd class="review__value">95 m²</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Meublé</dt>
+                                        <dd class="review__value">Oui</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Parking</dt>
+                                        <dd class="review__value">1</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Emplacement</h3>
+                                <p class="listing-place">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                    <strong>Bonapriso, Douala</strong>
+                                </p>
+                                <p class="listing-place__landmark">Point de repère : Derrière l'école publique</p>
+                                <div class="listing-private" data-listing-private>
+                                    <p class="listing-private__title">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                        <span>Accès et position</span>
+                                    </p>
+                                    <p class="listing-private__hint">Visible par vous uniquement</p>
+                                    <p class="listing-private__coords">4.03350, 9.69420</p>
+                                    <a class="listing-private__map" href="https://maps.example.com/?q=4.03350,9.69420" target="_blank" rel="noopener">Ouvrir dans Maps</a>
+                                    <p class="listing-private__label">Comment y accéder</p>
+                                    <p>Immeuble bleu, 3e porte. Sonnez à l'interphone « Ngo Bassong ».</p>
+                                </div>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Équipements</h3>
+                                <div class="listing-amenities">
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès à l'eau</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur d'eau</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Château d'eau, citerne</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Électricité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur dédié</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Groupe électrogène</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès et sécurité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Route bitumée</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Gardiennage de jour</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Loyer et conditions</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Loyer</dt>
+                                        <dd class="review__value">300 000 FCFA / mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Caution</dt>
+                                        <dd class="review__value">2 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Avance</dt>
+                                        <dd class="review__value">3 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Disponible le</dt>
+                                        <dd class="review__value">1 décembre 2026</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Remarques de l'agent</h3>
+                                <p class="listing-notes">Libre depuis le 1er novembre. Le propriétaire accepte un bail de 12 mois renouvelable, avec un état des lieux à l'entrée.</p>
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div data-screen-state="published"
+                 data-title="Appartement 2 chambres · Bonapriso — Ndopify Partner Central"
+                 data-state-label="Publiée — inchangée" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html#matches-title">← Retour aux biens correspondants</a></p>
+                </div>
+
+                <div class="stack" data-listing>
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Appartement 2 chambres · Bonapriso</h1>
+                            <p class="status-tag status-tag--success" data-listing-tag>Publiée le 20 oct. 2026</p>
+                        </div>
+                        <p class="listing-origin" data-listing-origin>
+                            <span class="status-tag status-tag--info">Bien d'un autre agent</span>
+                            <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
+                        </p>
+                        <p class="listing-origin__co-brokerage" data-listing-co-brokerage>
+                            <span>Co-courtage :</span> <strong>50 % - 150K FCFA</strong>
+                        </p>
+                    </div>
+
+                    <section class="listing-gallery" aria-label="Photos du bien" data-listing-gallery>
+                        <div class="listing-gallery__grid">
+                            <a class="listing-gallery__item listing-gallery__item--hero" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Salon lumineux avec canapé gris et baie vitrée" width="1200" height="800">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-chambre.svg">
+                                <img src="assets/images/photo-chambre.svg" alt="Chambre principale avec lit double" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-cuisine.svg">
+                                <img src="assets/images/photo-cuisine.svg" alt="Cuisine équipée" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-facade.svg">
+                                <img src="assets/images/photo-facade.svg" alt="Façade de l'immeuble et portail" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Séjour, vue depuis la cuisine" width="600" height="400" loading="lazy">
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="agent-title-published" data-listing-agent>
+                        <h2 id="agent-title-published" class="visually-hidden">L'agent qui publie ce bien</h2>
+                        <div class="agent-card agent-card--standalone" data-agent-card>
+                            <span class="agent-card__avatar" aria-hidden="true">MT</span>
+                            <span class="agent-card__name">Marlyse Tchana</span>
+                            <a class="agent-card__whatsapp" href="https://wa.me/237677123456" target="_blank" rel="noopener"
+                               aria-label="WhatsApp — Marlyse Tchana">
+                                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                WhatsApp
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="about-published" data-listing-about>
+                        <h2 id="about-published">À propos de ce bien</h2>
+                        <div class="listing-description">Au 2e étage d'un petit immeuble calme et sécurisé, cet appartement entièrement meublé offre un grand salon lumineux, deux chambres climatisées avec placards et une cuisine équipée.
+Compteurs d'eau et d'électricité dédiés, gardiennage de jour et parking pour une voiture.</div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="details-published" data-listing-details>
+                        <h2 id="details-published">Détails de la propriété</h2>
+                        <ul class="listing-facts" data-listing-facts>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>2 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>2 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>95 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+
+                        <div class="listing-sheet" data-listing-sheet>
+                            <section class="listing-sheet__block">
+                                <h3>Le bien</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Type de bien</dt>
+                                        <dd class="review__value">Appartement</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Chambres</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Salles de bains</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Surface</dt>
+                                        <dd class="review__value">95 m²</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Meublé</dt>
+                                        <dd class="review__value">Oui</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Parking</dt>
+                                        <dd class="review__value">1</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Emplacement</h3>
+                                <p class="listing-place">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                    <strong>Bonapriso, Douala</strong>
+                                </p>
+                                <p class="listing-place__landmark">Point de repère : Derrière l'école publique</p>
+                                <p class="listing-place__note">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                    <span>L'adresse exacte et l'itinéraire sont communiqués par l'agent avant la visite.</span>
+                                </p>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Équipements</h3>
+                                <div class="listing-amenities">
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès à l'eau</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur d'eau</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Château d'eau, citerne</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Électricité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur dédié</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Groupe électrogène</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès et sécurité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Route bitumée</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Gardiennage de jour</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Loyer et conditions</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Loyer</dt>
+                                        <dd class="review__value">300 000 FCFA / mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Caution</dt>
+                                        <dd class="review__value">2 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Avance</dt>
+                                        <dd class="review__value">3 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Disponible le</dt>
+                                        <dd class="review__value">1 décembre 2026</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Remarques de l'agent</h3>
+                                <p class="listing-notes">Libre depuis le 1er novembre. Le propriétaire accepte un bail de 12 mois renouvelable, avec un état des lieux à l'entrée.</p>
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div data-screen-state="closed"
+                 data-title="Appartement 2 chambres · Bonapriso — Fermée — Ndopify Partner Central"
+                 data-state-label="Fermée — inchangée" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html#matches-title">← Retour aux biens correspondants</a></p>
+                </div>
+
+                <div class="stack" data-listing>
+                    <div class="page-intro mandate-intro">
+                        <div class="mandate-intro__head">
+                            <h1>Appartement 2 chambres · Bonapriso</h1>
+                            <p class="status-tag status-tag--neutral" data-listing-tag>Fermée</p>
+                        </div>
+                        <p class="listing-origin" data-listing-origin>
+                            <span class="status-tag status-tag--info">Bien d'un autre agent</span>
+                            <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
+                        </p>
+                        <p class="listing-origin__co-brokerage" data-listing-co-brokerage>
+                            <span>Co-courtage :</span> <strong>50 % - 150K FCFA</strong>
+                        </p>
+                    </div>
+
+                    <section class="listing-gallery" aria-label="Photos du bien" data-listing-gallery>
+                        <div class="listing-gallery__grid">
+                            <a class="listing-gallery__item listing-gallery__item--hero" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Salon lumineux avec canapé gris et baie vitrée" width="1200" height="800">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-chambre.svg">
+                                <img src="assets/images/photo-chambre.svg" alt="Chambre principale avec lit double" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-cuisine.svg">
+                                <img src="assets/images/photo-cuisine.svg" alt="Cuisine équipée" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-facade.svg">
+                                <img src="assets/images/photo-facade.svg" alt="Façade de l'immeuble et portail" width="600" height="400" loading="lazy">
+                            </a>
+                            <a class="listing-gallery__item" href="assets/images/photo-salon.svg">
+                                <img src="assets/images/photo-salon.svg" alt="Séjour, vue depuis la cuisine" width="600" height="400" loading="lazy">
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="agent-title-closed" data-listing-agent>
+                        <h2 id="agent-title-closed" class="visually-hidden">L'agent qui publie ce bien</h2>
+                        <div class="agent-card agent-card--standalone" data-agent-card>
+                            <span class="agent-card__avatar" aria-hidden="true">MT</span>
+                            <span class="agent-card__name">Marlyse Tchana</span>
+                            <a class="agent-card__whatsapp" href="https://wa.me/237677123456" target="_blank" rel="noopener"
+                               aria-label="WhatsApp — Marlyse Tchana">
+                                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                WhatsApp
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="about-closed" data-listing-about>
+                        <h2 id="about-closed">À propos de ce bien</h2>
+                        <div class="listing-description">Au 2e étage d'un petit immeuble calme et sécurisé, cet appartement entièrement meublé offre un grand salon lumineux, deux chambres climatisées avec placards et une cuisine équipée.
+Compteurs d'eau et d'électricité dédiés, gardiennage de jour et parking pour une voiture.</div>
+                    </section>
+
+                    <section class="home-section" aria-labelledby="details-closed" data-listing-details>
+                        <h2 id="details-closed">Détails de la propriété</h2>
+                        <ul class="listing-facts" data-listing-facts>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>2 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>2 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>95 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+
+                        <div class="listing-sheet" data-listing-sheet>
+                            <section class="listing-sheet__block">
+                                <h3>Le bien</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Type de bien</dt>
+                                        <dd class="review__value">Appartement</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Chambres</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Salles de bains</dt>
+                                        <dd class="review__value">2</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Surface</dt>
+                                        <dd class="review__value">95 m²</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Meublé</dt>
+                                        <dd class="review__value">Oui</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Parking</dt>
+                                        <dd class="review__value">1</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Emplacement</h3>
+                                <p class="listing-place">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                                    <strong>Bonapriso, Douala</strong>
+                                </p>
+                                <p class="listing-place__landmark">Point de repère : Derrière l'école publique</p>
+                                <p class="listing-place__note">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                                    <span>L'adresse exacte et l'itinéraire sont communiqués par l'agent avant la visite.</span>
+                                </p>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Équipements</h3>
+                                <div class="listing-amenities">
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès à l'eau</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur d'eau</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Château d'eau, citerne</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Électricité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Compteur dédié</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Groupe électrogène</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="listing-amenities__group">
+                                        <h4>Accès et sécurité</h4>
+                                        <ul>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Route bitumée</span></li>
+                                            <li><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 10.5 3.5 3.5L16 6.5"/></svg><span>Gardiennage de jour</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Loyer et conditions</h3>
+                                <dl class="review review--specs">
+                                    <div class="review__item">
+                                        <dt class="review__term">Loyer</dt>
+                                        <dd class="review__value">300 000 FCFA / mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Caution</dt>
+                                        <dd class="review__value">2 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Avance</dt>
+                                        <dd class="review__value">3 mois</dd>
+                                    </div>
+                                    <div class="review__item">
+                                        <dt class="review__term">Disponible le</dt>
+                                        <dd class="review__value">1 décembre 2026</dd>
+                                    </div>
+                                </dl>
+                            </section>
+
+                            <section class="listing-sheet__block">
+                                <h3>Remarques de l'agent</h3>
+                                <p class="listing-notes">Libre depuis le 1er novembre. Le propriétaire accepte un bail de 12 mois renouvelable, avec un état des lieux à l'entrée.</p>
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <div data-screen-state="locked"
+                 data-title="Annonce inaccessible — Ndopify Partner Central"
+                 data-state-label="Annonce inaccessible" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="index.html">← Retour à l'espace agent</a></p>
+                </div>
+
+                <div class="alert alert--warning" data-listing-locked>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Annonce inaccessible</h1>
+                        <p>Une annonce se crée depuis le mandat approuvé d'un propriétaire.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="unavailable"
+                 data-title="Annonce indisponible — Ndopify Partner Central"
+                 data-state-label="Annonce indisponible" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="index.html">← Retour à l'espace agent</a></p>
+                </div>
+
+                <div class="alert alert--error" role="alert" data-listing-unavailable>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <div>
+                        <h1 class="alert__title">Annonce indisponible pour le moment</h1>
+                        <p>Réessayez dans quelques instants.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 · écran 12/12 · <span data-state-name>Sous offre — vue d'un autre agent</span> · données synthétiques</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>

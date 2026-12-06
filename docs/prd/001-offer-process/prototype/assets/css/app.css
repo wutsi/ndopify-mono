@@ -2163,6 +2163,403 @@ a:hover {
     margin-top: var(--space-2);
 }
 
+/* ---------- #556 — Partner Central listing page ----------
+   Ported from Partner Central's home.css, listing.css and partner-central.css (same class names, same tokens), so the
+   implementation keeps those rules as they are. The page is the published listing's read-only and owner lenses; the
+   story only changes the status tag, and the read-only lens adds one .hint sentence. No new colour, size, radius or
+   spacing value; the gallery's row height is the shipped component's own. */
+.mandate-intro {
+    margin-bottom: var(--space-4);
+}
+
+.mandate-intro__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.mandate-intro h1 {
+    font-size: var(--step-h2);
+}
+
+/* 200 % zoom (a 195 px page): the dated tag wraps instead of widening the page; the shorter tags are unaffected. */
+@media (max-width: 359.98px) {
+    .mandate-intro__head .status-tag {
+        white-space: normal;
+    }
+}
+
+@media (min-width: 640px) {
+    .mandate-intro h1 {
+        font-size: var(--step-h1);
+    }
+}
+
+.mandate__meta {
+    font-size: var(--step-hint);
+}
+
+/* Another agent's lens: the origin sentence and the co-brokerage note (#427). */
+.listing-origin {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step-hint);
+}
+
+.listing-origin__co-brokerage {
+    margin-top: var(--space-2);
+    font-size: var(--step-hint);
+    overflow-wrap: break-word;
+}
+
+/* The public page's link, once published or closed (owner only). */
+.listing-public {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+/* The one standard card that names another agent (fragments/agent-card.html), boxed on a page. */
+.agent-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--step-hint);
+}
+
+.agent-card--standalone {
+    margin-top: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+@media (min-width: 640px) {
+    .agent-card--standalone {
+        padding: var(--space-4);
+    }
+}
+
+.agent-card__avatar {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--color-surface-alt);
+    color: var(--color-info-fg);
+    font: 600 var(--step-hint) / 1 var(--font-body);
+}
+
+.agent-card__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    min-height: var(--target);
+    overflow-wrap: anywhere;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.agent-card__whatsapp {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--target);
+    color: var(--color-success-fg);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.agent-card__whatsapp:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.agent-card__whatsapp .icon {
+    flex: none;
+}
+
+.agent-card__name:focus-visible,
+.agent-card__whatsapp:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* The published photos: a swipeable strip on a phone, the hero + three thumbnails from 640px. */
+.listing-gallery {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+}
+
+.listing-gallery__grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 88%;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.listing-gallery__grid::-webkit-scrollbar {
+    display: none;
+}
+
+.listing-gallery__item {
+    display: block;
+    overflow: hidden;
+    scroll-snap-align: start;
+    background: var(--color-surface-alt);
+}
+
+.listing-gallery__item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+    transition: opacity var(--duration) var(--ease-out);
+}
+
+.listing-gallery__item:hover img {
+    opacity: 0.92;
+}
+
+@media (min-width: 640px) {
+    .listing-gallery__grid {
+        grid-auto-flow: row;
+        grid-auto-columns: auto;
+        grid-template-columns: 2fr 1fr 1fr;
+        grid-template-rows: repeat(2, minmax(0, 8.5rem));
+        overflow: hidden;
+    }
+
+    .listing-gallery__item--hero {
+        grid-row: span 2;
+    }
+
+    .listing-gallery__item img {
+        aspect-ratio: auto;
+    }
+}
+
+.listing-description {
+    white-space: pre-line;
+}
+
+/* Key facts: the numbers an agent compares before proposing the property. */
+.listing-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    list-style: none;
+}
+
+.listing-facts li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step-hint);
+    white-space: nowrap;
+}
+
+.listing-facts strong {
+    font-size: var(--step-body);
+}
+
+.listing-facts .icon {
+    color: var(--color-info-fg);
+}
+
+/* At 200 % zoom (a 195 px page) the longest fact no longer fits on one line: it wraps instead of widening the page. */
+@media (max-width: 359.98px) {
+    .listing-facts li {
+        white-space: normal;
+    }
+}
+
+/* One sheet, hairline-separated blocks: quieter than floating cards, and it reads top to bottom. */
+.listing-sheet {
+    margin-top: var(--space-3);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}
+
+.listing-sheet__block {
+    padding: var(--space-4);
+}
+
+.listing-sheet__block + .listing-sheet__block {
+    border-top: 1px solid var(--color-border);
+}
+
+.listing-sheet__block > h3 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--step-h4);
+}
+
+.listing-notes {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-left: 3px solid var(--color-info-fg);
+    background: var(--color-surface-alt);
+    white-space: pre-line;
+}
+
+.listing-place {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.listing-place .icon {
+    margin-top: 0.15em;
+    color: var(--color-info-fg);
+}
+
+.listing-place__landmark {
+    margin: var(--space-2) 0 0;
+    padding-left: calc(var(--space-2) + 1.25rem);
+    font-size: var(--step-hint);
+}
+
+.listing-place__note {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: var(--space-3);
+    background: var(--color-surface-alt);
+    font-size: var(--step-hint);
+}
+
+.listing-place__note .icon {
+    margin-top: 0.15em;
+    color: var(--color-info-fg);
+}
+
+/* The owner's private half of "Emplacement": exact position and way in. In the info palette, not public. */
+.listing-private {
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-info-border);
+    background: var(--color-info-bg);
+    font-size: var(--step-hint);
+}
+
+.listing-private > * + * {
+    margin-top: var(--space-2);
+}
+
+.listing-private__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font: 600 var(--step-hint) / 1.3 var(--font-body);
+}
+
+.listing-private__hint {
+    margin-top: 0;
+}
+
+.listing-private__coords {
+    margin-top: var(--space-1);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.listing-private__map {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target);
+    color: inherit;
+    font-weight: 600;
+    text-underline-offset: 0.2em;
+}
+
+.listing-private__label {
+    margin-top: var(--space-3);
+    font-weight: 600;
+}
+
+.listing-amenities {
+    display: grid;
+    gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .listing-amenities {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.listing-amenities__group h4 {
+    margin: 0 0 var(--space-2);
+    font: 600 var(--step-hint) / 1.3 var(--font-body);
+}
+
+.listing-amenities__group ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.listing-amenities__group li {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.listing-amenities__group .icon {
+    width: 1em;
+    height: 1em;
+    margin-top: 0.2em;
+    color: var(--color-success-fg);
+}
+
+/* The listing sheet's spec list (DESIGN.md, Info lists › --specs): label left, value right from 640px. */
+.review--specs .review__item {
+    padding-block: var(--space-2);
+}
+
+.review--specs .review__term {
+    font-size: var(--step-hint);
+}
+
+.review--specs .review__value {
+    font-weight: 600;
+}
+
+@media (min-width: 640px) {
+    .review--specs .review__item {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: var(--space-3);
+    }
+
+    .review--specs .review__value {
+        text-align: end;
+    }
+}
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
     *,

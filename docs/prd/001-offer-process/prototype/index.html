@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres sur un mandat — prototype PRD-001</title>
-    <meta name="description" content="Prototype statique des onze écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent.">
+    <meta name="description" content="Prototype statique des douze écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent, la page de l'annonce.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -30,9 +30,9 @@
         <div class="column column--wide">
             <div class="page-intro">
                 <h1>Offres sur un mandat</h1>
-                <p class="section-intro">Prototype statique de PRD-001. Onze écrans, de la recherche du client à la
-                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent), le portail de
-                    signature (acheteur et propriétaire) et le site public.</p>
+                <p class="section-intro">Prototype statique de PRD-001. Douze écrans, de la recherche du client à la
+                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent, page de l'annonce),
+                    le portail de signature (acheteur et propriétaire) et le site public.</p>
             </div>
 
             <div class="hint">
@@ -117,6 +117,13 @@
                         visite et son offre (numéro lié, prix court, date utile, étiquette) ; sous 640 px de carte,
                         <em>Faire une offre</em> passe sous la ligne d'offre, aligné à droite. Les états marqués
                         <strong>#557</strong> sont les siens.</p>
+                    <p><strong>Histoire #556 :</strong> la page de l'annonce dit <em>Sous offre</em> (succès) quand le
+                        mandat du bien est sous offre, sans date de publication ; l'agent qui la publie garde ses
+                        blocs, et un autre agent lit, à côté de l'état, une seule phrase : le bien reste visible et
+                        visitable mais n'accepte plus d'offres. Le formulaire d'offre, ouvert ou soumis sur ce bien,
+                        explique le refus au lieu de l'échec générique. Une annonce <em>Publiée</em> non sous offre et
+                        une annonce fermée gardent leur libellé. Les états marqués <strong>#556</strong> sont les
+                        siens.</p>
                 </div>
             </div>
 
@@ -192,6 +199,7 @@
                             <li><a href="offer-form.html?state=locked-match">Bien non accepté <code>locked-match</code></a></li>
                             <li><a href="offer-form.html?state=locked-mandate">Mandat non actif <code>locked-mandate</code></a></li>
                             <li><a href="offer-form.html?state=listing-unpublished">Bien retiré <code>listing-unpublished</code></a></li>
+                            <li><strong>#556</strong> <a href="offer-form.html?state=listing-under-offer">Bien sous offre <code>listing-under-offer</code></a></li>
                             <li><a href="offer-form.html?state=saving">Enregistrement <code>saving</code></a></li>
                         </ul>
                     </article>
@@ -369,6 +377,34 @@
                 </div>
             </section>
 
+            <section class="home-section" aria-labelledby="listing-page-title">
+                <h2 id="listing-page-title">Partner Central — la page de l'annonce</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>12. Annonce — page de l'annonce — #556</h3>
+                        <p class="hub-note">La page d'une annonce publiée, dans les deux regards : l'agent qui la
+                            publie (blocs du propriétaire : lien public, activité, position exacte) et un autre agent
+                            qui l'ouvre depuis <em>Biens correspondants</em> (bien d'un autre agent, co-courtage, carte
+                            de l'agent, jamais le mandat ni le client). L'état vient de la même lecture : le mandat du
+                            bien est sous offre.</p>
+                        <p class="hub-note"><strong>#556 :</strong> une annonce publiée dont le mandat est sous offre
+                            lit <em>Sous offre</em> (succès) sans date de publication ; sur le regard de l'autre agent,
+                            une phrase d'information dit que le bien reste visible et visitable mais n'accepte plus
+                            d'offres. L'agent qui la publie garde sa page. Une annonce publiée non sous offre lit
+                            <em>Publiée le …</em>, une annonce fermée <em>Fermée</em>. Le formulaire d'offre ajoute
+                            l'état <code>listing-under-offer</code> (écran 3).</p>
+                        <ul class="hub-card__states">
+                            <li><strong>#556</strong> <a href="listing.html?state=under-offer">Sous offre — vue d'un autre agent <code>under-offer</code></a></li>
+                            <li><strong>#556</strong> <a href="listing.html?state=owner">Sous offre — vue du propriétaire <code>owner</code></a></li>
+                            <li><strong>#556</strong> <a href="listing.html?state=published">Publiée le … — inchangée <code>published</code></a></li>
+                            <li><strong>#556</strong> <a href="listing.html?state=closed">Fermée — inchangée <code>closed</code></a></li>
+                            <li><a href="listing.html?state=locked">Annonce inaccessible <code>locked</code></a></li>
+                            <li><a href="listing.html?state=unavailable">Annonce indisponible <code>unavailable</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
             <section class="home-section" aria-labelledby="agent-home-title">
                 <h2 id="agent-home-title">Espace agent — Offres</h2>
                 <div class="hub-grid">
@@ -526,6 +562,14 @@
                                 <dd class="review__value">Offre OFF-2026-000045 · 225K FCFA / mois · l'agent porte
                                     les deux côtés : la signature la laisse chez l'agent du bien, puis l'offre reçue
                                     <code>to-send-own</code> la transmet au propriétaire.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Page de l'annonce</dt>
+                                <dd class="review__value">Annonce 3012 (appartement 2 chambres, Bonapriso) · mandat
+                                    203 de Mme Ngo Bassong · publiée le 20 oct. 2026, sous offre ; co-courtage
+                                    50 % - 150K FCFA, agent du bien Marlyse Tchana. Le regard du propriétaire garde
+                                    son lien public, son activité (2 personnes intéressées · 3 visites · 3 offres) et
+                                    sa position exacte ; le regard de l'autre agent n'en montre rien.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Espace agent — Offres</dt>
