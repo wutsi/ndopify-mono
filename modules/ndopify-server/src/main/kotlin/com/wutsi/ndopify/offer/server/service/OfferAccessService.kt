@@ -8,10 +8,14 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.security.dto.JwtPrincipal
 import com.wutsi.ndopify.security.server.service.CallerService
 import org.springframework.stereotype.Service
+
+/** The side of the handoff an offer read comes from: the search agent's, the listing agent's or an admin's. */
+enum class OfferReadRole { SEARCH_AGENT, LISTING_AGENT, ADMIN }
 
 /**
  * Who may read or act on an offer through its whole handoff, which exposes a buyer's financial data: the search
@@ -113,23 +117,23 @@ class OfferAccessService(
     }
 
     /**
-     * Returns whether the caller may edit the offer (the search agent) for a read: the search agent or the listing
-     * agent, or an admin (which reads without editing); 401 without a token, 403
-     * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone else.
+     * Returns which side of the handoff the caller reads as: [OfferReadRole.SEARCH_AGENT] (every status, the document
+     * ids), [OfferReadRole.LISTING_AGENT] (only from the buyer's signature on, [OfferStatuses.RECEIVED]) or
+     * [OfferReadRole.ADMIN] (every status, no document ids). The listing agent's status gate is [OfferService.find]'s,
+     * which owns the offer's clock. 401 without a token, 403 [ErrorCode.MANDATE_ACCESS_DENIED] for anyone else.
      */
-    fun ensureCanRead(offer: OfferEntity): Boolean {
+    fun ensureCanRead(offer: OfferEntity): OfferReadRole {
         val principal = callerService.getPrincipal()
         if (callerService.isAdmin(principal)) {
-            return false
+            return OfferReadRole.ADMIN
         }
 
         val agentId = findAgentId(principal) ?: throw mandateAccessDenied()
-        val searchAgent = agentId == offer.mandate.agentId
-        val listingAgent = agentId == offer.listing.agent.id
-        if (!searchAgent && !listingAgent) {
-            throw mandateAccessDenied()
+        return when (agentId) {
+            offer.mandate.agentId -> OfferReadRole.SEARCH_AGENT
+            offer.listing.agent.id -> OfferReadRole.LISTING_AGENT
+            else -> throw mandateAccessDenied()
         }
-        return searchAgent
     }
 
     private fun buyer(offer: OfferEntity, partyId: Long): CustomerEntity? =

@@ -308,6 +308,46 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `B is refused a draft`() {
+        userId = 12L // The listing mandate's agent, before the offer reached him
+
+        val response = rest.getForEntity("/v1/offers/7003", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+        assertNoOfferData(rest.getForEntity("/v1/offers/7003", String::class.java).body!!)
+    }
+
+    @Test
+    fun `B is refused an offer awaiting its buyer`() {
+        userId = 12L // The listing mandate's agent, before the buyer signed
+
+        val response = rest.getForEntity("/v1/offers/7004", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+        assertNoOfferData(rest.getForEntity("/v1/offers/7004", String::class.java).body!!)
+    }
+
+    @Test
+    fun `A reads its own draft`() {
+        val offer = get(7003)
+
+        assertEquals(OfferStatus.DRAFT, offer.status)
+        assertEquals(listOf(1010L), offer.documentIds)
+    }
+
+    @Test
+    fun `an admin reads a draft`() {
+        admin = true
+
+        val offer = get(7003)
+
+        assertEquals(OfferStatus.DRAFT, offer.status)
+        assertTrue(offer.documentIds.isEmpty())
+    }
+
+    @Test
     fun `another listing agent is refused`() {
         userId = 13L // Agent 40, neither side of the offer
 
@@ -333,4 +373,10 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     private fun field(fields: List<com.wutsi.ndopify.mandate.dto.DocumentField>, key: String): String? =
         fields.firstOrNull { it.key == key }?.value
+
+    private fun assertNoOfferData(body: String) {
+        listOf("\"price\"", "\"customerName\"", "\"documents\"", "\"signatures\"", "\"number\"").forEach { text ->
+            assertFalse(body.contains(text), text)
+        }
+    }
 }

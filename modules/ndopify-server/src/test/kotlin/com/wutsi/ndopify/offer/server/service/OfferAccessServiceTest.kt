@@ -21,8 +21,6 @@ import org.junit.jupiter.api.BeforeEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 /**
  * Who may read or act on an offer after the handoff: A (the search agent) reads and writes, B (the listing agent)
@@ -63,7 +61,7 @@ class OfferAccessServiceTest {
     fun `the search agent reads and writes`() {
         caller(partyId = 200L)
 
-        assertTrue(service.ensureCanRead(offer))
+        assertEquals(OfferReadRole.SEARCH_AGENT, service.ensureCanRead(offer))
         service.ensureIsSearchAgent(offer)
 
         val ex = assertFailsWith<ForbiddenException> { service.ensureIsListingAgent(offer) }
@@ -74,7 +72,7 @@ class OfferAccessServiceTest {
     fun `the listing agent reads but not writes`() {
         caller(partyId = 400L)
 
-        assertFalse(service.ensureCanRead(offer))
+        assertEquals(OfferReadRole.LISTING_AGENT, service.ensureCanRead(offer))
         service.ensureIsListingAgent(offer)
 
         val ex = assertFailsWith<ForbiddenException> { service.ensureIsSearchAgent(offer) }
@@ -113,7 +111,7 @@ class OfferAccessServiceTest {
     fun `an admin reads but never acts`() {
         doReturn(true).whenever(callerService).isAdmin(principal)
 
-        assertFalse(service.ensureCanRead(offer))
+        assertEquals(OfferReadRole.ADMIN, service.ensureCanRead(offer))
 
         val actions: List<() -> Unit> = listOf(
             { service.ensureIsSearchAgent(offer) },

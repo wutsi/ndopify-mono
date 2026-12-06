@@ -70,6 +70,17 @@ INSERT INTO T_OFFER(
      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', NULL, 0, '2026-01-05 00:00:00',
      '2026-01-05 00:00:00');
 
+-- A document of search mandate 6, announced by its DRAFT (7003): A reads its id, B and an admin do not
+INSERT INTO T_MANDATE_DOCUMENT(
+    id, tenant_id, mandate_id, type, title, status, data, data_version, issued_at, version, created_at, modified_at
+) VALUES
+    (1010, 1, 6, 'PAY_SLIP', 'Bulletin mandat 6', 'EXTRACTED',
+     '{"detectedType":"PAY_SLIP","employerName":"Synthetic Corp","valid":true,"confidence":0.9}',
+     1, '2026-08-01', 0, '2026-01-01 00:00:00', '2026-01-01 00:00:00');
+
+INSERT INTO T_OFFER_DOCUMENT(offer_id, document_id) VALUES
+    (7003, 1010);
+
 -- 7001 and 7002 signed by their buyers; 7002's owner refused on the phone, relayed by B (agent 30)
 INSERT INTO T_OFFER_SIGNATURE(
     id, tenant_id, offer_id, role, decision, party_id, legal_name, legal_email, decided_at, reason, relayed,
