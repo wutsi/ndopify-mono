@@ -56,4 +56,19 @@ data class Offer(
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
     val version: Long = 0,
+
+    /** When the search agent handed the offer to the listing's agent. */
+    val forwardedAt: Date? = null,
+
+    /** When the listing's agent sent the offer to the owner. */
+    val transmittedAt: Date? = null,
+
+    /** When the offer closed without an answer. */
+    val closedAt: Date? = null,
+
+    /** Why it closed without an answer; [OfferCloseReason.UNKNOWN] otherwise. */
+    val closeReason: OfferCloseReason = OfferCloseReason.UNKNOWN,
+
+    /** Which side of the offer the e-signature link's caller is; only the link read carries it. */
+    val callerRole: OfferSignatureRole = OfferSignatureRole.UNKNOWN,
 )

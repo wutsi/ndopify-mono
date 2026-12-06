@@ -5,7 +5,7 @@ import com.wutsi.ndopify.refdata.dto.Money
 import java.util.Date
 
 /**
- * What the mandate's *Offres* thread shows; never a document, a path nor the terms.
+ * What a thread shows; the buyer's name and the two answers' dates, never a document nor the terms.
  */
 data class OfferSummary(
     val id: Long = -1,
@@ -21,4 +21,20 @@ data class OfferSummary(
     val deadline: Date? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
+
+    /** The search mandate customer's name, the buyer. */
+    val customerName: String = "",
+
+    /** When the buyer signed, if he did. */
+    val buyerSignedAt: Date? = null,
+
+    /** The owner's answer, [OfferSignatureDecision.UNKNOWN] until he answers. */
+    val ownerDecision: OfferSignatureDecision = OfferSignatureDecision.UNKNOWN,
+
+    /** When the owner answered, or when his refusal was relayed. */
+    val ownerDecidedAt: Date? = null,
+
+    /** When the offer closed without an answer. */
+    val closedAt: Date? = null,
+    val closeReason: OfferCloseReason = OfferCloseReason.UNKNOWN,
 )

@@ -89,6 +89,9 @@ object ErrorCode {
     val LISTING_OUTSIDE_NEIGHBORHOOD = "$PREFIX:listing:outside-neighborhood"
     val LISTING_INVALID_NEIGHBORHOOD = "$PREFIX:listing:invalid-neighborhood"
 
+    /** The listing has an open offer: another offer waits for it to close. */
+    val LISTING_UNDER_OFFER = "$PREFIX:listing:under-offer"
+
     val LOCATION_NOT_FOUND = "$PREFIX:location:not-found"
     val LOCATION_FEED_NOT_FOUND = "$PREFIX:location:feed-not-found"
 
@@ -144,6 +147,14 @@ object ErrorCode {
     val OFFER_NOT_WITHDRAWABLE = "$PREFIX:offer:not-withdrawable"
     val OFFER_EXPIRED = "$PREFIX:offer:expired"
     val OFFER_CONTENT_MISMATCH = "$PREFIX:offer:content-mismatch"
+
+    /** The offer was not signed by the buyer yet. */
+    val OFFER_NOT_BUYER_SIGNED = "$PREFIX:offer:not-buyer-signed"
+    val OFFER_NOT_WITH_AGENT = "$PREFIX:offer:not-with-agent"
+    val OFFER_NOT_WITH_OWNER = "$PREFIX:offer:not-with-owner"
+
+    /** Only an offer with the listing's agent or the owner can be refused on his behalf. */
+    val OFFER_NOT_RELAYABLE = "$PREFIX:offer:not-relayable"
 
     /** The caller is not the offer's buyer (an e-signature token of the search mandate customer's party). */
     val OFFER_ACCESS_DENIED = "$PREFIX:offer:access-denied"

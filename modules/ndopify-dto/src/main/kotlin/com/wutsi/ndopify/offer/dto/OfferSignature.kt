@@ -16,4 +16,13 @@ data class OfferSignature(
     val qrCodeUrl: String? = null,
     val verifyUrl: String? = null,
     val comment: String? = null,
+
+    /** Why a refusal, if the customer said. */
+    val reason: OfferRefusalReason = OfferRefusalReason.UNKNOWN,
+
+    /** True when the listing's agent declared the owner's refusal on his behalf; there is no owner signature then. */
+    val relayed: Boolean = false,
+
+    /** The relaying agent's name for a relayed refusal. */
+    val relayedBy: String? = null,
 )

@@ -9,4 +9,5 @@ enum class MandateStatus {
     CLOSED,
     CANCELLED,
     MANUAL_ASSIGNMENT, // Without an agent for too long: assigned by a human
+    UNDER_OFFER, // Its offer was accepted by the owner, both mandates park until the sale
 }

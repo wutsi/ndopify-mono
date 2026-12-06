@@ -6,4 +6,7 @@ enum class OfferSignatureRole {
 
     /** The search mandate's customer. */
     BUYER,
+
+    /** The listing mandate's customer, the owner. */
+    OWNER,
 }
