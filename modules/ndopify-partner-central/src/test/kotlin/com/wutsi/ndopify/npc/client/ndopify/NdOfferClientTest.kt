@@ -229,6 +229,28 @@ class NdOfferClientTest {
         server.verify()
     }
 
+    // #520: the accepted offer closes at its price.
+
+    @Test
+    fun close() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/close"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"version": 4}"""))
+            .andRespond(withSuccess())
+
+        client.close(8002, 4)
+
+        server.verify()
+    }
+
+    @Test
+    fun `close - a conflict is thrown`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/close"))
+            .andRespond(withStatus(HttpStatus.CONFLICT))
+
+        assertFailsWith<HttpClientErrorException> { client.close(8002, 4) }
+    }
+
     // #516: the handoff, the own-inventory transmission and the relayed refusal.
 
     @Test

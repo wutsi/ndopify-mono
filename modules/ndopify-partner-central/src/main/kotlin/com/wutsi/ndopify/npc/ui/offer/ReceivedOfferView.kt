@@ -6,8 +6,9 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 /**
  * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
  * buyer's frozen terms in full, his signature and the owner's answer. [state] picks the panel: `to-send` (with the
- * agent), `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`, or `other`. B transmits and relays;
- * he never accepts or edits, and an admin ([transmittable] and [relayable] false) only reads.
+ * agent), `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`, `closed` (an accepted offer whose
+ * deal closed at its price), or `other`. B transmits and relays; he never accepts, edits nor closes, and an admin
+ * ([transmittable] and [relayable] false) only reads.
  */
 data class ReceivedOfferView(
     val id: Long,
@@ -25,16 +26,22 @@ data class ReceivedOfferView(
     /** The buyer's frozen terms, in full amounts, and the documents it announced. */
     val terms: List<ReviewRowView>,
     val documents: List<OfferDocumentView>,
+    /** The frozen price in full, the tenant's money; a monthly price adds " / mois". */
+    val price: String,
     /** "10 déc. 2026 à 09:14"; null for an offer the listing side never received. */
     val buyerSignedAt: String?,
     val buyerSignature: OfferSignatureView?,
+    /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
+    val buyerApprovedAt: String? = null,
     /** "1 déc. 2026 à 09:14"; null until the offer reached the owner. */
     val transmittedAt: String?,
     /** The owner's approval; null unless he accepted. */
     val ownerSignature: OfferSignatureView?,
+    /** "13 déc. 2026"; the owner's approval date; null unless he accepted. */
+    val ownerApprovedAt: String? = null,
     /** The owner's refusal, relayed or not; null unless he refused. */
     val ownerRefusal: OfferRefusalView?,
-    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed. */
+    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed or the deal was closed at this offer's price. */
     val closedAt: String?,
     /** A competing offer closed by an acceptance: the sentence naming the owner's other acceptance. */
     val closeReasonLabel: String?,

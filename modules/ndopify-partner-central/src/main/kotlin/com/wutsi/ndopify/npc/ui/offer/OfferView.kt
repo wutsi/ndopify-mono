@@ -6,13 +6,13 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 /**
  * An offer as its page shows it: its number, its type, the fixed property and its terms, already formatted, then what
  * happened to it since it was sent. [state] picks the page's panel: `draft`, `awaiting`, `signed`, `refused`,
- * `withdrawn`, `expired`, `with-agent`, `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`, or
- * `other` for a status the page doesn't know.
+ * `withdrawn`, `expired`, `with-agent`, `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`,
+ * `closed` (an accepted offer whose deal was closed at its price), or `other` for a status the page doesn't know.
  *
  * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
  * search mandate's agent), [forwardable] hands the signed offer to the listing's agent, [transmittable] is A's own
- * inventory and goes straight to the owner, and [relayable] is the listing's agent's (B's) relayed refusal. An admin
- * reads, never writes.
+ * inventory and goes straight to the owner, [relayable] is the listing's agent's (B's) relayed refusal and [closeable]
+ * closes the accepted deal. An admin reads, never writes.
  */
 data class OfferView(
     val id: Long,
@@ -31,6 +31,8 @@ data class OfferView(
     /** The offer's conditions, in the prototype's order; the comment is multiline. Frozen once sent. */
     val terms: List<ReviewRowView>,
     val documents: List<OfferDocumentView>,
+    /** The frozen price in full, the tenant's money; a monthly price adds " / mois". */
+    val price: String,
     val createdAt: String,
     val customerName: String?,
     /** "9 déc. 2026 à 14:32"; null for a draft. */
@@ -40,6 +42,8 @@ data class OfferView(
     /** "11 déc. 2026 à 08:40"; null unless withdrawn. */
     val withdrawnAt: String?,
     val buyerSignature: OfferSignatureView?,
+    /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
+    val buyerApprovedAt: String? = null,
     val refusal: OfferRefusalView?,
     /** "1 déc. 2026 à 09:14"; null until A hands the offer over. */
     val forwardedAt: String? = null,
@@ -47,6 +51,8 @@ data class OfferView(
     val transmittedAt: String? = null,
     /** The owner's approval; null unless he accepted. */
     val ownerSignature: OfferSignatureView? = null,
+    /** "13 déc. 2026"; the owner's approval date; null unless he accepted. */
+    val ownerApprovedAt: String? = null,
     /** The owner's refusal, relayed or not; null unless he refused. */
     val ownerRefusal: OfferRefusalView? = null,
     /** A competing offer closed by an acceptance: the sentence naming the side that accepted. */
@@ -65,6 +71,10 @@ data class OfferView(
     val transmittable: Boolean = false,
     /** The listing's agent, with the agent or the owner: *Mon client refuse*. */
     val relayable: Boolean = false,
+    /** The accepted offer may be closed: A reads it, it is not closed and both mandates are under offer. */
+    val closeable: Boolean = false,
+    /** The close confirmation is open on the page. */
+    val closing: Boolean = false,
     /** A's own inventory: the search's agent is the listing's agent too. */
     val selfListing: Boolean = false,
     /** A closed offer's *Faire une nouvelle offre*, back to the form of the same accepted match; null otherwise. */

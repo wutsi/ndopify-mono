@@ -39,6 +39,20 @@ class ReceivedOfferViewsTest {
         forwardedAt = OfferFixtures.DECIDED,
         modifiedAt = OfferFixtures.DECIDED,
     )
+    private val ownerApproved = withAgent.copy(
+        status = OfferStatus.OWNER_APPROVED,
+        transmittedAt = OfferFixtures.DECIDED,
+        signatures = listOf(
+            SIGNATURE,
+            OfferSignature(
+                role = OfferSignatureRole.OWNER,
+                decision = OfferSignatureDecision.SIGNED,
+                legalName = "Rodrigue Essomba",
+                decidedAt = OfferFixtures.DECIDED,
+                signatureHash = OfferFixtures.HASH,
+            ),
+        ),
+    )
     private val ownerRefused = withAgent.copy(
         status = OfferStatus.OWNER_REFUSED,
         transmittedAt = OfferFixtures.DECIDED,
@@ -138,6 +152,30 @@ class ReceivedOfferViewsTest {
     fun `an admin reads the page without actions`() {
         val view = view(withAgent, actor = false)
 
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
+    }
+
+    // #520: the accepted offer closed at its price.
+
+    @Test
+    fun `an accepted offer carries both approval dates`() {
+        val view = view(ownerApproved)
+
+        assertEquals("owner-approved", view.state)
+        assertEquals(MandateRules.Tag("Acceptée", "success"), view.tag)
+        assertEquals(FORMATTER.date(OfferFixtures.DECIDED), view.buyerApprovedAt)
+        assertEquals(FORMATTER.date(OfferFixtures.DECIDED), view.ownerApprovedAt)
+    }
+
+    @Test
+    fun `a closed accepted offer reads closed, stays Acceptee and has no action`() {
+        val view = view(ownerApproved.copy(closedAt = OfferFixtures.CLOSED))
+
+        assertEquals("closed", view.state)
+        assertEquals(MandateRules.Tag("Acceptée", "success"), view.tag)
+        assertEquals(FORMATTER.date(OfferFixtures.DECIDED), view.buyerApprovedAt)
+        assertEquals(FORMATTER.date(OfferFixtures.DECIDED), view.ownerApprovedAt)
         assertFalse(view.transmittable)
         assertFalse(view.relayable)
     }

@@ -63,6 +63,10 @@
                     <div>
                         <p class="alert__title" th:if="${outcomeTitle}" th:text="${outcomeTitle}">Offre non envoyée</p>
                         <p th:text="${outcomeText}">Brouillon enregistré.</p>
+                        <p th:if="${outcome == 'close-not-accepted'}"><a
+                                th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir le mandat</a></p>
+                        <p th:if="${outcome == 'close-not-under-offer'}"><a
+                                th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir les mandats</a></p>
                     </div>
                 </div>
 
@@ -320,7 +324,53 @@
                     </div>
                 </div>
 
-                <!--/* #516: a competing offer closed by the acceptance of another one; the sheet belongs to that one. */-->
+                <!--/*
+                    #520: the deal closed at this offer's price. The offer stays accepted but reads Clôturée; the
+                    mandates and the listing carry the close, so the page tells it with both approval dates and offers
+                    no action but the closed mandate.
+                */-->
+                <div class="alert alert--success" th:if="${offer.state == 'closed'}" data-offer-closed-deal>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <h2 class="alert__title"
+                            th:text="${offer.typeLabel == 'Vente'} ? 'Vente conclue' : 'Location conclue'">Location
+                            conclue</h2>
+                        <p>Les deux mandats ont été fermés le <span th:text="${offer.closedAt}">22 déc. 2026 à
+                                10:00</span>, l'<a th:href="@{/listings/{id}(id=${offer.listingId})}">annonce n° <span
+                                    th:text="${offer.listingId}">3012</span></a> retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value" th:text="|N° ${offer.number}|">N° OFF-2026-000042</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term"
+                                    th:text="${offer.typeLabel == 'Vente'} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    de clôture</dt>
+                                <dd class="review__value" th:text="${offer.price}">235 000 FCFA / mois</dd>
+                            </div>
+                            <div class="review__item" th:if="${offer.buyerApprovedAt}">
+                                <dt class="review__term">Accord de votre client</dt>
+                                <dd class="review__value" th:text="${offer.buyerApprovedAt}">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${offer.ownerApprovedAt}">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value" th:text="${offer.ownerApprovedAt}">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value" th:text="${offer.closedAt}">22 déc. 2026 à 10:00</dd>
+                            </div>
+                        </dl>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--outline" data-offer-closed-mandate
+                               th:href="@{/mandates/{id}(id=${offer.mandateId})}">Voir le mandat fermé</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!--/*
+                    #516: a competing offer closed by the acceptance of another one; the sheet belongs to that one. */-->
                 <div class="alert alert--info" th:if="${offer.state == 'closed-by-acceptance'}"
                      data-offer-closed-by-acceptance>
                     <svg th:replace="~{fragments/icon :: info}"></svg>
@@ -464,6 +514,62 @@
                         <div class="form__actions">
                             <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
                             <button type="submit" class="btn btn--danger">Déclarer le refus</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!--/*
+                    #520: the accepted offer closes at its frozen price. The action opens the server-rendered
+                    confirmation in this section ("?close=1#close-title"), never a JavaScript confirm(); the form posts
+                    the version the page was read with.
+                */-->
+                <section class="home-section mandate-close" aria-labelledby="close-title"
+                         th:if="${offer.closeable}" data-offer-close>
+                    <h2 class="mandate-panel__title" id="close-title">Fin de l'offre</h2>
+                    <th:block th:unless="${offer.closing}">
+                        <p th:if="${offer.typeLabel == 'Vente'}">Clôturer ferme les deux mandats au prix de l'offre, sans
+                            retour possible.</p>
+                        <p th:unless="${offer.typeLabel == 'Vente'}">Clôturer ferme les deux mandats au loyer de l'offre,
+                            sans retour possible.</p>
+                        <div class="mandate-panel__actions mandate-close__buttons">
+                            <a class="btn btn--outline" data-offer-close-open
+                               th:href="@{|/offers/${offer.id}?close=1#close-title|}"
+                               th:text="${offer.typeLabel == 'Vente'} ? 'Clôturer la vente' : 'Clôturer la location'">Clôturer
+                                la location</a>
+                        </div>
+                    </th:block>
+                    <form class="form mandate-close__form" method="post" novalidate data-offer-close-form
+                          th:if="${offer.closing}" th:action="@{/offers/{id}/close(id=${offer.id})}"
+                          aria-labelledby="close-title">
+                        <input type="hidden" name="version" th:value="${offerVersion}">
+                        <p th:if="${offer.typeLabel == 'Vente'}">Clôturer la vente ? Les deux mandats se fermeront au prix
+                            de <span th:text="${offer.price}">240 000 000 FCFA</span>, l'annonce n° <span
+                                    th:text="${offer.listingId}">601</span> sera retirée du marché et ses visites en cours
+                            annulées.</p>
+                        <p th:unless="${offer.typeLabel == 'Vente'}">Clôturer la location ? Les deux mandats se fermeront
+                            au loyer de <span th:text="${offer.price}">235 000 FCFA / mois</span>, l'annonce n° <span
+                                    th:text="${offer.listingId}">3012</span> sera retirée du marché et ses visites en
+                            cours annulées.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value" th:text="|N° ${offer.number}|">N° OFF-2026-000042</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term"
+                                    th:text="${offer.typeLabel == 'Vente'} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    de clôture</dt>
+                                <dd class="review__value" th:text="${offer.price}">235 000 FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Annonce</dt>
+                                <dd class="review__value" th:text="|N° ${offer.listingId}|">N° 3012</dd>
+                            </div>
+                        </dl>
+                        <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--primary">Confirmer la clôture</button>
                         </div>
                     </form>
                 </section>

@@ -4,6 +4,8 @@ import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.AWAITING_OFFER
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CLOSED
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CLOSED_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CREATED
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.DEADLINE
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.DECIDED
@@ -280,16 +282,19 @@ class OfferViewsTest {
         offer: com.wutsi.ndopify.offer.dto.Offer,
         listingAgent: Boolean = false,
         searchActive: Boolean = true,
+        underOffer: Boolean = false,
+        actor: Boolean = true,
     ) = OfferViews.of(
         offer,
         RENTAL,
         LOCATIONS,
         offer.customerName,
         FORMATTER,
-        actor = true,
+        actor = actor,
         now = NOW,
         listingAgent = listingAgent,
         searchActive = searchActive,
+        underOffer = underOffer,
     )
 
     @Test
@@ -407,6 +412,33 @@ class OfferViewsTest {
 
         assertEquals("Votre propriétaire a accepté une autre offre", view.closeReasonLabel)
         assertEquals(MandateRules.Tag("Refusée", "neutral"), view.tag)
+        assertNull(view.reofferUrl)
+    }
+
+    // #520: the accepted offer closed at its price.
+
+    @Test
+    fun `an accepted offer carries both approval dates and is closeable only under offer`() {
+        val underOffer = handoff(ownerApprovedOffer, underOffer = true)
+
+        assertEquals(FORMATTER.date(DECIDED), underOffer.buyerApprovedAt)
+        assertEquals(FORMATTER.date(DECIDED), underOffer.ownerApprovedAt)
+        assertTrue(underOffer.closeable)
+
+        assertFalse(handoff(ownerApprovedOffer).closeable)
+        assertFalse(handoff(ownerApprovedOffer, underOffer = true, actor = false).closeable)
+    }
+
+    @Test
+    fun `a closed accepted offer reads closed with both approval dates and no action`() {
+        val view = handoff(CLOSED_OFFER, underOffer = true)
+
+        assertEquals("closed", view.state)
+        assertEquals(MandateRules.Tag("Clôturée", "neutral"), view.tag)
+        assertEquals(dateTime(CLOSED), view.closedAt)
+        assertEquals(FORMATTER.date(DECIDED), view.buyerApprovedAt)
+        assertEquals(FORMATTER.date(DECIDED), view.ownerApprovedAt)
+        assertFalse(view.closeable)
         assertNull(view.reofferUrl)
     }
 }
