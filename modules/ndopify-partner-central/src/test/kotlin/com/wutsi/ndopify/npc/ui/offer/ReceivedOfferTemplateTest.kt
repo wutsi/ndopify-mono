@@ -313,6 +313,54 @@ class ReceivedOfferTemplateTest {
         assertNull(page.selectFirst("[data-received-sheet]"))
     }
 
+    // #520: the accepted offer closed at its price.
+
+    @Test
+    fun `a closed accepted offer says the deal is over with both dates and no action`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.CLOSED,
+                signatures = listOf(
+                    OfferFixtures.SIGNATURE,
+                    OfferSignature(
+                        role = OfferSignatureRole.OWNER,
+                        decision = OfferSignatureDecision.SIGNED,
+                        legalName = "Rodrigue Essomba",
+                        decidedAt = OfferFixtures.DECIDED,
+                        signatureHash = OfferFixtures.HASH,
+                    ),
+                ),
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-received-tag]")!!
+        assertEquals("Acceptée", tag.text())
+        assertTrue(tag.hasClass("status-tag--success"))
+        val state = page.selectFirst("[data-received-state]")!!
+        assertTrue(state.hasClass("alert--success"))
+        assertEquals("Location conclue", state.selectFirst("h2.alert__title")?.text())
+        val closedAt = "${TenantFixtures.FORMATTER.date(OfferFixtures.CLOSED)} à ${TenantFixtures.FORMATTER.time(OfferFixtures.CLOSED)}"
+        assertTrue(plain(state)!!.contains("Le mandat d'annonce a été clôturé le $closedAt et l'annonce retirée du marché."))
+        assertEquals(
+            listOf(
+                "Loyer de clôture" to TenantFixtures.FORMATTER.money(235_000).replace('\u00a0', ' ') + " / mois",
+                "Accord de l'acquéreur" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
+                "Accord du propriétaire" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
+                "Clôturée le" to closedAt,
+            ),
+            state.select("dl.review .review__item").map {
+                plain(it.selectFirst(".review__term")) to plain(it.selectFirst(".review__value"))
+            },
+        )
+        assertNull(page.selectFirst("form[data-received-transmit]"))
+        assertNull(page.selectFirst("a[data-received-relay-open]"))
+        assertNull(page.selectFirst("form[data-received-relay-form]"))
+    }
+
     @Test
     fun `the transmitted and relayed outcomes are worded`() {
         assertEquals(

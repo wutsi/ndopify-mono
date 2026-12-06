@@ -38,12 +38,15 @@ object ReceivedOfferViews {
         val owner = offer.signatures.filter { it.role == OfferSignatureRole.OWNER }
         val ownerSignature = owner.lastOrNull { it.decision == OfferSignatureDecision.SIGNED }
         val ownerRefusal = owner.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
+        // #520: the accepted offer stays OWNER_APPROVED after the close; closedAt alone tells the deal is over.
+        val closed = offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
         return ReceivedOfferView(
             id = offer.id,
             number = offer.number,
             tag = tag(offer.status),
-            state = STATES[offer.status] ?: "other",
+            state = if (closed) "closed" else STATES[offer.status] ?: "other",
             typeLabel = OfferRules.typeLabel(offer.listingType),
+            sale = sale,
             listingTitle = listing?.let {
                 ListingViews.label(it.propertyType, it.rooms, it.units, it.levels, it.listingType)
             } ?: "Annonce n° ${offer.listingId}",
@@ -53,10 +56,13 @@ object ReceivedOfferViews {
             customerName = offer.customerName.trim().ifEmpty { null },
             terms = OfferViews.terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
+            price = OfferRules.price(offer.price, formatter),
             buyerSignedAt = buyerSignature?.let { OfferViews.dateTime(it.decidedAt, formatter) },
             buyerSignature = buyerSignature?.let { OfferViews.signatureView(it, formatter) },
+            buyerApprovedAt = buyerSignature?.let { formatter.date(it.decidedAt) },
             transmittedAt = offer.transmittedAt?.let { OfferViews.dateTime(it, formatter) },
             ownerSignature = ownerSignature?.let { OfferViews.signatureView(it, formatter) },
+            ownerApprovedAt = ownerSignature?.let { formatter.date(it.decidedAt) },
             ownerRefusal = ownerRefusal?.let { OfferViews.refusalView(it, formatter) },
             closedAt = offer.closedAt?.let { OfferViews.dateTime(it, formatter) },
             closeReasonLabel = closeReasonLabel(offer.closeReason),
@@ -102,8 +108,11 @@ object ReceivedOfferViews {
             tag = tag(offer.status),
             dateLine = dateLine(offer, formatter),
             answer = when (offer.status) {
-                OfferStatus.OWNER_APPROVED ->
+                OfferStatus.OWNER_APPROVED -> if (offer.closedAt != null) {
+                    "Le propriétaire a accepté : l'offre a été clôturée à son prix."
+                } else {
                     "Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste visible et visitable."
+                }
                 OfferStatus.CLOSED_BY_ACCEPTANCE -> "Offre fermée par l'acceptation d'une autre offre."
                 else -> null
             },
@@ -118,8 +127,8 @@ object ReceivedOfferViews {
         return when (offer.status) {
             OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT -> signed ?: "signée le $changed"
             OfferStatus.WITH_OWNER -> "transmise au propriétaire le $changed · réponse attendue"
-            OfferStatus.OWNER_APPROVED -> "accord du propriétaire le " +
-                (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
+            OfferStatus.OWNER_APPROVED -> offer.closedAt?.let { "clôturée le " + formatter.date(it) }
+                ?: ("accord du propriétaire le " + (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed))
             // The summary carries no reason: the row keeps the date, the reason stays on B's offer page.
             OfferStatus.OWNER_REFUSED -> "refus le " +
                 (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)

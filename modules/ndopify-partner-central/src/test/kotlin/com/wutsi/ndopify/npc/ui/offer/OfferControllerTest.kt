@@ -1140,4 +1140,97 @@ class OfferControllerTest {
         assertEquals(false, model(result)["forwarding"])
         assertEquals(false, model(result)["relaying"])
     }
+
+    // #520: A closes the accepted offer at its price.
+
+    private fun withAccepted() {
+        doReturn(mandate.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(204)
+        withOffer(OfferFixtures.OWNER_APPROVED_OFFER)
+    }
+
+    @Test
+    fun `close=1 opens the confirmation only for a closeable accepted offer`() {
+        withAccepted()
+        val page = mvc.perform(get("/offers/8002").param("close", "1")).andReturn()
+        assertEquals(true, (model(page)["offer"] as OfferView).closing)
+        assertEquals(4L, model(page)["offerVersion"])
+
+        doReturn(mandate).whenever(mandateClient).get(204)
+        val notUnderOffer = mvc.perform(get("/offers/8002").param("close", "1")).andReturn()
+        assertEquals(false, (model(notUnderOffer)["offer"] as OfferView).closing)
+
+        withAccepted()
+        withOffer(OfferFixtures.CLOSED_OFFER)
+        val closed = mvc.perform(get("/offers/8002").param("close", "1")).andReturn()
+        assertEquals(false, (model(closed)["offer"] as OfferView).closing)
+
+        withOffer(OfferFixtures.RENTAL_OFFER)
+        val draft = mvc.perform(get("/offers/8002").param("close", "1")).andReturn()
+        assertEquals(false, (model(draft)["offer"] as OfferView).closing)
+    }
+
+    @Test
+    fun `close posts the version and comes back with closed`() {
+        val result = mvc.perform(post("/offers/8002/close").param("version", "4")).andReturn()
+
+        verify(offerClient).close(8002L, 4L)
+        assertEquals("redirect:/offers/8002?outcome=closed", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `each refused close comes back with its outcome`() {
+        mapOf(
+            ErrorCode.OFFER_VERSION_CONFLICT to "close-changed",
+            ErrorCode.OFFER_NOT_OWNER_APPROVED to "close-not-accepted",
+            ErrorCode.MANDATE_NOT_UNDER_OFFER to "close-not-under-offer",
+            "unknown-conflict" to "close-changed",
+        ).forEach { (code, outcome) ->
+            doThrow(conflict(code)).whenever(offerClient).close(any(), any())
+
+            val result = mvc.perform(post("/offers/8002/close").param("version", "4")).andReturn()
+
+            assertEquals("redirect:/offers/8002?outcome=$outcome", result.modelAndView?.viewName, code)
+        }
+    }
+
+    @Test
+    fun `a close refused for access goes back to the page and a failure is an error`() {
+        listOf(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND).forEach { status ->
+            doThrow(HttpClientErrorException(status)).whenever(offerClient).close(any(), any())
+            assertEquals(
+                "redirect:/offers/8002",
+                mvc.perform(post("/offers/8002/close").param("version", "4")).andReturn().modelAndView?.viewName,
+                status.name,
+            )
+        }
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).close(any(), any())
+        assertEquals(
+            "redirect:/offers/8002?outcome=error",
+            mvc.perform(post("/offers/8002/close").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `the listing agent gets no close`() {
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+        withOffer(OfferFixtures.OWNER_APPROVED_OFFER)
+
+        val result = mvc.perform(get("/offers/8002").param("close", "1")).andReturn()
+
+        val view = model(result)["offer"] as OfferView
+        assertFalse(view.closeable)
+        assertFalse(view.closing)
+    }
+
+    @Test
+    fun `close needs a signed-in agent`() {
+        doReturn(null).whenever(currentAgent).get()
+
+        assertEquals(
+            "redirect:/login",
+            mvc.perform(post("/offers/8002/close").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+        verify(offerClient, never()).close(any(), any())
+    }
 }

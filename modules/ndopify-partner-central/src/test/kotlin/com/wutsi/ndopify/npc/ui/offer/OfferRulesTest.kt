@@ -334,6 +334,24 @@ class OfferRulesTest {
         )
     }
 
+    // #520: the accepted offer closed at its price.
+
+    @Test
+    fun `a closed accepted offer reads Cloturee in neutral`() {
+        assertEquals(
+            MandateRules.Tag("Clôturée", "neutral"),
+            OfferRules.tag(OfferStatus.OWNER_APPROVED, closed = true),
+        )
+        assertEquals(
+            MandateRules.Tag("Clôturée", "neutral"),
+            OfferRules.tag(OfferStatus.OWNER_APPROVED, closed = true, forListing = true),
+        )
+        assertEquals(
+            MandateRules.Tag("Acceptée", "success"),
+            OfferRules.tag(OfferStatus.OWNER_APPROVED),
+        )
+    }
+
     @Test
     fun `the handoff states are open, the owner's answer and a closure are not`() {
         assertTrue(OfferRules.open(OfferStatus.WITH_AGENT))

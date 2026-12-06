@@ -169,7 +169,8 @@ on the request thread; each section still degrades on its own.
 
 `src/main/html/` holds the static mockups the templates were derived from: **never serve it, never delete or
 "clean up" anything in it**. A UI story ports its approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or
-`src/main/html/v2/`) into the templates.
+`src/main/html/v2/`) into the templates. `mandate/close.html` (and `v2/mandate/close.html`) are historical: the closing
+wizard retired with #520, no route or link reaches them, and they stay as the record.
 
 ## Pages
 
@@ -191,13 +192,12 @@ One line per area; the behaviour is in the controller's KDoc, its tests and the 
 | `/telegram` | `TelegramController` | Connect / disconnect the Telegram bot (link e-mailed only) |
 | `/mandates/{id}` | `MandateController` | Mandate page: status, contact, contract terms, co-brokerage, ownership, offers, matches, visits, documents, listing |
 | `/mandates/{id}/edit` | `MandateController` | Edit a mandate (`MandateRules.EDITABLE` only) |
-| `/mandates/{id}/close` | `MandateCloseController` | Close a mandate (counterpart, final price) |
 | `/mandates/{id}/contract` | `MandateContractController` | Send / resend the contract |
 | `/mandates/{id}/co-brokerage` | `MandateCoBrokerageController` | Set a LISTING mandate's co-brokerage share |
 | `/mandates/{id}/visits` | `MandateVisitController` | Schedule a visit of an accepted match |
 | `/mandates/{id}/documents/**` | `MandateDocumentController` | Mandate documents, their pages and preview |
 | `/mandates/{id}/matches/{matchId}/*` | `MatchController` | Propose, resend or dismiss a match |
-| `/mandates/{id}/offers/**`, `/offers/{id}` | `OfferController` | Draft, send, forward, transmit, relay, withdraw or delete an offer |
+| `/mandates/{id}/offers/**`, `/offers/{id}` | `OfferController` | Draft, send, forward, transmit, relay, withdraw, close or delete an offer |
 | `/mandates/{id}/offers-received/{offerId}` | `ReceivedOfferController` | A listing mandate's received offer: transmit to the owner, relay his refusal |
 | `POST /mandates/{id}/listing`, `/listings/{id}` | `ListingController` | Create a listing; its checklist and verification |
 | `/listings/{id}/{section}` | `ListingSectionController` | One checklist section (`location`, `gps`, `property`, `amenities`, `terms`, `remarks`) |

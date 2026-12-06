@@ -27,7 +27,6 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.listing.server.service.RentalTerms
 import com.wutsi.ndopify.mandate.dto.AssignmentStatus
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.MandateCancellationCode
@@ -53,6 +52,7 @@ import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.Predicate
 import jakarta.transaction.Transactional
 import org.springframework.beans.factory.annotation.Value
@@ -72,6 +72,7 @@ import java.util.UUID
 class MandateService(
     private val dao: MandateRepository,
     private val assignmentDao: AssignmentRepository,
+    private val em: EntityManager,
     private val clock: Clock,
     private val customerService: CustomerService,
     private val emailVerification: EmailVerificationService,
@@ -609,74 +610,40 @@ class MandateService(
     }
 
     /**
-     * Closes an APPROVED mandate: the deal is done, outside any match, at [CloseMandateRequest.finalPrice] (a positive
-     * amount, else 400 HTTP_INVALID_PARAMETER). Its [MandateEntity.age] is the number of days it took, from its
-     * approval to now. Locked, so it can't be cancelled meanwhile.
+     * Closes both mandates of a deal at the accepted offer's frozen price: each becomes CLOSED carrying [finalPrice],
+     * [offerId] as the offer it closed on, [now] as its close date and its own age from its approval, and one
+     * [MandateClosedEvent] is published per mandate (the listing and visit listeners take it from there).
+     *
+     * Locks both mandates by id in ascending order first (the order an acceptance takes, so the two never deadlock),
+     * and re-checks under the locks: 404 [ErrorCode.MANDATE_NOT_FOUND] if either is missing, 409
+     * [ErrorCode.MANDATE_NOT_UNDER_OFFER] if either left UNDER_OFFER meanwhile (a fall-through, a first close).
+     * Nothing is written on a refusal.
      */
     @Transactional
-    fun close(id: Long, request: CloseMandateRequest): MandateEntity {
-        val mandate = findByIdForUpdate(id)
-        access.ensureCanUpdate(mandate)
-        ensureNotClosed(mandate)
-        if (mandate.status != MandateStatus.APPROVED) {
-            throw ConflictException(Error(ErrorCode.MANDATE_NOT_APPROVED))
-        }
-        if (request.finalPrice.amount < 1) {
-            throw BadRequestException(
-                Error(
-                    code = ErrorCode.HTTP_INVALID_PARAMETER,
-                    parameter = Parameter(name = "finalPrice", type = ParameterType.PARAMETER_TYPE_PAYLOAD),
-                ),
-            )
-        }
-
-        val now = Date(clock.millis())
-        val closed = dao.save(
-            mandate.copy(
-                status = MandateStatus.CLOSED,
-                finalPrice = request.finalPrice.amount,
-                dealMatchId = null,
-                dealOutside = true,
-                closedAt = now,
-                age = age(mandate.approvedAt ?: mandate.createdAt, now),
-                modifiedAt = now,
-            )
-        )
-        eventPublisher.publishEvent(MandateClosedEvent(mandateId = id, tenantId = TenantContext.get()!!))
-        return closed
-    }
-
-    /**
-     * Closes both sides of a deal (or one) with the same price: only APPROVED sides, a side already CLOSED/CANCELLED is
-     * left as is, 409 when no side is left. Locks in ascending id order; stores [matchId] on each closed side.
-     */
-    @Transactional
-    fun closeDeal(
+    fun closeOnOffer(
         searchMandateId: Long,
-        counterpartMandateId: Long?,
-        matchId: Long,
-        finalPrice: Money,
+        listingMandateId: Long,
+        offerId: Long,
+        finalPrice: Long,
+        now: Date,
     ): List<MandateEntity> {
-        val ids = listOfNotNull(searchMandateId, counterpartMandateId).distinct().sorted()
-        val entities = ids.map { id -> findByIdForUpdate(id) }
-        val toClose = entities.filter { it.status != MandateStatus.CLOSED && it.status != MandateStatus.CANCELLED }
-        if (toClose.isEmpty()) {
-            throw ConflictException(Error(ErrorCode.MANDATE_ALREADY_CLOSED))
+        val mandates = listOf(searchMandateId, listingMandateId).distinct().sorted().map { id ->
+            // Re-read under the lock: the offer's eager associations may have loaded them first, and Hibernate does not
+            // refresh an entity it already holds when the lock query runs (the OfferAcceptanceService pattern).
+            findByIdForUpdate(id).also { mandate -> em.refresh(mandate) }
         }
-        if (toClose.any { it.status != MandateStatus.APPROVED }) {
-            throw ConflictException(Error(ErrorCode.MANDATE_NOT_APPROVED))
+        if (mandates.any { it.status != MandateStatus.UNDER_OFFER }) {
+            throw ConflictException(Error(ErrorCode.MANDATE_NOT_UNDER_OFFER))
         }
 
-        val now = Date(clock.millis())
-        return toClose.map { mandate ->
+        return mandates.map { mandate ->
             dao.save(
                 mandate.copy(
                     status = MandateStatus.CLOSED,
-                    finalPrice = finalPrice.amount,
+                    finalPrice = finalPrice,
+                    dealOfferId = offerId,
                     closedAt = now,
                     age = age(mandate.approvedAt ?: mandate.createdAt, now),
-                    dealMatchId = matchId,
-                    dealOutside = false,
                     modifiedAt = now,
                 )
             ).also { closed ->

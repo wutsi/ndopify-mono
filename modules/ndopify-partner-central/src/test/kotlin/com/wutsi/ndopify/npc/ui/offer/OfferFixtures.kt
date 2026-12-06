@@ -38,6 +38,9 @@ object OfferFixtures {
     val DECIDED: Date = Date.from(Instant.parse("2026-12-10T08:14:00Z"))
     val WITHDRAWN: Date = Date.from(Instant.parse("2026-12-11T07:40:00Z"))
 
+    /** The deal's close, after both approvals: the offer stays accepted, [Offer.closedAt] carries the close. */
+    val CLOSED: Date = Date.from(Instant.parse("2026-12-22T10:00:00Z"))
+
     /** Before the samples' deadline: an awaiting offer is still withdrawable. */
     val NOW: Date = Date.from(Instant.parse("2026-12-12T10:00:00Z"))
 
@@ -223,6 +226,26 @@ object OfferFixtures {
         signatures = listOf(SIGNATURE),
         modifiedAt = DECIDED,
     )
+
+    /** The owner's approval on a handoff offer: the accepted state, both mandates then under offer. */
+    val OWNER_SIGNATURE: OfferSignature = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = DECIDED,
+        signatureHash = HASH,
+    )
+
+    val OWNER_APPROVED_OFFER: Offer = SIGNED_OFFER.copy(
+        status = OfferStatus.OWNER_APPROVED,
+        forwardedAt = DECIDED,
+        transmittedAt = DECIDED,
+        signatures = listOf(SIGNATURE, OWNER_SIGNATURE),
+        modifiedAt = DECIDED,
+    )
+
+    /** The accepted offer closed at its price: still OWNER_APPROVED, with its close date. */
+    val CLOSED_OFFER: Offer = OWNER_APPROVED_OFFER.copy(closedAt = CLOSED, modifiedAt = CLOSED)
 
     val REFUSED_OFFER: Offer = AWAITING_OFFER.copy(
         status = OfferStatus.BUYER_REFUSED,

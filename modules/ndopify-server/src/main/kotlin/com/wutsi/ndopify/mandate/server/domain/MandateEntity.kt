@@ -155,6 +155,11 @@ data class MandateEntity(
 
     val age: Int? = null, // Age in days - age on the market from Approval to Closing.
     val finalPrice: Long? = null,
+
+    // The offer this mandate closed on (#520); null for an open mandate and for a legacy close.
+    val dealOfferId: Long? = null,
+
+    // Legacy close columns, kept for old rows only: nothing writes them after #520.
     val dealMatchId: Long? = null,
     val dealOutside: Boolean = false,
     val cancellationCode: MandateCancellationCode? = null,

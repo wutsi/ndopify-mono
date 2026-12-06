@@ -18,7 +18,7 @@ class MandateRulesTest {
         assertEquals(MandateRules.Tag("Assigné", "info"), MandateRules.tag(MandateStatus.ASSIGNED))
         assertEquals(MandateRules.Tag("En approbation", "warning"), MandateRules.tag(MandateStatus.PENDING_APPROVAL))
         assertEquals(MandateRules.Tag("Actif", "success"), MandateRules.tag(MandateStatus.APPROVED))
-        assertEquals(MandateRules.Tag("Fermé", "neutral"), MandateRules.tag(MandateStatus.CLOSED))
+        assertEquals(MandateRules.Tag("Clôturé", "neutral"), MandateRules.tag(MandateStatus.CLOSED))
         assertEquals(MandateRules.Tag("Annulé", "neutral"), MandateRules.tag(MandateStatus.CANCELLED))
         assertEquals(MandateRules.Tag("Sous offre", "success"), MandateRules.tag(MandateStatus.UNDER_OFFER))
     }

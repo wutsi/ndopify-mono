@@ -15,7 +15,6 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.server.dao.MandateRepository
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
-import com.wutsi.ndopify.match.dto.CloseMatchRequest
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.dto.SearchMatchRequest
 import com.wutsi.ndopify.match.server.dao.MatchRepository
@@ -142,41 +141,6 @@ class MatchService(
                 listingPrice = match.listing.price,
                 modifiedAt = Date(clock.millis()),
             )
-        )
-    }
-
-    /**
-     * Closes the deal of an ACCEPTED match. 404 MATCH_NOT_FOUND, 409 MATCH_NOT_ACCEPTED, 409 LISTING_NOT_PUBLISHED when
-     * the listing side will be closed and its listing isn't PUBLISHED, 400 invalid price.
-     */
-    @Transactional
-    fun close(matchId: Long, request: CloseMatchRequest): List<MandateEntity> {
-        val match = findById(matchId)
-        if (match.status != MatchStatus.ACCEPTED) {
-            throw ConflictException(Error(ErrorCode.MATCH_NOT_ACCEPTED))
-        }
-
-        val search = match.mandate
-        val listingMandate = match.listing.mandate
-        val closeListing = listingMandate.agentId == search.agentId &&
-            listingMandate.status != MandateStatus.CLOSED &&
-            listingMandate.status != MandateStatus.CANCELLED
-        if (closeListing && match.listing.status != ListingStatus.PUBLISHED) {
-            throw ConflictException(Error(ErrorCode.LISTING_NOT_PUBLISHED))
-        }
-        if (request.finalPrice.amount < 1) {
-            throw BadRequestException(
-                Error(
-                    code = ErrorCode.HTTP_INVALID_PARAMETER,
-                    parameter = Parameter(name = "finalPrice", type = ParameterType.PARAMETER_TYPE_PAYLOAD),
-                ),
-            )
-        }
-        return mandateService.closeDeal(
-            searchMandateId = search.id!!,
-            counterpartMandateId = listingMandate.id!!.takeIf { closeListing },
-            matchId = matchId,
-            finalPrice = request.finalPrice,
         )
     }
 

@@ -183,6 +183,20 @@ class ReceivedOfferControllerTest {
     }
 
     @Test
+    fun `a closed accepted offer is read without any close call`() {
+        doReturn(offer.copy(status = OfferStatus.OWNER_APPROVED, closedAt = OfferFixtures.CLOSED))
+            .whenever(offerClient).get(8002)
+
+        val result = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
+
+        val view = model(result)["received"] as ReceivedOfferView
+        assertEquals("closed", view.state)
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
+        verify(offerClient, never()).close(any(), any())
+    }
+
+    @Test
     fun `transmit posts the version and comes back with transmitted`() {
         val result = mvc.perform(
             post("/mandates/203/offers-received/8002/transmit").param("version", "4"),

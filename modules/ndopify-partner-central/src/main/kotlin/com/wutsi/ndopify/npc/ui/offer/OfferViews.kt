@@ -39,6 +39,10 @@ data class OfferPropertyView(
  * ([actor] false for an admin, who reads). The sheet shows its terms and the figures of its announced documents —
  * ndopify-server sends the frozen ones once the offer is sent. The deadline is a date only; the send, the signature,
  * the refusal and the withdrawal show their date and time.
+ *
+ * An accepted offer is `closed` once its deal closed at its price ([Offer.closedAt]): it then reads *Clôturée* on A's
+ * page and takes no action. [underOffer] is the search mandate's `UNDER_OFFER`: only then does the page offer the close
+ * ([closeable]), and only to A ([actor]).
  */
 object OfferViews {
     fun of(
@@ -51,6 +55,7 @@ object OfferViews {
         now: Date = Date(),
         listingAgent: Boolean = false,
         searchActive: Boolean = true,
+        underOffer: Boolean = false,
     ): OfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val draft = offer.status == OfferStatus.DRAFT
@@ -60,12 +65,15 @@ object OfferViews {
         val owner = offer.signatures.filter { it.role == OfferSignatureRole.OWNER }
         val ownerSignature = owner.lastOrNull { it.decision == OfferSignatureDecision.SIGNED }
         val ownerRefusal = owner.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
+        // The accepted offer stays OWNER_APPROVED after the close: closedAt alone tells the deal is over.
+        val closed = offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
         return OfferView(
             id = offer.id,
             number = offer.number,
-            tag = OfferRules.tag(offer.status, forListing = listingAgent),
-            state = STATES[offer.status] ?: "other",
+            tag = OfferRules.tag(offer.status, forListing = listingAgent, closed = closed),
+            state = if (closed) "closed" else STATES[offer.status] ?: "other",
             typeLabel = OfferRules.typeLabel(offer.listingType),
+            sale = sale,
             listingTitle = listing?.let {
                 ListingViews.label(it.propertyType, it.rooms, it.units, it.levels, it.listingType)
             } ?: "Annonce n° ${offer.listingId}",
@@ -74,18 +82,21 @@ object OfferViews {
             listingId = offer.listingId,
             terms = terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
+            price = OfferRules.price(offer.price, formatter),
             createdAt = formatter.date(offer.createdAt),
             customerName = customerName,
             sentAt = offer.sentAt?.let { dateTime(it, formatter) },
             deadline = offer.deadline?.let { formatter.date(it) },
             withdrawnAt = offer.withdrawnAt?.let { dateTime(it, formatter) },
             buyerSignature = signature?.let { signatureView(it, formatter) },
+            buyerApprovedAt = signature?.let { formatter.date(it.decidedAt) },
             refusal = refusal?.let {
                 OfferRefusalView(dateTime(it.decidedAt, formatter), it.comment?.trim()?.ifEmpty { null })
             },
             forwardedAt = offer.forwardedAt?.let { dateTime(it, formatter) },
             transmittedAt = offer.transmittedAt?.let { dateTime(it, formatter) },
             ownerSignature = ownerSignature?.let { signatureView(it, formatter) },
+            ownerApprovedAt = ownerSignature?.let { formatter.date(it.decidedAt) },
             ownerRefusal = ownerRefusal?.let { refusalView(it, formatter) },
             closeReasonLabel = closeReasonLabel(offer, listingAgent),
             closedAt = offer.closedAt?.let { dateTime(it, formatter) },
@@ -96,6 +107,7 @@ object OfferViews {
             forwardable = actor && !listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
             transmittable = actor && listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
             relayable = listingAgent && offer.status in RELAYABLE,
+            closeable = actor && underOffer && !closed && offer.status == OfferStatus.OWNER_APPROVED,
             selfListing = actor && listingAgent,
             reofferUrl = reofferUrl(offer, actor, searchActive),
             mandateId = offer.mandateId,

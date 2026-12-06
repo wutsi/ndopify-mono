@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
+import com.wutsi.ndopify.offer.dto.CloseOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
@@ -116,6 +117,19 @@ class NdOfferClient(
     fun withdraw(id: Long) {
         rest.post()
             .uri("/v1/offers/{id}/withdraw", id)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /**
+     * Closes the accepted offer at its frozen price: both mandates of the deal close together and the listing leaves
+     * the market. [version] is the one the confirmation was rendered with; ndopify-server answers 409
+     * `OFFER_NOT_OWNER_APPROVED`, `OFFER_VERSION_CONFLICT` or `MANDATE_NOT_UNDER_OFFER` when it can't.
+     */
+    fun close(id: Long, version: Long) {
+        rest.post()
+            .uri("/v1/offers/{id}/close", id)
+            .body(CloseOfferRequest(version = version))
             .retrieve()
             .toBodilessEntity()
     }

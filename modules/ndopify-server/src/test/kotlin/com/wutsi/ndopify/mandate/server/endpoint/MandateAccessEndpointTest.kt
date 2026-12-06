@@ -4,7 +4,6 @@ import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
@@ -155,14 +154,6 @@ class MandateAccessEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Test
     fun `agent can't request the approval of the mandate of another agent`() {
         assertDenied(rest.postForEntity("/v1/mandates/2/request-approval", null, ErrorResponse::class.java))
-        assertEquals(MandateStatus.APPROVED, dao.findById(2L).get().status)
-    }
-
-    @Test
-    fun `agent can't close the mandate of another agent`() {
-        val request = CloseMandateRequest(finalPrice = Money(amount = 140000, currency = "XAF"))
-
-        assertDenied(rest.postForEntity("/v1/mandates/2/close", request, ErrorResponse::class.java))
         assertEquals(MandateStatus.APPROVED, dao.findById(2L).get().status)
     }
 

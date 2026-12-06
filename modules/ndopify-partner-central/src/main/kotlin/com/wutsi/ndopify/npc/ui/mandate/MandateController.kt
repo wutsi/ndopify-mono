@@ -53,6 +53,7 @@ import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
+import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
@@ -86,9 +87,8 @@ import java.time.ZoneOffset
  * the contract has its own page (`MandateContractController`), reached from the *Envoyer au client* / *Renvoyer* link: the
  * agent confirms the duration and the visit fee there. A mandate that changed since the page was loaded (approved,
  * closed or cancelled meanwhile: ndopify-server's 409, gone: 404, or no longer the agent's: 403) is [CHANGED], not an
- * error: the page it was on was just stale. Closing
- * now has its own page (`MandateCloseController`), reached from the *Fermer le mandat* link; `?end=close` redirects there so old
- * links still work. The cancel form opens without JS through `GET /mandates/{id}?end=cancel`, and comes back with its errors.
+ * error: the page it was on was just stale. The cancel form opens without JS through `GET /mandates/{id}?end=cancel`,
+ * and comes back with its errors.
  *
  * The edit page (`mandate/edit.html`) is only for a mandate the customer hasn't signed ([MandateRules.EDITABLE]),
  * checked again when it's saved. ndopify-server refuses it too once signed or closed (409, shown as [CHANGED]), and
@@ -143,9 +143,6 @@ class MandateController(
 
         // GET /mandates/{id}?end=cancel: the cancel form, open without JS.
         const val END_CANCEL = "cancel"
-
-        // ?end=close: the close form moved to MandateCloseController; a redirect keeps old links working.
-        private const val END_CLOSE = "close"
 
         const val OUTCOME = "outcome"
         const val SENT = "sent"
@@ -218,9 +215,6 @@ class MandateController(
         @RequestParam(required = false) dismiss: String?,
         model: Model,
     ): String {
-        // The close form is on its own page now: a stale ?end=close link still reaches it (the page locks there).
-        if (end == END_CLOSE) return "redirect:/mandates/$id/close"
-
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
 
@@ -467,7 +461,7 @@ class MandateController(
             listing,
             listings?.values.orEmpty() + visitListings?.values.orEmpty(),
         )
-        val view = view(mandate, locations, listingId, coBrokerage, listing?.publishedAt != null, acceptedOffer)
+        val view = view(mandate, locations, coBrokerage, listing?.publishedAt != null, acceptedOffer)
         model.addAttribute("mandate", view)
         // Null on a mandate that isn't a signed search: the template then renders no Offres section at all.
         model.addAttribute(
@@ -846,12 +840,12 @@ class MandateController(
     private fun view(
         mandate: Mandate,
         locations: Map<Long, Location>,
-        listingId: Long?,
         coBrokerage: CoBrokerage?,
         listingPublished: Boolean,
         acceptedOffer: OfferSummary? = null,
-    ): MandateView =
-        MandateViews.of(
+    ): MandateView {
+        val dealOffer = dealOffer(mandate)
+        return MandateViews.of(
             mandate,
             contract(mandate),
             customer(mandate),
@@ -859,11 +853,13 @@ class MandateController(
             locations,
             clock.millis(),
             formatter(),
-            deal(mandate, listingId),
-            coBrokerage,
-            listingPublished,
-            acceptedOffer,
+            dealOffer = dealOffer,
+            dealOfferUnavailable = mandate.dealOfferId != null && dealOffer == null,
+            coBrokerage = coBrokerage,
+            listingPublished = listingPublished,
+            acceptedOffer = acceptedOffer,
         )
+    }
 
     private fun formatter(): TenantFormatter = TenantFormatter(tenantContext.getTenant())
 
@@ -956,40 +952,11 @@ class MandateController(
         lookup("accepted offer of mandate ${mandate.id}") { assignmentClient.accepted(mandate.id) }
 
     /**
-     * The reads behind a CLOSED mandate's deal line, all secondary: the deal's match (from `dealMatchId`), the
-     * counterpart mandate (the listing's for a search, the client's search for a listing) and its customer, plus the
-     * property's listing id (the match's, or found by mandate id for an outside listing closure). A failed read leaves
-     * its line out; another agent's listing or mandate is only ever read for its public number.
+     * The offer a CLOSED mandate closed on (#520), read from `dealOfferId`: a secondary read, failing only marks the
+     * page's offer section unavailable. Null for a legacy close (no offer) and for an open mandate.
      */
-    private fun deal(mandate: Mandate, resolvedListingId: Long?): MandateDeal? {
-        if (mandate.status != MandateStatus.CLOSED) return null
-        val owner = mandate.mandateType == MandateType.LISTING
-        val matchId = mandate.dealMatchId
-
-        if (matchId != null) {
-            val match = lookup("match $matchId of mandate ${mandate.id}") { matchClient.get(matchId) }
-            val listingId = match?.listingId?.takeIf { it > 0 }
-            if (owner) {
-                val counterpartId = match?.mandateId?.takeIf { it > 0 }
-                val counterpart = counterpartId?.let { lookup("mandate $it") { mandateClient.get(it) } }
-                val customer = counterpart?.takeIf { it.customerId > 0 }?.let {
-                    lookup("customer ${it.customerId} of mandate ${mandate.id}") { customerClient.get(it.customerId) }
-                }
-                return MandateDeal(counterpartId, customer, listingId)
-            }
-            val counterpartId = listingId
-                ?.let { lookup("listing $it of mandate ${mandate.id}") { listingClient.get(it) } }
-                ?.mandateId
-                ?.takeIf { it > 0 }
-            return MandateDeal(counterpartId, null, listingId)
-        }
-
-        if (mandate.dealOutside) {
-            return MandateDeal(null, null, resolvedListingId)
-        }
-
-        return null
-    }
+    private fun dealOffer(mandate: Mandate): Offer? =
+        mandate.dealOfferId?.let { lookup("offer $it of mandate ${mandate.id}") { offerClient.get(it) } }
 
     /**
      * The names of the mandate's city and neighbourhoods, of its matched [listings]' and of its [listing]'s, in one

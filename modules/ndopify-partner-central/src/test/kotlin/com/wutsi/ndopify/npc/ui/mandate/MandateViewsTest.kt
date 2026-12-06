@@ -17,6 +17,10 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.CONTRACT
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.NAMES
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.NOW
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferSignature
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -62,6 +66,25 @@ class MandateViewsTest {
             price = Money(15_000_000, "XAF", PeriodicityType.NONE),
         )
 
+        /** The accepted offer a closed mandate names (#520): both customers signed it. */
+        val DEAL_OFFER = Offer(
+            id = 8002,
+            number = "OFF-2026-000042",
+            status = com.wutsi.ndopify.offer.dto.OfferStatus.OWNER_APPROVED,
+            signatures = listOf(
+                OfferSignature(
+                    role = OfferSignatureRole.BUYER,
+                    decision = OfferSignatureDecision.SIGNED,
+                    decidedAt = date("2026-12-10T10:00:00Z"),
+                ),
+                OfferSignature(
+                    role = OfferSignatureRole.OWNER,
+                    decision = OfferSignatureDecision.SIGNED,
+                    decidedAt = date("2026-12-13T10:00:00Z"),
+                ),
+            ),
+        )
+
         fun date(iso: String): Date = Date.from(Instant.parse(iso))
     }
 
@@ -71,6 +94,8 @@ class MandateViewsTest {
         customer: Customer? = CUSTOMER,
         accepted: AssignmentSummary? = ACCEPTED,
         now: Long = NOW,
+        dealOffer: Offer? = null,
+        dealOfferUnavailable: Boolean = false,
         coBrokerage: CoBrokerage? = null,
         listingPublished: Boolean = false,
     ) = MandateViews.of(
@@ -81,6 +106,8 @@ class MandateViewsTest {
         NAMES,
         now,
         FORMATTER,
+        dealOffer = dealOffer,
+        dealOfferUnavailable = dealOfferUnavailable,
         coBrokerage = coBrokerage,
         listingPublished = listingPublished,
     )
@@ -172,12 +199,11 @@ class MandateViewsTest {
             listOf("ASSIGNED", "PENDING_APPROVAL", "APPROVED", "CLOSED"),
             view.steps.map { it.status },
         )
-        assertEquals(listOf("Assigné", "En approbation", "Actif", "Fermé"), view.steps.map { it.label })
+        assertEquals(listOf("Assigné", "En approbation", "Actif", "Clôturé"), view.steps.map { it.label })
         assertEquals(listOf("10 oct. 2026", null, null, null), view.steps.map { it.date })
         assertEquals(listOf(false, false, false, false), view.steps.map { it.done })
         assertEquals("Étape 1 sur 4 · Assigné, le 10 oct. 2026", view.stepSummary)
         assertTrue(view.editable)
-        assertFalse(view.closable)
         assertTrue(view.cancellable)
         assertNull(view.requestedAt)
         assertNull(view.signatureTtlDays) // No contract yet
@@ -195,7 +221,6 @@ class MandateViewsTest {
         assertEquals(7, view.signatureTtlDays) // From the contract's dates
         assertFalse(view.deadlinePassed)
         assertTrue(view.editable)
-        assertFalse(view.closable)
         assertTrue(view.cancellable)
     }
 
@@ -341,7 +366,6 @@ class MandateViewsTest {
         assertEquals(listOf(true, true, false, false), view.steps.map { it.done })
         assertEquals("Étape 3 sur 4 · Actif, le 20 oct. 2026", view.stepSummary)
         assertFalse(view.editable)
-        assertTrue(view.closable)
         assertTrue(view.cancellable)
     }
 
@@ -351,13 +375,60 @@ class MandateViewsTest {
 
         assertEquals(3, view.currentStep)
         assertEquals(listOf(true, true, true, true), view.steps.map { it.done })
-        assertEquals("Fermé", view.steps.last().label)
+        assertEquals("Clôturé", view.steps.last().label)
         assertEquals("01 nov. 2026", view.closedAt)
-        assertEquals("240K\u00a0FCFA / mois", view.finalPrice)
+        assertEquals("240\u00A0000\u00A0FCFA / mois", view.finalPrice)
         assertEquals("12 jours", view.age)
         assertFalse(view.editable)
-        assertFalse(view.closable)
         assertFalse(view.cancellable)
+    }
+
+    @Test
+    fun `a closed mandate names its deal offer`() {
+        val view = view(
+            APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8002, finalPrice = 235000),
+            dealOffer = DEAL_OFFER,
+        )
+
+        assertEquals(8002L, view.dealOfferId)
+        assertEquals("OFF-2026-000042", view.dealOfferNumber)
+        assertEquals("10 déc. 2026", view.dealBuyerApprovedAt)
+        assertEquals("13 déc. 2026", view.dealOwnerApprovedAt)
+        assertFalse(view.dealOfferUnavailable)
+    }
+
+    @Test
+    fun `a legacy close has no deal offer`() {
+        val view = view(APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = null))
+
+        assertNull(view.dealOfferId)
+        assertNull(view.dealOfferNumber)
+        assertNull(view.dealBuyerApprovedAt)
+        assertNull(view.dealOwnerApprovedAt)
+        assertFalse(view.dealOfferUnavailable)
+    }
+
+    @Test
+    fun `a failed deal offer read marks it unavailable`() {
+        val view = view(
+            APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8002),
+            dealOfferUnavailable = true,
+        )
+
+        assertTrue(view.dealOfferUnavailable)
+        assertNull(view.dealOfferId)
+        assertNull(view.dealOfferNumber)
+        assertNull(view.dealBuyerApprovedAt)
+        assertNull(view.dealOwnerApprovedAt)
+    }
+
+    @Test
+    fun `the deal offer only shows on a closed mandate`() {
+        val view = view(APPROVED, dealOffer = DEAL_OFFER, dealOfferUnavailable = true)
+
+        assertNull(view.dealOfferId)
+        assertNull(view.dealOfferNumber)
+        assertFalse(view.dealOfferUnavailable)
     }
 
     @Test
@@ -367,7 +438,7 @@ class MandateViewsTest {
         )
 
         assertTrue(view.sale)
-        assertEquals("15M\u00a0FCFA", view.finalPrice)
+        assertEquals("15\u00A0000\u00A0000\u00A0FCFA", view.finalPrice)
     }
 
     @Test
@@ -375,7 +446,7 @@ class MandateViewsTest {
         val view = view(APPROVED.copy(status = MandateStatus.CLOSED, finalPrice = 240000))
 
         assertFalse(view.sale)
-        assertEquals("240K\u00a0FCFA / mois", view.finalPrice)
+        assertEquals("240\u00A0000\u00A0FCFA / mois", view.finalPrice)
     }
 
     @Test

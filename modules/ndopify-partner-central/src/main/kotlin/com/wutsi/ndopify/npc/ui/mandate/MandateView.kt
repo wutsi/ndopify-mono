@@ -35,13 +35,16 @@ data class MandateView(
     val age: String?,
     val cancellation: String?,
     val cancellationReason: String?,
-    /** The deal line of a CLOSED mandate: the listing, the counterpart mandate and the client, or the "outside" note. */
-    val listingId: Long?,
-    val listingLabel: String?,
-    val counterpartId: Long?,
-    val counterpartLabel: String?,
-    val clientLabel: String?,
-    val outside: String?,
+    /**
+     * The deal's offer a CLOSED mandate closed on (#520): its id (the page's link), its number, and both approval dates
+     * (the buyer's signature, the owner's acceptance), all null for a legacy close, which keeps its date and price.
+     */
+    val dealOfferId: Long?,
+    val dealOfferNumber: String?,
+    val dealBuyerApprovedAt: String?,
+    val dealOwnerApprovedAt: String?,
+    /** A closed mandate whose deal offer couldn't be read: the offer section says it is unavailable, never a dead link. */
+    val dealOfferUnavailable: Boolean,
     /** Null when the customer can't be loaded. */
     val contact: ContactView?,
     /** The nationality given with this mandate, a line of the contact card (hidden with it). */
@@ -56,7 +59,6 @@ data class MandateView(
     /** A purchase requiring at least one title document, whatever its type: the page shows the documents-filter note. */
     val titleDocumentsRequired: Boolean,
     val editable: Boolean,
-    val closable: Boolean,
     val cancellable: Boolean,
     val signatureTtlDays: Int?, // Null without a request for signature
     val hasContract: Boolean,

@@ -8,7 +8,6 @@ import com.wutsi.ndopify.error.dto.ParameterType
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
 import com.wutsi.ndopify.mandate.dto.DispatchMandateResponse
@@ -187,11 +186,6 @@ class MandateEndpoints(
     @PostMapping("/{id}/cancel")
     fun cancel(@PathVariable id: Long, @RequestBody request: CancelMandateRequest) {
         service.cancel(id, request)
-    }
-
-    @PostMapping("/{id}/close")
-    fun close(@PathVariable id: Long, @RequestBody request: CloseMandateRequest) {
-        service.close(id, request)
     }
 
     private fun tenantCountry(): String? = TenantContext.get()?.let { id -> tenantService.findById(id).countryCode }

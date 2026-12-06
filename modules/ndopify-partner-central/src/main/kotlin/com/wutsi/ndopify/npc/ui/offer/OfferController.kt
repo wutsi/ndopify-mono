@@ -7,6 +7,7 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
@@ -81,6 +82,12 @@ import java.util.Date
  * `OFFER_VERSION_CONFLICT`, and going back to the mandate (`changed`) when the offer or its match moved on. `POST
  * /offers/{id}/delete` deletes it and returns to the mandate's *Offres* thread with the `offerDeleted` flash.
  *
+ * #520: an accepted offer whose search mandate is under offer offers the close (`GET /offers/{id}?close=1` opens the
+ * server-rendered confirmation, never a JavaScript confirm()); `POST /offers/{id}/close` posts the version and comes
+ * back with `closed`, or `close-changed` (`OFFER_VERSION_CONFLICT`, or any other 409), `close-not-accepted`
+ * (`OFFER_NOT_OWNER_APPROVED`) or `close-not-under-offer` (`MANDATE_NOT_UNDER_OFFER`). A closed offer reads its
+ * closed state with no action.
+ *
  * Every page works without JavaScript; the scripts only count the comment and prevent a double submit.
  */
 @Controller
@@ -139,6 +146,13 @@ class OfferController(
             ErrorCode.OFFER_VERSION_CONFLICT to OfferOutcomes.CHANGED,
             ErrorCode.MANDATE_NOT_APPROVED to OfferOutcomes.CHANGED,
             ErrorCode.LISTING_NOT_PUBLISHED to OfferOutcomes.CHANGED,
+        )
+
+        // A refused close, by ndopify-server's 409 code; any other refusal is the offer moved on.
+        private val CLOSE_OUTCOMES = mapOf(
+            ErrorCode.OFFER_VERSION_CONFLICT to OfferOutcomes.CLOSE_CHANGED,
+            ErrorCode.OFFER_NOT_OWNER_APPROVED to OfferOutcomes.CLOSE_NOT_ACCEPTED,
+            ErrorCode.MANDATE_NOT_UNDER_OFFER to OfferOutcomes.CLOSE_NOT_UNDER_OFFER,
         )
 
         const val REASON_REQUIRED = "Choisissez la raison du refus."
@@ -241,11 +255,12 @@ class OfferController(
         @RequestParam(required = false) forward: String?,
         @RequestParam(required = false) transmit: String?,
         @RequestParam(required = false) relay: String?,
+        @RequestParam(required = false) close: String?,
         @RequestParam(required = false) outcome: String?,
         model: Model,
     ): String = showPage(
         id, delete, send, withdraw, forward, transmit, relay, outcome, model,
-        OfferRelayForm(), emptyMap(), null,
+        OfferRelayForm(), emptyMap(), null, close,
     )
 
     private fun showPage(
@@ -261,6 +276,7 @@ class OfferController(
         relayForm: OfferRelayForm,
         relayErrors: Map<String, String>,
         relayError: String?,
+        close: String? = null,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
@@ -285,7 +301,7 @@ class OfferController(
         val listingAgent = listing != null && listing.agentId == agent.id
         val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
         val now = Date.from(clock.instant())
-        val view = OfferViews.of(
+        val page = OfferViews.of(
             offer,
             listing,
             locations(listing),
@@ -294,8 +310,11 @@ class OfferController(
             actor,
             now,
             listingAgent = listingAgent,
-            searchActive = mandate?.status == com.wutsi.ndopify.mandate.dto.MandateStatus.APPROVED,
+            searchActive = mandate?.status == MandateStatus.APPROVED,
+            underOffer = mandate?.status == MandateStatus.UNDER_OFFER,
         )
+        val closing = close == "1" && page.closeable
+        val view = if (closing) page.copy(closing = true) else page
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
@@ -311,7 +330,7 @@ class OfferController(
         model.addAttribute("transmitting", transmitting)
         model.addAttribute("relaying", relaying)
         model.addAttribute("blocked", blocked)
-        if (sending || forwarding || transmitting || relaying) {
+        if (sending || forwarding || transmitting || relaying || closing) {
             model.addAttribute("offerVersion", offer.version)
         }
         if (sending) {
@@ -326,8 +345,12 @@ class OfferController(
             model.addAttribute("relayError", relayError)
         }
         outcome?.takeIf { blocked == null }?.let {
+            model.addAttribute("outcome", it)
             model.addAttribute("outcomeTitle", OfferOutcomes.title(it))
-            model.addAttribute("outcomeText", OfferOutcomes.text(it, view.selfListing))
+            model.addAttribute(
+                "outcomeText",
+                OfferOutcomes.text(it, view.selfListing, sale = offer.listingType == ListingType.SALE),
+            )
             model.addAttribute("outcomeStyle", OfferOutcomes.style(it))
         }
         return VIEW_SHOW
@@ -479,6 +502,34 @@ class OfferController(
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not withdrawn", ex)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+        }
+    }
+
+    /**
+     * #520: closes the accepted offer at its price, both mandates together. [version] is the one the confirmation was
+     * rendered with; a 403 / 404 goes back to the page, a 409 names its reason, anything else is `error`.
+     */
+    @PostMapping("/offers/{id}/close")
+    fun close(
+        @PathVariable id: String,
+        @RequestParam(required = false) version: String?,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        return try {
+            offerClient.close(offerId, version?.trim()?.toLongOrNull() ?: -1)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.CLOSED}"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not closed: ${ex.statusCode} ${errorCode(ex)}")
+            when (ex.statusCode.value()) {
+                403, 404 -> "redirect:/offers/$offerId"
+                409 -> "redirect:/offers/$offerId?outcome=" +
+                    (CLOSE_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.CLOSE_CHANGED)
+                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not closed", ex)
             "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
         }
     }

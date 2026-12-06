@@ -1,7 +1,6 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateResponse
@@ -163,10 +162,6 @@ class NdMandateClient(
             .body<GetMandateCoBrokerageResponse>()
             ?.coBrokerage
             ?: CoBrokerage()
-
-    fun close(id: Long, request: CloseMandateRequest) {
-        rest.post().uri("/v1/mandates/{id}/close", id).body(request).retrieve().toBodilessEntity()
-    }
 
     fun cancel(id: Long, request: CancelMandateRequest) {
         rest.post().uri("/v1/mandates/{id}/cancel", id).body(request).retrieve().toBodilessEntity()

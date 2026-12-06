@@ -131,6 +131,41 @@
                     </div>
                 </div>
 
+                <!--/*
+                    #520: the deal closed at this offer's price. The offer stays accepted (the owner's answer) but the
+                    mandate and the listing carry the close, so B's page says it and takes no action.
+                */-->
+                <div class="alert alert--success" th:if="${received.state == 'closed'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <h2 class="alert__title"
+                            th:text="${received.sale} ? 'Vente conclue' : 'Location conclue'">Location
+                            conclue</h2>
+                        <p>Le mandat d'annonce a été clôturé le <span th:text="${received.closedAt}">22 déc. 2026 à
+                                10:00</span> et l'annonce retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term"
+                                    th:text="${received.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    de clôture</dt>
+                                <dd class="review__value" th:text="${received.price}">235 000 FCFA / mois</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.buyerApprovedAt}">
+                                <dt class="review__term">Accord de l'acquéreur</dt>
+                                <dd class="review__value" th:text="${received.buyerApprovedAt}">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.ownerApprovedAt}">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value" th:text="${received.ownerApprovedAt}">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value" th:text="${received.closedAt}">22 déc. 2026 à 10:00</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
                 <div class="alert alert--info" th:if="${received.state == 'owner-refused'}" data-received-state>
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <div>
@@ -243,7 +278,7 @@
                                 th:text="|« ${refusal.comment} »|">« Je veux un bail de 2 ans minimum. »</dd>
                         </div>
                     </th:block>
-                    <div class="review__item" th:if="${received.closedAt}">
+                    <div class="review__item" th:if="${received.closedAt != null and received.state != 'closed'}">
                         <dt class="review__term">Fermée le</dt>
                         <dd class="review__value" th:text="${received.closedAt}">2 déc. 2026 à 10:00</dd>
                     </div>

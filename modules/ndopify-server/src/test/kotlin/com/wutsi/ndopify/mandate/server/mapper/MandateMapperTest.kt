@@ -106,6 +106,21 @@ class MandateMapperTest {
     }
 
     @Test
+    fun `maps the deal offer id`() {
+        val mandate = mapper.toMandate(
+            MandateEntity(id = 1L, status = MandateStatus.CLOSED, finalPrice = 245000L, dealOfferId = 8007L)
+        )
+
+        assertEquals(8007L, mandate.dealOfferId)
+    }
+
+    @Test
+    fun `no deal offer on an open or legacy close`() {
+        assertNull(mapper.toMandate(MandateEntity(id = 1L, status = MandateStatus.APPROVED)).dealOfferId)
+        assertNull(mapper.toMandate(MandateEntity(id = 1L, status = MandateStatus.CLOSED, dealMatchId = 42L)).dealOfferId)
+    }
+
+    @Test
     fun `nationality only when the caller may see it`() {
         val entity = MandateEntity(id = 1L, nationality = "FR")
 

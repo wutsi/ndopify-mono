@@ -5,6 +5,7 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
 import com.wutsi.ndopify.error.dto.ParameterType
 import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.offer.dto.CloseOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
@@ -20,6 +21,7 @@ import com.wutsi.ndopify.offer.dto.SignOfferRequest
 import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.offer.server.service.OfferCloseService
 import com.wutsi.ndopify.offer.server.service.OfferHandoffService
 import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.offer.server.service.OfferService
@@ -49,6 +51,7 @@ class OfferEndpoints(
     private val sendService: OfferSendService,
     private val answerService: OfferAnswerService,
     private val handoffService: OfferHandoffService,
+    private val closeService: OfferCloseService,
 ) {
     /**
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
@@ -179,6 +182,19 @@ class OfferEndpoints(
     @PostMapping("/{id}/relay-refusal")
     fun relayRefusal(@PathVariable id: Long, @RequestBody request: RelayOfferRefusalRequest) {
         handoffService.relayRefusal(id, request)
+    }
+
+    /**
+     * A closes the accepted offer at its frozen price: both mandates close, the listing leaves the market and its open
+     * visits are cancelled; answers 200 with no body. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] (the search mandate's agent only, never an admin), 409
+     * [ErrorCode.OFFER_NOT_OWNER_APPROVED], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 404 [ErrorCode.LISTING_NOT_FOUND],
+     * then 404 [ErrorCode.MANDATE_NOT_FOUND] / 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER] (see [OfferCloseService.close]).
+     * Nothing is written on a refusal.
+     */
+    @PostMapping("/{id}/close")
+    fun close(@PathVariable id: Long, @RequestBody request: CloseOfferRequest) {
+        closeService.close(id, request)
     }
 
     /**

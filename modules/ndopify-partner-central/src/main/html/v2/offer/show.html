@@ -39,6 +39,15 @@
     B's own page is offer/received.html. The #514/#515 draft, send and buyer states are unchanged. The later states
     (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
 
+    #520 (approved 2026-12-05, PRD-001's offer-a.html): an accepted offer ends normally by a close at its own price.
+    On accepted / accepted-sale, the Fin de l'offre zone offers Clôturer la location / Clôturer la vente; the
+    confirmation (?close=1#close-title) is a server-rendered form in that zone, with the offer number, the full
+    non-editable price, the listing and what the close does (both mandates close, the listing leaves the market, its
+    open visits are cancelled). ?state=close-confirm / close-confirm-sale, close-busy / close-busy-sale and closed /
+    closed-sale open those states; closed reads Clôturée (neutral), keeps the full price, both approval dates and a
+    link to the closed mandate, with no action. The refused closes are the close-changed, close-not-accepted and
+    close-not-under-offer warning flashes. The close is never a JavaScript confirm().
+
     No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
     on another property, the draft is deleted and a new offer is made from the other accepted match.
 
@@ -114,7 +123,7 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
                     <div>
                         <p class="alert__title" hidden data-offer-flash-title></p>
-                        <p data-offer-flash-text></p>
+                        <p><span data-offer-flash-text></span> <a data-offer-flash-link hidden></a></p>
                     </div>
                 </div>
 
@@ -293,6 +302,55 @@
                                 l'offre</button>
                         </div>
                     </form>
+                </section>
+
+                <!--
+                    #520: the accepted offer's normal end, in the Fin de l'offre zone at the price of the offer.
+                    Server-rendered in production: the close action, its confirmation (?close=1#close-title, a
+                    .mandate-close__form with the full non-editable price) and the submit's busy render. Never a
+                    JavaScript confirm(). Sans suite (#519) is not part of this port.
+                -->
+                <section class="home-section mandate-close" aria-labelledby="offer-close-title" hidden data-offer-close>
+                    <h2 class="mandate-panel__title" id="offer-close-title">Fin de l'offre</h2>
+                    <p data-offer-close-lead>Clôturer ferme les deux mandats au loyer de l'offre, sans retour
+                        possible.</p>
+                    <div class="mandate-panel__actions mandate-close__buttons" data-offer-close-buttons>
+                        <button type="button" class="btn btn--outline" aria-expanded="false"
+                                aria-controls="offer-close-form" data-offer-close-open>Clôturer la location</button>
+                    </div>
+                    <form class="form mandate-close__form" id="offer-close-form" method="post" data-offer-close-form
+                          hidden novalidate aria-labelledby="offer-close-title">
+                        <p data-offer-close-text>Clôturer la location&nbsp;? Les deux mandats se fermeront au loyer de
+                            l'offre, l'annonce sera retirée du marché et ses visites en cours annulées.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value">N° <span data-offer-close-number></span></dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term" data-offer-close-price-label>Loyer de clôture</dt>
+                                <dd class="review__value" data-offer-close-price></dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Annonce</dt>
+                                <dd class="review__value">N° <span data-offer-close-listing></span></dd>
+                            </div>
+                        </dl>
+                        <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
+                        <div class="form__actions">
+                            <button type="button" class="btn btn--outline" data-offer-close-cancel>Retour</button>
+                            <button type="submit" class="btn btn--primary" data-offer-close-submit>Confirmer la
+                                clôture</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- #520: the close submit's busy render, the shipped pattern (aria-busy, a visually-hidden status). -->
+                <section class="home-section mandate-close" aria-labelledby="offer-close-busy-title" hidden
+                         data-offer-close-busy aria-busy="true">
+                    <h2 class="mandate-panel__title" id="offer-close-busy-title">Clôture en cours…</h2>
+                    <p>Quelques secondes. Ne fermez pas la page.</p>
+                    <p class="visually-hidden" role="status">Clôture de la location en cours.</p>
                 </section>
             </div>
         </div>

@@ -4,6 +4,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
@@ -771,5 +772,117 @@ class OfferTemplateTest {
         val comment = form.selectFirst("textarea[name=comment]")!!
         assertEquals("1000", comment.attr("maxlength"))
         assertFalse(page.text().contains("Accepter"))
+    }
+
+    // #520: A closes the accepted offer at its price.
+
+    private fun accepted() {
+        doReturn(mandate.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(204)
+        withOffer(OfferFixtures.OWNER_APPROVED_OFFER)
+    }
+
+    private fun closeRows(element: org.jsoup.nodes.Element): List<Pair<String?, String?>> =
+        element.select("dl.review .review__item").map {
+            plain(it.selectFirst(".review__term")) to plain(it.selectFirst(".review__value"))
+        }
+
+    @Test
+    fun `an accepted offer offers the close, and close=1 opens the server-rendered confirmation`() {
+        accepted()
+
+        val page = render(get("/offers/8002"))
+        val zone = page.selectFirst("section[data-offer-close]")!!
+        assertEquals("Fin de l'offre", zone.selectFirst("h2#close-title")?.text())
+        val link = zone.selectFirst("a[data-offer-close-open]")!!
+        assertEquals("Clôturer la location", link.text())
+        assertEquals("/offers/8002?close=1#close-title", link.attr("href"))
+        assertTrue(link.hasClass("btn--outline"))
+        assertNull(zone.selectFirst("form"))
+        assertNull(page.selectFirst("form[data-offer-close-form]"))
+
+        val confirm = render(get("/offers/8002").param("close", "1")).selectFirst("section[data-offer-close]")!!
+        assertNull(confirm.selectFirst("a[data-offer-close-open]"))
+        val form = confirm.selectFirst("form[data-offer-close-form]")!!
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/close", form.attr("action"))
+        assertEquals("close-title", form.attr("aria-labelledby"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        val price = norm(TenantFixtures.FORMATTER.money(235_000) + " / mois")
+        assertEquals(
+            norm(
+                "Clôturer la location ? Les deux mandats se fermeront au loyer de $price, l'annonce n° 3012 sera " +
+                    "retirée du marché et ses visites en cours annulées.",
+            ),
+            plain(form.selectFirst("p")),
+        )
+        assertEquals(
+            listOf("Offre" to "N° OFF-2026-000042", "Loyer de clôture" to price, "Annonce" to "N° 3012"),
+            closeRows(form),
+        )
+        assertEquals("Le prix est celui de l'offre acceptée ; il n'est pas modifiable.", plain(form.selectFirst(".field__hint")))
+        assertEquals("/offers/8002", form.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+        val submit = form.selectFirst("button[type=submit]")!!
+        assertEquals("Confirmer la clôture", submit.text())
+        assertTrue(submit.hasClass("btn--primary"))
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+    }
+
+    @Test
+    fun `a closed accepted offer has no action and both approval dates`() {
+        doReturn(mandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(204)
+        withOffer(OfferFixtures.CLOSED_OFFER)
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Clôturée", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val closed = page.selectFirst("[data-offer-closed-deal]")!!
+        assertTrue(closed.hasClass("alert--success"))
+        assertEquals("Location conclue", closed.selectFirst("h2.alert__title")?.text())
+        val text = plain(closed)!!
+        assertTrue(text.contains("Les deux mandats ont été fermés le ${dateTime(OfferFixtures.CLOSED)}"))
+        assertTrue(text.contains("l'annonce n° 3012 retirée du marché"))
+        assertEquals(
+            listOf(
+                "Offre" to "N° OFF-2026-000042",
+                "Loyer de clôture" to norm(TenantFixtures.FORMATTER.money(235_000) + " / mois"),
+                "Accord de votre client" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
+                "Accord du propriétaire" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
+                "Clôturée le" to dateTime(OfferFixtures.CLOSED),
+            ),
+            closeRows(closed),
+        )
+        assertEquals("/mandates/204", closed.selectFirst("a[data-offer-closed-mandate]")?.attr("href"))
+        assertNull(page.selectFirst("[data-offer-close]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+        assertNull(page.selectFirst("form[data-offer-close-form]"))
+    }
+
+    @Test
+    fun `the close outcomes are worded, with their links`() {
+        accepted()
+
+        assertEquals(
+            "Location clôturée.",
+            plain(render(get("/offers/8002").param("outcome", "closed")).selectFirst("[data-offer-flash]")),
+        )
+
+        val changed = render(get("/offers/8002").param("outcome", "close-changed")).selectFirst("[data-offer-flash]")!!
+        assertTrue(changed.hasClass("alert--warning"))
+        assertEquals("Clôture non enregistrée", plain(changed.selectFirst(".alert__title")))
+        assertTrue(plain(changed)!!.contains("L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau."))
+
+        val notAccepted = render(get("/offers/8002").param("outcome", "close-not-accepted"))
+            .selectFirst("[data-offer-flash]")!!
+        assertEquals("Clôture impossible", plain(notAccepted.selectFirst(".alert__title")))
+        assertTrue(plain(notAccepted)!!.contains("L'offre n'est plus acceptée : elle ne peut pas être clôturée."))
+        assertEquals("/mandates/204", notAccepted.selectFirst("a")?.attr("href"))
+
+        val notUnderOffer = render(get("/offers/8002").param("outcome", "close-not-under-offer"))
+            .selectFirst("[data-offer-flash]")!!
+        assertEquals("Clôture impossible", plain(notUnderOffer.selectFirst(".alert__title")))
+        assertTrue(plain(notUnderOffer)!!.contains("Un des deux mandats n'est plus sous offre."))
+        assertEquals("/mandates/204", notUnderOffer.selectFirst("a")?.attr("href"))
     }
 }

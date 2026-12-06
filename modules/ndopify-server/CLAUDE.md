@@ -86,7 +86,7 @@ One line each; the behaviour is in the services' KDoc and the plans under `docs/
   `T_EMAIL_ADDRESS` cache. Not tenant-scoped.
 - **mandate** — SEARCH / LISTING mandates (`MandateEntity`), their offers to agents (`AssignmentEntity`, dispatch by
   `MandateDispatcher`), private documents (`MandateDocumentEntity` + pages, LLM extraction), the ownership verdict,
-  co-brokerage share, contract generation.
+  co-brokerage share, contract generation. The only close is the accepted offer's.
 - **contract** — `ContractEntity` + `ContractPartyEntity` (UUID ids), signature, signed PDF.
 - **listing** — `ListingEntity` (one per LISTING mandate), photos and checklist, verification and publication jobs. The public listing read carries `underOffer`, derived from the listing's mandate (`UNDER_OFFER`; a SOLD/RENTED listing is never under offer #517).
 - **match** — `MatchEntity`, one row per (search mandate, listing): scoring (`Matcher`), proposal to the customer,

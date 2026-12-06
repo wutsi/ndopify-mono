@@ -145,10 +145,13 @@ object OfferRules {
      * `Attente client`, `Retirée` and the owner's answer or a competing closure on the listing side are `neutral`
      * (nothing for that side to do); `À transmettre`, `Refusée par votre client` and `Expirée` are `warning` (A's next
      * move). The owner's refusal is `warning` on A's side, which may offer again, and `neutral` on B's
-     * ([forListing]). An unknown status reads as a draft.
+     * ([forListing]). An accepted offer whose deal [closed] reads *Clôturée* `neutral` on A's page; B's page reads
+     * the offer's own status, *Acceptée* `success`, since the owner's acceptance is still what he answered. An unknown
+     * status reads as a draft.
      */
-    fun tag(status: OfferStatus, forListing: Boolean = false): MandateRules.Tag = when (status) {
-        OfferStatus.OWNER_REFUSED -> if (forListing) {
+    fun tag(status: OfferStatus, forListing: Boolean = false, closed: Boolean = false): MandateRules.Tag = when {
+        closed -> MandateRules.Tag("Clôturée", "neutral")
+        status == OfferStatus.OWNER_REFUSED -> if (forListing) {
             MandateRules.Tag("Refusée", "neutral")
         } else {
             MandateRules.Tag("Refusée", "warning")

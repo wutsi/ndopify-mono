@@ -106,4 +106,38 @@ class OfferOutcomesTest {
         )
         assertEquals("success", OfferOutcomes.style(OfferOutcomes.RELAYED))
     }
+
+    // #520: the accepted offer's close.
+
+    @Test
+    fun `the closed outcome names the deal in the offer's type`() {
+        assertEquals("Location clôturée.", OfferOutcomes.text(OfferOutcomes.CLOSED))
+        assertEquals("Vente clôturée.", OfferOutcomes.text(OfferOutcomes.CLOSED, sale = true))
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.CLOSED))
+        assertNull(OfferOutcomes.title(OfferOutcomes.CLOSED))
+    }
+
+    @Test
+    fun `a close the server refused says what happened`() {
+        assertEquals("Clôture non enregistrée", OfferOutcomes.title(OfferOutcomes.CLOSE_CHANGED))
+        assertEquals(
+            "L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau.",
+            OfferOutcomes.text(OfferOutcomes.CLOSE_CHANGED),
+        )
+        assertEquals("warning", OfferOutcomes.style(OfferOutcomes.CLOSE_CHANGED))
+
+        assertEquals("Clôture impossible", OfferOutcomes.title(OfferOutcomes.CLOSE_NOT_ACCEPTED))
+        assertEquals(
+            "L'offre n'est plus acceptée : elle ne peut pas être clôturée.",
+            OfferOutcomes.text(OfferOutcomes.CLOSE_NOT_ACCEPTED),
+        )
+        assertEquals("warning", OfferOutcomes.style(OfferOutcomes.CLOSE_NOT_ACCEPTED))
+
+        assertEquals("Clôture impossible", OfferOutcomes.title(OfferOutcomes.CLOSE_NOT_UNDER_OFFER))
+        assertEquals(
+            "Un des deux mandats n'est plus sous offre.",
+            OfferOutcomes.text(OfferOutcomes.CLOSE_NOT_UNDER_OFFER),
+        )
+        assertEquals("warning", OfferOutcomes.style(OfferOutcomes.CLOSE_NOT_UNDER_OFFER))
+    }
 }

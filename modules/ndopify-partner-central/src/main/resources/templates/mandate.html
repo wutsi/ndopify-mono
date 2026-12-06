@@ -10,10 +10,10 @@
       customer, who signs it online; sent again, it resets the signature deadline.
     - Modifier le mandat (Assigné, En approbation): /mandates/{id}/edit. Saved while En approbation, its contract is
       cancelled and the mandate is Assigné again, to be sent anew.
-    - Fermer (Actif, on its own page /mandates/{id}/close: lease signed, with the agreed rent — a sale's deed signed,
-      with its final price) and Annuler (any active step, with a reason): at the bottom of the page, since they're rare
-      and final. A CLOSED SALE mandate ("mandate.sale") words its panel as a sale: "Vente conclue", "au prix de", the
-      final price with no " / mois", the buyer "Acheteur : …" and the listing "Annonce n° … vendue".
+    - Fermer les deux mandats d'un accord (#520): depuis l'offre acceptée, jamais ici. Annuler (any active step, with
+      a reason): at the bottom of the page, since it's rare and final. A CLOSED mandate words its panel as the deal:
+      "Location conclue" / "Vente conclue", the close date, the offer it closed on (linked), the full price and both
+      approval dates; a legacy close keeps its price and date and shows no offer line.
   "mandate" is the MandateView, absent when "locked" (mandate not found, or a status the page doesn't show).
   "end" is the cancel form open without JS ("cancel" or null), "form" its values (MandateEndForm)
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
@@ -257,8 +257,7 @@
                             <summary>Et ensuite&nbsp;?</summary>
                             <div class="assignment__details-body">
                                 <p><span th:text="${m.nextStepHint}">Proposez des biens au client et organisez les visites.</span> <span
-                                    th:text="${m.sale} ? 'Une fois l\'acte de vente signé, fermez le mandat (en bas de page) en indiquant le prix de vente final.' : 'Une fois le bail signé, fermez le mandat (en bas de page) en indiquant le loyer convenu.'">Une fois le bail signé, fermez le
-                                    mandat (en bas de page) en indiquant le loyer convenu.</span></p>
+                                    th:text="${m.sale} ? 'Une fois l\'acte de vente signé, clôturez l\'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.' : 'Une fois le bail signé, clôturez l\'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.'">Une fois le bail signé, clôturez l'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.</span></p>
                             </div>
                         </details>
                     </div>
@@ -266,21 +265,54 @@
                     <div class="alert alert--success" th:if="${m.status.name() == 'CLOSED'}" data-panel="CLOSED">
                         <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
                         <div>
-                            <p class="alert__title" th:text="${m.sale} ? 'Vente conclue' : 'Bail signé'">Bail signé</p>
-                            <p>Mandat fermé le <span th:text="${m.closedAt}">1 novembre 2026</span>,
+                            <p class="alert__title" th:text="${m.sale} ? 'Vente conclue' : 'Location conclue'">Location conclue</p>
+                            <p>Mandat clôturé le <span th:text="${m.closedAt}">1 novembre 2026</span>,
                                 <span th:text="${m.sale} ? 'au prix de' : 'au loyer de'">au loyer de</span>
                                 <strong th:text="${m.finalPrice}">240 000 FCFA / mois</strong>, <span th:text="${m.age}">12 jours</span>
                                 après son approbation.</p>
-                            <!-- What the closing recorded: the listing, the counterpart mandate and the client, or the
-                                 "outside" note — each only when it was recorded (a pre-feature closing has none). -->
-                            <p th:if="${m.outside}" data-closed-deal data-closed-deal-outside th:text="${m.outside}">Bien hors de vos annonces</p>
-                            <p th:if="${m.listingLabel}" data-closed-deal data-closed-deal-listing>
-                                <a th:if="${m.listingId != null}" th:href="@{/listings/{id}(id=${m.listingId})}" th:text="${m.listingLabel}">Annonce n° 501</a><span th:unless="${m.listingId != null}" th:text="${m.listingLabel}">Annonce n° 501</span>
-                            </p>
-                            <p th:if="${m.counterpartLabel}" data-closed-deal data-closed-deal-counterpart>
-                                <a th:if="${m.counterpartId != null}" th:href="@{/mandates/{id}(id=${m.counterpartId})}" th:text="${m.counterpartLabel}">Fermé avec le mandat n° 203</a><span th:unless="${m.counterpartId != null}" th:text="${m.counterpartLabel}">Fermé avec le mandat n° 203</span>
-                            </p>
-                            <p th:if="${m.clientLabel}" data-closed-deal data-closed-deal-client th:text="${m.clientLabel}">Client : Sandrine Eboa</p>
+                            <!-- The deal's offer (#520): its number, the frozen price, both approval dates and the close
+                                 date. A legacy close has no offer and keeps its price and date. -->
+                            <dl class="review review--reference" data-closed-deal>
+                                <div class="review__item" th:if="${m.dealOfferNumber != null}">
+                                    <dt class="review__term">Offre</dt>
+                                    <dd class="review__value">
+                                        <a th:if="${m.owner}" data-closed-offer-link
+                                           th:href="@{/mandates/{id}/offers-received/{offerId}(id=${m.id}, offerId=${m.dealOfferId})}"
+                                           th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
+                                        <a th:unless="${m.owner}" data-closed-offer-link
+                                           th:href="@{/offers/{id}(id=${m.dealOfferId})}"
+                                           th:text="${m.dealOfferNumber}">OFF-2026-000042</a>
+                                    </dd>
+                                </div>
+                                <div class="review__item" th:if="${m.finalPrice != null}">
+                                    <dt class="review__term" th:text="${m.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer de clôture</dt>
+                                    <dd class="review__value" th:text="${m.finalPrice}">235 000 FCFA / mois</dd>
+                                </div>
+                                <div class="review__item" th:if="${m.dealBuyerApprovedAt}">
+                                    <dt class="review__term"
+                                        th:text="${m.owner} ? 'Accord de l\'acquéreur' : 'Accord de votre client'">Accord de votre client</dt>
+                                    <dd class="review__value" th:text="${m.dealBuyerApprovedAt}">10 déc. 2026</dd>
+                                </div>
+                                <div class="review__item" th:if="${m.dealOwnerApprovedAt}">
+                                    <dt class="review__term">Accord du propriétaire</dt>
+                                    <dd class="review__value" th:text="${m.dealOwnerApprovedAt}">13 déc. 2026</dd>
+                                </div>
+                                <div class="review__item" th:if="${m.closedAt != null}">
+                                    <dt class="review__term">Clôturé le</dt>
+                                    <dd class="review__value" th:text="${m.closedAt}">22 déc. 2026</dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+
+                    <!-- The offer section of a closed mandate whose offer couldn't be read: the page stays readable. -->
+                    <div class="alert alert--warning" th:if="${m.status.name() == 'CLOSED' and m.dealOfferUnavailable}"
+                         data-closed-offer-unavailable>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p class="alert__title">Offre indisponible</p>
+                            <p>Les conditions de l'offre qui a clôturé ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
                         </div>
                     </div>
 
@@ -750,15 +782,12 @@
 
                 <!--
                     The mandate's end, on every active step, at the bottom of the page since it's rare and final.
-                    Fermer opens the closing page (only once approved, ndopify-server refusing it before). Annuler (no
-                    lease, with a reason) on any active step, in the danger style, its form open without JS (GET
-                    ?end=cancel).
+                    Annuler (no lease, with a reason) on any active step, in the danger style, its form open without JS
+                    (GET ?end=cancel). A deal is closed from its accepted offer's page, never here (#520).
                 -->
                 <section class="home-section mandate-close" aria-label="Fin du mandat" th:if="${m.cancellable}" data-end>
                     <div class="mandate-panel__actions mandate-close__buttons" data-end-buttons
                          th:attr="hidden=${end} ? 'hidden' : null">
-                        <a class="btn btn--outline" th:if="${m.closable}" th:href="@{/mandates/{id}/close(id=${m.id})}"
-                           data-close-link>Fermer le mandat</a>
                         <a class="btn btn--danger" th:href="@{|/mandates/${m.id}?end=cancel#end-title|}"
                            aria-controls="end-form-cancel" data-end-open="cancel">Annuler le mandat</a>
                     </div>
