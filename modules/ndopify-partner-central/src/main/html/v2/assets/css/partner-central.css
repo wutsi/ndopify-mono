@@ -660,8 +660,9 @@ a.user-menu__item:hover {
     margin-top: var(--space-1);
 }
 
+/* Body-size whatever the heading level: the h1 / h2 is the document outline, and the title fits one line at 390 px. */
 .alert__title {
-    font-weight: 600;
+    font: 600 var(--step-body) / 1.3 var(--font-body);
 }
 
 .alert--info {

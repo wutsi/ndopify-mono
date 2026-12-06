@@ -5619,16 +5619,17 @@
         var page = $("[data-offer]");
         var override = params.get("as") || alias.as;
 
-        function lock(text) {
+        function lock(text, title) {
             page.hidden = true;
             locked.hidden = false;
-            document.title = "Offre indisponible — Ndopify Partner Central";
+            document.title = (title || "Offre indisponible") + " — Ndopify Partner Central";
+            if (title) $("[data-offer-locked-title]").textContent = title;
             if (text) $("[data-offer-locked-text]").textContent = text;
             $("[data-back-link]").href = "../index.html#mandates-title";
         }
 
         if (!record) {
-            lock("Cette offre n'existe pas, ou elle a été supprimée.");
+            lock("Vérifiez le lien reçu, ou revenez aux offres du mandat.", "Offre introuvable");
             return;
         }
         // #515 review switch: ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows this offer in
@@ -6785,8 +6786,8 @@
         }
         var open = openOfferOfMatch(match.id);
         if (open && (!record || open.id !== record.id)) {
-            lock("Une offre existe déjà pour ce bien",
-                "Votre mandat a déjà l'offre n° " + formatOfferNumber(open.id) + " sur ce bien. Ouvrez-la pour la " +
+            lock("Offre déjà faite",
+                "Votre mandat a déjà l'offre n° " + offerNumber(open.id) + " sur ce bien. Ouvrez-la pour la " +
                 "modifier, ou supprimez-la pour faire une nouvelle offre sur ce même bien.",
                 "Voir l'offre", "show.html?id=" + encodeURIComponent(open.id));
             return;

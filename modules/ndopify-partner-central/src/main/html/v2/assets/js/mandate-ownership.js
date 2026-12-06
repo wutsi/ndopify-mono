@@ -220,7 +220,7 @@
         $("[data-ownership-pending]", section).className = "alert " + (missing ? "alert--warning" : "alert--info");
         $("[data-ownership-pending-title]", section).textContent = missing
             ? "Pièces manquantes"
-            : "Vérification du propriétaire en cours";
+            : "Vérification en cours";
         $('[data-ownership-pending-icon="missing"]', section).hidden = !missing;
         $('[data-ownership-pending-icon="reading"]', section).hidden = missing;
         list.hidden = !missing;
