@@ -27,9 +27,9 @@ data class ListingCandidate(
 )
 
 /**
- * The deal candidates behind a mandate's matches, shared by the mandate page and the closing wizard: [clients] turns a
- * listing's matches into the clients (their mandates and customers) the agent can deal with, [listings] turns a search's
- * matches into the listings it was matched to. HTTP concerns only, no formatting or labels.
+ * The deal candidates behind a mandate's matches: [clients] turns a listing's matches into the clients (their mandates
+ * and customers) the agent can deal with, [listings] turns a search's matches into the listings it was matched to. HTTP
+ * concerns only, no formatting or labels.
  *
  * The primary reads (a listing's matches, their mandates; a search's matches) propagate their failure: the caller
  * decides what to show (the mandate page leaves the section out). A secondary read (customers, listings) failing only

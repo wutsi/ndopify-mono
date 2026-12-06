@@ -62,6 +62,10 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferSignature
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Money
@@ -438,7 +442,7 @@ class MandateTemplateTest {
         assertTrue(panel.text().contains("Proposez des biens au client et organisez les visites."))
         assertNull(page.selectFirst("a[data-edit-link]"))
         assertNull(page.selectFirst("[data-terms-section] a[data-send-link]"))
-        assertEquals("/mandates/201/close", page.selectFirst("a[data-close-link]")?.attr("href"))
+        assertNull(page.selectFirst("a[data-close-link]"))
         assertEquals("btn btn--danger", page.selectFirst("a[data-end-open=cancel]")?.className())
     }
 
@@ -755,13 +759,14 @@ class MandateTemplateTest {
         )
 
         assertEquals(
-            "Mandat fermé le 01 nov. 2026, au loyer de 240K FCFA / mois, 12 jours après son approbation.",
+            "Mandat clôturé le 01 nov. 2026, au loyer de 240 000 FCFA / mois, 12 jours après son approbation.",
             page.selectFirst("[data-panel=CLOSED] .alert__title + p")?.text()?.replace('\u00a0', ' '),
         )
         assertNull(page.selectFirst("[data-end]"))
         assertEquals(listOf("done", "done", "done", "done"), page.select("[data-mandate-steps] li").map { it.attr("data-state") })
-        // No deal fields: a pre-feature closing shows no deal line.
-        assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-deal]"))
+        // A legacy close: no offer line, no approval dates.
+        assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-deal] a"))
+        assertNull(page.selectFirst("[data-panel=CLOSED] [data-closed-offer-unavailable]"))
     }
 
     @Test
@@ -779,7 +784,7 @@ class MandateTemplateTest {
         val panel = page.selectFirst("[data-panel=CLOSED]")!!
         assertEquals("Vente conclue", panel.selectFirst(".alert__title")?.text())
         assertEquals(
-            "Mandat fermé le 01 nov. 2026, au prix de 15M FCFA, 12 jours après son approbation.",
+            "Mandat clôturé le 01 nov. 2026, au prix de 15 000 000 FCFA, 12 jours après son approbation.",
             panel.selectFirst(".alert__title + p")?.text()?.replace('\u00a0', ' '),
         )
         assertFalse(panel.text().contains("au loyer de"))
@@ -787,15 +792,15 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `a closed rental reads Bail signe with its rent`() {
+    fun `a closed rental reads Location conclue with its rent`() {
         val page = render(
             APPROVED.copy(status = MandateStatus.CLOSED, closedAt = date("2026-11-01T10:00:00Z"), finalPrice = 240000, age = 12),
         )
 
         val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Bail signé", panel.selectFirst(".alert__title")?.text())
+        assertEquals("Location conclue", panel.selectFirst(".alert__title")?.text())
         assertEquals(
-            "Mandat fermé le 01 nov. 2026, au loyer de 240K FCFA / mois, 12 jours après son approbation.",
+            "Mandat clôturé le 01 nov. 2026, au loyer de 240 000 FCFA / mois, 12 jours après son approbation.",
             panel.selectFirst(".alert__title + p")?.text()?.replace('\u00a0', ' '),
         )
     }
@@ -804,7 +809,11 @@ class MandateTemplateTest {
     fun `a sale's next hint words the deed of sale`() {
         val page = render(APPROVED.copy(listingType = ListingType.SALE))
 
-        assertTrue(page.text().contains("Une fois l'acte de vente signé, fermez le mandat (en bas de page) en indiquant le prix de vente final."))
+        assertTrue(
+            page.text().contains(
+                "Une fois l'acte de vente signé, clôturez l'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.",
+            ),
+        )
         assertFalse(page.text().contains("Une fois le bail signé"))
     }
 
@@ -812,7 +821,11 @@ class MandateTemplateTest {
     fun `a rental's next hint is unchanged`() {
         val page = render(APPROVED)
 
-        assertTrue(page.text().contains("Une fois le bail signé, fermez le mandat (en bas de page) en indiquant le loyer convenu."))
+        assertTrue(
+            page.text().contains(
+                "Une fois le bail signé, clôturez l'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.",
+            ),
+        )
         assertEquals("Location", page.selectFirst(".mandate-intro__tags [data-deal-tag]")?.text())
     }
 
@@ -857,45 +870,90 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `closed - deal - the deal line`() {
-        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealMatchId = 100)
-        doReturn(MatchFixtures.MATCH_A.copy(id = 100, mandateId = 201, listingId = 501)).whenever(matchClient).get(100)
-        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+    fun `closed rental names the offer, full price and both dates`() {
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007, finalPrice = 235000)
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
 
         val page = render(closed)
 
         val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Annonce n° 501", panel.selectFirst("[data-closed-deal-listing]")?.text())
-        assertEquals("/listings/501", panel.selectFirst("[data-closed-deal-listing] a")?.attr("href"))
-        assertEquals("Fermé avec le mandat n° 203", panel.selectFirst("[data-closed-deal-counterpart]")?.text())
-        assertEquals("/mandates/203", panel.selectFirst("[data-closed-deal-counterpart] a")?.attr("href"))
-        assertNull(panel.selectFirst("[data-closed-deal-client]"))
-        assertNull(panel.selectFirst("[data-closed-deal-outside]"))
+        assertEquals("Location conclue", panel.selectFirst(".alert__title")?.text())
+        val rows = panel.select("[data-closed-deal] .review__item").map { it.text() }
+        assertEquals("Offre OFF-2026-000042", rows[0])
+        assertEquals("/offers/8007", panel.selectFirst("[data-closed-deal] a")?.attr("href"))
+        assertEquals("Loyer de clôture 235 000 FCFA / mois", rows[1].replace('\u00a0', ' '))
+        assertEquals("Accord de votre client 10 déc. 2026", rows[2])
+        assertEquals("Accord du propriétaire 13 déc. 2026", rows[3])
     }
 
     @Test
-    fun `closed - outside listing - the deal line`() {
-        val closed = APPROVED.copy(status = MandateStatus.CLOSED, mandateType = MandateType.LISTING, dealOutside = true)
-        doReturn(501L).whenever(listingClient).findIdByMandate(201, closed.agentId!!)
+    fun `closed sale reads Vente conclue`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            listingType = ListingType.SALE,
+            dealOfferId = 8020,
+            finalPrice = 240000000,
+        )
+        doReturn(dealOffer(id = 8020, number = "OFF-2026-000041", price = 240000000)).whenever(offerClient).get(8020)
 
         val page = render(closed)
 
         val panel = page.selectFirst("[data-panel=CLOSED]")!!
-        assertEquals("Annonce n° 501", panel.selectFirst("[data-closed-deal-listing]")?.text())
-        assertEquals("/listings/501", panel.selectFirst("[data-closed-deal-listing] a")?.attr("href"))
-        assertEquals("Client hors de vos recherches", panel.selectFirst("[data-closed-deal-outside]")?.text())
-        assertNull(panel.selectFirst("[data-closed-deal-counterpart]"))
-        assertNull(panel.selectFirst("[data-closed-deal-client]"))
+        assertEquals("Vente conclue", panel.selectFirst(".alert__title")?.text())
+        assertTrue(panel.text().contains("Prix de clôture"))
     }
 
     @Test
-    fun `close link - approved only`() {
-        val approved = render(APPROVED)
-        assertEquals("/mandates/201/close", approved.selectFirst("a[data-close-link]")?.attr("href"))
-        assertEquals("Fermer le mandat", approved.selectFirst("a[data-close-link]")?.text())
+    fun `closed listing names the offer with the buyer's label`() {
+        val closed = APPROVED.copy(
+            status = MandateStatus.CLOSED,
+            mandateType = MandateType.LISTING,
+            dealOfferId = 8007,
+            finalPrice = 235000,
+        )
+        doReturn(dealOffer()).whenever(offerClient).get(8007)
 
-        val closed = render(APPROVED.copy(status = MandateStatus.CLOSED))
-        assertNull(closed.selectFirst("a[data-close-link]"))
+        val page = render(closed)
+
+        val panel = page.selectFirst("[data-panel=CLOSED]")!!
+        assertEquals("Accord de l'acquéreur", panel.select("[data-closed-deal] .review__term")[2].text())
+    }
+
+    @Test
+    fun `closed - a failed offer read shows it unavailable`() {
+        val closed = APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007)
+        doThrow(ResourceAccessException("down")).whenever(offerClient).get(8007)
+
+        val page = render(closed)
+
+        assertEquals("Offre indisponible", page.selectFirst("[data-closed-offer-unavailable] .alert__title")?.text())
+        assertNull(page.selectFirst("[data-closed-deal] a"))
+    }
+
+    private fun dealOffer(id: Long = 8007, number: String = "OFF-2026-000042", price: Long = 235000) = Offer(
+        id = id,
+        number = number,
+        price = Money(price, "XAF", PeriodicityType.MONTHLY),
+        signatures = listOf(
+            OfferSignature(
+                role = OfferSignatureRole.BUYER,
+                decision = OfferSignatureDecision.SIGNED,
+                decidedAt = date("2026-12-10T08:14:00Z"),
+            ),
+            OfferSignature(
+                role = OfferSignatureRole.OWNER,
+                decision = OfferSignatureDecision.SIGNED,
+                decidedAt = date("2026-12-13T15:00:00Z"),
+            ),
+        ),
+    )
+
+    @Test
+    fun `no close link on an approved mandate`() {
+        val page = render(APPROVED)
+
+        assertNull(page.selectFirst("a[data-close-link]"))
+        assertFalse(page.text().contains("Fermer le mandat"))
     }
 
     @Test
@@ -1236,11 +1294,12 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `close form`() {
-        // The close form moved to the closing page: ?end=close redirects there, it is never rendered here.
-        val result = mvc.perform(get("/mandates/201?end=close")).andReturn()
+    fun `end close renders the page, not a wizard`() {
+        // The closing wizard is retired (#520): ?end=close is not a known form and changes nothing.
+        val page = render(get("/mandates/201?end=close"))
 
-        assertEquals("redirect:/mandates/201/close", result.modelAndView?.viewName)
+        assertNull(page.selectFirst("form[data-end-form=close]"))
+        assertNull(page.selectFirst("[data-close-link]"))
     }
 
     @Test
@@ -2277,7 +2336,6 @@ class MandateTemplateTest {
         val script = page.selectFirst("script[src=/assets/dist/app.min.js]")!!
         assertTrue(script.hasAttr("defer"))
         assertEquals("mandate", page.body().attr("data-page"))
-        assertEquals("/mandates/201/close", page.selectFirst("[data-close-link]")?.attr("href"))
         assertEquals(listOf("cancel"), page.select("[data-end-open]").map { it.attr("data-end-open") })
         assertEquals(listOf("cancel"), page.select("form[data-end-form]").map { it.attr("data-end-form") })
         assertEquals("end-form-cancel", page.selectFirst("[data-end-open=cancel]")?.attr("aria-controls"))

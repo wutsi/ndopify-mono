@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.npc.client.ndopify
 
-import com.wutsi.ndopify.match.dto.CloseMatchRequest
 import com.wutsi.ndopify.match.dto.GetMatchResponse
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
@@ -140,18 +139,6 @@ class NdMatchClientTest {
             .andRespond(withSuccess())
 
         client.dismiss(9001)
-        server.verify()
-    }
-
-    @Test
-    fun close() {
-        server.expect(requestTo("http://localhost:8080/v1/matches/9001/close"))
-            .andExpect(method(HttpMethod.POST))
-            .andExpect(content().json("""{"finalPrice":{"amount":240000,"currency":"XAF"}}"""))
-            .andRespond(withSuccess())
-
-        client.close(9001, CloseMatchRequest(finalPrice = Money(240000, "XAF")))
-
         server.verify()
     }
 

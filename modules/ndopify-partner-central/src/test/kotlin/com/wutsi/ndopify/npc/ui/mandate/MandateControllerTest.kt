@@ -73,6 +73,10 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
 import com.wutsi.ndopify.npc.ui.visit.PendingVisitView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferSignature
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.party.dto.Party
@@ -609,10 +613,11 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `end - close redirects to the closing page`() {
+    fun `end - close no longer opens a wizard`() {
         val result = mvc.perform(get("/mandates/201?end=close")).andReturn()
 
-        assertEquals("redirect:/mandates/201/close", result.modelAndView?.viewName)
+        assertEquals("mandate", result.modelAndView?.viewName)
+        assertNull(model(result)["end"])
     }
 
     @Test
@@ -655,127 +660,61 @@ class MandateControllerTest {
     }
 
     @Test
-    fun `closed - a sale's listing deal names the buyer`() {
+    fun `closed - names the deal's offer`() {
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007)).whenever(mandateClient).get(201)
         doReturn(
-            APPROVED.copy(status = MandateStatus.CLOSED, mandateType = MandateType.LISTING, listingType = ListingType.SALE, dealMatchId = 100),
-        ).whenever(mandateClient).get(201)
-        doReturn(Match(id = 100, mandateId = 204, listingId = 501)).whenever(matchClient).get(100)
-        doReturn(APPROVED.copy(id = 204, customerId = 14)).whenever(mandateClient).get(204)
-        doReturn(CUSTOMER.copy(id = 14, party = Party(firstName = "Sandrine", lastName = "Eboa"))).whenever(customerClient).get(14)
+            Offer(
+                id = 8007,
+                number = "OFF-2026-000042",
+                price = Money(235000, "XAF", PeriodicityType.MONTHLY),
+                signatures = listOf(
+                    OfferSignature(
+                        role = OfferSignatureRole.BUYER,
+                        decision = OfferSignatureDecision.SIGNED,
+                        decidedAt = MandateViewsTest.date("2026-12-10T08:14:00Z"),
+                    ),
+                    OfferSignature(
+                        role = OfferSignatureRole.OWNER,
+                        decision = OfferSignatureDecision.SIGNED,
+                        decidedAt = MandateViewsTest.date("2026-12-13T15:00:00Z"),
+                    ),
+                ),
+            ),
+        ).whenever(offerClient).get(8007)
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertEquals("Annonce n° 501 vendue", view.listingLabel)
-        assertEquals("Acheteur : Sandrine Eboa", view.clientLabel)
-        assertNull(view.outside)
+        assertEquals(8007L, view.dealOfferId)
+        assertEquals("OFF-2026-000042", view.dealOfferNumber)
+        assertEquals("10 déc. 2026", view.dealBuyerApprovedAt)
+        assertEquals("13 déc. 2026", view.dealOwnerApprovedAt)
+        assertFalse(view.dealOfferUnavailable)
     }
 
     @Test
-    fun `closed - a sale outside is sold to another buyer`() {
-        doReturn(
-            APPROVED.copy(status = MandateStatus.CLOSED, mandateType = MandateType.LISTING, listingType = ListingType.SALE, dealOutside = true),
-        ).whenever(mandateClient).get(201)
+    fun `closed - a legacy close reads no offer`() {
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertEquals("Vendu à un autre acheteur", view.outside)
-        assertNull(view.clientLabel)
+        assertNull(view.dealOfferId)
+        assertNull(view.dealOfferNumber)
+        assertNull(view.dealBuyerApprovedAt)
+        assertNull(view.dealOwnerApprovedAt)
+        assertFalse(view.dealOfferUnavailable)
+        verify(offerClient, never()).get(any())
     }
 
     @Test
-    fun `closed - deal - the listing and its mandate`() {
-        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, dealMatchId = 100)).whenever(mandateClient).get(201)
-        doReturn(Match(id = 100, mandateId = 201, listingId = 501)).whenever(matchClient).get(100)
-        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+    fun `closed - a failed offer read marks it unavailable`() {
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, dealOfferId = 8007)).whenever(mandateClient).get(201)
+        doThrow(ResourceAccessException("down")).whenever(offerClient).get(8007)
 
         val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
 
-        assertEquals(501L, view.listingId)
-        assertEquals("Annonce n° 501", view.listingLabel)
-        assertEquals(203L, view.counterpartId)
-        assertEquals("Fermé avec le mandat n° 203", view.counterpartLabel)
-        assertNull(view.clientLabel)
-        assertNull(view.outside)
-        verify(matchClient).get(100)
-        verify(listingClient).get(501)
-    }
-
-    @Test
-    fun `closed - deal - match unavailable leaves it out`() {
-        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, dealMatchId = 100)).whenever(mandateClient).get(201)
-        doThrow(ResourceAccessException("down")).whenever(matchClient).get(100)
-
-        val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
-
-        assertNull(view.listingId)
-        assertNull(view.listingLabel)
-        assertNull(view.counterpartId)
-        assertNull(view.counterpartLabel)
-        assertNull(view.clientLabel)
-        assertNull(view.outside)
-    }
-
-    @Test
-    fun `closed - deal - listing unavailable leaves the number only`() {
-        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, dealMatchId = 100)).whenever(mandateClient).get(201)
-        doReturn(Match(id = 100, mandateId = 201, listingId = 501)).whenever(matchClient).get(100)
-        doThrow(ResourceAccessException("down")).whenever(listingClient).get(501)
-
-        val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
-
-        assertEquals(501L, view.listingId)
-        assertEquals("Annonce n° 501", view.listingLabel)
-        assertNull(view.counterpartId)
-        assertNull(view.counterpartLabel)
-    }
-
-    @Test
-    fun `closed - listing deal - the client`() {
-        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, mandateType = MandateType.LISTING, dealMatchId = 100))
-            .whenever(mandateClient).get(201)
-        doReturn(Match(id = 100, mandateId = 204, listingId = 501)).whenever(matchClient).get(100)
-        doReturn(APPROVED.copy(id = 204, customerId = 14)).whenever(mandateClient).get(204)
-        doReturn(CUSTOMER.copy(id = 14, party = Party(firstName = "Sandrine", lastName = "Eboa"))).whenever(customerClient).get(14)
-
-        val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
-
-        assertEquals(501L, view.listingId)
-        assertEquals("Annonce n° 501", view.listingLabel)
-        assertEquals(204L, view.counterpartId)
-        assertEquals("Fermé avec le mandat n° 204", view.counterpartLabel)
-        assertEquals("Client : Sandrine Eboa", view.clientLabel)
-        assertNull(view.outside)
-        verify(matchClient).get(100)
-        verify(mandateClient).get(204)
-        verify(customerClient).get(14)
-    }
-
-    @Test
-    fun `closed - outside listing - the listing is still named`() {
-        val closed = APPROVED.copy(status = MandateStatus.CLOSED, mandateType = MandateType.LISTING, dealOutside = true)
-        doReturn(closed).whenever(mandateClient).get(201)
-        doReturn(501L).whenever(listingClient).findIdByMandate(201, closed.agentId!!)
-
-        val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
-
-        assertEquals(501L, view.listingId)
-        assertEquals("Annonce n° 501", view.listingLabel)
-        assertNull(view.counterpartId)
-        assertNull(view.counterpartLabel)
-        assertNull(view.clientLabel)
-        assertEquals("Client hors de vos recherches", view.outside)
-        verify(listingClient).findIdByMandate(201, closed.agentId!!)
-    }
-
-    @Test
-    fun `closed - outside search - no listing`() {
-        doReturn(APPROVED.copy(status = MandateStatus.CLOSED, dealOutside = true)).whenever(mandateClient).get(201)
-
-        val view = mandate(mvc.perform(get("/mandates/201")).andReturn())
-
-        assertNull(view.listingId)
-        assertNull(view.listingLabel)
-        assertEquals("Bien hors de vos annonces", view.outside)
+        assertNull(view.dealOfferId)
+        assertNull(view.dealOfferNumber)
+        assertTrue(view.dealOfferUnavailable)
     }
 
     @Test

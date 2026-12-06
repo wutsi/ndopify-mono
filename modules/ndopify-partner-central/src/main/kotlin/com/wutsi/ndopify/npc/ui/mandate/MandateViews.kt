@@ -10,6 +10,9 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
@@ -20,17 +23,8 @@ import java.math.RoundingMode
 import java.util.Date
 
 /**
- * The secondary reads behind a CLOSED mandate's deal line, all optional: the counterpart mandate's id (the listing's
- * for a search, the client's search for a listing), its customer (naming the client for a listing closure), and the
- * property's listing id. Null when the deal isn't recorded or a read failed.
+ * Builds the mandate page's [MandateView], as the prototype's `initMandate` (partner-central.js) renders it.
  */
-data class MandateDeal(
-    val counterpartId: Long?,
-    val customer: Customer?,
-    val listingId: Long?,
-)
-
-/** Builds the mandate page's [MandateView], as the prototype's `initMandate` (partner-central.js) renders it. */
 object MandateViews {
     private val STEPS = listOf(
         MandateStatus.ASSIGNED,
@@ -66,7 +60,8 @@ object MandateViews {
         locations: Map<Long, Location>,
         now: Long,
         formatter: TenantFormatter,
-        deal: MandateDeal? = null,
+        dealOffer: Offer? = null,
+        dealOfferUnavailable: Boolean = false,
         coBrokerage: CoBrokerage? = null,
         listingPublished: Boolean = false,
         acceptedOffer: OfferSummary? = null,
@@ -101,8 +96,11 @@ object MandateViews {
         val (key, more) = criteria(mandate, locations, formatter)
         val sale = mandate.listingType == ListingType.SALE
         val owner = mandate.mandateType == MandateType.LISTING
-        val dealLine = dealLine(mandate, deal, sale)
         val editable = status in MandateRules.EDITABLE
+        // The closed mandate's deal (#520): its offer is only shown on a CLOSED mandate, and a failed read only marks
+        // the section unavailable (never a dead link, never an empty list).
+        val deal = dealOffer.takeIf { status == MandateStatus.CLOSED }
+        val dealUnavailable = dealOfferUnavailable && status == MandateStatus.CLOSED
 
         // An editable mandate that never had a contract previews the send page's defaults; a mandate that points at a
         // contract whose read failed is not a preview: its terms would be wrong.
@@ -142,21 +140,19 @@ object MandateViews {
             approvedAt = format(mandate.approvedAt),
             validUntil = format(contract?.validUntil),
             closedAt = format(mandate.closedAt),
-            finalPrice = mandate.finalPrice?.let {
-                MandateLabels.price(
-                    Money(it, mandate.price.currency, if (sale) PeriodicityType.NONE else PeriodicityType.MONTHLY),
-                    formatter,
-                )
+            finalPrice = mandate.finalPrice?.let { amount ->
+                // The close statement restates the deal's price: full, never the short form of a card
+                val price = formatter.money(amount, mandate.price.currency)
+                if (sale) price else "$price / mois"
             },
             age = mandate.age?.let { if (it > 1) "$it jours" else "$it jour" },
             cancellation = if (status == MandateStatus.CANCELLED) MandateRules.cancellation(mandate.cancellationCode) else null,
             cancellationReason = mandate.cancellationReason?.trim()?.ifEmpty { null },
-            listingId = dealLine.listingId,
-            listingLabel = dealLine.listingLabel,
-            counterpartId = dealLine.counterpartId,
-            counterpartLabel = dealLine.counterpartLabel,
-            clientLabel = dealLine.clientLabel,
-            outside = dealLine.outside,
+            dealOfferId = mandate.dealOfferId.takeIf { deal != null && !dealUnavailable },
+            dealOfferNumber = deal?.number,
+            dealBuyerApprovedAt = approvedAt(deal, OfferSignatureRole.BUYER, formatter),
+            dealOwnerApprovedAt = approvedAt(deal, OfferSignatureRole.OWNER, formatter),
+            dealOfferUnavailable = dealUnavailable,
             contact = customer?.let { contact(mandate, it) },
             nationality = NationalityView(Nationalities.name(mandate.nationality), mandate.expat),
             keyCriteria = key,
@@ -165,7 +161,6 @@ object MandateViews {
                 mandate.listingType == ListingType.SALE &&
                 mandate.titleDocuments.any { it != TitleDocumentType.UNKNOWN },
             editable = editable,
-            closable = status == MandateStatus.APPROVED,
             cancellable = status in MandateRules.ACTIVE,
             signatureTtlDays = MandateRules.signatureTtlDays(contract),
             hasContract = contract != null,
@@ -252,51 +247,12 @@ object MandateViews {
         }
     }
 
-    /** The deal line's labels and targets, all null for any status but CLOSED (and for a pre-feature closing, no deal). */
-    private data class DealLine(
-        val listingId: Long?,
-        val listingLabel: String?,
-        val counterpartId: Long?,
-        val counterpartLabel: String?,
-        val clientLabel: String?,
-        val outside: String?,
-    )
-
-    private fun dealLine(mandate: Mandate, deal: MandateDeal?, sale: Boolean): DealLine {
-        if (mandate.status != MandateStatus.CLOSED) return DealLine(null, null, null, null, null, null)
-        val owner = mandate.mandateType == MandateType.LISTING
-        if (mandate.dealOutside) {
-            return DealLine(
-                listingId = deal?.listingId,
-                listingLabel = deal?.listingId?.let { listingLabel(it, owner, sale) },
-                counterpartId = null,
-                counterpartLabel = null,
-                clientLabel = null,
-                outside = when {
-                    !owner -> "Bien hors de vos annonces"
-                    sale -> "Vendu à un autre acheteur"
-                    else -> "Client hors de vos recherches"
-                },
-            )
-        }
-        if (deal == null || mandate.dealMatchId == null) return DealLine(null, null, null, null, null, null)
-        return DealLine(
-            listingId = deal.listingId,
-            listingLabel = deal.listingId?.let { listingLabel(it, owner, sale) },
-            counterpartId = deal.counterpartId,
-            counterpartLabel = deal.counterpartId?.let { "Fermé avec le mandat n° $it" },
-            clientLabel = if (owner) {
-                deal.customer?.let { (if (sale) "Acheteur : " else "Client : ") + partyName(it) }
-            } else {
-                null
-            },
-            outside = null,
-        )
-    }
-
-    /** "Annonce n° 501", and "Annonce n° 501 vendue" on a sale's landlord page: the listing left the market as sold. */
-    private fun listingLabel(id: Long, owner: Boolean, sale: Boolean): String =
-        "Annonce n° $id" + if (owner && sale) " vendue" else ""
+    /** The date a side signed the deal's offer (#520); null when it didn't (a legacy close, a refused answer). */
+    private fun approvedAt(offer: Offer?, role: OfferSignatureRole, formatter: TenantFormatter): String? =
+        offer?.signatures
+            ?.firstOrNull { it.role == role && it.decision == OfferSignatureDecision.SIGNED }
+            ?.decidedAt
+            ?.let { formatter.date(it) }
 
     private fun partyName(customer: Customer): String =
         listOf(customer.party.firstName, customer.party.lastName).filter { it.isNotBlank() }.joinToString(" ")

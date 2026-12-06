@@ -46,7 +46,7 @@ object MandateRules {
         MandateStatus.PENDING_APPROVAL to Tag("En approbation", "warning"),
         MandateStatus.APPROVED to Tag("Actif", "success"),
         MandateStatus.UNDER_OFFER to Tag("Sous offre", "success"),
-        MandateStatus.CLOSED to Tag("Fermé", "neutral"),
+        MandateStatus.CLOSED to Tag("Clôturé", "neutral"),
         MandateStatus.CANCELLED to Tag("Annulé", "neutral"),
     )
 

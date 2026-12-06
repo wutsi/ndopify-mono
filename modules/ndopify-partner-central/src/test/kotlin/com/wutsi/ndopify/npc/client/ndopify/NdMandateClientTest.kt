@@ -4,7 +4,6 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.GetMandateResponse
@@ -335,22 +334,6 @@ class NdMandateClientTest {
             .andRespond(withStatus(HttpStatus.CONFLICT))
 
         assertFailsWith<HttpClientErrorException> { client.requestApproval(101) }
-    }
-
-    @Test
-    fun close() {
-        server.expect(requestTo("http://localhost:8080/v1/mandates/101/close"))
-            .andExpect(method(HttpMethod.POST))
-            .andExpect(
-                content().json(
-                    """{"finalPrice":{"amount":150000,"currency":"XAF","periodicity":"MONTHLY"}}""",
-                ),
-            )
-            .andRespond(withSuccess())
-
-        client.close(101, CloseMandateRequest(Money(150000, "XAF", PeriodicityType.MONTHLY)))
-
-        server.verify()
     }
 
     @Test
