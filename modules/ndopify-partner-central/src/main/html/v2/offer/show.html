@@ -173,10 +173,6 @@
                                 <dt class="review__term">Envoyée à l'acheteur</dt>
                                 <dd class="review__value">29 novembre 2026</dd>
                             </div>
-                            <div class="review__item">
-                                <dt class="review__term">Accord de l'acheteur</dt>
-                                <dd class="review__value">1 décembre 2026</dd>
-                            </div>
                         </dl>
                     </div>
                 </section>
@@ -210,6 +206,32 @@
                     <h3 class="offer-documents__heading">Documents</h3>
                     <p class="offer-row__answer" data-offer-documents-empty>Aucun document annoncé.</p>
                     <ul class="offer-documents" hidden data-offer-documents></ul>
+                </section>
+
+                <!--
+                    #543: the signatures leave the state panel for their own section, after the offer's conditions and
+                    before the danger zone. One .signature card per signer, the shipped .signature-qr block inside; the
+                    list is rebuilt from the record by renderSignatures().
+                -->
+                <section class="home-section offer-signatures" aria-labelledby="offer-signatures-title"
+                         data-offer-signatures>
+                    <h2 id="offer-signatures-title">Signature</h2>
+                    <div data-offer-signatures-list>
+                        <article class="signature card">
+                            <h3 class="signature__title">Votre client</h3>
+                            <div class="signature-qr">
+                                <a class="signature-qr__code" href="#">
+                                    <img src="../assets/images/qr-placeholder.svg" width="96" height="96"
+                                         alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                                </a>
+                                <div class="signature-qr__lines">
+                                    <p class="signature__name">Sandrine Eboa</p>
+                                    <p>Signée le 1 décembre 2026 à 09:14</p>
+                                    <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
                 </section>
 
                 <!--

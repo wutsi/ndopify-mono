@@ -5830,6 +5830,8 @@
         var stateBody = $("[data-offer-state-body]");
         var stateActions = $("[data-offer-state-actions]");
         var dates = $("[data-offer-dates]");
+        var signatureSection = $("[data-offer-signatures]");
+        var signatureList = $("[data-offer-signatures-list]");
         var declineForm = $("[data-offer-decline]");
         var refusal = $("[data-offer-refusal]");
         var refusalOpen = $("[data-offer-decline-open]", refusal);
@@ -6099,9 +6101,19 @@
                 draft: draftOffer };
         }
 
-        // #515: the buyer's signature, as the signed contract shows it: the QR code (it opens the public check page),
-        // the signer, the date and time and the hash.
-        function signatureNode() {
+        // #543: one signature block per signer, the shipped .signature-qr inside a card; the same markup repeats for
+        // every signed signature (the buyer today, the owner with #516). The QR image alone is the link and its alt
+        // names the signer, so two blocks stay distinct.
+        var SIGNED_STATUSES = ["BUYER_SIGNED", "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED",
+            "CLOSED_BY_ACCEPTANCE"];
+
+        function signatureBlock(label) {
+            var block = document.createElement("article");
+            block.className = "signature card";
+            var title = document.createElement("h3");
+            title.className = "signature__title";
+            title.textContent = label;
+            block.appendChild(title);
             var box = document.createElement("div");
             box.className = "signature-qr";
             var code = document.createElement("a");
@@ -6111,12 +6123,13 @@
             img.src = "../assets/images/qr-placeholder.svg";
             img.width = 96;
             img.height = 96;
-            img.alt = "Vérifier la signature (QR code)";
+            var name = record.legalName || record.buyerName || "Votre client";
+            img.alt = "Vérifier la signature de " + name + " (QR code)";
             code.appendChild(img);
             box.appendChild(code);
             var lines = document.createElement("div");
             lines.className = "signature-qr__lines";
-            lines.appendChild(paragraph(record.legalName || record.buyerName || "Votre client"));
+            lines.appendChild(paragraph(name, "signature__name"));
             lines.appendChild(paragraph("Signée le " + offerDateTime(record.decidedAt)));
             var hash = document.createElement("p");
             hash.appendChild(document.createTextNode("Hash\u00A0: "));
@@ -6126,7 +6139,16 @@
             hash.appendChild(value);
             lines.appendChild(hash);
             box.appendChild(lines);
-            return box;
+            block.appendChild(box);
+            return block;
+        }
+
+        function renderSignatures() {
+            signatureList.textContent = "";
+            if (SIGNED_STATUSES.indexOf(record.status) !== -1) {
+                signatureList.appendChild(signatureBlock("Votre client"));
+            }
+            signatureSection.hidden = !signatureList.firstChild;
         }
 
         function renderSentDates(row) {
@@ -6134,9 +6156,8 @@
                 row("Créée le", formatShortDate(record.createdAt));
                 return;
             }
-            // #520: a closed offer keeps its signature's proof; the close's facts are in the panel's own list.
+            // #520: a closed offer keeps its close facts in the panel's body; the dates list adds none.
             if (record.closedAt && record.status === "OWNER_APPROVED") {
-                row("Signature de votre client", signatureNode());
                 return;
             }
             row("Envoyée au client", offerDateTime(record.sentAt));
@@ -6147,12 +6168,8 @@
             }
             if (record.status === "EXPIRED") row("Délai dépassé le", formatShortDate(record.deadline));
             if (record.status === "WITHDRAWN") row("Retirée le", offerDateTime(record.withdrawnAt));
-            // #516: every state from the buyer's signature on carries the buyer's proof; the handoff, the owner's
-            // answer and the competing closure add their own dates, never an owner deadline (#518).
-            if (["BUYER_SIGNED", "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED",
-                "CLOSED_BY_ACCEPTANCE"].indexOf(record.status) !== -1) {
-                row("Signature de votre client", signatureNode());
-            }
+            // #516: the handoff, the owner's answer and the competing closure add their own dates, never an owner
+            // deadline (#518); the buyer's signature is in the Signature section (#543).
             if (record.status === "WITH_AGENT") {
                 row("Envoyée à l'agent du bien", offerDateTime(record.forwardedAt));
             }
@@ -6298,6 +6315,7 @@
                 stateActions.hidden = false;
             }
             renderDates();
+            renderSignatures();
             syncEnding();
             syncClose();
             syncPrototype();
