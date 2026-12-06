@@ -6,6 +6,7 @@ import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
+import com.wutsi.ndopify.offer.dto.SendOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
@@ -14,8 +15,8 @@ import org.springframework.web.client.body
 
 /**
  * Client for the ndopify-server offer endpoints (`/v1/offers`). Offers are tenant-scoped (`X-Tenant-ID`, see
- * `RestConfiguration`); ndopify-server lets the search mandate's agent create, update and delete a draft, and its agent
- * or an admin read it. [search] reads the mandate's thread, newest first.
+ * `RestConfiguration`); ndopify-server lets the search mandate's agent create, update, delete and send a draft and
+ * withdraw a sent offer, and its agent or an admin read it. [search] reads the mandate's thread, newest first.
  */
 @Service
 class NdOfferClient(
@@ -72,6 +73,27 @@ class NdOfferClient(
     fun delete(id: Long) {
         rest.delete()
             .uri("/v1/offers/{id}", id)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /**
+     * Sends the draft to the buyer at the [version] the agent read, freezing its terms. ndopify-server answers 409
+     * `OFFER_NOT_DRAFT`, `OFFER_VERSION_CONFLICT`, `MANDATE_NOT_APPROVED`, `MATCH_NOT_ACCEPTED` or
+     * `LISTING_NOT_PUBLISHED` when it can't, and sends nothing.
+     */
+    fun send(id: Long, version: Long) {
+        rest.post()
+            .uri("/v1/offers/{id}/send", id)
+            .body(SendOfferRequest(version = version))
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /** Withdraws an offer awaiting the buyer or signed by him; 409 `OFFER_NOT_WITHDRAWABLE` otherwise. */
+    fun withdraw(id: Long) {
+        rest.post()
+            .uri("/v1/offers/{id}/withdraw", id)
             .retrieve()
             .toBodilessEntity()
     }

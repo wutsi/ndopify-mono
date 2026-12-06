@@ -17,6 +17,7 @@ import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_CODE
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_DONE
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_INTRO
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_SIGN
+import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.springframework.stereotype.Service
@@ -50,7 +51,7 @@ class SignViews(
     /** Signed out: nothing about the contract is shown before sign-in. */
     fun intro(): SignView = SignView(step = STEP_INTRO)
 
-    fun code(pending: PendingSignature): SignView =
+    fun code(pending: PendingSignIn): SignView =
         SignView(
             step = STEP_CODE,
             maskedEmail = maskEmail(pending.email),

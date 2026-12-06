@@ -413,6 +413,12 @@ ndopify:
                 api-key: "no-api-key" # Dummy: test and prod use the MTN_COLLECTION_API_KEY env variable
                 subscription-key: "no-api-key" # Dummy: test and prod use the MTN_COLLECTION_SUBSCRIPTION_KEY env variable
 
+    offer:
+        buyer:
+            ttl-days: 7                    # The buyer has 7 days from the send to sign or refuse, then it expires
+        expire:
+            cron: "0 0 * * * ?"            # Every hour: offers the buyer didn't answer by their deadline
+
     party:
         kyc:
             image:

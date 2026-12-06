@@ -797,3 +797,212 @@ h2.alert__title {
     font-size: 0.9375em;
     overflow-wrap: anywhere;
 }
+
+/* ---------- Offer page (#515) ---------- */
+/* Ported from the approved PRD-001 prototype (docs/prd/001-offer-process/prototype/assets/css/app.css), which
+   re-declares Partner Central's offers.css / home.css components: the same class names and tokens, no new value. */
+
+/* A result alert whose title is the page's h1 (the buyer's signed, refused, withdrawn, expired and not-yours states). */
+h1.alert__title {
+    font-family: var(--font-body);
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+}
+
+.btn--danger {
+    background: var(--color-error-fg);
+    color: var(--color-on-accent);
+}
+
+.btn--danger:hover:not([aria-disabled="true"], :disabled) {
+    background: color-mix(in srgb, var(--color-error-fg) 85%, #000);
+}
+
+.field__hint {
+    font-size: var(--step-hint);
+    line-height: 1.5;
+}
+
+.field__counter {
+    font-size: var(--step-hint);
+    font-variant-numeric: tabular-nums;
+}
+
+.input--textarea {
+    min-height: calc(var(--target) * 2.5);
+    border-radius: calc(var(--radius-control) / 2);
+    line-height: 1.5;
+    resize: vertical;
+}
+
+.review__multiline {
+    white-space: pre-line;
+}
+
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.status-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-bg);
+    font-family: var(--font-body);
+    font-size: var(--step-hint);
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.status-tag--warning {
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-fg);
+}
+
+.status-tag--type {
+    border-color: var(--color-fg);
+    background: var(--color-bg);
+    color: var(--color-fg);
+}
+
+.mandate-panel__title {
+    font: 600 var(--step-h4) / 1.3 var(--font-body);
+}
+
+.offer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.offer-head .status-tag {
+    margin: 0;
+}
+
+.offer-meta {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+}
+
+.offer-sheet {
+    margin-top: var(--space-4);
+}
+
+.offer-sheet h2 {
+    margin-bottom: var(--space-2);
+}
+
+.offer-sheet h3 {
+    margin-top: var(--space-4);
+    font-size: var(--step-h4);
+}
+
+.offer-sheet .review__value {
+    font-variant-numeric: tabular-nums;
+}
+
+.offer-documents {
+    margin: var(--space-3) 0 0;
+    padding-left: var(--space-4);
+    list-style: disc;
+}
+
+.offer-documents li {
+    padding-block: var(--space-1);
+}
+
+.offer-documents__type {
+    font-weight: 600;
+}
+
+.offer-documents__title {
+    font-size: var(--step-hint);
+}
+
+.offer-ending__form {
+    margin-top: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    border-radius: 0;
+}
+
+.offer-ending__form > * + * {
+    margin-top: var(--space-3);
+}
+
+.sign-block {
+    margin-top: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    border-radius: 0;
+}
+
+.sign-block > * + * {
+    margin-top: var(--space-3);
+}
+
+.sign-block__title {
+    font-size: var(--step-h3);
+}
+
+.sign-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .sign-actions {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .sign-actions .btn {
+        min-width: 10rem;
+    }
+}
+
+@media (max-width: 639.98px) {
+    .sign-actions .btn {
+        width: 100%;
+    }
+}
+
+/* A signature's proof: the QR code beside the signer, the date and time and the hash — the shipped contract signature
+   block (ndopify-server contract/signatures.html: 96 px QR, then the lines), laid out with tokens only. The QR wraps
+   above the lines when the row is too narrow. */
+.signature-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.signature-qr__code {
+    flex: none;
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+}
+
+.signature-qr__lines {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.signature-qr__lines > * + * {
+    margin-top: var(--space-1);
+}

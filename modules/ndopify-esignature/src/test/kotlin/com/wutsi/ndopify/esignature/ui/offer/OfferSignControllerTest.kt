@@ -1,0 +1,475 @@
+package com.wutsi.ndopify.esignature.ui.offer
+
+import com.auth0.jwt.interfaces.DecodedJWT
+import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.argumentCaptor
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
+import com.nhaarman.mockitokotlin2.eq
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.esignature.client.ndopify.NdAuthClient
+import com.wutsi.ndopify.esignature.client.ndopify.NdListingClient
+import com.wutsi.ndopify.esignature.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.esignature.client.ndopify.NdOfferClient
+import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
+import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.CONTENT_HASH
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LINK_ID
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LISTING
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LOCATIONS
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.NOW
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OFFER
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.REFUSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
+import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
+import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
+import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
+import com.wutsi.ndopify.offer.dto.SignOfferRequest
+import com.wutsi.ndopify.security.dto.AuthenticateResponse
+import com.wutsi.ndopify.security.dto.CreateOtpRequest
+import com.wutsi.ndopify.security.dto.JwtPrincipal
+import com.wutsi.ndopify.web.core.service.TenantContext
+import com.wutsi.ndopify.web.core.service.security.AccessTokenService
+import com.wutsi.ndopify.web.core.service.security.JwtAuthentication
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.mock.web.MockHttpSession
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.core.context.SecurityContextImpl
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.MvcResult
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.ResourceAccessException
+import org.springframework.web.servlet.view.InternalResourceViewResolver
+import java.time.Clock
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OfferSignControllerTest {
+    private val otpClient = mock<NdOtpClient>()
+    private val authClient = mock<NdAuthClient>()
+    private val offerClient = mock<NdOfferClient>()
+    private val listingClient = mock<NdListingClient>()
+    private val locationClient = mock<NdLocationClient>()
+    private val accessTokenService = mock<AccessTokenService>()
+    private val tenantContext = mock<TenantContext> {
+        on { getTenant() } doReturn TENANT
+    }
+    private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
+    private val path = "/offers/$LINK_ID"
+    private val pending = PendingSignIn("offer:$LINK_ID", "sandrine@exemple.com", NOW.toEpochMilli() + 300_000)
+    private lateinit var session: MockHttpSession
+    private lateinit var mvc: MockMvc
+
+    @BeforeEach
+    fun setUp() {
+        val controller = OfferSignController(
+            SignInSteps(otpClient, authClient, accessTokenService, clock),
+            offerClient,
+            listingClient,
+            locationClient,
+            OfferSignViews(clock, tenantContext),
+        )
+        mvc = MockMvcBuilders.standaloneSetup(controller)
+            .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .build()
+        session = MockHttpSession()
+        doReturn(LISTING).whenever(listingClient).get(LISTING.id)
+        doReturn(LOCATIONS.values.toList()).whenever(locationClient).search(any())
+    }
+
+    @AfterEach
+    fun tearDown() {
+        SecurityContextHolder.clearContext()
+    }
+
+    @Test
+    fun `signed out shows nothing of the offer`() {
+        val result = mvc.perform(get(path).session(session)).andReturn()
+
+        assertEquals("offer", result.modelAndView?.viewName)
+        assertEquals(LINK_ID, model(result)["linkId"])
+        assertEquals(OfferSignView(step = OfferSignView.STEP_INTRO), view(result))
+        verify(offerClient, never()).getByLink(any())
+        verify(listingClient, never()).get(any())
+    }
+
+    @Test
+    fun `code step with this link's pending only`() {
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
+        assertEquals(OfferSignView.STEP_CODE, view(mvc.perform(get(path).param("step", "code").session(session)).andReturn()).step)
+
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending.copy(linkKey = "cp-customer"))
+        assertEquals(OfferSignView.STEP_INTRO, view(mvc.perform(get(path).param("step", "code").session(session)).andReturn()).step)
+    }
+
+    @Test
+    fun `requests a code for this link`() {
+        val result = mvc.perform(post("$path/otp").param("email", "Sandrine@Exemple.com").session(session)).andReturn()
+
+        val request = argumentCaptor<CreateOtpRequest>()
+        verify(otpClient).create(request.capture())
+        assertEquals("sandrine@exemple.com", request.firstValue.email)
+        assertEquals("redirect:$path?step=code", result.modelAndView?.viewName)
+        assertEquals("offer:$LINK_ID", (session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE) as PendingSignIn).linkKey)
+    }
+
+    @Test
+    fun `an unknown e-mail names the offer`() {
+        doThrow(error(HttpStatus.NOT_FOUND, ErrorCode.USER_NOT_FOUND)).whenever(otpClient).create(any())
+
+        val result = mvc.perform(post("$path/otp").param("email", "other@exemple.com").session(session)).andReturn()
+
+        assertEquals(OfferSignView.STEP_INTRO, view(result).step)
+        assertEquals("other@exemple.com", model(result)["email"])
+        assertEquals("Aucune offre pour cette adresse. Utilisez celle qui a reçu ce lien.", model(result)["error"])
+    }
+
+    @Test
+    fun `verify opens the offer`() {
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
+        doReturn(AuthenticateResponse("token-1")).whenever(authClient).authenticate(any())
+
+        val result = mvc.perform(post("$path/verify").param("code", "123456").session(session)).andReturn()
+
+        assertEquals("redirect:$path", result.modelAndView?.viewName)
+        verify(accessTokenService).set("token-1")
+    }
+
+    @Test
+    fun `a wrong code keeps the code step`() {
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
+        doThrow(error(HttpStatus.CONFLICT, ErrorCode.AUTH_INVALID_CREDENTIALS)).whenever(authClient).authenticate(any())
+
+        val result = mvc.perform(post("$path/verify").param("code", "12345").session(session)).andReturn()
+
+        assertEquals(OfferSignView.STEP_CODE, view(result).step)
+        assertEquals("12345", model(result)["code"])
+        assertEquals(SignInSteps.CODE_WRONG, model(result)["error"])
+    }
+
+    @Test
+    fun `verify without pending`() {
+        val result = mvc.perform(post("$path/verify").param("code", "123456").session(session)).andReturn()
+
+        assertEquals("redirect:$path", result.modelAndView?.viewName)
+        verify(authClient, never()).authenticate(any())
+    }
+
+    @Test
+    fun `the buyer reads the offer to sign`() {
+        signIn()
+        givenOffer(OFFER)
+
+        val result = mvc.perform(get(path)).andReturn()
+
+        val view = view(result)
+        assertEquals(OfferSignView.STEP_SIGN, view.step)
+        assertEquals("OFF-2026-000042", view.number)
+        assertEquals("Appartement · 2 chambres · Bonapriso, Douala", view.propertyLabel)
+        assertEquals(CONTENT_HASH, view.contentHash)
+    }
+
+    @Test
+    fun `the offer still shows when the listing can't be read`() {
+        signIn()
+        givenOffer(OFFER)
+        doThrow(ResourceAccessException("down")).whenever(listingClient).get(any())
+
+        val view = view(mvc.perform(get(path)).andReturn())
+
+        assertEquals(OfferSignView.STEP_SIGN, view.step)
+        assertEquals("Annonce n° 9008", view.propertyLabel)
+    }
+
+    @Test
+    fun `another party sees not-yours`() {
+        signIn()
+        doThrow(error(HttpStatus.FORBIDDEN, ErrorCode.OFFER_ACCESS_DENIED)).whenever(offerClient).getByLink(LINK_ID)
+
+        val result = mvc.perform(get(path)).andReturn()
+
+        assertEquals(OfferSignView(step = OfferSignView.STEP_NOT_YOURS), view(result))
+        verify(listingClient, never()).get(any())
+    }
+
+    @Test
+    fun `an unknown link is not found`() {
+        signIn()
+        doReturn(null).whenever(offerClient).getByLink(LINK_ID)
+
+        assertEquals(404, mvc.perform(get(path)).andReturn().response.status)
+    }
+
+    @Test
+    fun `signs with the evidence`() {
+        signIn()
+        givenOffer(OFFER)
+
+        val result = mvc.perform(
+            answer("sign")
+                .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .header("X-Forwarded-For", "1.2.3.4")
+                .with { it.apply { remoteAddr = "41.202.1.2" } },
+        ).andReturn()
+
+        val request = argumentCaptor<SignOfferRequest>()
+        verify(offerClient).sign(eq(LINK_ID), request.capture())
+        assertEquals(SignOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0"), request.firstValue)
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        assertEquals("signed", result.flashMap["outcome"])
+    }
+
+    @Test
+    fun `signed shows the proof`() {
+        signIn()
+        givenOffer(SIGNED)
+
+        val view = view(mvc.perform(get(path).param("step", "done")).andReturn())
+
+        assertEquals(OfferSignView.STEP_SIGNED, view.step)
+        assertEquals(SIGNED.signatures[0].signatureHash, view.signature?.hash)
+    }
+
+    @Test
+    fun `refuse opens the form`() {
+        signIn()
+        givenOffer(OFFER)
+
+        val result = mvc.perform(answer("refuse")).andReturn()
+
+        assertEquals(OfferSignView.STEP_REFUSE, view(result).step)
+        assertEquals(CONTENT_HASH, view(result).contentHash)
+        verify(offerClient, never()).refuse(any(), any())
+        verify(offerClient, never()).sign(any(), any())
+    }
+
+    @Test
+    fun `refuses with the comment`() {
+        signIn()
+        givenOffer(OFFER)
+
+        val result = mvc.perform(
+            refusal()
+                .param("comment", "  Trop cher  ")
+                .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .with { it.apply { remoteAddr = "41.202.1.2" } },
+        ).andReturn()
+
+        val request = argumentCaptor<RefuseOfferRequest>()
+        verify(offerClient).refuse(eq(LINK_ID), request.capture())
+        assertEquals(RefuseOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0", "Trop cher"), request.firstValue)
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        assertEquals("refused", result.flashMap["outcome"])
+    }
+
+    @Test
+    fun `an empty comment is none`() {
+        signIn()
+        givenOffer(OFFER)
+
+        mvc.perform(refusal().param("comment", "  ")).andReturn()
+
+        val request = argumentCaptor<RefuseOfferRequest>()
+        verify(offerClient).refuse(eq(LINK_ID), request.capture())
+        assertNull(request.firstValue.comment)
+    }
+
+    @Test
+    fun `a too long comment is refused here`() {
+        signIn()
+        givenOffer(OFFER)
+
+        val result = mvc.perform(refusal().param("comment", "a".repeat(501))).andReturn()
+
+        assertEquals(OfferSignView.STEP_REFUSE, view(result).step)
+        assertEquals(OfferSignController.COMMENT_TOO_LONG, model(result)["commentError"])
+        verify(offerClient, never()).refuse(any(), any())
+    }
+
+    @Test
+    fun `no consent shows the error and sends nothing`() {
+        signIn()
+        givenOffer(OFFER)
+
+        listOf("sign" to "sign", "refuse" to "refuse").forEach { (action, error) ->
+            val result = mvc.perform(post(path).param("action", action).param("contentHash", CONTENT_HASH)).andReturn()
+
+            assertEquals(OfferSignView.STEP_SIGN, view(result).step, action)
+            assertEquals(error, model(result)["consentError"], action)
+        }
+
+        val result = mvc.perform(post("$path/refuse").param("contentHash", CONTENT_HASH)).andReturn()
+        assertEquals(OfferSignView.STEP_SIGN, view(result).step)
+        assertEquals("refuse", model(result)["consentError"])
+
+        verify(offerClient, never()).sign(any(), any())
+        verify(offerClient, never()).refuse(any(), any())
+    }
+
+    @Test
+    fun `content mismatch shows the offer again`() {
+        signIn()
+        givenOffer(OFFER)
+        doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH)).whenever(offerClient).sign(any(), any())
+        doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH)).whenever(offerClient).refuse(any(), any())
+
+        listOf(answer("sign"), refusal()).forEach { request ->
+            val result = mvc.perform(request).andReturn()
+
+            assertEquals("offer", result.modelAndView?.viewName)
+            assertEquals(OfferSignView.STEP_SIGN, view(result).step)
+            assertEquals(CONTENT_HASH, view(result).contentHash)
+            assertEquals(true, model(result)["contentChanged"])
+        }
+    }
+
+    @Test
+    fun `no content hash posted signs nothing`() {
+        signIn()
+        givenOffer(OFFER)
+
+        val result = mvc.perform(post(path).param("action", "sign").param("consent", "yes")).andReturn()
+
+        assertEquals(true, model(result)["contentChanged"])
+        verify(offerClient, never()).sign(any(), any())
+    }
+
+    @Test
+    fun `a 409 shows the outcome`() {
+        signIn()
+        givenOffer(OFFER)
+        listOf(ErrorCode.OFFER_NOT_AWAITING_BUYER, ErrorCode.OFFER_EXPIRED).forEach { code ->
+            doThrow(error(HttpStatus.CONFLICT, code)).whenever(offerClient).sign(any(), any())
+
+            val result = mvc.perform(answer("sign")).andReturn()
+
+            assertEquals("redirect:$path?step=done", result.modelAndView?.viewName, code)
+            assertNull(result.flashMap["outcome"], code)
+        }
+
+        givenOffer(SIGNED)
+        assertEquals(OfferSignView.STEP_SIGNED, view(mvc.perform(get(path).param("step", "done")).andReturn()).step)
+    }
+
+    @Test
+    fun `any other failure is shown, to retry`() {
+        signIn()
+        givenOffer(OFFER)
+        doThrow(HttpClientErrorException(HttpStatus.BAD_REQUEST)).whenever(offerClient).sign(any(), any())
+        doThrow(HttpClientErrorException(HttpStatus.BAD_REQUEST)).whenever(offerClient).refuse(any(), any())
+
+        val sign = mvc.perform(answer("sign")).andReturn()
+        assertEquals(OfferSignView.STEP_SIGN, view(sign).step)
+        assertEquals(OfferSignController.ANSWER_FAILED, model(sign)["error"])
+
+        val refuse = mvc.perform(refusal().param("comment", "Trop cher")).andReturn()
+        assertEquals(OfferSignView.STEP_REFUSE, view(refuse).step)
+        assertEquals(OfferSignController.ANSWER_FAILED, model(refuse)["error"])
+        assertEquals("Trop cher", model(refuse)["comment"])
+    }
+
+    @Test
+    fun expired() {
+        signIn()
+        givenOffer(OFFER.copy(status = OfferStatus.EXPIRED))
+
+        assertEquals(OfferSignView(step = OfferSignView.STEP_EXPIRED), view(mvc.perform(get(path)).andReturn()))
+
+        val result = mvc.perform(answer("sign")).andReturn()
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        verify(offerClient, never()).sign(any(), any())
+    }
+
+    @Test
+    fun withdrawn() {
+        signIn()
+        givenOffer(OFFER.copy(status = OfferStatus.WITHDRAWN))
+
+        assertEquals(OfferSignView(step = OfferSignView.STEP_WITHDRAWN), view(mvc.perform(get(path)).andReturn()))
+
+        val result = mvc.perform(refusal()).andReturn()
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        verify(offerClient, never()).refuse(any(), any())
+    }
+
+    @Test
+    fun refused() {
+        signIn()
+        givenOffer(REFUSED)
+
+        assertEquals(OfferSignView(step = OfferSignView.STEP_REFUSED), view(mvc.perform(get(path)).andReturn()))
+    }
+
+    @Test
+    fun `answers need a token`() {
+        assertEquals("redirect:$path", mvc.perform(answer("sign")).andReturn().modelAndView?.viewName)
+        assertEquals("redirect:$path", mvc.perform(refusal()).andReturn().modelAndView?.viewName)
+        verify(offerClient, never()).getByLink(any())
+    }
+
+    @Test
+    fun `answering another party's offer sends nothing`() {
+        signIn()
+        doThrow(error(HttpStatus.FORBIDDEN, ErrorCode.OFFER_ACCESS_DENIED)).whenever(offerClient).getByLink(LINK_ID)
+
+        assertEquals(OfferSignView.STEP_NOT_YOURS, view(mvc.perform(answer("sign")).andReturn()).step)
+        assertEquals(OfferSignView.STEP_NOT_YOURS, view(mvc.perform(refusal()).andReturn()).step)
+        verify(offerClient, never()).sign(any(), any())
+        verify(offerClient, never()).refuse(any(), any())
+    }
+
+    @Test
+    fun logout() {
+        signIn()
+
+        val result = mvc.perform(post("$path/logout").session(session)).andReturn()
+
+        assertEquals("redirect:$path", result.modelAndView?.viewName)
+        verify(accessTokenService).remove()
+        assertTrue(session.isInvalid)
+    }
+
+    private fun answer(action: String): MockHttpServletRequestBuilder =
+        post(path).param("action", action).param("consent", "yes").param("contentHash", CONTENT_HASH)
+
+    private fun refusal(): MockHttpServletRequestBuilder =
+        post("$path/refuse").param("consent", "yes").param("contentHash", CONTENT_HASH)
+
+    private fun signIn() {
+        SecurityContextHolder.setContext(SecurityContextImpl(JwtAuthentication(JwtPrincipal(mock<DecodedJWT>()))))
+    }
+
+    private fun givenOffer(offer: Offer) {
+        doReturn(offer).whenever(offerClient).getByLink(LINK_ID)
+    }
+
+    private fun error(status: HttpStatus, code: String?): HttpClientErrorException {
+        val ex = HttpClientErrorException.create(status, "", HttpHeaders.EMPTY, ByteArray(0), null)
+        if (code != null) {
+            ex.setBodyConvertFunction { ErrorResponse(Error(code = code)) }
+        }
+        return ex
+    }
+
+    private fun view(result: MvcResult): OfferSignView = model(result)["view"] as OfferSignView
+
+    private fun model(result: MvcResult): Map<String, Any?> = result.modelAndView?.model ?: emptyMap()
+}

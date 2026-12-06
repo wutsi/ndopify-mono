@@ -25,7 +25,7 @@
   MatchController's last action (flash attribute "match").
   "offerSection" is the same signed search's Offres thread (MandateOfferSectionView), before its matches, null for any
   other mandate and "unavailable" when the offers can't be read (the match cards are then not rendered);
-  "matchOffers" maps an accepted match's id to its offer (MatchOfferCardView); "offerOutcomeText" /
+  "matchOffers" maps an accepted match's id to its newest offer (MatchOfferCardView, "open" or closed); "offerOutcomeText" /
   "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted").
   "listingProposals" is a landlord's published listing's Propositions et visites (ProposalsView), null for a search or
   before the listing is published: one card per client, grouped the same way, the visit they asked for inside the card,
@@ -538,9 +538,12 @@
                                             </div>
                                             <!--
                                                 #514: the offer of an accepted match, in the grey box of the approved
-                                                prototype. An offer shows its linked number ("Offre n° OFF-…") and its
-                                                badge; with none, "Aucune offre" and "Faire une offre" open the form
-                                                with this match preselected. A non-accepted match has no box.
+                                                prototype. Its newest offer shows its linked number ("Offre n° OFF-…")
+                                                and its badge; with none, "Aucune offre" and "Faire une offre" open the
+                                                form with this match preselected. #515: an open offer (draft, awaiting
+                                                the client, signed) holds the property, no action; a closed one
+                                                (refused, expired, withdrawn) keeps its number and badge and offers
+                                                "Faire une offre" again. A non-accepted match has no box.
                                                 #541: the empty box leads with the same decorative offer icon as the
                                                 filled line, "Aucune offre" and "Faire une offre" unchanged.
                                             -->
@@ -556,15 +559,14 @@
                                                         <span th:class="|status-tag status-tag--${offer.tag.style}|"
                                                               th:text="${offer.tag.label}" data-match-offer-tag>Brouillon</span>
                                                     </p>
-                                                    <th:block th:if="${offer == null}">
-                                                        <p class="match__offer-none" data-match-offer-none>
-                                                            <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
-                                                            Aucune offre
-                                                        </p>
-                                                        <a class="btn btn--secondary btn--compact match__offer-new"
-                                                           data-match-offer-new
-                                                           th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>
-                                                    </th:block>
+                                                    <p class="match__offer-none" th:if="${offer == null}"
+                                                       data-match-offer-none>
+                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
+                                                        Aucune offre
+                                                    </p>
+                                                    <a class="btn btn--secondary btn--compact match__offer-new"
+                                                       th:if="${offer == null or !offer.open}" data-match-offer-new
+                                                       th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>
                                                 </div>
                                             </div>
                                             <details class="assignment__details">

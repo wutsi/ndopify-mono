@@ -1,12 +1,12 @@
-package com.wutsi.ndopify.esignature.ui.sign
+package com.wutsi.ndopify.esignature.ui.signin
 
 import java.time.Instant
 import kotlin.math.ceil
 import kotlin.math.max
 
 /**
- * The sentences the sign page adds for a refused code request and for the OTP account lock, built from the error's
- * `data` (never from the server's message). The copy lives in the app, like [SignController]'s other messages: Partner
+ * The sentences the sign-in steps add for a refused code request and for the OTP account lock, built from the error's
+ * `data` (never from the server's message). The copy lives in the app, like [SignInSteps]'s other messages: Partner
  * Central words its own page, so `ndopify-web-core` gains nothing.
  */
 object OtpLockMessage {

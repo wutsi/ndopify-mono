@@ -511,13 +511,25 @@ main package, with `mockito-kotlin` (`com.nhaarman.mockitokotlin2`) mocks and `k
   back by `OfferRules.serverError`. The three locked views are *Ce bien n'est pas accepté*, *Le mandat n'est pas
   actif* and *Ce bien n'est plus publié*; a second offer on the mandate × listing opens the conflict view pointing at
   the existing draft. A draft page shows its number, *Brouillon*, the fixed property, its terms and document figures,
-  its panel saying the state in one sentence with *Modifier* (sending is a later story); *Supprimer le brouillon* is
+  its panel saying the state in one sentence with *Modifier* and *Envoyer au client*; *Supprimer le brouillon* is
   the page's last section (DESIGN.md *Danger zone (placement)*, reusing `home.css`'s `.mandate-close`), where
   `?delete=1` opens the server-rendered POST confirmation with a `btn--danger` submit, then back to the mandate with the `offerDeleted` flash (worded by
   `MandateController.OFFER_DELETED`). `src/main/assets/css/offers.css` (after `document` in `build-assets.mjs`) holds
   the thread, the offer box's wrapping at 390 px and the form/document rules, all tokens; `mandate.js`'s
   `offer-form` page script counts the comment and stops a double submit, and every page posts without it. Prototypes:
   `src/main/html/v2/mandate.html`, `offer/new.html`, `offer/show.html` (approved 2026-12-05).
+- #515 sends and withdraws an offer. `?send=1` opens the in-panel confirmation (its deadline is now plus
+  `ndopify.offer.buyer.ttl-days`, a mirror of the server's key, date only) posting `POST /offers/{id}/send` with the
+  draft's `version`: `sent`, or the 409 codes mapped by `OfferController.SEND_OUTCOMES` (`send-changed`,
+  `already-sent`, and the three blocked views `send-unpublished` / `send-match` / `send-mandate` that replace the
+  draft's actions under *Offre non envoyée*); 403/404 go back to the page, anything else is `error`. `?withdraw=1`
+  opens the danger zone's POST `/offers/{id}/withdraw` (`withdrawn`, a 409 is `changed`), offered only for
+  `BUYER_SIGNED` or an `AWAITING_BUYER` offer before its deadline (`OfferViews.of`, with an injected `Clock`). Tags
+  (`OfferRules.tag`): *Attente client* / *Retirée* `neutral`, *À transmettre* / *Refusée par votre client* /
+  *Expirée* `warning`. Only the mandate's own agent acts (`actor`): an admin reads the page with no button.
+  `OfferRules.open` (DRAFT, AWAITING_BUYER, BUYER_SIGNED) drives the match card: `MatchOfferViews.byMatch` keeps the
+  newest offer per match, and a closed one gets *Faire une offre* back (the closed page's *Faire une nouvelle offre*
+  goes to the same form). The thread's date lines use the summary's `modifiedAt` (it has no sent or decision date).
 - A mandate's **documents** (`MandateDocumentController`, `ui/document/`, `templates/mandate/document-new.html` and
   `templates/mandate/document.html`) are the *Documents* section of the mandate page and a document's own page, on a
   LISTING and a SEARCH mandate alike, for every `MandateRules.SHOWN` status. The section (`fragments/mandate-documents.html`,

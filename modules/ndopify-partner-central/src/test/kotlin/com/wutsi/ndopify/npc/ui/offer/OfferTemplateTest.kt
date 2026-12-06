@@ -37,6 +37,9 @@ import org.springframework.web.client.HttpClientErrorException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import java.time.Clock
+import java.time.ZoneOffset
+import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -97,6 +100,8 @@ class OfferTemplateTest {
                     offerClient,
                     locationClient,
                     tenantContext,
+                    Clock.fixed(OfferFixtures.NOW.toInstant(), ZoneOffset.UTC),
+                    7,
                 ),
             )
             .setControllerAdvice(SignedInAdvice(), HttpClientErrorHandler(mock()))
@@ -117,7 +122,7 @@ class OfferTemplateTest {
     private fun norm(text: String): String = text.replace('\u00a0', ' ')
 
     @Test
-    fun `the draft panel says it in one sentence and keeps only Modifier`() {
+    fun `the draft panel says it in one sentence and has Modifier and Envoyer au client`() {
         val page = render(get("/offers/8002"))
 
         assertEquals("Offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
@@ -134,11 +139,16 @@ class OfferTemplateTest {
         assertEquals("Brouillon", panel.selectFirst(".mandate-panel__title")?.text())
         assertEquals(listOf("Ce brouillon n'est pas encore parti chez votre client."), panel.select("p").map { plain(it) })
         assertEquals("/mandates/204/offers/8002/edit", panel.selectFirst("[data-offer-edit]")?.attr("href"))
-        assertEquals(listOf("Modifier"), panel.select(".mandate-panel__actions .btn").map { it.text() })
+        assertEquals(
+            listOf("Modifier", "Envoyer au client"),
+            panel.select(".mandate-panel__actions .btn").map { it.text() },
+        )
+        val send = panel.selectFirst("[data-offer-send]")!!
+        assertEquals("/offers/8002?send=1#send-title", send.attr("href"))
+        assertTrue(send.hasClass("btn--primary"))
         assertNull(panel.selectFirst(".btn--danger"))
         assertNull(panel.selectFirst("[data-offer-delete]"))
         assertEquals(TenantFixtures.FORMATTER.date(OfferFixtures.CREATED), plain(panel.selectFirst(".signature-list dd")))
-        assertFalse(page.text().contains("Envoyer"))
 
         assertEquals(
             "/mandates/204#matches-title",
@@ -226,7 +236,7 @@ class OfferTemplateTest {
         assertNotNull(page.selectFirst("[data-offer-panel] [data-offer-edit]"))
         assertNotNull(page.selectFirst("[data-offer-sheet]"))
         assertEquals(1, page.select("#delete-title").size)
-        assertFalse(page.text().contains("Envoyer"))
+        assertNull(page.selectFirst("form[data-offer-send-form]"))
     }
 
     @Test
@@ -279,5 +289,318 @@ class OfferTemplateTest {
         val denied = render(get("/offers/8002"))
         assertEquals("Cette offre n'est pas disponible", denied.selectFirst("[data-offer-denied] .alert__title")?.text())
         assertTrue(plain(denied)!!.contains("Elle concerne le mandat d'un autre agent."))
+    }
+
+    // #515: the send, the sent states and the withdrawal
+
+    private fun withOffer(value: com.wutsi.ndopify.offer.dto.Offer) {
+        doReturn(value.copy(mandateId = 204, matchId = 9008, listingId = 3012)).whenever(offerClient).get(8002)
+    }
+
+    private fun dateTime(date: Date): String =
+        norm("${TenantFixtures.FORMATTER.date(date)} à ${TenantFixtures.FORMATTER.time(date)}")
+
+    private fun rows(element: org.jsoup.nodes.Element): List<Pair<String?, String?>> =
+        element.select(".signature-list .review__item").map {
+            plain(it.selectFirst(".review__term")) to plain(it.selectFirst(".review__value"))
+        }
+
+    @Test
+    fun `the send confirmation opens in the draft's panel as a POST form`() {
+        val page = render(get("/offers/8002").param("send", "1"))
+
+        val panel = page.selectFirst("[data-offer-panel]")!!
+        assertEquals("Brouillon", panel.selectFirst("h2.mandate-panel__title")?.text())
+        assertNull(panel.selectFirst("[data-offer-edit]"))
+        assertNull(panel.selectFirst("[data-offer-send]"))
+        val form = panel.selectFirst("form[data-offer-send-form]")!!
+        assertTrue(form.hasClass("offer-ending__form"))
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/send", form.attr("action"))
+        assertEquals("send-title", form.attr("aria-labelledby"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals("Envoyer au client ?", plain(form.selectFirst("h3#send-title")))
+        val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
+        assertEquals(
+            norm(
+                "Ray Sponsible la recevra par e-mail, à signer avant le $deadline. " +
+                    "Ses conditions ne pourront plus être modifiées.",
+            ),
+            plain(form.selectFirst("p")),
+        )
+        val back = form.selectFirst(".form__actions a.btn--outline")!!
+        assertEquals("Retour", back.text())
+        assertEquals("/offers/8002", back.attr("href"))
+        val submit = form.selectFirst("button[type=submit]")!!
+        assertEquals("Envoyer au client", submit.text())
+        assertTrue(submit.hasClass("btn--primary"))
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
+    fun `an awaiting offer is frozen and can only be withdrawn`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Attente client", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val panel = page.selectFirst("[data-offer-panel]")!!
+        assertEquals("Envoyée à votre client", panel.selectFirst("h2")?.text())
+        assertEquals("Sandrine Eboa la signe ou la refuse depuis le lien reçu par e-mail.", plain(panel.selectFirst("p")))
+        assertEquals(
+            listOf(
+                "Envoyée au client" to dateTime(OfferFixtures.SENT),
+                "À signer avant le" to norm(TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            ),
+            rows(panel),
+        )
+        assertNull(page.selectFirst("[data-offer-edit]"))
+        assertNull(page.selectFirst("[data-offer-send]"))
+        assertNull(page.selectFirst("[data-offer-delete]"))
+        assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
+        assertFalse(page.text().contains("Envoyer au client"))
+
+        val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertTrue(zone.previousElementSibling()!!.hasAttr("data-offer-sheet"))
+        assertEquals("withdraw-title", zone.attr("aria-labelledby"))
+        assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
+        assertEquals(
+            "L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.",
+            plain(zone.selectFirst("p")),
+        )
+        val link = zone.selectFirst("a[data-offer-withdraw]")!!
+        assertEquals("/offers/8002?withdraw=1#withdraw-title", link.attr("href"))
+        assertTrue(link.hasClass("btn--danger"))
+        assertEquals(1, page.select(".btn--danger").size)
+    }
+
+    @Test
+    fun `the withdrawal confirmation is a POST form in the danger zone`() {
+        withOffer(OfferFixtures.AWAITING_OFFER)
+
+        val page = render(get("/offers/8002").param("withdraw", "1"))
+
+        val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
+        assertNull(zone.selectFirst("a[data-offer-withdraw]"))
+        val form = zone.selectFirst("form[data-offer-withdraw-form]")!!
+        assertTrue(form.hasClass("mandate-close__form"))
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/withdraw", form.attr("action"))
+        assertEquals("withdraw-title", form.attr("aria-labelledby"))
+        assertEquals(
+            "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une " +
+                "nouvelle offre. Définitif.",
+            plain(form.selectFirst("p")),
+        )
+        assertEquals("/offers/8002", form.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+        val submit = form.selectFirst("button[type=submit]")!!
+        assertEquals("Retirer l'offre", submit.text())
+        assertTrue(submit.hasClass("btn--danger"))
+    }
+
+    @Test
+    fun `a signed offer shows the buyer's signature and its QR code`() {
+        withOffer(OfferFixtures.SIGNED_OFFER)
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("À transmettre", tag.text())
+        assertTrue(tag.hasClass("status-tag--warning"))
+        val panel = page.selectFirst("[data-offer-panel]")!!
+        assertEquals("Signée par votre client", panel.selectFirst("h2")?.text())
+        assertEquals("Sandrine Eboa a signé ces conditions, qui ne changent plus.", plain(panel.selectFirst("p")))
+        assertEquals(
+            listOf("Envoyée au client", "Signature de votre client"),
+            rows(panel).map { it.first },
+        )
+        val proof = panel.selectFirst(".signature-qr")!!
+        val qr = proof.selectFirst("a.signature-qr__code")!!
+        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, qr.attr("href"))
+        val img = qr.selectFirst("img")!!
+        assertEquals(OfferFixtures.SIGNATURE.qrCodeUrl, img.attr("src"))
+        assertEquals("Vérifier la signature (QR code)", img.attr("alt"))
+        assertEquals(
+            listOf("Sandrine Eboa", "Signée le " + dateTime(OfferFixtures.DECIDED), "Hash : ${OfferFixtures.HASH}"),
+            proof.select(".signature-qr__lines p").map { plain(it) },
+        )
+        assertEquals(OfferFixtures.HASH, proof.selectFirst(".hash")?.text())
+        assertFalse(page.text().contains("Envoyer à l'agent du bien"))
+        assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
+        assertNotNull(page.selectFirst("a[data-offer-withdraw]"))
+
+        val form = render(get("/offers/8002").param("withdraw", "1")).selectFirst("form[data-offer-withdraw-form]")!!
+        assertEquals(
+            "La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle " +
+                "offre. Définitif.",
+            plain(form.selectFirst("p")),
+        )
+    }
+
+    @Test
+    fun `a refused offer is closed with the Precisions and a new offer`() {
+        withOffer(OfferFixtures.REFUSED_OFFER)
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Refusée par votre client", tag.text())
+        assertTrue(tag.hasClass("status-tag--warning"))
+        assertNull(page.selectFirst("[data-offer-panel]"))
+        val closed = page.selectFirst("[data-offer-closed]")!!
+        assertTrue(closed.hasClass("alert--warning"))
+        assertEquals("Offre refusée par votre client", closed.selectFirst("h2.alert__title")?.text())
+        assertEquals(
+            "Elle est close : faites une nouvelle offre si votre client le souhaite.",
+            plain(closed.selectFirst("h2 + p")),
+        )
+        val again = closed.selectFirst("a[data-offer-reoffer]")!!
+        assertEquals("Faire une nouvelle offre", again.text())
+        assertEquals("/mandates/204/offers/new?match=9008", again.attr("href"))
+        assertTrue(again.hasClass("btn--primary"))
+        assertEquals(
+            listOf(
+                "Envoyée au client" to dateTime(OfferFixtures.SENT),
+                "Refusée le" to dateTime(OfferFixtures.DECIDED),
+                "Précisions" to "« Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA. »",
+            ),
+            rows(closed),
+        )
+        assertNull(page.selectFirst("[data-offer-danger]"))
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+    }
+
+    @Test
+    fun `an expired offer says the buyer did not answer in time`() {
+        withOffer(OfferFixtures.EXPIRED_OFFER)
+
+        val page = render(get("/offers/8002"))
+
+        assertEquals("Expirée", page.selectFirst(".offer-head [data-offer-status]")?.text())
+        val closed = page.selectFirst("[data-offer-closed]")!!
+        assertTrue(closed.hasClass("alert--warning"))
+        assertEquals("Offre expirée", closed.selectFirst("h2.alert__title")?.text())
+        assertEquals(
+            "Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.",
+            plain(closed.selectFirst("h2 + p")),
+        )
+        assertEquals(
+            listOf(
+                "Envoyée au client" to dateTime(OfferFixtures.SENT),
+                "Délai dépassé le" to norm(TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            ),
+            rows(closed),
+        )
+        assertNotNull(closed.selectFirst("a[data-offer-reoffer]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
+    fun `a withdrawn offer says so with its date`() {
+        withOffer(OfferFixtures.WITHDRAWN_OFFER)
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Retirée", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val closed = page.selectFirst("[data-offer-closed]")!!
+        assertTrue(closed.hasClass("alert--info"))
+        assertEquals("Offre retirée", closed.selectFirst("h2.alert__title")?.text())
+        assertEquals("Vous l'avez retirée : plus personne n'a à y répondre.", plain(closed.selectFirst("h2 + p")))
+        assertEquals(
+            listOf(
+                "Envoyée au client" to dateTime(OfferFixtures.SENT),
+                "Retirée le" to dateTime(OfferFixtures.WITHDRAWN),
+            ),
+            rows(closed),
+        )
+        assertNotNull(closed.selectFirst("a[data-offer-reoffer]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
+    fun `the send and withdrawal outcomes are worded as approved`() {
+        assertEquals(
+            "Offre envoyée à votre client.",
+            plain(render(get("/offers/8002").param("outcome", "sent")).selectFirst("[data-offer-flash]")),
+        )
+        assertEquals(
+            "Offre retirée.",
+            plain(render(get("/offers/8002").param("outcome", "withdrawn")).selectFirst("[data-offer-flash]")),
+        )
+
+        val changed = render(get("/offers/8002").param("outcome", "send-changed")).selectFirst("[data-offer-flash]")!!
+        assertTrue(changed.hasClass("alert--warning"))
+        assertEquals("Offre non envoyée", plain(changed.selectFirst(".alert__title")))
+        assertTrue(plain(changed)!!.contains("Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le."))
+
+        withOffer(OfferFixtures.AWAITING_OFFER)
+        val already = render(get("/offers/8002").param("outcome", "already-sent")).selectFirst("[data-offer-flash]")!!
+        assertEquals("Offre déjà envoyée", plain(already.selectFirst(".alert__title")))
+        assertTrue(plain(already)!!.contains("Elle attend la signature de votre client."))
+    }
+
+    @Test
+    fun `a refused send says why, and leaves only the deletion`() {
+        mapOf(
+            "send-unpublished" to Triple(
+                "L'annonce n° 3012 n'est plus publiée. Voir les biens du mandat",
+                "/mandates/204#matches-title",
+                "L'annonce n'étant plus publiée, ce brouillon ne peut plus partir.",
+            ),
+            "send-match" to Triple(
+                "Votre client n'a plus accepté ce bien. Voir les biens du mandat",
+                "/mandates/204#matches-title",
+                "Votre client n'ayant plus accepté ce bien, ce brouillon ne peut plus partir.",
+            ),
+            "send-mandate" to Triple(
+                "Le mandat n° 204 n'est plus actif. Voir le mandat",
+                "/mandates/204",
+                "Le mandat n'étant plus actif, ce brouillon ne peut plus partir.",
+            ),
+        ).forEach { (outcome, expected) ->
+            val page = render(get("/offers/8002").param("outcome", outcome))
+
+            val flash = page.selectFirst("[data-offer-blocked]")!!
+            assertTrue(flash.hasClass("alert--warning"), outcome)
+            assertEquals("Offre non envoyée", plain(flash.selectFirst(".alert__title")), outcome)
+            assertEquals(norm(expected.first), plain(flash.selectFirst(".alert__title + p")), outcome)
+            assertEquals(expected.second, flash.selectFirst("a")?.attr("href"), outcome)
+            val panel = page.selectFirst("[data-offer-panel]")!!
+            assertEquals(expected.third, plain(panel.selectFirst("p")), outcome)
+            assertNull(panel.selectFirst(".mandate-panel__actions"), outcome)
+            assertNotNull(page.selectFirst("a[data-offer-delete]"), outcome)
+        }
+    }
+
+    @Test
+    fun `a sent offer's sheet keeps the full amounts in the tenant's currency`() {
+        doReturn(tenantEur).whenever(tenantContext).getTenant()
+        withOffer(OfferFixtures.SIGNED_OFFER.copy(comment = null, documents = emptyList()))
+
+        val page = render(get("/offers/8002"))
+
+        assertTrue(plain(page.selectFirst("[data-offer-sheet]"))!!.contains(norm(formatterEur.money(235_000) + " / mois")))
+        assertFalse(page.text().contains("FCFA"))
+    }
+
+    @Test
+    fun `an admin reads a sent offer without any action`() {
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+        withOffer(OfferFixtures.SIGNED_OFFER)
+
+        val page = render(get("/offers/8002").param("withdraw", "1"))
+
+        assertNotNull(page.selectFirst(".signature-qr"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+        assertTrue(page.select(".btn--danger, .btn--primary, form[method=post]").none { it.closest("nav") == null })
+
+        withOffer(OfferFixtures.REFUSED_OFFER)
+        assertNull(render(get("/offers/8002")).selectFirst("a[data-offer-reoffer]"))
     }
 }

@@ -208,6 +208,56 @@ class CreateOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a withdrawn, refused or expired offer frees the listing`() {
+        listOf("WITHDRAWN", "BUYER_REFUSED", "EXPIRED").forEach { status ->
+            jdbc.update("UPDATE T_OFFER SET status = ? WHERE id = 5001", status)
+
+            val response = create(CreateOfferRequest(mandateId = 1, matchId = 7, price = 200000, leaseTerm = 12))
+
+            assertEquals(HttpStatus.OK, response.statusCode, status)
+            assertEquals(OfferStatus.DRAFT, get(response.body!!.offerId).status)
+            jdbc.update("DELETE FROM T_OFFER WHERE id = ?", response.body!!.offerId)
+        }
+    }
+
+    @Test
+    fun `an offer awaiting the buyer or signed still holds the listing`() {
+        listOf("AWAITING_BUYER", "BUYER_SIGNED").forEach { status ->
+            jdbc.update("UPDATE T_OFFER SET status = ? WHERE id = 5001", status)
+
+            val response = createError(CreateOfferRequest(mandateId = 1, matchId = 7, price = 200000, leaseTerm = 12))
+
+            assertRefused(response, HttpStatus.CONFLICT, ErrorCode.OFFER_ALREADY_EXISTS)
+            assertEquals(5001L, (response.body!!.error.data!!["offerId"] as Number).toLong())
+        }
+    }
+
+    @Test
+    fun `an offer past its deadline frees the listing before the job runs`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'AWAITING_BUYER', deadline = '2026-01-17 10:00:00' WHERE id = 5001",
+        )
+
+        val response = create(CreateOfferRequest(mandateId = 1, matchId = 7, price = 200000, leaseTerm = 12))
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(OfferStatus.DRAFT, get(response.body!!.offerId).status)
+        assertEquals(OfferStatus.EXPIRED, get(5001).status)
+    }
+
+    @Test
+    fun `an offer awaiting the buyer before its deadline holds the listing`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'AWAITING_BUYER', deadline = '2099-01-17 10:00:00' WHERE id = 5001",
+        )
+
+        val response = createError(CreateOfferRequest(mandateId = 1, matchId = 7, price = 200000, leaseTerm = 12))
+
+        assertRefused(response, HttpStatus.CONFLICT, ErrorCode.OFFER_ALREADY_EXISTS)
+        assertEquals(5001L, (response.body!!.error.data!!["offerId"] as Number).toLong())
+    }
+
+    @Test
     fun `rejects an identity document`() {
         assertRefused(
             createError(

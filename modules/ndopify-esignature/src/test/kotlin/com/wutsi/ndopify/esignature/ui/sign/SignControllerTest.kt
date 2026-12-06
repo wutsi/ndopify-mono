@@ -32,6 +32,8 @@ import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTRACT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTRACT_PARTY_ID
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.signed
+import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
+import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
 import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.security.dto.AuthenticateRequest
 import com.wutsi.ndopify.security.dto.AuthenticateResponse
@@ -73,8 +75,8 @@ class SignControllerTest {
         on { getTenant() } doReturn TENANT
     }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
-    private val pending = PendingSignature(
-        contractPartyId = CONTRACT_PARTY_ID,
+    private val pending = PendingSignIn(
+        linkKey = CONTRACT_PARTY_ID,
         email = "ray.sponsible@gmail.com",
         expiresAt = NOW.toEpochMilli() + 300_000,
     )
@@ -85,13 +87,10 @@ class SignControllerTest {
     @BeforeEach
     fun setUp() {
         val controller = SignController(
-            otpClient,
-            authClient,
+            SignInSteps(otpClient, authClient, accessTokenService, clock),
             contractClient,
             contentClient,
-            accessTokenService,
             SignViews(clock, tenantContext),
-            clock,
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
@@ -125,7 +124,7 @@ class SignControllerTest {
 
     @Test
     fun `code step`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
 
         val result = mvc.perform(get(path).param("step", "code").session(session)).andReturn()
 
@@ -136,7 +135,7 @@ class SignControllerTest {
 
     @Test
     fun `pending of another link shows intro`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending.copy(contractPartyId = "cp-other"))
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending.copy(linkKey = "cp-other"))
 
         val result = mvc.perform(get(path).param("step", "code").session(session)).andReturn()
 
@@ -154,8 +153,8 @@ class SignControllerTest {
         assertEquals(300, request.firstValue.ttl)
 
         assertEquals("redirect:$path?step=code", result.modelAndView?.viewName)
-        val stored = session.getAttribute(PendingSignature.SESSION_ATTRIBUTE) as PendingSignature
-        assertEquals(CONTRACT_PARTY_ID, stored.contractPartyId)
+        val stored = session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE) as PendingSignIn
+        assertEquals(CONTRACT_PARTY_ID, stored.linkKey)
         assertEquals("ray.sponsible@gmail.com", stored.email)
         assertEquals(NOW.toEpochMilli() + 300_000, stored.expiresAt)
         assertEquals(false, result.flashMap["resent"])
@@ -163,7 +162,7 @@ class SignControllerTest {
 
     @Test
     fun `unknown email keeps it in the field`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
         doThrow(error(HttpStatus.NOT_FOUND, ErrorCode.USER_NOT_FOUND)).whenever(otpClient).create(any())
 
         val result = mvc.perform(post("$path/otp").param("email", "other@gmail.com").session(session)).andReturn()
@@ -173,7 +172,7 @@ class SignControllerTest {
         assertEquals("other@gmail.com", model(result)["email"])
         assertEquals("Aucun contrat pour cette adresse. Utilisez celle qui a reçu ce lien.", model(result)["error"])
         assertEquals(CONTRACT_PARTY_ID, model(result)["contractPartyId"])
-        assertNull(session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+        assertNull(session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE))
     }
 
     @Test
@@ -192,7 +191,7 @@ class SignControllerTest {
 
     @Test
     fun `locked account gets no code`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
         doThrow(error(HttpStatus.CONFLICT, ErrorCode.AUTH_ACCOUNT_LOCKED, mapOf("lockedUntil" to lockedUntil())))
             .whenever(otpClient).create(any())
 
@@ -201,12 +200,12 @@ class SignControllerTest {
         assertEquals("sign", result.modelAndView?.viewName)
         assertEquals(SignView.STEP_INTRO, view(result).step)
         assertEquals("Trop de tentatives. Réessayez dans 42 minutes.", model(result)["error"])
-        assertNull(session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+        assertNull(session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE))
     }
 
     @Test
     fun `a refused code request says when to retry`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
         doThrow(error(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.AUTH_RATE_LIMITED, mapOf("retryAt" to retryAt())))
             .whenever(otpClient).create(any())
 
@@ -216,7 +215,7 @@ class SignControllerTest {
         assertEquals(SignView.STEP_INTRO, view(result).step)
         assertEquals("Trop de demandes de code. Réessayez dans 42 minutes.", model(result)["error"])
         assertEquals(pending.email, model(result)["email"])
-        assertNull(session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+        assertNull(session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE))
     }
 
     @Test
@@ -232,7 +231,7 @@ class SignControllerTest {
 
     @Test
     fun `resend reuses pending email`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending.copy(expiresAt = 0))
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending.copy(expiresAt = 0))
 
         val result = mvc.perform(
             post("$path/otp").param("resend", "true").param("email", "other@gmail.com").session(session),
@@ -243,12 +242,12 @@ class SignControllerTest {
         assertEquals("ray.sponsible@gmail.com", request.firstValue.email)
         assertEquals("redirect:$path?step=code", result.modelAndView?.viewName)
         assertEquals(true, result.flashMap["resent"])
-        assertEquals(pending, session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+        assertEquals(pending, session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE))
     }
 
     @Test
     fun `resend without pending`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending.copy(contractPartyId = "cp-other"))
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending.copy(linkKey = "cp-other"))
 
         val result = mvc.perform(post("$path/otp").param("resend", "true").session(session)).andReturn()
 
@@ -258,7 +257,7 @@ class SignControllerTest {
 
     @Test
     fun `verify sets cookie and opens sign`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
         doReturn(AuthenticateResponse("token-123")).whenever(authClient).authenticate(any())
         val sessionId = session.id
 
@@ -274,14 +273,14 @@ class SignControllerTest {
         assertEquals("123456", request.firstValue.secret)
 
         assertEquals("redirect:$path?step=sign", result.modelAndView?.viewName)
-        assertNull(session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+        assertNull(session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE))
         assertNotEquals(sessionId, session.id)
         verify(accessTokenService).set("token-123")
     }
 
     @Test
     fun `verify without pending`() {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending.copy(contractPartyId = "cp-other"))
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending.copy(linkKey = "cp-other"))
 
         val result = mvc.perform(post("$path/verify").param("code", "123456").session(session)).andReturn()
 
@@ -610,7 +609,7 @@ class SignControllerTest {
     @Test
     fun `logout clears cookie`() {
         signIn()
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
 
         val result = mvc.perform(post("$path/logout").session(session)).andReturn()
 
@@ -620,7 +619,7 @@ class SignControllerTest {
     }
 
     private fun assertVerifyError(code: String?, message: String, data: Map<String, Any>? = null) {
-        session.setAttribute(PendingSignature.SESSION_ATTRIBUTE, pending)
+        session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
         doThrow(error(HttpStatus.CONFLICT, code, data)).whenever(authClient).authenticate(any())
 
         val result = mvc.perform(post("$path/verify").param("code", "123 45").session(session)).andReturn()
@@ -633,7 +632,7 @@ class SignControllerTest {
         assertEquals(CONTRACT_PARTY_ID, model(result)["contractPartyId"])
         verify(accessTokenService, never()).set(any())
         // A wrong code keeps the sign-in pending, so the signer can try again or resend
-        assertEquals(pending, session.getAttribute(PendingSignature.SESSION_ATTRIBUTE))
+        assertEquals(pending, session.getAttribute(PendingSignIn.SESSION_ATTRIBUTE))
     }
 
     private fun retryAt(): String = NOW.plus(42, ChronoUnit.MINUTES).toString()

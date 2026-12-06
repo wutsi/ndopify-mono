@@ -3,9 +3,13 @@ package com.wutsi.ndopify.npc.ui.offer
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_SUMMARY
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import org.junit.jupiter.api.Test
+import java.util.Date
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class MatchOfferViewsTest {
     @Test
@@ -18,6 +22,7 @@ class MatchOfferViewsTest {
                 number = "OFF-2026-000042",
                 href = "/offers/8002",
                 tag = MandateRules.Tag("Brouillon", "neutral"),
+                open = true,
             ),
             cards[9008L],
         )
@@ -35,5 +40,40 @@ class MatchOfferViewsTest {
     @Test
     fun `no offer is an empty map`() {
         assertEquals(emptyMap(), MatchOfferViews.byMatch(emptyList()))
+    }
+
+    @Test
+    fun `a match keeps its newest offer`() {
+        val refused = RENTAL_SUMMARY.copy(
+            id = 8000,
+            number = "OFF-2026-000040",
+            status = OfferStatus.BUYER_REFUSED,
+            createdAt = Date(RENTAL_SUMMARY.createdAt.time - 86_400_000),
+        )
+        val awaiting = RENTAL_SUMMARY.copy(status = OfferStatus.AWAITING_BUYER)
+
+        listOf(listOf(refused, awaiting), listOf(awaiting, refused)).forEach { offers ->
+            val card = MatchOfferViews.byMatch(offers)[9008L]!!
+            assertEquals("OFF-2026-000042", card.number)
+            assertEquals(MandateRules.Tag("Attente client", "neutral"), card.tag)
+            assertTrue(card.open)
+        }
+    }
+
+    @Test
+    fun `a closed offer keeps its number and badge and reopens the action`() {
+        listOf(OfferStatus.BUYER_REFUSED, OfferStatus.WITHDRAWN, OfferStatus.EXPIRED).forEach { status ->
+            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!
+            assertEquals("OFF-2026-000042", card.number, status.name)
+            assertEquals(OfferRules.tag(status), card.tag, status.name)
+            assertFalse(card.open, status.name)
+        }
+    }
+
+    @Test
+    fun `an awaiting or signed offer stays open`() {
+        listOf(OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED).forEach { status ->
+            assertTrue(MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!.open)
+        }
     }
 }

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:with="titles=${ {'intro': 'Votre offre à signer', 'code': 'Saisissez votre code', 'not-yours': 'Offre non disponible',
+                          'refuse': 'Refuser l''offre', 'signed': 'Offre signée', 'refused': 'Offre refusée',
+                          'withdrawn': 'Offre retirée', 'expired': 'Offre expirée'} }">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${view.step == 'sign'} ? |Offre n° ${view.number} à signer — Ndopify| : |${titles[view.step]} — Ndopify|">Votre offre à signer — Ndopify</title>
+    <meta name="description" content="Lisez l'offre que votre agent vous a envoyée, puis signez-la ou refusez-la, après vérification par un code envoyé à votre adresse e-mail.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" th:href="@{/assets/images/icon.png}">
+    <link rel="apple-touch-icon" th:href="@{/assets/images/icon.png}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/assets/css/esignature.css}">
+    <script th:src="@{/assets/js/esignature.js}" defer></script>
+</head>
+<!--/*
+    The buyer's offer page, /offers/{linkId}: the link of the "offre à signer" e-mail (OfferSignController, view model
+    OfferSignView in `view`, plus `linkId`). Only the current step is rendered, each action is its own POST form: every
+    step works without JS, which only enhances (esignature.js: the consent gate, digits, busy state). Nothing of the
+    offer before sign-in nor on not-yours; never the listing agent's or owner's identity or contact, never "vérifié",
+    never a final-PDF promise (#521). `view` dates and amounts are already formatted by TenantFormatter.
+    Prototype: src/main/html/offer.html (never served).
+*/-->
+<body data-page="offer" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
+                                   stepNumber=${view.step == 'intro' ? 1 : (view.step == 'code' ? 2 : 3)},
+                                   showsOffer=${view.step == 'sign' or view.step == 'signed'}">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <!--/* The tenant's logo, falling back to Ndopify's when it has none (or isn't known). */-->
+            <span class="site-header__brand">
+                <img alt="Ndopify" height="40"
+                     th:alt="${#strings.isEmpty(tenant?.name)} ? 'Ndopify' : ${tenant.name}"
+                     th:src="${#strings.isEmpty(tenant?.logoUrl)} ? @{/assets/images/logo.png} : ${tenant.logoUrl}">
+            </span>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <p class="visually-hidden" aria-live="polite" data-live></p>
+        <div class="column">
+            <!-- A sign or refuse whose hash no longer matches the frozen offer: nothing is recorded, the offer shows again. -->
+            <div class="alert alert--warning" role="status" tabindex="-1" th:if="${contentChanged == true}" data-flash="content-changed">
+                <th:block th:replace="~{::warning-icon}"></th:block>
+                <div>
+                    <p class="alert__title">Offre mise à jour</p>
+                    <p>Rien n'a été signé. Relisez-la avant de signer.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'signed' and view.step == 'signed'}" data-flash="signed">
+                <th:block th:replace="~{::success-icon}"></th:block>
+                <div>
+                    <p>Offre signée.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'refused' and view.step == 'refused'}" data-flash="refused">
+                <th:block th:replace="~{::success-icon}"></th:block>
+                <div>
+                    <p>Offre refusée.</p>
+                </div>
+            </div>
+
+            <!-- ===== Signed out: the contract sign page's e-mail then code steps. Nothing of the offer. ===== -->
+            <div class="page-intro" th:if="${view.step == 'intro' or view.step == 'code'}">
+                <h1>Votre offre à signer</h1>
+            </div>
+
+            <!-- The offer's header: on the sign step and once signed only -->
+            <div class="page-intro" th:if="${showsOffer}" data-offer-header>
+                <div class="offer-head">
+                    <h1 th:text="|Offre n° ${view.number}|">Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type" th:if="${!#strings.isEmpty(view.typeLabel)}" th:text="${view.typeLabel}">Location</span>
+                </div>
+                <p class="offer-meta" th:text="|${view.propertyLabel} · acheteur : ${view.customerName}|">Appartement · 2 chambres · Bonapriso, Douala · acheteur : Sandrine Eboa</p>
+            </div>
+
+            <div class="progress" th:if="${inWizard}" data-progress-block>
+                <p class="progress__label" id="progress-label" th:text="|Étape ${stepNumber} sur 3|" data-progress-label>Étape 1 sur 3</p>
+                <div class="progress__track" role="progressbar" aria-labelledby="progress-label"
+                     aria-valuemin="1" aria-valuemax="3" th:attr="aria-valuenow=${stepNumber},aria-valuetext=|Étape ${stepNumber} sur 3|"
+                     data-progress>
+                    <div class="progress__bar" th:style="|transform: scaleX(${#numbers.formatDecimal(stepNumber / 3.0, 1, 4, 'POINT')})|" data-progress-bar></div>
+                </div>
+            </div>
+
+            <!-- Étape 1 : Vérification de votre adresse -->
+            <form th:if="${view.step == 'intro'}" class="form" method="post" novalidate data-step="intro"
+                  th:action="@{/offers/{id}/otp(id=${linkId})}" data-intro-form>
+                <fieldset class="step" tabindex="-1">
+                    <legend class="visually-hidden">Étape 1 sur 3 : Vérification de votre adresse</legend>
+                    <h2 class="mandate-panel__title" aria-hidden="true">Vérification de votre adresse</h2>
+                    <p>Pour votre sécurité, seule la personne à qui cette offre est destinée peut l'ouvrir. Saisissez
+                        l'adresse e-mail à laquelle vous avez reçu ce lien&nbsp;: nous allons vous y envoyer un code de
+                        vérification à 6&nbsp;chiffres.</p>
+
+                    <div class="field">
+                        <label class="field__label" for="email">Adresse e-mail</label>
+                        <input class="input" id="email" name="email" type="email" autocomplete="email" required
+                               th:value="${email}"
+                               th:attr="aria-describedby=${error != null} ? 'intro-hint email-error' : 'intro-hint'"
+                               th:aria-invalid="${error != null} ? 'true' : null">
+                        <p class="field__error" id="email-error" role="alert" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                    </div>
+
+                    <div class="hint" id="intro-hint">
+                        <th:block th:replace="~{::info-icon}"></th:block>
+                        <div>
+                            <p>Cette adresse n'est pas la vôtre&nbsp;? Ne continuez pas, et prévenez l'agent qui vous a
+                                envoyé ce lien.</p>
+                        </div>
+                    </div>
+
+                    <div class="form__actions">
+                        <button class="btn btn--primary" type="submit" aria-describedby="intro-hint" data-submit>S'authentifier</button>
+                    </div>
+                </fieldset>
+            </form>
+
+            <!-- Étape 2 : Saisissez votre code -->
+            <form th:if="${view.step == 'code'}" class="form" method="post" novalidate data-step="code"
+                  th:action="@{/offers/{id}/verify(id=${linkId})}" data-code-form>
+                <fieldset class="step" tabindex="-1">
+                    <legend class="visually-hidden">Étape 2 sur 3 : Saisissez votre code</legend>
+                    <h2 class="mandate-panel__title" aria-hidden="true">Saisissez votre code</h2>
+                    <p>Nous avons envoyé un code à 6&nbsp;chiffres à <strong th:text="${view.maskedEmail}">c•••@exemple.com</strong>.</p>
+
+                    <div class="field">
+                        <label class="field__label" for="code">Code de vérification</label>
+                        <input class="input input--code" id="code" name="code" type="text" inputmode="numeric"
+                               autocomplete="one-time-code" pattern="[0-9]*" required th:value="${code}"
+                               th:attr="aria-describedby=${error != null} ? 'code-hint code-error' : 'code-hint'"
+                               th:aria-invalid="${error != null} ? 'true' : null">
+                        <p class="field__error" id="code-error" role="alert" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}" data-error-text></span></p>
+                        <p class="field__hint" id="code-hint">Valable 5&nbsp;minutes, jusqu'à <span th:text="${view.codeExpiresAt}" data-expiry>14:35</span></p>
+                    </div>
+
+                    <div class="stack">
+                        <!-- The button belongs to the resend form below (a form can't be nested in this one) -->
+                        <p>Code expiré ou jamais reçu&nbsp;?
+                            <button class="link-button" type="submit" form="resend-form" data-resend>Recevoir un nouveau code</button></p>
+                        <p role="status" data-status th:text="${resent == true} ? 'Un nouveau code a été envoyé. Il remplace le précédent.'"></p>
+                    </div>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}" data-previous>Précédent</a>
+                        <button class="btn btn--primary" type="submit" aria-describedby="code-hint" data-submit>Suivant</button>
+                    </div>
+                </fieldset>
+            </form>
+            <form th:if="${view.step == 'code'}" id="resend-form" method="post" th:action="@{/offers/{id}/otp(id=${linkId})}">
+                <input type="hidden" name="resend" value="true">
+            </form>
+
+            <!-- ===== Signed: the proof first, the conditions signed below it ===== -->
+            <th:block th:if="${view.step == 'signed'}">
+                <div class="alert alert--success">
+                    <th:block th:replace="~{::success-icon}"></th:block>
+                    <div>
+                        <h1 class="alert__title" id="done-title" tabindex="-1">Votre signature est enregistrée</h1>
+                        <p>Votre agent en est prévenu et vous tient informé de la suite.</p>
+                    </div>
+                </div>
+                <section class="sign-block" aria-labelledby="buyer-proof-title" th:if="${view.signature != null}" data-signature-proof>
+                    <h2 class="sign-block__title" id="buyer-proof-title">Votre signature</h2>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" th:if="${view.signature.qrCodeUrl != null}"
+                           th:href="${view.signature.verifyUrl}"><img th:src="${view.signature.qrCodeUrl}" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                        <div class="signature-qr__lines">
+                            <p>Offre n° <span class="nowrap" th:text="${view.number}">OFF-2026-000042</span></p>
+                            <p th:text="|Signée par ${view.signature.legalName} le ${view.signature.decidedAt}|">Signée par Sandrine Eboa le 10 décembre 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash" th:text="${view.signature.hash}">7d06</span></p>
+                            <p class="field__hint" th:if="${view.signature.qrCodeUrl != null}">Scannez le QR code pour vérifier cette signature.</p>
+                        </div>
+                    </div>
+                </section>
+            </th:block>
+
+            <!-- ===== The frozen conditions: on the sign step and below the signature ===== -->
+            <section class="offer-sheet" th:if="${showsOffer}" aria-labelledby="customer-terms" data-offer-sheet>
+                <h2 id="customer-terms">Conditions de l'offre</h2>
+                <dl class="review review--reference">
+                    <div class="review__item" th:each="term : ${view.terms}">
+                        <dt class="review__term" th:text="${term.label}">Loyer mensuel</dt>
+                        <dd class="review__value" th:classappend="${term.multiline} ? 'review__multiline'" th:text="${term.value}">235 000 FCFA / mois</dd>
+                    </div>
+                </dl>
+                <h3>Documents</h3>
+                <th:block th:unless="${#lists.isEmpty(view.documents)}">
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents" data-offer-documents>
+                        <li th:each="document : ${view.documents}">
+                            <span class="offer-documents__type" th:text="${document.typeLabel}">Bulletin de paie</span> —
+                            <span class="offer-documents__title"><span th:text="${document.title}">octobre 2026</span><th:block th:if="${!#lists.isEmpty(document.figures)}"> ·
+                                <span th:text="${#strings.listJoin(document.figures, ' · ')}">Salaire net : 450 000 FCFA</span></th:block></span>
+                        </li>
+                    </ul>
+                </th:block>
+                <p class="field__hint" th:if="${#lists.isEmpty(view.documents)}" data-offer-no-documents>Aucun document
+                    annoncé.</p>
+                <p class="field__hint" th:text="${view.sale} ? 'Cette offre est un document de négociation, pas un contrat de vente.' : 'Cette offre est un document de négociation, pas un contrat de bail.'">Cette
+                    offre est un document de négociation, pas un contrat de bail.</p>
+            </section>
+
+            <!-- ===== Étape 3 : the buyer's answer. One form, two submits; both wait for the box (esignature.js) ===== -->
+            <form th:if="${view.step == 'sign'}" class="sign-block" method="post" novalidate
+                  th:action="@{/offers/{id}(id=${linkId})}" aria-labelledby="buyer-sign-title"
+                  data-consent-scope data-offer-sign-form>
+                <div class="section-head">
+                    <h2 class="sign-block__title" id="buyer-sign-title">Votre signature</h2>
+                    <span class="status-tag status-tag--warning">À signer</span>
+                </div>
+                <div class="alert alert--error" role="alert" tabindex="-1" th:if="${consentError != null}" data-consent-summary>
+                    <th:block th:replace="~{::error-icon}"></th:block>
+                    <div>
+                        <p class="alert__title" th:text="${consentError == 'refuse'} ? 'Offre non refusée' : 'Offre non signée'">Offre non signée</p>
+                        <ul>
+                            <li><a href="#consent">Cochez la case de consentement</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Signataire</dt>
+                        <dd class="review__value" th:text="${view.signerName}">Sandrine Eboa</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Date de signature</dt>
+                        <dd class="review__value" th:text="${view.signDate}">10 décembre 2026</dd>
+                    </div>
+                    <div class="review__item" th:if="${view.deadline != null}">
+                        <dt class="review__term">À signer avant le</dt>
+                        <dd class="review__value" th:text="${view.deadline}">16 décembre 2026</dd>
+                    </div>
+                </dl>
+                <!-- The terms shown: ndopify-server records the answer only if they are still the offer's -->
+                <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                <div class="field">
+                    <label class="choice">
+                        <input type="checkbox" id="consent" name="consent" value="yes" data-consent
+                               th:attr="aria-describedby=${consentError != null} ? 'consent-error consent-hint' : 'consent-hint'"
+                               th:aria-invalid="${consentError != null} ? 'true' : null">
+                        <span>J'ai lu l'offre et j'accepte d'y répondre électroniquement.</span>
+                    </label>
+                    <p class="field__error" id="consent-error" th:if="${consentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:if="${consentError == 'refuse'}">Cochez la case pour refuser l'offre.</span><span th:unless="${consentError == 'refuse'}">Cochez la case pour signer l'offre.</span></p>
+                    <p class="field__hint" id="consent-hint">Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la
+                        date, l'heure et l'appareil utilisés.</p>
+                </div>
+                <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                <div class="sign-actions">
+                    <!-- Active without JS; esignature.js keeps both aria-disabled until the box is ticked -->
+                    <button class="btn btn--primary" type="submit" name="action" value="sign" aria-describedby="consent-hint" data-consent-submit>Signer l'offre</button>
+                    <button class="btn btn--danger" type="submit" name="action" value="refuse" aria-describedby="consent-hint" data-consent-submit>Refuser l'offre</button>
+                </div>
+            </form>
+
+            <!-- ===== The refusal's confirmation: it carries the consent to its final submit ===== -->
+            <th:block th:if="${view.step == 'refuse'}">
+                <div class="page-intro">
+                    <h1>Refuser cette offre</h1>
+                </div>
+                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="buyer-refuse-title"
+                      th:action="@{/offers/{id}/refuse(id=${linkId})}" data-offer-refuse-form>
+                    <h2 class="mandate-panel__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
+                    <p>Votre agent en sera prévenu et l'offre s'arrêtera là, sans retour possible.</p>
+                    <input type="hidden" name="consent" value="yes">
+                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                    <div class="field">
+                        <label class="field__label" for="buyerRefuseComment">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="buyerRefuseComment" name="comment" rows="3"
+                                  maxlength="500" th:text="${comment}"
+                                  th:attr="aria-describedby=${commentError != null} ? 'buyerRefuseComment-error buyerRefuseComment-counter' : 'buyerRefuseComment-counter'"
+                                  th:aria-invalid="${commentError != null} ? 'true' : null"></textarea>
+                        <p class="field__error" id="buyerRefuseComment-error" th:if="${commentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${commentError}"></span></p>
+                        <p class="field__counter" id="buyerRefuseComment-counter" th:text="|${comment == null ? 0 : #strings.length(comment)} / 500|" data-counter>0 / 500</p>
+                    </div>
+                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                        <button class="btn btn--danger" type="submit" data-submit>Refuser l'offre</button>
+                    </div>
+                </form>
+            </th:block>
+
+            <!-- ===== Closed: nothing of the offer ===== -->
+            <div class="alert alert--info" th:if="${view.step == 'refused'}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Vous avez refusé cette offre</h1>
+                    <p>Votre agent en est prévenu et peut vous proposer une nouvelle offre.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--info" th:if="${view.step == 'withdrawn'}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Offre retirée</h1>
+                    <p>Votre agent a retiré cette offre : il n'y a plus rien à signer.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning" th:if="${view.step == 'expired'}">
+                <th:block th:replace="~{::warning-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Délai de signature dépassé</h1>
+                    <p>Cette offre ne peut plus être signée. Contactez votre agent pour une nouvelle offre.</p>
+                </div>
+            </div>
+
+            <!-- Signed in, but not the offer's buyer: no offer data -->
+            <th:block th:if="${view.step == 'not-yours'}">
+                <div class="alert alert--warning">
+                    <th:block th:replace="~{::warning-icon}"></th:block>
+                    <div>
+                        <h1 class="alert__title">Offre non disponible</h1>
+                        <p>Elle est destinée à une autre personne. Déconnectez-vous pour ouvrir votre propre lien.</p>
+                    </div>
+                </div>
+                <form class="form" method="post" th:action="@{/offers/{id}/logout(id=${linkId})}">
+                    <div class="form__actions">
+                        <button class="btn btn--outline" type="submit">Se déconnecter</button>
+                    </div>
+                </form>
+            </th:block>
+        </div>
+    </main>
+
+    <!--/* Fragments: defined here, never rendered in place */-->
+    <th:block th:remove="all">
+    <th:block th:fragment="info-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg></th:block>
+    <th:block th:fragment="success-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></th:block>
+    <th:block th:fragment="warning-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg></th:block>
+    <th:block th:fragment="error-icon"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></th:block>
+    </th:block>
+</body>
+</html>

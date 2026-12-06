@@ -15,13 +15,14 @@ import org.springframework.web.client.HttpClientErrorException
  *
  * A 401 means that ndopify-server rejected the token (bad signature, expired meanwhile): this app doesn't check the
  * signature (see [com.wutsi.ndopify.web.core.service.security.JwtDecoder]), so the cookie is cleared and the signer
- * goes back to the page, signed out: the sign link's intro (its e-mail step), or the verify page, which needs no token.
+ * goes back to the page, signed out: the sign or offer link's intro (its e-mail step), or the verify page, which needs no token.
  */
 @ControllerAdvice
 class HttpClientErrorHandler(private val accessTokenService: AccessTokenService) {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(HttpClientErrorHandler::class.java)
         private val SIGN_PATH = Regex("^/sign/[^/]+")
+        private val OFFER_PATH = Regex("^/offers/[^/]+")
         private const val VERIFY_PATH = "/verify/"
     }
 
@@ -37,6 +38,7 @@ class HttpClientErrorHandler(private val accessTokenService: AccessTokenService)
         accessTokenService.remove()
         val uri = request.requestURI
         val target = SIGN_PATH.find(uri)?.value
+            ?: OFFER_PATH.find(uri)?.value
             ?: uri.takeIf { it.startsWith(VERIFY_PATH) }
             ?: "/error" // Nothing else calls ndopify-server (SecurityConfiguration denies every other path)
         return "redirect:$target"

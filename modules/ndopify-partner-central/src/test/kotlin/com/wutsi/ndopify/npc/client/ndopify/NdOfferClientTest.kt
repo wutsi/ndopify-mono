@@ -198,5 +198,36 @@ class NdOfferClientTest {
         server.verify()
     }
 
+    @Test
+    fun send() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/send"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"version": 4}"""))
+            .andRespond(withSuccess())
+
+        client.send(8002, 4)
+
+        server.verify()
+    }
+
+    @Test
+    fun `send - a conflict is thrown`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/send"))
+            .andRespond(withStatus(HttpStatus.CONFLICT))
+
+        assertFailsWith<HttpClientErrorException> { client.send(8002, 4) }
+    }
+
+    @Test
+    fun withdraw() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/withdraw"))
+            .andExpect(method(HttpMethod.POST))
+            .andRespond(withSuccess())
+
+        client.withdraw(8002)
+
+        server.verify()
+    }
+
     private fun json(value: Any): String = JsonMapper.builder().build().writeValueAsString(value)
 }

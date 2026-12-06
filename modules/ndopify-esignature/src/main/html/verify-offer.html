@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vérification d'une signature — Ndopify</title>
+    <meta name="description" content="Vérifiez qu'une signature électronique apposée sur une offre Ndopify est authentique.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/images/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/images/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/esignature.css">
+    <!-- Prototype only: the state switcher. The served page has no script, no session and no cookie. -->
+    <script src="assets/js/esignature.js" defer></script>
+</head>
+<!--
+    Prototype of the public check of an offer signature (#515), ported from the approved PRD-001 prototype
+    (docs/prd/001-offer-process/prototype/verify-offer.html). The QR code beside the buyer's signature opens
+    /verify/offers/{offerId}/{hash}. As verify.html: public, noindex, and nothing but the four fields below: never the
+    terms, the documents, a link to the offer, the e-mail, the IP address, the browser or the salt; no download button
+    (no PDF until #521). ?state=valid (default) | invalid (unknown or malformed hash) | error (any other failure, served
+    as the error page: never "non valide").
+-->
+<body data-page="verify">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <span class="site-header__brand">
+                <img src="assets/images/logo.png" alt="Ndopify" width="84" height="40">
+            </span>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column">
+            <div class="page-intro">
+                <h1>Vérification de la signature</h1>
+            </div>
+
+            <section class="stack" aria-labelledby="valid-title" data-verify-state="valid">
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 id="valid-title" class="alert__title">Cette signature est valide.</h2>
+                        <p>Elle a bien été enregistrée par Ndopify, pour l'offre ci-dessous.</p>
+                    </div>
+                </div>
+
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Numéro de l'offre</dt>
+                        <dd class="review__value nowrap">OFF-2026-000042</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Signataire</dt>
+                        <dd class="review__value">Sandrine Eboa</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Date et heure de la signature</dt>
+                        <dd class="review__value">10 décembre 2026 à 09:14</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Hash de la signature</dt>
+                        <dd class="review__value hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</dd>
+                    </div>
+                </dl>
+
+                <div class="hint">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <p>Vérifiez que le numéro de l'offre et le hash sont ceux imprimés à côté du QR&nbsp;code. Si
+                            quelque chose diffère, ne vous fiez pas au document.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="stack" aria-labelledby="invalid-title" data-verify-state="invalid" hidden>
+                <div class="alert alert--error">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    <div>
+                        <h2 id="invalid-title" class="alert__title">Signature non valide</h2>
+                        <p>Aucune signature Ndopify ne correspond à ce QR&nbsp;code&nbsp;: ne vous fiez pas à ce
+                            document.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="stack" aria-labelledby="error-title" data-verify-state="error" hidden>
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 id="error-title" class="alert__title">Vérification indisponible</h2>
+                        <p>La signature n'a pas pu être vérifiée pour le moment. Réessayez dans quelques minutes.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

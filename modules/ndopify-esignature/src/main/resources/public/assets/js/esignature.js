@@ -1,9 +1,13 @@
 /*
- * Ndopify e-Signature: enhancement of the sign page (templates/sign.html).
+ * Ndopify e-Signature: enhancement of the sign page (templates/sign.html) and of the buyer's offer page
+ * (templates/offer.html).
  *
  * The server renders the current step and every step posts without this script. It only:
  * - keeps the code field to digits and enables "Suivant" once the 6 are there,
  * - enables "Signer électroniquement" once the consent box is ticked,
+ * - on the offer page, keeps "Signer l'offre" and "Refuser l'offre" aria-disabled (still focusable, still announced)
+ *   until the consent box is ticked; a click while inactive moves the focus to the box. Without this script both stay
+ *   active, and the server answers a missing consent with the box's error,
  * - shows a busy state on submit, so that a second press does nothing,
  * - moves focus to the code field / the confirmation's heading, so that the new step is announced.
  */
@@ -14,7 +18,8 @@
     var MESSAGES = {
         sending: "Envoi du code…",
         verifying: "Vérification…",
-        signing: "Signature en cours…"
+        signing: "Signature en cours…",
+        refusing: "Refus en cours…"
     };
 
     function $(selector, root) {
@@ -124,6 +129,62 @@
         sync();
     }
 
+    // The offer's sign step: one form, two submits (action=sign|refuse), both waiting for the one consent box
+    function bindConsentGates() {
+        Array.prototype.forEach.call(document.querySelectorAll("[data-consent-scope]"), function (scope) {
+            var box = $("[data-consent]", scope);
+            var submits = Array.prototype.slice.call(scope.querySelectorAll("[data-consent-submit]"));
+            if (!box || !submits.length) return;
+
+            function sync() {
+                submits.forEach(function (submit) {
+                    if (box.checked) {
+                        submit.removeAttribute("aria-disabled");
+                    } else {
+                        submit.setAttribute("aria-disabled", "true");
+                    }
+                });
+            }
+
+            submits.forEach(function (submit) {
+                submit.addEventListener("click", function (event) {
+                    if (submit.getAttribute("aria-disabled") === "true" || submit.getAttribute("aria-busy") === "true") {
+                        event.preventDefault();
+                        if (submit.getAttribute("aria-disabled") === "true") box.focus();
+                    }
+                });
+            });
+            scope.addEventListener("submit", function (event) {
+                var submit = event.submitter;
+                if (!submit || submits.indexOf(submit) < 0) return;
+                if (!isEnabled(submit)) {
+                    event.preventDefault();
+                    return;
+                }
+                // The pressed button's name and value must still be posted: a busy label doesn't change them
+                setBusy(submit, submit.value === "refuse" ? MESSAGES.refusing : MESSAGES.signing);
+            });
+            box.addEventListener("change", sync);
+            syncs.push(sync);
+            sync();
+        });
+    }
+
+    // The refusal's confirmation: one submit, and the comment's counter
+    function bindRefusal() {
+        var form = $("[data-offer-refuse-form]");
+        if (!form) return;
+        guard(form, $("[data-submit]", form), MESSAGES.refusing);
+
+        var comment = $("textarea[name=comment]", form);
+        var counter = $("[data-counter]", form);
+        if (comment && counter) {
+            comment.addEventListener("input", function () {
+                counter.textContent = comment.value.length + " / " + comment.getAttribute("maxlength");
+            });
+        }
+    }
+
     function focusConfirmation() {
         var title = $("#done-title");
         if (title) title.focus();
@@ -133,6 +194,8 @@
         bindIntro();
         bindCode();
         bindSign();
+        bindConsentGates();
+        bindRefusal();
         focusConfirmation();
     });
 

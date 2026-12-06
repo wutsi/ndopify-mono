@@ -16,6 +16,7 @@ import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class OfferRulesTest {
@@ -252,6 +253,28 @@ class OfferRulesTest {
     @Test
     fun `a draft reads Brouillon in neutral`() {
         assertEquals(MandateRules.Tag("Brouillon", "neutral"), OfferRules.tag(OfferStatus.DRAFT))
+    }
+
+    @Test
+    fun `the sent states read the approved labels and tones`() {
+        assertEquals(MandateRules.Tag("Attente client", "neutral"), OfferRules.tag(OfferStatus.AWAITING_BUYER))
+        assertEquals(MandateRules.Tag("À transmettre", "warning"), OfferRules.tag(OfferStatus.BUYER_SIGNED))
+        assertEquals(
+            MandateRules.Tag("Refusée par votre client", "warning"),
+            OfferRules.tag(OfferStatus.BUYER_REFUSED),
+        )
+        assertEquals(MandateRules.Tag("Retirée", "neutral"), OfferRules.tag(OfferStatus.WITHDRAWN))
+        assertEquals(MandateRules.Tag("Expirée", "warning"), OfferRules.tag(OfferStatus.EXPIRED))
+    }
+
+    @Test
+    fun `a draft, an awaiting and a signed offer are open, the others closed`() {
+        assertTrue(OfferRules.open(OfferStatus.DRAFT))
+        assertTrue(OfferRules.open(OfferStatus.AWAITING_BUYER))
+        assertTrue(OfferRules.open(OfferStatus.BUYER_SIGNED))
+        assertFalse(OfferRules.open(OfferStatus.BUYER_REFUSED))
+        assertFalse(OfferRules.open(OfferStatus.WITHDRAWN))
+        assertFalse(OfferRules.open(OfferStatus.EXPIRED))
     }
 
     @Test

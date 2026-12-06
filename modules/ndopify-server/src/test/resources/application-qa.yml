@@ -47,6 +47,9 @@ ndopify:
             cron: "-" # Never on its own: tests call ContractJobs
         signed-content:
             cron: "-" # Never on its own: tests call ContractJobs
+    offer:
+        expire:
+            cron: "-" # Never on its own: a run mid-suite would expire the fixtures' offers. Tests call OfferAnswerService
     listing:
         verify:
             cron: "-" # Never on its own: tests call ListingJobs

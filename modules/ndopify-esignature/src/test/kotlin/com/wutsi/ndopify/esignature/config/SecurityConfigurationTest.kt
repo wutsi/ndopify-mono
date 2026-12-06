@@ -44,6 +44,11 @@ class SecurityConfigurationTest {
         assertEquals("never", profile.getProperty("management.endpoint.health.show-details"))
     }
 
+    @Test
+    fun `any other path is denied`() {
+        assertEquals(403, mvc().perform(get("/mandates/1")).andReturn().response.status)
+    }
+
     private fun mvc(): MockMvc = MockMvcBuilders.webAppContextSetup(context)
         .apply<DefaultMockMvcBuilder>(SecurityMockMvcConfigurers.springSecurity())
         .build()

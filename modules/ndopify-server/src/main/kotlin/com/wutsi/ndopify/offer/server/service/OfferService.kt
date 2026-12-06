@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.offer.server.service
 
+import com.wutsi.ndopify.customer.server.service.CustomerService
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.Parameter
@@ -23,15 +24,20 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.match.server.service.MatchService
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.mapper.OfferMapper
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.service.TenantService
+import com.wutsi.ndopify.util.jpa.JsonHelper
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.transaction.Transactional
 import org.springframework.stereotype.Service
@@ -41,7 +47,9 @@ import java.util.Date
 
 /**
  * An agent drafts an offer from an ACCEPTED match of its APPROVED SEARCH mandate. The match is the authority: its
- * PUBLISHED listing is the property, never a client-sent one, and one live offer exists per mandate × listing.
+ * PUBLISHED listing is the property, never a client-sent one, and one open offer ([OfferStatuses.isOpen]) exists per
+ * mandate × listing. Every read shows the status the offer has now: a late one reads `EXPIRED` ([OfferMapper]).
+ * Only a DRAFT is edited or deleted; [OfferSendService] sends it.
  */
 @Service
 class OfferService(
@@ -54,6 +62,9 @@ class OfferService(
     private val mapper: OfferMapper,
     private val numberGenerator: OfferNumberGenerator,
     private val tenantService: TenantService,
+    private val customerService: CustomerService,
+    private val signatureDao: OfferSignatureRepository,
+    private val json: JsonHelper,
     private val clock: Clock,
 ) {
     companion object {
@@ -67,11 +78,12 @@ class OfferService(
      * 409 [ErrorCode.MANDATE_NOT_SEARCH], 404 [ErrorCode.MATCH_NOT_FOUND] (unknown or of another mandate), 409
      * [ErrorCode.MATCH_NOT_ACCEPTED], 404 [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400
      * [ErrorCode.HTTP_INVALID_PARAMETER] on `matchId` (the listing's type differs from the mandate's), 409
-     * [ErrorCode.OFFER_ALREADY_EXISTS] with `data["offerId"]`, 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `price`,
-     * `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing is written
-     * on a refusal.
+     * [ErrorCode.OFFER_ALREADY_EXISTS] with `data["offerId"]` (an open offer holds the listing; a refused, withdrawn
+     * or expired one frees it, and so does a late one, [OfferStatuses.isLate], before the expiry job closes it), 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `price`, `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`,
+     * `comment`, then on `documentIds`. Nothing is written on a refusal.
      *
-     * The one-live-offer check runs under the mandate's lock, so two creates for the same mandate × listing run one
+     * The one-open-offer check runs under the mandate's lock, so two creates for the same mandate × listing run one
      * after the other; the number is generated last, in this transaction.
      */
     @Transactional
@@ -103,9 +115,12 @@ class OfferService(
 
         // Locked before the existence check: a second create for the same listing waits, then sees the first's row
         mandateService.findById(mandate.id!!, forUpdate = true)
-        if (dao.existsByMandateIdAndListingId(mandate.id!!, listing.id!!)) {
-            val existing = dao.findFirstByMandateIdAndListingIdOrderByIdAsc(mandate.id!!, listing.id!!)
-            throw conflict(ErrorCode.OFFER_ALREADY_EXISTS, mapOf("offerId" to (existing?.id ?: -1)))
+        val now = Date(clock.millis())
+        val existing = dao
+            .findByMandateIdAndListingIdAndStatusInOrderByIdAsc(mandate.id!!, listing.id!!, OfferStatuses.OPEN)
+            .firstOrNull { offer -> OfferStatuses.isOpen(offer, now) }
+        if (existing != null) {
+            throw conflict(ErrorCode.OFFER_ALREADY_EXISTS, mapOf("offerId" to (existing.id ?: -1)))
         }
 
         val rental = mandate.listingType == ListingType.RENTAL
@@ -123,7 +138,6 @@ class OfferService(
         // Last, once everything is valid: the sequence stays locked until the commit
         val tenantId = TenantContext.get() ?: throw IllegalStateException("No tenant in context")
         val tenant = tenantService.findById(tenantId)
-        val now = Date(clock.millis())
         val number = numberGenerator.generate(tenantId, now.toInstant(), ZoneId.of(tenant.timeZone))
         return dao.save(
             OfferEntity(
@@ -151,17 +165,18 @@ class OfferService(
      * Updates the DRAFT offer in place: the property (mandate, match, listing, number) never changes, only the terms,
      * the comment and the announced documents, from the version read. Errors, in order: 404
      * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's
-     * agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED] once the mandate left APPROVED, 409
-     * [ErrorCode.MATCH_NOT_ACCEPTED] once its match left ACCEPTED, 409 [ErrorCode.OFFER_VERSION_CONFLICT] when
-     * `request.version` isn't the offer's, then the same 400 [ErrorCode.HTTP_INVALID_PARAMETER] checks as create on
-     * `price`, `earnestMoney`, `leaseTerm`, `advanceRent`, `securityDeposit`, `comment`, then on `documentIds`. Nothing
-     * is written on a refusal.
+     * agent only, never an admin), 409 [ErrorCode.OFFER_NOT_DRAFT] once sent, 409 [ErrorCode.MANDATE_NOT_APPROVED]
+     * once the mandate left APPROVED, 409 [ErrorCode.MATCH_NOT_ACCEPTED] once its match left ACCEPTED, 409
+     * [ErrorCode.OFFER_VERSION_CONFLICT] when `request.version` isn't the offer's, then the same 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] checks as create on `price`, `earnestMoney`, `leaseTerm`, `advanceRent`,
+     * `securityDeposit`, `comment`, then on `documentIds`. Nothing is written on a refusal.
      */
     @Transactional
     fun update(id: Long, request: UpdateOfferRequest): Offer {
         val offer = findOrNull(id)
         val mandate = mandateService.findById(offer.mandate.id ?: -1)
         access.ensureIsAgent(mandate)
+        ensureDraft(offer)
         if (mandate.status != MandateStatus.APPROVED) {
             throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
         }
@@ -198,32 +213,37 @@ class OfferService(
         )
         return mapper.toOffer(
             entity = updated,
-            documents = announcedDocuments(updated, mandate),
+            documents = liveDocuments(updated, mandate),
             withDocumentIds = access.isAgent(mandate),
+            customerName = customerName(mandate),
         )
     }
 
     /**
      * Deletes the DRAFT offer and its document references. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown
-     * or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin). The
-     * mandate is locked before the delete, like create: a create for the same property waits, then sees the row gone,
-     * so the property can receive a new offer.
+     * or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin), 409
+     * [ErrorCode.OFFER_NOT_DRAFT] once sent (a sent offer is withdrawn, never deleted). The mandate is locked before
+     * the delete, like create: a create for the same property waits, then sees the row gone, so the property can
+     * receive a new offer. The offer is locked first, like a send, so a send racing the delete wins or loses whole.
      */
     @Transactional
     fun delete(id: Long) {
-        val offer = findOrNull(id)
+        // Locked first: Hibernate wouldn't refresh an offer already loaded in this transaction
+        val offer = dao.findByIdForUpdate(id) ?: throw NotFoundException(Error(code = ErrorCode.OFFER_NOT_FOUND))
         val mandate = mandateService.findById(offer.mandate.id ?: -1)
         access.ensureIsAgent(mandate)
-        // The same lock as create's: the property's one-live-offer rule holds across a delete and a create
+        ensureDraft(offer)
+        // The same lock as create's: the property's one-open-offer rule holds across a delete and a create
         mandateService.findById(mandate.id ?: -1, forUpdate = true)
         dao.delete(offer)
     }
 
     /**
      * The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND] when unknown or of another tenant, 403
-     * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent. The documents resolve the mandate's current figures in the
-     * mandate's order; a deleted one is left out. Only the agent who may edit receives their ids, an admin reads the
-     * figures alone.
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent. A DRAFT's documents resolve the mandate's current figures in
+     * the mandate's order, a deleted one left out; a sent offer (any other status) shows the ones frozen at sending
+     * ([OfferSnapshot]). Only the agent who may edit receives their ids, an admin reads the figures alone. The buyer's
+     * answers come with their public proof (see [signatures]), never the content hash.
      */
     @Transactional
     fun find(id: Long): Offer {
@@ -232,9 +252,27 @@ class OfferService(
         access.ensureCanRead(mandate)
         return mapper.toOffer(
             entity = offer,
-            documents = announcedDocuments(offer, mandate),
+            documents = documents(offer, mandate),
             withDocumentIds = access.isAgent(mandate),
+            customerName = customerName(mandate),
+            signatures = signatures(offer),
         )
+    }
+
+    /**
+     * The offer's answers, oldest first, with their public proof (a signature's hash, QR code and check page, a
+     * refusal's comment), never their evidence. A DRAFT has none.
+     */
+    fun signatures(offer: OfferEntity): List<OfferSignature> {
+        if (offer.status == OfferStatus.DRAFT) {
+            return emptyList()
+        }
+        val signatures = signatureDao.findByOfferIdOrderByDecidedAtAsc(offer.id ?: -1)
+        if (signatures.isEmpty()) {
+            return emptyList()
+        }
+        val portalUrl = tenantService.findById(offer.tenantId ?: -1).eSignaturePortalUrl
+        return signatures.map { signature -> mapper.toSignature(signature, portalUrl) }
     }
 
     /**
@@ -251,6 +289,45 @@ class OfferService(
 
     /** The whole number of the mandate's offers, for the search response's total. */
     fun count(mandateId: Long): Long = dao.countByMandateId(mandateId)
+
+    /**
+     * Re-checks a DRAFT's terms and announced documents before it is sent: the same 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] checks as create, in the same order (a document may have been re-read or
+     * failed since the draft was saved).
+     */
+    fun validate(offer: OfferEntity, mandate: MandateEntity) {
+        validateTerms(
+            offer.price,
+            offer.advanceRent,
+            offer.securityDeposit,
+            offer.leaseTerm,
+            offer.earnestMoney,
+            offer.comment,
+            offer.listing.listingType == ListingType.RENTAL,
+        )
+        validateDocuments(mandate, offer.documentIds)
+    }
+
+    /** The current projection of the documents the offer announces, in the mandate's order: what a send freezes. */
+    fun liveDocuments(offer: OfferEntity, mandate: MandateEntity): List<OfferDocument> =
+        announcedDocuments(offer, mandate).map { document -> mapper.toOfferDocument(document) }
+
+    /** The documents the offer shows: a DRAFT reads them live, a sent offer its [OfferSnapshot]. */
+    fun documents(offer: OfferEntity, mandate: MandateEntity): List<OfferDocument> =
+        if (offer.status == OfferStatus.DRAFT) {
+            liveDocuments(offer, mandate)
+        } else {
+            OfferSnapshot.read(offer.snapshot, json)?.documents ?: emptyList()
+        }
+
+    fun customerName(mandate: MandateEntity): String =
+        customerService.findByIdOrNull(mandate.customerId)?.let { customer -> customer.party.fullName() } ?: ""
+
+    private fun ensureDraft(offer: OfferEntity) {
+        if (offer.status != OfferStatus.DRAFT) {
+            throw conflict(ErrorCode.OFFER_NOT_DRAFT)
+        }
+    }
 
     private fun findOrNull(id: Long): OfferEntity {
         return dao.findById(id).orElse(null)

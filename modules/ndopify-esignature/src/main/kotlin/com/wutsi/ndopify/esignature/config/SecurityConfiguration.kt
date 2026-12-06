@@ -23,6 +23,7 @@ class SecurityConfiguration(
                 customizer
                     .requestMatchers("/assets/**").permitAll()
                     .requestMatchers("/sign", "/sign/**").permitAll()
+                    .requestMatchers("/offers/**").permitAll() // The buyer's offer page: signs in like /sign
                     .requestMatchers("/verify/**").permitAll()
                     .requestMatchers("/actuator/health").permitAll() // Heroku's probe, no session, no details
                     .requestMatchers("/error").permitAll()

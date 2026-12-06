@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.contract.server.service
 
 import com.github.mustachejava.MustacheFactory
+import com.wutsi.ndopify.platform.qrcode.QrCodes
 import org.jsoup.Jsoup
 import org.jsoup.helper.W3CDom
 import org.jsoup.nodes.Comment
@@ -11,7 +12,6 @@ import org.springframework.stereotype.Component
 import org.xhtmlrenderer.pdf.ITextOutputDevice
 import org.xhtmlrenderer.pdf.ITextRenderer
 import org.xhtmlrenderer.pdf.ITextUserAgent
-import qrcode.QRCode
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.InputStreamReader
@@ -58,8 +58,7 @@ class SignedContractRenderer(private val mustache: MustacheFactory) {
         """
     }
 
-    // Solid squares, without spacing between them: easier to scan
-    fun qrCode(url: String): ByteArray = QRCode.ofSquares().withSize(8).withInnerSpacing(0).build(url).renderToBytes()
+    fun qrCode(url: String): ByteArray = QrCodes.png(url)
 
     /** Returns the PDF's bytes. */
     fun render(contentHtml: String, signatures: List<SignatureBlock>): ByteArray {

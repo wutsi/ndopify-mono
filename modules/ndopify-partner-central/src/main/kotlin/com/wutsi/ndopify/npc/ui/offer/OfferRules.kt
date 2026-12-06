@@ -139,8 +139,18 @@ object OfferRules {
             it.status == DocumentStatus.EXTRACTED && it.type !in MandateDocumentRules.IDENTITY
         }
 
-    /** `Brouillon` is `neutral`, as the approved 2026-12-05 prototype; an unknown status reads the same. */
+    /**
+     * The badge of [status], as the approved 2026-12-05 prototype tones them (DESIGN.md *Status badges*): `Brouillon`,
+     * `Attente client` and `Retirée` are `neutral` (nothing for the agent to do), `À transmettre`, `Refusée par votre
+     * client` and `Expirée` are `warning` (the agent's next move). An unknown status reads as a draft.
+     */
     fun tag(status: OfferStatus): MandateRules.Tag = TAGS[status] ?: TAGS.getValue(OfferStatus.DRAFT)
+
+    /**
+     * An open offer — a draft, one awaiting the buyer or signed by him — holds its property: the match card offers no
+     * new offer. A closed one (refused, withdrawn, expired) frees it.
+     */
+    fun open(status: OfferStatus): Boolean = status in OPEN
 
     /** "Location" or "Vente". */
     fun typeLabel(listingType: ListingType): String = when (listingType) {
@@ -179,7 +189,16 @@ object OfferRules {
     }
 
     private val TAGS: Map<OfferStatus, MandateRules.Tag> =
-        mapOf(OfferStatus.DRAFT to MandateRules.Tag("Brouillon", "neutral"))
+        mapOf(
+            OfferStatus.DRAFT to MandateRules.Tag("Brouillon", "neutral"),
+            OfferStatus.AWAITING_BUYER to MandateRules.Tag("Attente client", "neutral"),
+            OfferStatus.BUYER_SIGNED to MandateRules.Tag("À transmettre", "warning"),
+            OfferStatus.BUYER_REFUSED to MandateRules.Tag("Refusée par votre client", "warning"),
+            OfferStatus.WITHDRAWN to MandateRules.Tag("Retirée", "neutral"),
+            OfferStatus.EXPIRED to MandateRules.Tag("Expirée", "warning"),
+        )
+
+    private val OPEN = setOf(OfferStatus.DRAFT, OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED)
 
     // A rental's rent, a sale's price: only one is filled by the prefill.
     private fun amount(form: OfferForm): Long =

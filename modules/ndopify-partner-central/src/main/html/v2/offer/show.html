@@ -14,12 +14,21 @@
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/home.css">
-    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205a">
-    <script src="../assets/js/partner-central.js?v=20261205a" defer></script>
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205b">
+    <script src="../assets/js/partner-central.js?v=20261205b" defer></script>
 </head>
 <!--
     The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
-    Supprimer le brouillon in the page's danger zone, its last section (#527). Sending to the buyer is a later story, so a draft shows no send action. The later states (#486/#487's
+    Supprimer le brouillon in the page's danger zone, its last section (#527). #515 (approved 2026-12-05, PRD-001's
+    offer-a.html): the draft's panel adds Envoyer au client, whose confirmation (?send=1#send-title) opens in the panel
+    in place of its actions and names the buyer and the deadline (a date only); a refused send
+    (?outcome=send-unpublished|send-match|send-mandate) is a warning flash with the way back, the draft keeping only its
+    deletion. Sent, the offer is frozen: Attente client (neutral) with its send date and time and its deadline, then
+    À transmettre (warning) with the buyer's signature row and QR code, both with Retirer l'offre in the danger zone
+    (?withdraw=1#withdraw-title); Refusée par votre client (with the buyer's Précisions), Expirée and Retirée close it
+    with Faire une nouvelle offre. ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows an offer in
+    that state; offer 8002 walks it (send, then the prototype's sign / refuse / deadline controls). The #516 send on to
+    the listing's agent is not here. The later states (#486/#487's
     sent, forwarded, answered and closed offers) stay for those stories: B's side, the buyer's and owner's answers on
     the e-signature portal, and the closed deal.
 
@@ -81,11 +90,25 @@
                 </div>
                 <p class="offer-meta" data-offer-meta>Appartement · Bonapriso · Douala · annonce n° 3012</p>
 
+                <!-- #515: a send refused because the draft can no longer leave; nothing was sent. -->
+                <div class="alert alert--warning alert--flash" role="status" tabindex="-1" hidden data-offer-blocked>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <p class="alert__title">Offre non envoyée</p>
+                        <p><span data-offer-blocked-text>L'annonce n° 3012 n'est plus publiée. </span><a
+                                href="../mandate.html?id=204#matches-title" data-offer-blocked-link>Voir les biens du
+                                mandat</a></p>
+                    </div>
+                </div>
+
                 <div class="alert alert--success" role="status" tabindex="-1" hidden data-offer-flash>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="success"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-flash-icon="error" hidden><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                    <p data-offer-flash-text></p>
+                    <div>
+                        <p class="alert__title" hidden data-offer-flash-title></p>
+                        <p data-offer-flash-text></p>
+                    </div>
                 </div>
 
                 <!-- A refused action (a forward or a relayed refusal): the page keeps its state and says what to do. -->
@@ -116,7 +139,20 @@
                             <button type="button" class="btn btn--primary" data-offer-forward>Transmettre au
                                 propriétaire</button>
                         </div>
-                        <dl class="review review--reference offer-dates" data-offer-dates>
+                        <!-- #515: the send's confirmation, in place of the draft's actions; the sheet below is what
+                             will freeze. A POST form in production (?send=1), the version it was read at hidden. -->
+                        <form class="form offer-ending__form" method="post" novalidate hidden data-offer-send-form
+                              aria-labelledby="send-title">
+                            <h3 class="mandate-panel__title" id="send-title">Envoyer au client&nbsp;?</h3>
+                            <p><span data-offer-send-buyer>Sandrine Eboa</span> la recevra par e-mail, à signer avant
+                                le <span data-offer-send-deadline>16 déc. 2026</span>. Ses conditions ne pourront plus
+                                être modifiées.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="show.html?id=8002" data-offer-send-back>Retour</a>
+                                <button type="submit" class="btn btn--primary">Envoyer au client</button>
+                            </div>
+                        </form>
+                        <dl class="review review--reference offer-dates signature-list" data-offer-dates>
                             <div class="review__item">
                                 <dt class="review__term">Envoyée à l'acheteur</dt>
                                 <dd class="review__value">29 novembre 2026</dd>
@@ -216,6 +252,12 @@
                             mon client (prototype)</button>
                         <button type="button" class="link-button" data-offer-owner-approve hidden>Simuler l'accord du
                             propriétaire (prototype)</button>
+                        <button type="button" class="link-button" data-offer-buyer-sign hidden>Simuler la signature
+                            du client (prototype)</button>
+                        <button type="button" class="link-button" data-offer-buyer-refuse hidden>Simuler son refus
+                            (prototype)</button>
+                        <button type="button" class="link-button" data-offer-buyer-expire hidden>Laisser passer la
+                            date limite (prototype)</button>
                     </div>
                 </div>
 

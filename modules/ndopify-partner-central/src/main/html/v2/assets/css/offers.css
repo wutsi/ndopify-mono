@@ -379,3 +379,41 @@
     display: block;
     font-size: var(--step-hint);
 }
+
+/* ---------- #515: the buyer's signature and the send's confirmation ---------- */
+
+.signature-list .review__item {
+    padding-block: var(--space-2);
+}
+
+/* A signature's proof: the QR code beside the signer, the date and time and the hash — the shipped contract signature
+   block (96 px QR, then the lines), laid out with tokens only. The QR wraps above the lines when the row is too
+   narrow. Ported from PRD-001's approved app.css. */
+.signature-qr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.signature-qr__code {
+    flex: none;
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+}
+
+.signature-qr__lines {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.signature-qr__lines > * + * {
+    margin-top: var(--space-1);
+}
+
+/* A 64-character SHA-256: monospace, compared character by character, wrapped anywhere on a phone. */
+.hash {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9375em;
+    overflow-wrap: anywhere;
+}

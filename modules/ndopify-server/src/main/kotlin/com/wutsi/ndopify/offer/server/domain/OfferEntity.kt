@@ -22,7 +22,8 @@ import java.util.Date
 /**
  * An agent's proposal, made from one ACCEPTED match of its APPROVED SEARCH mandate: the match's PUBLISHED listing and
  * its rental or sale terms, an optional comment and the ids of the mandate documents it announces. The document rows
- * are references, never a copy: a document re-read later changes what the offer shows, and a deleted one is left out.
+ * are references, never a copy: a DRAFT reads their current figures. Sending it freezes them in [snapshot] (see
+ * `OfferSnapshot`) with their [contentHash], and gives the buyer a random [linkId] and a [deadline].
  */
 @Entity
 @Table(name = "T_OFFER")
@@ -67,6 +68,19 @@ data class OfferEntity(
     )
     @Column(name = "document_id")
     val documentIds: List<Long> = emptyList(),
+
+    /** The buyer's link on the e-signature portal: a random UUID, set at sending, never the numeric id. */
+    val linkId: String? = null,
+    val sentAt: Date? = null,
+    val deadline: Date? = null,
+    val withdrawnAt: Date? = null,
+    val expiredAt: Date? = null,
+
+    /** SHA-256 of the terms and figures frozen at sending (`OfferHasher.contentHash`); stored only. */
+    val contentHash: String? = null,
+
+    /** The JSON of the `OfferSnapshot` taken at sending: the announced documents' projection, never a file. */
+    val snapshot: String? = null,
 
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),

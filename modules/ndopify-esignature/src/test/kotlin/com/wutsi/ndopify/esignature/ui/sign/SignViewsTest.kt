@@ -16,6 +16,7 @@ import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTRACT_PARTY_ID
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CUSTOMER
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.signed
+import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.web.core.service.TenantContext
 import java.time.Clock
 import java.time.Instant
@@ -190,7 +191,7 @@ class SignViewsTest {
 
     @Test
     fun code() {
-        val pending = PendingSignature(CONTRACT_PARTY_ID, "ray.sponsible@gmail.com", NOW.toEpochMilli() + 300_000)
+        val pending = PendingSignIn(CONTRACT_PARTY_ID, "ray.sponsible@gmail.com", NOW.toEpochMilli() + 300_000)
 
         val view = views.code(pending)
 

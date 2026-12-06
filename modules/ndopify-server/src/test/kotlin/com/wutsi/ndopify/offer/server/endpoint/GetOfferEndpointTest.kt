@@ -10,10 +10,13 @@ import com.wutsi.ndopify.mandate.server.service.document.DocumentDataCodec
 import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.dto.RoleCode
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
@@ -23,6 +26,7 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -96,6 +100,18 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `an offer past its deadline reads expired before the job runs`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'AWAITING_BUYER', deadline = '2026-01-17 10:00:00' WHERE id = 5001",
+        )
+
+        assertEquals(OfferStatus.EXPIRED, get(5001).status)
+        // Nothing is written: the job closes it
+        val stored = jdbc.queryForObject("SELECT status FROM T_OFFER WHERE id = 5001", String::class.java)
+        assertEquals("AWAITING_BUYER", stored)
+    }
+
+    @Test
     fun `leaves out a deleted document`() {
         jdbc.update("DELETE FROM T_OFFER_DOCUMENT WHERE document_id = 1002")
         jdbc.update("DELETE FROM T_MANDATE_DOCUMENT WHERE id = 1002")
@@ -127,6 +143,95 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertFalse(body.contains("\"data\""))
         assertFalse(body.contains("1001")) // No announced document id for an admin
         assertFalse(body.contains("1002"))
+    }
+
+    @Test
+    fun `names the buyer`() {
+        assertEquals("Synthetic Customer", get(5001).customerName)
+    }
+
+    @Test
+    fun `a sent offer reads the snapshot`() {
+        val sent = "2026-12-01 10:00:00"
+        jdbc.update(
+            """
+            UPDATE T_OFFER SET status = 'AWAITING_BUYER', sent_at = ?, deadline = '2026-12-08 10:00:00',
+              link_id = '5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c', content_hash = ?,
+              snapshot = '{"documents":[{"type":"PAY_SLIP","title":"Bulletin fige","fields":[{"key":"grossSalary","value":"420000"}],"issuedAt":"2026-07-01"}]}'
+            WHERE id = 5001
+            """.trimIndent(),
+            sent,
+            "a".repeat(64),
+        )
+
+        val offer = get(5001)
+
+        // The frozen figures, never the live documents (1001 still reads 500000, 1002 is no longer shown)
+        assertEquals(OfferStatus.AWAITING_BUYER, offer.status)
+        assertEquals(listOf(DocumentType.PAY_SLIP), offer.documents.map { it.type })
+        assertEquals("Bulletin fige", offer.documents[0].title)
+        assertEquals("420000", field(offer.documents[0].fields, "grossSalary"))
+        assertEquals(LocalDate.of(2026, 7, 1), offer.documents[0].issuedAt)
+        assertTrue(offer.sentAt != null)
+        assertTrue(offer.deadline!!.after(offer.sentAt))
+    }
+
+    @Test
+    fun `an answered offer shows the buyer's answer, never its evidence`() {
+        jdbc.update("UPDATE T_TENANT SET e_signature_portal_url = 'https://sign.ndopify.com' WHERE id = 1")
+        jdbc.update(
+            """
+            UPDATE T_OFFER SET status = 'BUYER_SIGNED', sent_at = '2026-12-01 10:00:00', deadline = '2026-12-08 10:00:00',
+              link_id = '5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c', content_hash = ?, snapshot = '{"documents":[]}'
+            WHERE id = 5001
+            """.trimIndent(),
+            "a".repeat(64),
+        )
+        jdbc.update(
+            """
+            INSERT INTO T_OFFER_SIGNATURE(tenant_id, offer_id, role, decision, party_id, legal_name, legal_email,
+              decided_at, ip_address, user_agent, signature_salt, signature_hash, qr_code_url)
+            VALUES (1, 5001, 'BUYER', 'SIGNED', 100, 'Synthetic Customer', 'customer@example.com', '2026-12-02 09:30:00',
+              '192.168.1.10', 'Mozilla/5.0 (Synthetic)', '0123456789abcdef0123456789abcdef', ?, 'https://storage.example.com/qr.png')
+            """.trimIndent(),
+            "b".repeat(64),
+        )
+
+        val offer = get(5001)
+
+        val signature = offer.signatures.single()
+        assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
+        assertEquals("Synthetic Customer", signature.legalName)
+        assertEquals("b".repeat(64), signature.signatureHash)
+        assertEquals("https://storage.example.com/qr.png", signature.qrCodeUrl)
+        assertEquals("https://sign.ndopify.com/verify/offers/5001/${"b".repeat(64)}", signature.verifyUrl)
+        assertNull(offer.contentHash) // Only the buyer's read carries it
+
+        val body = rest.getForEntity("/v1/offers/5001", String::class.java).body!!
+        listOf("192.168.1.10", "Mozilla", "0123456789abcdef", "customer@example.com").forEach { text ->
+            assertFalse(body.contains(text), text)
+        }
+    }
+
+    @Test
+    fun `a sent offer can no longer be updated or deleted`() {
+        jdbc.update("UPDATE T_OFFER SET status = 'AWAITING_BUYER' WHERE id = 5001")
+
+        val update = rest.postForEntity(
+            "/v1/offers/5001",
+            UpdateOfferRequest(price = 200000, leaseTerm = 12, version = 0),
+            ErrorResponse::class.java,
+        )
+        assertEquals(HttpStatus.CONFLICT, update.statusCode)
+        assertEquals(ErrorCode.OFFER_NOT_DRAFT, update.body?.error?.code)
+
+        val delete = rest.exchange("/v1/offers/5001", HttpMethod.DELETE, null, ErrorResponse::class.java)
+        assertEquals(HttpStatus.CONFLICT, delete.statusCode)
+        assertEquals(ErrorCode.OFFER_NOT_DRAFT, delete.body?.error?.code)
+
+        val offer = get(5001)
+        assertEquals(150000, offer.price.amount) // Unchanged
+        assertEquals(OfferStatus.AWAITING_BUYER, offer.status)
     }
 
     @Test

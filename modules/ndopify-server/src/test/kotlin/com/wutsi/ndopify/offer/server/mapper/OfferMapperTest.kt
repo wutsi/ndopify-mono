@@ -1,5 +1,8 @@
 package com.wutsi.ndopify.offer.server.mapper
 
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.DocumentType
@@ -10,13 +13,17 @@ import com.wutsi.ndopify.mandate.server.service.document.DocumentDataCodec
 import com.wutsi.ndopify.mandate.server.service.document.LandTitle
 import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.util.jpa.JsonHelper
 import tools.jackson.databind.json.JsonMapper
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.util.Date
 import kotlin.test.Test
@@ -28,7 +35,8 @@ import kotlin.test.assertTrue
 /** Maps an offer and the mandate documents it announces; never a page, a path nor a URL. */
 class OfferMapperTest {
     private val codec = DocumentDataCodec(JsonHelper(JsonMapper.builder().build()))
-    private val mapper = OfferMapper(MandateDocumentMapper(codec))
+    private val clock = mock<Clock>()
+    private val mapper = OfferMapper(MandateDocumentMapper(codec), clock)
 
     private val mandate = MandateEntity(id = 1L)
     private val match = MatchEntity(id = 2L)
@@ -96,7 +104,7 @@ class OfferMapperTest {
 
     @Test
     fun `toOffer maps the terms and the money`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = true)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = true)
 
         assertEquals(4, offer.id)
         assertEquals("OFF-2026-000001", offer.number)
@@ -137,7 +145,7 @@ class OfferMapperTest {
 
     @Test
     fun `toOffer maps the announced documents in their order`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = true)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = true)
 
         assertEquals(listOf(DocumentType.LAND_TITLE, DocumentType.PAY_SLIP), offer.documents.map { it.type })
         assertEquals("Titre foncier", offer.documents[0].title)
@@ -150,7 +158,7 @@ class OfferMapperTest {
 
     @Test
     fun `toOffer hides the document ids without the edit right`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = false)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = false)
 
         assertTrue(offer.documentIds.isEmpty())
         assertEquals(2, offer.documents.size)
@@ -158,12 +166,54 @@ class OfferMapperTest {
 
     @Test
     fun `documents never carry a page, a path or a URL`() {
-        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip), withDocumentIds = true)
+        val offer = mapper.toOffer(entity(), listOf(landTitle, paySlip).map(mapper::toOfferDocument), withDocumentIds = true)
         val forbidden = setOf("path", "pages", "url", "data")
 
         offer.documents.flatMap { it.fields }.forEach { field ->
             assertFalse(forbidden.contains(field.key), field.key)
         }
+    }
+
+    @Test
+    fun `toOffer maps the send, the closings and the buyer's name`() {
+        val sent = entity().copy(
+            status = OfferStatus.WITHDRAWN,
+            sentAt = Date(3000),
+            deadline = Date(4000),
+            withdrawnAt = Date(5000),
+            expiredAt = Date(6000),
+            linkId = "5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c",
+            contentHash = "a".repeat(64),
+        )
+
+        val offer = mapper.toOffer(sent, emptyList(), withDocumentIds = false, customerName = "Synthetic Customer")
+
+        assertEquals("Synthetic Customer", offer.customerName)
+        assertEquals(Date(3000), offer.sentAt)
+        assertEquals(Date(4000), offer.deadline)
+        assertEquals(Date(5000), offer.withdrawnAt)
+        assertEquals(Date(6000), offer.expiredAt)
+        assertNull(offer.contentHash) // Only the buyer's read carries it
+        assertTrue(offer.signatures.isEmpty())
+    }
+
+    @Test
+    fun `a late offer reads EXPIRED in the page and the thread`() {
+        doReturn(5000L).whenever(clock).millis()
+        val late = entity().copy(status = OfferStatus.AWAITING_BUYER, deadline = Date(4000))
+
+        assertEquals(OfferStatus.EXPIRED, mapper.toOffer(late, emptyList(), withDocumentIds = true).status)
+        assertEquals(OfferStatus.EXPIRED, mapper.toSummary(late).status)
+    }
+
+    @Test
+    fun `an offer before its deadline, or answered, keeps its status`() {
+        doReturn(5000L).whenever(clock).millis()
+        val awaiting = entity().copy(status = OfferStatus.AWAITING_BUYER, deadline = Date(6000))
+        val signed = entity().copy(status = OfferStatus.BUYER_SIGNED, deadline = Date(4000))
+
+        assertEquals(OfferStatus.AWAITING_BUYER, mapper.toSummary(awaiting).status)
+        assertEquals(OfferStatus.BUYER_SIGNED, mapper.toSummary(signed).status)
     }
 
     @Test
@@ -178,7 +228,66 @@ class OfferMapperTest {
         assertEquals(OfferStatus.DRAFT, summary.status)
         assertEquals(ListingType.RENTAL, summary.listingType)
         assertEquals(Money(amount = 150000, currency = "XAF", periodicity = PeriodicityType.MONTHLY), summary.price)
+        assertNull(summary.deadline)
+        assertEquals(Date(4000), mapper.toSummary(entity().copy(deadline = Date(4000))).deadline)
         assertEquals(Date(1000), summary.createdAt)
         assertEquals(Date(2000), summary.modifiedAt)
     }
+
+    @Test
+    fun `toSignature gives a signature its public proof, never its evidence`() {
+        val signature = mapper.toSignature(answer(OfferSignatureDecision.SIGNED), "https://sign.ndopify.com/")
+
+        assertEquals(OfferSignatureRole.BUYER, signature.role)
+        assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
+        assertEquals("Synthetic Customer", signature.legalName)
+        assertEquals(Date(7000), signature.decidedAt)
+        assertEquals("b".repeat(64), signature.signatureHash)
+        assertEquals("https://storage.example.com/qr.png", signature.qrCodeUrl)
+        assertEquals("https://sign.ndopify.com/verify/offers/4/${"b".repeat(64)}", signature.verifyUrl)
+        assertNull(signature.comment)
+    }
+
+    @Test
+    fun `toSignature has no check page without a portal`() {
+        assertNull(mapper.toSignature(answer(OfferSignatureDecision.SIGNED), null).verifyUrl)
+        assertNull(mapper.toSignature(answer(OfferSignatureDecision.SIGNED), " ").verifyUrl)
+    }
+
+    @Test
+    fun `toSignature gives a refusal its comment only`() {
+        val signature = mapper.toSignature(answer(OfferSignatureDecision.REFUSED), "https://sign.ndopify.com")
+
+        assertEquals(OfferSignatureDecision.REFUSED, signature.decision)
+        assertEquals("Trop cher", signature.comment)
+        assertNull(signature.signatureHash)
+        assertNull(signature.qrCodeUrl)
+        assertNull(signature.verifyUrl)
+    }
+
+    @Test
+    fun `toSignatureCheck names the offer, the signer and when`() {
+        val check = mapper.toSignatureCheck(entity(), answer(OfferSignatureDecision.SIGNED))
+
+        assertEquals("OFF-2026-000001", check.offerNumber)
+        assertEquals("Synthetic Customer", check.legalName)
+        assertEquals(Date(7000), check.signedAt)
+    }
+
+    // Both kinds of answer carry every column, to show what each mapping drops
+    private fun answer(decision: OfferSignatureDecision) = OfferSignatureEntity(
+        offerId = 4L,
+        role = OfferSignatureRole.BUYER,
+        decision = decision,
+        partyId = 100L,
+        legalName = "Synthetic Customer",
+        legalEmail = "customer@example.com",
+        decidedAt = Date(7000),
+        ipAddress = "192.168.1.10",
+        userAgent = "Mozilla/5.0",
+        signatureSalt = "0".repeat(32),
+        signatureHash = "b".repeat(64),
+        qrCodeUrl = "https://storage.example.com/qr.png",
+        comment = "Trop cher",
+    )
 }

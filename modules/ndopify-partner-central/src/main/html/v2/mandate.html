@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/css/visit.css?v=20261204g">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <link rel="stylesheet" href="assets/css/offers.css?v=20261204f">
-    <script src="assets/js/partner-central.js?v=20261205a" defer></script>
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261205b">
+    <script src="assets/js/partner-central.js?v=20261205b" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -45,6 +45,12 @@
     customers answer on the e-signature portal (offer/show.html shows the result, with a prototype control for each
     approval). The whole chain is walkable: mandate.html?id=204 → match 9008 → offer 8002 → sent → buyer approved →
     forwarded → owner approved → mandates 204 and 203 closed on offer 8002.
+    #515 (approved 2026-12-05, PRD-001's mandate-search.html): the Offres thread of a search lists every offer, closed
+    ones included, each with its step's date (Envoyée le … · à signer avant le … — a date only —, Signée le …, Refusée
+    le …, Non signée avant le …, Retirée le …) and its badge: Attente client neutral, À transmettre warning, Refusée par
+    votre client warning, Expirée warning, Retirée neutral. An accepted match's card keeps an open offer (draft,
+    awaiting the client, signed) with its number and badge and no "Faire une offre"; a closed one keeps its number and
+    badge and offers "Faire une offre" again (match 9006 carries offer 8008, awaiting the client).
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"

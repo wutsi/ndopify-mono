@@ -1,0 +1,49 @@
+package com.wutsi.ndopify.offer.server.job
+
+import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import com.wutsi.ndopify.refdata.server.service.TenantService
+import org.slf4j.LoggerFactory
+import org.springframework.scheduling.annotation.Scheduled
+import org.springframework.stereotype.Service
+
+/**
+ * The offers' jobs, for each active tenant, as `ContractJobs`. Offers are tenant-scoped (`@TenantId`), and a scheduler
+ * thread has no tenant of its own: each tenant is processed with it set in [TenantContext], removed afterwards since
+ * the scheduler threads are reused. A tenant failing is logged and doesn't stop the others.
+ */
+@Service
+class OfferJobs(
+    private val service: OfferAnswerService,
+    private val tenantService: TenantService,
+) {
+    companion object {
+        private val LOGGER = LoggerFactory.getLogger(OfferJobs::class.java)
+    }
+
+    /**
+     * Closes as `EXPIRED` the offers still awaiting their buyer past their deadline ([OfferAnswerService.expireDue]:
+     * each one locked and re-checked in its own transaction, so a signature, a refusal or a withdrawal racing the job
+     * wins and is left alone), and tells their agents. `ndopify.offer.expire.cron`.
+     */
+    @Scheduled(cron = "\${ndopify.offer.expire.cron}")
+    fun expire() {
+        forEachTenant("expire") { service.expireDue() }
+    }
+
+    private fun forEachTenant(job: String, run: () -> Int) {
+        tenantService.search(true).forEach { tenant ->
+            val tenantId = tenant.id!!
+            try {
+                TenantContext.set(tenantId)
+                val count = run()
+                LOGGER.info("Tenant#$tenantId - OfferJobs.$job() completed: $count offer(s)")
+            } catch (ex: Exception) {
+                // A tenant failing must not prevent the others to be processed
+                LOGGER.warn("Tenant#$tenantId - OfferJobs.$job() failed", ex)
+            } finally {
+                TenantContext.remove()
+            }
+        }
+    }
+}

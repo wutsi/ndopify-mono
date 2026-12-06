@@ -906,7 +906,8 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   term or a sale's price/earnest money, the tenant's currency, `MONTHLY` / `NONE`; a comment of at most 1 000
   characters; 0..5 distinct `EXTRACTED` mandate documents that are not `OwnershipDocumentTypes.IDENTITY`. Documents are
   referenced by id: a read resolves their current figures in the mandate's order, a deleted one is left out, and no
-  page/path/URL/raw data ever leaves the server. One non-deleted offer per mandate × listing, checked under
+  page/path/URL/raw data ever leaves the server. One **open** offer (`OfferStatuses.OPEN`: `DRAFT`, `AWAITING_BUYER`,
+  `BUYER_SIGNED`) per mandate × listing — a refused, withdrawn or expired one frees the listing — checked under
   `MandateService.findById(..., forUpdate = true)`, which create and delete take; the 409 `OFFER_ALREADY_EXISTS` carries
   `data["offerId"]`. Create error order: 404 `MANDATE_NOT_FOUND`, 403 `MANDATE_ACCESS_DENIED`, 409
   `MANDATE_NOT_APPROVED`, 409 `MANDATE_NOT_SEARCH`, 404 `MATCH_NOT_FOUND` (unknown or another mandate's), 409
@@ -915,6 +916,36 @@ included). `GET /v1/kyc/cases` returns the newest case first.
   `MANDATE_NOT_APPROVED`, 409 `MATCH_NOT_ACCEPTED`, 409 `OFFER_VERSION_CONFLICT`, then the same 400s; delete: 404, 403.
   Writes are the mandate's agent only (`MandateAccessService.ensureIsAgent`, never an admin); reads are its agent or an
   admin (`ensureCanRead`), and `Offer.documentIds` is only for the agent (`OfferMapper`). Tenant-scoped.
+  **The buyer's answer (#515, `V34_0`).** `POST /{id}/send` (`OfferSendService`, the agent only) freezes a DRAFT: the
+  status becomes `AWAITING_BUYER`, the announced documents' projection is copied into `snapshot` (`OfferSnapshot`, JSON,
+  never a file/page/path/URL) with its `content_hash` (`OfferHasher.contentHash`: number, listing, terms, comment, then
+  each document's type, title, fields and dates — changing the order breaks every stored hash), a random `link_id`
+  (UUID, never the numeric id) and `deadline = now + ndopify.offer.buyer.ttl-days` (7, not per tenant). It grants the
+  customer `e-signature` access (`ContractSignerService.grantAccess`) and, after commit, `OfferSentMailet` e-mails him
+  in his agent's voice one button to `{eSignaturePortalUrl}/offers/{linkId}` (no term, figure nor file). Send order: 404
+  `OFFER_NOT_FOUND`, 403, 409 `OFFER_NOT_DRAFT`, 409 `OFFER_VERSION_CONFLICT`, 409 `MANDATE_NOT_APPROVED`, 409
+  `MATCH_NOT_ACCEPTED`, 409 `LISTING_NOT_PUBLISHED`, then the create's 400s. Once sent nothing is edited: update and
+  delete are 409 `OFFER_NOT_DRAFT`, and every read of a non-DRAFT shows the snapshot. The buyer reads, signs and
+  refuses by the link (`OfferAnswerService`, `/v1/offers/links/{linkId}`, `…/sign`, `…/refuse`): only an
+  `e-signature` JWT whose party is the mandate customer's (`OfferAccessService.ensureIsBuyer`, 403
+  `OFFER_ACCESS_DENIED`) — **no admin bypass, nobody answers on another's behalf**, as for contracts. A DRAFT's link is
+  a 404. An `AWAITING_BUYER` offer past its deadline is *late* (`OfferStatuses.isLate`, the one rule): before the job
+  runs, every read — the buyer's link, the agent's, the thread — maps it `EXPIRED` (`OfferMapper`), it can't be
+  answered nor withdrawn, and it no longer holds the property for a create. Sign/refuse: the 400s
+  (`ipAddress` IPv4/IPv6, `userAgent` ≤ 1 024, `contentHash`, a refusal's `comment` ≤ 500), 404, 403, then under
+  `findByLinkIdForUpdate` 409 `OFFER_NOT_AWAITING_BUYER`, 409 `OFFER_EXPIRED`, 409 `OFFER_CONTENT_MISMATCH` (the
+  hash the buyer was shown). Each answer is one `T_OFFER_SIGNATURE` row per role (`OfferSignatureEntity`, BUYER now,
+  OWNER in #516) with the contracts' evidence (IP, user agent, `ContractHasher.newSalt()`, `OfferHasher.signatureHash`
+  — stored only, never in a DTO nor a log); a signature also stores the QR PNG (`platform/qrcode/QrCodes.png`, shared
+  with `SignedContractRenderer`) of `{eSignaturePortalUrl}/verify/offers/{offerId}/{hash}`. `GET
+  /v1/offers/{id}/signatures/{hash}` is public (`PublicEndpoints`): number, legal name and date of a SIGNED row only,
+  else 404 `OFFER_SIGNATURE_NOT_FOUND`. `POST /{id}/withdraw` (the agent only): 409 `OFFER_NOT_WITHDRAWABLE` unless
+  `AWAITING_BUYER` before its deadline or `BUYER_SIGNED`; no e-mail to the buyer. `OfferJobs.expire`
+  (`ndopify.offer.expire.cron`) closes the `AWAITING_BUYER` offers past their deadline as `EXPIRED`, per tenant, each
+  under its lock. Every transition takes `findByIdForUpdate` / `findByLinkIdForUpdate` and re-checks status and
+  deadline, so concurrent ones end in one outcome. A signature, a refusal or an expiry publishes `OfferAnsweredEvent`:
+  `OfferAnsweredNotifier` tells the agent on Telegram when linked, else (or when Telegram fails) by e-mail — the
+  number, the property and the outcome, never a figure, a document nor the buyer's comment.
 - **visit** — a customer's visit of a listing an agent matched to its search (`VisitEntity`, `T_VISIT`, `V10_0`,
   `@Version`-ed), see `docs/superpowers/plans/2026-11-02-visit-management.md`. The customer requests an `ON_SITE` or
   `VIDEO` visit (the agent, at the property, calls it on WhatsApp video) of one of its ACCEPTED matches, on a slot in the
