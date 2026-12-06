@@ -16,6 +16,12 @@ data class Listing(
     val listingType: ListingType = ListingType.UNKNOWN,
     val status: ListingStatus = ListingStatus.UNKNOWN,
 
+    /**
+     * True while the listing's mandate is under offer — an accepted offer, not yet settled: the public page says
+     * « Sous offre » and takes no new offer (#517). Derived on each read, never stored.
+     */
+    val underOffer: Boolean = false,
+
     val cityId: Long = -1,
     val neighborhoodId: Long? = null,
     val landmark: String? = null,
