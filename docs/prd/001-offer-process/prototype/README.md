@@ -5,7 +5,7 @@ decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-sign
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#516** (this slice); #514's, #515's, #527's, #534's and #535's are the shipped baseline.
+  **#520** (this slice); #514's, #515's, #516's, #517's, #527's, #534's, #535's and #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`; production renders all three on the server.
@@ -470,6 +470,114 @@ standing-prototype change; `offer-customer.html` is unchanged.
   the **owner's** `refused`, `refused-own` and `expired` keep the buyer's block, because the buyer did sign — the
   brief lists them among the states where a signature is shown.
 
+**This slice — story #520** (close at the offer's price; PRD-001 §5.9, §5.10 and §6 *Close*; AC-8..AC-11 and AC-14
+matter most). The #514/#515/#516/#517/#527/#534/#543 baseline is not redesigned. This is the per-story record the
+"later" closed samples did not have (MEMORY.md 2026-12-05 #517).
+
+- **A closes the accepted offer.** `offer-a.html`'s `accepted` and `accepted-sale` already carry the *Fin de
+  l'offre* zone: *Clôturer la location* / *Clôturer la vente* (`btn--outline`, the normal end) beside *Déclarer Sans
+  suite* (`btn--danger`, the fall-through, #519). The accepted panel keeps only its sentence; no other action.
+- **The confirmation.** `close-confirm` and `close-confirm-sale` name the offer number, the non-editable price in
+  full, the listing and what the close does: **both mandates** close at the offer's price, the listing leaves the
+  market and its open visits are cancelled. The submission is a server-rendered form (`GET` is the confirmation, a
+  `POST` performs it; the prototype's real submit form stands for the post), never a JavaScript `confirm()`. Its busy
+  render is
+  `close-busy` / `close-busy-sale`, the shipped pattern (`aria-busy`, "Quelques secondes. Ne fermez pas la page.",
+  a visually-hidden `role="status"`).
+- **Closed.** `closed` and `closed-sale` read *Clôturée* (`neutral`: over, nothing left to do), no close, withdraw,
+  *Sans suite*, edit or send action, and show the price and the two approval dates — *Accord de votre client* (the
+  buyer's signature) and *Accord du propriétaire* — beside the close date and a link to the closed mandate. The
+  *Signature* section keeps both proofs. The public listing reads *Loué* / *Vendu*.
+- **A refused close is an outcome, not a lost action.** `close-changed` (409, the offer changed), `close-not-accepted`
+  (no longer accepted) and `close-not-under-offer` (a mandate left *Sous offre*, e.g. a racing fall-through) are
+  warning flashes; nothing is written and the page keeps its way forward. They are not `status-tag--error`; DESIGN.md
+  reserves `error` for outcome flashes only, and a badge carries the state's word, never a failure.
+- **A's closed search mandate.** `mandate-search.html`'s `closed` / `closed-sale` read *Clôturé le …* (`neutral`), the
+  offer number linked to `offer-a.html?state=closed|closed-sale`, the offer price in full, the buyer's signature date,
+  the owner's approval date and the close date (the samples' previous line had no approval dates). `closed-legacy`
+  (AC-10) is a mandate closed before offers existed, with no `dealOfferId`: status, close date and price, no offer
+  line and no dead link. `closed-offer-unavailable` is a failed offer read on a closed mandate: the mandate stays
+  readable and the *Offre* section says *Offre indisponible*, never an empty list.
+- **B follows, never closes.** `mandate-listing.html` gains `closed` / `closed-sale`: *Clôturé le …* (`neutral`), the
+  offer number linked to `offer-b.html?state=closed|closed-sale`, the price in full, *Accord de l'acquéreur* /
+  *Accord du propriétaire* and the close date, the listing off the market, no action. `offer-b.html` gains `closed` /
+  `closed-sale`: the offer stays *Acceptée* (its status is still `OWNER_APPROVED`; the close is the mandates' and the
+  listing's fact) with the *Location conclue* / *Vente conclue* alert, the price, both dates and no action. The
+  `approved` state keeps no close action.
+- **The public baseline.** `listing-public.html`'s `closed` (Loué) and `closed-sale` (Vendu) already ship: the last
+  published price, no call to action, and no offer, buyer, owner or mandate data. They are the #520 closed baseline
+  and are not redesigned.
+
+**#520 states.** `offer-a.html`: `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`,
+`closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on
+`accepted` / `accepted-sale`. `mandate-search.html`: `closed`, `closed-sale`, `closed-legacy`,
+`closed-offer-unavailable`. `mandate-listing.html`: `closed`, `closed-sale`. `offer-b.html`: `closed`,
+`closed-sale`. `listing-public.html`: `closed`, `closed-sale` (unchanged baseline). All linked from `index.html`,
+marked **#520**. The default, empty, error, denied and narrow-viewport states are the baseline's.
+
+**#520 acceptance coverage.** AC-8: `mandate-search?state=closed|closed-sale` and
+`mandate-listing?state=closed|closed-sale` name the offer (linked), its price and both approval dates, with the close
+date. AC-9: the rental shows its monthly price and the sale its full price, full amounts, and no page claims a payment,
+a lease/sale contract or a final PDF. AC-10: `closed-legacy` shows status, close date and price with no offer line and
+no link; `closed-offer-unavailable` keeps the mandate readable and shows the *Offre* section as unavailable. AC-11:
+`offer-a?state=closed|closed-sale` reads *Clôturée*, keeps the frozen sheet and both signatures, and offers no close,
+withdraw, *Sans suite*, edit or send action; `offer-b?state=closed|closed-sale` carries the accepted/closed outcome
+with no action; the listing mandate reads closed. AC-14: a server-rendered confirmation with no JavaScript
+`confirm()`, French copy, one column at 390 px, named controls, badges that carry their word, and an outcome flash for
+the close and each refusal.
+
+**#520 reuse (DS-1, DS-2).** No new component, variant, token or CSS. The close states reuse `.mandate-close` and its
+in-place confirmation (the shipped danger zone, #527), `.offer-head`, `.offer-meta`, `.alert--success` /
+`--warning` and `alert--flash`, `.status-tag--neutral` / `--success` / `--type`, `.review review--reference` with
+`.review__term` / `.review__value`, `.mandate-panel__actions`, `btn--outline` / `--primary` / `--danger`, and the
+`aria-busy` + visually-hidden `role="status"` busy pattern of `offer-form.html`'s `saving`. Dates and amounts are the
+tenant formatter's sample output. Amounts are **full** on the close confirmation and on every closed-mandate
+statement (a close statement, DESIGN.md *Displaying values*); the mandate pages' existing budget line keeps its short
+form. No `DESIGN.md` change.
+
+**#520 journey and risk (UX-1, UX-2).** The flow is A reopens the accepted offer after the transaction settled,
+confirms the close once, and both mandates close at the offer's price; B reads the closed listing mandate and the
+offer and never acts. The audience and voice are the journey maps' field agents (A fears losing the trace of what was
+agreed and being bypassed after the visits; B fears a closing she did not decide and a mandate that stops making
+sense) and the customers, who are not on this slice. The states the flow implies: the default accepted offer, the
+rental and sale confirmations, the busy submit, the closed rental and sale, the three refused closes, the closed
+search mandate (naming the offer), the legacy closed mandate (no offer line) and the failed offer read
+(*indisponible*), the closed listing mandate (rental and sale), B's closed offer, the public closed baseline, the
+existing `denied` view, and the 390 px single column. The risk points answered:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| A closes the wrong price, or thinks the price is editable | Confirmation | The offer number, the full price and the listing are in one read-only list; the sentence says the price is the accepted offer's and cannot be modified here. |
+| A thinks one mandate closes | Confirmation, closed pages | Both the sentence and the list say *les deux mandats*; the closed mandate page names the same offer and close date, so the two sides reconcile. |
+| The close's irreversibility is hidden in a script | Confirmation | A server-rendered confirmation asks once; no JavaScript `confirm()`, and the confirmation works without JavaScript. |
+| A double-taps and the second close is refused | Busy, flashes | The busy render stops the second tap visually and announces progress; a refused close is a warning flash with the way forward and writes nothing. |
+| A close races a fall-through | `close-not-under-offer` | The copy says a mandate is no longer *Sous offre* and sends A to the mandates; the page keeps the action's state readable. |
+| A closed mandate hides which offer it closed on | Search and listing mandate pages | The offer number is linked, with its full price and both approval dates; the legacy state omits the line rather than showing a dead link. |
+| A failed offer read breaks the mandate page | `closed-offer-unavailable` | The mandate stays readable (status, date, price) and the *Offre* section says unavailable, never an empty list. |
+| B is asked to close, or reads a closed deal as still under offer | B's mandate and offer pages | B's closed mandate and `closed` offer state say *Location conclue* / *Vente conclue*, the listing is off the market, and there is no action anywhere. |
+| The close claims a payment or a contract | Every #520 page | The copy records the declaration only: no payment, no lease/sale contract, no final PDF, no verified customer. |
+
+**#520 assumptions.** (1) The sale shares the rental confirmation (already approved): `close-confirm-sale` and
+`closed-sale`. (2) On B's offer page the status stays *Acceptée* (`success`): the offer is still `OWNER_APPROVED`, and
+the deal-closed fact is carried by the *Location conclue* / *Vente conclue* alert, the dates and the listing, so no
+second status badge is added. (3) The closed search and listing mandate samples show the buyer's and owner's approval
+dates from the offer's two signatures; production reads them from the offer and formats them with `TenantFormatter`.
+(4) B's sale closes use the existing B sale sample (offer 8021, Georges Nkoulou, villa 601), as the prototype's sale
+matrix is a second sample, not a second full matrix (assumption j). (5) `closed-legacy` and
+`closed-offer-unavailable` are A's search-mandate samples; the same template branch serves B's listing mandate, not
+redrawn twice.
+
+**#520 critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `mandate-search.html`,
+`mandate-listing.html`, `listing-public.html`, `index.html` and `assets/css/app.css`: only the standing findings
+(Montserrat as DESIGN.md's body face; the documented white-on-primary contrast; the info list's `md` row padding; the
+monospace hash; the hub's em-dash advisory; the 13 px `.search-stats` line noted in #541). No new finding and no new
+CSS. `impeccable shot` has no Chrome/Chromium
+here, so the 390/1440 px look was checked by rendering the exact pages through macOS QuickLook's WebKit at 390 and
+1440 px (the close confirmation, the closed offer, the closed mandates): one column at 390 px, the info list stacks
+its term above its value, the danger-zone buttons are full width and stacked, the full amounts and offer numbers wrap
+with no horizontal scroll, and the 1440 px view is the same column widened. 768 px is the 390 layout with more room.
+The reviewer should still glance at 390 px in a device emulator and with JavaScript off.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -543,23 +651,26 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 | 1 | Search mandate — Offres (A) | `mandate-search.html` | `offers` (default, with the draft), `offers-deleted`, `empty`, `unavailable`, `unsigned` | **#514** |
 |   |   |   | `offers-sent`, `offers-signed` (open), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515** |
 |   |   |   | `under-offer` (with the buyer's other offer closed by the acceptance) | **#516** |
-|   |   |   | `closed` (names its offer), `closed-sale` | later |
+|   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale`, `closed-legacy` (no offer line), `closed-offer-unavailable` (offer read failed) | **#520** |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 |   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
 | 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
 | 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
 |   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `signed-515`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
 |   |   |   | `signed` (*Envoyer à l'agent du bien*), `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`, `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
-|   |   |   | `expired` (the owner's deadline), `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `close-confirm`, `close-confirm-sale`, `closed`, `closed-sale`, `withdraw-form-own`, `empty`, `denied` | later |
+|   |   |   | `expired` (the owner's deadline), `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-own`, `empty`, `denied` | later |
+|   |   |   | `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`, `closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on `accepted` / `accepted-sale` | **#520** |
 | 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `empty`, `unavailable` | later |
 |   |   |   | `under-offer` (the accepted offer and the competing one closed by it) | **#516** |
+|   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale` | **#520** |
 | 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `closed-by-acceptance`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale` (no danger zone, #527) | **#516** |
+|   |   |   | `closed` (Location conclue, no action), `closed-sale` | **#520** |
 |   |   |   | `expired` (the owner's deadline) | later |
 | 7 | Offer page — customer | `offer-customer.html` | `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`, `not-yours`, `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-error`, `buyer-refuse-form`, `buyer-signed`, `buyer-refused`, `buyer-withdrawn`, `buyer-expired`; flashes `signed`, `refused`, `content-changed` | **#515** |
 |   |   |   | `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`, `buyer-refused-owner` | **#516** |
 |   |   |   | `expired` (the owner's) | later |
 | 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
-| 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline |
+| 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline, confirmed for **#520** |
 |   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
@@ -611,6 +722,17 @@ a signature without a QR renders its details with no link. Narrow/zoom: the bloc
 640 px, and the hash wraps. No-JS: the section is server-rendered; B's default `to-send` shows it with the page's CSS
 and no script. No new loading or error view.
 
+**#520 coverage.** Default: A's `accepted` / `accepted-sale` (the *Fin de l'offre* zone), B's `approved` (no close
+action). Success: `close-confirm` / `close-confirm-sale` (the confirmation), `closed` / `closed-sale` (offer and both
+mandates), `closed` / `closed-sale` on both mandates, `closed` / `closed-sale` on B's offer, and the `closed` /
+`closed-sale` flashes. Loading: `close-busy` / `close-busy-sale`. Error/refused: `close-changed`,
+`close-not-accepted`, `close-not-under-offer` — a warning flash, nothing written, the action still reachable. Denied:
+the baseline's `denied` view on `offer-a.html`; no new denied view (a non-owner close is refused without an existence
+leak). Partial/empty: `closed-legacy` (no offer line) and `closed-offer-unavailable` (the mandate readable, the offer
+section unavailable); an empty offer list is never shown for a closed mandate. Non-JS: the confirmation is a
+server-rendered form and every state is pre-rendered, the switcher only reveals it. Mobile: one column at 390 px; the
+info list stacks, the danger-zone buttons stack full width, the signature block stacks, and the full amounts wrap.
+
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
 (screen 5) has no *Faire une offre* and no A-side *Offres* thread — only its later-story *Offres reçues*; a listing
@@ -651,7 +773,9 @@ when the read failed would be false.
 | **Own inventory (#516)** | `offer-a.html?state=signed-own` → *Transmettre au propriétaire* → `with-owner-own&flash=forwarded` (one step, *Mon client refuse*, no *Approuver*) → `relay-form-own#relay-own-title` → `refused-own&flash=refused-relay` |
 | **Withdraw (own listing, later)** | `offer-a.html?state=signed-own` → `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
 | **Relay the owner's refusal (#516)** | `offer-b.html?state=to-send` / `with-owner` / `forward-error` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel, declared *pour le compte* of the owner) → `refused&flash=refused-relay`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
-| **Fall through / close** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone: *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` → `sans-suite`, or *Clôturer la location* → `close-confirm#close-title` → `closed`; sale: `accepted-sale` → `sans-suite-form-sale` / `close-confirm-sale#close-sale-title` → `closed-sale` (both steps open in the zone, the accepted panel kept) |
+| **Close (#520)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Clôturer la location* → `close-confirm#close-title` (the offer, the full price, the listing, what it does; *Retour* keeps the accepted page) → *Confirmer la clôture* → `closed&flash=closed`; sale: `accepted-sale` → `close-confirm-sale#close-sale-title` → `closed-sale&flash=sale-closed`. A slow submit is `close-busy` / `close-busy-sale`; a refused close is `accepted&flash=close-changed`, `accepted&flash=close-not-under-offer` or `sans-suite&flash=close-not-accepted`, with no write and the way forward. The closed offer links to its mandate; `mandate-search.html?state=closed` links back to the offer. |
+| **Close at the offer's price — the mandates (#520)** | `mandate-search.html?state=closed` / `closed-sale` (offer link, full price, *Accord de votre client*, *Accord du propriétaire*, close date) → `offer-a.html?state=closed` / `closed-sale`; `mandate-listing.html?state=closed` / `closed-sale` → `offer-b.html?state=closed` / `closed-sale`; the legacy `closed-legacy` and the failed read `closed-offer-unavailable` stay on the mandate page. |
+| **Fall through (#519, later)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` → `sans-suite`; sale: `accepted-sale` → `sans-suite-form-sale#sans-suite-sale-title` → `sans-suite` (both steps open in the zone, the accepted panel kept) |
 
 The prototype's transitions are links (the state switcher) so the chain can be walked in one browser; each link stands
 for an action that production posts. The offer form's *Enregistrer le brouillon* is the no-JavaScript form post's
@@ -712,6 +836,14 @@ because AC-3 asks for the linked number; the box wraps so the longer line still 
 the design owner wants this as a named DESIGN.md component, it is a design-system change, not a prototype decision.
 **#541.** The `none` box leads with the same `.match__offer-icon` (decorative) and shares the filled line's flex rule;
 the two variants now differ only in the text, the link and the badge.
+
+**#520 reuse.** The close reuses the #527 danger zone and its in-place confirmation as they are: *Clôturer* is the
+normal end (`btn--outline`) beside *Déclarer Sans suite* (`btn--danger`), and the confirmation is the
+`.mandate-close__form` with a `.review review--reference` recap. The busy render reuses the `saving` pattern (an
+`aria-busy` section, "Quelques secondes. Ne fermez pas la page.", a visually-hidden `role="status"`). The closed
+pages are the shipped `.offer-head`, `.offer-meta`, `.alert--success` / `--info` / `--warning`, `.status-tag` and
+`.review--reference`; no new class. Amounts are full on the confirmation and every closed-mandate statement; the
+mandate budget line stays short. No new token, variant or CSS.
 
 **Display rules.** Short amounts on lists and cards, full amounts on the offer sheet, the PDF and every legal-looking
 block. Dates with their year, tenant-formatted in production (`TenantFormatter`); one status badge per item plus one
@@ -825,6 +957,12 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   never a contact, an identity document or a verified-identity claim. The owner's block is the owner's signature
   evidence: #516's owner data is sample-only, and the legal name is the signature's, not a contact. The QR is the
   synthetic placeholder (PRIV-19).
+- **#520, the closed pages.** The closed search and listing mandates read the offer's number, price and two
+  signature dates only: the two approval dates are the offering record, not a contact, an identity document, a file,
+  a page, a path, a URL, an IP address, a browser or a salt. The closed offer pages reuse the signature section
+  already on `offer-a.html` / `offer-b.html` (legal name, date and time, hash, synthetic QR). The confirmation and the
+  closed pages add no buyer or owner contact detail and no payment or contract claim. The public closed page shows no
+  offer, buyer, owner or mandate data.
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
   named are A's own client, the listing agent B (an agent), and, once the owner has signed, the owner's legal name in
   the signature block (the signature's record, never a contact).
@@ -867,6 +1005,13 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   QR above details below it, so 390 px and 200 % zoom reflow with no horizontal scroll. The section is
   server-rendered and present in the default state (B's `to-send`; A's signed states are one switch away), so it
   works without JavaScript.
+- **#520.** The close confirmation is a server-rendered form whose submit names the action (*Confirmer la clôture*),
+  with *Retour* as the non-final way back; no `confirm()`. The busy render is `aria-busy="true"` with a visually
+  hidden `role="status"`. The closed pages keep one `h1`, ordered `h2`/`h3`, one status badge with its word in
+  `neutral` (*Clôturée*, *Clôturé le …*), and text errors are the warning flashes (not an `error` status badge). At
+  390 px the danger-zone buttons are full width and stacked, the info list stacks, and the full amounts and offer
+  numbers wrap; no horizontal scroll. The review switcher only reveals pre-rendered states, so every #520 page works
+  with JavaScript off.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
@@ -1025,6 +1170,14 @@ These are the choices the PRD leaves open; the prototype is the place to confirm
 26. **Sale samples.** The sale gets `send-confirm-sale` and `buyer-sign-sale`; the rest of the #515 matrix is the rental
     only (assumption *j*).
 
+**#520 assumptions.** (1) The confirmation is a server-rendered form; the prototype's *Confirmer la clôture* is a
+real submit in that form (its action stands for the production POST), as the delete confirmation is. (2) B's closed
+offer keeps the *Acceptée* status
+because the offer is still `OWNER_APPROVED`; the *Location conclue* / *Vente conclue* alert and the closed mandate
+carry the deal's end. (3) The two approval dates are the offer's two signed signatures; a legacy mandate has none and
+shows no offer line. (4) `closed-legacy` and `closed-offer-unavailable` are drawn on A's search mandate; B's listing
+mandate uses the same template branch. No question is left open on this delta.
+
 **Decided at the 2026-12-05 review.** *Attente client* is `neutral`; *À transmettre* stays `warning`; the signed
 panel's sentence stays (*Sandrine Eboa a signé ces conditions, qui ne changent plus.*); the deadline is a date only;
 *Signer l'offre* and *Refuser l'offre* both wait for the one consent box (enhancement, with a no-JavaScript error for
@@ -1040,7 +1193,7 @@ stays in one place):
 | b | A may withdraw a draft, an awaiting-buyer offer and a buyer-approved one; withdrawal stops once B has it. |
 | c | The owner's refusal reuses B's four reasons (*Prix*, *Conditions*, *Bien indisponible*, *Autre*) and an optional comment. |
 | d | The final PDF names only the buyer (*Le propriétaire du bien, identité non reproduite*); if the owner's copy must name the owner, the one PDF becomes two variants. |
-| e | The sale close reuses the rental's two-step confirmation (`close-confirm-sale`, #527; the earlier direct `accepted-sale` → `closed-sale` link is gone). |
+| e | The sale close reuses the rental's two-step confirmation (`close-confirm-sale`, now #520; the earlier direct `accepted-sale` → `closed-sale` link is gone). |
 | f | The e-signature link/code step is the shipped `sign.html` OTP step; the prototype starts on the offer, signed in. |
 | g | *Sous offre* is `success` (the deal is parked; the visitor has nothing to do and the visits continue). |
 | h | The public visit action keeps the shipped *Contacter l'agent* popup; the prototype shows an inline visit block so the "keeps taking visits" state is visible. |
@@ -1059,16 +1212,16 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517 marked
-  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*)
+  index.html                    hub: every screen and state, #515/#516/#517/#520 marked
+  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #543 Signature section)
-  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
+  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
-  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #543 Signature section)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #543 Signature section; #520: closed, closed-sale)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
-  listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; closed unchanged)
+  listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   offer-pdf.html                annex — final PDF
   README.md                     this note
   assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block

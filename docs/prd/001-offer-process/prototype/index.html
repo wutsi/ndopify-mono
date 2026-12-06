@@ -53,7 +53,7 @@
                         publique de vérification. Un refus du client clôt l'offre ; on n'édite plus une offre envoyée.
                         Les états marqués <strong>#515</strong> sont ceux de cette histoire ; #516 et #534
                         s'ajoutent aux états déjà livrés.</p>
-                    <p><strong>Histoire #516 (cette histoire) :</strong> A envoie l'offre signée à l'agent du bien, B la
+                    <p><strong>Histoire #516 :</strong> A envoie l'offre signée à l'agent du bien, B la
                         transmet au propriétaire, qui approuve ou refuse depuis le même lien ; B peut relayer un refus,
                         jamais une acceptation. L'acceptation met les deux mandats <em>Sous offre</em> et ferme les offres
                         concurrentes (motif « fermée par l'acceptation de l'offre n° … »). Aucune date limite du
@@ -68,6 +68,14 @@
                         et visitable, garde son prix, ses conditions, ses photos et <em>Contacter l'agent</em>, et ne
                         prend plus de nouvelle offre. Les états marqués <strong>#517</strong> sont les siens ; les
                         états fermés (Loué, Vendu) ne changent pas.</p>
+                    <p><strong>Histoire #520 (cette histoire) :</strong> A clôture une offre acceptée au prix de
+                        l'offre, depuis la zone <em>Fin de l'offre</em> ; la confirmation rappelle l'offre, le prix non
+                        modifiable, l'annonce et ce que la clôture fait. Les deux mandats se ferment ensemble, l'annonce
+                        quitte le marché et ses visites ouvertes sont annulées. La page de l'offre lit <em>Clôturée</em>
+                        et ne propose plus rien ; les mandats fermés nomment l'offre, son prix et les deux dates
+                        d'accord. Un mandat fermé avant les offres n'affiche aucune ligne d'offre, et une lecture
+                        d'offre en échec reste <em>indisponible</em>. Les états marqués <strong>#520</strong> sont les
+                        siens ; les états fermés publics (Loué, Vendu) sont la base déjà livrée, inchangée.</p>
                 </div>
             </div>
 
@@ -99,8 +107,10 @@
                             <li><strong>#534</strong> <a href="mandate-search.html?state=stats-unavailable">Activité, offres indisponibles <code>stats-unavailable</code></a></li>
                             <li><strong>#534</strong> <a href="mandate-search.html?state=stats-offers-only">Activité, une offre seule <code>stats-offers-only</code></a></li>
                             <li><strong>#516</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
-                            <li><a href="mandate-search.html?state=closed">Fermé, nomme l'offre <code>closed</code></a></li>
-                            <li><a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed">Fermé, nomme l'offre et ses deux dates <code>closed</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed-legacy">Fermé avant les offres, sans ligne d'offre <code>closed-legacy</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-search.html?state=closed-offer-unavailable">Fermé, offre indisponible <code>closed-offer-unavailable</code></a></li>
                         </ul>
                     </article>
 
@@ -150,8 +160,8 @@
                         <h3>4. Offre — page A</h3>
                         <p class="hub-note">Le brouillon avec son numéro, ses conditions, ses documents et sa date,
                             plus <em>Modifier</em> et <em>Supprimer</em>. Son bien est fixe : le changer passe par la
-                            suppression puis une offre depuis l'autre bien accepté. Les états de clôture restent les
-                            histoires suivantes.</p>
+                            suppression puis une offre depuis l'autre bien accepté. La clôture et ses états sont
+                            #520.</p>
                         <p class="hub-note"><strong>#514 :</strong> brouillon venu du bien accepté 9008 (annonce
                             3012), brouillon vente, suppression.</p>
                         <p class="hub-note"><strong>#515 :</strong> <em>Envoyer au client</em> et sa confirmation dans
@@ -161,6 +171,10 @@
                             propriétaire ; son annonce (un seul <em>Transmettre au propriétaire</em>, <em>Mon client
                             refuse</em>) ; l'acceptation et le refus relayé ; l'offre concurrente fermée par
                             l'acceptation. Aucune date limite du propriétaire ici (#518).</p>
+                        <p class="hub-note"><strong>#520 :</strong> l'offre acceptée porte <em>Clôturer la location</em> /
+                            <em>Clôturer la vente</em> dans <em>Fin de l'offre</em>, la confirmation, l'attente de la
+                            clôture, l'offre clôturée avec son prix et ses deux dates d'accord, et les refus de clôture
+                            (offre changée, plus acceptée, mandat plus sous offre).</p>
                         <ul class="hub-card__states">
                             <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
                             <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
@@ -192,12 +206,17 @@
                             <li><strong>#516</strong> <a href="offer-a.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
                             <li><a href="offer-a.html?state=expired">Expirée, propriétaire — #518 <code>expired</code></a></li>
                             <li><a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
-                            <li><a href="offer-a.html?state=closed">Clôturée <code>closed</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=closed">Clôturée, avec son prix et ses deux dates <code>closed</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
-                            <li><a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
                             <li><a href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer — son annonce <code>withdraw-form-own</code></a></li>
-                            <li><a href="offer-a.html?state=close-confirm#close-title">Clôturer — confirmation <code>close-confirm</code></a></li>
-                            <li><a href="offer-a.html?state=close-confirm-sale#close-sale-title">Clôturer — vente <code>close-confirm-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm#close-title">Clôturer — confirmation <code>close-confirm</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm-sale#close-sale-title">Clôturer — vente <code>close-confirm-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=close-busy#close-busy-title">Clôture en cours <code>close-busy</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=close-busy-sale#close-busy-sale-title">Clôture — vente, en cours <code>close-busy-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=accepted&amp;flash=close-changed">Clôture refusée, offre changée <code>accepted</code> + <code>close-changed</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=accepted&amp;flash=close-not-under-offer">Clôture refusée, mandat plus sous offre <code>accepted</code> + <code>close-not-under-offer</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-a.html?state=sans-suite&amp;flash=close-not-accepted">Clôture refusée, offre plus acceptée <code>sans-suite</code> + <code>close-not-accepted</code></a></li>
                             <li><a href="offer-a.html?state=sans-suite-form">Sans suite — formulaire <code>sans-suite-form</code></a></li>
                             <li><a href="offer-a.html?state=sans-suite-form-sale#sans-suite-sale-title">Sans suite — vente <code>sans-suite-form-sale</code></a></li>
                             <li><a href="offer-a.html?state=empty">Offre inconnue <code>empty</code></a></li>
@@ -218,6 +237,8 @@
                         <ul class="hub-card__states">
                             <li><a href="mandate-listing.html?state=offers">Offres reçues <code>offers</code></a></li>
                             <li><strong>#516</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-listing.html?state=closed">Fermé, nomme l'offre et ses deux dates <code>closed</code></a></li>
+                            <li><strong>#520</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                             <li><a href="mandate-listing.html?state=empty">Aucune offre <code>empty</code></a></li>
                             <li><a href="mandate-listing.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
                             <li><strong>#534</strong> <a href="mandate-listing.html?state=stats">Activité, 3 offres <code>stats</code></a></li>
@@ -248,6 +269,7 @@
                             <li><strong>#516</strong> <a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-b.html?state=closed">Location conclue, sans action <code>closed</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=refused">Refusée <code>refused</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
                             <li><a href="offer-b.html?state=expired">Expirée — #518 <code>expired</code></a></li>
@@ -256,6 +278,7 @@
                             <li><strong>#516</strong> <a href="offer-b.html?state=to-send-sale">À transmettre — vente <code>to-send-sale</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=with-owner-sale">Chez le propriétaire — vente <code>with-owner-sale</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=relay-form-sale#relay-sale-title">Refus relayé — vente <code>relay-form-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="offer-b.html?state=closed-sale">Vente conclue, sans action <code>closed-sale</code></a></li>
                         </ul>
                     </article>
                 </div>
@@ -339,8 +362,8 @@
                             <li><a href="listing-public.html?state=published">Publiée <code>published</code></a></li>
                             <li><strong>#517</strong> <a href="listing-public.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                             <li><strong>#517</strong> <a href="listing-public.html?state=under-offer-sale">Sous offre — vente <code>under-offer-sale</code></a></li>
-                            <li><a href="listing-public.html?state=closed">Louée <code>closed</code></a></li>
-                            <li><a href="listing-public.html?state=closed-sale">Vendue <code>closed-sale</code></a></li>
+                            <li><strong>#520</strong> <a href="listing-public.html?state=closed">Louée, base déjà livrée <code>closed</code></a></li>
+                            <li><strong>#520</strong> <a href="listing-public.html?state=closed-sale">Vendue, base déjà livrée <code>closed-sale</code></a></li>
                         </ul>
                     </article>
 
@@ -382,6 +405,14 @@
                                 <dt class="review__term">Sans suite</dt>
                                 <dd class="review__value">Offre OFF-2026-000042 acceptée le 13 décembre 2026, sans suite
                                     le 20 décembre 2026 (financement refusé) : les deux mandats reviennent à actif.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôture</dt>
+                                <dd class="review__value">Offre OFF-2026-000042 close le 22 décembre 2026 au loyer de
+                                    235 000 FCFA / mois · accord du client le 10 décembre 2026 · accord du propriétaire
+                                    le 13 décembre 2026. Vente : offre OFF-2026-000041 close le 21 décembre 2026 à
+                                    240 000 000 FCFA · accords des 5 et 8 décembre 2026. Le mandat fermé avant les
+                                    offres lit 210 000 FCFA / mois, clos le 18 novembre 2026.</dd>
                             </div>
                         </dl>
                         <p class="hub-note">Les fils des écrans 1 et 5 listent plusieurs offres ; la page d'offre est

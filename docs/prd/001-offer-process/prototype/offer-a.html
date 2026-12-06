@@ -25,9 +25,10 @@
     signed-515, withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
     send-changed, withdrawn);
     signed (with Envoyer à l'agent du bien), signed-own, with-b, with-owner, with-owner-own, relay-form-own, refused-own,
-    accepted, refused, closed-by-acceptance (#516; no owner deadline and no PDF promise);
-    expired (the owner's deadline, #518), sans-suite, sans-suite-form, sans-suite-form-sale, close-confirm,
-    close-confirm-sale, closed, accepted-sale, closed-sale, withdraw-form-own, empty, denied (later stories).
+    accepted, accepted-sale, refused, closed-by-acceptance (#516; no owner deadline and no PDF promise);
+    expired (the owner's deadline, #518), sans-suite, sans-suite-form, sans-suite-form-sale (#519), withdraw-form-own,
+    empty, denied (later stories); close-confirm, close-confirm-sale, close-busy, close-busy-sale, closed, closed-sale
+    and the close flashes (#520).
     Sent (#515): the terms and the document figures are frozen at sending; no Modifier, no Supprimer, no back to
     draft. The send's confirmation renders in the draft's panel, in place of its actions (the decision the page exists
     for), with the sheet below it so A reads what will freeze.
@@ -141,6 +142,33 @@
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <div>
                     <p>Vente clôturée.</p>
+                </div>
+            </div>
+
+            <!-- #520: a close the server refused (post-redirect-get). Nothing was written, the action is not lost. -->
+            <div class="alert alert--warning alert--flash" role="status" tabindex="-1" data-flash="close-changed" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p class="alert__title">Clôture non enregistrée</p>
+                    <p>L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning alert--flash" role="status" tabindex="-1" data-flash="close-not-under-offer" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p class="alert__title">Clôture impossible</p>
+                    <p>Un des deux mandats n'est plus sous offre.
+                        <a href="mandate-search.html?state=offers">Voir les mandats</a></p>
+                </div>
+            </div>
+
+            <div class="alert alert--warning alert--flash" role="status" tabindex="-1" data-flash="close-not-accepted" hidden>
+                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                <div>
+                    <p class="alert__title">Clôture impossible</p>
+                    <p>L'offre n'est plus acceptée : elle ne peut pas être clôturée.
+                        <a href="mandate-search.html?state=offers">Voir le mandat</a></p>
                 </div>
             </div>
 
@@ -850,6 +878,44 @@
                 </div>
             </div>
 
+            <!-- #520: the close submit's busy render, the shipped pattern (offer-form's saving): the accepted page, the
+                 confirmation replaced by an aria-busy section and a visually-hidden status. -->
+            <div data-screen-state="close-busy" data-title="Clôture en cours — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Clôture — en cours — #520" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Les deux mandats sont sous offre et l'<a href="listing-public.html?state=under-offer">annonce
+                            n° 3012</a> n'accepte plus d'offres.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="close-busy-sale" data-deal="sale" data-title="Clôture en cours — Offre n° OFF-2026-000041 — Ndopify Partner Central" data-state-label="Clôture — vente, en cours — #520" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000041</h1>
+                    <span class="status-tag status-tag--type">Vente</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · <a href="listing-public.html?state=under-offer-sale">annonce n° 601</a></p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Les deux mandats sont sous offre et l'<a href="listing-public.html?state=under-offer-sale">annonce
+                            n° 601</a> n'accepte plus d'offres.</p>
+                    </div>
+                </div>
+            </div>
+
             <div data-screen-state="closed" data-title="Location conclue — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Clôturée" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
@@ -862,8 +928,30 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
                         <h2 class="alert__title">Location conclue</h2>
-                        <p>Mandat fermé le 22 déc. 2026 au loyer de 235&nbsp;000&nbsp;FCFA / mois, l'<a href="listing-public.html?state=closed">annonce
+                        <p>Les deux mandats ont été fermés le 22 déc. 2026, l'<a href="listing-public.html?state=closed">annonce
                             n° 3012</a> retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value">N° OFF-2026-000042</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de votre client</dt>
+                                <dd class="review__value">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value">22 déc. 2026</dd>
+                            </div>
+                        </dl>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--outline" href="mandate-search.html?state=closed">Voir le mandat fermé</a>
                         </div>
@@ -926,8 +1014,30 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
                         <h2 class="alert__title">Vente conclue</h2>
-                        <p>Mandat fermé le 21 déc. 2026 au prix de 240&nbsp;000&nbsp;000&nbsp;FCFA, l'<a href="listing-public.html?state=closed-sale">annonce
+                        <p>Les deux mandats ont été fermés le 21 déc. 2026, l'<a href="listing-public.html?state=closed-sale">annonce
                             n° 601</a> retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value">N° OFF-2026-000041</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Prix de clôture</dt>
+                                <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de votre client</dt>
+                                <dd class="review__value">5 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">8 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value">21 déc. 2026</dd>
+                            </div>
+                        </dl>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--outline" href="mandate-search.html?state=closed-sale">Voir le mandat fermé</a>
                         </div>
@@ -1496,6 +1606,66 @@
                 </article>
             </section>
 
+            <section class="home-section offer-signatures" aria-labelledby="signatures-close-busy-title" data-screen-bar="close-busy" hidden>
+                <h2 id="signatures-close-busy-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Le propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Mme Ngo Bassong</p>
+                            <p>Signée le 13 déc. 2026 à 16:45</p>
+                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-close-busy-sale-title" data-screen-bar="close-busy-sale" hidden>
+                <h2 id="signatures-close-busy-sale-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Patrice Owona</p>
+                            <p>Signée le 5 déc. 2026 à 11:20</p>
+                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Le vendeur</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">M. Etoundi</p>
+                            <p>Signée le 8 déc. 2026 à 10:05</p>
+                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
             <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-title" data-screen-bar="sans-suite-form" hidden>
                 <h2 id="signatures-sans-suite-form-title">Signature</h2>
                 <article class="signature card">
@@ -1853,17 +2023,17 @@
 
             <section class="home-section mandate-close" aria-labelledby="close-title" data-screen-bar="close-confirm" hidden>
                 <h2 class="mandate-panel__title" id="close-title">Fin de l'offre</h2>
-                <form class="form mandate-close__form" novalidate aria-labelledby="close-title">
-                    <p>Clôturer la location&nbsp;? Le mandat se fermera au loyer de 235&nbsp;000&nbsp;FCFA / mois. Les deux mandats seront fermés, l'annonce
-                        retirée du marché et les visites en cours annulées.</p>
+                <form class="form mandate-close__form" method="post" action="offer-a.html?state=closed&amp;flash=closed" novalidate aria-labelledby="close-title">
+                    <p>Clôturer la location&nbsp;? Les deux mandats se fermeront au loyer de 235&nbsp;000&nbsp;FCFA / mois,
+                        l'annonce n° 3012 sera retirée du marché et ses visites en cours annulées.</p>
                     <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Loyer enregistré</dt>
-                            <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
-                        </div>
                         <div class="review__item">
                             <dt class="review__term">Offre</dt>
                             <dd class="review__value">N° OFF-2026-000042</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer de clôture</dt>
+                            <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Annonce</dt>
@@ -1873,7 +2043,7 @@
                     <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-a.html?state=accepted">Retour</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=closed&amp;flash=closed">Confirmer la clôture</a>
+                        <button type="submit" class="btn btn--primary">Confirmer la clôture</button>
                     </div>
                 </form>
             </section>
@@ -1915,17 +2085,17 @@
 
             <section class="home-section mandate-close" aria-labelledby="close-sale-title" data-screen-bar="close-confirm-sale" hidden>
                 <h2 class="mandate-panel__title" id="close-sale-title">Fin de l'offre</h2>
-                <form class="form mandate-close__form" novalidate aria-labelledby="close-sale-title">
-                    <p>Clôturer la vente&nbsp;? Le mandat se fermera au prix de 240&nbsp;000&nbsp;000&nbsp;FCFA. Les deux mandats seront fermés, l'annonce
-                        retirée du marché et les visites en cours annulées.</p>
+                <form class="form mandate-close__form" method="post" action="offer-a.html?state=closed-sale&amp;flash=sale-closed" novalidate aria-labelledby="close-sale-title">
+                    <p>Clôturer la vente&nbsp;? Les deux mandats se fermeront au prix de 240&nbsp;000&nbsp;000&nbsp;FCFA,
+                        l'annonce n° 601 sera retirée du marché et ses visites en cours annulées.</p>
                     <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Prix enregistré</dt>
-                            <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
-                        </div>
                         <div class="review__item">
                             <dt class="review__term">Offre</dt>
                             <dd class="review__value">N° OFF-2026-000041</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Prix de clôture</dt>
+                            <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Annonce</dt>
@@ -1935,9 +2105,22 @@
                     <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer-a.html?state=accepted-sale">Retour</a>
-                        <a class="btn btn--primary" href="offer-a.html?state=closed-sale&amp;flash=sale-closed">Confirmer la clôture</a>
+                        <button type="submit" class="btn btn--primary">Confirmer la clôture</button>
                     </div>
                 </form>
+            </section>
+
+            <!-- #520: the close submit's busy render, in the danger zone in place of the confirmation. -->
+            <section class="home-section mandate-close" aria-labelledby="close-busy-title" data-screen-bar="close-busy" hidden aria-busy="true">
+                <h2 class="mandate-panel__title" id="close-busy-title">Clôture en cours…</h2>
+                <p>Quelques secondes. Ne fermez pas la page.</p>
+                <p class="visually-hidden" role="status">Clôture de la location en cours.</p>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="close-busy-sale-title" data-screen-bar="close-busy-sale" hidden aria-busy="true">
+                <h2 class="mandate-panel__title" id="close-busy-sale-title">Clôture en cours…</h2>
+                <p>Quelques secondes. Ne fermez pas la page.</p>
+                <p class="visually-hidden" role="status">Clôture de la vente en cours.</p>
             </section>
         </div>
     </main>

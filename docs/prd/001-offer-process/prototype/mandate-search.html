@@ -24,7 +24,7 @@
     offers-sent, offers-signed (open: the number and the badge, no "Faire une offre"), offers-client-refused,
     offers-expired, offers-withdrawn (closed: the last offer's number and badge, and "Faire une offre" again) (#515);
     stats, stats-one, stats-zero, stats-unavailable, stats-offers-only (#534: the activity line counts the offers);
-    under-offer, closed (rental), closed-sale (later stories).
+    under-offer (#516), closed, closed-sale, closed-legacy, closed-offer-unavailable (#520).
     ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (offers) shows.
 -->
 <body data-page="mandate-search">
@@ -1225,12 +1225,12 @@
                 </section>
             </div>
 
-            <div data-screen-state="closed" data-title="Location conclue — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Fermé" hidden>
+            <div data-screen-state="closed" data-title="Location conclue — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Fermé — #520" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Recherche de Sandrine Eboa</h1>
                         <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Clôturé le 22 déc. 2026</span>
+                        <span class="status-tag status-tag--neutral">Clôturé le 22 déc. 2026</span>
                     </div>
                     <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
                         250K FCFA / mois</p>
@@ -1239,19 +1239,40 @@
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
-                        <p class="alert__title">Location conclue</p>
-                        <p>Offre n° <a href="offer-a.html?state=closed">OFF-2026-000042</a> · 235K FCFA / mois · clôturée le
-                            22 déc. 2026.</p>
+                        <h2 class="alert__title">Location conclue</h2>
+                        <p>Le mandat a été clôturé le 22 déc. 2026, au loyer de l'offre acceptée.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value"><a href="offer-a.html?state=closed">OFF-2026-000042</a></dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de votre client</dt>
+                                <dd class="review__value">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturé le</dt>
+                                <dd class="review__value">22 déc. 2026</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
             </div>
 
-            <div data-screen-state="closed-sale" data-title="Vente conclue — Recherche de Patrice Owona — Ndopify Partner Central" data-state-label="Fermé — vente" hidden>
+            <div data-screen-state="closed-sale" data-title="Vente conclue — Recherche de Patrice Owona — Ndopify Partner Central" data-state-label="Fermé — vente — #520" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Recherche de Patrice Owona</h1>
                         <span class="status-tag status-tag--type">Vente</span>
-                        <span class="status-tag status-tag--success">Clôturé le 21 déc. 2026</span>
+                        <span class="status-tag status-tag--neutral">Clôturé le 21 déc. 2026</span>
                     </div>
                     <p class="offer-meta">Mandat n° 303 · villa 4 chambres · Bonapriso, Douala · budget
                         250M FCFA</p>
@@ -1260,11 +1281,104 @@
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
-                        <p class="alert__title">Vente conclue</p>
-                        <p>Offre n° <a href="offer-a.html?state=closed-sale">OFF-2026-000041</a> · 240M FCFA · clôturée le
-                            21 déc. 2026.</p>
+                        <h2 class="alert__title">Vente conclue</h2>
+                        <p>Le mandat a été clôturé le 21 déc. 2026, au prix de l'offre acceptée.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value"><a href="offer-a.html?state=closed-sale">OFF-2026-000041</a></dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Prix de clôture</dt>
+                                <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de votre client</dt>
+                                <dd class="review__value">5 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">8 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturé le</dt>
+                                <dd class="review__value">21 déc. 2026</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
+            </div>
+
+            <div data-screen-state="closed-legacy" data-title="Location conclue — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Fermé avant les offres — #520" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--neutral">Clôturé le 18 nov. 2026</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Location conclue</h2>
+                        <p>Le mandat a été clôturé le 18 nov. 2026 au loyer de 210&nbsp;000&nbsp;FCFA / mois.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">210&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturé le</dt>
+                                <dd class="review__value">18 nov. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="closed-offer-unavailable" data-title="Location conclue, offre indisponible — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Offre indisponible — #520" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--neutral">Clôturé le 22 déc. 2026</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Location conclue</h2>
+                        <p>Le mandat a été clôturé le 22 déc. 2026 au loyer de 235&nbsp;000&nbsp;FCFA / mois.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturé le</dt>
+                                <dd class="review__value">22 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="closed-offer-unavailable-title">
+                    <h2 id="closed-offer-unavailable-title">Offre</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offre indisponible</p>
+                            <p>Les conditions de l'offre qui a clôturé ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate-search.html?state=closed-offer-unavailable">Recharger</a></p>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
     </main>

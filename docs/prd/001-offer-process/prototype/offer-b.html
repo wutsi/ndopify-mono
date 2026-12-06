@@ -19,7 +19,8 @@
     owner's refusal on the phone (never an acceptance). The buyer's name and the announced documents are shown; no
     contact detail, no identity document. States: to-send (default), with-owner, approved, refused, closed-by-acceptance,
     expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale (#516: no owner deadline
-    and no PDF promise; a competing offer closed by the acceptance shows its reason and no action).
+    and no PDF promise; a competing offer closed by the acceptance shows its reason and no action); closed, closed-sale
+    (#520: the accepted offer's deal is closed, no action).
     Layout (#527): the panel says the state in one sentence. "Mon client refuse" / "Déclarer le refus de mon client"
     relay the owner's answer, the decision this page exists for, so they stay in the panel beside "Transmettre"
     (DESIGN.md, Danger zone (placement), exception "the page exists for that decision"): still btn--danger, still two
@@ -124,6 +125,43 @@
                         <div class="mandate-panel__actions">
                             <a class="btn btn--outline" href="listing-public.html?state=under-offer">Voir l'annonce sous offre</a>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #520: the deal is closed. The offer stays OWNER_APPROVED (Acceptée); the mandates and the listing carry
+                 the close, so this state says the deal is over and takes no action. -->
+            <div data-screen-state="closed" data-title="Location conclue — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Location conclue — #520" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=closed">annonce n° 3012</a> · acheteur : Sandrine Eboa</p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Location conclue</h2>
+                        <p>Le mandat d'annonce a été clôturé le 22 déc. 2026 et l'annonce retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de l'acquéreur</dt>
+                                <dd class="review__value">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value">22 déc. 2026</dd>
+                            </div>
+                        </dl>
                     </div>
                 </div>
             </div>
@@ -337,6 +375,42 @@
                 </section>
             </div>
 
+            <!-- #520: the sale's close, same as the rental's; the offer stays OWNER_APPROVED (Acceptée). -->
+            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Offre n° 8021 — Ndopify Partner Central" data-state-label="Vente conclue — #520" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° 8021</h1>
+                    <span class="status-tag status-tag--type">Vente</span>
+                    <span class="status-tag status-tag--success">Acceptée</span>
+                </div>
+                <p class="offer-meta">Villa · Bonapriso, Douala · <a href="listing-public.html?state=closed-sale">annonce n° 601</a> · acheteur : Georges Nkoulou</p>
+
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Vente conclue</h2>
+                        <p>Le mandat d'annonce a été clôturé le 21 déc. 2026 et l'annonce retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Prix de clôture</dt>
+                                <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de l'acquéreur</dt>
+                                <dd class="review__value">5 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">8 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturée le</dt>
+                                <dd class="review__value">21 déc. 2026</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            </div>
+
             <div data-screen-state="relay-form-sale" data-deal="sale" data-title="Mon client refuse — Offre n° 8021 — Ndopify Partner Central" data-state-label="Refus relayé — vente" hidden>
                 <div class="offer-head">
                     <h1>Offre n° 8021</h1>
@@ -521,6 +595,36 @@
                 </article>
             </section>
 
+            <section class="home-section offer-signatures" aria-labelledby="signatures-closed-title" data-screen-bar="closed" hidden>
+                <h2 id="signatures-closed-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">L'acheteur</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Mme Ngo Bassong</p>
+                            <p>Signée le 13 déc. 2026 à 16:45</p>
+                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
             <section class="home-section offer-signatures" aria-labelledby="signatures-refused-title" data-screen-bar="refused" hidden>
                 <h2 id="signatures-refused-title">Signature</h2>
                 <article class="signature card">
@@ -635,6 +739,36 @@
                             <p class="signature__name">Georges Nkoulou</p>
                             <p>Signée le 5 déc. 2026 à 11:20</p>
                             <p>Hash&nbsp;: <span class="hash">c52e9b7d3a1f8064d2e5b9c7a3f68e0d4b1c7d9f5a2e8b3c0a6f4d1e9b7c5a82</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-closed-sale-title" data-screen-bar="closed-sale" hidden>
+                <h2 id="signatures-closed-sale-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">L'acheteur</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Georges Nkoulou (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Georges Nkoulou</p>
+                            <p>Signée le 5 déc. 2026 à 11:20</p>
+                            <p>Hash&nbsp;: <span class="hash">c52e9b7d3a1f8064d2e5b9c7a3f68e0d4b1c7d9f5a2e8b3c0a6f4d1e9b7c5a82</span></p>
+                        </div>
+                    </div>
+                </article>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre propriétaire</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire M. Etoundi (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">M. Etoundi</p>
+                            <p>Signée le 8 déc. 2026 à 10:05</p>
+                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
                         </div>
                     </div>
                 </article>
