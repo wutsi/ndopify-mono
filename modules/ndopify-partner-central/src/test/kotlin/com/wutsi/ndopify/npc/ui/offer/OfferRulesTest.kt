@@ -12,6 +12,7 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_OFFER
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import org.junit.jupiter.api.Test
@@ -311,6 +312,45 @@ class OfferRulesTest {
         assertEquals(mapOf("documentIds" to OfferRules.DOCUMENT_NOT_ELIGIBLE), OfferRules.serverError("documentIds"))
         assertTrue(OfferRules.serverError("matchId").isEmpty())
         assertTrue(OfferRules.serverError(null).isEmpty())
+    }
+
+    // #516: the handoff, the owner's answer and a competing offer closed by an acceptance.
+
+    @Test
+    fun `the handoff and the owner answer read the approved labels and tones`() {
+        assertEquals(MandateRules.Tag("Chez l'agent du bien", "info"), OfferRules.tag(OfferStatus.WITH_AGENT))
+        assertEquals(MandateRules.Tag("Chez le propriétaire", "info"), OfferRules.tag(OfferStatus.WITH_OWNER))
+        assertEquals(MandateRules.Tag("Acceptée", "success"), OfferRules.tag(OfferStatus.OWNER_APPROVED))
+        assertEquals(MandateRules.Tag("Refusée", "warning"), OfferRules.tag(OfferStatus.OWNER_REFUSED))
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), OfferRules.tag(OfferStatus.CLOSED_BY_ACCEPTANCE))
+    }
+
+    @Test
+    fun `the owner's refusal is neutral on the listing side`() {
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), OfferRules.tag(OfferStatus.OWNER_REFUSED, forListing = true))
+        assertEquals(
+            MandateRules.Tag("Refusée", "neutral"),
+            OfferRules.tag(OfferStatus.CLOSED_BY_ACCEPTANCE, forListing = true),
+        )
+    }
+
+    @Test
+    fun `the handoff states are open, the owner's answer and a closure are not`() {
+        assertTrue(OfferRules.open(OfferStatus.WITH_AGENT))
+        assertTrue(OfferRules.open(OfferStatus.WITH_OWNER))
+        assertFalse(OfferRules.open(OfferStatus.OWNER_APPROVED))
+        assertFalse(OfferRules.open(OfferStatus.OWNER_REFUSED))
+        assertFalse(OfferRules.open(OfferStatus.CLOSED_BY_ACCEPTANCE))
+    }
+
+    @Test
+    fun `a refusal reason reads its approved label, an unknown one Autre`() {
+        assertEquals("Prix", OfferRules.reasonLabel(OfferRefusalReason.PRICE))
+        assertEquals("Conditions", OfferRules.reasonLabel(OfferRefusalReason.TERMS))
+        assertEquals("Bien indisponible", OfferRules.reasonLabel(OfferRefusalReason.PROPERTY_UNAVAILABLE))
+        assertEquals("Autre", OfferRules.reasonLabel(OfferRefusalReason.OTHER))
+        assertEquals("Autre", OfferRules.reasonLabel(OfferRefusalReason.UNKNOWN))
+        assertEquals("Autre", OfferRules.reasonLabel(null))
     }
 
     private fun document(id: Long, type: DocumentType, status: DocumentStatus) = MandateDocument(

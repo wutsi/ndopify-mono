@@ -1,14 +1,23 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 
 /**
  * The accepted match cards' offers, keyed by the match they were made from: each match's newest offer (created last,
  * then the highest id), so that a closed offer followed by a new one shows the new one. The *Offres* thread and the
- * match cards read the same summaries, so a match with no offer is simply absent.
+ * match cards read the same summaries, so a match with no offer is simply absent. [reoffer] false (a search under
+ * offer) leaves *Faire une offre* out of every card; an accepted or a competing-closed offer never reopens it.
  */
 object MatchOfferViews {
-    fun byMatch(offers: List<OfferSummary>): Map<Long, MatchOfferCardView> =
+    private val REOPENING = setOf(
+        OfferStatus.BUYER_REFUSED,
+        OfferStatus.EXPIRED,
+        OfferStatus.WITHDRAWN,
+        OfferStatus.OWNER_REFUSED,
+    )
+
+    fun byMatch(offers: List<OfferSummary>, reoffer: Boolean = true): Map<Long, MatchOfferCardView> =
         offers
             .filter { it.matchId > 0 }
             .groupBy { it.matchId }
@@ -20,6 +29,7 @@ object MatchOfferViews {
                     href = "/offers/${offer.id}",
                     tag = OfferRules.tag(offer.status),
                     open = OfferRules.open(offer.status),
+                    reofferable = reoffer && offer.status in REOPENING,
                 )
             }
 }

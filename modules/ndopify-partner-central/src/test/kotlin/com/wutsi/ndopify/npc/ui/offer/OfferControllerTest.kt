@@ -924,4 +924,220 @@ class OfferControllerTest {
 
         assertEquals("Sandrine Eboa", (model(result)["offer"] as OfferView).customerName)
     }
+
+    // #516: the handoff, the own-inventory transmission and the relayed refusal.
+
+    private val ownerSignature = com.wutsi.ndopify.offer.dto.OfferSignature(
+        role = com.wutsi.ndopify.offer.dto.OfferSignatureRole.OWNER,
+        decision = com.wutsi.ndopify.offer.dto.OfferSignatureDecision.SIGNED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = OfferFixtures.DECIDED,
+        signatureHash = OfferFixtures.HASH,
+    )
+
+    private fun withAgent(offer: com.wutsi.ndopify.offer.dto.Offer) {
+        withOffer(offer)
+    }
+
+    private fun withOwner(offer: com.wutsi.ndopify.offer.dto.Offer) {
+        doReturn(offer.copy(mandateId = 204, matchId = 9008, listingId = 3012)).whenever(offerClient).get(8002)
+    }
+
+    @Test
+    fun `forward=1 opens the confirmation on a buyer-signed offer of A`() {
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 30)).whenever(listingClient).get(3012)
+        withAgent(OfferFixtures.SIGNED_OFFER)
+
+        val result = mvc.perform(get("/offers/8002").param("forward", "1")).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(true, model(result)["forwarding"])
+        assertEquals(false, model(result)["transmitting"])
+        assertEquals(4L, model(result)["offerVersion"])
+    }
+
+    @Test
+    fun `forward posts the version and comes back with forwarded`() {
+        val result = mvc.perform(post("/offers/8002/forward").param("version", "4")).andReturn()
+
+        verify(offerClient).forward(8002L, 4L)
+        assertEquals("redirect:/offers/8002?outcome=forwarded", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `each refused forward comes back with its outcome`() {
+        mapOf(
+            ErrorCode.OFFER_NOT_BUYER_SIGNED to "already-sent",
+            ErrorCode.OFFER_VERSION_CONFLICT to "changed",
+            ErrorCode.OFFER_NOT_WITH_OWNER to "changed",
+            "unknown-conflict" to "error",
+        ).forEach { (code, outcome) ->
+            doThrow(conflict(code)).whenever(offerClient).forward(any(), any())
+
+            val result = mvc.perform(post("/offers/8002/forward").param("version", "4")).andReturn()
+
+            assertEquals("redirect:/offers/8002?outcome=$outcome", result.modelAndView?.viewName, code)
+        }
+    }
+
+    @Test
+    fun `a forward refused for access or failing comes back safely`() {
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).forward(any(), any())
+        assertEquals(
+            "redirect:/offers/8002",
+            mvc.perform(post("/offers/8002/forward").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(ResourceAccessException("down")).whenever(offerClient).forward(any(), any())
+        assertEquals(
+            "redirect:/offers/8002?outcome=error",
+            mvc.perform(post("/offers/8002/forward").param("version", "4")).andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `transmit=1 opens the own-inventory confirmation and its post forwards straight to the owner`() {
+        withAgent(OfferFixtures.SIGNED_OFFER)
+
+        val page = mvc.perform(get("/offers/8002").param("transmit", "1")).andReturn()
+        assertEquals(true, model(page)["transmitting"])
+        assertEquals(false, model(page)["forwarding"])
+        assertEquals(4L, model(page)["offerVersion"])
+
+        val result = mvc.perform(post("/offers/8002/transmit").param("version", "4")).andReturn()
+        verify(offerClient).forward(8002L, 4L)
+        assertEquals("redirect:/offers/8002?outcome=transmitted", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `a transmit on an offer already with the listing's agent calls transmit`() {
+        withAgent(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_AGENT,
+                forwardedAt = OfferFixtures.DECIDED,
+            ),
+        )
+
+        val result = mvc.perform(post("/offers/8002/transmit").param("version", "4")).andReturn()
+
+        verify(offerClient).transmit(8002L, 4L)
+        assertEquals("redirect:/offers/8002?outcome=transmitted", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `a refused transmit maps its 409`() {
+        withAgent(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_AGENT,
+                forwardedAt = OfferFixtures.DECIDED,
+            ),
+        )
+        doThrow(conflict(ErrorCode.OFFER_NOT_WITH_AGENT)).whenever(offerClient).transmit(any(), any())
+
+        val result = mvc.perform(post("/offers/8002/transmit").param("version", "4")).andReturn()
+
+        assertEquals("redirect:/offers/8002?outcome=changed", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `relay=1 opens the refusal form on the own inventory`() {
+        withOwner(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+
+        val result = mvc.perform(get("/offers/8002").param("relay", "1")).andReturn()
+
+        assertEquals(true, model(result)["relaying"])
+        assertEquals(4L, model(result)["offerVersion"])
+        assertTrue((model(result)["relayErrors"] as Map<*, *>).isEmpty())
+    }
+
+    @Test
+    fun `a relay posts its version, reason and comment`() {
+        val result = mvc.perform(
+            post("/offers/8002/relay-refusal")
+                .param("version", "4")
+                .param("reason", "TERMS")
+                .param("comment", "  Le propriétaire veut un bail de 2 ans.  "),
+        ).andReturn()
+
+        verify(offerClient).relayRefusal(8002L, 4L, com.wutsi.ndopify.offer.dto.OfferRefusalReason.TERMS, "Le propriétaire veut un bail de 2 ans.")
+        assertEquals("redirect:/offers/8002?outcome=relayed", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `a relay without a reason or with too long Precisions re-renders the form`() {
+        withOwner(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+        val noReason = mvc.perform(post("/offers/8002/relay-refusal").param("version", "4")).andReturn()
+        assertEquals("offer/show", noReason.modelAndView?.viewName)
+        assertEquals("Choisissez la raison du refus.", (model(noReason)["relayErrors"] as Map<*, *>)["reason"])
+        assertEquals(true, model(noReason)["relaying"])
+        verify(offerClient, never()).relayRefusal(any(), any(), any(), any())
+
+        val tooLong = mvc.perform(
+            post("/offers/8002/relay-refusal")
+                .param("version", "4")
+                .param("reason", "OTHER")
+                .param("comment", "x".repeat(1001)),
+        ).andReturn()
+        assertEquals(
+            "Les précisions dépassent 1 000 caractères.",
+            (model(tooLong)["relayErrors"] as Map<*, *>)["comment"],
+        )
+        verify(offerClient, never()).relayRefusal(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `a refused relay maps its 409 and its server 400`() {
+        withOwner(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+        doThrow(conflict(ErrorCode.OFFER_NOT_RELAYABLE)).whenever(offerClient)
+            .relayRefusal(8002L, 4L, com.wutsi.ndopify.offer.dto.OfferRefusalReason.PRICE, null)
+        assertEquals(
+            "redirect:/offers/8002?outcome=changed",
+            mvc.perform(post("/offers/8002/relay-refusal").param("version", "4").param("reason", "PRICE"))
+                .andReturn().modelAndView?.viewName,
+        )
+
+        doThrow(badRequest("comment")).whenever(offerClient)
+            .relayRefusal(8002L, 4L, com.wutsi.ndopify.offer.dto.OfferRefusalReason.PRICE, null)
+        val result = mvc.perform(post("/offers/8002/relay-refusal").param("version", "4").param("reason", "PRICE"))
+            .andReturn()
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(
+            "Les précisions dépassent 1 000 caractères.",
+            (model(result)["relayErrors"] as Map<*, *>)["comment"],
+        )
+    }
+
+    @Test
+    fun `an admin reads the handoff without any action`() {
+        doReturn(mandate.copy(agentId = 99)).whenever(mandateClient).get(204)
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 30)).whenever(listingClient).get(3012)
+        withAgent(OfferFixtures.SIGNED_OFFER)
+
+        val result = mvc.perform(get("/offers/8002").param("forward", "1").param("relay", "1")).andReturn()
+
+        val view = model(result)["offer"] as OfferView
+        assertFalse(view.forwardable)
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
+        assertEquals(false, model(result)["forwarding"])
+        assertEquals(false, model(result)["relaying"])
+    }
 }

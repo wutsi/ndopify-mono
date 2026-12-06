@@ -1,0 +1,79 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
+
+/**
+ * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
+ * buyer's frozen terms in full, his signature and the owner's answer. [state] picks the panel: `to-send` (with the
+ * agent), `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`, or `other`. B transmits and relays;
+ * he never accepts or edits, and an admin ([transmittable] and [relayable] false) only reads.
+ */
+data class ReceivedOfferView(
+    val id: Long,
+    val number: String,
+    val tag: MandateRules.Tag,
+    val state: String,
+    /** "Location" or "Vente". */
+    val typeLabel: String,
+    val listingTitle: String,
+    val place: String?,
+    val listingUrl: String,
+    val listingId: Long,
+    /** The buyer's full name, as the offer carries it; never his contact. */
+    val customerName: String?,
+    /** The buyer's frozen terms, in full amounts, and the documents it announced. */
+    val terms: List<ReviewRowView>,
+    val documents: List<OfferDocumentView>,
+    /** "10 déc. 2026 à 09:14"; null for an offer the listing side never received. */
+    val buyerSignedAt: String?,
+    val buyerSignature: OfferSignatureView?,
+    /** "1 déc. 2026 à 09:14"; null until the offer reached the owner. */
+    val transmittedAt: String?,
+    /** The owner's approval; null unless he accepted. */
+    val ownerSignature: OfferSignatureView?,
+    /** The owner's refusal, relayed or not; null unless he refused. */
+    val ownerRefusal: OfferRefusalView?,
+    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed. */
+    val closedAt: String?,
+    /** A competing offer closed by an acceptance: the sentence naming the owner's other acceptance. */
+    val closeReasonLabel: String?,
+    /** The offer is with the listing's agent: *Transmettre au propriétaire*. */
+    val transmittable: Boolean,
+    /** With the agent or the owner: *Mon client refuse*. */
+    val relayable: Boolean,
+    val listingMandateId: Long,
+)
+
+/** One row of a listing mandate's *Offres reçues*: its linked number, short price, buyer, B-tone badge and dates. */
+data class ReceivedOfferRowView(
+    val id: Long,
+    val number: String,
+    /** B's page of the offer. */
+    val href: String,
+    /** Short price, "235K FCFA / mois". */
+    val price: String,
+    val customerName: String?,
+    val tag: MandateRules.Tag,
+    /** "accord de l'acheteur le 10 déc. 2026 · réponse attendue". */
+    val dateLine: String,
+    /** The owner's acceptance or a competing closure's sentence; null otherwise. */
+    val answer: String?,
+)
+
+/** The one offer waiting for B: the thread's next action, *Ouvrir et transmettre*. */
+data class ReceivedOfferNextView(
+    val id: Long,
+    val number: String,
+    val url: String,
+)
+
+/**
+ * A listing mandate's *Offres reçues* thread. [offers] null is [unavailable], never an empty thread; [next] is the
+ * newest offer with the listing's agent (B's next move), null when nothing waits.
+ */
+data class ReceivedOfferSectionView(
+    val rows: List<ReceivedOfferRowView>,
+    val unavailable: Boolean,
+    val next: ReceivedOfferNextView? = null,
+)

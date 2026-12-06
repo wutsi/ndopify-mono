@@ -6,8 +6,13 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 /**
  * An offer as its page shows it: its number, its type, the fixed property and its terms, already formatted, then what
  * happened to it since it was sent. [state] picks the page's panel: `draft`, `awaiting`, `signed`, `refused`,
- * `withdrawn`, `expired`, or `other` for a status the page doesn't know. The actions ([editable], [deletable],
- * [sendable], [withdrawable], [reofferUrl]) are only the mandate's agent's: an admin reads, never writes.
+ * `withdrawn`, `expired`, `with-agent`, `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`, or
+ * `other` for a status the page doesn't know.
+ *
+ * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
+ * search mandate's agent), [forwardable] hands the signed offer to the listing's agent, [transmittable] is A's own
+ * inventory and goes straight to the owner, and [relayable] is the listing's agent's (B's) relayed refusal. An admin
+ * reads, never writes.
  */
 data class OfferView(
     val id: Long,
@@ -36,12 +41,32 @@ data class OfferView(
     val withdrawnAt: String?,
     val buyerSignature: OfferSignatureView?,
     val refusal: OfferRefusalView?,
+    /** "1 déc. 2026 à 09:14"; null until A hands the offer over. */
+    val forwardedAt: String? = null,
+    /** "1 déc. 2026 à 09:14"; null until the offer reached the owner. */
+    val transmittedAt: String? = null,
+    /** The owner's approval; null unless he accepted. */
+    val ownerSignature: OfferSignatureView? = null,
+    /** The owner's refusal, relayed or not; null unless he refused. */
+    val ownerRefusal: OfferRefusalView? = null,
+    /** A competing offer closed by an acceptance: the sentence naming the side that accepted. */
+    val closeReasonLabel: String? = null,
+    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed. */
+    val closedAt: String? = null,
     val editable: Boolean,
     val deletable: Boolean,
     /** A draft: *Envoyer au client*. */
     val sendable: Boolean,
     /** Awaiting the buyer and not past its deadline, or signed by him: *Retirer l'offre*. */
     val withdrawable: Boolean,
+    /** Signed, on A's side: *Envoyer à l'agent du bien*. */
+    val forwardable: Boolean = false,
+    /** Signed, A also being the listing's agent: *Transmettre au propriétaire*, straight to the owner. */
+    val transmittable: Boolean = false,
+    /** The listing's agent, with the agent or the owner: *Mon client refuse*. */
+    val relayable: Boolean = false,
+    /** A's own inventory: the search's agent is the listing's agent too. */
+    val selfListing: Boolean = false,
     /** A closed offer's *Faire une nouvelle offre*, back to the form of the same accepted match; null otherwise. */
     val reofferUrl: String?,
     val mandateId: Long,
@@ -58,8 +83,14 @@ data class OfferSignatureView(
     val verifyUrl: String?,
 )
 
-/** The buyer's refusal: its date and time, and his comment shown as *Précisions*, null without one. */
+/**
+ * A refusal: its date and time, and the comment shown as *Précisions*, null without one. The owner's refusal also
+ * carries its reason's label and, when B declared it for him, the relayed mark and B's name ([relayedBy]).
+ */
 data class OfferRefusalView(
     val decidedAt: String,
     val comment: String?,
+    val reasonLabel: String? = null,
+    val relayed: Boolean = false,
+    val relayedBy: String? = null,
 )

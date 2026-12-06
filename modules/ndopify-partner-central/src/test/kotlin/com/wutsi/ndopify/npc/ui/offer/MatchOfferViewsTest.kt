@@ -76,4 +76,30 @@ class MatchOfferViewsTest {
             assertTrue(MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!.open)
         }
     }
+
+    // #516: the owner's refusal may be offered again, its acceptance and a competing closure may not.
+
+    @Test
+    fun `only the owner's refusal reopens Faire une offre`() {
+        val refused = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_REFUSED)))[9008L]!!
+        assertEquals(MandateRules.Tag("Refusée", "warning"), refused.tag)
+        assertFalse(refused.open)
+        assertTrue(refused.reofferable)
+
+        listOf(OfferStatus.OWNER_APPROVED, OfferStatus.CLOSED_BY_ACCEPTANCE).forEach { status ->
+            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!
+            assertFalse(card.open, status.name)
+            assertFalse(card.reofferable, status.name)
+        }
+    }
+
+    @Test
+    fun `a mandate under offer offers nothing again`() {
+        val card = MatchOfferViews.byMatch(
+            listOf(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_REFUSED)),
+            reoffer = false,
+        )[9008L]!!
+
+        assertFalse(card.reofferable)
+    }
 }

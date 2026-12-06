@@ -404,6 +404,7 @@ class OfferTemplateTest {
 
     @Test
     fun `a signed offer shows the buyer's signature and its QR code`() {
+        otherListingAgent()
         withOffer(OfferFixtures.SIGNED_OFFER)
 
         val page = render(get("/offers/8002"))
@@ -413,7 +414,11 @@ class OfferTemplateTest {
         assertTrue(tag.hasClass("status-tag--warning"))
         val panel = page.selectFirst("[data-offer-panel]")!!
         assertEquals("Signée par votre client", panel.selectFirst("h2")?.text())
-        assertEquals("Sandrine Eboa a signé ces conditions, qui ne changent plus.", plain(panel.selectFirst("p")))
+        assertEquals(
+            "Sandrine Eboa a signé ces conditions, qui ne changent plus. Envoyez-la à l'agent du bien, qui la " +
+                "transmettra au propriétaire.",
+            plain(panel.selectFirst("p")),
+        )
         assertEquals(
             listOf("Envoyée au client", "Signature de votre client"),
             rows(panel).map { it.first },
@@ -429,7 +434,7 @@ class OfferTemplateTest {
             proof.select(".signature-qr__lines p").map { plain(it) },
         )
         assertEquals(OfferFixtures.HASH, proof.selectFirst(".hash")?.text())
-        assertFalse(page.text().contains("Envoyer à l'agent du bien"))
+        assertTrue(page.text().contains("Envoyer à l'agent du bien"))
         assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
         assertNotNull(page.selectFirst("a[data-offer-withdraw]"))
 
@@ -602,5 +607,169 @@ class OfferTemplateTest {
 
         withOffer(OfferFixtures.REFUSED_OFFER)
         assertNull(render(get("/offers/8002")).selectFirst("a[data-offer-reoffer]"))
+    }
+
+    // #516: the handoff, the own-inventory transmission, the owner's answer and a competing closure.
+
+    private val ownerApproved = com.wutsi.ndopify.offer.dto.OfferSignature(
+        role = com.wutsi.ndopify.offer.dto.OfferSignatureRole.OWNER,
+        decision = com.wutsi.ndopify.offer.dto.OfferSignatureDecision.SIGNED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = OfferFixtures.DECIDED,
+        signatureHash = OfferFixtures.HASH,
+    )
+    private val ownerRefused = com.wutsi.ndopify.offer.dto.OfferSignature(
+        role = com.wutsi.ndopify.offer.dto.OfferSignatureRole.OWNER,
+        decision = com.wutsi.ndopify.offer.dto.OfferSignatureDecision.REFUSED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = OfferFixtures.DECIDED,
+        reason = com.wutsi.ndopify.offer.dto.OfferRefusalReason.TERMS,
+        comment = "Le propriétaire veut un bail de 2 ans minimum.",
+    )
+
+    private fun otherListingAgent() {
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 30)).whenever(listingClient).get(3012)
+    }
+
+    @Test
+    fun `signed on A's side offers Envoyer a l'agent du bien, never Accepter`() {
+        otherListingAgent()
+        withOffer(OfferFixtures.SIGNED_OFFER)
+
+        val page = render(get("/offers/8002"))
+        val panel = page.selectFirst("[data-offer-panel]")!!
+
+        assertEquals("Signée par votre client", panel.selectFirst("h2")?.text())
+        val forward = panel.selectFirst("a[data-offer-forward]")!!
+        assertEquals("Envoyer à l'agent du bien", forward.text())
+        assertEquals("/offers/8002?forward=1#forward-title", forward.attr("href"))
+        assertNull(panel.selectFirst("[data-offer-transmit]"))
+        assertFalse(page.text().contains("Accepter"))
+        assertFalse(page.text().contains("Transmettre au propriétaire"))
+    }
+
+    @Test
+    fun `the forward confirmation is a POST form with the version`() {
+        otherListingAgent()
+        withOffer(OfferFixtures.SIGNED_OFFER)
+
+        val form = render(get("/offers/8002").param("forward", "1")).selectFirst("form[data-offer-forward-form]")!!
+
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/forward", form.attr("action"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals("Envoyer à l'agent du bien", form.selectFirst("button[type=submit]")?.text())
+    }
+
+    @Test
+    fun `signed on the own inventory offers Transmettre au proprietaire, one step`() {
+        withOffer(OfferFixtures.SIGNED_OFFER)
+
+        val panel = render(get("/offers/8002")).selectFirst("[data-offer-panel]")!!
+
+        val transmit = panel.selectFirst("a[data-offer-transmit]")!!
+        assertEquals("Transmettre au propriétaire", transmit.text())
+        assertEquals("/offers/8002?transmit=1#transmit-title", transmit.attr("href"))
+        assertNull(panel.selectFirst("[data-offer-forward]"))
+
+        val form = render(get("/offers/8002").param("transmit", "1"))
+            .selectFirst("form[data-offer-transmit-form]")!!
+        assertEquals("/offers/8002/transmit", form.attr("action"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+    }
+
+    @Test
+    fun `the owner's refusal names its reason and Precisions, with a new offer on A's side`() {
+        otherListingAgent()
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = OfferStatus.OWNER_REFUSED,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerRefused),
+            ),
+        )
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Refusée", tag.text())
+        assertTrue(tag.hasClass("status-tag--warning"))
+        val closed = page.selectFirst("[data-offer-owner-refused]")!!
+        assertTrue(plain(closed)!!.contains("Refusée le"))
+        assertTrue(plain(closed)!!.contains("Conditions"))
+        assertTrue(plain(closed)!!.contains("« Le propriétaire veut un bail de 2 ans minimum. »"))
+        assertEquals("/mandates/204/offers/new?match=9008", closed.selectFirst("a[data-offer-reoffer]")?.attr("href"))
+    }
+
+    @Test
+    fun `the owner's acceptance reads Acceptee with no action`() {
+        otherListingAgent()
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerApproved),
+            ),
+        )
+
+        val page = render(get("/offers/8002"))
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Acceptée", tag.text())
+        assertTrue(tag.hasClass("status-tag--success"))
+        val accepted = page.selectFirst("[data-offer-owner-approved]")!!
+        assertTrue(plain(accepted)!!.contains("Rodrigue Essomba"))
+        assertTrue(plain(accepted)!!.contains("Les deux mandats sont sous offre"))
+        assertNull(accepted.selectFirst("a[data-offer-reoffer]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
+    fun `closed by the buyer's other acceptance hides the sheet and names the other offer`() {
+        otherListingAgent()
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
+                closedAt = OfferFixtures.DECIDED,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+
+        val page = render(get("/offers/8002"))
+
+        val closed = page.selectFirst("[data-offer-closed-by-acceptance]")!!
+        assertTrue(plain(closed)!!.contains("Votre client a accepté une autre offre"))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(closed.selectFirst("a[data-offer-reoffer]"))
+        assertFalse(page.text().contains("Accepter"))
+    }
+
+    @Test
+    fun `the own inventory relays the owner's refusal with the four reasons and no Accepter`() {
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+
+        val page = render(get("/offers/8002").param("relay", "1"))
+        val form = page.selectFirst("form[data-offer-relay-form]")!!
+
+        assertEquals("post", form.attr("method"))
+        assertEquals("/offers/8002/relay-refusal", form.attr("action"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(
+            listOf("Prix", "Conditions", "Bien indisponible", "Autre"),
+            form.select("input[name=reason]").map { it.parent()!!.text() },
+        )
+        val comment = form.selectFirst("textarea[name=comment]")!!
+        assertEquals("1000", comment.attr("maxlength"))
+        assertFalse(page.text().contains("Accepter"))
     }
 }

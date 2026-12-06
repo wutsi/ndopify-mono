@@ -15,15 +15,26 @@ import java.util.Date
  * `partyWords`, `CANCELLATION_LABELS`): shared by the Espace agent's *Mes mandats* and the mandate pages.
  */
 object MandateRules {
-    /** Listed in *Mes mandats*. */
-    val ACTIVE: Set<MandateStatus> = setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL, MandateStatus.APPROVED)
+    /** Listed in *Mes mandats*. A mandate parked under offer stays there until the deal closes. */
+    val ACTIVE: Set<MandateStatus> = setOf(
+        MandateStatus.ASSIGNED,
+        MandateStatus.PENDING_APPROVAL,
+        MandateStatus.APPROVED,
+        MandateStatus.UNDER_OFFER,
+    )
 
     /** The criteria can still change: the customer hasn't signed. */
     val EDITABLE: Set<MandateStatus> = setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL)
 
-    /** A landlord's signed mandate: the only one with a listing. */
+    /**
+     * A landlord's signed mandate: the only one with a listing. It keeps it under offer: the listing stays published
+     * and visitable, without accepting other offers.
+     */
     fun listed(mandate: Mandate): Boolean =
-        mandate.mandateType == MandateType.LISTING && mandate.status == MandateStatus.APPROVED
+        mandate.mandateType == MandateType.LISTING && mandate.status in setOf(
+            MandateStatus.APPROVED,
+            MandateStatus.UNDER_OFFER,
+        )
 
     /** The mandate page shows these; any other status is the locked view. */
     val SHOWN: Set<MandateStatus> = ACTIVE + MandateStatus.CLOSED + MandateStatus.CANCELLED
@@ -34,6 +45,7 @@ object MandateRules {
         MandateStatus.ASSIGNED to Tag("Assigné", "info"),
         MandateStatus.PENDING_APPROVAL to Tag("En approbation", "warning"),
         MandateStatus.APPROVED to Tag("Actif", "success"),
+        MandateStatus.UNDER_OFFER to Tag("Sous offre", "success"),
         MandateStatus.CLOSED to Tag("Fermé", "neutral"),
         MandateStatus.CANCELLED to Tag("Annulé", "neutral"),
     )

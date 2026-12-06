@@ -23,6 +23,8 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -61,6 +63,14 @@ import java.util.Date
  * confirmation (in the panel, naming the buyer and the deadline) and `?withdraw=1` the withdrawal confirmation of an
  * offer awaiting the buyer or signed by him; each is ignored when the offer can't take that action. A 404 / 403 is the
  * unknown / denied view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
+ *
+ * #516: a buyer-signed offer goes to the listing's agent (`GET /offers/{id}?forward=1` opens the confirmation,
+ * `POST /offers/{id}/forward` comes back with `forwarded`), or straight to the owner when the search's agent is the
+ * listing's agent too (`?transmit=1` / `POST /offers/{id}/transmit`, `transmitted`: ndopify-server collapses that
+ * forward, so the controller forwards a buyer-signed own-inventory offer and transmits any other). The listing's agent
+ * relays the owner's refusal (`?relay=1` / `POST /offers/{id}/relay-refusal`, `relayed`): a missing reason or over
+ * 1 000 characters re-renders the form with its field error. `OFFER_NOT_BUYER_SIGNED` maps to `already-sent`; the
+ * other 409s to `changed`; a 403 / 404 goes back to the page.
  *
  * `POST /offers/{id}/send` sends the draft at the version the page was read with and comes back with `sent`; its 409s
  * come back as `send-changed` (`OFFER_VERSION_CONFLICT`), `already-sent` (`OFFER_NOT_DRAFT`) or the draft's blocked
@@ -119,6 +129,20 @@ class OfferController(
             ErrorCode.MATCH_NOT_ACCEPTED to OfferOutcomes.SEND_MATCH,
             ErrorCode.MANDATE_NOT_APPROVED to OfferOutcomes.SEND_MANDATE,
         )
+
+        // A refused handoff, transmission or relayed refusal: the offer moved on, or no longer waits for this step.
+        private val HANDOFF_OUTCOMES = mapOf(
+            ErrorCode.OFFER_NOT_BUYER_SIGNED to OfferOutcomes.ALREADY_SENT,
+            ErrorCode.OFFER_NOT_WITH_AGENT to OfferOutcomes.CHANGED,
+            ErrorCode.OFFER_NOT_WITH_OWNER to OfferOutcomes.CHANGED,
+            ErrorCode.OFFER_NOT_RELAYABLE to OfferOutcomes.CHANGED,
+            ErrorCode.OFFER_VERSION_CONFLICT to OfferOutcomes.CHANGED,
+            ErrorCode.MANDATE_NOT_APPROVED to OfferOutcomes.CHANGED,
+            ErrorCode.LISTING_NOT_PUBLISHED to OfferOutcomes.CHANGED,
+        )
+
+        const val REASON_REQUIRED = "Choisissez la raison du refus."
+        const val COMMENT_TOO_LONG = "Les précisions dépassent 1 000 caractères."
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -214,8 +238,29 @@ class OfferController(
         @RequestParam(required = false) delete: String?,
         @RequestParam(required = false) send: String?,
         @RequestParam(required = false) withdraw: String?,
+        @RequestParam(required = false) forward: String?,
+        @RequestParam(required = false) transmit: String?,
+        @RequestParam(required = false) relay: String?,
         @RequestParam(required = false) outcome: String?,
         model: Model,
+    ): String = showPage(
+        id, delete, send, withdraw, forward, transmit, relay, outcome, model,
+        OfferRelayForm(), emptyMap(), null,
+    )
+
+    private fun showPage(
+        id: String,
+        delete: String?,
+        send: String?,
+        withdraw: String?,
+        forward: String?,
+        transmit: String?,
+        relay: String?,
+        outcome: String?,
+        model: Model,
+        relayForm: OfferRelayForm,
+        relayErrors: Map<String, String>,
+        relayError: String?,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
@@ -234,33 +279,166 @@ class OfferController(
         val formatter = formatter()
         val mandate = loadMandate(offer.mandateId)
         val listing = loadListing(offer.listingId)
-        // The mandate's agent acts; anyone else ndopify-server lets read the offer (an admin) only reads.
+        // The search mandate's agent acts as A; the listing's agent as B. Anyone else ndopify-server lets read the
+        // offer (an admin) only reads. Both roles come from the server's data, never from the URL.
         val actor = mandate?.agentId != null && mandate.agentId == agent.id
+        val listingAgent = listing != null && listing.agentId == agent.id
         val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
         val now = Date.from(clock.instant())
-        val view = OfferViews.of(offer, listing, locations(listing), customerName, formatter, actor, now)
+        val view = OfferViews.of(
+            offer,
+            listing,
+            locations(listing),
+            customerName,
+            formatter,
+            actor,
+            now,
+            listingAgent = listingAgent,
+            searchActive = mandate?.status == com.wutsi.ndopify.mandate.dto.MandateStatus.APPROVED,
+        )
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
+        val forwarding = forward == "1" && view.forwardable && blocked == null
+        val transmitting = transmit == "1" && view.transmittable && blocked == null
+        val relaying = (relay == "1" || relayErrors.isNotEmpty() || relayError != null) && view.relayable
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
         model.addAttribute("back", BACK.format(offer.mandateId))
         model.addAttribute("deleting", delete == "1" && view.deletable)
         model.addAttribute("sending", sending)
         model.addAttribute("withdrawing", withdraw == "1" && view.withdrawable)
+        model.addAttribute("forwarding", forwarding)
+        model.addAttribute("transmitting", transmitting)
+        model.addAttribute("relaying", relaying)
         model.addAttribute("blocked", blocked)
-        if (sending) {
+        if (sending || forwarding || transmitting || relaying) {
             model.addAttribute("offerVersion", offer.version)
+        }
+        if (sending) {
             model.addAttribute(
                 "sendDeadline",
                 formatter.date(Date.from(clock.instant().plus(Duration.ofDays(buyerTtlDays)))),
             )
         }
+        if (relaying) {
+            model.addAttribute("relayForm", relayForm)
+            model.addAttribute("relayErrors", relayErrors)
+            model.addAttribute("relayError", relayError)
+        }
         outcome?.takeIf { blocked == null }?.let {
             model.addAttribute("outcomeTitle", OfferOutcomes.title(it))
-            model.addAttribute("outcomeText", OfferOutcomes.text(it))
+            model.addAttribute("outcomeText", OfferOutcomes.text(it, view.selfListing))
             model.addAttribute("outcomeStyle", OfferOutcomes.style(it))
         }
         return VIEW_SHOW
+    }
+
+    /** A hands the buyer-signed offer to the listing's agent, or to the owner when A is also the listing's agent. */
+    @PostMapping("/offers/{id}/forward")
+    fun forward(
+        @PathVariable id: String,
+        @RequestParam(required = false) version: String?,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        return handoff(offerId, version, { offerClient.forward(offerId, it) }, OfferOutcomes.FORWARDED)
+    }
+
+    /**
+     * The own-inventory *Transmettre au propriétaire*: ndopify-server collapses A's forward straight to the owner when
+     * A is the listing's agent, so a buyer-signed own-inventory offer is forwarded; any other read is transmitted.
+     */
+    @PostMapping("/offers/{id}/transmit")
+    fun transmit(
+        @PathVariable id: String,
+        @RequestParam(required = false) version: String?,
+    ): String {
+        val agent = currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        val offer = lookup("offer $offerId") { offerClient.get(offerId) }
+        val forward = offer != null &&
+            offer.status == OfferStatus.BUYER_SIGNED &&
+            loadListing(offer.listingId)?.agentId == agent.id
+        return handoff(
+            offerId,
+            version,
+            { if (forward) offerClient.forward(offerId, it) else offerClient.transmit(offerId, it) },
+            OfferOutcomes.TRANSMITTED,
+        )
+    }
+
+    private fun handoff(offerId: Long, version: String?, call: (Long) -> Unit, success: String): String =
+        try {
+            call(version?.trim()?.toLongOrNull() ?: -1)
+            "redirect:/offers/$offerId?outcome=$success"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not handed off: ${ex.statusCode} ${errorCode(ex)}")
+            when {
+                ex.statusCode.value() in setOf(403, 404) -> "redirect:/offers/$offerId"
+                ex.statusCode.value() == 409 ->
+                    "redirect:/offers/$offerId?outcome=" + (HANDOFF_OUTCOMES[errorCode(ex)] ?: OfferOutcomes.ERROR)
+                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not handed off", ex)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+        }
+
+    /**
+     * The listing's agent relays the owner's refusal heard on the phone. A missing reason or too long *Précisions*
+     * re-renders the form with its field error; ndopify-server's own 400 is worded the same, its 409 as `changed`.
+     */
+    @PostMapping("/offers/{id}/relay-refusal")
+    fun relayRefusal(
+        @PathVariable id: String,
+        @ModelAttribute form: OfferRelayForm,
+        model: Model,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        val reason = OfferRefusalReason.entries.firstOrNull {
+            it != OfferRefusalReason.UNKNOWN && it.name == form.reason.trim()
+        }
+        val errors = linkedMapOf<String, String>()
+        if (reason == null) errors["reason"] = REASON_REQUIRED
+        if (form.comment.length > OfferRules.MAX_COMMENT) errors["comment"] = COMMENT_TOO_LONG
+        if (errors.isNotEmpty()) {
+            return showPage(
+                id, null, null, null, null, null, "1", null, model,
+                form, errors, null,
+            )
+        }
+        return try {
+            offerClient.relayRefusal(
+                offerId,
+                form.version,
+                reason!!,
+                form.comment.trim().ifEmpty { null },
+            )
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.RELAYED}"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not relayed: ${ex.statusCode} ${errorCode(ex)}")
+            when (ex.statusCode.value()) {
+                400 -> {
+                    val field = errorParameter(ex)
+                    val fieldErrors = when (field) {
+                        "reason" -> mapOf("reason" to REASON_REQUIRED)
+                        "comment" -> mapOf("comment" to COMMENT_TOO_LONG)
+                        else -> emptyMap()
+                    }
+                    showPage(
+                        id, null, null, null, null, null, "1", null, model,
+                        form, fieldErrors, if (fieldErrors.isEmpty()) GENERIC_ERROR else null,
+                    )
+                }
+                403, 404 -> "redirect:/offers/$offerId"
+                409 -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.CHANGED}"
+                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not relayed", ex)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+        }
     }
 
     @PostMapping("/offers/{id}/send")

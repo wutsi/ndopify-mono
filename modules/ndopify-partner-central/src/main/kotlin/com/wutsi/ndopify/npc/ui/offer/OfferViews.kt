@@ -5,6 +5,7 @@ import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -48,16 +49,21 @@ object OfferViews {
         formatter: TenantFormatter,
         actor: Boolean = true,
         now: Date = Date(),
+        listingAgent: Boolean = false,
+        searchActive: Boolean = true,
     ): OfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val draft = offer.status == OfferStatus.DRAFT
         val buyer = offer.signatures.filter { it.role == OfferSignatureRole.BUYER }
         val signature = buyer.lastOrNull { it.decision == OfferSignatureDecision.SIGNED }
         val refusal = buyer.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
+        val owner = offer.signatures.filter { it.role == OfferSignatureRole.OWNER }
+        val ownerSignature = owner.lastOrNull { it.decision == OfferSignatureDecision.SIGNED }
+        val ownerRefusal = owner.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
         return OfferView(
             id = offer.id,
             number = offer.number,
-            tag = OfferRules.tag(offer.status),
+            tag = OfferRules.tag(offer.status, forListing = listingAgent),
             state = STATES[offer.status] ?: "other",
             typeLabel = OfferRules.typeLabel(offer.listingType),
             listingTitle = listing?.let {
@@ -73,29 +79,67 @@ object OfferViews {
             sentAt = offer.sentAt?.let { dateTime(it, formatter) },
             deadline = offer.deadline?.let { formatter.date(it) },
             withdrawnAt = offer.withdrawnAt?.let { dateTime(it, formatter) },
-            buyerSignature = signature?.let {
-                OfferSignatureView(
-                    legalName = it.legalName,
-                    decidedAt = dateTime(it.decidedAt, formatter),
-                    hash = it.signatureHash.orEmpty(),
-                    qrCodeUrl = it.qrCodeUrl?.ifBlank { null },
-                    verifyUrl = it.verifyUrl?.ifBlank { null },
-                )
-            },
+            buyerSignature = signature?.let { signatureView(it, formatter) },
             refusal = refusal?.let {
                 OfferRefusalView(dateTime(it.decidedAt, formatter), it.comment?.trim()?.ifEmpty { null })
             },
+            forwardedAt = offer.forwardedAt?.let { dateTime(it, formatter) },
+            transmittedAt = offer.transmittedAt?.let { dateTime(it, formatter) },
+            ownerSignature = ownerSignature?.let { signatureView(it, formatter) },
+            ownerRefusal = ownerRefusal?.let { refusalView(it, formatter) },
+            closeReasonLabel = closeReasonLabel(offer, listingAgent),
+            closedAt = offer.closedAt?.let { dateTime(it, formatter) },
             editable = actor && draft,
             deletable = actor && draft,
             sendable = actor && draft,
             withdrawable = actor && withdrawable(offer, now),
-            reofferUrl = if (actor && !OfferRules.open(offer.status) && offer.status in STATES.keys) {
-                "/mandates/${offer.mandateId}/offers/new?match=${offer.matchId}"
-            } else {
-                null
-            },
+            forwardable = actor && !listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
+            transmittable = actor && listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
+            relayable = listingAgent && offer.status in RELAYABLE,
+            selfListing = actor && listingAgent,
+            reofferUrl = reofferUrl(offer, actor, searchActive),
             mandateId = offer.mandateId,
         )
+    }
+
+    internal fun signatureView(signature: com.wutsi.ndopify.offer.dto.OfferSignature, formatter: TenantFormatter) =
+        OfferSignatureView(
+            legalName = signature.legalName,
+            decidedAt = dateTime(signature.decidedAt, formatter),
+            hash = signature.signatureHash.orEmpty(),
+            qrCodeUrl = signature.qrCodeUrl?.ifBlank { null },
+            verifyUrl = signature.verifyUrl?.ifBlank { null },
+        )
+
+    internal fun refusalView(refusal: com.wutsi.ndopify.offer.dto.OfferSignature, formatter: TenantFormatter) =
+        OfferRefusalView(
+            decidedAt = dateTime(refusal.decidedAt, formatter),
+            comment = refusal.comment?.trim()?.ifEmpty { null },
+            reasonLabel = OfferRules.reasonLabel(refusal.reason),
+            relayed = refusal.relayed,
+            relayedBy = refusal.relayedBy?.ifBlank { null },
+        )
+
+    /**
+     * A's new offer on the same accepted match: only after a refusal (the buyer's or the owner's), an expiry or a
+     * withdrawal, and only while the search still stands. An acceptance or a competing closure never reopens it.
+     */
+    private fun reofferUrl(offer: Offer, actor: Boolean, searchActive: Boolean): String? =
+        if (actor && searchActive && offer.status in REOFFERABLE) {
+            "/mandates/${offer.mandateId}/offers/new?match=${offer.matchId}"
+        } else {
+            null
+        }
+
+    /** A closure names the side that accepted: the buyer's own other offer, or another buyer's. */
+    private fun closeReasonLabel(offer: Offer, listingAgent: Boolean): String? = when (offer.closeReason) {
+        OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER -> "Votre client a accepté une autre offre"
+        OfferCloseReason.OTHER_OFFER_ACCEPTED -> if (listingAgent) {
+            "Votre propriétaire a accepté une autre offre"
+        } else {
+            "Une autre offre a été acceptée"
+        }
+        else -> null
     }
 
     /** "9 déc. 2026 à 14:32", in the tenant's formats and time zone. */
@@ -116,6 +160,22 @@ object OfferViews {
         OfferStatus.BUYER_REFUSED to "refused",
         OfferStatus.WITHDRAWN to "withdrawn",
         OfferStatus.EXPIRED to "expired",
+        OfferStatus.WITH_AGENT to "with-agent",
+        OfferStatus.WITH_OWNER to "with-owner",
+        OfferStatus.OWNER_APPROVED to "owner-approved",
+        OfferStatus.OWNER_REFUSED to "owner-refused",
+        OfferStatus.CLOSED_BY_ACCEPTANCE to "closed-by-acceptance",
+    )
+
+    /** The statuses B may relay the owner's refusal from: the handoff and the owner's wait. */
+    val RELAYABLE: Set<OfferStatus> = setOf(OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER)
+
+    /** A's new offer is possible after a refusal only; an acceptance and a competing closure never free the match. */
+    private val REOFFERABLE: Set<OfferStatus> = setOf(
+        OfferStatus.BUYER_REFUSED,
+        OfferStatus.EXPIRED,
+        OfferStatus.WITHDRAWN,
+        OfferStatus.OWNER_REFUSED,
     )
 
     /** The form's fixed property from the match's listing. */
@@ -164,7 +224,7 @@ object OfferViews {
         )
     }
 
-    private fun terms(offer: Offer, sale: Boolean, formatter: TenantFormatter): List<ReviewRowView> {
+    internal fun terms(offer: Offer, sale: Boolean, formatter: TenantFormatter): List<ReviewRowView> {
         val comment = offer.comment?.trim()?.takeIf { it.isNotEmpty() }
             ?.let { ReviewRowView("Commentaire", it, multiline = true) }
         return if (sale) {

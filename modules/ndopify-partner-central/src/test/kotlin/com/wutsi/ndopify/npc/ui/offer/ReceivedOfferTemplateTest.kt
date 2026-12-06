@@ -1,0 +1,308 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
+import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
+import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
+import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
+import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
+import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
+import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
+import com.wutsi.ndopify.offer.dto.OfferSignature
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.web.core.service.TenantContext
+import com.wutsi.ndopify.web.core.service.TenantFormatter
+import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.thymeleaf.spring6.SpringTemplateEngine
+import org.thymeleaf.spring6.view.ThymeleafViewResolver
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Renders `templates/offer/received.html` through [ReceivedOfferController] with a real Thymeleaf engine. */
+class ReceivedOfferTemplateTest {
+    private val currentAgent = mock<CurrentAgent>()
+    private val mandateClient = mock<NdMandateClient>()
+    private val listingClient = mock<NdListingClient>()
+    private val offerClient = mock<NdOfferClient>()
+    private val locationClient = mock<NdLocationClient>()
+    private val tenantContext = mock<TenantContext>()
+    private lateinit var mvc: MockMvc
+
+    private val tenantEur = TenantFixtures.TENANT.copy(currencySymbol = "EUR", monetaryFormat = "#,###,##0 EUR")
+    private val formatterEur = TenantFormatter(tenantEur)
+
+    private val listingMandate: Mandate = MANDATE.copy(
+        id = 203,
+        mandateType = MandateType.LISTING,
+        listingType = ListingType.RENTAL,
+        status = MandateStatus.APPROVED,
+    )
+    private val listing: Listing = OfferFixtures.RENTAL.copy(id = 3012, mandateId = 203, agentId = AGENT.id)
+    private val withAgent = OfferFixtures.SIGNED_OFFER.copy(
+        mandateId = 204,
+        listingId = 3012,
+        customerName = "Ariane Tchouta",
+        status = OfferStatus.WITH_AGENT,
+        forwardedAt = OfferFixtures.DECIDED,
+        modifiedAt = OfferFixtures.DECIDED,
+    )
+
+    @BeforeEach
+    fun setUp() {
+        SignedInAdviceTest.signIn()
+        OfferFixtures.mockLocations(locationClient, tenantContext)
+        doReturn(AGENT).whenever(currentAgent).get()
+        doReturn(listingMandate).whenever(mandateClient).get(203)
+        doReturn(listing).whenever(listingClient).get(3012)
+        doReturn(withAgent).whenever(offerClient).get(8002)
+
+        val engine = SpringTemplateEngine().apply {
+            setTemplateResolver(
+                ClassLoaderTemplateResolver().apply {
+                    prefix = "templates/"
+                    suffix = ".html"
+                    characterEncoding = "UTF-8"
+                },
+            )
+        }
+        val viewResolver = ThymeleafViewResolver().apply {
+            templateEngine = engine
+            characterEncoding = "UTF-8"
+        }
+        mvc = MockMvcBuilders
+            .standaloneSetup(
+                ReceivedOfferController(
+                    currentAgent,
+                    mandateClient,
+                    listingClient,
+                    offerClient,
+                    locationClient,
+                    tenantContext,
+                ),
+            )
+            .setControllerAdvice(SignedInAdvice(), HttpClientErrorHandler(mock()))
+            .setViewResolvers(viewResolver)
+            .build()
+    }
+
+    @AfterEach
+    fun tearDown() {
+        SecurityContextHolder.clearContext()
+    }
+
+    private fun render(request: AbstractMockHttpServletRequestBuilder<*>): Document =
+        Jsoup.parse(mvc.perform(request).andReturn().response.contentAsString)
+
+    private fun plain(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')
+
+    private fun rows(element: Element): List<Pair<String?, String?>> =
+        element.select(".review__item").map {
+            plain(it.selectFirst(".review__term")) to plain(it.selectFirst(".review__value"))
+        }
+
+    @Test
+    fun `the page shows the buyer, the full sheet and one action, never Accepter`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertEquals("Offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
+        assertEquals("Offre n° OFF-2026-000042", page.selectFirst("h1")?.text())
+        assertEquals("Location", page.selectFirst(".offer-head .status-tag--type")?.text())
+        assertEquals("À transmettre", page.selectFirst(".offer-head .status-tag--warning")?.text())
+        val meta = page.selectFirst(".offer-meta")!!
+        assertTrue(meta.text().contains("Appartement · 2 chambres"))
+        assertTrue(meta.text().contains("acheteur : Ariane Tchouta"))
+        assertTrue(meta.select("a").any { it.attr("href") == "/listings/3012" })
+
+        val panel = page.selectFirst("[data-received-state]")!!
+        assertEquals("Offre à transmettre", panel.selectFirst("h2")?.text())
+        assertTrue(panel.text().contains("Transmettez-la à votre propriétaire"))
+        val transmit = panel.selectFirst("form[data-received-transmit]")!!
+        assertEquals("post", transmit.attr("method"))
+        assertEquals("/mandates/203/offers-received/8002/transmit", transmit.attr("action"))
+        assertEquals("4", transmit.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(
+            "/mandates/203/offers-received/8002?relay=1#relay-title",
+            panel.selectFirst("a[data-received-relay-open]")?.attr("href"),
+        )
+        assertFalse(page.text().contains("Accepter"))
+        assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
+
+        val sheet = page.selectFirst("[data-received-sheet]")!!
+        assertEquals(listOf("Acheteur", "Loyer mensuel", "Avance", "Caution", "Durée du bail", "Commentaire"), rows(sheet).map { it.first })
+        assertTrue(plain(sheet)!!.contains("Ariane Tchouta"))
+        assertTrue(plain(page)!!.contains(TenantFixtures.FORMATTER.money(235_000).replace('\u00a0', ' ') + " / mois"))
+    }
+
+    @Test
+    fun `the buyer signature is shown with its QR code`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val proof = page.selectFirst("[data-received-dates] .signature-qr")!!
+        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, proof.selectFirst("a")?.attr("href"))
+        assertEquals(OfferFixtures.SIGNATURE.qrCodeUrl, proof.selectFirst("img")?.attr("src"))
+        assertTrue(plain(proof)!!.contains("Signée le"))
+    }
+
+    @Test
+    fun `the relay form has the four reasons and 1 000 characters`() {
+        val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
+        val form = page.selectFirst("form[data-received-relay-form]")!!
+
+        assertEquals("/mandates/203/offers-received/8002/relay-refusal", form.attr("action"))
+        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(
+            listOf("Prix", "Conditions", "Bien indisponible", "Autre"),
+            form.select("input[name=reason]").map { it.parent()!!.text() },
+        )
+        assertEquals("1000", form.selectFirst("textarea[name=comment]")?.attr("maxlength"))
+        assertTrue(plain(form)!!.contains("Ce que votre propriétaire vous a dit"))
+    }
+
+    @Test
+    fun `the amounts use the tenant's currency and the sheet has no edit`() {
+        doReturn(tenantEur).whenever(tenantContext).getTenant()
+        doReturn(withAgent.copy(comment = null, documents = emptyList())).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertTrue(plain(page)!!.contains(formatterEur.money(235_000).replace('\u00a0', ' ') + " / mois"))
+        assertFalse(page.text().contains("FCFA"))
+        assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
+    }
+
+    @Test
+    fun `with the owner only the refusal is offered`() {
+        doReturn(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
+            .whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertEquals("Chez votre propriétaire", page.selectFirst("[data-received-state] h2")?.text())
+        assertNull(page.selectFirst("form[data-received-transmit]"))
+        assertEquals(
+            "/mandates/203/offers-received/8002?relay=1#relay-title",
+            page.selectFirst("a[data-received-relay-open]")?.attr("href"),
+        )
+    }
+
+    @Test
+    fun `the owner's relayed refusal names the reason and the Precisions`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_REFUSED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                signatures = listOf(
+                    OfferFixtures.SIGNATURE,
+                    OfferSignature(
+                        role = OfferSignatureRole.OWNER,
+                        decision = OfferSignatureDecision.REFUSED,
+                        legalName = "Rodrigue Essomba",
+                        decidedAt = OfferFixtures.DECIDED,
+                        reason = OfferRefusalReason.TERMS,
+                        comment = "Je veux un bail de 2 ans minimum.",
+                        relayed = true,
+                        relayedBy = "Marlyse Tchana",
+                    ),
+                ),
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertEquals("Votre propriétaire a refusé", page.selectFirst("[data-received-state] h2")?.text())
+        val dates = page.selectFirst("[data-received-dates]")!!
+        assertTrue(plain(dates)!!.contains("Refus relayé"))
+        assertTrue(plain(dates)!!.contains("Conditions"))
+        assertTrue(plain(dates)!!.contains("« Je veux un bail de 2 ans minimum. »"))
+        assertFalse(page.text().contains("Accepter"))
+    }
+
+    @Test
+    fun `the owner's acceptance links the listing under offer`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(
+                    OfferFixtures.SIGNATURE,
+                    OfferSignature(
+                        role = OfferSignatureRole.OWNER,
+                        decision = OfferSignatureDecision.SIGNED,
+                        legalName = "Rodrigue Essomba",
+                        decidedAt = OfferFixtures.DECIDED,
+                        signatureHash = OfferFixtures.HASH,
+                    ),
+                ),
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+        val panel = page.selectFirst("[data-received-state]")!!
+
+        assertEquals("Votre propriétaire a accepté", panel.selectFirst("h2")?.text())
+        assertEquals("/listings/3012", panel.selectFirst("a")?.attr("href"))
+        assertTrue(plain(panel)!!.contains("L'annonce reste visible et visitable sous offre"))
+        assertNull(page.selectFirst("form[data-received-transmit]"))
+    }
+
+    @Test
+    fun `a competing offer closed by an acceptance hides the sheet`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertEquals("Offre fermée", page.selectFirst("[data-received-state] h2")?.text())
+        assertTrue(plain(page.selectFirst("[data-received-state]"))!!.contains("Votre propriétaire a accepté une autre offre"))
+        assertNull(page.selectFirst("[data-received-sheet]"))
+    }
+
+    @Test
+    fun `the transmitted and relayed outcomes are worded`() {
+        assertEquals(
+            "Offre transmise à votre propriétaire.",
+            plain(render(get("/mandates/203/offers-received/8002").param("outcome", "transmitted"))
+                .selectFirst("[data-received-flash]")),
+        )
+        assertEquals(
+            "Refus transmis à l'agent de l'acheteur.",
+            plain(render(get("/mandates/203/offers-received/8002").param("outcome", "relayed"))
+                .selectFirst("[data-received-flash]")),
+        )
+    }
+}
