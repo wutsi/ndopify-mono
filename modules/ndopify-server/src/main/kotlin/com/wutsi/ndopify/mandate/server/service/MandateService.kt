@@ -53,6 +53,7 @@ import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
+import jakarta.persistence.EntityManager
 import jakarta.persistence.criteria.Predicate
 import jakarta.transaction.Transactional
 import org.springframework.beans.factory.annotation.Value
@@ -72,6 +73,7 @@ import java.util.UUID
 class MandateService(
     private val dao: MandateRepository,
     private val assignmentDao: AssignmentRepository,
+    private val em: EntityManager,
     private val clock: Clock,
     private val customerService: CustomerService,
     private val emailVerification: EmailVerificationService,
@@ -705,7 +707,11 @@ class MandateService(
         finalPrice: Long,
         now: Date,
     ): List<MandateEntity> {
-        val mandates = listOf(searchMandateId, listingMandateId).distinct().sorted().map { findByIdForUpdate(it) }
+        val mandates = listOf(searchMandateId, listingMandateId).distinct().sorted().map { id ->
+            // Re-read under the lock: the offer's eager associations may have loaded them first, and Hibernate does not
+            // refresh an entity it already holds when the lock query runs (the OfferAcceptanceService pattern).
+            findByIdForUpdate(id).also { mandate -> em.refresh(mandate) }
+        }
         if (mandates.any { it.status != MandateStatus.UNDER_OFFER }) {
             throw ConflictException(Error(ErrorCode.MANDATE_NOT_UNDER_OFFER))
         }

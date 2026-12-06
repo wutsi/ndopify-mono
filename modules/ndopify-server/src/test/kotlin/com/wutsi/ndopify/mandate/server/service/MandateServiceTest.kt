@@ -75,6 +75,7 @@ class MandateServiceTest {
 
     private fun service(coBrokerageRate: Int = 50) = MandateService(
         dao = dao,
+        em = mock(),
         assignmentDao = assignmentDao,
         clock = clock,
         customerService = customerService,

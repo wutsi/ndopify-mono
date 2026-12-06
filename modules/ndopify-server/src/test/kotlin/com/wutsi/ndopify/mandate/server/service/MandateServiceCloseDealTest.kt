@@ -30,6 +30,7 @@ class MandateServiceCloseDealTest {
     private val service = MandateService(
         dao = dao,
         assignmentDao = mock(),
+        em = mock(),
         clock = clock,
         customerService = mock(),
         emailVerification = mock(),
