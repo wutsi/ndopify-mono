@@ -21,13 +21,20 @@ by the page), and the buyer and the owner each see only their own view.
   lu l'offre et je réponds en tant que propriétaire du bien. »; *Approuver l'offre* / *Refuser l'offre*, the four
   refusal reasons and *Précisions* (1 000 max). The buyer's outcome is read-only: no decision, no owner identity or
   contact, no PDF promise.
+- **#518, the owner's deadline:** `owner-review` and `owner-review-sale` add *Réponse attendue avant le*
+  `18 décembre 2026` / `13 décembre 2026` to the info list, beside the buyer's approval sentence. `expired` is the
+  shared buyer/owner view: the `info` alert *Cette offre a expiré*, *Le délai est dépassé. Aucune réponse n'a été
+  enregistrée.*, *Contactez votre agent si vous souhaitez reprendre l'offre*, no action; it shows no offer header or
+  sheet, so no buyer or owner identity, contact or term crosses sides. `buyer-expired` (#515) stays. No new
+  component: the deadline is a `review review--reference` row and the state the shipped `alert--info`.
 
 ## Rules
 
 - **Amounts:** full `money` with non-breaking groups on the offer sheet, the decision statements and the document
   figures (`235&nbsp;000&nbsp;FCFA / mois`); a free-text comment and a quoted customer's words keep their own wording.
   Production calls `TenantFormatter` and never hard-codes a currency, a pattern or `&nbsp;`.
-- **No owner deadline** (#518) and **no final-PDF promise** (#521). The #515 buyer deadline stays.
+- **No final-PDF promise** (#521). The #515 buyer deadline and the #518 owner deadline are dates only, never a
+  countdown.
 - **One link, two roles:** the same sign-in steps (e-mail then code) for the buyer and the owner; neither page shows
   the other party's contact, an identity document, a file, a page, a path or a URL.
 - **No JavaScript required:** every state is a server render; `assets/js/esignature.js` only reveals the chosen state,

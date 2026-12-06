@@ -2750,6 +2750,15 @@
                     [true, "Disponible avant la date d'emménagement"], [true, "Non meublé, comme demandé"],
                     [true, "Bail de 12 mois, comme demandé"]]
             },
+            // #518: an accepted match whose owner-expired offer (8014) frees it again: the card keeps the offer's
+            // number and badge and offers Faire une offre.
+            {
+                id: "2975", listingId: "2975", propertyType: "APARTMENT", rooms: 1, neighbourhood: "Makepe",
+                price: 210000, availableIn: 0, score: 0.7,
+                initial: { status: "PROPOSED", sentAt: -10, answer: "ACCEPTED", answeredAt: -9 },
+                fit: [[true, "Dans le secteur recherché"], [true, "Dans le budget"], [true, "1 chambre, comme demandé"],
+                    [true, "Disponible dès maintenant"], [true, "Non meublé, comme demandé"]]
+            },
             // Sent 2 days ago, no answer yet: the agent can e-mail the link again, the status left as is.
             {
                 id: "9010", listingId: "3019", propertyType: "APARTMENT", rooms: 3, neighbourhood: "Bonapriso",
@@ -3227,8 +3236,9 @@
             buyerName: "Georges Nkoulou", ownerName: "Emmanuel Tchoua",
             price: 300000, advanceRent: 3, securityDeposit: 3, leaseTerm: 12,
             comment: "Offre au prix demandé.", documents: [],
+            // #518: the owner's seven-day deadline runs from the transmission, a date only.
             initial: { status: "PENDING_OWNER", createdAt: -3, submittedAt: -2, buyerApprovedAt: -2, forwardedAt: -1,
-                expiresAt: 1 }
+                expiresAt: 1, ownerDeadline: 6 }
         },
         8012: {
             matchId: "9503", searchMandateId: null, listingMandateId: "203", listingId: "501",
@@ -3241,6 +3251,30 @@
             initial: { status: "REJECTED", createdAt: -7, submittedAt: -6, buyerApprovedAt: -5, forwardedAt: -4,
                 answeredAt: -3, answeredBy: "OWNER_AGENT", rejectionReason: "PRICE",
                 rejectionComment: "Le propriétaire ne descend pas sous 290 000 FCFA." }
+        },
+        // #518 · the listing side: the owner never answered before his deadline. The row keeps its trace
+        // (délai dépassé le …) and opens B's expired page; #515's buyer-stage expiry is never shown here (AC-9).
+        8013: {
+            matchId: "9505", searchMandateId: null, listingMandateId: "203", listingId: "501",
+            listingType: "RENTAL", selfA: false, selfB: true,
+            property: { type: "APARTMENT", neighbourhood: "Bonapriso", city: "Douala" },
+            buyerName: "Ariane Tchouta", ownerName: "Emmanuel Tchoua",
+            price: 285000, advanceRent: 2, securityDeposit: 3, leaseTerm: 12,
+            comment: "L'acheteuse maintient son offre.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -10, submittedAt: -9, buyerApprovedAt: -9, forwardedAt: -8,
+                transmittedAt: -8, ownerDeadline: -2, expiresAt: -2 }
+        },
+        // #518 · the search side: the owner-expired offer of match 2975. It stays in the Offres thread and its
+        // accepted match card keeps the number and badge while offering Faire une offre again.
+        8014: {
+            matchId: "2975", searchMandateId: "204", listingMandateId: null, listingId: "2975",
+            listingType: "RENTAL", selfA: true, selfB: false,
+            property: { type: "APARTMENT", neighbourhood: "Makepe", city: "Douala" },
+            buyerName: "Sandrine Eboa", ownerName: "Clarisse Mbarga",
+            price: 205000, advanceRent: 3, securityDeposit: 2, leaseTerm: 12,
+            comment: "Au prix demandé.", documents: [],
+            initial: { status: "EXPIRED", createdAt: -11, sentAt: -10, submittedAt: -10, buyerApprovedAt: -9,
+                forwardedAt: -9, transmittedAt: -9, ownerDeadline: -1, expiresAt: -1 }
         },
         // Listing 601 (mandate 301, a sale): own inventory — the agent's buyer and the agent's seller, both sides.
         8020: {
@@ -4514,9 +4548,11 @@
                 return "accord de l'acheteur le " + tightDate(formatShortDate(offer.buyerApprovedAt));
             }
             if (listingSide && offer.status === "PENDING_OWNER") {
-                // #516: the owner's answer is awaited with no deadline in this slice (#518).
-                return "transmise au propriétaire le " + tightDate(formatShortDate(offer.forwardedAt)) +
-                    " · réponse attendue";
+                // #518: the owner's answer is awaited until his deadline, a date only (an older record has none).
+                return offer.ownerDeadline
+                    ? "réponse attendue avant le " + tightDate(formatShortDate(offer.ownerDeadline))
+                    : "transmise au propriétaire le " + tightDate(formatShortDate(offer.forwardedAt)) +
+                        " · réponse attendue";
             }
             // #515: the buyer's side of a sent offer, each row its step's date; a deadline is a date only.
             if (offer.status === "AWAITING_BUYER") {
@@ -4525,6 +4561,10 @@
             }
             if (offer.status === "BUYER_SIGNED") return "Signée le " + tightDate(formatShortDate(offer.decidedAt));
             if (offer.status === "BUYER_REFUSED") return "Refusée le " + tightDate(formatShortDate(offer.decidedAt));
+            // #518: the owner let the deadline pass (the buyer-stage expiry below has no owner deadline).
+            if (offer.status === "EXPIRED" && offer.ownerDeadline) {
+                return "Délai dépassé le " + tightDate(formatShortDate(offer.ownerDeadline));
+            }
             if (offer.status === "EXPIRED" && offer.deadline) {
                 return "Non signée avant le " + tightDate(formatShortDate(offer.deadline));
             }
@@ -4611,7 +4651,9 @@
             // keeps the offers to follow.
             var offers = (mode === "none" ? [] : (listingSide ? offersOfListing(listing.id) : searchOffers))
                 .filter(function (offer) {
-                    return !listingSide || offerShownInSection(offer);
+                    // #518: the owner-expired row keeps its trace on the listing side; #515's buyer expiry stays off it.
+                    return !listingSide || offerShownInSection(offer) ||
+                        (offer.status === "EXPIRED" && offer.ownerDeadline);
                 });
             // #516: the approved under-offer thread — one accepted offer, the competing offer it closed, and the
             // owner's own refusal. The records are copied, never saved, so the ordinary thread is unchanged.
@@ -4649,6 +4691,8 @@
                 // keeps the offer page.
                 link.href = listingSide ? "offer/received.html?id=" + encodeURIComponent(offer.id)
                     : "offer/show.html?id=" + encodeURIComponent(offer.id);
+                // #518: the owner-expired row opens B's expired page.
+                if (listingSide && offer.status === "EXPIRED") link.href += "&state=expired";
                 // #516: the under-offer thread shows display copies of the accepted, closed and refused offers; each
                 // row opens the page in that sampled state, not in the stored offer's ordinary state.
                 if (mode === "under-offer") {
@@ -5604,6 +5648,9 @@
             "refused": { id: "8003", status: "OWNER_REFUSED", as: "a", relayed: "1" },
             "accepted-sale": { id: "8020", status: "OWNER_APPROVED" },
             "closed-by-acceptance": { id: "8003", status: "CLOSED_BY_ACCEPTANCE", as: "a" },
+            // #518: the owner did not answer before his deadline (or the job expired it); ?status=EXPIRED alone is
+            // #515's buyer-stage expiry.
+            "expired": { id: "8003", status: "EXPIRED", as: "a", ownerExpired: "1" },
             // #520: the close of an accepted offer, its busy submit, and the closed offer, rental and sale.
             "close-confirm": { id: "8002", status: "OWNER_APPROVED", close: "1" },
             "close-confirm-sale": { id: "8020", status: "OWNER_APPROVED", close: "1" },
@@ -5613,7 +5660,8 @@
             "closed-sale": { id: "8020", status: "OWNER_APPROVED", closed: "1" }
         };
         var alias = STATE_ALIASES[params.get("state")] || {};
-        var id = params.get("id") || alias.id;
+        // A bare ?status= opens 8003's sample, so each status stays reviewable without an ?id=.
+        var id = params.get("id") || alias.id || (params.get("status") ? "8003" : null);
         var record = id ? offerRecord(id) : null;
         var locked = $("[data-offer-locked]");
         var page = $("[data-offer]");
@@ -5646,8 +5694,9 @@
             // #516: the handoff, the owner's answer and the competing offers closed by an acceptance.
             WITH_AGENT: { sentAt: -3, deadline: 4, decidedAt: -2, legalName: record.buyerName,
                 signatureHash: SIGNATURE_HASH, forwardedAt: -1 },
+            // #518: seven days from the transmission (ndopify.offer.owner.ttl-days), a date only.
             WITH_OWNER: { sentAt: -4, deadline: 3, decidedAt: -3, legalName: record.buyerName,
-                signatureHash: SIGNATURE_HASH, forwardedAt: -2, transmittedAt: -1 },
+                signatureHash: SIGNATURE_HASH, forwardedAt: -2, transmittedAt: -1, ownerDeadline: 6 },
             OWNER_APPROVED: { sentAt: -5, deadline: 2, decidedAt: -4, legalName: record.buyerName,
                 signatureHash: SIGNATURE_HASH, forwardedAt: -3, transmittedAt: -2, answeredAt: -1,
                 answeredBy: "OWNER", ownerApprovedAt: -1 },
@@ -5673,6 +5722,12 @@
             if (alias.relayed) {
                 record.answeredBy = "OWNER_AGENT";
                 record.relayedBy = "Marlyse Tchana";
+            }
+            // #518: the owner's expiry keeps the transmission and the missed owner deadline, not the buyer's.
+            if (alias.ownerExpired) {
+                record.forwardedAt = Date.now() - 8 * DAY_MS;
+                record.transmittedAt = record.forwardedAt;
+                record.ownerDeadline = Date.now() - DAY_MS;
             }
         }
         // #520: the close samples. closed keeps the offer's accepted status (OWNER_APPROVED) and adds the deal's
@@ -5955,7 +6010,7 @@
                             ". Il la transmet au propriétaire, et l'offre ne se retire plus.");
                     }
                     break;
-                // #516: with the owner; his answer is awaited, with no deadline in this slice (#518).
+                // #518: with the owner; his answer is awaited until his deadline.
                 case "WITH_OWNER":
                     tone = "info";
                     title = reader.b ? "Chez votre propriétaire" : "Chez le propriétaire";
@@ -6028,7 +6083,8 @@
                     }
                     break;
                 case "PENDING_OWNER":
-                    // #516: no owner deadline in this slice (#518). The legacy state keeps its facts only.
+                    // A legacy #487 state: #518's owner deadline and expiry are read on #516's WITH_OWNER state;
+                    // this one keeps its facts only.
                     if (reader.a && !reader.b) {
                         title = "Chez le propriétaire";
                         body.push("Transmise au propriétaire le " + formatDate(record.forwardedAt) +
@@ -6083,11 +6139,10 @@
                     if (record.deadline && !record.forwardedAt) {
                         // #515: the buyer did not sign before the deadline.
                         body.push("Votre client ne l'a pas signée à temps : faites une nouvelle offre si besoin.");
-                        newOffer = reader.a && searchActive();
-                        break;
+                    } else {
+                        // #518: the owner did not answer before his deadline.
+                        body.push("Le propriétaire n'a pas répondu à temps.");
                     }
-                    body.push("Sans réponse du propriétaire avant le " + formatVisitAt(record.expiresAt) +
-                        ". Faites une nouvelle offre si le bien est toujours libre.");
                     newOffer = reader.a && searchActive();
                     break;
                 case "CLOSED":
@@ -6160,20 +6215,32 @@
             if (record.closedAt && record.status === "OWNER_APPROVED") {
                 return;
             }
+            // #518: the owner's expiry reads the transmission and the missed deadline, as the approved page does.
+            if (record.status === "EXPIRED" && record.transmittedAt) {
+                row("Transmise au propriétaire", offerDateTime(record.transmittedAt));
+                row("Délai dépassé le", formatShortDate(record.ownerDeadline || record.expiredAt));
+                return;
+            }
             row("Envoyée au client", offerDateTime(record.sentAt));
             if (record.status === "AWAITING_BUYER") row("À signer avant le", formatShortDate(record.deadline));
             if (record.status === "BUYER_REFUSED") {
                 row("Refusée le", offerDateTime(record.decidedAt));
                 if (record.refusalComment) row("Précisions", "« " + record.refusalComment + " »");
             }
+            // #515: the buyer did not sign before his deadline.
             if (record.status === "EXPIRED") row("Délai dépassé le", formatShortDate(record.deadline));
             if (record.status === "WITHDRAWN") row("Retirée le", offerDateTime(record.withdrawnAt));
-            // #516: the handoff, the owner's answer and the competing closure add their own dates, never an owner
-            // deadline (#518); the buyer's signature is in the Signature section (#543).
+            // #516: the handoff, the owner's answer and the competing closure add their own dates; the buyer's
+            // signature is in the Signature section (#543).
             if (record.status === "WITH_AGENT") {
                 row("Envoyée à l'agent du bien", offerDateTime(record.forwardedAt));
             }
-            if (record.status === "WITH_OWNER" || record.status === "OWNER_APPROVED" ||
+            if (record.status === "WITH_OWNER") {
+                row("Transmise au propriétaire", offerDateTime(record.transmittedAt || record.forwardedAt));
+                // #518: the owner's seven-day deadline, a date only.
+                row("Réponse attendue avant le", formatShortDate(record.ownerDeadline));
+            }
+            if (record.status === "OWNER_APPROVED" ||
                 record.status === "OWNER_REFUSED" || record.status === "CLOSED_BY_ACCEPTANCE") {
                 row("Transmise au propriétaire", offerDateTime(record.transmittedAt || record.forwardedAt));
             }
@@ -9930,6 +9997,8 @@
             "to-send-sale": { id: "8021", status: "WITH_AGENT" },
             "with-owner-sale": { id: "8021", status: "WITH_OWNER" },
             "relay-form-sale": { id: "8021", status: "WITH_OWNER", relay: "1" },
+            // #518: the owner did not answer before his deadline; B may still declare the refusal he heard.
+            "expired": { id: "8011", status: "EXPIRED" },
             // #520: the deal closed; the offer keeps its accepted status and B has nothing left to do.
             "closed": { id: "8010", status: "OWNER_APPROVED", closed: "1" },
             "closed-sale": { id: "8021", status: "OWNER_APPROVED", closed: "1" }
@@ -9956,7 +10025,16 @@
             record.signatureHash = record.signatureHash || HASH;
         }
         if (record.status === "WITH_AGENT") record.forwardedAt = record.forwardedAt || now - DAY_MS;
-        if (record.status === "WITH_OWNER") record.transmittedAt = record.transmittedAt || now - DAY_MS;
+        if (record.status === "WITH_OWNER") {
+            record.transmittedAt = record.transmittedAt || now - DAY_MS;
+            // #518: seven days from the transmission, a date only.
+            record.ownerDeadline = record.ownerDeadline || now + 6 * DAY_MS;
+        }
+        // #518: the owner-expired sample keeps the transmission and the missed deadline.
+        if (record.status === "EXPIRED") {
+            record.transmittedAt = record.transmittedAt || now - 8 * DAY_MS;
+            record.ownerDeadline = record.ownerDeadline || now - DAY_MS;
+        }
         if (record.status === "OWNER_APPROVED") record.ownerApprovedAt = record.ownerApprovedAt || now - DAY_MS;
         // #520: the deal closed after the owner's approval.
         if (alias.closed === "1") record.closedAt = record.closedAt || now - DAY_MS;
@@ -9986,6 +10064,8 @@
                 case "REJECTED": return "refused";
                 case "CLOSED_BY_ACCEPTANCE":
                 case "CLOSED": return "closed";
+                // #518: an expiry on B's page is the owner's: the buyer-stage expiry never reaches B (AC-9).
+                case "EXPIRED": return "expired";
                 case "WITH_OWNER":
                 case "PENDING_OWNER": return "with-owner";
                 default: return "to-send";
@@ -9995,7 +10075,7 @@
             "to-send": "to-send", "with-owner": "with-owner", "approved": "approved", "refused": "refused",
             "closed-by-acceptance": "closed", "relay-form": "with-owner", "forward-error": "to-send",
             "to-send-sale": "to-send", "with-owner-sale": "with-owner", "relay-form-sale": "with-owner",
-            "closed": "deal-closed", "closed-sale": "deal-closed"
+            "closed": "deal-closed", "closed-sale": "deal-closed", "expired": "expired"
         };
         var key = stateName ? KEY_OF_STATE[stateName] : receivedKey();
         var relayOpen = params.get("state") === "relay-form" || params.get("state") === "relay-form-sale" ||
@@ -10012,7 +10092,9 @@
             "refused": ["Refusée", "neutral"],
             "closed": ["Refusée", "neutral"],
             // #520: the offer is still accepted (OWNER_APPROVED); the deal's close is the mandates' and the listing's.
-            "deal-closed": ["Acceptée", "success"]
+            "deal-closed": ["Acceptée", "success"],
+            // #518: the owner did not answer in time; the property can be offered again.
+            "expired": ["Expirée", "warning"]
         };
         var tag = TAGS[key];
         var tagEl = $("[data-received-tag]");
@@ -10110,6 +10192,12 @@
             row("Transmise au " + ownerWord,
                 dateTime(record.transmittedAt || record.forwardedAt || record.answeredAt || record.closedAt));
         }
+        // #518: the owner's deadline on the open state, and the missed one on the expired state, a date only.
+        if (key === "with-owner") row("Réponse attendue avant le", formatShortDate(record.ownerDeadline));
+        if (key === "expired") {
+            row("Transmise au " + ownerWord, dateTime(record.transmittedAt || record.forwardedAt));
+            row("Délai dépassé le", formatShortDate(record.ownerDeadline));
+        }
         if (key === "approved") row("Accord du " + ownerWord, dateTime(record.ownerApprovedAt || record.answeredAt));
         if (key === "refused") {
             row(record.relayedBy ? "Refus relayé" : "Refus du " + ownerWord,
@@ -10130,7 +10218,7 @@
         }
         dates.hidden = !dates.children.length;
 
-        // The state panel: one sentence and the actions left to B. No Accepter, no edit, no owner deadline.
+        // The state panel: one sentence and the actions left to B. No Accepter, no edit.
         var stateBox = $("[data-received-state]");
         var stateTitle = $("[data-received-state-title]");
         var stateBody = $("[data-received-state-body]");
@@ -10144,6 +10232,9 @@
                 ", qui répond depuis le lien reçu par e-mail."],
             "with-owner": ["info", "Chez votre " + ownerWord,
                 "La réponse de votre " + ownerWord + " est attendue."],
+            // #518: the owner let the deadline pass; B may still declare the refusal he heard, never transmit.
+            "expired": ["warning", "Délai dépassé",
+                "Votre " + ownerWord + " n'a pas répondu à temps."],
             "approved": ["success", "Votre " + ownerWord + " a accepté",
                 "L'annonce reste visible et visitable sous offre, sans accepter d'offres."],
             "refused": ["info", "Votre " + ownerWord + " a refusé",
@@ -10178,7 +10269,7 @@
             stateBody.appendChild(link);
         }
         stateActions.textContent = "";
-        stateActions.hidden = !(key === "to-send" || key === "with-owner");
+        stateActions.hidden = !(key === "to-send" || key === "with-owner" || key === "expired");
         if (key === "to-send") {
             var transmit = document.createElement("button");
             transmit.type = "button";
@@ -10200,6 +10291,17 @@
                 showRelay(true);
             });
             stateActions.appendChild(relay);
+        }
+        // #518: after the expiry B can still declare the refusal the owner gave him, never transmit the offer.
+        if (key === "expired") {
+            var lateRelay = document.createElement("button");
+            lateRelay.type = "button";
+            lateRelay.className = "btn btn--danger";
+            lateRelay.textContent = "Déclarer le refus de mon client";
+            lateRelay.addEventListener("click", function () {
+                showRelay(true);
+            });
+            stateActions.appendChild(lateRelay);
         }
 
         // The frozen sheet, in full amounts: this is the offer B transmits, not a card.
@@ -10265,7 +10367,7 @@
         });
         function showRelay(show) {
             relayBox.hidden = !show;
-            stateActions.hidden = show || !(key === "to-send" || key === "with-owner");
+            stateActions.hidden = show || !(key === "to-send" || key === "with-owner" || key === "expired");
             if (show) reasons[0].focus();
         }
         $("[data-received-relay-cancel]", relayForm).addEventListener("click", function () {

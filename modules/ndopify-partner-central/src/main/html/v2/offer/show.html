@@ -33,11 +33,17 @@
     to the owner on the agent's own inventory. A's side adds signed (Envoyer à l'agent du bien), with-b, with-owner,
     accepted, refused, accepted-sale and closed-by-acceptance; the own-inventory states (signed-own, with-owner-own,
     relay-form-own, refused-own) keep one Transmettre au propriétaire step and Mon client refuse, never Approuver. No
-    owner deadline and no PDF promise. ?state=<name> opens a sampled state: signed, signed-own, with-b, with-owner,
+    PDF promise. ?state=<name> opens a sampled state: signed, signed-own, with-b, with-owner,
     with-owner-own, relay-form-own, refused-own, accepted, refused, accepted-sale, closed-by-acceptance; ?status= still
     opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or CLOSED_BY_ACCEPTANCE on ?id=.
     B's own page is offer/received.html. The #514/#515 draft, send and buyer states are unchanged. The later states
     (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
+
+    #518 (approved 2026-12-06, PRD-001's offer-a.html): the owner has seven days from the transmission to answer.
+    with-owner and with-owner-own read Réponse attendue avant le (the date) beside Transmise au propriétaire, a date
+    only, never a countdown; ?state=expired opens the owner's expired offer (Expirée, Le propriétaire n'a pas répondu
+    à temps., Délai dépassé le, Faire une nouvelle offre, the transmission date). The #515 buyer-expired stays
+    (?status=EXPIRED on a sent offer, Non signée avant le).
 
     #520 (approved 2026-12-05, PRD-001's offer-a.html): an accepted offer ends normally by a close at its own price.
     On accepted / accepted-sale, the Fin de l'offre zone offers Clôturer la location / Clôturer la vente; the
@@ -53,7 +59,8 @@
 
     PROTOTYPE: ?id= picks the offer (fixtures OFFERS in partner-central.js); ?as=a|b forces the reader (otherwise the
     fixture's sides decide), and a side without access gets the locked view; ?error=CODE renders a refused action on
-    the page; ?outcome= names the flash. Without JavaScript, the markup is offer 8001 and stays readable.
+    the page; ?outcome= names the flash; a bare ?status= opens 8003's sample. Without JavaScript, the markup is offer
+    8001 and stays readable.
 -->
 <body data-page="offer-show">
     <a class="skip-link" href="#main">Aller au contenu</a>

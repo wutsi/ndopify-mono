@@ -24,9 +24,12 @@
     to-send (default), with-owner, approved, refused, closed-by-acceptance, relay-form, forward-error,
     to-send-sale, with-owner-sale, relay-form-sale; #520 adds closed and closed-sale, the deal closed at the
     offer's price (the offer stays Acceptée, the alert reads Location conclue / Vente conclue, no action).
+    #518 adds the owner's seven-day deadline to with-owner, with-owner-sale, relay-form and relay-form-sale
+    (Réponse attendue avant le, a date only) and expired (Expirée, Délai dépassé, Votre propriétaire n'a pas
+    répondu à temps., Délai dépassé le, the transmission date, Déclarer le refus de mon client, no Transmettre).
     ?id= opens another offer, ?status= its sample status.
     The buyer's name and the frozen terms are shown in full amounts (TenantFormatter's full form, non-breaking
-    groups); never the buyer's contact, an identity document, an owner deadline (#518) or a PDF promise (#521).
+    groups); never the buyer's contact, an identity document or a PDF promise (#521).
 -->
 <body data-page="offer-received">
     <a class="skip-link" href="#main">Aller au contenu</a>
