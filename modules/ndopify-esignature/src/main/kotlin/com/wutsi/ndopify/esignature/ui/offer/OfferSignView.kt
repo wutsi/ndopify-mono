@@ -28,6 +28,9 @@ data class OfferSignView(
     val signDate: String? = null,
     /** The date the buyer answers by: a date only. Never set for the owner, who has no deadline in this slice. */
     val deadline: String? = null,
+
+    /** The owner's answer deadline, a date only; set on his review, never on the buyer's steps. */
+    val ownerDeadline: String? = null,
     /** The hash of the terms shown, posted back by the sign, approve and refuse forms: set on the answer steps only. */
     val contentHash: String? = null,
     /** The signature and its QR code, on the buyer's `signed` step and the owner's `owner-approved` step. */
@@ -67,6 +70,9 @@ data class OfferSignView(
 
         /** An offer the owner received that another acceptance closed: no action, the page says why. */
         const val STEP_OWNER_CLOSED = "owner-closed"
+
+        /** The owner's deadline passed, or the offer expired after it reached him: shared by both sides. */
+        const val STEP_OWNER_EXPIRED = "owner-expired"
 
         /** The buyer's read once the owner answered. */
         const val STEP_BUYER_APPROVED = "buyer-approved"

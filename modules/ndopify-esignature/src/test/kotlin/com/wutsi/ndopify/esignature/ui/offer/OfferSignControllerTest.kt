@@ -681,6 +681,20 @@ class OfferSignControllerTest {
     }
 
     @Test
+    fun `a late owner answer goes to the expired step`() {
+        signIn()
+        givenOffer(WITH_OWNER.copy(ownerDeadline = java.util.Date.from(java.time.Instant.parse("2026-12-10T08:13:00Z"))))
+
+        val approveResult = mvc.perform(approve()).andReturn()
+        assertEquals("redirect:$path?step=done", approveResult.modelAndView?.viewName)
+        verify(offerClient, never()).approve(any(), any())
+
+        val refuseResult = mvc.perform(ownerRefusal().param("reason", "PRICE")).andReturn()
+        assertEquals("redirect:$path?step=done", refuseResult.modelAndView?.viewName)
+        verify(offerClient, never()).refuseByOwner(any(), any())
+    }
+
+    @Test
     fun `an owner 409 shows the outcome`() {
         signIn()
         givenOffer(WITH_OWNER)

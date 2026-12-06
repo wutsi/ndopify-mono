@@ -6,6 +6,7 @@
                           'owner-review': 'Offre à décider', 'owner-approve-confirm': 'Approuver l''offre',
                           'owner-refuse-form': 'Refuser l''offre', 'owner-approved': 'Offre approuvée',
                           'owner-refused': 'Offre refusée', 'owner-closed': 'Offre fermée',
+                          'owner-expired': 'Offre expirée',
                           'buyer-approved': 'Offre acceptée', 'buyer-refused-owner': 'Offre refusée', 'buyer-closed': 'Offre fermée'} }">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,8 +29,9 @@
     current step is rendered, each action is its own POST form: every step works without JS, which only enhances
     (esignature.js: the consent gate, digits, busy state). Nothing of the offer before sign-in nor on not-yours; the
     buyer never sees the owner's identity, words or contact, nor the owner the buyer's contact or identity documents;
-    never "vérifié", never a final-PDF promise (#521), no owner deadline in this slice (#518). `view` dates and amounts
-    are already formatted by TenantFormatter. Prototype: src/main/html/offer.html (never served).
+    never "vérifié", never a final-PDF promise (#521); the owner's deadline (#518) is a date only, on his review and
+    in the shared expired state. `view` dates and amounts are already formatted by TenantFormatter.
+    Prototype: src/main/html/offer.html (never served).
 */-->
 <body data-page="offer" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
                                    stepNumber=${view.step == 'intro' ? 1 : (view.step == 'code' ? 2 : 3)},
@@ -300,6 +302,10 @@
                         <dt class="review__term">Acheteur</dt>
                         <dd class="review__value" th:text="${view.customerName}">Sandrine Eboa</dd>
                     </div>
+                    <div class="review__item" th:if="${view.ownerDeadline != null}">
+                        <dt class="review__term">Réponse attendue avant le</dt>
+                        <dd class="review__value" th:text="${view.ownerDeadline}">18 déc. 2026</dd>
+                    </div>
                 </dl>
                 <div class="alert alert--error" role="alert" tabindex="-1" th:if="${consentError != null}" data-consent-summary>
                     <th:block th:replace="~{::error-icon}"></th:block>
@@ -506,6 +512,17 @@
                 <div>
                     <h1 class="alert__title">Délai de signature dépassé</h1>
                     <p>Cette offre ne peut plus être signée. Contactez votre agent pour une nouvelle offre.</p>
+                </div>
+            </div>
+
+            <!-- #518: the owner's deadline passed (or the offer expired after reaching him): shared by both sides,
+                 nothing of the offer, no action. -->
+            <div class="alert alert--info" th:if="${view.step == 'owner-expired'}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Cette offre a expiré</h1>
+                    <p>Le délai est dépassé. Aucune réponse n'a été enregistrée.</p>
+                    <p>Contactez votre agent si vous souhaitez reprendre l'offre.</p>
                 </div>
             </div>
 

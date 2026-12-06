@@ -26,6 +26,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
+import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.springframework.stereotype.Controller
@@ -344,6 +345,39 @@ class OfferSignTemplateTest {
             form.selectFirst("#owner-consent-hint")?.text(),
         )
         assertNull(page.selectFirst("[data-offer-sign-form]"))
+    }
+
+    @Test
+    fun `the owner's review shows his answer deadline`() {
+        val deadline = java.util.Date.from(java.time.Instant.parse("2026-12-17T23:59:00Z"))
+
+        val page = render(views.build(WITH_OWNER.copy(ownerDeadline = deadline), LISTING, LOCATIONS, null))
+
+        val terms = page.select("[data-offer-owner-form] .review__item").map {
+            it.selectFirst(".review__term")?.text() to it.selectFirst(".review__value")?.text()
+        }
+        assertTrue(terms.contains("Réponse attendue avant le" to TenantFormatter(TENANT).date(deadline)))
+    }
+
+    @Test
+    fun `the owner-expired page says the delay passed, with no action nor contact`() {
+        val page = render(
+            views.build(
+                WITH_OWNER.copy(ownerDeadline = java.util.Date.from(java.time.Instant.parse("2026-12-10T08:13:00Z"))),
+                LISTING,
+                LOCATIONS,
+                null,
+            ),
+        )
+
+        val alert = page.selectFirst(".alert--info")!!
+        assertEquals("Cette offre a expiré", alert.selectFirst("h1.alert__title")?.text())
+        val text = alert.text().replace('\u00A0', ' ')
+        assertTrue(text.contains("Le délai est dépassé. Aucune réponse n'a été enregistrée."))
+        assertTrue(text.contains("Contactez votre agent si vous souhaitez reprendre l'offre."))
+        assertNull(page.selectFirst("[data-offer-owner-form]"))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertFalse(text.contains("@"))
     }
 
     @Test

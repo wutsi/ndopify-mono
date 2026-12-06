@@ -27,8 +27,10 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
+import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.junit.jupiter.api.Test
 import java.time.Clock
 import java.time.Instant
@@ -196,6 +198,41 @@ class OfferSignViewsTest {
             view.documents[0].figures.map { it.replace('\u00A0', ' ').replace('\u202F', ' ') },
         )
         assertNull(view.signature)
+    }
+
+    @Test
+    fun `the owner review carries his deadline`() {
+        val deadline = Date.from(Instant.parse("2026-12-17T23:59:00Z"))
+
+        val view = views.build(WITH_OWNER.copy(ownerDeadline = deadline), LISTING, LOCATIONS, null)
+
+        assertEquals(TenantFormatter(TENANT).date(deadline), view.ownerDeadline)
+    }
+
+    @Test
+    fun `the owner's review is past the deadline`() {
+        val view = views.build(
+            WITH_OWNER.copy(ownerDeadline = Date.from(Instant.parse("2026-12-10T08:13:00Z"))),
+            LISTING,
+            LOCATIONS,
+            null,
+        )
+
+        assertEquals(OfferSignView.STEP_OWNER_EXPIRED, view.step)
+    }
+
+    @Test
+    fun `both sides read the owner's expiry`() {
+        val expired = OFFER.copy(
+            status = OfferStatus.EXPIRED,
+            transmittedAt = Date.from(Instant.parse("2026-12-01T10:00:00Z")),
+        )
+
+        assertEquals(OfferSignView.STEP_OWNER_EXPIRED, views.build(expired, LISTING, LOCATIONS, null).step)
+        assertEquals(
+            OfferSignView.STEP_OWNER_EXPIRED,
+            views.build(expired.copy(callerRole = OfferSignatureRole.OWNER), LISTING, LOCATIONS, null).step,
+        )
     }
 
     @Test
