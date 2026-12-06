@@ -105,7 +105,8 @@
 
 /* A field's help line (production's .field__hint), one size down; this page's only one. */
 [data-page="offer-new"] .field__hint,
-[data-page="offer-show"] .field__hint {
+[data-page="offer-show"] .field__hint,
+[data-page="offer-received"] .field__hint {
     font-size: var(--step-hint);
 }
 
@@ -121,8 +122,9 @@
 
 /* ---------- The terms both customers read ---------- */
 
-/* A step away from the state panel above, not glued to it. */
-[data-page="offer-show"] .offer-sheet {
+/* A step away from the state panel above, not glued to it. #516: B's received page keeps the same rhythm. */
+[data-page="offer-show"] .offer-sheet,
+[data-page="offer-received"] .offer-sheet {
     margin-top: var(--space-4);
 }
 
@@ -346,6 +348,17 @@
 /* The status panel stands apart from the property line (#527); the hidden flash and error alerts may sit between. */
 .offer-meta ~ .offer-state {
     margin-top: var(--space-4);
+}
+
+/* #516: B's received page reuses the offer page's panels and sheet; only its relay form sits in the panel's place. */
+[data-page="offer-received"] .offer-ending {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+[data-page="offer-received"] .offer-ending__form {
+    margin-top: 0;
 }
 
 /* The danger zone (#527; DESIGN.md, Danger zone (placement)): home.css's .mandate-close, after "Conditions de l'offre"

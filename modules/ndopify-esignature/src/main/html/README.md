@@ -1,0 +1,34 @@
+# ndopify-esignature — standing prototype
+
+The signer-facing pages, static: `sign.html`, `offer.html`, `verify.html`, `verify-offer.html` and their `assets/`.
+They are the standing prototype the served Thymeleaf `templates/` are ported from. **Never serve this folder**, and
+never delete or "clean up" anything in it.
+
+`offer.html` is the offer page, opened by the link of the "offre à signer" e-mail (`/offers/{linkId}` in production).
+`?state=` picks the state, `?flash=` the outcome flash; without JavaScript the default state, `buyer-sign`, stays
+visible. The offer is one link for two parties: the server tells the page the caller's role (never a claim acted on
+by the page), and the buyer and the owner each see only their own view.
+
+## States
+
+- **#515, the buyer:** `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-form`,
+  `buyer-refuse-error`, `buyer-signed` (QR, date and time, hash; no final-PDF promise), `buyer-refused`,
+  `buyer-withdrawn`, `buyer-expired`; signed out, `signin-intro`, `signin-intro-error`, `signin-code`,
+  `signin-code-error`; `not-yours`. Flashes `signed`, `refused`, `content-changed`.
+- **#516, the owner and the buyer's outcome:** `owner-review`, `owner-review-sale`, `owner-approve-confirm`,
+  `owner-approved`, `owner-refused`, `owner-refuse-form`; `buyer-approved`, `buyer-refused-owner`. Flash `approved`.
+  The owner reads the frozen sheet in full, the buyer's name, the negotiation-record sentence and the consent « J'ai
+  lu l'offre et je réponds en tant que propriétaire du bien. »; *Approuver l'offre* / *Refuser l'offre*, the four
+  refusal reasons and *Précisions* (1 000 max). The buyer's outcome is read-only: no decision, no owner identity or
+  contact, no PDF promise.
+
+## Rules
+
+- **Amounts:** full `money` with non-breaking groups on the offer sheet, the decision statements and the document
+  figures (`235&nbsp;000&nbsp;FCFA / mois`); a free-text comment and a quoted customer's words keep their own wording.
+  Production calls `TenantFormatter` and never hard-codes a currency, a pattern or `&nbsp;`.
+- **No owner deadline** (#518) and **no final-PDF promise** (#521). The #515 buyer deadline stays.
+- **One link, two roles:** the same sign-in steps (e-mail then code) for the buyer and the owner; neither page shows
+  the other party's contact, an identity document, a file, a page, a path or a URL.
+- **No JavaScript required:** every state is a server render; `assets/js/esignature.js` only reveals the chosen state,
+  picks the rental or sale sheet and keeps the consent-gated submits disabled until the box is ticked.
