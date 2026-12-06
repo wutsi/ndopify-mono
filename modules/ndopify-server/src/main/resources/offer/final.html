@@ -8,12 +8,19 @@
     </header>
 
     <h1>{{title}}</h1>
-    <p class="offer-final__property">{{propertyLine}}</p>
 
     <h2>Parties</h2>
     <table class="offer-final__terms">
-        <tr><th>Acheteur</th><td>{{buyerName}}</td></tr>
-        <tr><th>Propriétaire</th><td>{{ownerRole}}</td></tr>
+        {{#parties}}
+        <tr><th>{{label}}</th><td>{{#name}}{{name}}{{/name}}{{#email}}<br/>{{email}}{{/email}}</td></tr>
+        {{/parties}}
+    </table>
+
+    <h2>Propriété</h2>
+    <table class="offer-final__terms">
+        {{#property}}
+        <tr><th>{{label}}</th><td>{{value}}</td></tr>
+        {{/property}}
     </table>
 
     <h2>Conditions de l'offre</h2>
@@ -42,30 +49,44 @@
     <p>Aucun document annoncé.</p>
     {{/hasDocuments}}
 
-    <h2>Signatures et preuves</h2>
+    <h2>Signatures</h2>
     {{#buyerSignature}}
-    <div class="signature">
-        <p><strong>{{label}}</strong></p>
-        {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
-        {{#decision}}<p>{{decision}}</p>{{/decision}}
-        {{#reason}}<p>{{reason}}</p>{{/reason}}
-        {{#comment}}<p>« {{comment}} »</p>{{/comment}}
-        <p>{{decidedAt}}</p>
-        <p>{{method}}</p>
-        {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
-    </div>
+    <table class="signature">
+        <tr>
+            {{#qrCodeDataUri}}
+            <td class="signature__qr"><img src="{{qrCodeDataUri}}" width="96" height="96" alt="QR code de vérification"/></td>
+            {{/qrCodeDataUri}}
+            <td>
+                <p><strong>{{label}}</strong></p>
+                {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
+                {{#decision}}<p>{{decision}}</p>{{/decision}}
+                {{#reason}}<p>{{reason}}</p>{{/reason}}
+                {{#comment}}<p>« {{comment}} »</p>{{/comment}}
+                <p>{{decidedAt}}</p>
+                <p>{{method}}</p>
+                {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
+            </td>
+        </tr>
+    </table>
     {{/buyerSignature}}
     {{#ownerSignature}}
-    <div class="signature">
-        <p><strong>{{label}}</strong></p>
-        {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
-        {{#decision}}<p>{{decision}}.</p>{{/decision}}
-        {{#reason}}<p>Motif : {{reason}}.</p>{{/reason}}
-        {{#comment}}<p>« {{comment}} »</p>{{/comment}}
-        <p>{{decidedAt}}</p>
-        <p>{{method}}</p>
-        {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
-    </div>
+    <table class="signature">
+        <tr>
+            {{#qrCodeDataUri}}
+            <td class="signature__qr"><img src="{{qrCodeDataUri}}" width="96" height="96" alt="QR code de vérification"/></td>
+            {{/qrCodeDataUri}}
+            <td>
+                <p><strong>{{label}}</strong></p>
+                {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
+                {{#decision}}<p>{{decision}}.</p>{{/decision}}
+                {{#reason}}<p>Motif : {{reason}}.</p>{{/reason}}
+                {{#comment}}<p>« {{comment}} »</p>{{/comment}}
+                <p>{{decidedAt}}</p>
+                <p>{{method}}</p>
+                {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
+            </td>
+        </tr>
+    </table>
     {{/ownerSignature}}
 
     <p class="disclaimer">{{disclaimer}}</p>
