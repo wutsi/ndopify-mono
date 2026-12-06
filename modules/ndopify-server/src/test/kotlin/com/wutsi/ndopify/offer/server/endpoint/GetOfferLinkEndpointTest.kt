@@ -4,9 +4,12 @@ import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
+import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import org.springframework.http.HttpStatus
 import kotlin.test.Test
@@ -87,7 +90,11 @@ class GetOfferLinkEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertNull(offer.closedAt)
         assertEquals(listOf(DocumentType.PAY_SLIP), offer.documents.map { it.type })
         assertTrue(offer.documentIds.isEmpty()) // Never to the owner
-        assertTrue(offer.signatures.isEmpty())
+        // The buyer signed the offer the owner is answering: his name and the date of that signature
+        val signature = offer.signatures.single()
+        assertEquals(OfferSignatureRole.BUYER, signature.role)
+        assertEquals(BUYER_NAME, signature.legalName)
+        assertNotNull(signature.decidedAt)
     }
 
     @Test
@@ -98,22 +105,136 @@ class GetOfferLinkEndpointTest : AbstractOwnerAnswerEndpointTest() {
     }
 
     @Test
-    fun `the buyer reads after the answer`() {
+    fun `the owner reads after his approval`() {
         asOwner { approve(LINK_WITH_OWNER) }
 
+        userId = OWNER_USER
         val response = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val offer = response.body!!.offer
         assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
+        assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
+        assertEquals(listOf(OfferSignatureRole.BUYER, OfferSignatureRole.OWNER), offer.signatures.map { it.role })
+        assertEquals(OWNER_NAME, offer.signatures.last().legalName)
+    }
+
+    @Test
+    fun `the owner reads after his refusal, with his reason and comment`() {
+        asOwner {
+            refuseByOwner(
+                LINK_WITH_OWNER,
+                OwnerRefuseOfferRequest(
+                    contentHash = CONTENT_HASH_WITH_OWNER,
+                    ipAddress = "192.168.1.10",
+                    reason = OfferRefusalReason.PRICE,
+                    comment = "Trop cher",
+                ),
+            )
+        }
+
+        userId = OWNER_USER
+        val offer = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java).body!!.offer
+
+        assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
+        assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
+        assertNotNull(offer.closedAt)
+        val refusal = offer.signatures.single { it.role == OfferSignatureRole.OWNER }
+        assertEquals(OfferRefusalReason.PRICE, refusal.reason)
+        assertEquals("Trop cher", refusal.comment)
+        assertFalse(refusal.relayed)
+        assertNull(refusal.relayedBy)
+    }
+
+    @Test
+    fun `the owner reads a refusal relayed from with-owner`() {
+        userId = 12L // B, the listing's agent
+        app = ApplicationCode.PARTNER_CENTRAL
+        assertEquals(
+            HttpStatus.OK,
+            rest.postForEntity(
+                "/v1/offers/6006/relay-refusal",
+                RelayOfferRefusalRequest(version = 0, reason = OfferRefusalReason.PRICE, comment = "Trop cher"),
+                ErrorResponse::class.java,
+            ).statusCode,
+        )
+
+        userId = OWNER_USER
+        app = ApplicationCode.E_SIGNATURE
+        val offer = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java).body!!.offer
+
+        assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
+        assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
+        val refusal = offer.signatures.single { it.role == OfferSignatureRole.OWNER }
+        assertTrue(refusal.relayed)
+        assertEquals("John Doe", refusal.relayedBy)
+        assertEquals("Trop cher", refusal.comment)
+    }
+
+    @Test
+    fun `the owner reads a refusal relayed from with-agent`() {
+        userId = 12L // B, the listing's agent
+        app = ApplicationCode.PARTNER_CENTRAL
+        assertEquals(
+            HttpStatus.OK,
+            rest.postForEntity(
+                "/v1/offers/6005/relay-refusal",
+                RelayOfferRefusalRequest(version = 0, reason = OfferRefusalReason.TERMS),
+                ErrorResponse::class.java,
+            ).statusCode,
+        )
+
+        userId = OWNER_USER
+        app = ApplicationCode.E_SIGNATURE
+        val offer = rest.getForEntity("/v1/offers/links/$LINK_WITH_AGENT", GetOfferResponse::class.java).body!!.offer
+
+        // Transmitted never happened, but the offer reached him through the relay: the link opens on the outcome
+        assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
+        assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
+        assertTrue(offer.signatures.single().relayed)
+    }
+
+    @Test
+    fun `the buyer reads after the answer without the owner's identity`() {
+        asOwner { approve(LINK_WITH_OWNER) }
+
+        val response = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", String::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        // AC-14: the buyer learns the outcome, never the owner's name, his signature's proof nor his words
+        listOf(OWNER_NAME, OWNER_EMAIL, "\"relayedBy\"", "John Doe").forEach { text ->
+            assertFalse(response.body!!.contains(text), text)
+        }
+        val offer = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java).body!!.offer
+        assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
         assertEquals(OfferSignatureRole.BUYER, offer.callerRole)
         assertNull(offer.closedAt)
-        val signature = offer.signatures.single()
-        assertEquals(OfferSignatureRole.OWNER, signature.role)
-        assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
-        assertEquals(OWNER_NAME, signature.legalName)
-        assertNotNull(signature.signatureHash)
-        assertNull(signature.comment)
+        assertEquals(listOf(OfferSignatureRole.BUYER), offer.signatures.map { it.role })
+        assertEquals(BUYER_NAME, offer.signatures.single().legalName)
+    }
+
+    @Test
+    fun `the buyer reads a refusal without the owner's words`() {
+        asOwner {
+            refuseByOwner(
+                LINK_WITH_OWNER,
+                OwnerRefuseOfferRequest(
+                    contentHash = CONTENT_HASH_WITH_OWNER,
+                    ipAddress = "192.168.1.10",
+                    reason = OfferRefusalReason.PRICE,
+                    comment = "Trop cher",
+                ),
+            )
+        }
+
+        val body = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", String::class.java).body!!
+
+        listOf(OWNER_NAME, OWNER_EMAIL, "Trop cher", "\"relayedBy\"", "PRICE").forEach { text ->
+            assertFalse(body.contains(text), text)
+        }
+        val offer = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java).body!!.offer
+        assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
+        assertEquals(listOf(OfferSignatureRole.BUYER), offer.signatures.map { it.role })
     }
 
     @Test

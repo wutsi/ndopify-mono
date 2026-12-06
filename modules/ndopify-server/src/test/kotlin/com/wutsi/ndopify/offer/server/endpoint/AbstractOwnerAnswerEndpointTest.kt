@@ -17,8 +17,9 @@ import java.sql.Timestamp
 
 /**
  * The owner's side of an offer (`OwnerAnswerEndpoint.sql`, on top of the buyer's and the handoff's fixtures): user 15
- * (party 102) is the owner of listing 120, customer 11. Offer 6006 is transmitted to him, 6102 is a second one on the
- * same listing, 6005 has not reached him yet; 6001/6003/6005/6101/6102 are the listing's open competitors and
+ * (party 102) is the owner of listing 120, customer 12. Offer 6006 (with its buyer's signature) is transmitted to him,
+ * 6102 is a second one on the same listing for the same search mandate, 6201 a third one for another search mandate
+ * (customer 13), and 6005 has not reached him yet; 6001/6003/6005/6101/6102/6201 are the listing's open competitors and
  * 5001/5002/6002 the buyer's other open offers.
  */
 @Sql(
@@ -35,16 +36,20 @@ abstract class AbstractOwnerAnswerEndpointTest : AbstractAnswerOfferEndpointTest
         const val OWNER_USER = 15L
         const val OWNER_PARTY = 102L
         const val SEARCH_MANDATE = 1L
+        const val OTHER_SEARCH_MANDATE = 30L
         const val LISTING_MANDATE = 20L
 
         const val LINK_WITH_OWNER = "00000000-0000-4000-8000-000000006006"
         const val LINK_WITH_AGENT = "00000000-0000-4000-8000-000000006005"
         const val LINK_RACE = "00000000-0000-4000-8000-000000006102"
+        const val LINK_DISTINCT_MANDATE = "00000000-0000-4000-8000-000000006201"
 
         const val CONTENT_HASH_WITH_OWNER =
             "8292f895c3cfb308c7fb54dd7cf7bb8c06fd615c1786b1108105ca20aea4ed71"
         const val CONTENT_HASH_RACE =
             "601ba87f835d682a03314e274e06792300e389e47f10c27d59a25eb25b20a93a"
+        const val CONTENT_HASH_DISTINCT_MANDATE =
+            "8785dd657229f524ceedecbde63fd553fd004a36f0e73e5c703c659519973f91"
 
         const val OWNER_EMAIL = "owner@example.com"
         const val OWNER_NAME = "Synthetic Owner"
@@ -130,4 +135,12 @@ abstract class AbstractOwnerAnswerEndpointTest : AbstractAnswerOfferEndpointTest
 
     protected fun signatureCount(): Int =
         jdbc.queryForObject("SELECT COUNT(*) FROM T_OFFER_SIGNATURE", Int::class.java)!!
+
+    /** The owner's own answer on an offer: the buyer's signature, when the fixture has one, is not counted. */
+    protected fun ownerSignatureCount(offerId: Long): Int =
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM T_OFFER_SIGNATURE WHERE offer_id = ? AND role = 'OWNER'",
+            Int::class.java,
+            offerId,
+        )!!
 }

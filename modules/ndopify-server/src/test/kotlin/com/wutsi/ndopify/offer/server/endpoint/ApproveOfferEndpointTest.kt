@@ -51,7 +51,8 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
         assertNull(offer.closedAt)
 
-        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6006).single()
+        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6006)
+            .single { answer -> answer.role == OfferSignatureRole.OWNER }
         assertEquals(OfferSignatureRole.OWNER, signature.role)
         assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
         assertEquals(OWNER_PARTY, signature.partyId)
@@ -94,7 +95,8 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(CONTENT_HASH_WITH_OWNER, offer.contentHash)
 
         // A document re-read or deleted afterwards changes neither what the owner signed nor its proof
-        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6006).single()
+        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6006)
+            .single { answer -> answer.role == OfferSignatureRole.OWNER }
         assertEquals(OfferHasher.signatureHash(signature, offer), signature.signatureHash)
     }
 
@@ -107,7 +109,7 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.OFFER_CONTENT_MISMATCH, response.body?.error?.code)
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
         assertTrue(recorder.events.isEmpty())
     }
 
@@ -122,7 +124,7 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals("ipAddress", response.body?.error?.parameter?.name)
         assertNull(response.body?.error?.parameter?.value)
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
     }
 
     @Test
@@ -134,7 +136,8 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.OFFER_NOT_WITH_OWNER, response.body?.error?.code)
-        assertEquals(1, signatureCount(6006))
+        assertEquals(1, ownerSignatureCount(6006))
+        assertEquals(2, signatureCount(6006)) // The buyer's fixture row and the owner's
         assertEquals(1, recorder.events.size) // One acceptance, one notification
     }
 
@@ -186,7 +189,7 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(code, response.body?.error?.code)
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
         assertTrue(recorder.events.isEmpty())
     }
 }

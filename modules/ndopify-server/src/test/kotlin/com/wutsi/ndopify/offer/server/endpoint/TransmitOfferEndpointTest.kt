@@ -68,7 +68,7 @@ class TransmitOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(OfferStatus.WITH_OWNER, offer.status)
         assertNotNull(offer.transmittedAt)
 
-        // The listing mandate's customer (customer 11 / party 102), not the search mandate's buyer, may sign in
+        // The listing mandate's customer (customer 12 / party 102), not the search mandate's buyer, may sign in
         assertOwnerMaySignIn("owner@example.com", 102L)
 
         // The owner's e-mail in B's voice, on the listing mandate's conversation, with the portal link

@@ -24,8 +24,9 @@ import java.util.Date
  * Maps an offer to its contract: its terms and money in the tenant's currency, its summary for the mandate's thread,
  * and the documents it announces — the live ones' projection for a DRAFT, the frozen snapshot once sent (the caller
  * picks them). A document is only ever projected as its type, title and extracted figures ([toOfferDocument]), never
- * a page, a path, a storage URL nor its raw data. The content hash is mapped for the buyer's read only (the caller
- * passes it); a signature's evidence (IP address, user agent, salt, e-mail) is never mapped.
+ * a page, a path, a storage URL nor its raw data. The content hash is mapped for the e-signature link's read of either
+ * side, the buyer and the owner (the caller passes it); a signature's evidence (IP address, user agent, salt, e-mail) is
+ * never mapped.
  *
  * Every read maps the status the offer has now ([OfferStatuses.status]): a late offer reads `EXPIRED` for its agent,
  * its thread and its buyer alike, before the expiry job closes it.

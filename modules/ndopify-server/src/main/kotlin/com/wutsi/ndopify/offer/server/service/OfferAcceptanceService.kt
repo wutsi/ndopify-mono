@@ -31,7 +31,7 @@ import java.util.Date
  * mandate left `APPROVED`, 409 [ErrorCode.OFFER_NOT_WITH_OWNER] if the offer left `WITH_OWNER`, 404
  * [ErrorCode.OFFER_NOT_FOUND] for an unknown one).
  *
- * A competing offer that changes between the read and the closing makes the accepted row's `@Version` stale, so the
+ * A competing offer that changes between the read and the closing makes its own row's `@Version` stale, so the
  * whole acceptance rolls back (409 `OFFER_VERSION_CONFLICT`): the owner retries rather than accepting twice.
  */
 @Service

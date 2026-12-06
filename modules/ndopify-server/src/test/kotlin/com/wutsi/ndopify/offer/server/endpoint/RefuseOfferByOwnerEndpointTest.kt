@@ -53,7 +53,8 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
         assertNotNull(offer.closedAt)
 
-        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6006).single()
+        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6006)
+            .single { answer -> answer.role == OfferSignatureRole.OWNER }
         assertEquals(OfferSignatureRole.OWNER, signature.role)
         assertEquals(OfferSignatureDecision.REFUSED, signature.decision)
         assertEquals(OWNER_PARTY, signature.partyId)
@@ -86,7 +87,7 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
             "reason",
         )
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
     }
 
     @Test
@@ -98,7 +99,7 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
             "comment",
         )
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
     }
 
     @Test
@@ -113,7 +114,7 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.OFFER_CONTENT_MISMATCH, response.body?.error?.code)
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
     }
 
     @Test
@@ -128,7 +129,8 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.OFFER_NOT_WITH_OWNER, response.body?.error?.code)
-        assertEquals(1, signatureCount(6006))
+        assertEquals(1, ownerSignatureCount(6006))
+        assertEquals(2, signatureCount(6006)) // The buyer's fixture row and the owner's
         assertEquals(1, recorder.events.size)
     }
 
@@ -186,7 +188,7 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.OFFER_ACCESS_DENIED, response.body?.error?.code)
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
         assertTrue(recorder.events.isEmpty())
     }
 }

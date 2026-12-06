@@ -48,7 +48,7 @@ class OfferAcceptanceTest : AbstractOwnerAnswerEndpointTest() {
         asOwner { approve(LINK_WITH_OWNER) }
 
         // Every other open offer of listing 120, the draft included
-        listOf(6001L, 6003L, 6005L, 6101L, 6102L).forEach { id ->
+        listOf(6001L, 6003L, 6005L, 6101L, 6102L, 6201L).forEach { id ->
             assertEquals("CLOSED_BY_ACCEPTANCE", status(id), "offer $id")
             assertNotNull(closedAt(id), "offer $id")
             assertEquals("OTHER_OFFER_ACCEPTED", closeReason(id), "offer $id")
@@ -83,7 +83,7 @@ class OfferAcceptanceTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.MANDATE_NOT_APPROVED, response.body?.error?.code)
         assertEquals("WITH_OWNER", status(6006))
-        assertEquals(0, signatureCount(6006))
+        assertEquals(0, ownerSignatureCount(6006))
         assertTrue(recorder.events.isEmpty())
         assertEquals("APPROVED", mandateStatus(SEARCH_MANDATE))
         assertEquals("ASSIGNED", mandateStatus(LISTING_MANDATE))
@@ -125,6 +125,51 @@ class OfferAcceptanceTest : AbstractOwnerAnswerEndpointTest() {
     }
 
     @Test
+    fun `two approvals on distinct search mandates race`() {
+        val owner = client(ApplicationCode.E_SIGNATURE, OWNER_USER)
+        val responses = race(
+            first = {
+                owner.postForEntity(
+                    url("/v1/offers/links/$LINK_WITH_OWNER/approve"),
+                    request(CONTENT_HASH_WITH_OWNER),
+                    ErrorResponse::class.java,
+                )
+            },
+            second = {
+                owner.postForEntity(
+                    url("/v1/offers/links/$LINK_DISTINCT_MANDATE/approve"),
+                    request(CONTENT_HASH_DISTINCT_MANDATE),
+                    ErrorResponse::class.java,
+                )
+            },
+        )
+
+        assertEquals(listOf(HttpStatus.OK, HttpStatus.CONFLICT), responses.map { it.statusCode }.sortedBy { it.value() })
+        // Two different buyers competing on one listing: one deal, the other offer refused by the acceptance
+        val accepted = listOf(6006L, 6201L).single { id -> status(id) == "OWNER_APPROVED" }
+        val closed = listOf(6006L, 6201L).single { id -> id != accepted }
+        assertEquals("CLOSED_BY_ACCEPTANCE", status(closed))
+        assertEquals("OTHER_OFFER_ACCEPTED", closeReason(closed))
+        assertEquals("UNDER_OFFER", mandateStatus(LISTING_MANDATE))
+        val winnerMandate = if (accepted == 6006L) SEARCH_MANDATE else OTHER_SEARCH_MANDATE
+        val loserMandate = if (accepted == 6006L) OTHER_SEARCH_MANDATE else SEARCH_MANDATE
+        assertEquals("UNDER_OFFER", mandateStatus(winnerMandate))
+        assertEquals("UNDER_OFFER", mandateStatus(LISTING_MANDATE))
+        assertEquals("APPROVED", mandateStatus(loserMandate)) // Only the accepted buyer's search is parked
+        assertEquals(
+            1,
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM T_OFFER_SIGNATURE WHERE role = 'OWNER' AND offer_id IN (6006, 6201)",
+                Int::class.java,
+            ),
+        )
+        assertEquals(
+            listOf(OwnerOutcome(accepted, OfferOwnerOutcome.OWNER_APPROVED)),
+            recorder.events.filter { it.offerId in listOf(6006L, 6201L) }.map { OwnerOutcome(it.offerId, it.outcome) },
+        )
+    }
+
+    @Test
     fun `an approval racing a relay ends once`() {
         val owner = client(ApplicationCode.E_SIGNATURE, OWNER_USER)
         val listingAgent = client(ApplicationCode.PARTNER_CENTRAL, 12L) // B
@@ -146,7 +191,7 @@ class OfferAcceptanceTest : AbstractOwnerAnswerEndpointTest() {
         )
 
         assertEquals(listOf(HttpStatus.OK, HttpStatus.CONFLICT), responses.map { it.statusCode }.sortedBy { status -> status.value() })
-        assertEquals(1, signatureCount(6006))
+        assertEquals(1, ownerSignatureCount(6006))
         val event = recorder.events.single { it.offerId == 6006L }
         when (status(6006)) {
             "OWNER_APPROVED" -> {
