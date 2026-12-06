@@ -160,6 +160,33 @@ class GetListingEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `public - under offer`() {
+        anonymousUser = true
+        val body = rest.getForEntity("/v1/listings/107", String::class.java).body!!
+
+        assertTrue(body.contains("\"underOffer\":true"), body)
+        assertFalse(body.contains("\"mandateStatus\""), body)
+        assertFalse(body.contains("\"offers\""), body)
+    }
+
+    @Test
+    fun `public - not under offer`() {
+        anonymousUser = true
+        val response = rest.getForEntity("/v1/listings/100", GetListingResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertFalse(response.body!!.listing.underOffer)
+    }
+
+    @Test
+    fun `public - sold and rented are not under offer`() {
+        anonymousUser = true
+
+        assertFalse(rest.getForEntity("/v1/listings/103", GetListingResponse::class.java).body!!.listing.underOffer)
+        assertFalse(rest.getForEntity("/v1/listings/104", GetListingResponse::class.java).body!!.listing.underOffer)
+    }
+
+    @Test
     fun `public - not published, not found without a token`() {
         anonymousUser = true
 

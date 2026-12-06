@@ -28,6 +28,10 @@
   var isSale = params.get('sale') === '1' || isBuilding;
   var listingState = params.get('state');
   var isSold = isSale && listingState === 'sold';
+  // #517: ?state=under-offer is the under-offer state (a sale combines it with ?sale=1 or ?building=1): the alert,
+  // the price-card badge and note and the fixed-bar badge appear, the listing stays published and visitable, and
+  // the document title names the state. Every word is in the markup; this only reveals it, and never on a SOLD page.
+  var isUnderOffer = listingState === 'under-offer' && !isSold;
   // #380: the interest popup's POST was refused on the e-mail (400 EMAIL_ADDRESS_INVALID). The page comes back with
   // #visit open, the typed values and the shared sentence under the flagged e-mail; -empty leaves the other fields
   // blank (the visitor only typed the e-mail). The global popup message is not shown for either. Only this listing
@@ -49,6 +53,13 @@
   }
 
   function initListingVariant() {
+    // #517: the document title names the under-offer state (… — Sous offre — Douala | Ndopify); the canonical URL
+    // and description stay the listing's, as the sold page's do.
+    function addUnderOfferTitle() {
+      if (isUnderOffer && document.querySelector('[data-listing-page]')) {
+        document.title = document.title.replace(' — Douala | Ndopify', ' — Sous offre — Douala | Ndopify');
+      }
+    }
     showAll('[data-rental-only]', !isSale);
     showAll('[data-sale-only]', isSale);
     // A sale has one property at a time: the villa's blocks, or the building's.
@@ -56,6 +67,7 @@
     showAll('[data-building-only]', isBuilding);
     showAll('[data-no-building]', !isBuilding);
     showAll('[data-sold-only]', isSold);
+    showAll('[data-under-offer-only]', isUnderOffer);
     if (isSold) {
       showAll('[data-interest-cta]', false);
       showAll('[data-price-terms]', false);
@@ -65,7 +77,10 @@
       var popup = document.getElementById('visit');
       if (popup) popup.hidden = true;
     }
-    if (!isSale) return;
+    if (!isSale) {
+      addUnderOfferTitle();
+      return;
+    }
     // annonce.html only: the property's tab title, its description and the photo viewer's label
     if (document.querySelector('[data-listing-page]')) {
       var description = document.querySelector('meta[name="description"]');
@@ -84,6 +99,7 @@
         }
       }
     }
+    addUnderOfferTitle();
     var lightbox = document.querySelector('[data-lightbox]');
     if (lightbox) lightbox.setAttribute('aria-label', isBuilding ? "Photos de l'immeuble" : 'Photos du bien');
   }

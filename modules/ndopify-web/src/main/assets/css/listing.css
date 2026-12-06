@@ -202,6 +202,23 @@
 .terms-table tr:nth-child(even) > * { background: var(--surface-low); }
 .terms-note { margin-top: var(--space-lg); font-size: 0.875rem; }
 
+/* #517: the under-offer notice — the info alert read before the listing's sections. */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  margin-bottom: var(--space-xl);
+  padding: var(--space-lg) var(--space-xl);
+  border: 1px solid;
+}
+.alert p { margin: 0; }
+.alert > div > * + * { margin-top: var(--space-sm); }
+.alert__title { font-weight: 600; }
+.alert--info {
+  background: var(--color-bg-info);
+  color: var(--color-text-info);
+  border-color: var(--color-border-info);
+}
 
 .gallery__item:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--space-md); }
 
@@ -211,12 +228,21 @@
   border-radius: var(--space-lg);
   padding: var(--space-xl);
 }
+.price-card__status { margin-bottom: var(--space-md); }
 .price-card__price { margin-bottom: var(--space-lg); }
 .price-card__price strong { font-family: var(--font-heading); font-size: var(--h3-size); }
 .price-card__terms { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
 .price-card__cta { width: 100%; }
 .price-card__ask { margin-top: var(--space-md); }
 .price-card__hint { font-size: 0.875rem; text-align: center; margin: var(--space-lg) auto 0; }
+.price-card__note {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-border-info);
+  background: var(--color-bg-info);
+  color: var(--color-text-info);
+  font-size: 0.875rem;
+}
 
 /* Fixed call-to-action bar, below 1024px only */
 .cta-bar {

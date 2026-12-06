@@ -43,6 +43,16 @@ data class ListingPage(
     val countryCode: String,
     /** "Ce bien a été loué le …" for a closed listing's meta description (and the closed-state flag); null while on the market. */
     val closedNotice: String? = null,
+    /** True while the listing is under offer (#517): derived on each read, never stored, and never for a closed listing — the closed state wins. */
+    val underOffer: Boolean = false,
+    /** "Sous offre", the word that always carries the under-offer notice on the public page; null when not under offer. */
+    val underOfferLabel: String? = null,
+    /** The alert's sentence on the public page: an offer was accepted, the listing stays visible and visitable, and no new offer is taken. */
+    val underOfferNotice: String? = null,
+    /** The price card's short note, with the same truth in one sentence. */
+    val underOfferNote: String? = null,
+    /** The document and social title: [title] with " — Sous offre" appended while under offer; [title] itself is unchanged. */
+    val documentTitle: String = title,
 )
 
 data class Photo(

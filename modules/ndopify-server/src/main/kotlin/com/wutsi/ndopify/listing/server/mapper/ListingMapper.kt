@@ -7,6 +7,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
 import com.wutsi.ndopify.listing.server.image.ListingImages
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.platform.image.ImageService
 import org.springframework.stereotype.Service
 
@@ -29,6 +30,7 @@ class ListingMapper(private val imageService: ImageService) {
             propertyCategory = entity.propertyCategory,
             listingType = entity.listingType,
             status = entity.status,
+            underOffer = entity.mandate.status == MandateStatus.UNDER_OFFER,
             cityId = entity.cityId,
             neighborhoodId = entity.neighborhoodId,
             landmark = entity.landmark,

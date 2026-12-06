@@ -409,6 +409,67 @@ class ListingTemplateTest {
     }
 
     @Test
+    fun `under offer listing shows the state and keeps the visit action`() {
+        val doc = render(page(listing = listing.copy(underOffer = true)))
+
+        assertEquals("Sous offre", doc.selectFirst(".alert .alert__title")?.text())
+        assertEquals(
+            "Une offre a été acceptée par le propriétaire. L'annonce reste visible et les visites continuent ; " +
+                "aucune nouvelle offre n'est acceptée.",
+            doc.selectFirst(".alert p:not(.alert__title)")?.text(),
+        )
+        assertEquals("Sous offre", doc.selectFirst(".price-card__status .badge")?.text())
+        assertEquals(
+            "Une offre a été acceptée. L'annonce reste visible et visitable ; aucune nouvelle offre n'est acceptée.",
+            doc.selectFirst(".price-card__note")?.text(),
+        )
+        assertEquals("Sous offre", doc.selectFirst(".cta-bar .badge")?.text())
+        assertEquals("Appartement meublé 2 chambres à Bonapriso — Sous offre | Ndopify Cameroun", doc.title())
+        assertEquals(
+            "Appartement meublé 2 chambres à Bonapriso — Sous offre",
+            doc.selectFirst("meta[property=og:title]")?.attr("content"),
+        )
+        assertEquals("175K FCFA / mois", doc.selectFirst(".price-card__price")?.text())
+        assertEquals("Contacter l'agent", doc.selectFirst(".price-card__cta")?.text())
+        assertNotNull(doc.selectFirst("#visit form[action='/listings/123/interest']"))
+        // The alert is read before the listing's sections (document order, A11Y-1)
+        assertTrue(
+            doc.selectFirst(".alert")!!.elementSiblingIndex() <
+                doc.selectFirst(".key-facts")!!.elementSiblingIndex(),
+        )
+    }
+
+    @Test
+    fun `listing not under offer has no state and no notice`() {
+        val doc = render()
+
+        assertNull(doc.selectFirst(".alert"))
+        assertNull(doc.selectFirst(".price-card__status"))
+        assertNull(doc.selectFirst(".price-card__note"))
+        assertNull(doc.selectFirst(".cta-bar .badge"))
+        assertEquals("Appartement meublé 2 chambres à Bonapriso | Ndopify Cameroun", doc.title())
+    }
+
+    @Test
+    fun `closed listing keeps its closed state and no under-offer notice`() {
+        val doc = render(
+            page(
+                listing = listing.copy(
+                    underOffer = true,
+                    status = ListingStatus.RENTED,
+                    closedAt = Date.from(LocalDate.of(2026, 10, 12).atStartOfDay(ZoneId.of("Africa/Douala")).toInstant()),
+                ),
+            ),
+        )
+
+        assertEquals("Loué le 12 oct. 2026", doc.selectFirst(".listing__badges .badge")?.text())
+        assertNull(doc.selectFirst(".alert"))
+        assertNull(doc.selectFirst(".price-card__status"))
+        assertNull(doc.selectFirst(".price-card__note"))
+        assertNull(doc.selectFirst(".price-card__cta"))
+    }
+
+    @Test
     fun `the visit form posts to the listing interest endpoint`() {
         val doc = render()
         val form = doc.selectFirst("form[data-listing-interest-form]")!!
