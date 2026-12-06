@@ -159,7 +159,7 @@ class MandateCardsTest {
         val card = card(
             mandate = mandate,
             listings = mapOf(201L to ListingSummary(id = 501, mandateId = 201, status = ListingStatus.PUBLISHED)),
-            stats = mapOf(501L to ListingStats(501, 2, 0, 3)),
+            stats = mapOf(501L to ListingStats(501, 2, 0, 3, 2)),
         )
 
         assertEquals("Propriétaire · Maison", card.title)
@@ -168,7 +168,7 @@ class MandateCardsTest {
             listOf("Secteur" to "Bonapriso", "Loyer" to "250K\u00a0FCFA / mois", "Disponibilité" to "Dans 1 à 3\u00a0mois"),
             card.facts,
         )
-        assertEquals("2 personnes intéressées · 3 visites", card.stats)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 2\u00A0offres", card.stats)
     }
 
     /** A landlord's signed mandate (203), with [listing] as the listings' search returns it. */
@@ -183,7 +183,7 @@ class MandateCardsTest {
     fun `listing published - activity`() {
         val published = ListingSummary(id = 501, mandateId = 203, status = ListingStatus.PUBLISHED)
 
-        assertEquals("2 personnes intéressées · 3 visites", listed(published, mapOf(501L to ListingStats(501, 2, 1, 2))).stats)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres", listed(published, mapOf(501L to ListingStats(501, 2, 1, 2, 3))).stats)
         assertEquals(
             "Aucune personne intéressée pour l'instant · Aucune visite",
             listed(published, mapOf(501L to ListingStats(501, 0, 0, 0))).stats,
@@ -258,10 +258,10 @@ class MandateCardsTest {
         val approved = MANDATE.copy(status = MandateStatus.APPROVED)
         val card = card(
             mandate = approved,
-            mandateStats = mapOf(201L to MandateStats(201, properties = 3, interested = 1, upcomingVisits = 1, completedVisits = 2)),
+            mandateStats = mapOf(201L to MandateStats(201, properties = 3, interested = 1, upcomingVisits = 1, completedVisits = 2, offers = 2)),
         )
 
-        assertEquals("3 biens · 1 intéressé · 3 visites", card.searchStats?.label)
+        assertEquals("3\u00A0biens · 1\u00A0intéressé · 3\u00A0visites · 2\u00A0offres", card.searchStats?.label)
         assertEquals("/mandates/201#matches-title", card.searchStats?.url)
     }
 

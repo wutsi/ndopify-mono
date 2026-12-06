@@ -131,7 +131,7 @@ object MatchRules {
     fun interest(accepted: Int): String =
         when (accepted) {
             0 -> "Aucune personne intéressée pour l'instant"
-            else -> "$accepted " + plural(accepted, "personne intéressée", "personnes intéressées")
+            else -> "$accepted\u00A0" + plural(accepted, "personne intéressée", "personnes intéressées")
         }
 
     /** "95 %", with a no-break space. */

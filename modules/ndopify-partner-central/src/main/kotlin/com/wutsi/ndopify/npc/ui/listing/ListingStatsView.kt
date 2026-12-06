@@ -4,10 +4,18 @@ import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
 
-/** A published listing's activity: who it interested and its visits. */
-data class ListingStatsView(val interest: String, val visits: VisitStats?) {
-    /** "2 personnes intéressées · 3 visites"; the visits are left out when they can't be read. */
-    val label: String get() = listOfNotNull(interest, visits?.totalLabel).joinToString(" · ")
+/** A published listing's activity: who it interested, its visits and the offers it received. */
+data class ListingStatsView(val interest: String, val visits: VisitStats?, val offers: Int) {
+    /**
+     * "2 personnes intéressées · 3 visites · 3 offres"; the visits are left out when they can't be read, and a zero
+     * segment is left out.
+     */
+    val label: String
+        get() = listOfNotNull(
+            interest,
+            visits?.totalLabel,
+            offers.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "offre", "offres") },
+        ).joinToString(" · ")
 
     companion object {
         /** Null when the stats can't be had: the line is then left out. */
@@ -15,7 +23,10 @@ data class ListingStatsView(val interest: String, val visits: VisitStats?) {
             ListingStatsView(
                 interest = MatchRules.interest(it.interested),
                 visits = VisitStats(it.upcomingVisits, it.completedVisits),
+                offers = it.offers,
             )
         }
+
+        private fun plural(count: Int, one: String, many: String): String = if (count > 1) many else one
     }
 }

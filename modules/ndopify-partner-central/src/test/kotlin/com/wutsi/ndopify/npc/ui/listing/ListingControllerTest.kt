@@ -177,7 +177,7 @@ class ListingControllerTest {
 
         val view = model(mvc.perform(get("/listings/501")).andReturn())["listing"] as ListingView
 
-        assertEquals("2 personnes intéressées · 3 visites", view.stats)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", view.stats)
     }
 
     @Test
