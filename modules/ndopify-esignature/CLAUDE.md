@@ -1,6 +1,6 @@
 # ndopify-esignature
 
-Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page and the buyer's offer page, a Spring Boot + Thymeleaf BFF with
+Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page and the offer page, a Spring Boot + Thymeleaf BFF with
 no database that talks to `ndopify-server` over REST. Its infrastructure (`TenantContext`, `TenantFormatter`, the REST
 interceptors, `NdTenantClient`, the access-token and JWT classes) comes from `ndopify-web-core` (package
 `com.wutsi.ndopify.web.core`); it depends on `ndopify-dto` and `ndopify-web-core` only, never on partner-central.
@@ -50,7 +50,7 @@ a template test asserting it isn't rendered.
   account menu. `TenantAdvice` is restricted to `ui/`: the health probe must answer without a tenant lookup.
 - `client/ndopify/` holds the ndopify-server clients: `NdOtpClient` / `NdAuthClient` (as Partner Central's),
   `NdContractClient` (get, search incl. `contract-party-id`, `sign`, `getSignature`), `NdOfferClient` (`getByLink`, null
-  on a 404; `sign`, `refuse`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`), `NdListingClient` /
+  on a 404; `sign`, `refuse`, `approve`, `refuseByOwner`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`), `NdListingClient` /
   `NdLocationClient` (the offer page's property line only); the global `NdTenantClient` is web-core's.
   `client/ContractContentClient` downloads the contract's `contentUrl`: HTML only, sanitized with Jsoup
   `Safelist.relaxed()` (the page renders it with `th:utext`), null on any failure (the page then can't sign), through
@@ -105,7 +105,7 @@ a template test asserting it isn't rendered.
   it. It shows only the contract number, the signer's legal name, the date and time (`TenantFormatter`) and the hash:
   never add more, and no link to the signed PDF (whoever has a QR code, ex: a photo of one page, would get the whole
   contract).
-- The buyer's offer page is `OfferSignController` (`ui/offer/`), one page (`templates/offer.html`, view model
+- The offer page is `OfferSignController` (`ui/offer/`), one page (`templates/offer.html`, view model
   `OfferSignView` in `view`, plus `linkId`), all under `/offers/{linkId}` (the offer's random link id, never its
   number). Signed out, nothing of the offer: the same e-mail → code steps as the contract page (`SignInSteps`, link key
   `offer:{linkId}`, so a sign-in started from a contract link never opens an offer's code step, nor the other way
