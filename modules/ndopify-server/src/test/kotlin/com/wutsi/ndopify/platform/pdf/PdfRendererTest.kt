@@ -27,6 +27,18 @@ class PdfRendererTest {
     }
 
     @Test
+    fun `render prints an A4 page`() {
+        val (width, height) = Loader.loadPDF(renderer.render("<p>Article 1</p>")).use { doc ->
+            val box = doc.getPage(0).mediaBox
+            box.width.toDouble() to box.height.toDouble()
+        }
+
+        // A4 in points: 210 x 297 mm
+        assertEquals(595.28, width, 0.5)
+        assertEquals(841.89, height, 0.5)
+    }
+
+    @Test
     fun `body drops scripts, comments and the mail chrome`() {
         val body = renderer.body(
             """<html><body><div class="body" style="background-color: #dbeafe">
