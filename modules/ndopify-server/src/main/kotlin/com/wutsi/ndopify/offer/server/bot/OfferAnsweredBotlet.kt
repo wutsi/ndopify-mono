@@ -83,6 +83,12 @@ class OfferAnsweredBotlet(
                 if (listing) "✅ Votre client a accepté l'offre" else "✅ Le propriétaire a accepté l'offre"
             OfferOwnerOutcome.OWNER_REFUSED ->
                 if (listing) "❌ Votre client a refusé l'offre" else "❌ Le propriétaire a refusé l'offre"
+            OfferOwnerOutcome.OWNER_EXPIRED ->
+                if (listing) {
+                    "⌛ Votre propriétaire n'a pas répondu à temps à l'offre"
+                } else {
+                    "⌛ Le propriétaire n'a pas répondu à temps à l'offre"
+                }
         }
         val suffix = if (relayed) " (refus relayé par l'agent du bien)" else ""
         return "$answer n° ${offer.number} : ${labels.title(offer.listing)}$suffix"

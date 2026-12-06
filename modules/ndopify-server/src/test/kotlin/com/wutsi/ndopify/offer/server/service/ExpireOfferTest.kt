@@ -2,6 +2,7 @@ package com.wutsi.ndopify.offer.server.service
 
 import com.wutsi.ndopify.offer.server.endpoint.AbstractAnswerOfferEndpointTest
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
+import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.Date
 import kotlin.test.Test
@@ -67,6 +68,49 @@ class ExpireOfferTest : AbstractAnswerOfferEndpointTest() {
         assertEquals("BUYER_SIGNED", status(5003))
         assertNull(expiredAt(5003))
         assertTrue(recorder.events.isEmpty())
+    }
+
+    @Test
+    fun `expires the owner-stage offer with its expiry date and publishes OWNER_EXPIRED`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'WITH_OWNER', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 5003",
+        )
+
+        assertTrue(service.expire(5003))
+
+        assertEquals("EXPIRED", status(5003))
+        assertNotNull(expiredAt(5003))
+        assertEquals(
+            listOf(OfferOwnerOutcome.OWNER_EXPIRED),
+            recorder.events.filter { it.offerId == 5003L }.map { it.outcome },
+        )
+    }
+
+    @Test
+    fun `the run expires both stages`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'WITH_OWNER', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 5003",
+        )
+
+        assertEquals(2, service.expireDue())
+
+        assertEquals("EXPIRED", status(5002)) // the buyer's
+        assertEquals("EXPIRED", status(5003)) // the owner's
+    }
+
+    @Test
+    fun `an owner-stage offer is expired once`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'WITH_OWNER', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 5003",
+        )
+
+        assertTrue(service.expire(5003))
+        assertFalse(service.expire(5003))
+
+        assertEquals(1, recorder.events.count { it.offerId == 5003L })
     }
 
     @Test

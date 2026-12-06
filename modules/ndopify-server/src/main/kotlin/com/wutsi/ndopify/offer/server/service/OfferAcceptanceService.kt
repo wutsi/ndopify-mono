@@ -28,8 +28,9 @@ import java.util.Date
  * approval therefore waits on the listing mandate, re-reads it `UNDER_OFFER` and answers 409
  * [ErrorCode.MANDATE_NOT_APPROVED] without ever touching the winner's offer. Nothing is written before that check, so a
  * caller's signature row is rolled back with the whole transaction (409 [ErrorCode.MANDATE_NOT_APPROVED] if either
- * mandate left `APPROVED`, 409 [ErrorCode.OFFER_NOT_WITH_OWNER] if the offer left `WITH_OWNER`, 404
- * [ErrorCode.OFFER_NOT_FOUND] for an unknown one).
+ * mandate left `APPROVED`, 409 [ErrorCode.OFFER_NOT_WITH_OWNER] if the offer left `WITH_OWNER`, 409
+ * [ErrorCode.OFFER_EXPIRED] if the owner's deadline passed meanwhile, 404 [ErrorCode.OFFER_NOT_FOUND] for an unknown
+ * one).
  *
  * A competing offer that changes between the read and the closing makes its own row's `@Version` stale, so the
  * whole acceptance rolls back (409 `OFFER_VERSION_CONFLICT`): the owner retries rather than accepting twice.
@@ -62,6 +63,10 @@ class OfferAcceptanceService(
         em.refresh(locked)
         if (locked.status != OfferStatus.WITH_OWNER) {
             throw conflict(ErrorCode.OFFER_NOT_WITH_OWNER)
+        }
+        // Re-checked under the lock: a late owner answer loses to the expiry job, whichever ran first
+        if (OfferStatuses.isLate(locked, now)) {
+            throw conflict(ErrorCode.OFFER_EXPIRED)
         }
 
         val accepted = dao.save(locked.copy(status = OfferStatus.OWNER_APPROVED, modifiedAt = now))

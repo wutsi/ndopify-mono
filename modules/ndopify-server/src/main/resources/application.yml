@@ -419,7 +419,7 @@ ndopify:
         owner:
             ttl-days: 7                    # The owner has 7 days from the transmission to answer, then it expires
         expire:
-            cron: "0 0 * * * ?"            # Every hour: offers the buyer didn't answer by their deadline
+            cron: "0 0 * * * ?"            # Every hour: offers the buyer or the owner didn't answer by their deadline
         final-pdf:
             cron: "0 0 * * * ?"            # Every hour: the final PDFs a lost run did not generate
             delay-minutes: 10              # Not before 10 minutes after the answer, the listener's time

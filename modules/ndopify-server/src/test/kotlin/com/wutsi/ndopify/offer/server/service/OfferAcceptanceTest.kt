@@ -210,6 +210,21 @@ class OfferAcceptanceTest : AbstractOwnerAnswerEndpointTest() {
         }
     }
 
+    @Test
+    fun `a late acceptance is OFFER_EXPIRED and writes nothing`() {
+        jdbc.update("UPDATE T_OFFER SET owner_deadline = '2026-01-20 10:00:00' WHERE id = 6006")
+
+        val response = asOwner { approve(LINK_WITH_OWNER) }
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.OFFER_EXPIRED, response.body?.error?.code)
+        assertEquals("WITH_OWNER", status(6006))
+        assertEquals(0, ownerSignatureCount(6006))
+        assertEquals("APPROVED", mandateStatus(SEARCH_MANDATE))
+        assertEquals("APPROVED", mandateStatus(LISTING_MANDATE))
+        assertTrue(recorder.events.none { it.offerId == 6006L })
+    }
+
     private data class OwnerOutcome(val offerId: Long, val outcome: Any)
 
     private fun <T> race(first: () -> T, second: () -> T): List<T> {

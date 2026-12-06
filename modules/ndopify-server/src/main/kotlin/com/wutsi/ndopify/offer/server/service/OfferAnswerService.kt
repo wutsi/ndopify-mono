@@ -95,7 +95,8 @@ class OfferAnswerService(
      * buyer reads from the send on and sees only his own (buyer) answers; the owner reads it once it was transmitted to
      * him (`transmittedAt`) or when a relayed refusal closed it (`OWNER_REFUSED`), and sees both sides'. A never-transmitted
      * offer closed by an acceptance stays hidden from its owner. A late offer ([OfferStatuses.isLate]) reads `EXPIRED`
-     * for the buyer, before the expiry job runs. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (an unknown link, a
+     * for the buyer, and for the owner past his deadline, before the expiry job runs. Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND] (an unknown link, a
      * DRAFT, another tenant's), 401 without a token, 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer or the
      * owner from the e-signature portal, or the owner before the offer reached him).
      */
@@ -196,8 +197,9 @@ class OfferAnswerService(
      * `userAgent` and `contentHash` (as [sign]); 404 [ErrorCode.OFFER_NOT_FOUND]; 401 without a token; 403
      * [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the listing mandate's customer from the e-signature portal); 409
      * [ErrorCode.OFFER_NOT_WITH_OWNER] (not transmitted, already answered, or relayed meanwhile); 409
-     * [ErrorCode.OFFER_CONTENT_MISMATCH]; under the locks 409 [ErrorCode.MANDATE_NOT_APPROVED] (either mandate left
-     * `APPROVED`: nothing is written then, the signature row included). A second approve is a 409.
+     * [ErrorCode.OFFER_CONTENT_MISMATCH]; under the locks 409 [ErrorCode.OFFER_EXPIRED] (past his deadline: nothing is
+     * written) and 409 [ErrorCode.MANDATE_NOT_APPROVED] (either mandate left `APPROVED`: nothing is written then, the
+     * signature row included). A second approve is a 409.
      */
     @Transactional
     fun approve(linkId: String, request: SignOfferRequest) {
@@ -244,7 +246,8 @@ class OfferAnswerService(
      * [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress`, `userAgent`, `contentHash`, `reason`
      * ([OfferRefusalReason.UNKNOWN]) and `comment` (over 1 000); 404 [ErrorCode.OFFER_NOT_FOUND]; 401; 403
      * [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the listing mandate's customer from the e-signature portal); under the
-     * lock 409 [ErrorCode.OFFER_NOT_WITH_OWNER] and 409 [ErrorCode.OFFER_CONTENT_MISMATCH]. A second refusal is a 409.
+     * lock 409 [ErrorCode.OFFER_NOT_WITH_OWNER], 409 [ErrorCode.OFFER_EXPIRED] (past his deadline) and 409
+     * [ErrorCode.OFFER_CONTENT_MISMATCH]. A second refusal is a 409.
      */
     @Transactional
     fun refuseByOwner(linkId: String, request: OwnerRefuseOfferRequest) {
@@ -261,6 +264,9 @@ class OfferAnswerService(
         val owner = access.ensureIsOwner(offer)
         if (offer.status != OfferStatus.WITH_OWNER) {
             throw conflict(ErrorCode.OFFER_NOT_WITH_OWNER)
+        }
+        if (OfferStatuses.isLate(offer, Date(clock.millis()))) {
+            throw conflict(ErrorCode.OFFER_EXPIRED)
         }
         checkContent(offer, request.contentHash)
         val now = toSeconds(clock.millis())
@@ -312,16 +318,15 @@ class OfferAnswerService(
     }
 
     /**
-     * The expiry job's run for the current tenant: every `AWAITING_BUYER` offer past its deadline, oldest first,
-     * [BATCH_SIZE] per run, each [expire]d in its own transaction — one failing is logged (its id only) and the others
-     * go on. Returns how many expired.
+     * The expiry job's run for the current tenant: every `AWAITING_BUYER` offer past its deadline and every
+     * `WITH_OWNER` one past the owner's, oldest first, [BATCH_SIZE] per stage per run, each [expire]d in its own
+     * transaction — one failing is logged (its id only) and the others go on. Returns how many expired.
      */
     fun expireDue(): Int {
-        val ids = dao.findIdsByStatusAndDeadlineBefore(
-            status = OfferStatus.AWAITING_BUYER,
-            now = now(),
-            page = PageRequest.of(0, BATCH_SIZE),
-        )
+        val now = now()
+        val page = PageRequest.of(0, BATCH_SIZE)
+        val ids = dao.findIdsByStatusAndDeadlineBefore(OfferStatus.AWAITING_BUYER, now, page) +
+            dao.findIdsByStatusAndOwnerDeadlineBefore(OfferStatus.WITH_OWNER, now, page)
         return ids.count { id ->
             try {
                 tx.execute { expire(id) } == true
@@ -334,9 +339,10 @@ class OfferAnswerService(
 
     /**
      * Expires one offer: locked first ([OfferRepository.findByIdForUpdate]), then re-checked, so that an offer signed,
-     * refused or withdrawn since the job read it is left alone. An `AWAITING_BUYER` offer past its deadline becomes
-     * `EXPIRED` with its `expiredAt`, and [OfferAnsweredEvent] ([OfferAnswerOutcome.EXPIRED]) is published; returns
-     * false for anything else (unknown, another status, before its deadline). The buyer is not e-mailed.
+     * refused, relayed or withdrawn since the job read it is left alone. A late `AWAITING_BUYER` offer becomes
+     * `EXPIRED` with its `expiredAt` and publishes [OfferAnswerOutcome.EXPIRED]; a late `WITH_OWNER` one becomes
+     * `EXPIRED` and publishes [OfferOwnerOutcome.OWNER_EXPIRED]. Returns false for anything else (unknown, another
+     * status, before the side's deadline). The customers are not e-mailed; the agents are told by the notifier.
      */
     @Transactional
     fun expire(id: Long): Boolean {
@@ -345,7 +351,12 @@ class OfferAnswerService(
         if (!OfferStatuses.isLate(offer, now)) {
             return false
         }
-        close(offer, OfferStatus.EXPIRED, OfferAnswerOutcome.EXPIRED, toSeconds(now.time))
+        val outcome = if (offer.status == OfferStatus.WITH_OWNER) {
+            OfferOwnerOutcome.OWNER_EXPIRED
+        } else {
+            OfferAnswerOutcome.EXPIRED
+        }
+        close(offer, OfferStatus.EXPIRED, outcome, toSeconds(now.time))
         return true
     }
 
@@ -391,7 +402,7 @@ class OfferAnswerService(
     private fun ownerMayRead(offer: OfferEntity): Boolean =
         offer.transmittedAt != null || offer.status == OfferStatus.OWNER_REFUSED
 
-    private fun close(offer: OfferEntity, status: OfferStatus, outcome: OfferAnswerOutcome, now: Date) {
+    private fun close(offer: OfferEntity, status: OfferStatus, outcome: OfferAnsweredOutcome, now: Date) {
         val closed = dao.save(
             offer.copy(
                 status = status,

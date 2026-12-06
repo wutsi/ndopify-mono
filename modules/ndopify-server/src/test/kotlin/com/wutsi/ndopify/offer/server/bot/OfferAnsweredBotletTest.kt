@@ -164,6 +164,26 @@ class OfferAnsweredBotletTest {
     }
 
     @Test
+    fun `the owner's expiry`() {
+        botlet.send(offer, OfferOwnerOutcome.OWNER_EXPIRED, customer, agent, 1000L)
+
+        assertEquals(
+            "⌛ Le propriétaire n'a pas répondu à temps à l'offre n° OFF-2026-000100 : Small apartment",
+            text(),
+        )
+    }
+
+    @Test
+    fun `the owner's expiry to the listing agent`() {
+        botlet.send(offer, OfferOwnerOutcome.OWNER_EXPIRED, customer, listingAgent, 1000L, OfferAnswerSide.LISTING)
+
+        assertEquals(
+            "⌛ Votre propriétaire n'a pas répondu à temps à l'offre n° OFF-2026-000100 : Small apartment",
+            text(),
+        )
+    }
+
+    @Test
     fun `no figure nor comment`() {
         val outcomes: List<OfferAnsweredOutcome> = OfferAnswerOutcome.entries + OfferOwnerOutcome.entries
         outcomes.forEach { outcome ->

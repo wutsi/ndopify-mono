@@ -112,4 +112,11 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
         "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.deadline < :now ORDER BY o.deadline ASC, o.id ASC"
     )
     fun findIdsByStatusAndDeadlineBefore(status: OfferStatus, now: Date, page: Pageable): List<Long>
+
+    /** As [findIdsByStatusAndDeadlineBefore], on the owner's deadline: the expiry job's owner-stage batch. */
+    @Query(
+        "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.ownerDeadline < :now " +
+            "ORDER BY o.ownerDeadline ASC, o.id ASC"
+    )
+    fun findIdsByStatusAndOwnerDeadlineBefore(status: OfferStatus, now: Date, page: Pageable): List<Long>
 }
