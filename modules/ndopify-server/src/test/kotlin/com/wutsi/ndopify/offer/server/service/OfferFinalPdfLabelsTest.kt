@@ -13,22 +13,25 @@ import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
+import com.wutsi.ndopify.offer.server.mapper.OfferMapper
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import java.time.Clock
 import java.time.LocalDate
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OfferFinalPdfLabelsTest {
     private val locationService = mock<LocationService>()
-    private val labels = OfferFinalPdfLabels(locationService)
+    private val labels = OfferFinalPdfLabels(locationService, OfferMapper(mock(), Clock.systemUTC()))
 
     private val tenant = TenantEntity(
         id = 1L,
@@ -39,6 +42,7 @@ class OfferFinalPdfLabelsTest {
         timeFormat = "HH:mm",
         timeZone = "Africa/Douala",
         locales = listOf("fr-CM"),
+        eSignaturePortalUrl = "https://esign.test",
     )
     private val formatter = TenantFormatter(tenant)
 
@@ -51,6 +55,14 @@ class OfferFinalPdfLabelsTest {
         propertyType = PropertyType.APARTMENT,
         cityId = 2370001L,
         neighborhoodId = 42L,
+        landmark = "Derrière la pharmacie",
+        price = 250000,
+        currencyCode = "XAF",
+        pricePeriodicityType = PeriodicityType.MONTHLY,
+        advanceRent = 4,
+        securityDeposit = 3,
+        leaseTerm = 24,
+        availableFrom = LocalDate.parse("2027-01-15"),
     )
     private val offer = OfferEntity(
         id = 12L,
@@ -192,20 +204,100 @@ class OfferFinalPdfLabelsTest {
     }
 
     @Test
-    fun `the property line`() {
-        doReturn(LocationEntity(id = 2370001L, name = "Douala")).whenever(locationService).findByIdOrNull(2370001L)
-        doReturn(LocationEntity(id = 42L, name = "Bonapriso")).whenever(locationService).findByIdOrNull(42L)
-
-        assertEquals("Appartement meublé · Bonapriso, Douala · annonce n° 101", view().propertyLine)
+    fun `the parties are named with their e-mails`() {
+        assertEquals(
+            listOf(
+                OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com"),
+                OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com"),
+            ),
+            view().parties,
+        )
     }
 
     @Test
-    fun `the property line falls back to the property type and omits an unknown place`() {
+    fun `the property section`() {
+        doReturn(LocationEntity(id = 2370001L, name = "Douala")).whenever(locationService).findByIdOrNull(2370001L)
+        doReturn(LocationEntity(id = 42L, name = "Bonapriso")).whenever(locationService).findByIdOrNull(42L)
+
+        val rows = view().property.associate { it.label to it.value }
+
+        assertEquals("n° 101", rows["Annonce"])
+        assertEquals("Appartement meublé", rows["Titre"])
+        assertEquals("Bonapriso, Douala — près de Derrière la pharmacie", rows["Adresse"])
+        assertEquals("250 000 FCFA / mois", rows["Loyer demandé"])
+        assertEquals("4 mois", rows["Avance"])
+        assertEquals("3 mois", rows["Caution"])
+        assertEquals("24 mois", rows["Durée du bail"])
+        assertEquals("15/01/2027", rows["Disponible le"])
+        assertEquals("235 000 FCFA / mois", view().terms.associate { it.label to it.value }["Loyer mensuel"])
+    }
+
+    @Test
+    fun `the property section falls back to the type and omits what is not set`() {
         doReturn(null).whenever(locationService).findByIdOrNull(2370001L)
         doReturn(null).whenever(locationService).findByIdOrNull(42L)
+        val bare = listing.copy(
+            title = "",
+            cityId = -1,
+            neighborhoodId = null,
+            landmark = null,
+            advanceRent = null,
+            securityDeposit = null,
+            leaseTerm = null,
+            availableFrom = null,
+        )
 
-        val untitled = listing.copy(title = "")
-        assertEquals("Appartement · annonce n° 101", view(listing = untitled).propertyLine)
+        val rows = view(listing = bare).property.associate { it.label to it.value }
+
+        assertEquals("Appartement", rows["Titre"])
+        assertFalse(rows.containsKey("Adresse"))
+        assertFalse(rows.containsKey("Avance"))
+        assertFalse(rows.containsKey("Caution"))
+        assertFalse(rows.containsKey("Durée du bail"))
+        assertFalse(rows.containsKey("Disponible le"))
+        assertEquals("250 000 FCFA / mois", rows["Loyer demandé"])
+    }
+
+    @Test
+    fun `the buyer's and the owner's approvals carry a QR code`() {
+        val view = view()
+        assertTrue(view.buyerSignature.qrCodeDataUri!!.startsWith("data:image/png;base64,"))
+        assertTrue(view.ownerSignature.qrCodeDataUri!!.startsWith("data:image/png;base64,"))
+    }
+
+    @Test
+    fun `a refusal carries no QR code`() {
+        val refused = owner.copy(
+            decision = OfferSignatureDecision.REFUSED,
+            signatureHash = null,
+            reason = OfferRefusalReason.TERMS,
+        )
+
+        val view = view(owner = refused)
+
+        assertNull(view.ownerSignature.qrCodeDataUri)
+        assertNotNull(view.buyerSignature.qrCodeDataUri)
+    }
+
+    @Test
+    fun `a relayed refusal names the owner but prints no QR and names no agent`() {
+        val relayed = owner.copy(
+            decision = OfferSignatureDecision.REFUSED,
+            signatureHash = null,
+            reason = OfferRefusalReason.PRICE,
+            comment = "Trop cher.",
+            relayed = true,
+            relayedByName = "Kim Possible",
+        )
+
+        val view = view(owner = relayed)
+
+        assertEquals("Proprietaire Secret", view.parties.last().name)
+        assertEquals("owner@example.com", view.parties.last().email)
+        assertNull(view.ownerSignature.qrCodeDataUri)
+        assertNull(view.ownerSignature.hash)
+        assertEquals("Refus déclaré par l'agent du bien, pour le compte du propriétaire.", view.ownerSignature.method)
+        assertFalse(view.toString().contains("Kim Possible"))
     }
 
     @Test
@@ -217,8 +309,13 @@ class OfferFinalPdfLabelsTest {
         assertEquals("Ndopify", view.tenantName)
         assertEquals("OFF-2026-000042", view.offerNumber)
         assertEquals(formatter.date(owner.decidedAt), view.documentDate)
-        assertEquals("Sandrine Eboa", view.buyerName)
-        assertEquals("Le propriétaire du bien (identité non reproduite)", view.ownerRole)
+        assertEquals(
+            listOf(
+                OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com"),
+                OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com"),
+            ),
+            view.parties,
+        )
 
         assertEquals("Accord de l'acheteur", view.buyerSignature.label)
         assertEquals("Sandrine Eboa", view.buyerSignature.legalName)
@@ -236,8 +333,6 @@ class OfferFinalPdfLabelsTest {
             "Signée électroniquement depuis le lien reçu par e-mail, après vérification par code.",
             view.ownerSignature.method,
         )
-        assertFalse(view.toString().contains("Proprietaire Secret"), "the owner's identity never prints")
-        assertFalse(view.toString().contains("owner@example.com"))
         assertEquals(
             "Document généré par Ndopify. Une copie est envoyée à chaque client. " +
                 "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
@@ -262,37 +357,12 @@ class OfferFinalPdfLabelsTest {
         assertEquals("Conditions", view.ownerSignature.reason)
         assertEquals("Je veux un bail de 2 ans minimum.", view.ownerSignature.comment)
         assertNull(view.ownerSignature.hash)
+        assertNull(view.ownerSignature.qrCodeDataUri)
         assertEquals(
             "Réponse donnée depuis le lien reçu par e-mail, après vérification par code.",
             view.ownerSignature.method,
         )
         assertTrue(view.disclaimer.contains("Le refus met fin à cette offre"))
-    }
-
-    @Test
-    fun `a relayed refusal is role-only`() {
-        val relayed = owner.copy(
-            decision = OfferSignatureDecision.REFUSED,
-            signatureHash = null,
-            reason = OfferRefusalReason.PRICE,
-            comment = "Trop cher.",
-            relayed = true,
-            relayedByName = "Kim Possible",
-        )
-
-        val view = view(owner = relayed)
-
-        assertEquals("Refusée", view.ownerSignature.decision)
-        assertEquals("Prix", view.ownerSignature.reason)
-        assertEquals(
-            "Refus déclaré par l'agent du bien, pour le compte du propriétaire.",
-            view.ownerSignature.method,
-        )
-        assertNull(view.ownerSignature.hash)
-        assertNull(view.ownerSignature.legalName)
-        assertTrue(view.ownerSignature.relayed)
-        assertFalse(view.toString().contains("Kim Possible"), "the relaying agent is never named")
-        assertFalse(view.toString().contains("Proprietaire Secret"))
     }
 
     @Test

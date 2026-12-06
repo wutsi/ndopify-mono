@@ -29,6 +29,7 @@ class OfferFinalPdfRendererTest {
         method = "Signé électroniquement depuis le lien reçu par e-mail, après vérification par code.",
         hash = hash,
         relayed = false,
+        qrCodeDataUri = null,
     )
 
     private fun ownerSignature(
@@ -48,11 +49,16 @@ class OfferFinalPdfRendererTest {
         method = method,
         hash = hash,
         relayed = relayed,
+        qrCodeDataUri = null,
     )
 
     private fun view(
         title: String = "Offre de location — décision du propriétaire",
         listingType: String = "Location",
+        property: List<OfferFinalPdfRow> = listOf(
+            OfferFinalPdfRow("Annonce", "n° 101"),
+            OfferFinalPdfRow("Titre", "Appartement meublé"),
+        ),
         terms: List<OfferFinalPdfRow> = listOf(
             OfferFinalPdfRow("Loyer mensuel", "235 000 FCFA / mois"),
             OfferFinalPdfRow("Avance", "3 mois"),
@@ -75,9 +81,11 @@ class OfferFinalPdfRendererTest {
         documentDate = "13/12/2026",
         offerNumber = "OFF-2026-000042",
         listingType = listingType,
-        propertyLine = "Appartement meublé · Bonapriso, Douala · annonce n° 101",
-        buyerName = "Sandrine Eboa",
-        ownerRole = "Le propriétaire du bien (identité non reproduite)",
+        parties = listOf(
+            OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com"),
+            OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com"),
+        ),
+        property = property,
         terms = terms,
         documents = documents,
         hasDocuments = hasDocuments,
