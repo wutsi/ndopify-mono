@@ -23,7 +23,7 @@ INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
     (20, 1, 200, 2370201),
     (90, 2, 900, 2370201);
 
--- 1, 2, 3: mandates of agent 20   9: other tenant   6, 7: the two buildings
+-- 1, 2, 3: mandates of agent 20   9: other tenant   6, 7: the two buildings   8: under offer
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, property_category, status, mandate_type, listing_type, city_id,
     price, price_periodicity_type, currency_code
@@ -35,7 +35,8 @@ INSERT INTO T_MANDATE(
     (4, 1, 10, 20, 'RESIDENTIAL', 'CLOSED', 'LISTING', 'SALE', 2220957, 80000000, 'NONE', 'XAF'),
     (5, 1, 10, 20, 'RESIDENTIAL', 'CLOSED', 'LISTING', 'RENTAL', 2370201, 150000, 'MONTHLY', 'XAF'),
     (6, 1, 10, 20, 'COMMERCIAL', 'APPROVED', 'LISTING', 'RENTAL', 2370201, 900000, 'MONTHLY', 'XAF'),
-    (7, 1, 10, 20, 'COMMERCIAL', 'APPROVED', 'LISTING', 'SALE', 2220957, 240000000, 'NONE', 'XAF');
+    (7, 1, 10, 20, 'COMMERCIAL', 'APPROVED', 'LISTING', 'SALE', 2220957, 240000000, 'NONE', 'XAF'),
+    (8, 1, 10, 20, 'RESIDENTIAL', 'UNDER_OFFER', 'LISTING', 'RENTAL', 2370201, 150000, 'MONTHLY', 'XAF');
 
 -- 100: published apartment in Bastos   101: draft house in Mvan   102: published, for sale in Douala   900: other tenant
 INSERT INTO T_LISTING(
@@ -130,6 +131,18 @@ INSERT INTO T_LISTING(
     (106, 1, 0, 6, 20, 'COMMERCIAL', 'RENTAL', 'PUBLISHED', 2370201, 111,
      'BUILDING', 850, 3, 12,
      900000, 'XAF', 'MONTHLY',
+     '2026-10-01 10:00:00', '2026-10-01 10:00:00', '2026-10-01 10:00:00');
+
+-- 107: a published rental whose mandate is under offer
+INSERT INTO T_LISTING(
+    id, tenant_id, version, mandate_id, agent_id, property_category, listing_type, status, city_id, neighborhood_id,
+    property_type, area, levels, units,
+    price, currency_code, price_periodicity_type,
+    created_at, modified_at, published_at
+) VALUES
+    (107, 1, 0, 8, 20, 'RESIDENTIAL', 'RENTAL', 'PUBLISHED', 2370201, 111,
+     'APARTMENT', 75, 1, NULL,
+     150000, 'XAF', 'MONTHLY',
      '2026-10-01 10:00:00', '2026-10-01 10:00:00', '2026-10-01 10:00:00');
 
 INSERT INTO T_LISTING_IMAGE(id, tenant_id, listing_id, path, url, status) VALUES

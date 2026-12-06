@@ -2,6 +2,8 @@ package com.wutsi.ndopify.listing.server.mapper
 
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.listing.server.domain.ListingImageEntity
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.platform.image.ImageService
 import com.wutsi.ndopify.platform.image.ImageServiceLocal
 import com.wutsi.ndopify.platform.image.Transformation
@@ -34,6 +36,20 @@ class ListingMapperTest {
 
         assertTrue(dto.variants.all { it.url == url })
         assertEquals(url, dto.socialUrl)
+    }
+
+    @Test
+    fun `toListing maps the mandate's under-offer state`() {
+        val mapper = ListingMapper(ImageServiceLocal())
+
+        assertTrue(
+            mapper.toListing(
+                ListingEntity(mandate = MandateEntity(status = MandateStatus.UNDER_OFFER)),
+                emptyList(),
+                includeExactLocation = true,
+            ).underOffer,
+        )
+        assertFalse(mapper.toListing(ListingEntity(), emptyList(), includeExactLocation = true).underOffer)
     }
 
     @Test
