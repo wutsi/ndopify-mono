@@ -150,6 +150,7 @@ class OfferTemplateTest {
         assertNull(panel.selectFirst(".btn--danger"))
         assertNull(panel.selectFirst("[data-offer-delete]"))
         assertEquals(TenantFixtures.FORMATTER.date(OfferFixtures.CREATED), plain(panel.selectFirst(".signature-list dd")))
+        assertNull(page.selectFirst("[data-offer-signatures]"))
 
         assertEquals(
             "/mandates/204#matches-title",
@@ -404,40 +405,34 @@ class OfferTemplateTest {
     }
 
     @Test
-    fun `a signed offer shows the buyer's signature and its QR code`() {
-        otherListingAgent()
+    fun `a signed offer shows its signature in a Signature section, not in the panel`() {
         withOffer(OfferFixtures.SIGNED_OFFER)
 
         val page = render(get("/offers/8002"))
 
-        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
-        assertEquals("À transmettre", tag.text())
-        assertTrue(tag.hasClass("status-tag--warning"))
-        val panel = page.selectFirst("[data-offer-panel]")!!
-        assertEquals("Signée par votre client", panel.selectFirst("h2")?.text())
-        assertEquals(
-            "Sandrine Eboa a signé ces conditions, qui ne changent plus. Envoyez-la à l'agent du bien, qui la " +
-                "transmettra au propriétaire.",
-            plain(panel.selectFirst("p")),
-        )
-        assertEquals(
-            listOf("Envoyée au client", "Signature de votre client"),
-            rows(panel).map { it.first },
-        )
-        val proof = panel.selectFirst(".signature-qr")!!
-        val qr = proof.selectFirst("a.signature-qr__code")!!
-        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, qr.attr("href"))
-        val img = qr.selectFirst("img")!!
+        val section = page.selectFirst("section[data-offer-signatures]")!!
+        assertEquals("Signature", section.selectFirst("h2")?.text())
+        assertTrue(section.previousElementSibling()!!.hasAttr("data-offer-sheet"))
+        assertTrue(section.nextElementSibling()!!.hasAttr("data-offer-danger"))
+        val block = section.selectFirst("article.signature")!!
+        assertTrue(block.hasClass("card"))
+        assertEquals("Votre client", block.selectFirst("h3")?.text())
+        val link = block.selectFirst("a.signature-qr__code")!!
+        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, link.attr("href"))
+        val img = link.selectFirst("img")!!
         assertEquals(OfferFixtures.SIGNATURE.qrCodeUrl, img.attr("src"))
-        assertEquals("Vérifier la signature (QR code)", img.attr("alt"))
+        assertEquals("96", img.attr("width"))
+        assertEquals("96", img.attr("height"))
+        assertEquals("Vérifier la signature de Sandrine Eboa (QR code)", img.attr("alt"))
+        assertNull(link.selectFirst(".signature-qr__label"))
         assertEquals(
             listOf("Sandrine Eboa", "Signée le " + dateTime(OfferFixtures.DECIDED), "Hash : ${OfferFixtures.HASH}"),
-            proof.select(".signature-qr__lines p").map { plain(it) },
+            block.select(".signature-qr__lines p").map { plain(it) },
         )
-        assertEquals(OfferFixtures.HASH, proof.selectFirst(".hash")?.text())
-        assertTrue(page.text().contains("Envoyer à l'agent du bien"))
-        assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
-        assertNotNull(page.selectFirst("a[data-offer-withdraw]"))
+        val panel = page.selectFirst("[data-offer-panel]")!!
+        assertNull(panel.selectFirst(".signature-qr"))
+        assertNull(panel.selectFirst(".signature__name"))
+        assertEquals(listOf("Envoyée au client"), rows(panel).map { it.first })
 
         val form = render(get("/offers/8002").param("withdraw", "1")).selectFirst("form[data-offer-withdraw-form]")!!
         assertEquals(
@@ -445,6 +440,54 @@ class OfferTemplateTest {
                 "offre. Définitif.",
             plain(form.selectFirst("p")),
         )
+    }
+
+    @Test
+    fun `each signed signature is one block, in server order`() {
+        val second = OfferFixtures.SIGNATURE.copy(legalName = "Mme Ngo Bassong")
+        withOffer(OfferFixtures.SIGNED_OFFER.copy(signatures = listOf(OfferFixtures.SIGNATURE, second)))
+
+        val blocks = render(get("/offers/8002")).select("[data-offer-signatures] article.signature")
+
+        assertEquals(2, blocks.size)
+        assertEquals(
+            listOf("Sandrine Eboa", "Mme Ngo Bassong"),
+            blocks.map { plain(it.selectFirst(".signature__name")) },
+        )
+        assertEquals(
+            listOf(
+                "Vérifier la signature de Sandrine Eboa (QR code)",
+                "Vérifier la signature de Mme Ngo Bassong (QR code)",
+            ),
+            blocks.map { it.selectFirst("img")?.attr("alt") },
+        )
+    }
+
+    @Test
+    fun `an offer without a signed signature has no Signature section`() {
+        listOf(
+            OfferFixtures.AWAITING_OFFER,
+            OfferFixtures.REFUSED_OFFER,
+            OfferFixtures.EXPIRED_OFFER,
+            OfferFixtures.WITHDRAWN_OFFER,
+        ).forEach {
+            withOffer(it)
+            assertNull(render(get("/offers/8002")).selectFirst("[data-offer-signatures]"), it.status.name)
+        }
+    }
+
+    @Test
+    fun `a signature without a QR renders its details and no link`() {
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                signatures = listOf(OfferFixtures.SIGNATURE.copy(qrCodeUrl = null, verifyUrl = null)),
+            ),
+        )
+
+        val block = render(get("/offers/8002")).selectFirst("[data-offer-signatures] article.signature")!!
+
+        assertNull(block.selectFirst("a.signature-qr__code"))
+        assertNotNull(block.selectFirst(".signature-qr__lines"))
     }
 
     @Test

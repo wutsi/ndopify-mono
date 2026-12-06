@@ -8,8 +8,9 @@
       place of its actions (a server-rendered POST form naming the buyer and the deadline date), with no danger zone
       while it is open. A refused send ("blocked") is a warning flash with the reason and the way back, and the draft
       keeps only its deletion;
-    - awaiting the buyer / signed by him: the send date and time, the deadline (a date only) or the buyer's signature
-      (QR code, name, date and time, hash); "Retirer l'offre" in the danger zone;
+    - awaiting the buyer / signed by him: the send date and time, the deadline (a date only); "Retirer l'offre" in the
+      danger zone. Every signed signature is a block of the Signature section (#543), after the sheet and before the
+      danger zone: the QR code that opens the public check page, the signer, the date and time and the hash;
     - refused by the buyer, expired, withdrawn: a closed-offer alert with its dates, the buyer's "Précisions" and
       "Faire une nouvelle offre" back to the same accepted match.
     The danger zone is the page's last section (DESIGN.md, Destructive actions, Danger zone (placement); the mandate
@@ -213,21 +214,6 @@
                             <dt class="review__term">Envoyée au client</dt>
                             <dd class="review__value" th:text="${offer.sentAt}">9 déc. 2026 à 14:32</dd>
                         </div>
-                        <div class="review__item" th:if="${offer.buyerSignature}" th:with="sig=${offer.buyerSignature}">
-                            <dt class="review__term">Signature de votre client</dt>
-                            <dd class="review__value">
-                                <div class="signature-qr" data-offer-signature>
-                                    <a class="signature-qr__code" th:if="${sig.qrCodeUrl}"
-                                       th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}"><img th:src="${sig.qrCodeUrl}"
-                                            width="96" height="96" alt="Vérifier la signature (QR code)"></a>
-                                    <div class="signature-qr__lines">
-                                        <p th:text="${sig.legalName}">Sandrine Eboa</p>
-                                        <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
-                                        <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                                    </div>
-                                </div>
-                            </dd>
-                        </div>
                     </dl>
                 </section>
 
@@ -238,21 +224,6 @@
                     <p>Envoyée à l'agent du bien le <span th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la
                         transmet au propriétaire, et l'offre ne se retire plus.</p>
                     <dl class="review review--reference signature-list">
-                        <div class="review__item" th:if="${offer.buyerSignature}" th:with="sig=${offer.buyerSignature}">
-                            <dt class="review__term">Signature de votre client</dt>
-                            <dd class="review__value">
-                                <div class="signature-qr" data-offer-signature>
-                                    <a class="signature-qr__code" th:if="${sig.qrCodeUrl}"
-                                       th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}"><img th:src="${sig.qrCodeUrl}"
-                                             width="96" height="96" alt="Vérifier la signature (QR code)"></a>
-                                    <div class="signature-qr__lines">
-                                        <p th:text="${sig.legalName}">Sandrine Eboa</p>
-                                        <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
-                                        <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                                    </div>
-                                </div>
-                            </dd>
-                        </div>
                     </dl>
                 </section>
 
@@ -459,6 +430,30 @@
                     </ul>
                     <p class="field__hint" th:if="${#lists.isEmpty(offer.documents)}" data-offer-no-documents>Aucun
                         document annoncé.</p>
+                </section>
+
+                <!--/*
+                    #543: every signed signature, after the sheet and before the danger zone. One block per signer, in
+                    the server's order: the QR image alone links to the public check page (its alt is the link's
+                    accessible name), then the signer, the date and time and the hash. The panel keeps its own dates.
+                */-->
+                <section class="home-section offer-signatures" aria-labelledby="signatures-title"
+                         th:if="${!#lists.isEmpty(offer.signatures)}" data-offer-signatures>
+                    <h2 id="signatures-title">Signature</h2>
+                    <article class="signature card" th:each="sig : ${offer.signatures}">
+                        <h3 class="signature__title" th:text="${sig.roleLabel}">Votre client</h3>
+                        <div class="signature-qr">
+                            <a class="signature-qr__code" th:if="${sig.qrCodeUrl != null}"
+                               th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}">
+                                <img th:src="${sig.qrCodeUrl}" width="96" height="96" th:alt="${sig.qrAlt}">
+                            </a>
+                            <div class="signature-qr__lines">
+                                <p class="signature__name" th:text="${sig.legalName}">Sandrine Eboa</p>
+                                <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
+                                <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06…</span></p>
+                            </div>
+                        </div>
+                    </article>
                 </section>
 
                 <!--/*
