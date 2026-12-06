@@ -182,6 +182,7 @@ class OfferMapperTest {
             status = OfferStatus.WITHDRAWN,
             sentAt = Date(3000),
             deadline = Date(4000),
+            ownerDeadline = Date(4500),
             withdrawnAt = Date(5000),
             expiredAt = Date(6000),
             linkId = "5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c",
@@ -193,6 +194,7 @@ class OfferMapperTest {
         assertEquals("Synthetic Customer", offer.customerName)
         assertEquals(Date(3000), offer.sentAt)
         assertEquals(Date(4000), offer.deadline)
+        assertEquals(Date(4500), offer.ownerDeadline)
         assertEquals(Date(5000), offer.withdrawnAt)
         assertEquals(Date(6000), offer.expiredAt)
         assertNull(offer.contentHash) // Only the buyer's read carries it
@@ -232,6 +234,8 @@ class OfferMapperTest {
         assertEquals(Money(amount = 150000, currency = "XAF", periodicity = PeriodicityType.MONTHLY), summary.price)
         assertNull(summary.deadline)
         assertEquals(Date(4000), mapper.toSummary(entity().copy(deadline = Date(4000))).deadline)
+        assertNull(summary.ownerDeadline)
+        assertEquals(Date(4500), mapper.toSummary(entity().copy(ownerDeadline = Date(4500))).ownerDeadline)
         assertEquals(Date(1000), summary.createdAt)
         assertEquals(Date(2000), summary.modifiedAt)
     }
