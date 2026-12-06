@@ -148,6 +148,9 @@ Check, in this order:
 - **Testing** — tests verify real behavior, not mocks; the edge cases and failure paths; the coverage gate.
 - **Production readiness** — migrations when the schema changed, backward compatibility, documentation, no obvious
   bug.
+- **Instructions hygiene** — a diff to an `AGENTS.md` / `CLAUDE.md` that describes one feature's behaviour (an
+  endpoint, a page, a message, a field, an error sentence) is an Important finding: move it to the KDoc, a test or the
+  plan (`DOC-3`). A file over its size budget after the diff is a finding too (`DOC-7`).
 
 Categorize every finding by its actual severity (Critical / Important / Minor) and acknowledge what is done well.
 List what you considered and set aside as out of scope, one line each with the reason; nothing is dropped silently.

@@ -110,7 +110,8 @@ Execute the plan with `superpowers:subagent-driven-development` (independent ste
   directory the story, the profile's `prototype.dir` or the repo instructions name) into the production templates. It
   does not design it again, and the prototype tree is never served or edited.
 - Follow the touched module's instructions: code organization, test patterns, documentation, UI language, formatting
-  helpers and assertion library.
+  helpers and assertion library. Document a feature in its KDoc, tests and plan, not in the module's instructions file:
+  that file changes only with a convention or a cross-cutting rule, within its size budget (`DOC-3`, `DOC-7`).
 - Every behavior change has a test; the coverage gate of a touched module must not drop.
 
 Shared modules — the profile's `shared_modules` (name, path, release workflow, tag and version property):

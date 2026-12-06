@@ -105,13 +105,18 @@ The reader has no memory of your reasoning, and the reader may be an agent worki
   rules (error codes in the order they are checked, why something is deliberately not validated). No comment that
   restates the code.
 - **DOC-3 (MUST).** Documentation updates ship in the same PR as the behaviour change. A stale doc is worse than no
-  doc: delete it rather than leave it wrong.
+  doc: delete it rather than leave it wrong. A feature's behaviour is documented where it lives — the KDoc of its
+  class, the names of its tests, its plan — never in the agent instructions files (`AGENTS.md` / `CLAUDE.md`). Those
+  change only when a convention or a cross-cutting rule changes, and never narrate an endpoint, a page, a message's
+  wording or a field: a paragraph that describes one feature is a finding, moved to its KDoc or test or dropped.
 - **DOC-4 (SHOULD).** One language per audience: the product's language for anything a user reads (pages, e-mails,
   contracts), the team's working language for code, comments, logs and docs. Never mix the two inside a file.
 - **DOC-5 (SHOULD).** If a function needs more than two sentences of documentation to be understandable, that is a KISS
   finding, not a documentation task. Split it.
 - **DOC-6 (SHOULD).** Prefer executable documentation where the repository already has it: a test name that states
   behaviour beats a paragraph describing it.
+- **DOC-7 (MUST).** An agent instructions file stays within its size budget (the repository's instructions set it).
+  A change that would exceed it replaces or prunes text in the same PR rather than appending.
 
 ### Anti-patterns
 
@@ -290,7 +295,7 @@ Copy into the PR body.
 
 - [ ] Each changed unit has one nameable concern (SOC-1)
 - [ ] No new shared code outside its home module (SOC-3)
-- [ ] Behaviour changes are documented in the same PR (DOC-2, DOC-3)
+- [ ] Behaviour changes are documented in the same PR, in KDoc/tests/plan — not in the agent instructions (DOC-2, DOC-3, DOC-7)
 - [ ] Every business rule exists once (DRY-1); no wrong abstraction created (DRY-2)
 - [ ] No abstraction, flag or dependency without a present requirement (KISS-1, YAGNI-1)
 - [ ] A failing test was written first for each new behaviour (TDD-1); a regression test for each fix (TDD-4)

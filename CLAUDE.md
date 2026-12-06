@@ -34,6 +34,11 @@ utilities), `modules/ndopify-partner-central/CLAUDE.md`, `modules/ndopify-esigna
 conventions and the release flow). Keep
 module-specific guidance there, and in this file only what applies to several modules.
 
+**Size budget** (`DOC-7`): 300 lines for this file and for each module `CLAUDE.md`. They hold conventions and
+cross-cutting rules only. A feature's behaviour (an endpoint, a page, a message, a field, an error sentence) goes in
+its KDoc, its tests and its plan, never here (`DOC-3`). An edit that would go over the budget replaces or prunes text
+in the same PR.
+
 ## Repository Layout
 
 - `modules/<module>/` — the six modules above.
