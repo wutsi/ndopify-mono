@@ -7,15 +7,19 @@ import com.wutsi.ndopify.error.dto.ParameterType
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferResponse
+import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
+import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.offer.dto.SendOfferRequest
 import com.wutsi.ndopify.offer.dto.SignOfferRequest
+import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.offer.server.service.OfferHandoffService
 import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.offer.server.service.OfferService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
@@ -42,6 +46,7 @@ class OfferEndpoints(
     private val service: OfferService,
     private val sendService: OfferSendService,
     private val answerService: OfferAnswerService,
+    private val handoffService: OfferHandoffService,
 ) {
     /**
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
@@ -125,6 +130,43 @@ class OfferEndpoints(
     @PostMapping("/{id}/withdraw")
     fun withdraw(@PathVariable id: Long) {
         sendService.withdraw(id)
+    }
+
+    /**
+     * A hands the buyer-signed offer to the listing's agent, or straight to the owner when he is that agent too;
+     * answers 200 with no body. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] (the search agent only, never an admin), 409
+     * [ErrorCode.OFFER_NOT_BUYER_SIGNED], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 409
+     * [ErrorCode.MANDATE_NOT_APPROVED] (search or listing mandate), 409 [ErrorCode.LISTING_NOT_PUBLISHED] (see
+     * [OfferHandoffService.forward]). Nothing is written nor sent on a refusal.
+     */
+    @PostMapping("/{id}/forward")
+    fun forward(@PathVariable id: Long, @RequestBody request: ForwardOfferRequest) {
+        handoffService.forward(id, request)
+    }
+
+    /**
+     * The listing's agent transmits the offer received from A to the owner; answers 200 with no body. Errors, in order:
+     * 404 [ErrorCode.OFFER_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the listing's agent only, never an
+     * admin), 409 [ErrorCode.OFFER_NOT_WITH_AGENT], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 409
+     * [ErrorCode.MANDATE_NOT_APPROVED], 409 [ErrorCode.LISTING_NOT_PUBLISHED] (see [OfferHandoffService.transmit]).
+     * Nothing is written nor sent on a refusal.
+     */
+    @PostMapping("/{id}/transmit")
+    fun transmit(@PathVariable id: Long, @RequestBody request: TransmitOfferRequest) {
+        handoffService.transmit(id, request)
+    }
+
+    /**
+     * The listing's agent relays the refusal the owner gave on the phone; answers 200 with no body. Errors, in order:
+     * 404 [ErrorCode.OFFER_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the listing's agent only, never an
+     * admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless `WITH_AGENT` or `WITH_OWNER`, 409
+     * [ErrorCode.OFFER_VERSION_CONFLICT], 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `reason` and on `comment` (see
+     * [OfferHandoffService.relayRefusal]). Nothing is written on a refusal.
+     */
+    @PostMapping("/{id}/relay-refusal")
+    fun relayRefusal(@PathVariable id: Long, @RequestBody request: RelayOfferRefusalRequest) {
+        handoffService.relayRefusal(id, request)
     }
 
     /**

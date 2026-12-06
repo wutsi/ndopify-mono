@@ -1,0 +1,42 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Offre {{offer_number}} · {{buyer_name}} a signé, à transmettre au propriétaire</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-section css-class="main-content">
+            <mj-column>
+                <!-- Logo -->
+                <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+
+                <!-- Divider with class for CSS injection -->
+                <mj-divider css-class="divider"/>
+
+                <!-- Body Text: the buyer, the number and the property only, never a figure -->
+                <mj-text>
+                    Bonjour <strong>{{recipient_name}}</strong>,
+                </mj-text>
+                <mj-text>
+                    <strong>{{buyer_name}}</strong> a signé l'offre n° <strong>{{offer_number}}</strong> pour le bien
+                    <strong>{{listing_title}}</strong>. Elle vous attend pour être transmise au propriétaire.
+                </mj-text>
+
+                {{#offer_url}}
+                <!-- Button with class for CSS injection -->
+                <mj-spacer/>
+                <mj-button mj-class="button-primary" href="{{offer_url}}" align="center">
+                    Voir l'offre
+                </mj-button>
+                <mj-spacer/>
+                {{/offer_url}}
+
+                <!-- Sign-off -->
+                <mj-text>
+                    Cordialement,
+                    <br/>
+                    L'équipe {{tenant_name}}
+                </mj-text>
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml>
