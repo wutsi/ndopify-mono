@@ -23,6 +23,28 @@ class MandateStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `counts every offer whatever its state`() {
+        val stats = stats("/v1/mandates/stats?mandate-id=1")
+
+        assertEquals(3, stats.first { it.mandateId == 1L }.offers)
+    }
+
+    @Test
+    fun `a mandate without offer counts zero`() {
+        val stats = stats("/v1/mandates/stats?mandate-id=3")
+
+        assertEquals(0, stats.first { it.mandateId == 3L }.offers)
+    }
+
+    @Test
+    fun `another tenant's offers are not counted`() {
+        // Tenant 2's offer points at mandate 1: only the tenant filter keeps it out
+        val stats = stats("/v1/mandates/stats?mandate-id=1")
+
+        assertEquals(3, stats.single().offers)
+    }
+
+    @Test
     fun `another agent's mandate`() {
         val response = rest.getForEntity("/v1/mandates/stats?mandate-id=2", ErrorResponse::class.java)
 

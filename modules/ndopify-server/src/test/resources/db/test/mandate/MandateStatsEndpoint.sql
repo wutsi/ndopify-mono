@@ -101,3 +101,11 @@ INSERT INTO T_VISIT(
     (7109, 1, 9, 2, 109, 30, 10, 'CONFIRMED', 'ON_SITE', NOW(), '2099-01-01 09:00:00', NOW()),
     (7110, 2, 10, 9, 901, 90, 90, 'CONFIRMED', 'ON_SITE', NOW(), '2099-01-01 09:00:00', NOW()),
     (7111, 1, 8, 3, 101, 20, 10, 'REQUESTED', 'ON_SITE', '2099-01-01 09:00:00', NULL, '2000-01-01 09:00:00');
+
+-- Mandate 1: one offer per state, all counted whatever the state; mandate 3: none.
+-- The last row is tenant 2's, pointing at mandate 1: the tenant filter leaves it out of the count.
+INSERT INTO T_OFFER(id, tenant_id, mandate_id, match_id, listing_id, number, status, created_at, modified_at) VALUES
+    (8101, 1, 1, 1, 101, 'OFF-2026-000001', 'DRAFT', NOW(), NOW()),
+    (8102, 1, 1, 2, 102, 'OFF-2026-000002', 'WITHDRAWN', NOW(), NOW()),
+    (8103, 1, 1, 3, 103, 'OFF-2026-000003', 'BUYER_REFUSED', NOW(), NOW()),
+    (8104, 2, 1, 10, 901, 'OFF-2026-000001', 'WITH_OWNER', NOW(), NOW());

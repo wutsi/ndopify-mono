@@ -10,6 +10,12 @@ import org.springframework.data.repository.CrudRepository
 import org.springframework.stereotype.Repository
 import java.util.Date
 
+/** Number of offers of a mandate, whatever their state. */
+interface MandateOfferCount {
+    val mandateId: Long
+    val total: Long
+}
+
 @Repository
 interface OfferRepository : CrudRepository<OfferEntity, Long> {
     /** The offers of a mandate, newest first: the *Offres* thread's page. */
@@ -17,6 +23,13 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
 
     /** The whole set of a mandate's offers, for the thread's total. */
     fun countByMandateId(mandateId: Long): Long
+
+    /** The offers of each mandate, whatever their state: the search mandates' activity line. */
+    @Query(
+        "SELECT o.mandate.id AS mandateId, COUNT(o) AS total FROM OfferEntity o " +
+            "WHERE o.mandate.id IN :mandateIds GROUP BY o.mandate.id"
+    )
+    fun countByMandateIds(mandateIds: Collection<Long>): List<MandateOfferCount>
 
     /**
      * The mandate's offers in [statuses] on the listing, oldest first: the one-open-offer check, which then leaves out
