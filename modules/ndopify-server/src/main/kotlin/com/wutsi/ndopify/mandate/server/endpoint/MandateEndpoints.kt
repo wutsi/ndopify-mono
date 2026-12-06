@@ -189,10 +189,5 @@ class MandateEndpoints(
         service.cancel(id, request)
     }
 
-    @PostMapping("/{id}/close")
-    fun close(@PathVariable id: Long, @RequestBody request: CloseMandateRequest) {
-        service.close(id, request)
-    }
-
     private fun tenantCountry(): String? = TenantContext.get()?.let { id -> tenantService.findById(id).countryCode }
 }

@@ -94,14 +94,6 @@ class MatchEndpoints(
         service.dismiss(id)
     }
 
-    // The deal of an ACCEPTED match: closes both mandates when both are the agent's.
-    @PostMapping("/{id}/close")
-    fun close(@PathVariable id: Long, @RequestBody request: CloseMatchRequest) {
-        access.ensureCanUpdate(service.findById(id).mandate)
-        service.close(id, request)
-    }
-
-    // The agent keeps it to propose later
     @PostMapping("/{id}/shortlist")
     fun shortlist(@PathVariable id: Long) {
         access.ensureCanUpdate(service.findById(id).mandate)

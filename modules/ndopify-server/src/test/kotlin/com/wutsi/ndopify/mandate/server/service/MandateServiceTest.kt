@@ -24,7 +24,6 @@ import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CancelMandateRequest
-import com.wutsi.ndopify.mandate.dto.CloseMandateRequest
 import com.wutsi.ndopify.mandate.dto.CreateMandateRequest
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
@@ -400,44 +399,6 @@ class MandateServiceTest {
     @AfterTest
     fun tearDown() {
         TenantContext.remove()
-    }
-
-    @Test
-    fun `close - the age is the number of whole days since its approval`() {
-        // 12 days and 23 hours
-        doReturn(mandate(MandateStatus.APPROVED, Date(now - 13 * day + 3_600_000)))
-            .whenever(dao).findByIdForUpdate(1L)
-
-        val closed = service.close(1L, CloseMandateRequest(finalPrice = Money(amount = 100000)))
-
-        assertEquals(MandateStatus.CLOSED, closed.status)
-        assertEquals(12, closed.age)
-        assertEquals(100000L, closed.finalPrice)
-        assertEquals(Date(now), closed.closedAt)
-        verify(eventPublisher).publishEvent(MandateClosedEvent(mandateId = 1L, tenantId = 1L))
-    }
-
-    @Test
-    fun `close - approved today is 0 day old`() {
-        doReturn(mandate(MandateStatus.APPROVED, Date(now - 60_000))).whenever(dao).findByIdForUpdate(1L)
-
-        assertEquals(0, service.close(1L, CloseMandateRequest(finalPrice = Money(amount = 100000))).age)
-    }
-
-    @Test
-    fun `close - without an approval date, the age is from its creation`() {
-        doReturn(mandate(MandateStatus.APPROVED)).whenever(dao).findByIdForUpdate(1L)
-
-        assertEquals(30, service.close(1L, CloseMandateRequest(finalPrice = Money(amount = 100000))).age)
-    }
-
-    @Test
-    fun `close - not approved`() {
-        doReturn(mandate(MandateStatus.ASSIGNED)).whenever(dao).findByIdForUpdate(1L)
-
-        assertFailsWith<ConflictException> { service.close(1L, CloseMandateRequest()) }
-        verify(dao, never()).save(any())
-        verify(eventPublisher, never()).publishEvent(any())
     }
 
     @Test

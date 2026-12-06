@@ -146,41 +146,6 @@ class MatchService(
     }
 
     /**
-     * Closes the deal of an ACCEPTED match. 404 MATCH_NOT_FOUND, 409 MATCH_NOT_ACCEPTED, 409 LISTING_NOT_PUBLISHED when
-     * the listing side will be closed and its listing isn't PUBLISHED, 400 invalid price.
-     */
-    @Transactional
-    fun close(matchId: Long, request: CloseMatchRequest): List<MandateEntity> {
-        val match = findById(matchId)
-        if (match.status != MatchStatus.ACCEPTED) {
-            throw ConflictException(Error(ErrorCode.MATCH_NOT_ACCEPTED))
-        }
-
-        val search = match.mandate
-        val listingMandate = match.listing.mandate
-        val closeListing = listingMandate.agentId == search.agentId &&
-            listingMandate.status != MandateStatus.CLOSED &&
-            listingMandate.status != MandateStatus.CANCELLED
-        if (closeListing && match.listing.status != ListingStatus.PUBLISHED) {
-            throw ConflictException(Error(ErrorCode.LISTING_NOT_PUBLISHED))
-        }
-        if (request.finalPrice.amount < 1) {
-            throw BadRequestException(
-                Error(
-                    code = ErrorCode.HTTP_INVALID_PARAMETER,
-                    parameter = Parameter(name = "finalPrice", type = ParameterType.PARAMETER_TYPE_PAYLOAD),
-                ),
-            )
-        }
-        return mandateService.closeDeal(
-            searchMandateId = search.id!!,
-            counterpartMandateId = listingMandate.id!!.takeIf { closeListing },
-            matchId = matchId,
-            finalPrice = request.finalPrice,
-        )
-    }
-
-    /**
      * Matches a search mandate against its agent's inventory, then, when no viable own match is left to offer, against
      * the other agents' published listings (co-brokerage). Returns the number of ACTIVE matches stored.
      */
