@@ -4562,8 +4562,10 @@
             if (offer.status === "BUYER_SIGNED") return "Signée le " + tightDate(formatShortDate(offer.decidedAt));
             if (offer.status === "BUYER_REFUSED") return "Refusée le " + tightDate(formatShortDate(offer.decidedAt));
             // #518: the owner let the deadline pass (the buyer-stage expiry below has no owner deadline).
+            // The listing thread reads it lower-case, as the approved mandate-listing row does.
             if (offer.status === "EXPIRED" && offer.ownerDeadline) {
-                return "Délai dépassé le " + tightDate(formatShortDate(offer.ownerDeadline));
+                return (listingSide ? "délai dépassé le " : "Délai dépassé le ") +
+                    tightDate(formatShortDate(offer.ownerDeadline));
             }
             if (offer.status === "EXPIRED" && offer.deadline) {
                 return "Non signée avant le " + tightDate(formatShortDate(offer.deadline));
@@ -5660,8 +5662,9 @@
             "closed-sale": { id: "8020", status: "OWNER_APPROVED", closed: "1" }
         };
         var alias = STATE_ALIASES[params.get("state")] || {};
-        // A bare ?status= opens 8003's sample, so each status stays reviewable without an ?id=.
-        var id = params.get("id") || alias.id || (params.get("status") ? "8003" : null);
+        // A bare ?status=EXPIRED opens 8003's sample (#515's review URL); other statuses need an ?id=.
+        var id = params.get("id") || alias.id ||
+            (params.get("status") === "EXPIRED" ? "8003" : null);
         var record = id ? offerRecord(id) : null;
         var locked = $("[data-offer-locked]");
         var page = $("[data-offer]");
@@ -10030,10 +10033,12 @@
             // #518: seven days from the transmission, a date only.
             record.ownerDeadline = record.ownerDeadline || now + 6 * DAY_MS;
         }
-        // #518: the owner-expired sample keeps the transmission and the missed deadline.
+        // #518: the owner-expired sample keeps the transmission and the missed deadline. B never sees a
+        // buyer-stage expiry (AC-9), so every EXPIRED sample on this page is the owner's: override them.
         if (record.status === "EXPIRED") {
-            record.transmittedAt = record.transmittedAt || now - 8 * DAY_MS;
-            record.ownerDeadline = record.ownerDeadline || now - DAY_MS;
+            record.transmittedAt = now - 8 * DAY_MS;
+            record.ownerDeadline = now - DAY_MS;
+            record.forwardedAt = record.forwardedAt || record.transmittedAt;
         }
         if (record.status === "OWNER_APPROVED") record.ownerApprovedAt = record.ownerApprovedAt || now - DAY_MS;
         // #520: the deal closed after the owner's approval.

@@ -26,7 +26,7 @@ by the page), and the buyer and the owner each see only their own view.
   shared buyer/owner view: the `info` alert *Cette offre a expiré*, *Le délai est dépassé. Aucune réponse n'a été
   enregistrée.*, *Contactez votre agent si vous souhaitez reprendre l'offre*, no action; it shows no offer header or
   sheet, so no buyer or owner identity, contact or term crosses sides. `buyer-expired` (#515) stays. No new
-  component: the deadline is a `review review--reference` row and the state the shipped `alert--info`.
+  component: the deadline is a `review review--reference` row and the state uses the shipped `alert--info`.
 
 ## Rules
 
