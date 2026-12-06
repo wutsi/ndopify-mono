@@ -333,7 +333,7 @@
                     <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
                     <div>
                         <h2 class="alert__title"
-                            th:text="${offer.typeLabel == 'Vente'} ? 'Vente conclue' : 'Location conclue'">Location
+                            th:text="${offer.sale} ? 'Vente conclue' : 'Location conclue'">Location
                             conclue</h2>
                         <p>Les deux mandats ont été fermés le <span th:text="${offer.closedAt}">22 déc. 2026 à
                                 10:00</span>, l'<a th:href="@{/listings/{id}(id=${offer.listingId})}">annonce n° <span
@@ -345,7 +345,7 @@
                             </div>
                             <div class="review__item">
                                 <dt class="review__term"
-                                    th:text="${offer.typeLabel == 'Vente'} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    th:text="${offer.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
                                     de clôture</dt>
                                 <dd class="review__value" th:text="${offer.price}">235 000 FCFA / mois</dd>
                             </div>
@@ -527,14 +527,14 @@
                          th:if="${offer.closeable}" data-offer-close>
                     <h2 class="mandate-panel__title" id="close-title">Fin de l'offre</h2>
                     <th:block th:unless="${offer.closing}">
-                        <p th:if="${offer.typeLabel == 'Vente'}">Clôturer ferme les deux mandats au prix de l'offre, sans
+                        <p th:if="${offer.sale}">Clôturer ferme les deux mandats au prix de l'offre, sans
                             retour possible.</p>
-                        <p th:unless="${offer.typeLabel == 'Vente'}">Clôturer ferme les deux mandats au loyer de l'offre,
+                        <p th:unless="${offer.sale}">Clôturer ferme les deux mandats au loyer de l'offre,
                             sans retour possible.</p>
                         <div class="mandate-panel__actions mandate-close__buttons">
                             <a class="btn btn--outline" data-offer-close-open
                                th:href="@{|/offers/${offer.id}?close=1#close-title|}"
-                               th:text="${offer.typeLabel == 'Vente'} ? 'Clôturer la vente' : 'Clôturer la location'">Clôturer
+                               th:text="${offer.sale} ? 'Clôturer la vente' : 'Clôturer la location'">Clôturer
                                 la location</a>
                         </div>
                     </th:block>
@@ -542,11 +542,11 @@
                           th:if="${offer.closing}" th:action="@{/offers/{id}/close(id=${offer.id})}"
                           aria-labelledby="close-title">
                         <input type="hidden" name="version" th:value="${offerVersion}">
-                        <p th:if="${offer.typeLabel == 'Vente'}">Clôturer la vente ? Les deux mandats se fermeront au prix
+                        <p th:if="${offer.sale}">Clôturer la vente ? Les deux mandats se fermeront au prix
                             de <span th:text="${offer.price}">240 000 000 FCFA</span>, l'annonce n° <span
                                     th:text="${offer.listingId}">601</span> sera retirée du marché et ses visites en cours
                             annulées.</p>
-                        <p th:unless="${offer.typeLabel == 'Vente'}">Clôturer la location ? Les deux mandats se fermeront
+                        <p th:unless="${offer.sale}">Clôturer la location ? Les deux mandats se fermeront
                             au loyer de <span th:text="${offer.price}">235 000 FCFA / mois</span>, l'annonce n° <span
                                     th:text="${offer.listingId}">3012</span> sera retirée du marché et ses visites en
                             cours annulées.</p>
@@ -557,7 +557,7 @@
                             </div>
                             <div class="review__item">
                                 <dt class="review__term"
-                                    th:text="${offer.typeLabel == 'Vente'} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    th:text="${offer.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
                                     de clôture</dt>
                                 <dd class="review__value" th:text="${offer.price}">235 000 FCFA / mois</dd>
                             </div>

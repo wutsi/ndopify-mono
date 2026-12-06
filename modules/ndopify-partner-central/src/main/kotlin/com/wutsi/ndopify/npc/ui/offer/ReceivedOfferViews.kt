@@ -46,6 +46,7 @@ object ReceivedOfferViews {
             tag = tag(offer.status),
             state = if (closed) "closed" else STATES[offer.status] ?: "other",
             typeLabel = OfferRules.typeLabel(offer.listingType),
+            sale = sale,
             listingTitle = listing?.let {
                 ListingViews.label(it.propertyType, it.rooms, it.units, it.levels, it.listingType)
             } ?: "Annonce n° ${offer.listingId}",

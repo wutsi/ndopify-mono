@@ -139,14 +139,14 @@
                     <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
                     <div>
                         <h2 class="alert__title"
-                            th:text="${received.typeLabel == 'Vente'} ? 'Vente conclue' : 'Location conclue'">Location
+                            th:text="${received.sale} ? 'Vente conclue' : 'Location conclue'">Location
                             conclue</h2>
                         <p>Le mandat d'annonce a été clôturé le <span th:text="${received.closedAt}">22 déc. 2026 à
                                 10:00</span> et l'annonce retirée du marché.</p>
                         <dl class="review review--reference">
                             <div class="review__item">
                                 <dt class="review__term"
-                                    th:text="${received.typeLabel == 'Vente'} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                    th:text="${received.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
                                     de clôture</dt>
                                 <dd class="review__value" th:text="${received.price}">235 000 FCFA / mois</dd>
                             </div>

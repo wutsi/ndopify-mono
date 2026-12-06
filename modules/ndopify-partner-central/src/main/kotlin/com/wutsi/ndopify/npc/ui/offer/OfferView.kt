@@ -21,6 +21,8 @@ data class OfferView(
     val state: String,
     /** "Location" or "Vente". */
     val typeLabel: String,
+    /** A sale: the close copy says price, never rent. */
+    val sale: Boolean,
     /** The property's label, or "Annonce n° {listingId}" when the listing can't be read. */
     val listingTitle: String,
     /** "Bonapriso, Douala"; null when the listing can't be read. */

@@ -44,6 +44,7 @@ class OfferViewsTest {
         assertEquals("OFF-2026-000042", view.number)
         assertEquals(MandateRules.Tag("Brouillon", "neutral"), view.tag)
         assertEquals("Location", view.typeLabel)
+        assertFalse(view.sale)
         assertEquals("Appartement · 2 chambres", view.listingTitle)
         assertEquals("Bonapriso, Douala", view.place)
         assertEquals("/listings/3012", view.listingUrl)
@@ -71,6 +72,7 @@ class OfferViewsTest {
         val view = OfferViews.of(SALE_OFFER, SALE, LOCATIONS, "Patrice Owona", FORMATTER)
 
         assertEquals("Vente", view.typeLabel)
+        assertTrue(view.sale)
         assertEquals("Villa · 4 chambres", view.listingTitle)
         assertEquals(
             listOf(

@@ -112,6 +112,7 @@ class ReceivedOfferViewsTest {
         assertEquals("Ariane Tchouta", view.customerName)
         assertEquals(MandateRules.Tag("À transmettre", "warning"), view.tag)
         assertEquals("Location", view.typeLabel)
+        assertFalse(view.sale)
         assertEquals("Appartement · 2 chambres", view.listingTitle)
         assertEquals("Bonapriso, Douala", view.place)
         assertEquals("/listings/3012", view.listingUrl)

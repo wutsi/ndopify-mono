@@ -17,6 +17,8 @@ data class ReceivedOfferView(
     val state: String,
     /** "Location" or "Vente". */
     val typeLabel: String,
+    /** A sale: the close copy says price, never rent. */
+    val sale: Boolean,
     val listingTitle: String,
     val place: String?,
     val listingUrl: String,
