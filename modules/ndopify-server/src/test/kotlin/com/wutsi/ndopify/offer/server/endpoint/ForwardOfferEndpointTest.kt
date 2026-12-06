@@ -6,7 +6,12 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import com.wutsi.ndopify.refdata.server.dao.ApplicationRepository
+import com.wutsi.ndopify.security.server.dao.MembershipRepository
+import com.wutsi.ndopify.security.server.dao.UserApplicationRepository
+import com.wutsi.ndopify.security.server.dao.UserRepository
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -30,6 +35,18 @@ class ForwardOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Autowired
     private lateinit var jdbc: JdbcTemplate
+
+    @Autowired
+    private lateinit var userDao: UserRepository
+
+    @Autowired
+    private lateinit var membershipDao: MembershipRepository
+
+    @Autowired
+    private lateinit var applicationDao: ApplicationRepository
+
+    @Autowired
+    private lateinit var userApplicationDao: UserApplicationRepository
 
     private var admin = false
 
@@ -61,7 +78,7 @@ class ForwardOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
     @Test
     fun `own inventory goes straight to the owner`() {
-        // The search agent is also listing 107's agent: no B, the owner's e-mail directly
+        // The search agent is also listing 121's agent: no B, the owner's e-mail directly
         val response = forward(6002, 0)
 
         assertEquals(HttpStatus.OK, response.statusCode)
@@ -70,14 +87,17 @@ class ForwardOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertNotNull(offer.transmittedAt)
         assertNull(offer.forwardedAt)
 
+        // The listing mandate's customer, not the buyer (customer 10 / party 100), may sign in on the portal
+        assertOwnerMaySignIn("owner@example.com", 102L)
+
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
         assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
         val message = smtp.receivedMessages.single()
-        assertEquals("Synthetic Customer <customer@example.com>", message.allRecipients.single().toString())
+        assertEquals("Synthetic Owner <owner@example.com>", message.allRecipients.single().toString())
         assertTrue(message.from.single().toString().startsWith("Kim Possible"))
         val body = message.content.toString()
         assertTrue(body.contains("OFF-2026-000201"))
-        assertTrue(body.contains("Synthetic apartment 107"))
+        assertTrue(body.contains("Synthetic apartment 121"))
         assertTrue(body.contains("https://sign.ndopify.com/offers/00000000-0000-4000-8000-000000006002"))
     }
 
@@ -164,5 +184,17 @@ class ForwardOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     private fun assertForbidden(response: ResponseEntity<ErrorResponse>) {
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+    }
+
+    // The owner may sign in to the e-signature portal: their membership carries that application
+    private fun assertOwnerMaySignIn(email: String, partyId: Long) {
+        val user = userDao.findByEmailIgnoreCase(email).orElseThrow()
+        val membership = membershipDao.findByUser(user)!!
+        assertEquals(partyId, membership.party?.id)
+        val application = applicationDao.findByCode(ApplicationCode.E_SIGNATURE).get()
+        assertEquals(
+            1,
+            userApplicationDao.findByMembershipAndApplication(membership, application).stream().count(),
+        )
     }
 }

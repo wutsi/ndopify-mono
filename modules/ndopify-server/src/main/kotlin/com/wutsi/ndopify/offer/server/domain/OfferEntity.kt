@@ -83,7 +83,11 @@ data class OfferEntity(
     /** Handed by the listing's agent to the owner, waiting for his answer. */
     val transmittedAt: Date? = null,
 
-    /** Closed by the handoff without an answer, with [closeReason]; an owner answer leaves it null. */
+    /**
+     * The date the offer reached a terminal refusal/closure: an owner refusal (relayed by B or not) or a closure by
+     * acceptance, with [closeReason] for a closure without an answer. Null while the offer is open and on an owner
+     * approval.
+     */
     val closedAt: Date? = null,
     val closeReason: OfferCloseReason? = null,
 

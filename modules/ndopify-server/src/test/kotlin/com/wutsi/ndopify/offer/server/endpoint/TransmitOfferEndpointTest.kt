@@ -6,7 +6,12 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import com.wutsi.ndopify.refdata.server.dao.ApplicationRepository
+import com.wutsi.ndopify.security.server.dao.MembershipRepository
+import com.wutsi.ndopify.security.server.dao.UserApplicationRepository
+import com.wutsi.ndopify.security.server.dao.UserRepository
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
@@ -32,6 +37,18 @@ class TransmitOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired
     private lateinit var jdbc: JdbcTemplate
 
+    @Autowired
+    private lateinit var userDao: UserRepository
+
+    @Autowired
+    private lateinit var membershipDao: MembershipRepository
+
+    @Autowired
+    private lateinit var applicationDao: ApplicationRepository
+
+    @Autowired
+    private lateinit var userApplicationDao: UserApplicationRepository
+
     private var admin = false
 
     override val roles: Array<String>
@@ -50,6 +67,9 @@ class TransmitOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val offer = offerDao.findById(6003).orElseThrow()
         assertEquals(OfferStatus.WITH_OWNER, offer.status)
         assertNotNull(offer.transmittedAt)
+
+        // The listing mandate's customer (customer 11 / party 102), not the search mandate's buyer, may sign in
+        assertOwnerMaySignIn("owner@example.com", 102L)
 
         // The owner's e-mail in B's voice, on the listing mandate's conversation, with the portal link
         assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
@@ -139,5 +159,17 @@ class TransmitOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     private fun assertForbidden(response: ResponseEntity<ErrorResponse>) {
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+    }
+
+    // The owner may sign in to the e-signature portal: their membership carries that application
+    private fun assertOwnerMaySignIn(email: String, partyId: Long) {
+        val user = userDao.findByEmailIgnoreCase(email).orElseThrow()
+        val membership = membershipDao.findByUser(user)!!
+        assertEquals(partyId, membership.party?.id)
+        val application = applicationDao.findByCode(ApplicationCode.E_SIGNATURE).get()
+        assertEquals(
+            1,
+            userApplicationDao.findByMembershipAndApplication(membership, application).stream().count(),
+        )
     }
 }
