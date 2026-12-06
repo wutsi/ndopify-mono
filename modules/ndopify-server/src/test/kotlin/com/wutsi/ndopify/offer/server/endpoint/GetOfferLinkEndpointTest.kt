@@ -105,6 +105,17 @@ class GetOfferLinkEndpointTest : AbstractOwnerAnswerEndpointTest() {
     }
 
     @Test
+    fun `the owner never reads a never-transmitted competitor closed by the acceptance`() {
+        asOwner { approve(LINK_WITH_OWNER) } // Closes 6005 (WITH_AGENT, never transmitted) on the same listing
+
+        assertEquals("CLOSED_BY_ACCEPTANCE", status(6005))
+        userId = OWNER_USER
+        app = ApplicationCode.E_SIGNATURE
+
+        assertDenied(LINK_WITH_AGENT) // The acceptance did not hand that offer to him: no terms, no buyer
+    }
+
+    @Test
     fun `the owner reads after his approval`() {
         asOwner { approve(LINK_WITH_OWNER) }
 

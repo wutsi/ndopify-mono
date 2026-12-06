@@ -172,10 +172,11 @@ class OfferEndpoints(
     }
 
     /**
-     * The offer behind the link, for its buyer from the send on and for its owner once it was transmitted to him; 404
-     * [ErrorCode.OFFER_NOT_FOUND] (unknown link, a DRAFT, another tenant's), 401 [ErrorCode.AUTH_UNAUTHORIZED], 403
-     * [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer or the owner, from the e-signature portal; the owner before
-     * the transmit too). The `callerRole` says which side the caller is; the status reads `EXPIRED` past its deadline.
+     * The offer behind the link, for its buyer from the send on and for its owner once it was transmitted to him or when
+     * a relayed refusal closed it; 404 [ErrorCode.OFFER_NOT_FOUND] (unknown link, a DRAFT, another tenant's), 401
+     * [ErrorCode.AUTH_UNAUTHORIZED], 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer or the owner, from the
+     * e-signature portal; the owner before the offer reached him too). The `callerRole` says which side the caller is;
+     * the status reads `EXPIRED` past its deadline.
      */
     @GetMapping("/links/{linkId}")
     fun getByLink(@PathVariable linkId: String): GetOfferResponse {

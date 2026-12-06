@@ -46,23 +46,23 @@ import java.util.UUID
 
 /**
  * The two customers' side of an offer, behind its random link, each answering once. The buyer reads it from the send
- * on, then signs or refuses it; the owner reads it once it was transmitted to him (`transmittedAt`), then approves or
- * refuses it. Every answer is one [OfferSignatureEntity] with its evidence (when, from which IP address and browser, as
- * which party, legal name and e-mail); a signature also gets a random salt, its [OfferHasher.signatureHash] and the QR
- * code of its public check page, stored as `offer/{number}-{random token}-signature-buyer.png` or
- * `...-signature-owner.png` (the storage is public: the name is never guessable from the number alone). Only the buyer
- * ([OfferAccessService.ensureIsBuyer]) or the owner ([OfferAccessService.ensureIsOwner]) answers: no admin bypass, nobody
- * answers on another's behalf.
+ * on, then signs or refuses it; the owner reads it once it was transmitted to him (`transmittedAt`), or when a relayed
+ * refusal closed it, then approves or refuses it. Every answer is one [OfferSignatureEntity] with its evidence (when,
+ * from which IP address and browser, as which party, legal name and e-mail); a signature also gets a random salt, its
+ * [OfferHasher.signatureHash] and the QR code of its public check page, stored as
+ * `offer/{number}-{random token}-signature-buyer.png` or `...-signature-owner.png` (the storage is public: the name is
+ * never guessable from the number alone). Only the buyer ([OfferAccessService.ensureIsBuyer]) or the owner
+ * ([OfferAccessService.ensureIsOwner]) answers: no admin bypass, nobody answers on another's behalf.
  *
  * Sign, refuse and refuse-by-owner lock the offer by its link ([OfferRepository.findByLinkIdForUpdate]) before reading
- * it, and re-check its status, deadline and content hash under that lock, so a double tap, another tab, a withdrawal,
- * a relay or the expiry job racing them end in exactly one outcome. The owner's approval reads the offer unlocked first
- * (for the 404 / 403 / 409 order), then hands the acceptance to [OfferAcceptanceService] in the same transaction: that
- * service locks the two mandates by ascending id, then the offer, and re-checks the status under the offer lock; the
- * content hash needs no second check because it is frozen at sending and never changes after, so the pre-lock
- * comparison is the value the signature is built on. Both mandates go under offer, or nothing does. Every closing
- * publishes [OfferAnsweredEvent], whose listener has [notifyAnswered] tell the agent(s) once. The evidence is never
- * logged and never leaves the server: errors name a parameter, never its value.
+ * it, and re-check its status and content hash under that lock (the buyer's answer also re-checks its deadline), so a
+ * double tap, another tab, a withdrawal, a relay or the expiry job racing them end in exactly one outcome. The owner's
+ * approval reads the offer unlocked first (for the 404 / 403 / 409 order), then hands the acceptance to
+ * [OfferAcceptanceService] in the same transaction: that service locks the two mandates by ascending id, then the offer,
+ * and re-checks the status under the offer lock; the content hash needs no second check because it is frozen at sending
+ * and never changes after, so the pre-lock comparison is the value the signature is built on. Both mandates go under
+ * offer, or nothing does. Every closing publishes [OfferAnsweredEvent], whose listener has [notifyAnswered] tell the
+ * agent(s) once. The evidence is never logged and never leaves the server: errors name a parameter, never its value.
  */
 @Service
 class OfferAnswerService(
@@ -86,35 +86,24 @@ class OfferAnswerService(
         const val MAX_USER_AGENT_LENGTH = 1024
         const val MAX_COMMENT_LENGTH = 500
         const val MAX_OWNER_COMMENT_LENGTH = 1000
-
-        /**
-         * The statuses from which the owner may read the offer behind his link: from the transmit on (`WITH_OWNER`) and
-         * every outcome it can then have, a relayed refusal from `WITH_AGENT` included. Before that the owner gets a
-         * 403 — the link never reveals an offer that has not reached him.
-         */
-        private val OWNER_READABLE = setOf(
-            OfferStatus.WITH_OWNER,
-            OfferStatus.OWNER_APPROVED,
-            OfferStatus.OWNER_REFUSED,
-            OfferStatus.CLOSED_BY_ACCEPTANCE,
-        )
     }
 
     /**
      * The offer behind the link, as frozen when it was sent: its terms, the snapshot of its documents (never their ids),
      * the buyer's name, its [Offer.contentHash] — which the answer sends back — and the caller's own answers.
      * [Offer.callerRole] is the caller's side, from its e-signature party ([OfferAccessService.ensureIsParty]): the
-     * buyer reads from the send on and sees only his own (buyer) answers, the owner reads from `WITH_OWNER` and every
-     * outcome it can then have ([OWNER_READABLE]) and sees both sides'. A late offer ([OfferStatuses.isLate]) reads
-     * `EXPIRED` for the buyer, before the expiry job runs. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (an unknown
-     * link, a DRAFT, another tenant's), 401 without a token, 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer
-     * or the owner from the e-signature portal, or the owner before the offer reached him).
+     * buyer reads from the send on and sees only his own (buyer) answers; the owner reads it once it was transmitted to
+     * him (`transmittedAt`) or when a relayed refusal closed it (`OWNER_REFUSED`), and sees both sides'. A never-transmitted
+     * offer closed by an acceptance stays hidden from its owner. A late offer ([OfferStatuses.isLate]) reads `EXPIRED`
+     * for the buyer, before the expiry job runs. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (an unknown link, a
+     * DRAFT, another tenant's), 401 without a token, 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer or the
+     * owner from the e-signature portal, or the owner before the offer reached him).
      */
     @Transactional
     fun findByLink(linkId: String): Offer {
         val offer = dao.findByLinkId(linkId)?.takeIf { it.status != OfferStatus.DRAFT } ?: throw notFound()
         val party = access.ensureIsParty(offer)
-        if (party.role == OfferSignatureRole.OWNER && offer.status !in OWNER_READABLE) {
+        if (party.role == OfferSignatureRole.OWNER && !ownerMayRead(offer)) {
             throw accessDenied()
         }
         // The buyer never sees the owner's identity nor his answer's words: only the owner's read carries both sides
@@ -396,6 +385,11 @@ class OfferAnswerService(
             throw conflict(ErrorCode.OFFER_CONTENT_MISMATCH)
         }
     }
+
+    // The owner reads an offer once it reached him: transmitted, or a refusal relayed on his behalf. A never-transmitted
+    // offer that another acceptance closed is not his to see.
+    private fun ownerMayRead(offer: OfferEntity): Boolean =
+        offer.transmittedAt != null || offer.status == OfferStatus.OWNER_REFUSED
 
     private fun close(offer: OfferEntity, status: OfferStatus, outcome: OfferAnswerOutcome, now: Date) {
         val closed = dao.save(
