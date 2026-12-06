@@ -366,6 +366,110 @@ Fixed during the pass: the rental alert's *acheteur* (now *le propriétaire*, tr
 rental's dropped *Disponible le* (restored on the review list and the price card, as on `published`), and the
 price-card hint (back to the published visit promise, the offer fact in the note).
 
+**This slice — story #543** (the offer page moves its signatures into a two-column *Signature* section; PRD-001 §6,
+2026-12-05). The #514/#515/#516/#518/#527 baseline is not redesigned: the signature leaves the state panel and becomes
+a page section, after *Conditions de l'offre* and before the danger zone. No server, DTO, e-signature portal or
+standing-prototype change; `offer-customer.html` is unchanged.
+
+- **What changed.** On `offer-a.html` and `offer-b.html`, every state that showed a signature or an agreement date in
+  its panel now renders `<section class="home-section offer-signatures" aria-labelledby="…">`, headed
+  `<h2>Signature</h2>`, after the shared `offer-sheet` and before the danger zone (B has no danger zone, so the
+  section closes the content). Each signed signature is one `<article class="signature card">` with its `<h3>` signer
+  label and the shipped `.signature-qr` block: the QR link on the left, the details on the right. The panels keep
+  only their own sentence, actions and own dates (transmission, refusal, deadline, created/sent/withdrawn, etc.); no
+  `signature-list` row, QR, legal name, signature date/time or hash remains in a panel. The remaining date lists keep
+  the shipped `.signature-list` spacing class for their current look; it no longer carries a signature, and the port
+  may rename it without a visual change.
+- **States changed.**
+  `offer-a.html`: `signed-515`, `signed`, `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`,
+  `refused-own`, `accepted`, `refused`, `expired`, `accepted-sale`, `close-confirm`, `close-confirm-sale`,
+  `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-signed`, `withdraw-form-own`, `sans-suite`, `closed`,
+  `closed-sale`. The owner's block is added where the owner approved: `accepted`, `accepted-sale`, `close-confirm`,
+  `close-confirm-sale`, `sans-suite-form`, `sans-suite-form-sale`, `sans-suite`, `closed`, `closed-sale`.
+  `offer-b.html`: `to-send` (default), `with-owner`, `approved` (the owner's block too), `refused`, `expired`,
+  `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale`.
+  The later states that reuse the accepted panel (`close-confirm`, `close-confirm-sale`, `sans-suite-form`,
+  `sans-suite-form-sale`) and `expired` are included so every state panel is clean (AC-7) and every signed offer
+  carries the section (AC-1); `sans-suite`, `closed` and `closed-sale` gain it because the offer still carries both
+  signatures. Left without the section, as AC-2 requires: `draft`, `awaiting-buyer`, `send-confirm*`,
+  `send-unpublished`, `send-match`, `send-mandate`, `buyer-declined`, `buyer-expired`, `withdrawn`,
+  `closed-by-acceptance`, `draft-delete*`, `empty`, `denied` (A); `closed-by-acceptance` (B); no *Signature*
+  section, QR or hash appears there.
+- **The component (the plan's DESIGN.md input; AC-11).**
+  - **Section.** `.home-section.offer-signatures`, `aria-labelledby` its `h2`; the heading text is *Signature*
+    (singular), after *Conditions de l'offre* and its *Documents* group, before the danger zone. One section per
+    rendered offer; the prototype keeps one per state, and the switcher shows one.
+  - **Block.** `.signature.card`, one per signer, in server order; no per-signer class or variant. It reuses the
+    shipped card (white fill, `1px solid var(--color-border)`, square corners, no shadow) but declares its own
+    `--space-3` inset: DESIGN.md's *Cards* allows a deliberately denser card that states its own inset, and the
+    signature record is short. Its `h3` (`.signature__title`, the `--step-h4` size) names the side: *Votre client* on
+    A / *L'acheteur* on B; *Le propriétaire* (or *Le vendeur* on a sale) on A / *Votre propriétaire* on B. The same
+    markup renders the buyer and the owner (AC-4).
+  - **Left column — the QR link.** The shipped `.signature-qr__code` anchor contains the 96 × 96 QR image only
+    (`width="96" height="96"`, `assets/images/qr-placeholder.svg` here, the server's `qrCodeUrl` in production); there
+    is no visible caption and no second link. The image's `alt` is the link's accessible name:
+    *Vérifier la signature de Sandrine Eboa (QR code)* on A, *Vérifier la signature de l'acheteur Sandrine Eboa
+    (QR code)* on B, and a distinct *Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)* /
+    *Vérifier la signature du vendeur M. Etoundi (QR code)* for the owner's block. The alt names the signer, so the
+    two links are distinct when the offer has two signatures; no visually hidden duplicate is added (AC-5, AC-6).
+    The anchor's `href` is the signature's `verifyUrl`; a signature without a QR renders no anchor, so there is no
+    empty link (the details stay). The image link is keyboard-operable with the page's focus ring.
+  - **Right column — the details.** The shipped `.signature-qr__lines` at the hint step (`--step-hint`): the legal
+    name (`.signature__name`, weight 600), *Signée le {date} à {time}* in the tenant format, and *Hash : {hash}* with
+    the shipped monospace `.hash`, which inherits the hint size (`overflow-wrap: anywhere`). It adds no claim:
+    *Vérifier la signature* (the link's accessible name) describes the public check, never a verified identity or a
+    verified customer (AC-10).
+  - **Layout.** Two columns from 640 px: QR block left, details right (the shipped `.signature-qr` flex row); below
+    640 px — and so at 390 px and 200 % zoom — the block stacks QR above details, and the hash wraps anywhere
+    (AC-8). The card's `--space-3` inset keeps the 96 px QR inside the card at 195 px.
+  - **Tokens.** `.home-section` (`--space-4` rhythm, `--color-border` hairline), `.card` (`--color-surface`,
+    `--color-border`, `--rounded-none`, its inset overridden to `--space-3`), the shipped `.signature-qr*`
+    (`--space-3`, `--space-1`, `--color-border`), `.hash`, `--step-h4` (signer label), `--step-hint` (details),
+    `--space-3` (block inset and gaps), `--color-focus`. No new hex, size, radius or spacing value. The e-signature
+    portal (`offer-customer.html` and `esignature.css`) already ships `.signature-qr` / `.hash`; it is unchanged, and
+    the `.signature` scope leaves its block as it is.
+- **The QR link.** The QR image alone is the link: a 96 × 96 image inside the shipped `.signature-qr__code` anchor,
+  with no visible caption and no second text link. Its `alt` is the accessible name — *Vérifier la signature de
+  Sandrine Eboa (QR code)* on A, *Vérifier la signature de l'acheteur Sandrine Eboa (QR code)* on B, and a distinct
+  owner alt — so the programmatic name comes from the image itself (A11Y-2); no `.visually-hidden` duplicate is
+  added, and the alt is the link name rather than a duplicate of it. A signature without a QR renders no anchor, so
+  there is no empty link. The focus ring is the visible focus cue.
+- **Journey and risk (UX-1, UX-2).** The flow is A reads a signed offer, B relays it and reads the owner's answer;
+  the audience is the journey maps' field agents on a phone (they already fear being bypassed and need the trace at a
+  glance) and the two customers, whose signature is the record they can show. The maps cover the contract journey,
+  not the offer flow (PRD-001 §6 is the source; §1 records this). The signature used to sit in the state panel; the
+  move makes it a section of its own, so the risk points are: the proof no longer read as part of the state (the panel
+  must keep the state and the section the proof), the owner's second block read as a copy (same component, server
+  order, a side label), and the hash or QR overflow on a 390 px phone at 200 % zoom. States covered: the default of
+  the changed pages is unchanged (A `draft`, B `to-send`); the signed states above; the no-signature states (AC-2,
+  no section); the two-signer states (`accepted`, `accepted-sale`, `close-confirm`, `close-confirm-sale`,
+  `sans-suite-form`, `sans-suite-form-sale`, `sans-suite`, `closed`, `closed-sale`, B `approved`); the narrow/200 %
+  stack; and the no-JavaScript render (the default state is the real page, and the switcher only reveals another
+  state). No new loading or error state is introduced by this delta.
+- **Critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html` and `assets/css/app.css`: the only
+  findings are the standing ones — Montserrat as the brand face, the monospace `.hash` (`design-system-font`, now also
+  seen on `offer-b.html` because the hashes moved there), the documented white-on-primary contrast, and the info
+  list's `md` row padding. No new finding from this delta; the denser `--space-3` inset (12 px, the stated reason)
+  keeps the block off its border, and the hash wraps. `impeccable shot` still has no Chrome/Chromium here, so the
+  390/768/1440 px pass is a CSS/structure review plus the detector: the block is two columns from 640 px, stacks
+  below it, the 96 px QR sits inside the card at 195 px with no caption to wrap, and the hash breaks anywhere; 768
+  and 1440 are the same two-column card with more room. The reviewer should still glance at 390 px in a device
+  emulator.
+- **Assumptions.** (1) The QR image alone is the link, with the alt as its accessible name (buyer/owner wording per
+  page) and no visible caption or visually hidden duplicate; a no-QR signature renders no anchor. (2) The owner's
+  legal names (*Mme Ngo Bassong* on the rental, *M. Etoundi* on the sale) are synthetic samples, clearly #516: #516's
+  owner data is not live today; production shows the server's `legalName` and never an owner contact. (3) The later
+  states that reuse the accepted panel, `expired`, and `sans-suite` / `closed` / `closed-sale` carry the section for
+  AC-1 and AC-7; if the product wants the section only on the states that showed it before, those later states keep
+  their old look, but their panels must still drop the signature rows. (4) On B, `forward-error`'s sentence loses the
+  approval date and time (it is in the block now). (5) A signature without a QR is a template branch
+  (`qrCodeUrl != null`), not a new sample state; the e-signature portal's `offer.html` already renders that branch.
+  (6) The static prototype keeps one section per state; production renders one section and one block per signature
+  the server returns. (7) `DESIGN.md` is not edited here; the plan writes the component record from this note
+  (AC-11). (8) AC-2's *refused* / *expired* are the **buyer's** `buyer-declined` / `buyer-expired` (nothing signed);
+  the **owner's** `refused`, `refused-own` and `expired` keep the buyer's block, because the buyer did sign — the
+  brief lists them among the states where a signature is shown.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -459,6 +563,9 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
+**#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
+`offer-b.html` (the list is in *This slice — story #543* above) and leaves the no-signature states without it.
+
 **Coverage of the brief's required states.** Default, empty, loading, error, success, partial, denied and the
 interrupted-and-returning state are all present. #514 adds: the match card's three states (accepted with the draft,
 accepted with no offer, non-accepted with no action), the card's action on both accepted matches, and the card's return
@@ -495,6 +602,14 @@ price, the badge and the action. Unchanged: `published` (the default, no notice)
 `closed-sale` (no notice, no action). Error/denied: a failed read remains the app's 404; the page has no empty list
 and no loading view (the visit submit is the baseline's). Mobile: one column at 390 px; the aside is hidden and the
 fixed bar carries the state and the action.
+
+**#543 coverage.** Default: unchanged — A's `draft` has no signature, B's `to-send` carries the buyer's block.
+Success: every signed state above renders the section, one block per signed signature; the two-signer states render
+the same `.signature` markup twice in server order. Empty/no signature: `draft`, `awaiting-buyer`, `buyer-declined`,
+`buyer-expired`, `withdrawn`, `closed-by-acceptance` and the send/draft states show no section, QR or hash. Partial:
+a signature without a QR renders its details with no link. Narrow/zoom: the block stacks QR above details below
+640 px, and the hash wraps. No-JS: the section is server-rendered; B's default `to-send` shows it with the page's CSS
+and no script. No new loading or error view.
 
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
@@ -706,8 +821,13 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
 - **#516, the buyer reads the answer.** `buyer-approved` / `buyer-refused-owner` show the outcome only: no owner
   identity or contact, no reason or *Précisions*, no decision, no PDF promise. The owner's page never shows the
   buyer's contact, and the buyer's page never shows the owner's.
+- **#543, the signature section.** The block shows the signature's record — legal name, date and time, hash and QR —
+  never a contact, an identity document or a verified-identity claim. The owner's block is the owner's signature
+  evidence: #516's owner data is sample-only, and the legal name is the signature's, not a contact. The QR is the
+  synthetic placeholder (PRIV-19).
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
-  named are A's own client and, later, the listing agent B (an agent, not the owner).
+  named are A's own client, the listing agent B (an agent), and, once the owner has signed, the owner's legal name in
+  the signature block (the signature's record, never a contact).
 - **Synthetic fixtures.** Names, amounts, dates, addresses, offer numbers and documents are invented (PRIV-19). The
   customer names are the PRD's synthetic ones; no phone, e-mail or address of a person appears.
 - **No admin view.** The brief's admin role is out of scope; no screen shows a bypass.
@@ -738,6 +858,15 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
 - **#541.** The empty box's price-tag icon is decorative (`aria-hidden="true"`, `focusable="false"`); *Aucune offre*
   stays the state a screen reader announces, then the *Faire une offre* link. The icon and text share one flex row;
   the link keeps its 44 px target, and the box's existing wrap moves the action below the row at 390 px and 200 % zoom.
+- **#543.** The section is `h2` *Signature* then one `h3` per signer, in document order after the *Conditions de
+  l'offre* `h2` / *Documents* `h3`; no level is skipped. Each QR link is a single anchor around the 96 × 96 image; the
+  image's `alt` is the accessible name (*Vérifier la signature de … (QR code)*, with the page's buyer/owner wording
+  and a distinct owner alt), so two links are distinct and no visually hidden duplicate is added. The link is
+  keyboard-operable with the page's focus ring; no empty link renders without a QR. The details are at `--step-hint`,
+  the name at weight 600, the hash monospace and wrapping anywhere. The block is two columns from 640 px and stacks
+  QR above details below it, so 390 px and 200 % zoom reflow with no horizontal scroll. The section is
+  server-rendered and present in the default state (B's `to-send`; A's signed states are one switch away), so it
+  works without JavaScript.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
@@ -919,9 +1048,10 @@ stays in one place):
 | j | The rental offer carries the full state set; the sale samples cover the form, the buyer and owner decision, acceptance, closing and the public states, not a second full matrix. |
 | k | Story #535 delta (mandate page, `mandate-search.html`, `mandate-listing.html`, `assets/css/app.css`): the Documents, Offres and Biens correspondants intros already share `.section-intro` (`--step-hint`), unchanged. `.offer-row` becomes a bordered card like the production `.doc-row` (`--color-border`, `--color-surface`, `--space-3` `--space-4` padding, `--space-3` under 360 px, first row included, `--space-2` between rows); the match cards use only the `.offer-row__*` children, so they are untouched. The accepted match's offer line gets a leading price-tag icon (`.match__offer-icon`, `--color-info-fg`, decorative). No new token. |
 
-No DESIGN.md component or token is missing for this story: the screens reuse the shipped inventory, and the match
-card's offer section is the shipped #486/#487 pattern. If the design owner wants that box named in DESIGN.md, it is a
-design-system change, not a prototype decision.
+No DESIGN.md token is missing for #543; the `.signature` block is the one new component, and the plan writes its
+DESIGN.md record from the note above (AC-11). The other screens reuse the shipped inventory, and the match card's
+offer section remains the shipped #486/#487 pattern; naming that box in DESIGN.md is a design-system change, not a
+prototype decision.
 
 ---
 
@@ -932,16 +1062,16 @@ prototype/
   index.html                    hub: every screen and state, #515/#516/#517 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #543 Signature section)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
-  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #543 Signature section)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; closed unchanged)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block
   assets/js/prototype.js        state switcher (review only; default works without it)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)
