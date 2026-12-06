@@ -50,6 +50,11 @@
   l'agent": the price card button (with its search icon), the bottom bar's link and the heading at the top of the
   sheet. The audit note's checked facts keep a success-green tick in both states (annonce.css); on the amber note only
   the unverified rows' alert glyph and the registry footnote keep the note's own colour.
+  #517 — &state=under-offer is the under-offer state (and &sale=1&state=under-offer for a sale; a building sale reuses
+  the sale variant): an info alert above the content, a "Sous offre" badge above the price in the price card and
+  under the price in the fixed bar, and a short note below the hint — the price, the conditions, the photos and the
+  "Contacter l'agent" action stay exactly as published, and no new offer is taken. The published and SOLD variants
+  stay unchanged.
 -->
 <body class="listing-page" data-listing-page>
 <a class="skip-link" href="#main">Aller au contenu principal</a>
@@ -205,6 +210,16 @@
 
         <div class="listing__layout">
             <div class="listing__content">
+
+                <!-- #517: the under-offer notice, read before the listing's sections; hidden until ?state=under-offer. -->
+                <div class="alert alert--info" data-under-offer-only hidden>
+                    <svg aria-hidden="true" class="icon"><use href="#i-info"/></svg>
+                    <div>
+                        <p class="alert__title">Sous offre</p>
+                        <p>Une offre a été acceptée par le propriétaire. L'annonce reste visible et les visites
+                            continuent ; aucune nouvelle offre n'est acceptée.</p>
+                    </div>
+                </div>
 
                 <ul aria-label="En bref" class="key-facts" data-rental-only>
                     <li><svg aria-hidden="true" class="icon"><use href="#i-bed"/></svg><strong>2</strong> chambres</li>
@@ -477,6 +492,9 @@
             <!-- Price card: sticky on desktop; on mobile, the fixed bottom bar carries the same call to action. -->
             <aside aria-label="Prix et contact" class="listing__aside">
                 <div class="price-card">
+                    <!-- #517: the under-offer badge above the price, whatever the variant. -->
+                    <p class="price-card__status" data-under-offer-only hidden><span
+                            class="badge badge--info">Sous offre</span></p>
                     <p class="price-card__price" data-rental-only><strong>175K&nbsp;FCFA</strong> / mois</p>
                     <p class="price-card__price" data-sale-only data-property-only hidden><strong>250M&nbsp;FCFA</strong></p>
                     <p class="price-card__price" data-building-only hidden><strong>180M&nbsp;FCFA</strong></p>
@@ -493,6 +511,9 @@
                     </a>
                     <p class="price-card__hint" data-interest-cta>Un agent vous contacte sous 24 h pour organiser la
                         visite.</p>
+                    <!-- #517: the short under-offer note, below the hint. -->
+                    <p class="price-card__note" data-under-offer-only hidden>Une offre a été acceptée. L'annonce reste
+                        visible et visitable ; aucune nouvelle offre n'est acceptée.</p>
                     <!-- SOLD state (&state=sold): the price card keeps the last published price, with the notice below
                          instead of the terms, the call to action and the hint; the bottom bar and the #visit popup are
                          not offered. A sold listing has no call to action, as today. -->
@@ -504,9 +525,12 @@
 
     <!-- Below 1024px: one call to action, the price beside it -->
     <div class="cta-bar">
-        <p class="cta-bar__price" data-rental-only><strong>175K&nbsp;FCFA</strong> / mois</p>
-        <p class="cta-bar__price" data-sale-only data-property-only hidden><strong>250M&nbsp;FCFA</strong></p>
-        <p class="cta-bar__price" data-building-only hidden><strong>180M&nbsp;FCFA</strong></p>
+        <p class="cta-bar__price" data-rental-only><strong>175K&nbsp;FCFA</strong> / mois<br><span
+                class="badge badge--info" data-under-offer-only hidden>Sous offre</span></p>
+        <p class="cta-bar__price" data-sale-only data-property-only hidden><strong>250M&nbsp;FCFA</strong><br><span
+                class="badge badge--info" data-under-offer-only hidden>Sous offre</span></p>
+        <p class="cta-bar__price" data-building-only hidden><strong>180M&nbsp;FCFA</strong><br><span
+                class="badge badge--info" data-under-offer-only hidden>Sous offre</span></p>
         <div class="cta-bar__actions" data-interest-cta>
             <a class="btn btn-primary" data-modal-open href="#visit">Contacter l'agent</a>
         </div>
