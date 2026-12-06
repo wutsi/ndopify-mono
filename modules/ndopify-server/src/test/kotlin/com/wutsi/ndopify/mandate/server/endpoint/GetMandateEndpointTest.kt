@@ -119,6 +119,18 @@ class GetMandateEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a closed mandate carries its deal offer`() {
+        userId = 15L // Agent 20, mandate 5's
+
+        val mandate = get(5)
+
+        assertEquals(MandateStatus.CLOSED, mandate.status)
+        assertEquals(8007L, mandate.dealOfferId)
+        assertEquals(245000L, mandate.finalPrice)
+        assertNull(mandate.dealMatchId)
+    }
+
+    @Test
     fun `mandate not found`() {
         val response = rest.getForEntity("/v1/mandates/999", ErrorResponse::class.java)
 

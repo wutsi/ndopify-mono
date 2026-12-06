@@ -74,6 +74,7 @@ class MandateMapper {
             closedAt = entity.closedAt,
             age = entity.age,
             finalPrice = entity.finalPrice,
+            dealOfferId = entity.dealOfferId,
             dealMatchId = entity.dealMatchId,
             dealOutside = entity.dealOutside,
             cancellationCode = entity.cancellationCode,

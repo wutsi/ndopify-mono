@@ -91,5 +91,13 @@ INSERT INTO T_MANDATE(
 ) VALUES
     (3, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 'FR', '2024-06-10 00:00:00', '2024-06-10 00:00:00'),
     (4, 1, 10, 20, 'ASSIGNED', 'SEARCH', 'RENTAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF', 'CM', '2024-06-10 00:00:00', '2024-06-10 00:00:00');
+
+-- 5: a deal closed on offer 8007 (agent 20's), the legacy match column left empty
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, city_id,
+    price, price_periodicity_type, currency_code, final_price, deal_offer_id, closed_at, created_at, modified_at
+) VALUES
+    (5, 1, 10, 20, 'CLOSED', 'SEARCH', 'RENTAL', 2370201, 150000, 'MONTHLY', 'XAF', 245000, 8007,
+     '2026-12-01 00:00:00', '2024-06-10 00:00:00', '2024-06-10 00:00:00');
 INSERT INTO T_ASSIGNMENT(id, tenant_id, mandate_id, agent_id, status, score, created_at, modified_at, expires_at) VALUES
     (3, 1, 3, 30, 'PENDING', 0.8, '2024-06-10 00:00:00', '2024-06-10 00:00:00', '2099-01-01 00:00:00');

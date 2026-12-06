@@ -688,6 +688,47 @@ class MandateService(
     }
 
     /**
+     * Closes both mandates of a deal at the accepted offer's frozen price: each becomes CLOSED carrying [finalPrice],
+     * [offerId] as the offer it closed on, [now] as its close date and its own age from its approval, and one
+     * [MandateClosedEvent] is published per mandate (the listing and visit listeners take it from there).
+     *
+     * Locks both mandates by id in ascending order first (the order an acceptance takes, so the two never deadlock),
+     * and re-checks under the locks: 404 [ErrorCode.MANDATE_NOT_FOUND] if either is missing, 409
+     * [ErrorCode.MANDATE_NOT_UNDER_OFFER] if either left UNDER_OFFER meanwhile (a fall-through, a first close).
+     * Nothing is written on a refusal.
+     */
+    @Transactional
+    fun closeOnOffer(
+        searchMandateId: Long,
+        listingMandateId: Long,
+        offerId: Long,
+        finalPrice: Long,
+        now: Date,
+    ): List<MandateEntity> {
+        val mandates = listOf(searchMandateId, listingMandateId).distinct().sorted().map { findByIdForUpdate(it) }
+        if (mandates.any { it.status != MandateStatus.UNDER_OFFER }) {
+            throw ConflictException(Error(ErrorCode.MANDATE_NOT_UNDER_OFFER))
+        }
+
+        return mandates.map { mandate ->
+            dao.save(
+                mandate.copy(
+                    status = MandateStatus.CLOSED,
+                    finalPrice = finalPrice,
+                    dealOfferId = offerId,
+                    closedAt = now,
+                    age = age(mandate.approvedAt ?: mandate.createdAt, now),
+                    modifiedAt = now,
+                )
+            ).also { closed ->
+                eventPublisher.publishEvent(
+                    MandateClosedEvent(mandateId = closed.id!!, tenantId = TenantContext.get()!!)
+                )
+            }
+        }
+    }
+
+    /**
      * Parks an APPROVED mandate under an accepted offer: it becomes UNDER_OFFER, so it leaves the dispatch and the
      * match flows until the deal closes. Locks the mandate first, so a concurrent approval, closing or cancellation
      * ends in one outcome: 404 [ErrorCode.MANDATE_NOT_FOUND], 409 [ErrorCode.MANDATE_NOT_APPROVED] unless it is still

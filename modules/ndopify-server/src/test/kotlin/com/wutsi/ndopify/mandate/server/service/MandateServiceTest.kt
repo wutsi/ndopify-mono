@@ -440,6 +440,87 @@ class MandateServiceTest {
     }
 
     @Test
+    fun `closeOnOffer closes both mandates at the offer's price`() {
+        doReturn(mandate(MandateStatus.UNDER_OFFER, Date(now - 10 * day))).whenever(dao).findByIdForUpdate(1L)
+        doReturn(mandate(MandateStatus.UNDER_OFFER, Date(now - 4 * day)).copy(id = 2L))
+            .whenever(dao).findByIdForUpdate(2L)
+
+        val closed = service.closeOnOffer(1L, 2L, offerId = 8007L, finalPrice = 245000L, now = Date(now))
+
+        assertEquals(listOf(MandateStatus.CLOSED, MandateStatus.CLOSED), closed.map { it.status })
+        assertEquals(listOf(245000L, 245000L), closed.map { it.finalPrice })
+        assertEquals(listOf(8007L, 8007L), closed.map { it.dealOfferId })
+        assertEquals(listOf(Date(now), Date(now)), closed.map { it.closedAt })
+        assertEquals(listOf(Date(now), Date(now)), closed.map { it.modifiedAt })
+        verify(dao, times(2)).save(any())
+    }
+
+    @Test
+    fun `closeOnOffer ages each mandate from its own approval`() {
+        doReturn(mandate(MandateStatus.UNDER_OFFER, Date(now - 12 * day - 3_600_000)))
+            .whenever(dao).findByIdForUpdate(1L)
+        doReturn(mandate(MandateStatus.UNDER_OFFER, Date(now - 60_000)).copy(id = 2L))
+            .whenever(dao).findByIdForUpdate(2L)
+
+        val closed = service.closeOnOffer(1L, 2L, offerId = 8007L, finalPrice = 245000L, now = Date(now))
+
+        assertEquals(listOf(12, 0), closed.map { it.age })
+    }
+
+    @Test
+    fun `closeOnOffer locks the mandates in ascending id order`() {
+        doReturn(mandate(MandateStatus.UNDER_OFFER)).whenever(dao).findByIdForUpdate(1L)
+        doReturn(mandate(MandateStatus.UNDER_OFFER).copy(id = 2L)).whenever(dao).findByIdForUpdate(2L)
+
+        service.closeOnOffer(2L, 1L, offerId = 8007L, finalPrice = 245000L, now = Date(now))
+
+        inOrder(dao) {
+            verify(dao).findByIdForUpdate(1L)
+            verify(dao).findByIdForUpdate(2L)
+        }
+    }
+
+    @Test
+    fun `closeOnOffer refuses either mandate not under offer and writes nothing`() {
+        doReturn(mandate(MandateStatus.UNDER_OFFER)).whenever(dao).findByIdForUpdate(1L)
+        doReturn(mandate(MandateStatus.APPROVED).copy(id = 2L)).whenever(dao).findByIdForUpdate(2L)
+
+        val exception = assertFailsWith<ConflictException> {
+            service.closeOnOffer(1L, 2L, offerId = 8007L, finalPrice = 245000L, now = Date(now))
+        }
+
+        assertEquals(ErrorCode.MANDATE_NOT_UNDER_OFFER, exception.error.code)
+        verify(dao, never()).save(any())
+        verify(eventPublisher, never()).publishEvent(any())
+    }
+
+    @Test
+    fun `closeOnOffer not found`() {
+        doReturn(null).whenever(dao).findByIdForUpdate(1L)
+        doReturn(mandate(MandateStatus.UNDER_OFFER).copy(id = 2L)).whenever(dao).findByIdForUpdate(2L)
+
+        val exception = assertFailsWith<NotFoundException> {
+            service.closeOnOffer(1L, 2L, offerId = 8007L, finalPrice = 245000L, now = Date(now))
+        }
+
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, exception.error.code)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `closeOnOffer publishes one event per mandate`() {
+        doReturn(mandate(MandateStatus.UNDER_OFFER)).whenever(dao).findByIdForUpdate(1L)
+        doReturn(mandate(MandateStatus.UNDER_OFFER).copy(id = 2L)).whenever(dao).findByIdForUpdate(2L)
+
+        service.closeOnOffer(1L, 2L, offerId = 8007L, finalPrice = 245000L, now = Date(now))
+
+        val events = argumentCaptor<MandateClosedEvent>()
+        verify(eventPublisher, times(2)).publishEvent(events.capture())
+        assertEquals(listOf(1L, 2L), events.allValues.map { it.mandateId })
+        assertEquals(listOf(1L, 1L), events.allValues.map { it.tenantId })
+    }
+
+    @Test
     fun `cancel - publishes the event`() {
         givenMandate(mandate(MandateStatus.ASSIGNED))
 
