@@ -25,7 +25,7 @@
 - `modules/ndopify-partner-central/src/main/resources/templates/` — `offer/show.html`, `offer/received.html`, `mandate.html`; remove `mandate/close.html`.
 - `modules/ndopify-partner-central/src/main/html/v2/` — `offer/show.html`, `offer/received.html`, `mandate.html`, `assets/js/partner-central.js`, `assets/css/offers.css` only if a state needs a rule (expected none), `README.md`. Keep `mandate/close.html` and `v2/mandate/close.html`: they are historical prototype files, never deleted.
 - `modules/ndopify-partner-central/src/main/assets/css/offers.css` — only if the production port needs a rule (expected none; the approved design reuses `.mandate-close`, `.review--reference`, `.status-tag` and alerts).
-- Module docs: `modules/ndopify-server/CLAUDE.md`, `modules/ndopify-partner-central/CLAUDE.md`; `MEMORY.md` (one lesson).
+- Module docs: `modules/ndopify-server/CLAUDE.md`, `modules/ndopify-partner-central/CLAUDE.md`. The grooming commit already added the lesson to `MEMORY.md`; verify, do not duplicate it.
 
 **Acceptance criteria → tests:**
 
@@ -55,7 +55,7 @@
 - **SOC-1, SOC-2, SOC-4; DRY-1, DRY-4:** the close transition lives in the `offer` domain (`OfferCloseService`), the mandate fields in `MandateService`, the page rules in `ui/offer/` and `ui/mandate/`; the `TenantFormatter`, the status→tag map, the offer access, the `MandateClosedEvent` and its listing/visit listeners are reused, never copied. The shared contract is released, never copied.
 - **KISS-1, KISS-5, YAGNI-1, YAGNI-2:** one close service, one endpoint, one offer closed state derived from `closedAt`; no new status, notification, job, flag or component. Delete the old close code the change can reach (endpoints, services, wizard, clients, tests); the deprecated DTO types and legacy columns stay only for the stated compatibility path.
 - **TDD-1, TDD-2, TDD-3, TDD-7:** write the failing test first, through the endpoint, the service, the controller (MockMvc), the rendered templates (real Thymeleaf) and the clients (`MockRestServiceServer`), with `kotlin.test` and mockito-kotlin; never assert private internals.
-- **DOC-2, DOC-3:** KDoc on the DTO fields and types, the close service (error order in the order checked), `MandateService.closeOnOffer` and the page views; `modules/ndopify-server/CLAUDE.md` and `modules/ndopify-partner-central/CLAUDE.md` change in the same PR; `MEMORY.md` gets the one lesson below.
+- **DOC-2, DOC-3:** KDoc on the DTO fields and types, the close service (error order in the order checked), `MandateService.closeOnOffer` and the page views; `modules/ndopify-server/CLAUDE.md` and `modules/ndopify-partner-central/CLAUDE.md` change in the same PR; the grooming commit already holds the one `MEMORY.md` lesson, so the implementation verifies it and does not duplicate it.
 - **WEB-1, WEB-2, WEB-3, WEB-5; A11Y-1..A11Y-5; DS-1..DS-6:** every page and action works without JavaScript; the close confirmation is a server-rendered form, never a JavaScript `confirm()`; one column at 390 px; named controls, visible labels and focus, text errors next to the field and in a summary, the typed answers kept; the status badges carry their words; port the approved prototype's markup, copy and CSS; no new component, hex, size, radius or spacing. Full amounts on the offer sheet, the close confirmation and the closed mandates; short amounts on rows and threads; the `TenantFormatter` is the only formatter.
 - **OPS-1, OPS-7, OPS-10, OPS-12:** the close is a synchronous state transition guarded by the offer status and version; it is idempotent (a second close is a 409 and writes nothing); the events run after the transaction through the existing listeners; no new job, provider or configuration key. The existing clients keep their configured timeouts.
 - **Truthfulness:** the close records A's declaration; the copy never says the payment was collected, the lease/sale contract was produced or the customer is verified. The closed rental reads *Location conclue*, not *Bail signé*.
@@ -244,25 +244,22 @@ git commit -m "refactor(server): retire the mandate and match close paths"
 ### Task 8: Documentation, the whole-change verification and the public page
 
 **Files:**
-- Modify: `modules/ndopify-server/CLAUDE.md`, `modules/ndopify-partner-central/CLAUDE.md`, `MEMORY.md`
+- Modify: `modules/ndopify-server/CLAUDE.md`, `modules/ndopify-partner-central/CLAUDE.md`
 - Test: `modules/ndopify-web/src/test/kotlin/com/wutsi/ndopify/web/ui/listing/{ListingPagesTest,ListingTemplateTest}.kt` (run, unchanged), `modules/ndopify-esignature` (run, unchanged)
 
 **Interfaces:**
 - Consumes: every earlier task's code.
-- Produces: the module docs that describe the close and the retired paths; the one `MEMORY.md` lesson; the proof that `ndopify-web` needs no change.
+- Produces: the module docs that describe the close and the retired paths; the proof that `ndopify-web` needs no change; a check that the grooming lesson is present once in `MEMORY.md`.
 
 - [ ] **Step 1:** Update `modules/ndopify-server/CLAUDE.md`: the mandate section's close paragraph now says the only close is `OfferCloseService` / `POST /v1/offers/{id}/close`, the migration and `dealOfferId`, and the deprecated fields; add the offer domain's close service to its listing. Update `modules/ndopify-partner-central/CLAUDE.md`: the offer page's close/closed states, the closed mandate page's offer read, and the closing wizard's removal (with the historical standing-prototype note).
-- [ ] **Step 2:** Add the lesson to `MEMORY.md` (format from `CLAUDE.md`):
-  ```text
-  - 2026-12-05 · [analyst] A published DTO type cannot be removed in the same release that stops using it — the DTO releases before its consumers build, so removing it breaks main between the two; mark it deprecated and remove it in a later release (#520's close requests/fields stay one release). (#520)
-  ```
+- [ ] **Step 2:** Confirm the grooming commit's lesson is already in `MEMORY.md` (the DTO-deprecation rule for #520); do not add a duplicate.
 - [ ] **Step 3:** Run the full verification: `cd modules/ndopify-dto && mvn install`, then `cd modules/ndopify-server && mvn verify`, `cd modules/ndopify-partner-central && mvn verify`, `cd modules/ndopify-web && mvn verify`, `cd modules/ndopify-esignature && mvn verify`. All PASS. `ndopify-server` needs its local MySQL.
 - [ ] **Step 4:** Confirm `ndopify-web` has no production change: `git diff --stat origin/main -- modules/ndopify-web` prints nothing; `ListingPagesTest` / `ListingTemplateTest` pass, including `Vendu` / `Loué` with the last published price and no call to action.
 - [ ] **Step 5:** Walk the production pages with JavaScript off at 390 px: A's accepted offer → close confirmation → closed offer; the closed search mandate; B's closed listing mandate; the public closed listing. Every amount is in the tenant's format, every date has its year, the confirmation is server-rendered, no page scrolls sideways.
 - [ ] **Step 6:** Commit.
 
 ```bash
-git add MEMORY.md modules/ndopify-server/CLAUDE.md modules/ndopify-partner-central/CLAUDE.md
+git add modules/ndopify-server/CLAUDE.md modules/ndopify-partner-central/CLAUDE.md
 git commit -m "docs(server, npc): document the offer close and the retired close paths"
 ```
 
