@@ -3,9 +3,10 @@ package com.wutsi.ndopify.esignature.ui.offer
 /**
  * What `offer.html` shows (model attribute `view`), dates and amounts already in the tenant's formats. The offer's
  * terms and documents are carried by the steps that show or prove the frozen offer: the buyer's `sign`, `refuse`,
- * `signed`, `buyer-approved` and `buyer-refused-owner`, and the owner's `owner-review`, `owner-refuse-form`,
- * `owner-approved` and `owner-refused`. The sign-in steps, `not-yours` and the closed states (`refused`, `withdrawn`,
- * `expired`, `buyer-closed`, `owner-closed`) carry nothing of it. [owner] says which side is reading, so the page words
+ * `signed`, `buyer-approved` and `buyer-refused-owner`, and the owner's `owner-review`, `owner-approve-confirm`,
+ * `owner-refuse-form`, `owner-approved` and `owner-refused`. The sign-in steps, `not-yours` and the closed states
+ * (`refused`, `withdrawn`, `expired`, `buyer-closed`, `owner-closed`) carry nothing of it. [owner] says which side is
+ * reading, so the page words
  * its errors and flashes for that side. Never a contact detail nor the identity of the other party.
  */
 data class OfferSignView(
@@ -55,8 +56,9 @@ data class OfferSignView(
         const val STEP_WITHDRAWN = "withdrawn"
         const val STEP_EXPIRED = "expired"
 
-        /** The owner's decision on the transmitted offer. */
+        /** The owner's decision on the transmitted offer: the review, then the answer's confirmation. */
         const val STEP_OWNER_REVIEW = "owner-review"
+        const val STEP_OWNER_APPROVE_CONFIRM = "owner-approve-confirm"
         const val STEP_OWNER_REFUSE_FORM = "owner-refuse-form"
         const val STEP_OWNER_APPROVED = "owner-approved"
         const val STEP_OWNER_REFUSED = "owner-refused"

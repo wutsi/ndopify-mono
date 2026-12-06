@@ -198,6 +198,27 @@ class OfferSignViewsTest {
     }
 
     @Test
+    fun `the owner's approval confirmation`() {
+        val view = views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_APPROVE_CONFIRM)
+
+        assertEquals(OfferSignView.STEP_OWNER_APPROVE_CONFIRM, view.step)
+        assertTrue(view.owner)
+        assertEquals(CONTENT_HASH, view.contentHash)
+        assertNull(view.deadline)
+    }
+
+    @Test
+    fun `a blank signature name never borrows the buyer's name for the owner`() {
+        val ownerBlank = OWNER_APPROVED.copy(
+            signatures = listOf(SIGNED.signatures[0], OWNER_APPROVED.signatures[1].copy(legalName = "")),
+        )
+        assertEquals("le propriétaire", views.build(ownerBlank, LISTING, LOCATIONS, null).signature?.legalName)
+
+        val buyerBlank = SIGNED.copy(signatures = listOf(SIGNED.signatures[0].copy(legalName = "")))
+        assertEquals("Sandrine Eboa", views.build(buyerBlank, LISTING, LOCATIONS, null).signature?.legalName)
+    }
+
+    @Test
     fun `the owner's refusal form lists the four reasons`() {
         val view = views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_REFUSE_FORM)
 

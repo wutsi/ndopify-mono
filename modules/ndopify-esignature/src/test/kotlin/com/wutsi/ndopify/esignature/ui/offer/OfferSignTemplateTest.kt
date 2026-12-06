@@ -346,6 +346,27 @@ class OfferSignTemplateTest {
     }
 
     @Test
+    fun `the owner's approval confirmation states the consequences before it records`() {
+        val page = render(views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_APPROVE_CONFIRM))
+
+        assertEquals("Approuver l'offre — Ndopify", page.title())
+        assertEquals("Approuver cette offre", page.selectFirst("h1")?.text())
+        val form = page.selectFirst("form[data-offer-owner-approve-form]")
+        assertNotNull(form)
+        assertEquals("post", form.attr("method"))
+        assertEquals("$action/approve", form.attr("action"))
+        assertEquals("yes", form.selectFirst("input[type=hidden][name=consent]")?.attr("value"))
+        assertEquals(CONTENT_HASH, form.selectFirst("input[type=hidden][name=contentHash]")?.attr("value"))
+        val formText = form.text().replace('\u00A0', ' ').replace('\u202F', ' ')
+        assertTrue(formText.contains("L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais n'acceptera plus d'offres."))
+        assertTrue(formText.contains("L'agent de l'acheteur en sera prévenu."))
+        assertEquals(action, form.selectFirst("a.btn--outline")?.attr("href"))
+        assertEquals("Approuver l'offre", form.selectFirst("button[type=submit]")?.text())
+        assertNull(form.selectFirst("input[type=checkbox]")) // The review gated the consent box
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+    }
+
+    @Test
     fun `the owner's consent errors and the changed-offer flash`() {
         val approve = render(views.build(WITH_OWNER, LISTING, LOCATIONS, null), "consentError" to "approve")
         assertEquals("Offre non approuvée", approve.selectFirst("[data-consent-summary] .alert__title")?.text())
@@ -424,6 +445,8 @@ class OfferSignTemplateTest {
 
         assertEquals("L'agent du bien a refusé cette offre pour vous", relayed.selectFirst("h1.alert__title")?.text())
         assertTrue(text(relayed).contains("Le refus a été relayé par Brigitte Fotso, l'agent du bien."))
+        assertTrue(text(relayed).contains("Le refus est enregistré : l'agent de l'acheteur en est prévenu."))
+        assertFalse(text(relayed).contains("Votre refus est enregistré"))
         assertNull(relayed.selectFirst("[data-flash=refused]"))
         assertNull(relayed.selectFirst("form[data-offer-owner-refuse-form]"))
     }
@@ -466,6 +489,7 @@ class OfferSignTemplateTest {
     fun `the owner's page never shows a deadline, a PDF, a contact nor the buyer's identity documents`() {
         listOf(
             render(views.build(WITH_OWNER, LISTING, LOCATIONS, null)),
+            render(views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_APPROVE_CONFIRM)),
             render(views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_REFUSE_FORM)),
             render(views.build(OWNER_APPROVED, LISTING, LOCATIONS, null)),
             render(views.build(OWNER_REFUSED, LISTING, LOCATIONS, null)),

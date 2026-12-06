@@ -475,12 +475,25 @@ class OfferSignControllerTest {
     }
 
     @Test
-    fun `the owner approves`() {
+    fun `the owner's approve shows the confirmation and sends nothing`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(ownerAnswer("approve")).andReturn()
+
+        val view = view(result)
+        assertEquals(OfferSignView.STEP_OWNER_APPROVE_CONFIRM, view.step)
+        assertEquals(CONTENT_HASH, view.contentHash)
+        verify(offerClient, never()).approve(any(), any())
+    }
+
+    @Test
+    fun `the owner approves from the confirmation`() {
         signIn()
         givenOffer(WITH_OWNER)
 
         val result = mvc.perform(
-            ownerAnswer("approve")
+            approve()
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
                 .with { it.apply { remoteAddr = "41.202.1.2" } },
         ).andReturn()
@@ -495,6 +508,18 @@ class OfferSignControllerTest {
         val page = mvc.perform(get(path).param("step", "done")).andReturn()
         assertEquals(OfferSignView.STEP_OWNER_APPROVED, view(page).step)
         assertEquals(OfferFixtures.OWNER_SIGNATURE_HASH, view(page).signature?.hash)
+    }
+
+    @Test
+    fun `the approval confirmation without consent sends nothing`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(post("$path/approve").param("contentHash", CONTENT_HASH)).andReturn()
+
+        assertEquals(OfferSignView.STEP_OWNER_REVIEW, view(result).step)
+        assertEquals("approve", model(result)["consentError"])
+        verify(offerClient, never()).approve(any(), any())
     }
 
     @Test
@@ -627,13 +652,26 @@ class OfferSignControllerTest {
     }
 
     @Test
+    fun `the owner approve's changed hash shows the review again`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(approve().param("contentHash", "stale")).andReturn()
+
+        assertEquals(OfferSignView.STEP_OWNER_REVIEW, view(result).step)
+        assertEquals(CONTENT_HASH, view(result).contentHash)
+        assertEquals(true, model(result)["contentChanged"])
+        verify(offerClient, never()).approve(any(), any())
+    }
+
+    @Test
     fun `the owner approve's content mismatch shows the review again`() {
         signIn()
         givenOffer(WITH_OWNER)
         doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH)).whenever(offerClient).approve(any(), any())
         doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH)).whenever(offerClient).refuseByOwner(any(), any())
 
-        listOf(ownerAnswer("approve"), ownerRefusal().param("reason", "PRICE")).forEach { request ->
+        listOf(approve(), ownerRefusal().param("reason", "PRICE")).forEach { request ->
             val result = mvc.perform(request).andReturn()
 
             assertEquals(OfferSignView.STEP_OWNER_REVIEW, view(result).step)
@@ -648,7 +686,7 @@ class OfferSignControllerTest {
         givenOffer(WITH_OWNER)
         doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_NOT_WITH_OWNER)).whenever(offerClient).approve(any(), any())
 
-        val result = mvc.perform(ownerAnswer("approve")).andReturn()
+        val result = mvc.perform(approve()).andReturn()
 
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
         assertNull(result.flashMap["outcome"])
@@ -678,6 +716,9 @@ class OfferSignControllerTest {
 
     private fun ownerAnswer(action: String): MockHttpServletRequestBuilder =
         post(path).param("action", action).param("consent", "yes").param("contentHash", CONTENT_HASH)
+
+    private fun approve(): MockHttpServletRequestBuilder =
+        post("$path/approve").param("consent", "yes").param("contentHash", CONTENT_HASH)
 
     private fun ownerRefusal(): MockHttpServletRequestBuilder =
         post("$path/refuse").param("consent", "yes").param("contentHash", CONTENT_HASH)

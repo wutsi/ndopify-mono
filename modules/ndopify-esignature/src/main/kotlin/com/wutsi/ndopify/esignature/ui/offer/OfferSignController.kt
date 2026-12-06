@@ -7,6 +7,7 @@ import com.wutsi.ndopify.esignature.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.esignature.ui.layout.ServerErrors
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_CODE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_DONE
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVE_CONFIRM
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSE_FORM
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REVIEW
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_REFUSE
@@ -52,9 +53,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  *    `consent=yes` the side's answer step shows again with the box's error (`consentError`), nothing sent. The buyer's
  *    `sign` signs with the `remoteAddr` (the client's behind a proxy: `server.forward-headers-strategy`, never the raw
  *    `X-Forwarded-For`), the `User-Agent` and the form's hidden `contentHash`, then `?step=done`; his `refuse` renders
- *    the refusal's confirmation, no server call. The owner's `approve` approves with the same evidence, then
- *    `?step=done`; his `refuse` renders the refusal form, whose `POST /refuse` (consent, hash, reason, *Précisions*
- *    ≤ 1 000) refuses, then `?step=done`. The buyer's `POST /refuse` (consent, hash, *Précisions* ≤ 500) refuses his.
+ *    the refusal's confirmation, no server call. The owner's `approve` renders the approval's confirmation, no server
+ *    call either, whose `POST /approve` (consent, hash) approves with the same evidence, then `?step=done`; his
+ *    `refuse` renders the refusal form, whose `POST /refuse` (consent, hash, reason, *Précisions* ≤ 1 000) refuses,
+ *    then `?step=done`. The buyer's `POST /refuse` (consent, hash, *Précisions* ≤ 500) refuses his.
  *
  * An answer's 409 `OFFER_CONTENT_MISMATCH` shows the answer step again with « Offre mise à jour », nothing recorded;
  * any other 403 / 404 / 409 (a double tap, a withdrawal, an expiry or another acceptance meanwhile) goes to
@@ -172,7 +174,7 @@ class OfferSignController(
 
         // Freshly built: answers only an offer that can still be answered, else the page says why
         val view = build(offer, null)
-        if (view.owner) return ownerAnswer(linkId, offer, view, form, request, model, redirect)
+        if (view.owner) return ownerAnswer(linkId, offer, view, form, model)
         if (view.step != STEP_SIGN) return done(linkId)
 
         val refusing = form.action == ACTION_REFUSE
@@ -202,15 +204,16 @@ class OfferSignController(
         }
     }
 
-    /** The owner's two answers of `owner-review`: approve at once, or open the refusal form. */
+    /**
+     * The owner's two answers of `owner-review`, both server-rendered confirmations: approve opens
+     * `owner-approve-confirm`, refuse opens `owner-refuse-form`; neither calls ndopify-server yet.
+     */
     private fun ownerAnswer(
         linkId: String,
         offer: Offer,
         view: OfferSignView,
         form: OfferSignForm,
-        request: HttpServletRequest,
         model: Model,
-        redirect: RedirectAttributes,
     ): String {
         if (view.step != STEP_OWNER_REVIEW) return done(linkId)
 
@@ -221,12 +224,41 @@ class OfferSignController(
             model.addAttribute("consentError", if (refusing) ACTION_REFUSE else ACTION_APPROVE)
             return render(linkId, view, model)
         }
-        if (refusing) {
-            return render(linkId, build(offer, STEP_OWNER_REFUSE_FORM), model)
+        return if (refusing) {
+            render(linkId, build(offer, STEP_OWNER_REFUSE_FORM), model)
+        } else {
+            render(linkId, build(offer, STEP_OWNER_APPROVE_CONFIRM), model)
+        }
+    }
+
+    /**
+     * The owner's approval, confirmed on `owner-approve-confirm`: the review already gated the consent box, but this
+     * submit must still carry it. It answers only from `owner-review` (a fresh build: a double tap, a relay or another
+     * acceptance meanwhile goes to `?step=done`), sends the posted hash with the evidence, and treats no/mismatched hash
+     * and a 409 `OFFER_CONTENT_MISMATCH` as the changed offer, like the buyer's refusal.
+     */
+    @PostMapping("/approve")
+    fun approve(
+        @PathVariable linkId: String,
+        @ModelAttribute form: OfferSignForm,
+        request: HttpServletRequest,
+        model: Model,
+        redirect: RedirectAttributes,
+    ): String {
+        if (!signIn.signedIn()) return "redirect:/offers/$linkId"
+        val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
+
+        val view = build(offer, null)
+        if (!view.owner || view.step != STEP_OWNER_REVIEW) return done(linkId)
+        if (form.consent != "yes") {
+            model.addAttribute("consentError", ACTION_APPROVE)
+            return render(linkId, view, model)
         }
 
         val hash = form.contentHash?.trim()
-        if (hash.isNullOrEmpty()) return contentChanged(linkId, view, model)
+        if (hash.isNullOrEmpty() || !hash.equals(view.contentHash, ignoreCase = true)) {
+            return contentChanged(linkId, view, model)
+        }
         return try {
             offerClient.approve(
                 linkId,

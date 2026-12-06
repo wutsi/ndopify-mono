@@ -178,6 +178,12 @@
         });
     }
 
+    // The owner's approval confirmation: one submit, no consent box (the review gated it)
+    function bindOwnerApprove() {
+        var form = $("[data-offer-owner-approve-form]");
+        if (form) guard(form, $("[data-submit]", form), MESSAGES.approving);
+    }
+
     // The refusal's confirmation: one submit, and the comment's counter
     function bindRefusal() {
         var form = $("[data-offer-refuse-form]");
@@ -203,6 +209,7 @@
         bindCode();
         bindSign();
         bindConsentGates();
+        bindOwnerApprove();
         bindRefusal();
         focusConfirmation();
     });

@@ -8,6 +8,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_EXPIRE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_INTRO
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_NOT_YOURS
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVE_CONFIRM
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_CLOSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSE_FORM
@@ -55,6 +56,11 @@ class OfferSignViews(
     private val clock: Clock,
     private val tenantContext: TenantContext,
 ) {
+    companion object {
+        /** A blank owner signature still prints a truthful signer, never the buyer's name. */
+        private const val OWNER_SIGNER = "le propriétaire"
+    }
+
     /** Signed out: nothing about the offer is shown before sign-in. */
     fun intro(): OfferSignView = OfferSignView(step = STEP_INTRO)
 
@@ -71,7 +77,8 @@ class OfferSignViews(
     /**
      * The offer as the link's caller reads it. [listing] is the property's, null when it can't be read;
      * [requestedStep] is the buyer's [OfferSignView.STEP_REFUSE] or the owner's
-     * [OfferSignView.STEP_OWNER_REFUSE_FORM], only while the offer can still be answered.
+     * [OfferSignView.STEP_OWNER_APPROVE_CONFIRM] / [OfferSignView.STEP_OWNER_REFUSE_FORM], only while the offer can
+     * still be answered.
      */
     fun build(offer: Offer, listing: Listing?, locations: Map<Long, Location>, requestedStep: String?): OfferSignView =
         if (offer.callerRole == OfferSignatureRole.OWNER) {
@@ -108,7 +115,9 @@ class OfferSignViews(
         }
         return when (step) {
             STEP_SIGN, STEP_REFUSE -> offerView(step, offer, listing, locations).copy(contentHash = offer.contentHash)
-            STEP_SIGNED -> offerView(step, offer, listing, locations).copy(signature = proof(offer, answer))
+            STEP_SIGNED -> offerView(step, offer, listing, locations).copy(
+                signature = proof(answer, offer.customerName),
+            )
             STEP_BUYER_APPROVED -> offerView(step, offer, listing, locations)
                 .copy(decidedDate = formatter().date(offer.modifiedAt))
             STEP_BUYER_REFUSED_OWNER -> offerView(step, offer, listing, locations)
@@ -124,28 +133,29 @@ class OfferSignViews(
     ): OfferSignView {
         val ownerAnswer = offer.signatures.lastOrNull { it.role == OfferSignatureRole.OWNER }
         val step = when (offer.status) {
-            OfferStatus.WITH_OWNER -> if (requestedStep == STEP_OWNER_REFUSE_FORM) {
-                STEP_OWNER_REFUSE_FORM
-            } else {
-                STEP_OWNER_REVIEW
+            OfferStatus.WITH_OWNER -> when (requestedStep) {
+                STEP_OWNER_APPROVE_CONFIRM -> STEP_OWNER_APPROVE_CONFIRM
+                STEP_OWNER_REFUSE_FORM -> STEP_OWNER_REFUSE_FORM
+                else -> STEP_OWNER_REVIEW
             }
             OfferStatus.OWNER_APPROVED -> STEP_OWNER_APPROVED
             OfferStatus.OWNER_REFUSED -> STEP_OWNER_REFUSED
             else -> STEP_OWNER_CLOSED
         }
         return when (step) {
-            STEP_OWNER_REVIEW, STEP_OWNER_REFUSE_FORM -> offerView(step, offer, listing, locations).copy(
-                owner = true,
-                deadline = null,
-                contentHash = offer.contentHash,
-                buyerDecidedDate = offer.signatures.lastOrNull { it.role == OfferSignatureRole.BUYER }
-                    ?.let { formatter().date(it.decidedAt) },
-                reasons = if (step == STEP_OWNER_REFUSE_FORM) OfferLabels.refusalReasons() else emptyList(),
-            )
+            STEP_OWNER_REVIEW, STEP_OWNER_APPROVE_CONFIRM, STEP_OWNER_REFUSE_FORM ->
+                offerView(step, offer, listing, locations).copy(
+                    owner = true,
+                    deadline = null,
+                    contentHash = offer.contentHash,
+                    buyerDecidedDate = offer.signatures.lastOrNull { it.role == OfferSignatureRole.BUYER }
+                        ?.let { formatter().date(it.decidedAt) },
+                    reasons = if (step == STEP_OWNER_REFUSE_FORM) OfferLabels.refusalReasons() else emptyList(),
+                )
             STEP_OWNER_APPROVED -> offerView(step, offer, listing, locations).copy(
                 owner = true,
                 deadline = null,
-                signature = proof(offer, ownerAnswer),
+                signature = proof(ownerAnswer, OWNER_SIGNER),
             )
             STEP_OWNER_REFUSED -> offerView(step, offer, listing, locations).copy(
                 owner = true,
@@ -180,12 +190,12 @@ class OfferSignViews(
         )
     }
 
-    private fun proof(offer: Offer, answer: OfferSignature?): OfferSignatureProofView? {
+    private fun proof(answer: OfferSignature?, fallbackName: String): OfferSignatureProofView? {
         val signature = answer?.takeIf { it.decision == OfferSignatureDecision.SIGNED && it.signatureHash != null }
             ?: return null
         val formatter = formatter()
         return OfferSignatureProofView(
-            legalName = signature.legalName.ifBlank { offer.customerName },
+            legalName = signature.legalName.ifBlank { fallbackName },
             decidedAt = "${formatter.date(signature.decidedAt)} à ${formatter.time(signature.decidedAt)}",
             hash = signature.signatureHash!!,
             qrCodeUrl = signature.qrCodeUrl,

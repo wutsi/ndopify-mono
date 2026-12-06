@@ -3,8 +3,9 @@
 <head th:with="titles=${ {'intro': 'Votre offre à signer', 'code': 'Saisissez votre code', 'not-yours': 'Offre non disponible',
                           'refuse': 'Refuser l''offre', 'signed': 'Offre signée', 'refused': 'Offre refusée',
                           'withdrawn': 'Offre retirée', 'expired': 'Offre expirée',
-                          'owner-review': 'Offre à décider', 'owner-refuse-form': 'Refuser l''offre',
-                          'owner-approved': 'Offre approuvée', 'owner-refused': 'Offre refusée', 'owner-closed': 'Offre fermée',
+                          'owner-review': 'Offre à décider', 'owner-approve-confirm': 'Approuver l''offre',
+                          'owner-refuse-form': 'Refuser l''offre', 'owner-approved': 'Offre approuvée',
+                          'owner-refused': 'Offre refusée', 'owner-closed': 'Offre fermée',
                           'buyer-approved': 'Offre acceptée', 'buyer-refused-owner': 'Offre refusée', 'buyer-closed': 'Offre fermée'} }">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -235,7 +236,7 @@
                     <h1 class="alert__title">L'agent du bien a refusé cette offre pour vous</h1>
                     <p th:if="${view.relayedBy != null}" th:text="|Le refus a été relayé par ${view.relayedBy}, l'agent du bien.|">Le refus a été relayé par l'agent du bien.</p>
                     <p th:if="${view.relayedBy == null}">Le refus a été relayé par l'agent du bien.</p>
-                    <p>Votre refus est enregistré : l'agent de l'acheteur en est prévenu.</p>
+                    <p>Le refus est enregistré : l'agent de l'acheteur en est prévenu.</p>
                 </div>
             </div>
 
@@ -329,6 +330,28 @@
                     <button class="btn btn--danger" type="submit" name="action" value="refuse" aria-describedby="owner-consent-hint" data-consent-submit>Refuser l'offre</button>
                 </div>
             </form>
+
+            <!-- ===== #516: the owner's approval, confirmed before it is recorded ===== -->
+            <th:block th:if="${view.step == 'owner-approve-confirm'}">
+                <div class="page-intro">
+                    <h1>Approuver cette offre</h1>
+                </div>
+                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="owner-approve-title"
+                      th:action="@{/offers/{id}/approve(id=${linkId})}" data-offer-owner-approve-form>
+                    <h2 class="mandate-panel__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
+                    <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
+                        n'acceptera plus d'offres.</p>
+                    <p>L'agent de l'acheteur en sera prévenu.</p>
+                    <!-- The consent was gated on the review; the confirmation still carries it, and the controller refuses without it. -->
+                    <input type="hidden" name="consent" value="yes">
+                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                        <button class="btn btn--primary" type="submit" data-submit>Approuver l'offre</button>
+                    </div>
+                </form>
+            </th:block>
 
             <!-- ===== Étape 3 : the buyer's answer. One form, two submits; both wait for the box (esignature.js) ===== -->
             <form th:if="${view.step == 'sign'}" class="sign-block" method="post" novalidate
