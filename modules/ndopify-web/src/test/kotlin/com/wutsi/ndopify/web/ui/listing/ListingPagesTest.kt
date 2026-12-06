@@ -233,6 +233,51 @@ class ListingPagesTest {
     }
 
     @Test
+    fun `under offer sets the label, the notice, the note and the document title`() {
+        val page = page(listing.copy(underOffer = true))
+
+        assertTrue(page.underOffer)
+        assertEquals("Sous offre", page.underOfferLabel)
+        assertEquals(
+            "Une offre a été acceptée par le propriétaire. L'annonce reste visible et les visites continuent ; " +
+                "aucune nouvelle offre n'est acceptée.",
+            page.underOfferNotice,
+        )
+        assertEquals(
+            "Une offre a été acceptée. L'annonce reste visible et visitable ; aucune nouvelle offre n'est acceptée.",
+            page.underOfferNote,
+        )
+        assertEquals("Appartement meublé 2 chambres à Bonapriso — Sous offre", page.documentTitle)
+    }
+
+    @Test
+    fun `not under offer has no under-offer copy`() {
+        val page = page(listing)
+
+        assertFalse(page.underOffer)
+        assertNull(page.underOfferLabel)
+        assertNull(page.underOfferNotice)
+        assertNull(page.underOfferNote)
+        assertEquals("Appartement meublé 2 chambres à Bonapriso", page.documentTitle)
+    }
+
+    @Test
+    fun `a closed listing is never under offer`() {
+        val page = page(
+            listing.copy(
+                underOffer = true,
+                status = ListingStatus.RENTED,
+                closedAt = Date.from(LocalDate.of(2026, 10, 12).atStartOfDay(ZoneId.of("Africa/Douala")).toInstant()),
+            ),
+        )
+
+        assertFalse(page.underOffer)
+        assertNull(page.underOfferLabel)
+        assertEquals("Loué le 12 oct. 2026", page.typeBadge)
+        assertEquals("Appartement meublé 2 chambres à Bonapriso", page.documentTitle)
+    }
+
+    @Test
     fun amenities() {
         assertEquals(
             listOf(

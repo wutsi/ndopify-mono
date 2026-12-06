@@ -103,6 +103,8 @@ object ListingPages {
         val closedBadge = closedBadge(listing, formatter)
         val closed = closedBadge != null
         val closedNotice = closedBadge?.let { "Ce bien a été ${it.replaceFirstChar(Char::lowercase)}." }
+        // #517: the closed state wins over the flag, whatever the mandate says.
+        val underOffer = listing.underOffer && !closed
         val priceAmount = formatter.compactMoney(listing.price, listing.currencyCode)
         val pricePeriod = PERIODS[listing.pricePeriodicityType]
         val price = listOfNotNull(priceAmount, pricePeriod).joinToString(" ")
@@ -175,6 +177,20 @@ object ListingPages {
             city = city,
             countryCode = tenant.countryCode,
             closedNotice = closedNotice,
+            underOffer = underOffer,
+            underOfferLabel = if (underOffer) "Sous offre" else null,
+            underOfferNotice = if (underOffer) {
+                "Une offre a été acceptée par le propriétaire. L'annonce reste visible et les visites continuent ; " +
+                    "aucune nouvelle offre n'est acceptée."
+            } else {
+                null
+            },
+            underOfferNote = if (underOffer) {
+                "Une offre a été acceptée. L'annonce reste visible et visitable ; aucune nouvelle offre n'est acceptée."
+            } else {
+                null
+            },
+            documentTitle = if (underOffer) "$title — Sous offre" else title,
         )
     }
 
