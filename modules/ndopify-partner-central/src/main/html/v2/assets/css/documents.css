@@ -353,11 +353,6 @@ a.doc-row:focus-visible {
     margin-top: var(--space-3);
 }
 
-.doc-manage .alert > div {
-    flex: 1;
-    min-width: 0;
-}
-
 .doc-manage .alert__title:focus {
     outline: none;
 }

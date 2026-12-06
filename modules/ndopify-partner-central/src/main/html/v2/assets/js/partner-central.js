@@ -10117,6 +10117,9 @@
         var stateTitle = $("[data-received-state-title]");
         var stateBody = $("[data-received-state-body]");
         var stateActions = $("[data-received-state-actions]");
+        // #520's close date is read only by the deal-closed state; computing it here keeps a state without one
+        // (with-owner, approved, refused, …) from failing on formatDate(undefined).
+        var closedAtText = record.closedAt ? formatDate(record.closedAt) : "";
         var tones = {
             "to-send": ["in-progress", "Offre à transmettre",
                 "L'acheteur " + record.buyerName + " a approuvé ces conditions. Transmettez-la à votre " + ownerWord +
@@ -10133,7 +10136,7 @@
                 "et ne demande plus rien de votre part."],
             // #520: the deal closed. The offer is still accepted; the mandates and the listing carry the close.
             "deal-closed": ["success", sale ? "Vente conclue" : "Location conclue",
-                "Le mandat d'annonce a été clôturé le " + formatDate(record.closedAt) +
+                "Le mandat d'annonce a été clôturé le " + closedAtText +
                 " et l'annonce retirée du marché."]
         };
         var content = tones[key];

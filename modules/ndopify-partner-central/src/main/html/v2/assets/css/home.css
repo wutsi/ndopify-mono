@@ -352,11 +352,6 @@
 }
 
 /* Decline confirmation: a warning box, the buttons right-aligned like the card's. */
-.assignment__confirm > div {
-    flex: 1;
-    min-width: 0;
-}
-
 .alert > div > .assignment__actions {
     margin-top: var(--space-3);
 }

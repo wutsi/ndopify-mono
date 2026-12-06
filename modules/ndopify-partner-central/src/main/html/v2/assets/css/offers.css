@@ -69,6 +69,12 @@
     flex: none;
 }
 
+/* Once the state panel becomes an .alert, the shared `.alert > div { flex: 1 }` would also stretch the icon block;
+   its box stays its content's size, like the icon itself. */
+.alert > .offer-state__icons {
+    flex: none;
+}
+
 .offer-state__icons[hidden] {
     display: none;
 }

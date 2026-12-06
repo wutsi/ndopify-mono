@@ -754,6 +754,15 @@ a:hover {
     border: 1px solid;
 }
 
+/*
+ * The alert's content fills the alert. Its sentence must never size a state's action: on a phone a `.btn` spans the
+ * panel (see the mobile rule below), and from 640px the text column still takes the free space beside the icon.
+ */
+.alert > div {
+    flex: 1;
+    min-width: 0;
+}
+
 .alert > div > * + * {
     margin-top: var(--space-1);
 }
@@ -785,6 +794,13 @@ a:hover {
     background: var(--color-error-bg);
     color: var(--color-error-fg);
     border-color: var(--color-error-border);
+}
+
+/* Phones: a state section's CTA takes the panel's full width, whatever the length of the sentence above it. */
+@media (max-width: 639.98px) {
+    .alert .btn {
+        width: 100%;
+    }
 }
 
 /* ---------- Status badges and tags ---------- */
