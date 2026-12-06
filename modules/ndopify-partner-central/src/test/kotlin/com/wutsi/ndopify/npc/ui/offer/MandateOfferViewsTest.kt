@@ -13,7 +13,9 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_LISTING_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SENT
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -104,4 +106,55 @@ class MandateOfferViewsTest {
         assertEquals(MandateRules.Tag("Expirée", "warning"), row(OfferStatus.EXPIRED).tag)
         assertEquals("Non signée avant le ${FORMATTER.date(DEADLINE)}", row(OfferStatus.EXPIRED).dateLine)
     }
+
+    // #516: the handoff, the owner's answer and a closure read their step, at the summary's own date for that step.
+    @Test
+    fun `a handed-off, answered or closed offer reads its step and date`() {
+        assertEquals(
+            "Envoyée à l'agent du bien le ${FORMATTER.date(DECIDED)}",
+            row(OfferStatus.WITH_AGENT).dateLine,
+        )
+        assertEquals(
+            "Transmise au propriétaire le ${FORMATTER.date(DECIDED)} · réponse attendue",
+            row(OfferStatus.WITH_OWNER).dateLine,
+        )
+        assertEquals(
+            "Accord du propriétaire le ${FORMATTER.date(DECIDED)}",
+            summaryRow(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_APPROVED, ownerDecidedAt = DECIDED, modifiedAt = SENT)).dateLine,
+        )
+        assertEquals(
+            "Refusée le ${FORMATTER.date(DECIDED)}",
+            summaryRow(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_REFUSED, ownerDecidedAt = DECIDED, modifiedAt = SENT)).dateLine,
+        )
+        assertEquals(
+            "Votre client a accepté une autre offre · fermée le ${FORMATTER.date(DECIDED)}",
+            summaryRow(
+                RENTAL_SUMMARY.copy(
+                    status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                    closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
+                    closedAt = DECIDED,
+                    modifiedAt = SENT,
+                ),
+            ).dateLine,
+        )
+        assertEquals(
+            "Une autre offre a été acceptée · fermée le ${FORMATTER.date(DECIDED)}",
+            summaryRow(
+                RENTAL_SUMMARY.copy(
+                    status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                    closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+                    closedAt = DECIDED,
+                    modifiedAt = SENT,
+                ),
+            ).dateLine,
+        )
+    }
+
+    private fun summaryRow(summary: OfferSummary) = MandateOfferViews.section(
+        MANDATE,
+        listOf(summary),
+        listings,
+        LOCATIONS,
+        FORMATTER,
+    ).rows.single()
 }

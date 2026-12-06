@@ -4,6 +4,7 @@ import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
@@ -44,11 +45,13 @@ object MandateOfferViews {
         return MandateOfferSectionView(rows = rows, unavailable = false)
     }
 
-    // A summary carries no send, answer nor withdrawal date: its last change (modifiedAt) is the date of the step it
-    // is at. The deadline is a date only.
+    // A summary carries no send nor withdrawal date: its last change (modifiedAt) is the date of the step it is at,
+    // unless the summary carries that step's own date (the owner's answer, the closure). The deadline is a date only.
     private fun dateLine(offer: OfferSummary, formatter: TenantFormatter): String {
         val changed = formatter.date(offer.modifiedAt)
         val deadline = offer.deadline?.let { formatter.date(it) }
+        val decided = offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed
+        val closed = offer.closedAt?.let { formatter.date(it) } ?: changed
         return when (offer.status) {
             OfferStatus.DRAFT -> "Créée le ${formatter.date(offer.createdAt)} · à finir ou à supprimer"
             OfferStatus.AWAITING_BUYER ->
@@ -57,6 +60,17 @@ object MandateOfferViews {
             OfferStatus.BUYER_REFUSED -> "Refusée le $changed"
             OfferStatus.WITHDRAWN -> "Retirée le $changed"
             OfferStatus.EXPIRED -> deadline?.let { "Non signée avant le $it" } ?: "Expirée le $changed"
+            OfferStatus.WITH_AGENT -> "Envoyée à l'agent du bien le $changed"
+            OfferStatus.WITH_OWNER -> "Transmise au propriétaire le $changed · réponse attendue"
+            OfferStatus.OWNER_APPROVED -> "Accord du propriétaire le $decided"
+            OfferStatus.OWNER_REFUSED -> "Refusée le $decided"
+            OfferStatus.CLOSED_BY_ACCEPTANCE -> when (offer.closeReason) {
+                OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER ->
+                    "Votre client a accepté une autre offre · fermée le $closed"
+
+                else -> "Une autre offre a été acceptée · fermée le $closed"
+            }
+
             else -> "Créée le ${formatter.date(offer.createdAt)}"
         }
     }
