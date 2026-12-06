@@ -50,8 +50,8 @@ a template test asserting it isn't rendered.
   account menu. `TenantAdvice` is restricted to `ui/`: the health probe must answer without a tenant lookup.
 - `client/ndopify/` holds the ndopify-server clients: `NdOtpClient` / `NdAuthClient` (as Partner Central's),
   `NdContractClient` (get, search incl. `contract-party-id`, `sign`, `getSignature`), `NdOfferClient` (`getByLink`, null
-  on a 404; `sign`, `refuse`, `approve`, `refuseByOwner`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`), `NdListingClient` /
-  `NdLocationClient` (the offer page's property line only); the global `NdTenantClient` is web-core's.
+  on a 404; `sign`, `refuse`, `approve`, `refuseByOwner`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`),
+  `NdListingClient` / `NdLocationClient` (the offer page's property line only); the global `NdTenantClient` is web-core's.
   `client/ContractContentClient` downloads the contract's `contentUrl`: HTML only, sanitized with Jsoup
   `Safelist.relaxed()` (the page renders it with `th:utext`), null on any failure (the page then can't sign), through
   the plain `contentRestClient` bean (`RestClient.create()`, not the Spring builder) so that the `Authorization` /
@@ -134,7 +134,7 @@ a template test asserting it isn't rendered.
   owner's steps (#516, picked from `offer.callerRole`) and the buyer's read of the owner's answer are in
   `OfferSignView` / `OfferSignViews`; no owner deadline (#518) and no PDF promise (#521) reach the page.
 - The offer verify page is `VerifyOfferController` (`templates/verify-offer.html`, `VerifyOfferView`),
-  `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside a buyer's signature opens. The contract
+  `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside an offer signature opens. The contract
   verify page's rules, for an offer: public, no session, no `<script>`, `noindex`, `no-referrer`, HTTP 200 for both
   states; a hash that isn't 64 hex characters (or an id that isn't a number) is invalid without a call; only
   `OFFER_SIGNATURE_NOT_FOUND` is "not valid", any other error is thrown to the error page. It shows only the offer
