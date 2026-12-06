@@ -6,4 +6,7 @@ data class MandateStats(
     val interested: Int = 0,
     val upcomingVisits: Int = 0,
     val completedVisits: Int = 0,
+
+    /** Every offer of the search mandate, whatever its state: the *Offres* thread's whole set. */
+    val offers: Int = 0,
 )
