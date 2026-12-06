@@ -153,8 +153,8 @@ Keep these in step with the server; a change on one side needs the other in the 
   `MandateContractGenerator` print; `MandateContractRules.base` mirrors `CoBrokerageEstimates.base`.
 - The co-brokerage share is saved through ndopify-server's own co-brokerage action, **never the mandate update**
   (which would cancel a contract out for signature). Only a LISTING mandate has one.
-- Mirrored settings and windows: `ndopify.offer.buyer.ttl-days` (application.yml), `VisitSlots` and `VisitRules`
-  (check-in, no-show, check-out and expiry windows). Contract signature TTL is derived from the contract's own dates,
+- Mirrored settings and windows: `ndopify.offer.buyer.ttl-days` and `ndopify.offer.owner.ttl-days`
+  (application.yml), `VisitSlots` and `VisitRules` (check-in, no-show, check-out and expiry windows). Contract signature TTL is derived from the contract's own dates,
   never configured here.
 - `VISIT_CODE_LOCKED` is remembered in the session (`npc.visit.code-locked.<id>`), since the API doesn't expose the
   attempts.
