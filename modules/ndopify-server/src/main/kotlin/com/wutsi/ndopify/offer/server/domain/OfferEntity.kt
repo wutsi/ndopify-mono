@@ -94,6 +94,15 @@ data class OfferEntity(
     /** SHA-256 of the terms and figures frozen at sending (`OfferHasher.contentHash`); stored only. */
     val contentHash: String? = null,
 
+    /**
+     * The final PDF generated on the owner's answer: its storage path (random, server-only: never a DTO nor a
+     * link), the hash of its bytes and when this first copy was recorded. Set once, first one wins
+     * (`OfferFinalPdfRecordService`); null until the owner's answer has its PDF.
+     */
+    val finalPdfPath: String? = null,
+    val finalPdfHash: String? = null,
+    val finalPdfAt: Date? = null,
+
     /** The JSON of the `OfferSnapshot` taken at sending: the announced documents' projection, never a file. */
     val snapshot: String? = null,
 

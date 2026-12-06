@@ -1,0 +1,320 @@
+package com.wutsi.ndopify.offer.server.service
+
+import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.listing.server.domain.ListingEntity
+import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
+import com.wutsi.ndopify.refdata.server.domain.LocationEntity
+import com.wutsi.ndopify.refdata.server.domain.TenantEntity
+import com.wutsi.ndopify.refdata.server.service.LocationService
+import com.wutsi.ndopify.refdata.server.service.TenantFormatter
+import java.time.LocalDate
+import java.util.Date
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class OfferFinalPdfLabelsTest {
+    private val locationService = mock<LocationService>()
+    private val labels = OfferFinalPdfLabels(locationService)
+
+    private val tenant = TenantEntity(
+        id = 1L,
+        name = "Ndopify",
+        currencyCode = "XAF",
+        monetaryFormat = "#,###,##0 FCFA",
+        dateFormat = "dd/MM/yyyy",
+        timeFormat = "HH:mm",
+        timeZone = "Africa/Douala",
+        locales = listOf("fr-CM"),
+    )
+    private val formatter = TenantFormatter(tenant)
+
+    private val decidedAt = Date.from(LocalDate.parse("2026-12-13").atStartOfDay(java.time.ZoneOffset.UTC).toInstant())
+
+    private val listing = ListingEntity(
+        id = 101L,
+        title = "Appartement meublé",
+        listingType = ListingType.RENTAL,
+        propertyType = PropertyType.APARTMENT,
+        cityId = 2370001L,
+        neighborhoodId = 42L,
+    )
+    private val offer = OfferEntity(
+        id = 12L,
+        tenantId = 1L,
+        listing = listing,
+        number = "OFF-2026-000042",
+        price = 235000,
+        currencyCode = "XAF",
+        pricePeriodicityType = PeriodicityType.MONTHLY,
+        advanceRent = 3,
+        securityDeposit = 2,
+        leaseTerm = 12,
+        comment = "L'acheteur propose 235 000 par mois.",
+    )
+    private val buyer = OfferSignatureEntity(
+        id = 1L,
+        offerId = 12L,
+        role = OfferSignatureRole.BUYER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Sandrine Eboa",
+        legalEmail = "buyer@example.com",
+        decidedAt = decidedAt,
+        signatureHash = "b".repeat(64),
+    )
+    private val owner = OfferSignatureEntity(
+        id = 2L,
+        offerId = 12L,
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Proprietaire Secret",
+        legalEmail = "owner@example.com",
+        decidedAt = decidedAt,
+        signatureHash = "a".repeat(64),
+    )
+
+    private fun view(
+        offer: OfferEntity = this.offer,
+        listing: ListingEntity = this.listing,
+        buyer: OfferSignatureEntity = this.buyer,
+        owner: OfferSignatureEntity = this.owner,
+        documents: List<OfferDocument> = emptyList(),
+    ) = labels.view(offer, listing, buyer, owner, tenant, documents)
+
+    @Test
+    fun `a rental's terms`() {
+        val terms = view().terms.associate { it.label to it.value }
+
+        assertEquals("235 000 FCFA / mois", terms["Loyer mensuel"])
+        assertEquals("3 mois", terms["Avance"])
+        assertEquals("2 mois", terms["Caution"])
+        assertEquals("12 mois", terms["Durée du bail"])
+        assertEquals("L'acheteur propose 235 000 par mois.", terms["Commentaire"])
+        assertFalse(terms.containsKey("Prix"))
+        assertFalse(terms.containsKey("Arrhes"))
+    }
+
+    @Test
+    fun `a sale's terms`() {
+        val saleListing = listing.copy(listingType = ListingType.SALE)
+        val saleOffer = offer.copy(
+            listing = saleListing,
+            pricePeriodicityType = PeriodicityType.UNKNOWN,
+            earnestMoney = 5000000,
+            advanceRent = null,
+            securityDeposit = null,
+            leaseTerm = null,
+        )
+        val view = view(offer = saleOffer, listing = saleListing)
+        val terms = view.terms.associate { it.label to it.value }
+
+        assertEquals("Vente", view.listingType)
+        assertEquals("235 000 FCFA", terms["Prix"])
+        assertEquals("5 000 000 FCFA", terms["Arrhes"])
+        assertFalse(terms.containsKey("Loyer mensuel"))
+        assertFalse(terms.containsKey("Avance"))
+        assertFalse(terms.containsKey("Caution"))
+        assertFalse(terms.containsKey("Durée du bail"))
+    }
+
+    @Test
+    fun `a pay slip's figures`() {
+        val document = OfferDocument(
+            type = DocumentType.PAY_SLIP,
+            fields = listOf(
+                com.wutsi.ndopify.mandate.dto.DocumentField("payMonth", "2026-10"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("grossSalary", "500000"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("netSalary", "450000"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("currency", "XAF"),
+            ),
+        )
+
+        val figures = view(documents = listOf(document)).documents.single().figures
+
+        assertTrue(figures.contains("Mois de paie : Octobre 2026"))
+        assertTrue(figures.contains("Salaire brut : 500 000 FCFA"))
+        assertTrue(figures.contains("Salaire net : 450 000 FCFA"))
+        assertFalse(figures.any { it.startsWith("Devise") || it.contains("XAF :") }, "the currency is hidden as a row")
+    }
+
+    @Test
+    fun `a land title's figures`() {
+        val document = OfferDocument(
+            type = DocumentType.LAND_TITLE,
+            fields = listOf(
+                com.wutsi.ndopify.mandate.dto.DocumentField("titleNumber", "TF/2026/1234"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("owners", "Famille Eboa"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("surface", "120"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("locality", "Douala"),
+            ),
+        )
+
+        val figures = view(documents = listOf(document)).documents.single().figures
+
+        assertTrue(figures.contains("Numéro du titre : TF/2026/1234"))
+        assertTrue(figures.contains("Propriétaires : Famille Eboa"))
+        assertTrue(figures.contains("Surface : 120 m²"))
+        assertTrue(figures.contains("Localité : Douala"))
+        assertFalse(figures.any { it.contains("naissance") || it.contains("Prénom") }, "no identity field")
+    }
+
+    @Test
+    fun `a proof of funds' figures`() {
+        val document = OfferDocument(
+            type = DocumentType.PROOF_OF_FUNDS,
+            fields = listOf(
+                com.wutsi.ndopify.mandate.dto.DocumentField("accountLast4", "1234"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("amountKind", "BALANCE"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("statementDate", "2026-11-18"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("amount", "45000000"),
+            ),
+        )
+
+        val figures = view(documents = listOf(document)).documents.single().figures
+
+        assertTrue(figures.contains("Compte : •••• 1234"))
+        assertTrue(figures.contains("Nature du montant : Solde"))
+        assertTrue(figures.contains("Date du relevé : 18/11/2026"))
+        assertTrue(figures.contains("Montant : 45 000 000 FCFA"))
+    }
+
+    @Test
+    fun `the property line`() {
+        doReturn(LocationEntity(id = 2370001L, name = "Douala")).whenever(locationService).findByIdOrNull(2370001L)
+        doReturn(LocationEntity(id = 42L, name = "Bonapriso")).whenever(locationService).findByIdOrNull(42L)
+
+        assertEquals("Appartement meublé · Bonapriso, Douala · annonce n° 101", view().propertyLine)
+    }
+
+    @Test
+    fun `the property line falls back to the property type and omits an unknown place`() {
+        doReturn(null).whenever(locationService).findByIdOrNull(2370001L)
+        doReturn(null).whenever(locationService).findByIdOrNull(42L)
+
+        val untitled = listing.copy(title = "")
+        assertEquals("Appartement · annonce n° 101", view(listing = untitled).propertyLine)
+    }
+
+    @Test
+    fun `the approved copy`() {
+        val view = view()
+
+        assertEquals("Offre de location — décision du propriétaire", view.title)
+        assertEquals("Location", view.listingType)
+        assertEquals("Ndopify", view.tenantName)
+        assertEquals("OFF-2026-000042", view.offerNumber)
+        assertEquals(formatter.date(owner.decidedAt), view.documentDate)
+        assertEquals("Sandrine Eboa", view.buyerName)
+        assertEquals("Le propriétaire du bien (identité non reproduite)", view.ownerRole)
+
+        assertEquals("Accord de l'acheteur", view.buyerSignature.label)
+        assertEquals("Sandrine Eboa", view.buyerSignature.legalName)
+        assertEquals("b".repeat(64), view.buyerSignature.hash)
+        assertEquals(
+            "Signé électroniquement depuis le lien reçu par e-mail, après vérification par code.",
+            view.buyerSignature.method,
+        )
+
+        assertEquals("Décision du propriétaire", view.ownerSignature.label)
+        assertNull(view.ownerSignature.legalName)
+        assertEquals("Approuvée", view.ownerSignature.decision)
+        assertEquals("a".repeat(64), view.ownerSignature.hash)
+        assertEquals(
+            "Signée électroniquement depuis le lien reçu par e-mail, après vérification par code.",
+            view.ownerSignature.method,
+        )
+        assertFalse(view.toString().contains("Proprietaire Secret"), "the owner's identity never prints")
+        assertFalse(view.toString().contains("owner@example.com"))
+        assertEquals(
+            "Document généré par Ndopify. Une copie est envoyée à chaque client. " +
+                "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
+                "ni un contrat de vente.",
+            view.disclaimer,
+        )
+    }
+
+    @Test
+    fun `the refused copy`() {
+        val refused = owner.copy(
+            decision = OfferSignatureDecision.REFUSED,
+            signatureHash = null,
+            reason = OfferRefusalReason.TERMS,
+            comment = "Je veux un bail de 2 ans minimum.",
+        )
+
+        val view = view(owner = refused)
+
+        assertEquals("Offre de location — refus du propriétaire", view.title)
+        assertEquals("Refusée", view.ownerSignature.decision)
+        assertEquals("Conditions", view.ownerSignature.reason)
+        assertEquals("Je veux un bail de 2 ans minimum.", view.ownerSignature.comment)
+        assertNull(view.ownerSignature.hash)
+        assertEquals(
+            "Réponse donnée depuis le lien reçu par e-mail, après vérification par code.",
+            view.ownerSignature.method,
+        )
+        assertTrue(view.disclaimer.contains("Le refus met fin à cette offre"))
+    }
+
+    @Test
+    fun `a relayed refusal is role-only`() {
+        val relayed = owner.copy(
+            decision = OfferSignatureDecision.REFUSED,
+            signatureHash = null,
+            reason = OfferRefusalReason.PRICE,
+            comment = "Trop cher.",
+            relayed = true,
+            relayedByName = "Kim Possible",
+        )
+
+        val view = view(owner = relayed)
+
+        assertEquals("Refusée", view.ownerSignature.decision)
+        assertEquals("Prix", view.ownerSignature.reason)
+        assertEquals(
+            "Refus déclaré par l'agent du bien, pour le compte du propriétaire.",
+            view.ownerSignature.method,
+        )
+        assertNull(view.ownerSignature.hash)
+        assertNull(view.ownerSignature.legalName)
+        assertTrue(view.ownerSignature.relayed)
+        assertFalse(view.toString().contains("Kim Possible"), "the relaying agent is never named")
+        assertFalse(view.toString().contains("Proprietaire Secret"))
+    }
+
+    @Test
+    fun `the snapshot's figures, never the live ones`() {
+        // The labels only ever receive the documents frozen in the offer's snapshot: what they print is what
+        // that list carries — a figure, never a file, page or path
+        val snapshotDocument = OfferDocument(
+            type = DocumentType.PAY_SLIP,
+            title = "Bulletin synthetique",
+            fields = listOf(
+                com.wutsi.ndopify.mandate.dto.DocumentField("netSalary", "450000"),
+                com.wutsi.ndopify.mandate.dto.DocumentField("currency", "XAF"),
+            ),
+        )
+
+        val view = view(documents = listOf(snapshotDocument))
+
+        assertEquals("Bulletin de paie", view.documents.single().type)
+        assertEquals("Bulletin synthetique", view.documents.single().title)
+        assertTrue(view.documents.single().figures.contains("Salaire net : 450 000 FCFA"))
+        assertFalse(view.toString().contains("http"), "no path or URL")
+        assertTrue(view.hasDocuments)
+        assertFalse(view(documents = emptyList()).hasDocuments)
+    }
+}

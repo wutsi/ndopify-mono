@@ -9,6 +9,7 @@ import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
@@ -54,6 +55,11 @@ class TenantFormatter(private val tenant: TenantEntity) {
         date.toInstant().atZone(zone)
             .format(DateTimeFormatter.ofPattern("EEEE", locale))
             .lowercase(locale)
+
+    /** A month and year in the tenant's first locale, capitalized ("Octobre 2026"): a document figure, not a date. */
+    fun month(value: YearMonth): String =
+        value.atDay(1).format(DateTimeFormatter.ofPattern("MMMM yyyy", locale))
+            .replaceFirstChar { it.uppercaseChar() }
 
     /**
      * The tenant's `monetaryFormat` holds its currency (ex: `#,###,##0 FCFA`): an amount in another currency gets the

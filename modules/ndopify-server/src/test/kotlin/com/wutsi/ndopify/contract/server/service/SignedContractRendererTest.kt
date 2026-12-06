@@ -5,6 +5,7 @@ import com.github.mustachejava.resolver.ClasspathResolver
 import com.sun.net.httpserver.HttpServer
 import com.wutsi.ndopify.platform.mail.MailBodyResolver
 import com.wutsi.ndopify.platform.mail.filter.MailFilterNull
+import com.wutsi.ndopify.platform.pdf.PdfRenderer
 import dev.jcputney.mjml.MjmlRenderer
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.rendering.PDFRenderer
@@ -18,7 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SignedContractRendererTest {
-    private val renderer = SignedContractRenderer(DefaultMustacheFactory(ClasspathResolver()))
+    private val renderer = SignedContractRenderer(DefaultMustacheFactory(ClasspathResolver()), PdfRenderer())
 
     private val contractResolver = MailBodyResolver(
         renderer = MjmlRenderer.create(),

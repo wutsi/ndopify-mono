@@ -1,0 +1,67 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Le document final de votre offre n° {{offer_number}}</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-wrapper background-color="#ffffff" border-radius="30px" padding="20px">
+            <mj-section padding="0">
+                <mj-column>
+                    <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+                    <mj-divider css-class="divider"/>
+
+                    <mj-text>
+                        Bonjour <strong>{{recipient_name}}</strong>,
+                    </mj-text>
+
+                    {{#buyer}}
+                    {{#approved}}
+                    <mj-text>
+                        Le propriétaire a approuvé l'offre n° <strong>{{offer_number}}</strong> pour le bien
+                        <strong>{{listing_title}}</strong>.
+                    </mj-text>
+                    {{/approved}}
+                    {{#refused}}
+                    <mj-text>
+                        L'offre n° <strong>{{offer_number}}</strong> pour le bien
+                        <strong>{{listing_title}}</strong> a été refusée.
+                    </mj-text>
+                    {{/refused}}
+                    {{/buyer}}
+
+                    {{#owner}}
+                    {{#relayed}}
+                    <mj-text>
+                        Votre agent a déclaré le refus de l'offre n° <strong>{{offer_number}}</strong> pour votre
+                        compte.
+                    </mj-text>
+                    {{/relayed}}
+                    {{^relayed}}
+                    {{#approved}}
+                    <mj-text>
+                        Vous avez approuvé l'offre n° <strong>{{offer_number}}</strong>.
+                    </mj-text>
+                    {{/approved}}
+                    {{#refused}}
+                    <mj-text>
+                        Vous avez refusé l'offre n° <strong>{{offer_number}}</strong>.
+                    </mj-text>
+                    {{/refused}}
+                    {{/relayed}}
+                    {{/owner}}
+
+                    <mj-text>
+                        Vous trouverez le document final en pièce jointe, pour l'archiver ou l'imprimer.
+                    </mj-text>
+
+                    <mj-spacer/>
+                    <mj-text>
+                        Cordialement,
+                        <br/>
+                        L'équipe {{tenant_name}}
+                    </mj-text>
+                </mj-column>
+            </mj-section>
+        </mj-wrapper>
+    </mj-body>
+</mjml>

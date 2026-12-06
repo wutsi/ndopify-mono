@@ -47,6 +47,15 @@ class TenantFormatterTest {
     }
 
     @Test
+    fun `month in the tenant's locale`() {
+        assertEquals("Octobre 2026", TenantFormatter(tenant).month(java.time.YearMonth.parse("2026-10")))
+        assertEquals(
+            "October 2026",
+            TenantFormatter(tenant.copy(locales = listOf("en-CM"))).month(java.time.YearMonth.parse("2026-10")),
+        )
+    }
+
+    @Test
     fun `weekday in the first locale and time zone`() {
         // 23:30 UTC on Friday: already Saturday in Douala
         assertEquals("samedi", TenantFormatter(tenant).weekday(date))

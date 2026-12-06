@@ -33,7 +33,7 @@ class ImagePreviewService {
         const val QUALITY = 0.82f
         const val MAX_PIXELS = 40_000_000L
 
-        private const val FONT_RESOURCE = "contract/fonts/DejaVuSans.ttf"
+        private const val FONT_RESOURCE = "pdf/fonts/DejaVuSans.ttf"
         private const val WATERMARK_ALPHA = 102 // ~40% of #808080: readable on white paper and on a dark photo
         private const val WATERMARK_SIZE_RATIO = 0.035
         private const val WATERMARK_ROTATION = -Math.PI / 6 // -30°
