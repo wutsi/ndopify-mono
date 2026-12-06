@@ -25,10 +25,12 @@
     signed-515, withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
     send-changed, withdrawn);
     signed (with Envoyer à l'agent du bien), signed-own, with-b, with-owner, with-owner-own, relay-form-own, refused-own,
-    accepted, accepted-sale, refused, closed-by-acceptance (#516; no owner deadline and no PDF promise);
-    expired (the owner's deadline, #518), sans-suite, sans-suite-form, sans-suite-form-sale (#519), withdraw-form-own,
-    empty, denied (later stories); close-confirm, close-confirm-sale, close-busy, close-busy-sale, closed, closed-sale
-    and the close flashes (#520).
+    accepted, accepted-sale, refused, closed-by-acceptance (#516);
+    with-owner, with-owner-own, relay-form-own and expired (#518: the owner's seven-day deadline, a date only; the
+    expired state keeps the owner's sentence, the deadline and Faire une nouvelle offre), sans-suite, sans-suite-form,
+    sans-suite-form-sale (#519), withdraw-form-own, empty, denied (later stories); close-confirm, close-confirm-sale,
+    close-busy, close-busy-sale, closed, closed-sale and the close flashes (#520). #516's samples had no owner deadline;
+    #518 adds it to the open states and confirms the expired one.
     Sent (#515): the terms and the document figures are frozen at sending; no Modifier, no Supprimer, no back to
     draft. The send's confirmation renders in the draft's panel, in place of its actions (the decision the page exists
     for), with the sheet below it so A reads what will freeze.
@@ -549,6 +551,10 @@
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value">11 déc. 2026</dd>
                         </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">18 déc. 2026</dd>
+                        </div>
                     </dl>
                 </section>
 
@@ -574,6 +580,10 @@
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value">10 déc. 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">17 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -620,6 +630,10 @@
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value">10 déc. 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">17 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -755,6 +769,10 @@
                                 une nouvelle offre</a>
                         </div>
                         <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Transmise au propriétaire</dt>
+                                <dd class="review__value">11 déc. 2026</dd>
+                            </div>
                             <div class="review__item">
                                 <dt class="review__term">Délai dépassé le</dt>
                                 <dd class="review__value">18 déc. 2026</dd>

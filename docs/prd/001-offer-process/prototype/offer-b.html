@@ -18,9 +18,11 @@
     Screen 6 — the offer page, agent B (PRD-001 §6). B forwards the buyer-approved offer to the owner and records the
     owner's refusal on the phone (never an acceptance). The buyer's name and the announced documents are shown; no
     contact detail, no identity document. States: to-send (default), with-owner, approved, refused, closed-by-acceptance,
-    expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale (#516: no owner deadline
-    and no PDF promise; a competing offer closed by the acceptance shows its reason and no action); closed, closed-sale
-    (#520: the accepted offer's deal is closed, no action).
+    expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale (#516; no PDF promise; a
+    competing offer closed by the acceptance shows its reason and no action); with-owner, with-owner-sale,
+    relay-form, relay-form-sale and expired add the owner's seven-day deadline (#518, a date only; the expired
+    state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and Déclarer le refus de mon client);
+    closed, closed-sale (#520: the accepted offer's deal is closed, no action).
     Layout (#527): the panel says the state in one sentence. "Mon client refuse" / "Déclarer le refus de mon client"
     relay the owner's answer, the decision this page exists for, so they stay in the panel beside "Transmettre"
     (DESIGN.md, Danger zone (placement), exception "the page exists for that decision"): still btn--danger, still two
@@ -101,6 +103,10 @@
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value">11 déc. 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">18 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -251,6 +257,10 @@
                         </div>
                         <dl class="review review--reference signature-list">
                             <div class="review__item">
+                                <dt class="review__term">Transmise au propriétaire</dt>
+                                <dd class="review__value">11 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
                                 <dt class="review__term">Délai dépassé le</dt>
                                 <dd class="review__value">18 déc. 2026</dd>
                             </div>
@@ -299,6 +309,10 @@
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value">11 déc. 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">18 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -370,6 +384,10 @@
                         <div class="review__item">
                             <dt class="review__term">Transmise au vendeur</dt>
                             <dd class="review__value">6 déc. 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">13 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -451,6 +469,10 @@
                         <div class="review__item">
                             <dt class="review__term">Transmise au vendeur</dt>
                             <dd class="review__value">6 déc. 2026</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">13 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>

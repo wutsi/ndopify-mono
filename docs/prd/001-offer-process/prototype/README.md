@@ -5,7 +5,8 @@ decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-sign
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#520** (this slice); #514's, #515's, #516's, #517's, #527's, #534's, #535's and #543's are the approved baseline.
+  **#518** (this slice); #514's, #515's, #516's, #517's, #520's, #527's, #534's, #535's and #543's are the approved
+  baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`; production renders all three on the server.
@@ -116,7 +117,7 @@ mandate pages are the baseline and are not redesigned. The delta:
   the danger zone; `with-b`, `with-owner`, `with-owner-own` and the later states offer none.
 - **Own inventory (decision 12).** `signed-own` → `with-owner-own` keeps one *Transmettre au propriétaire* step (no
   *Envoyer à l'agent du bien*); `with-owner-own` and `relay-form-own` keep *Mon client refuse*, with **no**
-  *Approuver* and no owner deadline; `refused-own` is the outcome.
+  *Approuver* and no owner deadline in #516 (#518 adds the date); `refused-own` is the outcome.
 - **B's page.** `offer-b` has no *Accepter* and no edit; it carries *Transmettre au propriétaire* and *Mon client
   refuse*. The relay form keeps the four reasons (*Prix*, *Conditions*, *Bien indisponible*, *Autre*) and the
   optional *Précisions* (1 000 max); its copy now says the refusal is declared **for the owner's account**. The
@@ -156,7 +157,7 @@ The risk points this slice answers:
 |---|---|---|
 | B is asked to accept for her owner | B's page | There is no *Accepter* anywhere; *Transmettre au propriétaire* and *Mon client refuse* only, and the refusal says it is declared for the owner's account. |
 | The owner decides on a half-read offer | Owner review | The full frozen sheet, the document figures with the in-person note, the negotiation-record sentence, the consent box; *Approuver* / *Refuser* below it. |
-| The owner's answer is a deadline the code does not enforce | Owner review, A, B | No date and no countdown in this slice; only *la réponse … est attendue* (#518). |
+| The owner's answer is a deadline the code does not enforce | Owner review, A, B | No date and no countdown in #516; only *la réponse … est attendue*. #518 adds the deadline. |
 | The buyer reopens the link and thinks he must sign again | Buyer link | `buyer-approved` / `buyer-refused-owner`: the outcome, no action, no owner identity or contact, no PDF promise; the signed proof remains the pre-answer view. |
 | A competing offer disappears with no trace | Threads, B/A offer | The thread's *fermée par l'acceptation de l'offre n° …* / *votre client a accepté une autre offre* and the `closed-by-acceptance` page, dated, with no action. |
 | A relayed refusal is mistaken for the owner's own signature | B relay form, A `refused` | The form says *pour son compte*; A's page says *Refus déclaré par l'agent du bien, pour le compte du propriétaire.*; no QR or owner signature is claimed. |
@@ -470,7 +471,7 @@ standing-prototype change; `offer-customer.html` is unchanged.
   the **owner's** `refused`, `refused-own` and `expired` keep the buyer's block, because the buyer did sign — the
   brief lists them among the states where a signature is shown.
 
-**This slice — story #520** (close at the offer's price; PRD-001 §5.9, §5.10 and §6 *Close*; AC-8..AC-11 and AC-14
+**Story #520 (approved baseline)** (close at the offer's price; PRD-001 §5.9, §5.10 and §6 *Close*; AC-8..AC-11 and AC-14
 matter most). The #514/#515/#516/#517/#527/#534/#543 baseline is not redesigned. This is the per-story record the
 "later" closed samples did not have (MEMORY.md 2026-12-05 #517).
 
@@ -578,6 +579,95 @@ its term above its value, the danger-zone buttons are full width and stacked, th
 with no horizontal scroll, and the 1440 px view is the same column widened. 768 px is the 390 layout with more room.
 The reviewer should still glance at 390 px in a device emulator and with JavaScript off.
 
+**This slice — story #518** (an unanswered offer expires; PRD-001 §5.7 and §6 *Refuse or expire*; grooming decisions
+1–9 of 2026-12-06). The #514/#515/#516/#517/#520/#527/#534/#541/#543 baseline is not redesigned. The delta adds the
+owner's seven-day deadline (a date only) to the open owner states and confirms the `expired` states the #520 pass had
+left as later samples.
+
+- **The deadline.** It starts at the transmission to the owner, not at the send: seven days by default, the
+  deployment's `ndopify.offer.owner.ttl-days: 7` (#515's model, not per tenant). It is a date, never a countdown or a
+  reminder. An offer still with B (`with-b`, B's `to-send`) has none; an own-inventory offer that went straight to the
+  owner gets it. The samples: offer OFF-2026-000042 transmitted 11 déc. 2026 → *Réponse attendue avant le 18 déc.
+  2026* and *Délai dépassé le 18 déc. 2026*; the own-inventory OFF-2026-000045 transmitted 10 déc. → 17 déc.; the sale
+  OFF-2026-000041 transmitted 6 déc. → 13 déc.
+- **A (`offer-a.html`).** `with-owner` and `with-owner-own` add *Réponse attendue avant le* the date beside *Transmise
+  au propriétaire*, in the existing info list: no new sentence, no countdown. The own-inventory panel keeps *Mon client
+  refuse*; `relay-form-own` keeps the same open row under its confirmation. `expired` reads *Expirée* (`warning`),
+  *Le propriétaire n'a pas répondu à temps*, *Délai dépassé le 18 déc. 2026*, *Faire une nouvelle offre* and no other
+  action; its info list now also shows *Transmise au propriétaire* 11 déc. 2026, so the trace and the seven days are
+  readable.
+- **B (`offer-b.html`).** `with-owner`, `with-owner-sale`, `relay-form` and `relay-form-sale` add the deadline beside
+  the transmission date. `expired` keeps its `warning` status and *Délai dépassé* title, *Votre propriétaire n'a pas
+  répondu à temps*, *Délai dépassé le 18 déc. 2026*, *Déclarer le refus de mon client* and no *Transmettre*; it now
+  also shows the transmission date. The relay form's panel sentence stays #516's; the prototype samples the form on
+  the with-owner panel, while production renders it inside the expired panel too.
+- **The owner and the buyer (`offer-customer.html`).** `owner-review` and `owner-review-sale` add *Réponse attendue
+  avant le* 18 / 13 décembre 2026 to the info list, next to the buyer's approval sentence; the consent box and
+  *Approuver l'offre* / *Refuser l'offre* are unchanged. `expired` is the shared buyer/owner view: the `info` alert
+  *Cette offre a expiré*, *Le délai est dépassé. Aucune réponse n'a été enregistrée.*, *Contactez votre agent si vous
+  souhaitez reprendre l'offre*, no action. It shows no offer header or sheet, so no buyer or owner identity, contact or
+  term crosses sides.
+- **The threads.** `mandate-listing.html` (`offers`, and the #534 thread samples): the *Chez le propriétaire* row
+  (Georges Nkoulou, offer 48) reads *réponse attendue avant le 18 déc. 2026*; the expired row (Ariane Tchouta, offer
+  50) keeps *Expirée* (`warning`), *délai dépassé le 15 déc. 2026* and opens `offer-b.html?state=expired`.
+  `mandate-search.html` (`offers`): the default thread gains the owner-expired *OFF-2026-000040 · 205K FCFA / mois*
+  (*Expirée*, `warning`, *Délai dépassé le 8 déc. 2026*, annonce 2975), and the accepted match card (match 2975) keeps
+  the offer number and the badge and shows *Faire une offre* again. The buyer-stage expiry (`offers-expired`, #515) is
+  untouched and never appears on B's side (AC-9).
+- **No new component, token or CSS.** The deadline is a `review review--reference` row on the pages and a
+  `.offer-row__facts` line on the threads; the states reuse
+  `alert--warning` / `alert--info`, `status-tag--warning`, `.mandate-panel`, `.offer-row`, `.match__offer*`,
+  `btn--primary` / `btn--danger` and the shipped info-list spacing. No new hex, size, radius or breakpoint, and
+  `app.css` is unchanged.
+
+**#518 states.** `offer-a.html`: `with-owner`, `with-owner-own`, `relay-form-own`, `expired`. `offer-b.html`:
+`with-owner`, `with-owner-sale`, `relay-form`, `relay-form-sale`, `expired`. `offer-customer.html`: `owner-review`,
+`owner-review-sale`, `expired`. `mandate-listing.html`: the `offers` thread's with-owner and expired rows (and the
+#534 samples that repeat the thread). `mandate-search.html`: the `offers` thread's owner-expired row and match 2975.
+All are linked from `index.html`, marked **#518**. The default, empty, error, denied and narrow-viewport states are the
+baseline's.
+
+**#518 journey and risk (UX-1, UX-2).** The flow is A sends the buyer-signed offer to B, B transmits it to the owner,
+the owner has seven days to answer, and past the deadline A, B and the customer's link read the expiry; B may still
+relay a refusal he heard, and A makes a new offer from the same match, signed again by the buyer. The audience and
+voice are the journey maps' field agents (A fears a silent stall and losing the trace of what is agreed; B fears
+carrying the owner's answer with no record) and the two customers (the owner fears a deadline she never saw; the buyer
+fears a decision taken for him). Neither map covers the offer flow — PRD-001 §6 is the source, and §1 records this.
+The states the flow implies (UX-2) are the open owner state (`with-owner`, `owner-review`), the expired state on A, B
+and the customer's link, the own-inventory open state, the sale open state, the relay after the expiry, the threads'
+closed rows and the freed match card, the narrow one-column viewport and the no-JavaScript render.
+
+The risk points this slice answers:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| A does not know the owner's deadline | A's and B's open pages, the owner's review | The date sits in the info list, beside the transmission date; the same date on the three pages, never a countdown. |
+| The owner decides after the deadline | Customer `expired` | No approve, refuse or sign action; the info alert says the delay passed and nothing was recorded, with the way back to the agent. |
+| B thinks the expired offer still needs a transmission | B `expired` | No *Transmettre*; only *Déclarer le refus de mon client*, the relay he heard. |
+| B's expired offer is mistaken for the buyer's missed deadline | Threads, B's page | The owner-expired row shows the deadline and the buyer; the buyer-stage expiry stays on A's side (#515, AC-9). |
+| A loses the property after the expiry | Match card | The expired offer keeps its number and badge; *Faire une offre* returns on the accepted match. |
+| The expired customer page leaks the other side | Customer `expired` | No offer header or sheet: no owner or buyer identity, contact or term; only the state and the way back. |
+
+**#518 assumptions.** (1) The dates are the tenant formatter's sample output and the seven days are
+`ndopify.offer.owner.ttl-days`. (2) The `relay-form*` samples keep the open deadline row so the confirmation view
+shows the same trace; production renders the confirmation inside the expired panel. (3) The customer `expired` state is
+shared by the buyer and the owner and carries no date (AC-4's copy has none). (4) The default `mandate-search` thread
+gains a fourth historical offer (OFF-2026-000040, annonce 2975) and its accepted match card, so AC-2's thread row and
+freed card are visible in the no-JavaScript default; the other states keep their own threads. (5) The owner's
+post-relay refusal view is the shipped `owner-refused` template (with `relayedBy`), not redrawn here; this slice adds
+the pre-relay expired state. (6) The buyer-stage expiry (#515) is unchanged and is not shown on B's side (AC-9).
+
+**#518 critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `offer-customer.html`,
+`mandate-listing.html`, `mandate-search.html`, `index.html` and `assets/css/app.css`: only the standing findings —
+Montserrat (DESIGN.md's body face), the documented white-on-primary contrast, the info list's `md` row padding, the
+monospace hash (`design-system-font`), the 13 px `.search-stats` line and the hub's em-dash advisory. No new finding
+and no new CSS. `impeccable shot` still has no Chrome/Chromium here, so the 390/768/1440 px pass is a CSS/structure
+review plus macOS QuickLook WebKit renders of the changed pages in fixed-width frames: at 390 px the info list stacks
+its term above the value, *Réponse attendue avant le 18 déc. 2026* wraps inside the value column, the thread rows and
+the match cards are one column, and the alert's action keeps its 44 px target without overflowing; 768 px is the same
+column widened; 1440 px is the same wide column (QuickLook's square thumbnail is not a full-page 1440 px capture). The
+reviewer should still glance at 390 px in a device emulator and with JavaScript off.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -650,25 +740,28 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |---|---|---|---|---|
 | 1 | Search mandate — Offres (A) | `mandate-search.html` | `offers` (default, with the draft), `offers-deleted`, `empty`, `unavailable`, `unsigned` | **#514** |
 |   |   |   | `offers-sent`, `offers-signed` (open), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515** |
+|   |   |   | `offers` (default) also carries the owner-expired OFF-2026-000040 and its match 2975 | **#518** |
 |   |   |   | `under-offer` (with the buyer's other offer closed by the acceptance) | **#516** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale`, `closed-legacy` (no offer line), `closed-offer-unavailable` (offer read failed) | **#520** |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 |   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
+|   |   |   | on `offers`: accepted + owner-expired offer, number + badge + *Faire une offre* (`#match-2975`) | **#518** |
 | 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
 | 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
 |   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `signed-515`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
-|   |   |   | `signed` (*Envoyer à l'agent du bien*), `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`, `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
-|   |   |   | `expired` (the owner's deadline), `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-own`, `empty`, `denied` | later |
+|   |   |   | `signed` (*Envoyer à l'agent du bien*), `signed-own`, `with-b`, `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
+|   |   |   | `with-owner`, `with-owner-own`, `relay-form-own` (adds *Réponse attendue avant le* the deadline), `expired` (the owner's deadline; *Délai dépassé le*, *Faire une nouvelle offre*) | **#518** |
+|   |   |   | `sans-suite`, `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-own`, `empty`, `denied` | later |
 |   |   |   | `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`, `closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on `accepted` / `accepted-sale` | **#520** |
-| 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default), `empty`, `unavailable` | later |
+| 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default; #518: the with-owner deadline and the expired row), `empty`, `unavailable` | **#516 · #518** |
 |   |   |   | `under-offer` (the accepted offer and the competing one closed by it) | **#516** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale` | **#520** |
-| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `with-owner`, `approved`, `refused`, `closed-by-acceptance`, `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale` (no danger zone, #527) | **#516** |
+| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `approved`, `refused`, `closed-by-acceptance`, `forward-error`, `to-send-sale` (no danger zone, #527) | **#516** |
+|   |   |   | `with-owner`, `with-owner-sale`, `relay-form`, `relay-form-sale` (adds the deadline), `expired` (the owner's deadline; *Délai dépassé*, *Déclarer le refus de mon client*) | **#518** |
 |   |   |   | `closed` (Location conclue, no action), `closed-sale` | **#520** |
-|   |   |   | `expired` (the owner's deadline) | later |
 | 7 | Offer page — customer | `offer-customer.html` | `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`, `not-yours`, `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-error`, `buyer-refuse-form`, `buyer-signed`, `buyer-refused`, `buyer-withdrawn`, `buyer-expired`; flashes `signed`, `refused`, `content-changed` | **#515** |
-|   |   |   | `owner-review`, `owner-review-sale`, `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`, `buyer-refused-owner` | **#516** |
-|   |   |   | `expired` (the owner's) | later |
+|   |   |   | `owner-approve-confirm`, `owner-approved`, `owner-refused`, `owner-refuse-form`, `buyer-approved`, `buyer-refused-owner` | **#516** |
+|   |   |   | `owner-review`, `owner-review-sale` (adds *Réponse attendue avant le* the deadline), `expired` (shared buyer/owner, no action) | **#518** |
 | 9 | Signature check (public) | `verify-offer.html` | `valid` (default), `invalid`, `error` | **#515** |
 | 8 | Public listing | `listing-public.html` | `published` (default), `closed` (Loué), `closed-sale` (Vendu) | baseline, confirmed for **#520** |
 |   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
@@ -733,6 +826,18 @@ section unavailable); an empty offer list is never shown for a closed mandate. N
 server-rendered form and every state is pre-rendered, the switcher only reveals it. Mobile: one column at 390 px; the
 info list stacks, the danger-zone buttons stack full width, the signature block stacks, and the full amounts wrap.
 
+**#518 coverage.** Default: the open owner states — A's `with-owner` / `with-owner-own` (and the `relay-form-own`
+confirmation), B's `with-owner` / `with-owner-sale` (and the relay forms), the owner's `owner-review` /
+`owner-review-sale` — each with *Réponse attendue avant le* the date. Closed: A's `expired` (*Expirée*, warning, *Le
+propriétaire n'a pas répondu à temps*, *Délai dépassé le* 18 déc. 2026, *Faire une nouvelle offre*, no other action),
+B's `expired` (*Délai dépassé*, *Votre propriétaire n'a pas répondu à temps*, the deadline, *Déclarer le refus de mon
+client*, no *Transmettre*), the customer's shared `expired` (info alert, *Cette offre a expiré*, no action), the
+`mandate-listing` expired row and the `mandate-search` owner-expired row and freed match card. Partial: the expired
+offer keeps its number, signatures and history while a new draft can be created on the same match. Denied: the
+baseline's `denied` / `not-yours` / signed-out views; the expired customer page shows no offer. Non-JS: every state
+is pre-rendered, the switcher only reveals it. Mobile: one column at 390 px; the deadline row stacks under its term,
+the thread rows and match cards stack, and the alert's action is full width.
+
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
 (screen 5) has no *Faire une offre* and no A-side *Offres* thread — only its later-story *Offres reçues*; a listing
@@ -766,8 +871,9 @@ when the read failed would be false.
 | **Check a signature (#515)** | the QR on `signed-515` or `buyer-signed` → `verify-offer.html?state=valid`; `invalid`, `error` |
 | **Hand the signed offer to B (#516)** | `offer-a.html?state=signed` (with *Envoyer à l'agent du bien*) → *Envoyer à l'agent du bien* → `with-b&flash=sent-to-b`; B: `mandate-listing.html?state=offers` → *Ouvrir et transmettre* → `offer-b.html?state=to-send` |
 | **B transmits to the owner (#516)** | `offer-b.html?state=to-send` → *Transmettre au propriétaire* → `with-owner&flash=forwarded`; a refused transmission: `forward-error` |
-| **The owner decides (#516)** | `offer-customer.html?state=owner-review` (the frozen sheet above, no deadline) → *Approuver l'offre* → `owner-approve-confirm` → *Approuver l'offre* → `owner-approved&flash=approved`; or *Refuser l'offre* → `owner-refuse-form` → *Confirmer le refus* → `owner-refused&flash=refused` |
+| **The owner decides (#516)** | `offer-customer.html?state=owner-review` (the frozen sheet above, *Réponse attendue avant le* 18 déc. 2026) → *Approuver l'offre* → `owner-approve-confirm` → *Approuver l'offre* → `owner-approved&flash=approved`; or *Refuser l'offre* → `owner-refuse-form` → *Confirmer le refus* → `owner-refused&flash=refused` |
 | **The buyer reads the answer (#516)** | `buyer-signed` → `buyer-approved` (owner approved) or `buyer-refused-owner` (owner refused), read-only, no owner identity or contact, no PDF promise |
+| **Owner deadline and expiry (#518)** | the open states: `offer-a.html?state=with-owner` / `with-owner-own`, `offer-b.html?state=with-owner` / `with-owner-sale`, `offer-customer.html?state=owner-review` / `owner-review-sale` (each with *Réponse attendue avant le* the date); past it: `offer-a.html?state=expired` (no action but *Faire une nouvelle offre*), `offer-b.html?state=expired` (*Déclarer le refus de mon client* only), `offer-customer.html?state=expired` (no action); threads: `mandate-listing.html?state=offers` (with-owner and expired rows), `mandate-search.html?state=offers#match-2975` (expired row and freed card); the relay after expiry reuses `offer-b.html?state=relay-form` |
 | **Accept (#516)** | `owner-approved` → `offer-a.html?state=accepted`; `offer-b.html?state=approved`; `mandate-search.html?state=under-offer` and `mandate-listing.html?state=under-offer` (both *Sous offre*); `listing-public.html?state=under-offer` is #517's sample, unchanged |
 | **Competing offers close (#516)** | `mandate-listing.html?state=under-offer` → the closed offer `offer-b.html?state=closed-by-acceptance` (reason, no action); `mandate-search.html?state=under-offer` → `offer-a.html?state=closed-by-acceptance` (*votre client a accepté une autre offre*) |
 | **Own inventory (#516)** | `offer-a.html?state=signed-own` → *Transmettre au propriétaire* → `with-owner-own&flash=forwarded` (one step, *Mon client refuse*, no *Approuver*) → `relay-form-own#relay-own-title` → `refused-own&flash=refused-relay` |
@@ -785,10 +891,11 @@ parameter before deleting. A refused save re-renders the form with its answers a
 submit.
 
 **Sample timeline.** Screen 1's default state samples the mandate **after** the draft was saved: match 9008 (listing
-3012) carries `OFF-2026-000042`, match 9011 (listing 3021) is another accepted property with no offer, and match 9014
-(listing 3008) is ACTIVE and has no offer action. `offers-deleted` samples the same mandate **after** the draft was
-deleted: 3012's card is back to *Aucune offre* with *Faire une offre*, and the thread keeps the two historical offers.
-`empty` samples a mandate with no offer at all. The two historical offers sit on other listings (2990, 2985) so one
+3012) carries `OFF-2026-000042`, match 9011 (listing 3021) is another accepted property with no offer, match 2975
+(listing 2975) carries the owner-expired `OFF-2026-000040` and *Faire une offre* again (#518), and match 9014 (listing
+3008) is ACTIVE and has no offer action. `offers-deleted` samples the same mandate **after** the draft was deleted:
+3012's card is back to *Aucune offre* with *Faire une offre*, and the thread keeps the historical offers. `empty`
+samples a mandate with no offer at all. The historical offers sit on other listings (2990, 2985, 2975) so one
 non-deleted offer per mandate × listing is not broken by the samples; the conflict state is the intended way to see
 that offering again on 3012 while `OFF-2026-000042` exists is refused.
 
@@ -844,6 +951,14 @@ normal end (`btn--outline`) beside *Déclarer Sans suite* (`btn--danger`), and t
 pages are the shipped `.offer-head`, `.offer-meta`, `.alert--success` / `--info` / `--warning`, `.status-tag` and
 `.review--reference`; no new class. Amounts are full on the confirmation and every closed-mandate statement; the
 mandate budget line stays short. No new token, variant or CSS.
+
+**#518 reuse.** The deadline is one `review review--reference` row (*Réponse attendue avant le* / the date) inside the
+existing `.mandate-panel` or `sign-block` info list, beside the transmission date, and one `.offer-row__facts` line on
+the threads; the expired states reuse
+`alert--warning` on A and B (status `status-tag--warning`, title and one sentence, the info list and the action) and
+`alert--info` on the customer page, with `.status-tag--warning`, `.offer-row`, `.match__offer*` and `btn--primary` /
+`btn--danger`. The thread row and the match card are the shipped #515/#516 closed-offer markup. No new class, token,
+hex, size, radius or CSS; `app.css` is unchanged.
 
 **Display rules.** Short amounts on lists and cards, full amounts on the offer sheet, the PDF and every legal-looking
 block. Dates with their year, tenant-formatted in production (`TenantFormatter`); one status badge per item plus one
@@ -919,6 +1034,9 @@ confrère* uses the ink `--type` kind badge, never a status tone.
 | *Sous offre* | `success` | The deal is parked, the listing stays visible and visitable. |
 | *À décider* (the owner's review) | `warning` | The owner has something to do. |
 
+**#518 badge tones.** *Expirée* stays `warning` on A and B (the property can be re-offered, the owner-stage offer can
+still be relayed), and the customer page's expired state is an `info` alert, never a status badge (AC-11).
+
 **Document types.** The form uses the real `DocumentType`s and their French labels — *Bulletin de paie*
 (`PAY_SLIP`), *Accord de principe bancaire* (`BANK_PRE_APPROVAL`), *Justificatif de fonds* (`PROOF_OF_FUNDS`),
 *Contrat de bail* (`LEASE_CONTRACT`), *Facture d'eau ou d'électricité* (`UTILITY_BILL`), *Quittance d'impôt*
@@ -963,6 +1081,12 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   already on `offer-a.html` / `offer-b.html` (legal name, date and time, hash, synthetic QR). The confirmation and the
   closed pages add no buyer or owner contact detail and no payment or contract claim. The public closed page shows no
   offer, buyer, owner or mandate data.
+- **#518, the deadline and the expiry.** The open pages show a date only, never a contact. B's expired page keeps the
+  buyer's name and the frozen figures (the offer it relays), never a contact; A's expired page keeps the offer's
+  number, dates and terms; the customer's expired page shows no offer header or sheet, so neither side's identity,
+  contact or terms crosses. The thread's expired row shows the buyer's name and the short price, as B's received
+  thread already does. No page shows a reminder, a countdown or the owner's e-mail. The owner-expired notification is
+  the server's and names the offer number and property, never a figure, comment or contact.
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
   named are A's own client, the listing agent B (an agent), and, once the owner has signed, the owner's legal name in
   the signature block (the signature's record, never a contact).
@@ -1012,6 +1136,12 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   390 px the danger-zone buttons are full width and stacked, the info list stacks, and the full amounts and offer
   numbers wrap; no horizontal scroll. The review switcher only reveals pre-rendered states, so every #520 page works
   with JavaScript off.
+- **#518.** The deadline is a `dt`/`dd` row in the info list, so it is announced with its term and stacks above its
+  value below 640 px; the state is carried by the status word and the alert text, never colour alone. The expired
+  customer page is one info alert with `h1` and no control to reach. At 390 px the thread rows, the match cards and
+  the deadline rows are one column; *Déclarer le refus de mon client* and *Faire une nouvelle offre* keep their
+  44 px targets and wrap inside the alert; no horizontal scroll. The states are server-rendered and the switcher only
+  reveals them, so they work with JavaScript off.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
@@ -1178,6 +1308,16 @@ carry the deal's end. (3) The two approval dates are the offer's two signed sign
 shows no offer line. (4) `closed-legacy` and `closed-offer-unavailable` are drawn on A's search mandate; B's listing
 mandate uses the same template branch. No question is left open on this delta.
 
+**#518 assumptions.** (1) The dates are the tenant formatter's sample output and the seven days are
+`ndopify.offer.owner.ttl-days`; the date is the deadline day, with no countdown. (2) The `relay-form*` samples keep
+the open deadline row so the confirmation view shows the same trace; production renders the confirmation inside the
+expired panel. (3) The customer `expired` state is shared by the buyer and the owner and carries no date (AC-4's copy
+has none). (4) The default `mandate-search` thread gains a fourth historical offer (OFF-2026-000040, annonce 2975) and
+its accepted match card, so AC-2's thread row and freed card are visible in the no-JavaScript default; the other
+states keep their own threads. (5) The owner's post-relay refusal view is the shipped `owner-refused` template (with
+`relayedBy`), not redrawn here; this slice adds the pre-relay expired state. (6) The buyer-stage expiry (#515) is
+unchanged and is not shown on B's side (AC-9).
+
 **Decided at the 2026-12-05 review.** *Attente client* is `neutral`; *À transmettre* stays `warning`; the signed
 panel's sentence stays (*Sandrine Eboa a signé ces conditions, qui ne changent plus.*); the deadline is a date only;
 *Signer l'offre* and *Refuser l'offre* both wait for the one consent box (enhancement, with a no-JavaScript error for
@@ -1197,7 +1337,7 @@ stays in one place):
 | f | The e-signature link/code step is the shipped `sign.html` OTP step; the prototype starts on the offer, signed in. |
 | g | *Sous offre* is `success` (the deal is parked; the visitor has nothing to do and the visits continue). |
 | h | The public visit action keeps the shipped *Contacter l'agent* popup; the prototype shows an inline visit block so the "keeps taking visits" state is visible. |
-| i | The owner's seven-day deadline is #518's: #516 shows no date, no countdown and no deadline copy; the owner's answer is only said to be awaited. |
+| i | The owner's seven-day deadline is #518's: #516 showed no date, no countdown and no deadline copy (the answer was only said to be awaited); #518 adds the date-only deadline to the open states and the expired state. |
 | j | The rental offer carries the full state set; the sale samples cover the form, the buyer and owner decision, acceptance, closing and the public states, not a second full matrix. |
 | k | Story #535 delta (mandate page, `mandate-search.html`, `mandate-listing.html`, `assets/css/app.css`): the Documents, Offres and Biens correspondants intros already share `.section-intro` (`--step-hint`), unchanged. `.offer-row` becomes a bordered card like the production `.doc-row` (`--color-border`, `--color-surface`, `--space-3` `--space-4` padding, `--space-3` under 360 px, first row included, `--space-2` between rows); the match cards use only the `.offer-row__*` children, so they are untouched. The accepted match's offer line gets a leading price-tag icon (`.match__offer-icon`, `--color-info-fg`, decorative). No new token. |
 
@@ -1212,14 +1352,14 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#520 marked
-  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#520 marked
+  mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
-  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #520: closed, closed-sale)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
+  mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable)
-  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #543 Signature section; #520: closed, closed-sale)
-  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #543 Signature section; #520: closed, closed-sale)
+  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   offer-pdf.html                annex — final PDF
