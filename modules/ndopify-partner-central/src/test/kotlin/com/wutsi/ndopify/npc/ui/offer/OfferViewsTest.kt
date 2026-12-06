@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test
 import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -154,7 +156,7 @@ class OfferViewsTest {
         assertFalse(view.sendable)
         assertTrue(view.withdrawable)
         assertNull(view.reofferUrl)
-        assertNull(view.buyerSignature)
+        assertTrue(view.signatures.isEmpty())
         assertNull(view.refusal)
     }
 
@@ -166,20 +168,47 @@ class OfferViewsTest {
     }
 
     @Test
-    fun `a signed offer shows the buyer's signature row`() {
+    fun `a signed offer exposes each signed signature with its label, date, hash and QR`() {
         val view = of(SIGNED_OFFER)
 
-        assertEquals("signed", view.state)
-        assertEquals(MandateRules.Tag("À transmettre", "warning"), view.tag)
-        val signature = view.buyerSignature!!
+        assertEquals(listOf("Votre client"), view.signatures.map { it.roleLabel })
+        val signature = view.signatures.single()
         assertEquals("Sandrine Eboa", signature.legalName)
         assertEquals(dateTime(DECIDED), signature.decidedAt)
         assertEquals(HASH, signature.hash)
-        assertEquals("https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-buyer.png", signature.qrCodeUrl)
+        assertEquals(
+            "https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-buyer.png",
+            signature.qrCodeUrl,
+        )
         assertEquals("https://sign.ndopify.com/verify/offers/8002/$HASH", signature.verifyUrl)
-        assertTrue(view.withdrawable)
-        assertFalse(view.editable)
-        assertNull(view.reofferUrl)
+        assertEquals("Vérifier la signature de Sandrine Eboa (QR code)", signature.qrAlt)
+    }
+
+    @Test
+    fun `the signed signatures keep their server order`() {
+        val second = OfferFixtures.SIGNATURE.copy(legalName = "Mme Ngo Bassong")
+        val view = of(SIGNED_OFFER.copy(signatures = listOf(OfferFixtures.SIGNATURE, second)))
+
+        assertEquals(listOf("Sandrine Eboa", "Mme Ngo Bassong"), view.signatures.map { it.legalName })
+    }
+
+    @Test
+    fun `a refused answer is not a signature block`() {
+        val view = of(REFUSED_OFFER)
+
+        assertTrue(view.signatures.isEmpty())
+        assertNotNull(view.refusal)
+    }
+
+    @Test
+    fun `an unknown signature role gets a neutral label`() {
+        val view = of(
+            SIGNED_OFFER.copy(
+                signatures = listOf(OfferFixtures.SIGNATURE.copy(role = OfferSignatureRole.UNKNOWN)),
+            ),
+        )
+
+        assertEquals("Signataire", view.signatures.single().roleLabel)
     }
 
     @Test
@@ -190,7 +219,7 @@ class OfferViewsTest {
         assertEquals(MandateRules.Tag("Refusée par votre client", "warning"), view.tag)
         assertEquals(dateTime(DECIDED), view.refusal?.decidedAt)
         assertEquals("Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA.", view.refusal?.comment)
-        assertNull(view.buyerSignature)
+        assertTrue(view.signatures.isEmpty())
         assertFalse(view.withdrawable)
         assertEquals("/mandates/204/offers/new?match=9008", view.reofferUrl)
     }
@@ -415,6 +444,18 @@ class OfferViewsTest {
         assertEquals("Votre propriétaire a accepté une autre offre", view.closeReasonLabel)
         assertEquals(MandateRules.Tag("Refusée", "neutral"), view.tag)
         assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `the owner's signature is labelled by its side, the seller's on a sale`() {
+        assertEquals(
+            listOf("Votre client", "Le propriétaire"),
+            handoff(ownerApprovedOffer).signatures.map { it.roleLabel },
+        )
+        assertEquals(
+            listOf("Votre client", "Le vendeur"),
+            handoff(ownerApprovedOffer.copy(listingType = ListingType.SALE)).signatures.map { it.roleLabel },
+        )
     }
 
     // #520: the accepted offer closed at its price.

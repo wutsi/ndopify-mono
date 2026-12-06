@@ -8,6 +8,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * happened to it since it was sent. [state] picks the page's panel: `draft`, `awaiting`, `signed`, `refused`,
  * `withdrawn`, `expired`, `with-agent`, `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`,
  * `closed` (an accepted offer whose deal was closed at its price), or `other` for a status the page doesn't know.
+ * [signatures] carries each signed answer, one block per signer; the panel keeps the offer's own state and dates.
  *
  * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
  * search mandate's agent), [forwardable] hands the signed offer to the listing's agent, [transmittable] is A's own
@@ -43,7 +44,8 @@ data class OfferView(
     val deadline: String?,
     /** "11 déc. 2026 à 08:40"; null unless withdrawn. */
     val withdrawnAt: String?,
-    val buyerSignature: OfferSignatureView?,
+    /** One block per signed signature, in the order ndopify-server returns them: the buyer's and the owner's. */
+    val signatures: List<OfferSignatureView>,
     /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
     val buyerApprovedAt: String? = null,
     val refusal: OfferRefusalView?,
@@ -84,8 +86,16 @@ data class OfferView(
     val mandateId: Long,
 )
 
-/** The buyer's signature as A's page shows it: the signer, the date and time, the hash and the QR code's links. */
+/**
+ * One signed answer as the offer page shows it: the signer's side, name, date, hash and QR links. The label and the
+ * QR link's accessible name are built here, once, so the page repeats one block per signer without a per-signer copy.
+ */
 data class OfferSignatureView(
+    /**
+     * The signer's side: *Votre client* for the buyer, *Le propriétaire* (*Le vendeur* on a sale) for the owner,
+     * *Signataire* for a role the page doesn't know yet.
+     */
+    val roleLabel: String,
     val legalName: String,
     val decidedAt: String,
     val hash: String,
@@ -93,7 +103,10 @@ data class OfferSignatureView(
     val qrCodeUrl: String?,
     /** The public check page the QR code opens. */
     val verifyUrl: String?,
-)
+) {
+    /** The QR link's accessible name: the action and the signer, so repeated blocks stay distinct. */
+    val qrAlt: String get() = "Vérifier la signature de $legalName (QR code)"
+}
 
 /**
  * A refusal: its date and time, and the comment shown as *Précisions*, null without one. The owner's refusal also

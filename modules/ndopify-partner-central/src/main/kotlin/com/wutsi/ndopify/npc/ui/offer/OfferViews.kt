@@ -38,7 +38,8 @@ data class OfferPropertyView(
  * one (refused, withdrawn, expired) offers a new offer on the same match. Every action is only for the mandate's agent
  * ([actor] false for an admin, who reads). The sheet shows its terms and the figures of its announced documents —
  * ndopify-server sends the frozen ones once the offer is sent. The deadline is a date only; the send, the signature,
- * the refusal and the withdrawal show their date and time.
+ * the refusal and the withdrawal show their date and time. Every signed answer becomes one [OfferSignatureView], in
+ * the server's order; the state panel keeps only the offer's own dates.
  *
  * An accepted offer is `closed` once its deal closed at its price ([Offer.closedAt]): it then reads *Clôturée* on A's
  * page and takes no action. [underOffer] is the search mandate's `UNDER_OFFER`: only then does the page offer the close
@@ -88,7 +89,9 @@ object OfferViews {
             sentAt = offer.sentAt?.let { dateTime(it, formatter) },
             deadline = offer.deadline?.let { formatter.date(it) },
             withdrawnAt = offer.withdrawnAt?.let { dateTime(it, formatter) },
-            buyerSignature = signature?.let { signatureView(it, formatter) },
+            signatures = offer.signatures
+                .filter { it.decision == OfferSignatureDecision.SIGNED }
+                .map { signatureView(it, formatter, sale) },
             buyerApprovedAt = signature?.let { formatter.date(it.decidedAt) },
             refusal = refusal?.let {
                 OfferRefusalView(dateTime(it.decidedAt, formatter), it.comment?.trim()?.ifEmpty { null })
@@ -114,14 +117,25 @@ object OfferViews {
         )
     }
 
-    internal fun signatureView(signature: com.wutsi.ndopify.offer.dto.OfferSignature, formatter: TenantFormatter) =
-        OfferSignatureView(
-            legalName = signature.legalName,
-            decidedAt = dateTime(signature.decidedAt, formatter),
-            hash = signature.signatureHash.orEmpty(),
-            qrCodeUrl = signature.qrCodeUrl?.ifBlank { null },
-            verifyUrl = signature.verifyUrl?.ifBlank { null },
-        )
+    internal fun signatureView(
+        signature: com.wutsi.ndopify.offer.dto.OfferSignature,
+        formatter: TenantFormatter,
+        sale: Boolean = false,
+    ) = OfferSignatureView(
+        roleLabel = signatureLabel(signature.role, sale),
+        legalName = signature.legalName,
+        decidedAt = dateTime(signature.decidedAt, formatter),
+        hash = signature.signatureHash.orEmpty(),
+        qrCodeUrl = signature.qrCodeUrl?.ifBlank { null },
+        verifyUrl = signature.verifyUrl?.ifBlank { null },
+    )
+
+    /** The signer's side on A's page: the buyer is his customer, the owner is the seller on a sale. */
+    private fun signatureLabel(role: OfferSignatureRole, sale: Boolean): String = when (role) {
+        OfferSignatureRole.BUYER -> "Votre client"
+        OfferSignatureRole.OWNER -> if (sale) "Le vendeur" else "Le propriétaire"
+        else -> "Signataire"
+    }
 
     internal fun refusalView(refusal: com.wutsi.ndopify.offer.dto.OfferSignature, formatter: TenantFormatter) =
         OfferRefusalView(

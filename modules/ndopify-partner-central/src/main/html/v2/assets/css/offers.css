@@ -436,3 +436,43 @@
     font-size: 0.9375em;
     overflow-wrap: anywhere;
 }
+
+/* #543: the Signature section. The wrapper is the shipped .home-section (its separator comes from .home-section +
+   .home-section); each signer is the shipped .card box around the shipped .signature-qr block. The block is
+   deliberately denser than the card default: DESIGN.md's Cards allows a card that declares its own smaller inset,
+   and the signature record is short. */
+.signature.card {
+    padding: var(--space-3);
+}
+
+.signature + .signature {
+    margin-top: var(--space-3);
+}
+
+.signature > * + * {
+    margin-top: var(--space-3);
+}
+
+.signature__title {
+    font-size: var(--step-h4);
+}
+
+.signature__name {
+    font-weight: 600;
+}
+
+/* The details sit at the hint step; the shipped .hash keeps its monospace face and inherits this size. */
+.signature .signature-qr__lines {
+    font-size: var(--step-hint);
+}
+
+/* At 390 px (and 200 % zoom) the two columns stack: the QR above, the details below; the hash wraps in .hash. */
+@media (max-width: 639.98px) {
+    .signature .signature-qr {
+        flex-direction: column;
+    }
+
+    .signature .signature-qr__lines {
+        flex: none;
+    }
+}

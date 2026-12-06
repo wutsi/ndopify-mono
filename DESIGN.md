@@ -419,6 +419,31 @@ component):
 - **No page overrides and no trailing rule:** a page stylesheet never restyles `.review`; its layout lives in the
   component's own sheet.
 
+### Signature block
+
+A signed answer's proof: the offer page's *Signature* section (established pattern, in `offers.css`). One block per
+signer, repeated from the list the view builds.
+
+- **Anatomy:** the section is `.home-section.offer-signatures`, `aria-labelledby` its `h2` *Signature*; one
+  `article.signature.card` per signed answer, in the server's order, with an `h3.signature__title` naming the signer's
+  side (*Votre client* for the buyer, *Le propriétaire* for the owner, *Le vendeur* on a sale).
+- **Two columns:** `.signature-qr` holds the QR link left and `.signature-qr__lines` right, from 640 px; below it the
+  columns stack (QR above the details) and the `.hash` wraps anywhere, so nothing scrolls sideways at 390 px or at
+  200 % zoom.
+- **The QR link:** `.signature-qr__code` is an anchor holding the 96 × 96 image alone (`width="96" height="96"`), with
+  no visible caption and no visually hidden duplicate. The image's `alt` is the link's accessible name and names the
+  action and the signer (*Vérifier la signature de {legal name} (QR code)*), so repeated blocks stay distinct; a
+  signature without a QR renders no anchor.
+- **The details:** `.signature-qr__lines` at `--step-hint`; the legal name at 600 (`.signature__name`), *Signée le
+  {date} à {time}* in the tenant's format, and *Hash : {hash}* with the monospace `.hash`.
+- **Tokens:** the shipped `.home-section` (`--space-4` rhythm, `--color-border`), `.card` (`--color-surface`,
+  `--color-border`, `--rounded-none`) with its inset overridden to `--space-3` (a deliberately denser card, see
+  *Cards*), `.signature-qr*` (`--space-3`, `--space-1`), `--step-h4` (signer label), `--step-hint` (details),
+  `--color-focus`. No new hex, size, radius or spacing value.
+- **Truth:** the block shows the signature's record only — the legal name, the date and time, the hash and the
+  QR/verify URL. Never the IP address, browser, salt, a contact detail or an identity document, and *Vérifier la
+  signature* describes the public check, never a verified identity or a verified customer.
+
 ### Cards
 
 - **Title (`card-title`):** center-aligned. This is the only card styling the source doc defines. `textAlign` isn't
@@ -646,6 +671,8 @@ source doc is updated.
 - Do put the hairline between rows; don't draw a rule after the last row.
 - Do give a card the `surface-lowest` fill, a `1px solid` `border-default` keyline, `xl` padding and square corners
   (see *Cards*); don't add a radius or a shadow to it.
+- Do repeat the signature block once per signer and give its QR link an accessible name that names the signer; don't
+  copy a per-signer block, and don't rely on the image alone.
 - Do keep a wizard's forward button last in `.form__actions` and on the right; don't reorder the markup to move it.
 - Don't let "Suivant" submit an incomplete step: keep it `aria-disabled` until the step's `[required]` fields are
   filled — and don't render it inactive from the server, or the step can't be posted without JavaScript.
