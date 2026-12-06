@@ -19,18 +19,27 @@ import com.wutsi.ndopify.esignature.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_REFUSED_OWNER
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.CONTENT_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LINK_ID
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LISTING
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LOCATIONS
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OFFER
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.REFUSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.RELAYED_OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.SignOfferRequest
 import com.wutsi.ndopify.security.dto.AuthenticateResponse
@@ -446,6 +455,232 @@ class OfferSignControllerTest {
         verify(accessTokenService).remove()
         assertTrue(session.isInvalid)
     }
+
+    @Test
+    fun `the owner reads from the owner link`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(get(path)).andReturn()
+
+        val view = view(result)
+        assertEquals(OfferSignView.STEP_OWNER_REVIEW, view.step)
+        assertEquals("OFF-2026-000042", view.number)
+        assertEquals("Appartement · 2 chambres · Bonapriso, Douala", view.propertyLabel)
+        assertEquals("Sandrine Eboa", view.customerName)
+        assertEquals(CONTENT_HASH, view.contentHash)
+        assertEquals("10 déc. 2026", view.buyerDecidedDate)
+        assertNull(view.deadline)
+        assertTrue(view.owner)
+    }
+
+    @Test
+    fun `the owner approves`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(
+            ownerAnswer("approve")
+                .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .with { it.apply { remoteAddr = "41.202.1.2" } },
+        ).andReturn()
+
+        val request = argumentCaptor<SignOfferRequest>()
+        verify(offerClient).approve(eq(LINK_ID), request.capture())
+        assertEquals(SignOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0"), request.firstValue)
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        assertEquals("approved", result.flashMap["outcome"])
+
+        givenOffer(OWNER_APPROVED)
+        val page = mvc.perform(get(path).param("step", "done")).andReturn()
+        assertEquals(OfferSignView.STEP_OWNER_APPROVED, view(page).step)
+        assertEquals(OfferFixtures.OWNER_SIGNATURE_HASH, view(page).signature?.hash)
+    }
+
+    @Test
+    fun `the owner refuses with the reason and comment`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(
+            ownerRefusal()
+                .param("reason", "PRICE")
+                .param("comment", "  Prix trop bas  ")
+                .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .with { it.apply { remoteAddr = "41.202.1.2" } },
+        ).andReturn()
+
+        val request = argumentCaptor<OwnerRefuseOfferRequest>()
+        verify(offerClient).refuseByOwner(eq(LINK_ID), request.capture())
+        assertEquals(
+            OwnerRefuseOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0", OfferRefusalReason.PRICE, "Prix trop bas"),
+            request.firstValue,
+        )
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        assertEquals("refused", result.flashMap["outcome"])
+
+        givenOffer(OWNER_REFUSED)
+        assertEquals(OfferSignView.STEP_OWNER_REFUSED, view(mvc.perform(get(path)).andReturn()).step)
+    }
+
+    @Test
+    fun `a relayed refusal reads as refused for the owner`() {
+        signIn()
+        givenOffer(RELAYED_OWNER_REFUSED)
+
+        val view = view(mvc.perform(get(path)).andReturn())
+
+        assertEquals(OfferSignView.STEP_OWNER_REFUSED, view.step)
+        assertTrue(view.relayed)
+        assertEquals("Brigitte Fotso", view.relayedBy)
+    }
+
+    @Test
+    fun `an owner closed by another acceptance reads as closed`() {
+        signIn()
+        givenOffer(OfferFixtures.OWNER_CLOSED)
+
+        assertEquals(OfferSignView.STEP_OWNER_CLOSED, view(mvc.perform(get(path)).andReturn()).step)
+    }
+
+    @Test
+    fun `the owner before transmit is refused`() {
+        signIn()
+        doThrow(error(HttpStatus.FORBIDDEN, ErrorCode.OFFER_ACCESS_DENIED)).whenever(offerClient).getByLink(LINK_ID)
+
+        val result = mvc.perform(get(path)).andReturn()
+
+        assertEquals(OfferSignView(step = OfferSignView.STEP_NOT_YOURS), view(result))
+        verify(listingClient, never()).get(any())
+    }
+
+    @Test
+    fun `the owner without consent is answered on the review, nothing sent`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        listOf("approve" to "approve", "refuse" to "refuse").forEach { (action, error) ->
+            val result = mvc.perform(post(path).param("action", action).param("contentHash", CONTENT_HASH)).andReturn()
+
+            assertEquals(OfferSignView.STEP_OWNER_REVIEW, view(result).step, action)
+            assertEquals(error, model(result)["consentError"], action)
+        }
+
+        val result = mvc.perform(post("$path/refuse").param("contentHash", CONTENT_HASH).param("reason", "PRICE")).andReturn()
+        assertEquals(OfferSignView.STEP_OWNER_REVIEW, view(result).step)
+        assertEquals("refuse", model(result)["consentError"])
+
+        verify(offerClient, never()).approve(any(), any())
+        verify(offerClient, never()).refuseByOwner(any(), any())
+    }
+
+    @Test
+    fun `the owner's refuse opens the form`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(ownerAnswer("refuse")).andReturn()
+
+        val view = view(result)
+        assertEquals(OfferSignView.STEP_OWNER_REFUSE_FORM, view.step)
+        assertEquals(CONTENT_HASH, view.contentHash)
+        assertEquals(4, view.reasons.size)
+        verify(offerClient, never()).approve(any(), any())
+        verify(offerClient, never()).refuseByOwner(any(), any())
+    }
+
+    @Test
+    fun `the owner refusal needs a reason`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(ownerRefusal().param("comment", "Trop cher")).andReturn()
+
+        assertEquals(OfferSignView.STEP_OWNER_REFUSE_FORM, view(result).step)
+        assertEquals(OfferSignController.REASON_REQUIRED, model(result)["reasonError"])
+        assertEquals("Trop cher", model(result)["comment"])
+        verify(offerClient, never()).refuseByOwner(any(), any())
+    }
+
+    @Test
+    fun `the owner refusal comment is at most 1000 characters`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        val result = mvc.perform(ownerRefusal().param("reason", "OTHER").param("comment", "a".repeat(1001))).andReturn()
+
+        assertEquals(OfferSignView.STEP_OWNER_REFUSE_FORM, view(result).step)
+        assertEquals(OfferSignController.OWNER_COMMENT_TOO_LONG, model(result)["commentError"])
+        verify(offerClient, never()).refuseByOwner(any(), any())
+    }
+
+    @Test
+    fun `an owner refusal without comment sends none`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+
+        mvc.perform(ownerRefusal().param("reason", "PROPERTY_UNAVAILABLE").param("comment", "  ")).andReturn()
+
+        val request = argumentCaptor<OwnerRefuseOfferRequest>()
+        verify(offerClient).refuseByOwner(eq(LINK_ID), request.capture())
+        assertNull(request.firstValue.comment)
+    }
+
+    @Test
+    fun `the owner approve's content mismatch shows the review again`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+        doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH)).whenever(offerClient).approve(any(), any())
+        doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH)).whenever(offerClient).refuseByOwner(any(), any())
+
+        listOf(ownerAnswer("approve"), ownerRefusal().param("reason", "PRICE")).forEach { request ->
+            val result = mvc.perform(request).andReturn()
+
+            assertEquals(OfferSignView.STEP_OWNER_REVIEW, view(result).step)
+            assertEquals(CONTENT_HASH, view(result).contentHash)
+            assertEquals(true, model(result)["contentChanged"])
+        }
+    }
+
+    @Test
+    fun `an owner 409 shows the outcome`() {
+        signIn()
+        givenOffer(WITH_OWNER)
+        doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_NOT_WITH_OWNER)).whenever(offerClient).approve(any(), any())
+
+        val result = mvc.perform(ownerAnswer("approve")).andReturn()
+
+        assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        assertNull(result.flashMap["outcome"])
+
+        givenOffer(OWNER_APPROVED)
+        assertEquals(OfferSignView.STEP_OWNER_APPROVED, view(mvc.perform(get(path).param("step", "done")).andReturn()).step)
+    }
+
+    @Test
+    fun `the buyer reads the answer`() {
+        signIn()
+
+        listOf(
+            BUYER_APPROVED to OfferSignView.STEP_BUYER_APPROVED,
+            BUYER_REFUSED_OWNER to OfferSignView.STEP_BUYER_REFUSED_OWNER,
+            BUYER_CLOSED to OfferSignView.STEP_BUYER_CLOSED,
+        ).forEach { (offer, step) ->
+            givenOffer(offer)
+
+            val view = view(mvc.perform(get(path)).andReturn())
+
+            assertEquals(step, view.step)
+            assertNull(view.signature)
+            assertNull(view.contentHash)
+        }
+    }
+
+    private fun ownerAnswer(action: String): MockHttpServletRequestBuilder =
+        post(path).param("action", action).param("consent", "yes").param("contentHash", CONTENT_HASH)
+
+    private fun ownerRefusal(): MockHttpServletRequestBuilder =
+        post("$path/refuse").param("consent", "yes").param("contentHash", CONTENT_HASH)
 
     private fun answer(action: String): MockHttpServletRequestBuilder =
         post(path).param("action", action).param("consent", "yes").param("contentHash", CONTENT_HASH)

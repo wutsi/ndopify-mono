@@ -3,16 +3,25 @@ package com.wutsi.ndopify.esignature.ui.offer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_REFUSED_OWNER
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.CONTENT_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LINK_ID
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LISTING
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LOCATIONS
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OFFER
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_REFUSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_SIGNATURE_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.REFUSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.RELAYED_OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SALE
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNATURE_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -25,6 +34,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Date
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -155,6 +165,122 @@ class OfferSignViewsTest {
         val offer = OFFER.copy(deadline = Date.from(Instant.parse("2026-12-10T08:13:00Z")))
 
         assertEquals(OfferSignView(step = OfferSignView.STEP_EXPIRED), views.build(offer, LISTING, LOCATIONS, null))
+    }
+
+    @Test
+    fun `the owner reviews the transmitted offer, in full amounts and no deadline`() {
+        val view = views.build(WITH_OWNER, LISTING, LOCATIONS, null)
+
+        assertEquals(OfferSignView.STEP_OWNER_REVIEW, view.step)
+        assertTrue(view.owner)
+        assertEquals("OFF-2026-000042", view.number)
+        assertEquals("Location", view.typeLabel)
+        assertEquals("Appartement · 2 chambres · Bonapriso, Douala", view.propertyLabel)
+        assertEquals("Sandrine Eboa", view.customerName)
+        assertEquals(CONTENT_HASH, view.contentHash)
+        assertEquals("10 déc. 2026", view.buyerDecidedDate)
+        assertNull(view.deadline)
+        assertEquals(
+            listOf(
+                "235 000 FCFA / mois",
+                "3 mois",
+                "2 mois",
+                "12 mois",
+                "Le client propose 235 000 FCFA par mois.",
+            ),
+            view.terms.drop(1).map { it.value.replace('\u00A0', ' ').replace('\u202F', ' ') },
+        )
+        assertEquals(
+            listOf("Salaire net : 450 000 FCFA", "Mois de paie : Octobre 2026"),
+            view.documents[0].figures.map { it.replace('\u00A0', ' ').replace('\u202F', ' ') },
+        )
+        assertNull(view.signature)
+    }
+
+    @Test
+    fun `the owner's refusal form lists the four reasons`() {
+        val view = views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_REFUSE_FORM)
+
+        assertEquals(OfferSignView.STEP_OWNER_REFUSE_FORM, view.step)
+        assertEquals(CONTENT_HASH, view.contentHash)
+        assertEquals(
+            listOf("PRICE" to "Prix", "TERMS" to "Conditions", "PROPERTY_UNAVAILABLE" to "Bien indisponible", "OTHER" to "Autre"),
+            view.reasons.map { it.value to it.label },
+        )
+        assertNull(view.deadline)
+    }
+
+    @Test
+    fun `the owner's approval shows his own signature as proof`() {
+        val view = views.build(OWNER_APPROVED, LISTING, LOCATIONS, null)
+
+        assertEquals(OfferSignView.STEP_OWNER_APPROVED, view.step)
+        assertEquals(OWNER_SIGNATURE_HASH, view.signature?.hash)
+        assertEquals("Pierre Ngo", view.signature?.legalName)
+        assertEquals("10 déc. 2026 à 09:14", view.signature?.decidedAt)
+        assertEquals("OFF-2026-000042", view.number)
+        assertNull(view.contentHash)
+        assertNull(view.deadline)
+    }
+
+    @Test
+    fun `the owner's own refusal and a relayed one`() {
+        val own = views.build(OWNER_REFUSED, LISTING, LOCATIONS, null)
+
+        assertEquals(OfferSignView.STEP_OWNER_REFUSED, own.step)
+        assertEquals(false, own.relayed)
+        assertNull(own.relayedBy)
+        assertNull(own.contentHash)
+        assertEquals("OFF-2026-000042", own.number)
+
+        val relayed = views.build(RELAYED_OWNER_REFUSED, LISTING, LOCATIONS, null)
+
+        assertEquals(OfferSignView.STEP_OWNER_REFUSED, relayed.step)
+        assertEquals(true, relayed.relayed)
+        assertEquals("Brigitte Fotso", relayed.relayedBy)
+    }
+
+    @Test
+    fun `the owner reads a competing offer closed by the acceptance`() {
+        val view = views.build(OWNER_CLOSED, LISTING, LOCATIONS, null)
+
+        assertEquals(OfferSignView.STEP_OWNER_CLOSED, view.step)
+        assertNull(view.number)
+        assertNull(view.contentHash)
+    }
+
+    @Test
+    fun `the buyer reads the owner's answer`() {
+        val approved = views.build(BUYER_APPROVED, LISTING, LOCATIONS, null)
+
+        assertEquals(OfferSignView.STEP_BUYER_APPROVED, approved.step)
+        assertFalse(approved.owner)
+        assertEquals("OFF-2026-000042", approved.number)
+        assertEquals("10 déc. 2026", approved.decidedDate)
+        assertNull(approved.signature) // The buyer's read carries no owner signature
+        assertNull(approved.contentHash)
+        assertEquals(6, approved.terms.size) // The frozen sheet stays his reread
+
+        assertEquals(
+            OfferSignView.STEP_BUYER_REFUSED_OWNER,
+            views.build(BUYER_REFUSED_OWNER, LISTING, LOCATIONS, null).step,
+        )
+        assertEquals(
+            OfferSignView.STEP_BUYER_CLOSED,
+            views.build(BUYER_CLOSED, LISTING, LOCATIONS, null).step,
+        )
+        assertEquals(OfferSignView(step = OfferSignView.STEP_BUYER_CLOSED), views.build(BUYER_CLOSED, LISTING, LOCATIONS, null))
+    }
+
+    @Test
+    fun `buyer_statuses_before_the_owner_answers_stay_signed`() {
+        listOf(OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER).forEach { status ->
+            assertEquals(
+                OfferSignView.STEP_SIGNED,
+                views.build(SIGNED.copy(status = status), LISTING, LOCATIONS, null).step,
+                status.name,
+            )
+        }
     }
 
     @Test

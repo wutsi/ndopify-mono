@@ -110,7 +110,8 @@ a template test asserting it isn't rendered.
   number). Signed out, nothing of the offer: the same e-mail → code steps as the contract page (`SignInSteps`, link key
   `offer:{linkId}`, so a sign-in started from a contract link never opens an offer's code step, nor the other way
   round), worded for an offer ("Aucune offre pour cette adresse…"). Signed in, `NdOfferClient.getByLink`, which
-  ndopify-server answers only to the offer's buyer: its 403 is the `not-yours` view (no offer data, *Se déconnecter*),
+  ndopify-server answers to the offer's buyer, or to its owner from the transmit on: its 403 is the `not-yours` view
+  (no offer data, *Se déconnecter*),
   its 404 the 404 page. `OfferSignViews.build` picks the step from the status: `AWAITING_BUYER` → `sign` (or the
   refusal form), `expired` once its deadline is past even if the job hasn't run; `BUYER_SIGNED` → `signed` (the proof:
   date and time, hash, the server's QR image linking to `verifyUrl`, then the conditions signed); `BUYER_REFUSED`,
@@ -129,7 +130,9 @@ a template test asserting it isn't rendered.
   the step again with the retry sentence. Never a contact detail or the identity of the listing's agent or owner,
   never "vérifié", never a final-PDF promise (#521). `esignature.js` keeps *Signer l'offre* and *Refuser l'offre*
   `aria-disabled` until the box is ticked (`data-consent-scope` / `data-consent` / `data-consent-submit`); without it,
-  the server's consent error is the fallback. A 401 on `/offers/{linkId}/…` signs out back to the link's intro.
+  the server's consent error is the fallback. A 401 on `/offers/{linkId}/…` signs out back to the link's intro. The
+  owner's steps (#516, picked from `offer.callerRole`) and the buyer's read of the owner's answer are in
+  `OfferSignView` / `OfferSignViews`; no owner deadline (#518) and no PDF promise (#521) reach the page.
 - The offer verify page is `VerifyOfferController` (`templates/verify-offer.html`, `VerifyOfferView`),
   `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside a buyer's signature opens. The contract
   verify page's rules, for an offer: public, no session, no `<script>`, `noindex`, `no-referrer`, HTTP 200 for both

@@ -3,15 +3,24 @@ package com.wutsi.ndopify.esignature.ui.offer
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_REFUSED_OWNER
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.CONTENT_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LINK_ID
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LISTING
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.LOCATIONS
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OFFER
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_REFUSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.OWNER_SIGNATURE_HASH
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.RELAYED_OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SALE
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNATURE_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
+import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -292,6 +301,177 @@ class OfferSignTemplateTest {
         ).forEach { page ->
             val text = text(page).lowercase()
             listOf("pdf", "vérifié", "whatsapp", "propriétaire", "agent du bien", "@", "+237").forEach {
+                assertFalse(text.contains(it), it)
+            }
+            assertTrue(page.select("a[href^=tel:], a[href^=mailto:], a[href*=wa.me]").isEmpty())
+        }
+    }
+
+    @Test
+    fun `the owner's review shows the buyer, the full sheet, the consent and the two answers`() {
+        val page = render(views.build(WITH_OWNER, LISTING, LOCATIONS, null))
+
+        assertEquals("Offre n° OFF-2026-000042 à décider — Ndopify", page.title())
+        assertEquals("Offre n° OFF-2026-000042", page.selectFirst("[data-offer-header] h1")?.text())
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        assertEquals(
+            listOf("Sandrine Eboa", "235 000 FCFA / mois", "3 mois", "2 mois", "12 mois", "Le client propose 235 000 FCFA par mois."),
+            page.select("[data-offer-sheet] dd").map { it.text().replace('\u00A0', ' ').replace('\u202F', ' ') },
+        )
+
+        val form = page.selectFirst("form[data-offer-owner-form]")
+        assertNotNull(form)
+        assertEquals("post", form.attr("method"))
+        assertEquals(action, form.attr("action"))
+        assertTrue(form.hasAttr("data-consent-scope"))
+        assertEquals(CONTENT_HASH, form.selectFirst("input[type=hidden][name=contentHash]")?.attr("value"))
+        assertEquals("L'acheteur a approuvé ces conditions le 10 déc. 2026.", form.selectFirst("p")?.text())
+
+        val buttons = form.select("button[type=submit][name=action]")
+        assertEquals(listOf("approve", "refuse"), buttons.map { it.attr("value") })
+        assertEquals(listOf("Approuver l'offre", "Refuser l'offre"), buttons.map { it.text() })
+        buttons.forEach {
+            assertTrue(it.hasAttr("data-consent-submit"))
+            assertFalse(it.hasAttr("aria-disabled"))
+        }
+
+        val consent = form.selectFirst("input[type=checkbox][name=consent]")
+        assertNotNull(consent)
+        assertEquals("J'ai lu l'offre et je réponds en tant que propriétaire du bien.", consent.parent()?.text())
+        assertEquals(
+            "Cochez la case pour pouvoir approuver ou refuser. Nous enregistrons la date, l'heure et l'appareil utilisés.",
+            form.selectFirst("#owner-consent-hint")?.text(),
+        )
+        assertNull(page.selectFirst("[data-offer-sign-form]"))
+    }
+
+    @Test
+    fun `the owner's consent errors and the changed-offer flash`() {
+        val approve = render(views.build(WITH_OWNER, LISTING, LOCATIONS, null), "consentError" to "approve")
+        assertEquals("Offre non approuvée", approve.selectFirst("[data-consent-summary] .alert__title")?.text())
+        assertEquals("#owner-consent", approve.selectFirst("[data-consent-summary] a")?.attr("href"))
+        assertEquals("Cochez la case pour approuver l'offre.", approve.selectFirst("#owner-consent-error")?.text())
+
+        val refuse = render(views.build(WITH_OWNER, LISTING, LOCATIONS, null), "consentError" to "refuse")
+        assertEquals("Offre non refusée", refuse.selectFirst("[data-consent-summary] .alert__title")?.text())
+        assertEquals("Cochez la case pour refuser l'offre.", refuse.selectFirst("#owner-consent-error")?.text())
+
+        val changed = render(views.build(WITH_OWNER, LISTING, LOCATIONS, null), "contentChanged" to true)
+        assertEquals("Offre mise à jour", changed.selectFirst("[data-flash=content-changed] .alert__title")?.text())
+        assertTrue(changed.selectFirst("[data-flash=content-changed]")!!.text().contains("Rien n'a été enregistré."))
+    }
+
+    @Test
+    fun `the owner's refusal form lists the four reasons and Précisions`() {
+        val page = render(
+            views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_REFUSE_FORM),
+            "reason" to "PRICE",
+            "reasonError" to OfferSignController.REASON_REQUIRED,
+            "comment" to "Prix trop bas",
+        )
+
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        val form = page.selectFirst("form[data-offer-owner-refuse-form]")
+        assertNotNull(form)
+        assertEquals("post", form.attr("method"))
+        assertEquals("$action/refuse", form.attr("action"))
+        assertEquals("yes", form.selectFirst("input[type=hidden][name=consent]")?.attr("value"))
+        assertEquals(CONTENT_HASH, form.selectFirst("input[type=hidden][name=contentHash]")?.attr("value"))
+
+        val reasons = form.select("fieldset.choices label.choice")
+        assertEquals(listOf("Prix", "Conditions", "Bien indisponible", "Autre"), reasons.map { it.text() })
+        assertEquals(listOf("PRICE", "TERMS", "PROPERTY_UNAVAILABLE", "OTHER"), reasons.map { it.selectFirst("input")?.attr("value") })
+        assertTrue(reasons[0].selectFirst("input")!!.hasAttr("checked"))
+        assertEquals("Pour quelle raison ?", form.selectFirst("legend")?.text())
+        assertTrue(form.selectFirst("[data-reason-summary]")!!.text().contains("Choisissez une raison de refus."))
+
+        val comment = form.selectFirst("textarea[name=comment]")
+        assertEquals("1000", comment?.attr("maxlength"))
+        assertEquals("Prix trop bas", comment?.text())
+        assertEquals("13 / 1000", form.selectFirst(".field__counter")?.text())
+        assertEquals("Confirmer le refus", form.selectFirst("button[type=submit]")?.text())
+    }
+
+    @Test
+    fun `the owner's approval shows the QR proof then the frozen sheet`() {
+        val page = render(views.build(OWNER_APPROVED, LISTING, LOCATIONS, null), "outcome" to "approved")
+
+        assertEquals("Offre approuvée.", page.selectFirst("[data-flash=approved]")?.text())
+        assertEquals("Vous avez approuvé cette offre", page.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(page).contains("les deux mandats sont sous offre"))
+        val qr = page.selectFirst("[data-owner-proof] .signature-qr__code img")
+        assertEquals(OWNER_APPROVED.signatures[1].qrCodeUrl, qr?.attr("src"))
+        assertEquals(OWNER_APPROVED.signatures[1].verifyUrl, qr?.parent()?.attr("href"))
+        assertEquals(OWNER_SIGNATURE_HASH, page.selectFirst("[data-owner-proof] .hash")?.text())
+        assertTrue(page.selectFirst("[data-owner-proof]")!!.text().contains("Signée par Pierre Ngo le 10 déc. 2026 à 09:14"))
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("form[data-offer-owner-form]"))
+        assertNull(page.selectFirst("input[name=contentHash]"))
+    }
+
+    @Test
+    fun `the owner's own refusal and the relayed one`() {
+        val own = render(views.build(OWNER_REFUSED, LISTING, LOCATIONS, null), "outcome" to "refused")
+
+        assertEquals("Offre refusée.", own.selectFirst("[data-flash=refused]")?.text())
+        assertEquals("Vous avez refusé cette offre", own.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(own).contains("Votre refus est enregistré : l'agent de l'acheteur en est prévenu."))
+        assertNotNull(own.selectFirst("[data-offer-sheet]"))
+        assertNull(own.selectFirst("form[data-offer-owner-form]"))
+        assertFalse(own.text().contains("relayé"))
+
+        val relayed = render(views.build(RELAYED_OWNER_REFUSED, LISTING, LOCATIONS, null))
+
+        assertEquals("L'agent du bien a refusé cette offre pour vous", relayed.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(relayed).contains("Le refus a été relayé par Brigitte Fotso, l'agent du bien."))
+        assertNull(relayed.selectFirst("[data-flash=refused]"))
+        assertNull(relayed.selectFirst("form[data-offer-owner-refuse-form]"))
+    }
+
+    @Test
+    fun `the owner's competing offer closed by the acceptance`() {
+        val page = render(views.build(OWNER_CLOSED, LISTING, LOCATIONS, null))
+
+        assertEquals("Offre fermée", page.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(page).contains("Une autre offre a été acceptée : cette offre est fermée."))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("form"))
+    }
+
+    @Test
+    fun `the buyer reads the owner's answer with no action and no owner identity`() {
+        val approved = render(views.build(BUYER_APPROVED, LISTING, LOCATIONS, null))
+
+        assertEquals("Le propriétaire a accepté votre offre", approved.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(approved).contains("Le 10 déc. 2026. Votre agent vous tiendra informé de la suite."))
+        assertNotNull(approved.selectFirst("[data-offer-sheet]"))
+        assertNull(approved.selectFirst("form"))
+        assertFalse(approved.html().contains("Pierre Ngo")) // The owner's identity never reaches the buyer
+
+        val refused = render(views.build(BUYER_REFUSED_OWNER, LISTING, LOCATIONS, null))
+        assertEquals("Le propriétaire a refusé votre offre", refused.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(refused).contains("Votre agent en est informé et peut vous proposer une autre offre."))
+        assertNull(refused.selectFirst("form"))
+        assertFalse(refused.html().contains("Prix trop bas")) // Not the owner's words
+        assertFalse(refused.html().contains("Pierre Ngo"))
+
+        val closed = render(views.build(BUYER_CLOSED, LISTING, LOCATIONS, null))
+        assertEquals("Offre fermée", closed.selectFirst("h1.alert__title")?.text())
+        assertTrue(text(closed).contains("Une autre de vos offres a été acceptée : cette offre est fermée."))
+        assertNull(closed.selectFirst("[data-offer-sheet]"))
+        assertNull(closed.selectFirst("form"))
+    }
+
+    @Test
+    fun `the owner's page never shows a deadline, a PDF, a contact nor the buyer's identity documents`() {
+        listOf(
+            render(views.build(WITH_OWNER, LISTING, LOCATIONS, null)),
+            render(views.build(WITH_OWNER, LISTING, LOCATIONS, OfferSignView.STEP_OWNER_REFUSE_FORM)),
+            render(views.build(OWNER_APPROVED, LISTING, LOCATIONS, null)),
+            render(views.build(OWNER_REFUSED, LISTING, LOCATIONS, null)),
+        ).forEach { page ->
+            val text = text(page).lowercase()
+            listOf("pdf", "vérifié", "whatsapp", "à signer avant", "date limite", "@", "+237").forEach {
                 assertFalse(text.contains(it), it)
             }
             assertTrue(page.select("a[href^=tel:], a[href^=mailto:], a[href*=wa.me]").isEmpty())

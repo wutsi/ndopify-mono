@@ -5,6 +5,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -103,6 +104,14 @@ object OfferLabels {
         ListingType.SALE -> "Vente"
         else -> ""
     }
+
+    /** The owner's refusal reasons, in the approved prototype's order, [OfferRefusalReason.UNKNOWN] left out. */
+    fun refusalReasons(): List<OfferReasonView> = listOf(
+        OfferReasonView(OfferRefusalReason.PRICE.name, "Prix"),
+        OfferReasonView(OfferRefusalReason.TERMS.name, "Conditions"),
+        OfferReasonView(OfferRefusalReason.PROPERTY_UNAVAILABLE.name, "Bien indisponible"),
+        OfferReasonView(OfferRefusalReason.OTHER.name, "Autre"),
+    )
 
     /** "Appartement · 2 chambres · Bonapriso, Douala"; "Annonce n° {listingId}" when the listing can't be read. */
     fun property(listing: Listing?, listingId: Long, locations: Map<Long, Location>): String {
