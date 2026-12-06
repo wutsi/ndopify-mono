@@ -711,4 +711,34 @@ class MandateServiceTest {
 
         assertEquals(Money(), service.visitFee(mandate))
     }
+
+    @Test
+    fun `markUnderOffer moves an approved mandate`() {
+        doReturn(mandate(MandateStatus.APPROVED)).whenever(dao).findByIdForUpdate(1L)
+
+        val updated = service.markUnderOffer(1L)
+
+        assertEquals(MandateStatus.UNDER_OFFER, updated.status)
+        assertEquals(Date(now), updated.modifiedAt)
+        verify(dao).save(any())
+    }
+
+    @Test
+    fun `markUnderOffer refuses another status`() {
+        doReturn(mandate(MandateStatus.ASSIGNED)).whenever(dao).findByIdForUpdate(1L)
+
+        val ex = assertFailsWith<ConflictException> { service.markUnderOffer(1L) }
+
+        assertEquals(ErrorCode.MANDATE_NOT_APPROVED, ex.error.code)
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `markUnderOffer - another tenant is not found`() {
+        doReturn(null).whenever(dao).findByIdForUpdate(9L)
+
+        val ex = assertFailsWith<NotFoundException> { service.markUnderOffer(9L) }
+
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, ex.error.code)
+    }
 }

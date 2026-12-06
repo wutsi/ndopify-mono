@@ -20,16 +20,32 @@ class MandateRulesTest {
         assertEquals(MandateRules.Tag("Actif", "success"), MandateRules.tag(MandateStatus.APPROVED))
         assertEquals(MandateRules.Tag("Fermé", "neutral"), MandateRules.tag(MandateStatus.CLOSED))
         assertEquals(MandateRules.Tag("Annulé", "neutral"), MandateRules.tag(MandateStatus.CANCELLED))
+        assertEquals(MandateRules.Tag("Sous offre", "success"), MandateRules.tag(MandateStatus.UNDER_OFFER))
     }
 
     @Test
     fun statuses() {
         assertEquals(
-            setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL, MandateStatus.APPROVED),
+            setOf(
+                MandateStatus.ASSIGNED,
+                MandateStatus.PENDING_APPROVAL,
+                MandateStatus.APPROVED,
+                MandateStatus.UNDER_OFFER,
+            ),
             MandateRules.ACTIVE,
         )
         assertEquals(setOf(MandateStatus.ASSIGNED, MandateStatus.PENDING_APPROVAL), MandateRules.EDITABLE)
         assertEquals(MandateRules.ACTIVE + MandateStatus.CLOSED + MandateStatus.CANCELLED, MandateRules.SHOWN)
+    }
+
+    @Test
+    fun `a listing mandate stays listed under offer`() {
+        val mandate = com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
+        val listing = mandate.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER)
+
+        assertEquals(true, MandateRules.listed(listing))
+        assertEquals(false, MandateRules.listed(listing.copy(mandateType = MandateType.SEARCH)))
+        assertEquals(false, MandateRules.listed(listing.copy(status = MandateStatus.PENDING_APPROVAL)))
     }
 
     @Test

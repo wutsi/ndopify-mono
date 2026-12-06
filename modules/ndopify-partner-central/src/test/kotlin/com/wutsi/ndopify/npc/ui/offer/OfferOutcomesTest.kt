@@ -75,4 +75,35 @@ class OfferOutcomesTest {
     fun `an unknown outcome has no text`() {
         assertNull(OfferOutcomes.text("unknown"))
     }
+
+    // #516: the handoff, the transmission and the relayed refusal.
+
+    @Test
+    fun `a forward to the listing's agent says so`() {
+        assertEquals("Offre envoyée à l'agent du bien.", OfferOutcomes.text(OfferOutcomes.FORWARDED))
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.FORWARDED))
+    }
+
+    @Test
+    fun `a forward on the own inventory went to the owner`() {
+        assertEquals(
+            "Offre transmise au propriétaire.",
+            OfferOutcomes.text(OfferOutcomes.FORWARDED, selfListing = true),
+        )
+    }
+
+    @Test
+    fun transmitted() {
+        assertEquals("Offre transmise au propriétaire.", OfferOutcomes.text(OfferOutcomes.TRANSMITTED))
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.TRANSMITTED))
+    }
+
+    @Test
+    fun relayed() {
+        assertEquals(
+            "Refus déclaré. L'agent de l'acheteur est prévenu.",
+            OfferOutcomes.text(OfferOutcomes.RELAYED),
+        )
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.RELAYED))
+    }
 }

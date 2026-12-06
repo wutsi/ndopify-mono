@@ -2,10 +2,14 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:with="titles=${ {'intro': 'Votre offre à signer', 'code': 'Saisissez votre code', 'not-yours': 'Offre non disponible',
                           'refuse': 'Refuser l''offre', 'signed': 'Offre signée', 'refused': 'Offre refusée',
-                          'withdrawn': 'Offre retirée', 'expired': 'Offre expirée'} }">
+                          'withdrawn': 'Offre retirée', 'expired': 'Offre expirée',
+                          'owner-review': 'Offre à décider', 'owner-approve-confirm': 'Approuver l''offre',
+                          'owner-refuse-form': 'Refuser l''offre', 'owner-approved': 'Offre approuvée',
+                          'owner-refused': 'Offre refusée', 'owner-closed': 'Offre fermée',
+                          'buyer-approved': 'Offre acceptée', 'buyer-refused-owner': 'Offre refusée', 'buyer-closed': 'Offre fermée'} }">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${view.step == 'sign'} ? |Offre n° ${view.number} à signer — Ndopify| : |${titles[view.step]} — Ndopify|">Votre offre à signer — Ndopify</title>
+    <title th:text="${view.step == 'sign'} ? |Offre n° ${view.number} à signer — Ndopify| : (${view.step == 'owner-review'} ? |Offre n° ${view.number} à décider — Ndopify| : |${titles[view.step]} — Ndopify|)">Votre offre à signer — Ndopify</title>
     <meta name="description" content="Lisez l'offre que votre agent vous a envoyée, puis signez-la ou refusez-la, après vérification par un code envoyé à votre adresse e-mail.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
@@ -19,16 +23,19 @@
     <script th:src="@{/assets/js/esignature.js}" defer></script>
 </head>
 <!--/*
-    The buyer's offer page, /offers/{linkId}: the link of the "offre à signer" e-mail (OfferSignController, view model
-    OfferSignView in `view`, plus `linkId`). Only the current step is rendered, each action is its own POST form: every
-    step works without JS, which only enhances (esignature.js: the consent gate, digits, busy state). Nothing of the
-    offer before sign-in nor on not-yours; never the listing agent's or owner's identity or contact, never "vérifié",
-    never a final-PDF promise (#521). `view` dates and amounts are already formatted by TenantFormatter.
-    Prototype: src/main/html/offer.html (never served).
+    The offer page, /offers/{linkId}: the link of the "offre à signer" e-mail, read by its buyer from the send on and
+    by its owner once transmitted (OfferSignController, view model OfferSignView in `view`, plus `linkId`). Only the
+    current step is rendered, each action is its own POST form: every step works without JS, which only enhances
+    (esignature.js: the consent gate, digits, busy state). Nothing of the offer before sign-in nor on not-yours; the
+    buyer never sees the owner's identity, words or contact, nor the owner the buyer's contact or identity documents;
+    never "vérifié", never a final-PDF promise (#521), no owner deadline in this slice (#518). `view` dates and amounts
+    are already formatted by TenantFormatter. Prototype: src/main/html/offer.html (never served).
 */-->
 <body data-page="offer" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
                                    stepNumber=${view.step == 'intro' ? 1 : (view.step == 'code' ? 2 : 3)},
-                                   showsOffer=${view.step == 'sign' or view.step == 'signed'}">
+                                   showsOffer=${view.step == 'sign' or view.step == 'signed'
+                                       or view.step == 'owner-review' or view.step == 'owner-approved' or view.step == 'owner-refused'
+                                       or view.step == 'buyer-approved' or view.step == 'buyer-refused-owner'}">
     <a class="skip-link" href="#main">Aller au contenu</a>
     <header class="site-header">
         <div class="site-header__inner">
@@ -49,7 +56,8 @@
                 <th:block th:replace="~{::warning-icon}"></th:block>
                 <div>
                     <p class="alert__title">Offre mise à jour</p>
-                    <p>Rien n'a été signé. Relisez-la avant de signer.</p>
+                    <p th:if="${view.owner}">Rien n'a été enregistré. Relisez-la avant de répondre.</p>
+                    <p th:unless="${view.owner}">Rien n'a été signé. Relisez-la avant de signer.</p>
                 </div>
             </div>
 
@@ -60,7 +68,14 @@
                 </div>
             </div>
 
-            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'refused' and view.step == 'refused'}" data-flash="refused">
+            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'approved' and view.step == 'owner-approved'}" data-flash="approved">
+                <th:block th:replace="~{::success-icon}"></th:block>
+                <div>
+                    <p>Offre approuvée.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'refused' and (view.step == 'refused' or view.step == 'owner-refused')}" data-flash="refused">
                 <th:block th:replace="~{::success-icon}"></th:block>
                 <div>
                     <p>Offre refusée.</p>
@@ -182,13 +197,75 @@
                 </section>
             </th:block>
 
-            <!-- ===== The frozen conditions: on the sign step and below the signature ===== -->
+            <!-- ===== #516: the owner approved. His own signature and QR prove it; the sheet follows. ===== -->
+            <th:block th:if="${view.step == 'owner-approved'}">
+                <div class="alert alert--success">
+                    <th:block th:replace="~{::success-icon}"></th:block>
+                    <div>
+                        <h1 class="alert__title" id="done-title" tabindex="-1">Vous avez approuvé cette offre</h1>
+                        <p>Votre décision est enregistrée : les deux mandats sont sous offre.</p>
+                    </div>
+                </div>
+                <section class="sign-block" aria-labelledby="owner-proof-title" th:if="${view.signature != null}" data-owner-proof>
+                    <h2 class="sign-block__title" id="owner-proof-title">Votre signature</h2>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" th:if="${view.signature.qrCodeUrl != null}"
+                           th:href="${view.signature.verifyUrl}"><img th:src="${view.signature.qrCodeUrl}" width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                        <div class="signature-qr__lines">
+                            <p>Offre n° <span class="nowrap" th:text="${view.number}">OFF-2026-000042</span></p>
+                            <p th:text="|Signée par ${view.signature.legalName} le ${view.signature.decidedAt}|">Signée par Pierre Ngo le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash" th:text="${view.signature.hash}">7d06</span></p>
+                            <p class="field__hint" th:if="${view.signature.qrCodeUrl != null}">Scannez le QR code pour vérifier cette signature.</p>
+                        </div>
+                    </div>
+                </section>
+            </th:block>
+
+            <!-- ===== #516: the owner refused, himself or through the listing's agent. No action. ===== -->
+            <div class="alert alert--info" th:if="${view.step == 'owner-refused' and !view.relayed}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title" id="done-title" tabindex="-1">Vous avez refusé cette offre</h1>
+                    <p>Votre refus est enregistré : l'agent de l'acheteur en est prévenu.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--info" th:if="${view.step == 'owner-refused' and view.relayed}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">L'agent du bien a refusé cette offre pour vous</h1>
+                    <p th:if="${view.relayedBy != null}" th:text="|Le refus a été relayé par ${view.relayedBy}, l'agent du bien.|">Le refus a été relayé par l'agent du bien.</p>
+                    <p th:if="${view.relayedBy == null}">Le refus a été relayé par l'agent du bien.</p>
+                    <p>Le refus est enregistré : l'agent de l'acheteur en est prévenu.</p>
+                </div>
+            </div>
+
+            <!-- ===== #516: the buyer reopens his link after the owner answered. Outcome only, no action, no owner
+                 identity or contact, no PDF promise (#521). The sheet below is his only reread. ===== -->
+            <div class="alert alert--success" th:if="${view.step == 'buyer-approved'}">
+                <th:block th:replace="~{::success-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title" id="done-title" tabindex="-1">Le propriétaire a accepté votre offre</h1>
+                    <p th:if="${view.decidedDate != null}" th:text="|Le ${view.decidedDate}. Votre agent vous tiendra informé de la suite.|">Votre agent vous tiendra informé de la suite.</p>
+                    <p th:if="${view.decidedDate == null}">Votre agent vous tiendra informé de la suite.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--info" th:if="${view.step == 'buyer-refused-owner'}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Le propriétaire a refusé votre offre</h1>
+                    <p>Votre agent en est informé et peut vous proposer une autre offre.</p>
+                </div>
+            </div>
+
+            <!-- ===== The frozen conditions: on the answer steps and below the signatures ===== -->
             <section class="offer-sheet" th:if="${showsOffer}" aria-labelledby="customer-terms" data-offer-sheet>
                 <h2 id="customer-terms">Conditions de l'offre</h2>
                 <dl class="review review--reference">
                     <div class="review__item" th:each="term : ${view.terms}">
                         <dt class="review__term" th:text="${term.label}">Loyer mensuel</dt>
-                        <dd class="review__value" th:classappend="${term.multiline} ? 'review__multiline'" th:text="${term.value}">235 000 FCFA / mois</dd>
+                        <dd class="review__value" th:classappend="${term.multiline} ? 'review__multiline'" th:text="${term.value}">235 000 / mois</dd>
                     </div>
                 </dl>
                 <h3>Documents</h3>
@@ -199,7 +276,7 @@
                         <li th:each="document : ${view.documents}">
                             <span class="offer-documents__type" th:text="${document.typeLabel}">Bulletin de paie</span> —
                             <span class="offer-documents__title"><span th:text="${document.title}">octobre 2026</span><th:block th:if="${!#lists.isEmpty(document.figures)}"> ·
-                                <span th:text="${#strings.listJoin(document.figures, ' · ')}">Salaire net : 450 000 FCFA</span></th:block></span>
+                                <span th:text="${#strings.listJoin(document.figures, ' · ')}">Salaire net : 450 000</span></th:block></span>
                         </li>
                     </ul>
                 </th:block>
@@ -208,6 +285,73 @@
                 <p class="field__hint" th:text="${view.sale} ? 'Cette offre est un document de négociation, pas un contrat de vente.' : 'Cette offre est un document de négociation, pas un contrat de bail.'">Cette
                     offre est un document de négociation, pas un contrat de bail.</p>
             </section>
+
+            <!-- ===== #516: the owner's decision. One form, two submits; both wait for the box (esignature.js) ===== -->
+            <form th:if="${view.step == 'owner-review'}" class="sign-block" method="post" novalidate
+                  th:action="@{/offers/{id}(id=${linkId})}" aria-labelledby="owner-review-title"
+                  data-consent-scope data-offer-owner-form>
+                <div class="section-head">
+                    <h2 class="sign-block__title" id="owner-review-title">Votre décision</h2>
+                    <span class="status-tag status-tag--warning">À décider</span>
+                </div>
+                <p th:if="${view.buyerDecidedDate != null}" th:text="|L'acheteur a approuvé ces conditions le ${view.buyerDecidedDate}.|">L'acheteur a approuvé ces conditions le 10 déc. 2026.</p>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Acheteur</dt>
+                        <dd class="review__value" th:text="${view.customerName}">Sandrine Eboa</dd>
+                    </div>
+                </dl>
+                <div class="alert alert--error" role="alert" tabindex="-1" th:if="${consentError != null}" data-consent-summary>
+                    <th:block th:replace="~{::error-icon}"></th:block>
+                    <div>
+                        <p class="alert__title" th:text="${consentError == 'refuse'} ? 'Offre non refusée' : 'Offre non approuvée'">Offre non approuvée</p>
+                        <ul>
+                            <li><a href="#owner-consent">Cochez la case de consentement</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <!-- The terms shown: ndopify-server records the answer only if they are still the offer's -->
+                <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                <div class="field">
+                    <label class="choice">
+                        <input type="checkbox" id="owner-consent" name="consent" value="yes" data-consent
+                               th:attr="aria-describedby=${consentError != null} ? 'owner-consent-error owner-consent-hint' : 'owner-consent-hint'"
+                               th:aria-invalid="${consentError != null} ? 'true' : null">
+                        <span>J'ai lu l'offre et je réponds en tant que propriétaire du bien.</span>
+                    </label>
+                    <p class="field__error" id="owner-consent-error" th:if="${consentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:if="${consentError == 'refuse'}">Cochez la case pour refuser l'offre.</span><span th:unless="${consentError == 'refuse'}">Cochez la case pour approuver l'offre.</span></p>
+                    <p class="field__hint" id="owner-consent-hint">Cochez la case pour pouvoir approuver ou refuser. Nous enregistrons la
+                        date, l'heure et l'appareil utilisés.</p>
+                </div>
+                <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                <div class="sign-actions">
+                    <!-- Active without JS; esignature.js keeps both aria-disabled until the box is ticked -->
+                    <button class="btn btn--primary" type="submit" name="action" value="approve" aria-describedby="owner-consent-hint" data-consent-submit>Approuver l'offre</button>
+                    <button class="btn btn--danger" type="submit" name="action" value="refuse" aria-describedby="owner-consent-hint" data-consent-submit>Refuser l'offre</button>
+                </div>
+            </form>
+
+            <!-- ===== #516: the owner's approval, confirmed before it is recorded ===== -->
+            <th:block th:if="${view.step == 'owner-approve-confirm'}">
+                <div class="page-intro">
+                    <h1>Approuver cette offre</h1>
+                </div>
+                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="owner-approve-title"
+                      th:action="@{/offers/{id}/approve(id=${linkId})}" data-offer-owner-approve-form>
+                    <h2 class="mandate-panel__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
+                    <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
+                        n'acceptera plus d'offres.</p>
+                    <p>L'agent de l'acheteur en sera prévenu.</p>
+                    <!-- The consent was gated on the review; the confirmation still carries it, and the controller refuses without it. -->
+                    <input type="hidden" name="consent" value="yes">
+                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                        <button class="btn btn--primary" type="submit" data-submit>Approuver l'offre</button>
+                    </div>
+                </form>
+            </th:block>
 
             <!-- ===== Étape 3 : the buyer's answer. One form, two submits; both wait for the box (esignature.js) ===== -->
             <form th:if="${view.step == 'sign'}" class="sign-block" method="post" novalidate
@@ -291,6 +435,55 @@
                 </form>
             </th:block>
 
+            <!-- ===== #516: the owner's refusal, with its reason and optional Précisions ===== -->
+            <th:block th:if="${view.step == 'owner-refuse-form'}">
+                <div class="page-intro">
+                    <h1>Refuser cette offre</h1>
+                </div>
+                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="owner-refuse-title"
+                      th:action="@{/offers/{id}/refuse(id=${linkId})}" data-offer-owner-refuse-form data-offer-refuse-form>
+                    <h2 class="mandate-panel__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
+                    <p>L'agent de l'acheteur en sera prévenu ; l'offre s'arrête là.</p>
+                    <div class="alert alert--error" role="alert" tabindex="-1" th:if="${reasonError != null}" data-reason-summary>
+                        <th:block th:replace="~{::error-icon}"></th:block>
+                        <div>
+                            <p class="alert__title">Offre non refusée</p>
+                            <ul>
+                                <li><a href="#ownerRefuseReason">Choisissez une raison de refus</a></li>
+                                <li th:text="${reasonError}">Choisissez une raison de refus.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <input type="hidden" name="consent" value="yes">
+                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                    <fieldset class="choices" id="ownerRefuseReason"
+                              th:attr="aria-describedby=${reasonError != null} ? 'ownerRefuseReason-error' : null">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <label class="choice" th:each="option : ${view.reasons}">
+                            <input type="radio" name="reason" th:value="${option.value}"
+                                   th:checked="${reason == option.value}"> <span th:text="${option.label}">Prix</span>
+                        </label>
+                    </fieldset>
+                    <p class="field__error" id="ownerRefuseReason-error" th:if="${reasonError != null}" th:text="${reasonError}">Choisissez une raison de refus.</p>
+                    <div class="field">
+                        <label class="field__label" for="ownerRefuseComment">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="ownerRefuseComment" name="comment" rows="3"
+                                  maxlength="1000" th:text="${comment}"
+                                  th:attr="aria-describedby=${commentError != null} ? 'ownerRefuseComment-error ownerRefuseComment-counter' : 'ownerRefuseComment-counter'"
+                                  th:aria-invalid="${commentError != null} ? 'true' : null"></textarea>
+                        <p class="field__error" id="ownerRefuseComment-error" th:if="${commentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${commentError}"></span></p>
+                        <p class="field__counter" id="ownerRefuseComment-counter" th:text="|${comment == null ? 0 : #strings.length(comment)} / 1000|" data-counter>0 / 1000</p>
+                        <p class="field__hint">Ce qui ne vous convient pas, en une phrase.</p>
+                    </div>
+                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                        <button class="btn btn--danger" type="submit" data-submit>Confirmer le refus</button>
+                    </div>
+                </form>
+            </th:block>
+
             <!-- ===== Closed: nothing of the offer ===== -->
             <div class="alert alert--info" th:if="${view.step == 'refused'}">
                 <th:block th:replace="~{::info-icon}"></th:block>
@@ -316,7 +509,24 @@
                 </div>
             </div>
 
-            <!-- Signed in, but not the offer's buyer: no offer data -->
+            <!-- #516: another offer was accepted, either side of the same link: nothing of the offer, no action. -->
+            <div class="alert alert--info" th:if="${view.step == 'buyer-closed'}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Offre fermée</h1>
+                    <p th:text="${view.closeReasonLabel} ?: 'Une autre offre a été acceptée : cette offre est fermée.'">Une autre offre a été acceptée : cette offre est fermée.</p>
+                </div>
+            </div>
+
+            <div class="alert alert--info" th:if="${view.step == 'owner-closed'}">
+                <th:block th:replace="~{::info-icon}"></th:block>
+                <div>
+                    <h1 class="alert__title">Offre fermée</h1>
+                    <p>Une autre offre a été acceptée : cette offre est fermée.</p>
+                </div>
+            </div>
+
+            <!-- Signed in, but neither the offer's buyer nor its owner: no offer data -->
             <th:block th:if="${view.step == 'not-yours'}">
                 <div class="alert alert--warning">
                     <th:block th:replace="~{::warning-icon}"></th:block>

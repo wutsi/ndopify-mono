@@ -165,8 +165,45 @@
                 <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="signed-title">Signée par votre client</h2>
-                    <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> a signé ces
-                        conditions, qui ne changent plus.</p>
+                    <p th:if="${offer.transmittable}"><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine
+                            Eboa</span> a approuvé ces conditions, qui ne changent plus. Transmettez-la à votre
+                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <p th:if="${offer.forwardable}"><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine
+                            Eboa</span> a signé ces conditions, qui ne changent plus. Envoyez-la à l'agent du bien, qui
+                        la transmettra au propriétaire.</p>
+                    <p th:if="${!offer.transmittable and !offer.forwardable}">L'agent de l'acheteur doit vous l'envoyer
+                        avant que vous puissiez la transmettre.</p>
+                    <div class="mandate-panel__actions" th:unless="${forwarding or transmitting}"
+                         th:if="${offer.forwardable or offer.transmittable}">
+                        <a class="btn btn--primary" data-offer-forward th:if="${offer.forwardable}"
+                           th:href="@{|/offers/${offer.id}?forward=1#forward-title|}">Envoyer à l'agent du bien</a>
+                        <a class="btn btn--primary" data-offer-transmit th:if="${offer.transmittable}"
+                           th:href="@{|/offers/${offer.id}?transmit=1#transmit-title|}">Transmettre au propriétaire</a>
+                    </div>
+                    <form class="form offer-ending__form" method="post" novalidate data-offer-forward-form
+                          th:if="${forwarding}" th:action="@{/offers/{id}/forward(id=${offer.id})}"
+                          aria-labelledby="forward-title">
+                        <input type="hidden" name="version" th:value="${offerVersion}">
+                        <h3 class="mandate-panel__title" id="forward-title">Envoyer à l'agent du bien&nbsp;?</h3>
+                        <p>L'agent du bien la transmettra au propriétaire, qui répond depuis le lien reçu par e-mail.
+                            Ses conditions ne pourront plus être modifiées.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--primary">Envoyer à l'agent du bien</button>
+                        </div>
+                    </form>
+                    <form class="form offer-ending__form" method="post" novalidate data-offer-transmit-form
+                          th:if="${transmitting}" th:action="@{/offers/{id}/transmit(id=${offer.id})}"
+                          aria-labelledby="transmit-title">
+                        <input type="hidden" name="version" th:value="${offerVersion}">
+                        <h3 class="mandate-panel__title" id="transmit-title">Transmettre au propriétaire&nbsp;?</h3>
+                        <p>Votre propriétaire la recevra par e-mail, à approuver ou refuser depuis le lien reçu. Ses
+                            conditions ne pourront plus être modifiées.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--primary">Transmettre au propriétaire</button>
+                        </div>
+                    </form>
                     <dl class="review review--reference signature-list">
                         <div class="review__item" th:if="${offer.sentAt}">
                             <dt class="review__term">Envoyée au client</dt>
@@ -189,6 +226,110 @@
                         </div>
                     </dl>
                 </section>
+
+                <!--/* #516: A handed it to the listing's agent; that agent transmits it to the owner. */-->
+                <section class="mandate-panel" aria-labelledby="with-agent-title" th:if="${offer.state == 'with-agent'}"
+                         data-offer-panel>
+                    <h2 class="mandate-panel__title" id="with-agent-title">Chez l'agent du bien</h2>
+                    <p>Envoyée à l'agent du bien le <span th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la
+                        transmet au propriétaire, et l'offre ne se retire plus.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item" th:if="${offer.buyerSignature}" th:with="sig=${offer.buyerSignature}">
+                            <dt class="review__term">Signature de votre client</dt>
+                            <dd class="review__value">
+                                <div class="signature-qr" data-offer-signature>
+                                    <a class="signature-qr__code" th:if="${sig.qrCodeUrl}"
+                                       th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}"><img th:src="${sig.qrCodeUrl}"
+                                             width="96" height="96" alt="Vérifier la signature (QR code)"></a>
+                                    <div class="signature-qr__lines">
+                                        <p th:text="${sig.legalName}">Sandrine Eboa</p>
+                                        <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
+                                        <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                                    </div>
+                                </div>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--/* #516: with the owner; his answer is awaited, with no deadline in this slice (#518). */-->
+                <section class="mandate-panel" aria-labelledby="with-owner-title" th:if="${offer.state == 'with-owner'}"
+                         data-offer-panel>
+                    <h2 class="mandate-panel__title" id="with-owner-title">Chez le propriétaire</h2>
+                    <p>La réponse du propriétaire est attendue.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item" th:if="${offer.transmittedAt}">
+                            <dt class="review__term">Transmise au propriétaire</dt>
+                            <dd class="review__value" th:text="${offer.transmittedAt}">1 déc. 2026 à 09:14</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <!--/* #516: the owner approved; both mandates are parked under offer and the listing stays visible. */-->
+                <div class="alert alert--success" th:if="${offer.state == 'owner-approved'}" data-offer-owner-approved>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <h2 class="alert__title">Offre acceptée</h2>
+                        <p>Le propriétaire <strong th:text="${offer.ownerSignature?.legalName} ?: ''">Rodrigue
+                                Essomba</strong> a accepté l'offre le <span
+                                th:text="${offer.ownerSignature?.decidedAt}">1 déc. 2026 à 09:14</span>. Les deux mandats
+                            sont sous offre ; l'annonce reste visible et visitable sans accepter d'autres offres.</p>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item" th:if="${offer.transmittedAt}">
+                                <dt class="review__term">Transmise au propriétaire</dt>
+                                <dd class="review__value" th:text="${offer.transmittedAt}">1 déc. 2026 à 09:14</dd>
+                            </div>
+                            <div class="review__item" th:if="${offer.ownerSignature}">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value" th:text="${offer.ownerSignature.decidedAt}">1 déc. 2026 à
+                                    09:14</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <!--/*
+                    #516: the owner refused, or B relayed his refusal for him. Only A may offer again, while its search
+                    still stands; a relayed refusal keeps its trace.
+                */-->
+                <div th:if="${offer.state == 'owner-refused'}"
+                     th:class="${offer.selfListing} ? 'alert alert--info' : 'alert alert--warning'"
+                     data-offer-owner-refused>
+                    <th:block th:if="${offer.selfListing}"><svg th:replace="~{fragments/icon :: info}"></svg></th:block>
+                    <th:block th:unless="${offer.selfListing}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                    <div>
+                        <h2 class="alert__title">Offre refusée</h2>
+                        <p>Refusée le <span th:text="${offer.ownerRefusal?.decidedAt}">1 déc. 2026 à 09:14</span><th:block
+                                th:if="${offer.ownerRefusal?.reasonLabel}"> — <span
+                                    th:text="${offer.ownerRefusal.reasonLabel}">Conditions</span></th:block>.</p>
+                        <p class="review__multiline" th:if="${offer.ownerRefusal?.comment}"
+                           th:text="|« ${offer.ownerRefusal.comment} »|">« Le propriétaire veut un bail de 2 ans
+                            minimum. »</p>
+                        <p th:if="${offer.ownerRefusal?.relayed}">Refus déclaré par l'agent du bien, pour le compte du
+                            propriétaire.</p>
+                        <div class="mandate-panel__actions" th:if="${offer.reofferUrl}">
+                            <a class="btn btn--primary" th:href="@{${offer.reofferUrl}}" data-offer-reoffer>Faire une
+                                nouvelle offre</a>
+                        </div>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item" th:if="${offer.transmittedAt}">
+                                <dt class="review__term">Transmise au propriétaire</dt>
+                                <dd class="review__value" th:text="${offer.transmittedAt}">1 déc. 2026 à 09:14</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <!--/* #516: a competing offer closed by the acceptance of another one; the sheet belongs to that one. */-->
+                <div class="alert alert--info" th:if="${offer.state == 'closed-by-acceptance'}"
+                     data-offer-closed-by-acceptance>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h2 class="alert__title">Offre fermée</h2>
+                        <p><span th:text="${offer.closeReasonLabel}">Votre client a accepté une autre offre</span>, le
+                            <span th:text="${offer.closedAt}">2 déc. 2026 à 10:00</span> : cette offre s'arrête là.</p>
+                    </div>
+                </div>
 
                 <!--/*
                     #515: closed by the buyer, the clock or A — the closed-offer alert, its dates and, for A, a new
@@ -244,7 +385,8 @@
                     </div>
                 </div>
 
-                <section class="offer-sheet" aria-labelledby="terms-title" data-offer-sheet>
+                <section class="offer-sheet" aria-labelledby="terms-title" data-offer-sheet
+                         th:if="${offer.state != 'closed-by-acceptance'}">
                     <h2 id="terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference">
                         <div class="review__item" th:if="${offer.customerName}">
@@ -267,6 +409,63 @@
                     </ul>
                     <p class="field__hint" th:if="${#lists.isEmpty(offer.documents)}" data-offer-no-documents>Aucun
                         document annoncé.</p>
+                </section>
+
+                <!--/*
+                    #516: B's relayed refusal on the own-inventory page. A refusal closes nothing, so the weaker trace
+                    is accepted; only an acceptance is never relayed (it is the customer's own, on the portal). It
+                    stays apart from the forward, at the bottom of the sheet.
+                */-->
+                <section class="offer-ending" th:if="${offer.relayable}" data-offer-relay>
+                    <div class="offer-ending__buttons" th:unless="${relaying}">
+                        <a class="btn btn--danger" data-offer-relay-open
+                           th:href="@{|/offers/${offer.id}?relay=1#relay-title|}">Mon client refuse</a>
+                    </div>
+                    <form class="form offer-ending__form" method="post" novalidate data-offer-relay-form
+                          th:if="${relaying}" th:action="@{/offers/{id}/relay-refusal(id=${offer.id})}"
+                          aria-labelledby="relay-title">
+                        <input type="hidden" name="version" th:value="${offerVersion}">
+                        <h2 class="mandate-panel__title" id="relay-title">Mon client refuse</h2>
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
+                            prévenu et l'offre s'arrête là.</p>
+                        <fieldset class="choices" aria-describedby="relay-reason-error">
+                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                            <div class="choices__grid">
+                                <label class="choice"><input name="reason" type="radio" value="PRICE"
+                                                             th:checked="${relayForm.reason == 'PRICE'}"> Prix</label>
+                                <label class="choice"><input name="reason" type="radio" value="TERMS"
+                                                             th:checked="${relayForm.reason == 'TERMS'}"> Conditions</label>
+                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
+                                                             th:checked="${relayForm.reason == 'PROPERTY_UNAVAILABLE'}"> Bien indisponible</label>
+                                <label class="choice"><input name="reason" type="radio" value="OTHER"
+                                                             th:checked="${relayForm.reason == 'OTHER'}"> Autre</label>
+                            </div>
+                            <p class="field__error" id="relay-reason-error" th:if="${relayErrors['reason']}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                    th:text="${relayErrors['reason']}">Choisissez la raison du refus.</span></p>
+                        </fieldset>
+                        <div class="field">
+                            <label class="field__label" for="relay-comment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="relay-comment" name="comment" rows="3"
+                                      maxlength="1000" aria-describedby="relay-comment-hint"
+                                      th:text="${relayForm.comment}"></textarea>
+                            <p class="field__hint" id="relay-comment-hint">Ce que votre propriétaire vous a dit, en
+                                une&nbsp;phrase.</p>
+                            <p class="field__error" th:if="${relayErrors['comment']}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                    th:text="${relayErrors['comment']}">Les précisions dépassent 1 000 caractères.</span>
+                            </p>
+                        </div>
+                        <div class="alert alert--error" role="alert" th:if="${relayError}">
+                            <svg th:replace="~{fragments/icon :: close}"></svg><p th:text="${relayError}">Action
+                                impossible.</p>
+                        </div>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                            <button type="submit" class="btn btn--danger">Déclarer le refus</button>
+                        </div>
+                    </form>
                 </section>
 
                 <!--/*

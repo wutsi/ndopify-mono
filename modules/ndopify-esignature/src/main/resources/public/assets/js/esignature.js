@@ -19,6 +19,7 @@
         sending: "Envoi du code…",
         verifying: "Vérification…",
         signing: "Signature en cours…",
+        approving: "Approbation en cours…",
         refusing: "Refus en cours…"
     };
 
@@ -32,6 +33,13 @@
 
     function isEnabled(button) {
         return button.getAttribute("aria-disabled") !== "true" && button.getAttribute("aria-busy") !== "true";
+    }
+
+    // The offer page's two sides: the buyer signs, the owner approves; both may refuse
+    function busyLabel(value) {
+        if (value === "refuse") return MESSAGES.refusing;
+        if (value === "approve") return MESSAGES.approving;
+        return MESSAGES.signing;
     }
 
     // Busy: the label says what's happening (also to a screen reader). The page changes with the response, so the
@@ -162,12 +170,18 @@
                     return;
                 }
                 // The pressed button's name and value must still be posted: a busy label doesn't change them
-                setBusy(submit, submit.value === "refuse" ? MESSAGES.refusing : MESSAGES.signing);
+                setBusy(submit, busyLabel(submit.value));
             });
             box.addEventListener("change", sync);
             syncs.push(sync);
             sync();
         });
+    }
+
+    // The owner's approval confirmation: one submit, no consent box (the review gated it)
+    function bindOwnerApprove() {
+        var form = $("[data-offer-owner-approve-form]");
+        if (form) guard(form, $("[data-submit]", form), MESSAGES.approving);
     }
 
     // The refusal's confirmation: one submit, and the comment's counter
@@ -195,6 +209,7 @@
         bindCode();
         bindSign();
         bindConsentGates();
+        bindOwnerApprove();
         bindRefusal();
         focusConfirmation();
     });

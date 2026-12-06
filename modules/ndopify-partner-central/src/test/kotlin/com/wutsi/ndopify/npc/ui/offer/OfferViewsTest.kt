@@ -20,6 +20,12 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SENT
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SIGNED_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.WITHDRAWN
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.WITHDRAWN_OFFER
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
+import com.wutsi.ndopify.offer.dto.OfferSignature
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import org.junit.jupiter.api.Test
 import java.util.Date
 import kotlin.test.assertEquals
@@ -224,5 +230,183 @@ class OfferViewsTest {
             assertFalse(view.withdrawable, it.status.name)
             assertNull(view.reofferUrl, it.status.name)
         }
+    }
+
+    // #516: the handoff, the owner's answer and a competing offer closed by an acceptance.
+
+    private val forwarded = DECIDED
+    private val ownerApproved = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = DECIDED,
+        signatureHash = HASH,
+    )
+    private val ownerRefused = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.REFUSED,
+        legalName = "Rodrigue Essomba",
+        decidedAt = DECIDED,
+        reason = OfferRefusalReason.TERMS,
+        comment = "Le propriétaire veut un bail de 2 ans minimum.",
+    )
+
+    private val withAgentOffer = SIGNED_OFFER.copy(
+        status = OfferStatus.WITH_AGENT,
+        forwardedAt = forwarded,
+        modifiedAt = forwarded,
+    )
+    private val withOwnerOffer = withAgentOffer.copy(
+        status = OfferStatus.WITH_OWNER,
+        transmittedAt = forwarded,
+        modifiedAt = forwarded,
+    )
+    private val ownerApprovedOffer = withOwnerOffer.copy(
+        status = OfferStatus.OWNER_APPROVED,
+        signatures = listOf(OfferFixtures.SIGNATURE, ownerApproved),
+    )
+    private val ownerRefusedOffer = withOwnerOffer.copy(
+        status = OfferStatus.OWNER_REFUSED,
+        signatures = listOf(OfferFixtures.SIGNATURE, ownerRefused),
+        closedAt = DECIDED,
+    )
+    private val closedOffer = withOwnerOffer.copy(
+        status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+        closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
+        closedAt = DECIDED,
+    )
+
+    private fun handoff(
+        offer: com.wutsi.ndopify.offer.dto.Offer,
+        listingAgent: Boolean = false,
+        searchActive: Boolean = true,
+    ) = OfferViews.of(
+        offer,
+        RENTAL,
+        LOCATIONS,
+        offer.customerName,
+        FORMATTER,
+        actor = true,
+        now = NOW,
+        listingAgent = listingAgent,
+        searchActive = searchActive,
+    )
+
+    @Test
+    fun `a signed offer on A's side is forwardable, never transmittable`() {
+        val view = handoff(SIGNED_OFFER)
+
+        assertEquals("signed", view.state)
+        assertTrue(view.forwardable)
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
+        assertFalse(view.selfListing)
+        assertTrue(view.withdrawable)
+    }
+
+    @Test
+    fun `a signed offer on the own inventory is transmittable, never forwardable`() {
+        val view = handoff(SIGNED_OFFER, listingAgent = true)
+
+        assertFalse(view.forwardable)
+        assertTrue(view.transmittable)
+        assertTrue(view.selfListing)
+        assertFalse(view.relayable)
+    }
+
+    @Test
+    fun `with the listing's agent`() {
+        val view = handoff(withAgentOffer)
+
+        assertEquals("with-agent", view.state)
+        assertEquals(MandateRules.Tag("Chez l'agent du bien", "info"), view.tag)
+        assertEquals(dateTime(forwarded), view.forwardedAt)
+        assertFalse(view.forwardable)
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
+        assertFalse(view.withdrawable)
+        assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `with the owner`() {
+        val view = handoff(withOwnerOffer, listingAgent = true)
+
+        assertEquals("with-owner", view.state)
+        assertEquals(MandateRules.Tag("Chez le propriétaire", "info"), view.tag)
+        assertEquals(dateTime(forwarded), view.transmittedAt)
+        assertTrue(view.relayable)
+        assertNull(view.ownerSignature)
+        assertNull(view.ownerRefusal)
+    }
+
+    @Test
+    fun `the owner approved`() {
+        val view = handoff(ownerApprovedOffer)
+
+        assertEquals("owner-approved", view.state)
+        assertEquals(MandateRules.Tag("Acceptée", "success"), view.tag)
+        assertEquals("Rodrigue Essomba", view.ownerSignature?.legalName)
+        assertEquals(dateTime(DECIDED), view.ownerSignature?.decidedAt)
+        assertNull(view.ownerRefusal)
+        assertFalse(view.withdrawable)
+        assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `the owner refused is warning on A and offers a new offer`() {
+        val view = handoff(ownerRefusedOffer)
+
+        assertEquals("owner-refused", view.state)
+        assertEquals(MandateRules.Tag("Refusée", "warning"), view.tag)
+        assertEquals("Conditions", view.ownerRefusal?.reasonLabel)
+        assertEquals("Le propriétaire veut un bail de 2 ans minimum.", view.ownerRefusal?.comment)
+        assertFalse(view.ownerRefusal!!.relayed)
+        assertEquals("/mandates/204/offers/new?match=9008", view.reofferUrl)
+    }
+
+    @Test
+    fun `a relayed refusal reads its relayed mark and no new offer on a moved-on search`() {
+        val relayed = ownerRefusedOffer.copy(
+            signatures = listOf(
+                OfferFixtures.SIGNATURE,
+                ownerRefused.copy(relayed = true, relayedBy = "Marlyse Tchana"),
+            ),
+        )
+        val view = handoff(relayed, searchActive = false)
+
+        assertTrue(view.ownerRefusal!!.relayed)
+        assertEquals("Marlyse Tchana", view.ownerRefusal?.relayedBy)
+        assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `the owner's refusal is neutral on the listing side`() {
+        val view = handoff(ownerRefusedOffer, listingAgent = true)
+
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), view.tag)
+    }
+
+    @Test
+    fun `closed by the buyer's other acceptance`() {
+        val view = handoff(closedOffer)
+
+        assertEquals("closed-by-acceptance", view.state)
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), view.tag)
+        assertEquals("Votre client a accepté une autre offre", view.closeReasonLabel)
+        assertEquals(dateTime(DECIDED), view.closedAt)
+        assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `closed by another buyer's acceptance`() {
+        val view = handoff(
+            closedOffer.copy(closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED),
+            listingAgent = true,
+        )
+
+        assertEquals("Votre propriétaire a accepté une autre offre", view.closeReasonLabel)
+        assertEquals(MandateRules.Tag("Refusée", "neutral"), view.tag)
+        assertNull(view.reofferUrl)
     }
 }

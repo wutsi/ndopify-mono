@@ -1,9 +1,18 @@
 package com.wutsi.ndopify.esignature.ui.offer
 
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_BUYER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_BUYER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_BUYER_REFUSED_OWNER
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_CODE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_EXPIRED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_INTRO
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_NOT_YOURS
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVE_CONFIRM
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSE_FORM
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REVIEW
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_REFUSE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_SIGN
@@ -14,6 +23,7 @@ import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -26,17 +36,32 @@ import java.time.Clock
 import java.util.Date
 
 /**
- * Builds the [OfferSignView] of a buyer's link: which step, and what it shows. The step follows the offer's status:
- * `AWAITING_BUYER` is the sign step (or the refusal form, when asked), unless its deadline is already past (the job may
- * not have run yet: expired); `BUYER_SIGNED` the signature and its QR code; `BUYER_REFUSED`, `WITHDRAWN` and `EXPIRED`
- * their closed states. A status this page doesn't know yet (a later story's) reads the buyer's own answer, else
- * withdrawn: there is nothing left to sign.
+ * Builds the [OfferSignView] of an offer link from the side the server says the caller is ([Offer.callerRole]).
+ *
+ * The buyer: `AWAITING_BUYER` is the sign step (or the refusal form, when asked), unless its deadline is already past
+ * (the job may not have run yet: expired); `BUYER_SIGNED`, `WITH_AGENT` and `WITH_OWNER` keep the signature proof;
+ * `OWNER_APPROVED`, `OWNER_REFUSED` and `CLOSED_BY_ACCEPTANCE` are the owner's answer, read-only; `BUYER_REFUSED`,
+ * `WITHDRAWN` and `EXPIRED` their closed states. A status this page doesn't know yet reads the buyer's own answer,
+ * else withdrawn: there is nothing left to sign.
+ *
+ * The owner: `WITH_OWNER` is the review (or the refusal form, when asked), `OWNER_APPROVED` his own signature proof,
+ * `OWNER_REFUSED` his refusal or the agent's relayed one, and `CLOSED_BY_ACCEPTANCE` a closed competitor with no
+ * action. An owner status this page doesn't know reads as that closed page too: the server only gives him the offer
+ * once it was transmitted, or after the relayed refusal that closed it.
+ *
+ * Every amount and date goes through the tenant's [TenantFormatter]; the owner never gets a deadline and the buyer
+ * never gets the owner's signature, identity or words (the server's link read filters them out).
  */
 @Service
 class OfferSignViews(
     private val clock: Clock,
     private val tenantContext: TenantContext,
 ) {
+    companion object {
+        /** A blank owner signature still prints a truthful signer, never the buyer's name. */
+        private const val OWNER_SIGNER = "le propriétaire"
+    }
+
     /** Signed out: nothing about the offer is shown before sign-in. */
     fun intro(): OfferSignView = OfferSignView(step = STEP_INTRO)
 
@@ -47,14 +72,28 @@ class OfferSignViews(
             codeExpiresAt = formatter().time(Date(pending.expiresAt)),
         )
 
-    /** Signed in, but not the offer's buyer: no offer data. */
+    /** Signed in, but neither the offer's buyer nor its owner: no offer data. */
     fun notYours(): OfferSignView = OfferSignView(step = STEP_NOT_YOURS)
 
     /**
-     * Signed in as the buyer. [listing] is the property's, null when it can't be read; [requestedStep]
-     * [OfferSignView.STEP_REFUSE] asks for the refusal form, only while the offer can still be answered.
+     * The offer as the link's caller reads it. [listing] is the property's, null when it can't be read;
+     * [requestedStep] is the buyer's [OfferSignView.STEP_REFUSE] or the owner's
+     * [OfferSignView.STEP_OWNER_APPROVE_CONFIRM] / [OfferSignView.STEP_OWNER_REFUSE_FORM], only while the offer can
+     * still be answered.
      */
-    fun build(offer: Offer, listing: Listing?, locations: Map<Long, Location>, requestedStep: String?): OfferSignView {
+    fun build(offer: Offer, listing: Listing?, locations: Map<Long, Location>, requestedStep: String?): OfferSignView =
+        if (offer.callerRole == OfferSignatureRole.OWNER) {
+            ownerView(offer, listing, locations, requestedStep)
+        } else {
+            buyerView(offer, listing, locations, requestedStep)
+        }
+
+    private fun buyerView(
+        offer: Offer,
+        listing: Listing?,
+        locations: Map<Long, Location>,
+        requestedStep: String?,
+    ): OfferSignView {
         val answer = offer.signatures.lastOrNull { it.role == OfferSignatureRole.BUYER }
         val step = when (offer.status) {
             OfferStatus.AWAITING_BUYER -> when {
@@ -62,10 +101,13 @@ class OfferSignViews(
                 requestedStep == STEP_REFUSE -> STEP_REFUSE
                 else -> STEP_SIGN
             }
-            OfferStatus.BUYER_SIGNED -> STEP_SIGNED
+            OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER -> STEP_SIGNED
             OfferStatus.BUYER_REFUSED -> STEP_REFUSED
             OfferStatus.WITHDRAWN -> STEP_WITHDRAWN
             OfferStatus.EXPIRED -> STEP_EXPIRED
+            OfferStatus.OWNER_APPROVED -> STEP_BUYER_APPROVED
+            OfferStatus.OWNER_REFUSED -> STEP_BUYER_REFUSED_OWNER
+            OfferStatus.CLOSED_BY_ACCEPTANCE -> STEP_BUYER_CLOSED
             else -> when (answer?.decision) {
                 OfferSignatureDecision.SIGNED -> STEP_SIGNED
                 OfferSignatureDecision.REFUSED -> STEP_REFUSED
@@ -74,8 +116,56 @@ class OfferSignViews(
         }
         return when (step) {
             STEP_SIGN, STEP_REFUSE -> offerView(step, offer, listing, locations).copy(contentHash = offer.contentHash)
-            STEP_SIGNED -> offerView(step, offer, listing, locations).copy(signature = proof(offer, answer))
+            STEP_SIGNED -> offerView(step, offer, listing, locations).copy(
+                signature = proof(answer, offer.customerName),
+            )
+            STEP_BUYER_APPROVED -> offerView(step, offer, listing, locations)
+                .copy(decidedDate = formatter().date(offer.modifiedAt))
+            STEP_BUYER_REFUSED_OWNER -> offerView(step, offer, listing, locations)
+            STEP_BUYER_CLOSED -> OfferSignView(step = step, closeReasonLabel = closeReasonLabel(offer))
             else -> OfferSignView(step = step)
+        }
+    }
+
+    private fun ownerView(
+        offer: Offer,
+        listing: Listing?,
+        locations: Map<Long, Location>,
+        requestedStep: String?,
+    ): OfferSignView {
+        val ownerAnswer = offer.signatures.lastOrNull { it.role == OfferSignatureRole.OWNER }
+        val step = when (offer.status) {
+            OfferStatus.WITH_OWNER -> when (requestedStep) {
+                STEP_OWNER_APPROVE_CONFIRM -> STEP_OWNER_APPROVE_CONFIRM
+                STEP_OWNER_REFUSE_FORM -> STEP_OWNER_REFUSE_FORM
+                else -> STEP_OWNER_REVIEW
+            }
+            OfferStatus.OWNER_APPROVED -> STEP_OWNER_APPROVED
+            OfferStatus.OWNER_REFUSED -> STEP_OWNER_REFUSED
+            else -> STEP_OWNER_CLOSED
+        }
+        return when (step) {
+            STEP_OWNER_REVIEW, STEP_OWNER_APPROVE_CONFIRM, STEP_OWNER_REFUSE_FORM ->
+                offerView(step, offer, listing, locations).copy(
+                    owner = true,
+                    deadline = null,
+                    contentHash = offer.contentHash,
+                    buyerDecidedDate = offer.signatures.lastOrNull { it.role == OfferSignatureRole.BUYER }
+                        ?.let { formatter().date(it.decidedAt) },
+                    reasons = if (step == STEP_OWNER_REFUSE_FORM) OfferLabels.refusalReasons() else emptyList(),
+                )
+            STEP_OWNER_APPROVED -> offerView(step, offer, listing, locations).copy(
+                owner = true,
+                deadline = null,
+                signature = proof(ownerAnswer, OWNER_SIGNER),
+            )
+            STEP_OWNER_REFUSED -> offerView(step, offer, listing, locations).copy(
+                owner = true,
+                deadline = null,
+                relayed = ownerAnswer?.relayed == true,
+                relayedBy = ownerAnswer?.takeIf { it.relayed }?.relayedBy,
+            )
+            else -> OfferSignView(step = step, owner = true)
         }
     }
 
@@ -102,12 +192,20 @@ class OfferSignViews(
         )
     }
 
-    private fun proof(offer: Offer, answer: OfferSignature?): OfferSignatureProofView? {
+    // Whose acceptance closed the buyer's offer: his own other one, or another buyer's on the same listing
+    private fun closeReasonLabel(offer: Offer): String = when (offer.closeReason) {
+        OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER ->
+            "Une autre de vos offres a été acceptée : cette offre est fermée."
+
+        else -> "Une autre offre a été acceptée : cette offre est fermée."
+    }
+
+    private fun proof(answer: OfferSignature?, fallbackName: String): OfferSignatureProofView? {
         val signature = answer?.takeIf { it.decision == OfferSignatureDecision.SIGNED && it.signatureHash != null }
             ?: return null
         val formatter = formatter()
         return OfferSignatureProofView(
-            legalName = signature.legalName.ifBlank { offer.customerName },
+            legalName = signature.legalName.ifBlank { fallbackName },
             decidedAt = "${formatter.date(signature.decidedAt)} à ${formatter.time(signature.decidedAt)}",
             hash = signature.signatureHash!!,
             qrCodeUrl = signature.qrCodeUrl,

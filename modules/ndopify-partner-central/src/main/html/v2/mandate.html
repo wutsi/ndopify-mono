@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/css/visit.css?v=20261204g">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
-    <link rel="stylesheet" href="assets/css/offers.css?v=20261205b">
-    <script src="assets/js/partner-central.js?v=20261205b" defer></script>
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
+    <script src="assets/js/partner-central.js?v=20261205c" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -51,6 +51,11 @@
     votre client warning, Expirée warning, Retirée neutral. An accepted match's card keeps an open offer (draft,
     awaiting the client, signed) with its number and badge and no "Faire une offre"; a closed one keeps its number and
     badge and offers "Faire une offre" again (match 9006 carries offer 8008, awaiting the client).
+    #516 (approved 2026-12-05): a LISTING mandate's section reads "Offres reçues" (the offers B transmits to its owner);
+    both mandates read "Sous offre" (success) once the owner accepted — the listing stays published and visitable — and
+    their threads name the accepted offer and the competing offers closed by that acceptance. States: offers (default),
+    under-offer (?offers=under-offer, on a search or a listing mandate), empty (?offers=none) and unavailable
+    (?offers=unavailable).
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -210,6 +215,18 @@
                     </div>
                     <p class="mandate__meta">Mandat n° <span data-mandate-number></span> · accepté le
                         <span data-mandate-accepted></span></p>
+                </div>
+
+                <!-- #516: a mandate parked under offer by the owner's acceptance. The listing stays published and
+                     visitable; the accepted offer is named, with the way to follow it. -->
+                <div class="alert alert--success" hidden data-under-offer>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Sous offre</h2>
+                        <p data-under-offer-text>Le propriétaire a accepté une offre : l'annonce reste visible et
+                            visitable sans accepter d'autres offres.</p>
+                        <p><a data-under-offer-link>Suivre l'offre acceptée</a></p>
+                    </div>
                 </div>
 
                 <!--
@@ -579,7 +596,7 @@
                     ?offers=unavailable the failed read (an error is not an empty list).
                 -->
                 <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
-                    <h2 id="offers-title">Offres</h2>
+                    <h2 id="offers-title" data-offers-title>Offres</h2>
                     <p class="offers__intro" data-offers-intro>Les offres faites à votre client, de la plus récente à la
                         plus ancienne.</p>
                     <ul class="offer-list" data-offer-list></ul>

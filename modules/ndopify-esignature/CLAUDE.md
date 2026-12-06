@@ -1,6 +1,6 @@
 # ndopify-esignature
 
-Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page and the buyer's offer page, a Spring Boot + Thymeleaf BFF with
+Package `com.wutsi.ndopify.esignature` (port 8083, French UI): the contract sign page and the offer page, a Spring Boot + Thymeleaf BFF with
 no database that talks to `ndopify-server` over REST. Its infrastructure (`TenantContext`, `TenantFormatter`, the REST
 interceptors, `NdTenantClient`, the access-token and JWT classes) comes from `ndopify-web-core` (package
 `com.wutsi.ndopify.web.core`); it depends on `ndopify-dto` and `ndopify-web-core` only, never on partner-central.
@@ -50,8 +50,8 @@ a template test asserting it isn't rendered.
   account menu. `TenantAdvice` is restricted to `ui/`: the health probe must answer without a tenant lookup.
 - `client/ndopify/` holds the ndopify-server clients: `NdOtpClient` / `NdAuthClient` (as Partner Central's),
   `NdContractClient` (get, search incl. `contract-party-id`, `sign`, `getSignature`), `NdOfferClient` (`getByLink`, null
-  on a 404; `sign`, `refuse`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`), `NdListingClient` /
-  `NdLocationClient` (the offer page's property line only); the global `NdTenantClient` is web-core's.
+  on a 404; `sign`, `refuse`, `approve`, `refuseByOwner`; `getSignature`, null only on 404 `OFFER_SIGNATURE_NOT_FOUND`),
+  `NdListingClient` / `NdLocationClient` (the offer page's property line only); the global `NdTenantClient` is web-core's.
   `client/ContractContentClient` downloads the contract's `contentUrl`: HTML only, sanitized with Jsoup
   `Safelist.relaxed()` (the page renders it with `th:utext`), null on any failure (the page then can't sign), through
   the plain `contentRestClient` bean (`RestClient.create()`, not the Spring builder) so that the `Authorization` /
@@ -105,12 +105,13 @@ a template test asserting it isn't rendered.
   it. It shows only the contract number, the signer's legal name, the date and time (`TenantFormatter`) and the hash:
   never add more, and no link to the signed PDF (whoever has a QR code, ex: a photo of one page, would get the whole
   contract).
-- The buyer's offer page is `OfferSignController` (`ui/offer/`), one page (`templates/offer.html`, view model
+- The offer page is `OfferSignController` (`ui/offer/`), one page (`templates/offer.html`, view model
   `OfferSignView` in `view`, plus `linkId`), all under `/offers/{linkId}` (the offer's random link id, never its
   number). Signed out, nothing of the offer: the same e-mail → code steps as the contract page (`SignInSteps`, link key
   `offer:{linkId}`, so a sign-in started from a contract link never opens an offer's code step, nor the other way
   round), worded for an offer ("Aucune offre pour cette adresse…"). Signed in, `NdOfferClient.getByLink`, which
-  ndopify-server answers only to the offer's buyer: its 403 is the `not-yours` view (no offer data, *Se déconnecter*),
+  ndopify-server answers to the offer's buyer, or to its owner from the transmit on: its 403 is the `not-yours` view
+  (no offer data, *Se déconnecter*),
   its 404 the 404 page. `OfferSignViews.build` picks the step from the status: `AWAITING_BUYER` → `sign` (or the
   refusal form), `expired` once its deadline is past even if the job hasn't run; `BUYER_SIGNED` → `signed` (the proof:
   date and time, hash, the server's QR image linking to `verifyUrl`, then the conditions signed); `BUYER_REFUSED`,
@@ -129,9 +130,11 @@ a template test asserting it isn't rendered.
   the step again with the retry sentence. Never a contact detail or the identity of the listing's agent or owner,
   never "vérifié", never a final-PDF promise (#521). `esignature.js` keeps *Signer l'offre* and *Refuser l'offre*
   `aria-disabled` until the box is ticked (`data-consent-scope` / `data-consent` / `data-consent-submit`); without it,
-  the server's consent error is the fallback. A 401 on `/offers/{linkId}/…` signs out back to the link's intro.
+  the server's consent error is the fallback. A 401 on `/offers/{linkId}/…` signs out back to the link's intro. The
+  owner's steps (#516, picked from `offer.callerRole`) and the buyer's read of the owner's answer are in
+  `OfferSignView` / `OfferSignViews`; no owner deadline (#518) and no PDF promise (#521) reach the page.
 - The offer verify page is `VerifyOfferController` (`templates/verify-offer.html`, `VerifyOfferView`),
-  `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside a buyer's signature opens. The contract
+  `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside an offer signature opens. The contract
   verify page's rules, for an offer: public, no session, no `<script>`, `noindex`, `no-referrer`, HTTP 200 for both
   states; a hash that isn't 64 hex characters (or an id that isn't a number) is invalid without a call; only
   `OFFER_SIGNATURE_NOT_FOUND` is "not valid", any other error is thrown to the error page. It shows only the offer

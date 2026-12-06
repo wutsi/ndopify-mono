@@ -157,6 +157,9 @@ class ListingService(
             ?: throw NotFoundException(error = Error(code = ErrorCode.LISTING_NOT_FOUND))
     }
 
+    /** The listing of a mandate, if any: one per LISTING mandate. */
+    fun findByMandateId(mandateId: Long): ListingEntity? = dao.findByMandateId(mandateId)
+
     /** The listings of [ids] that exist in the tenant, in one read; a missing one is left out. */
     fun findAllByIds(ids: Collection<Long>): List<ListingEntity> = dao.findAllById(ids).toList()
 

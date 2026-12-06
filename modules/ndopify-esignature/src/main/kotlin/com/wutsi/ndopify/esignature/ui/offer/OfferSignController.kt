@@ -7,6 +7,9 @@ import com.wutsi.ndopify.esignature.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.esignature.ui.layout.ServerErrors
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_CODE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_DONE
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVE_CONFIRM
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSE_FORM
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REVIEW
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_REFUSE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_SIGN
 import com.wutsi.ndopify.esignature.ui.signin.OtpForm
@@ -15,6 +18,8 @@ import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
 import com.wutsi.ndopify.esignature.ui.signin.VerifyForm
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
+import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.SignOfferRequest
 import com.wutsi.ndopify.refdata.dto.Location
@@ -40,19 +45,23 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
  * The link of the "offre à signer" e-mail, `/offers/{linkId}`, on a single page (`offer.html`):
  * 1. Signed out, nothing of the offer: the contract page's e-mail → code steps ([SignInSteps], this link's key
  *    `offer:{linkId}`), `POST /otp` then `?step=code` and `POST /verify`.
- * 2. Signed in: ndopify-server's offer behind the link, which it only gives its buyer (an `e-signature` token whose party
- *    is the search mandate customer's): its 403 is the `not-yours` view, with no offer data; its 404 the 404 page.
- *    [OfferSignViews] picks the step from the offer's status.
- * 3. `POST /` (one form, two submits: `action=sign|refuse`): without `consent=yes` the sign step again with the box's
- *    error (`buyer-sign-error` / `buyer-refuse-error`), nothing sent. `sign` signs with the `remoteAddr` (the client's
- *    behind a proxy: `server.forward-headers-strategy`, never the raw `X-Forwarded-For`), the `User-Agent` and the form's
- *    hidden `contentHash`, then `?step=done`; `refuse` renders the refusal's confirmation, no server call, and
- *    `POST /refuse` (consent, hash, *Précisions* ≤ 500) refuses, then `?step=done`.
+ * 2. Signed in: ndopify-server's offer behind the link, which it gives the buyer from the send on and the owner once
+ *    the offer was transmitted to him (or after the relayed refusal that closed it). Its 403 is the `not-yours` view,
+ *    with no offer data (another party, the owner before the transmit); its 404 the 404 page. [OfferSignViews] picks the
+ *    step from the offer's status and [Offer.callerRole].
+ * 3. The buyer posts `POST /` with `action=sign|refuse`; the owner posts it with `action=approve|refuse`. Without
+ *    `consent=yes` the side's answer step shows again with the box's error (`consentError`), nothing sent. The buyer's
+ *    `sign` signs with the `remoteAddr` (the client's behind a proxy: `server.forward-headers-strategy`, never the raw
+ *    `X-Forwarded-For`), the `User-Agent` and the form's hidden `contentHash`, then `?step=done`; his `refuse` renders
+ *    the refusal's confirmation, no server call. The owner's `approve` renders the approval's confirmation, no server
+ *    call either, whose `POST /approve` (consent, hash) approves with the same evidence, then `?step=done`; his
+ *    `refuse` renders the refusal form, whose `POST /refuse` (consent, hash, reason, *Précisions* ≤ 1 000) refuses,
+ *    then `?step=done`. The buyer's `POST /refuse` (consent, hash, *Précisions* ≤ 500) refuses his.
  *
- * An answer's 409 `OFFER_CONTENT_MISMATCH` shows the sign step again with « Offre mise à jour », nothing recorded; any
- * other 403 / 404 / 409 (a double tap, a withdrawal or an expiry meanwhile) goes to `?step=done`, which shows the
- * offer's actual state. `?step=done` itself is no state: the page always shows the offer as ndopify-server has it.
- * Warn logs carry ndopify-server's status and error code only.
+ * An answer's 409 `OFFER_CONTENT_MISMATCH` shows the answer step again with « Offre mise à jour », nothing recorded;
+ * any other 403 / 404 / 409 (a double tap, a withdrawal, an expiry or another acceptance meanwhile) goes to
+ * `?step=done`, which shows the offer's actual state. `?step=done` itself is no state: the page always shows the offer
+ * as ndopify-server has it. Warn logs carry ndopify-server's status and error code only.
  */
 @Controller
 @RequestMapping("/offers/{linkId}")
@@ -72,16 +81,21 @@ class OfferSignController(
         const val ANSWER_FAILED =
             "Votre réponse n'a pas pu être enregistrée. Vérifiez votre connexion, puis réessayez."
         const val COMMENT_TOO_LONG = "Les précisions ne peuvent pas dépasser 500 caractères."
+        const val OWNER_COMMENT_TOO_LONG = "Les précisions ne peuvent pas dépasser 1000 caractères."
+        const val REASON_REQUIRED = "Choisissez une raison de refus."
 
         const val ACTION_SIGN = "sign"
+        const val ACTION_APPROVE = "approve"
         const val ACTION_REFUSE = "refuse"
 
         const val OUTCOME_SIGNED = "signed"
+        const val OUTCOME_APPROVED = "approved"
         const val OUTCOME_REFUSED = "refused"
 
         const val MAX_COMMENT = 500
+        const val MAX_OWNER_COMMENT = 1000
 
-        // The offer can no longer be answered by this buyer, or already is: the done step says which
+        // The offer can no longer be answered by this caller, or already is: the done step says which
         private val SETTLED = setOf(403, 404, 409)
     }
 
@@ -143,7 +157,10 @@ class OfferSignController(
             SignInSteps.Verification.NoPending -> "redirect:/offers/$linkId"
         }
 
-    /** *Signer l'offre* or *Refuser l'offre*, both submits of the sign step's form. */
+    /**
+     * The answer step's submits: the buyer's *Signer l'offre* / *Refuser l'offre* (`action=sign|refuse`) and the
+     * owner's *Approuver l'offre* / *Refuser l'offre* (`action=approve|refuse`, on `owner-review`).
+     */
     @PostMapping
     fun answer(
         @PathVariable linkId: String,
@@ -156,7 +173,8 @@ class OfferSignController(
         val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
 
         // Freshly built: answers only an offer that can still be answered, else the page says why
-        val view = build(offer, STEP_SIGN)
+        val view = build(offer, null)
+        if (view.owner) return ownerAnswer(linkId, offer, view, form, model)
         if (view.step != STEP_SIGN) return done(linkId)
 
         val refusing = form.action == ACTION_REFUSE
@@ -186,7 +204,81 @@ class OfferSignController(
         }
     }
 
-    /** The refusal's confirmation: *Refuser l'offre*, with the buyer's optional *Précisions*. */
+    /**
+     * The owner's two answers of `owner-review`, both server-rendered confirmations: approve opens
+     * `owner-approve-confirm`, refuse opens `owner-refuse-form`; neither calls ndopify-server yet.
+     */
+    private fun ownerAnswer(
+        linkId: String,
+        offer: Offer,
+        view: OfferSignView,
+        form: OfferSignForm,
+        model: Model,
+    ): String {
+        if (view.step != STEP_OWNER_REVIEW) return done(linkId)
+
+        val refusing = form.action == ACTION_REFUSE
+        val approving = form.action == ACTION_APPROVE
+        if (!refusing && !approving) return done(linkId)
+        if (form.consent != "yes") {
+            model.addAttribute("consentError", if (refusing) ACTION_REFUSE else ACTION_APPROVE)
+            return render(linkId, view, model)
+        }
+        return if (refusing) {
+            render(linkId, build(offer, STEP_OWNER_REFUSE_FORM), model)
+        } else {
+            render(linkId, build(offer, STEP_OWNER_APPROVE_CONFIRM), model)
+        }
+    }
+
+    /**
+     * The owner's approval, confirmed on `owner-approve-confirm`: the review already gated the consent box, but this
+     * submit must still carry it. It answers only from `owner-review` (a fresh build: a double tap, a relay or another
+     * acceptance meanwhile goes to `?step=done`), sends the posted hash with the evidence, and treats no/mismatched hash
+     * and a 409 `OFFER_CONTENT_MISMATCH` as the changed offer, like the buyer's refusal.
+     */
+    @PostMapping("/approve")
+    fun approve(
+        @PathVariable linkId: String,
+        @ModelAttribute form: OfferSignForm,
+        request: HttpServletRequest,
+        model: Model,
+        redirect: RedirectAttributes,
+    ): String {
+        if (!signIn.signedIn()) return "redirect:/offers/$linkId"
+        val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
+
+        val view = build(offer, null)
+        if (!view.owner || view.step != STEP_OWNER_REVIEW) return done(linkId)
+        if (form.consent != "yes") {
+            model.addAttribute("consentError", ACTION_APPROVE)
+            return render(linkId, view, model)
+        }
+
+        val hash = form.contentHash?.trim()
+        if (hash.isNullOrEmpty() || !hash.equals(view.contentHash, ignoreCase = true)) {
+            return contentChanged(linkId, view, model)
+        }
+        return try {
+            offerClient.approve(
+                linkId,
+                SignOfferRequest(
+                    contentHash = hash,
+                    ipAddress = request.remoteAddr,
+                    userAgent = request.getHeader(HttpHeaders.USER_AGENT),
+                ),
+            )
+            redirect.addFlashAttribute("outcome", OUTCOME_APPROVED)
+            done(linkId)
+        } catch (ex: HttpClientErrorException) {
+            failed(ex, linkId, view, view, model)
+        }
+    }
+
+    /**
+     * The refusal's confirmation: the buyer's optional *Précisions* (≤ 500), or the owner's reason and optional
+     * *Précisions* (≤ 1 000).
+     */
     @PostMapping("/refuse")
     fun refuse(
         @PathVariable linkId: String,
@@ -198,7 +290,8 @@ class OfferSignController(
         if (!signIn.signedIn()) return "redirect:/offers/$linkId"
         val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
 
-        val view = build(offer, STEP_SIGN)
+        val view = build(offer, null)
+        if (view.owner) return ownerRefuse(linkId, offer, view, form, request, model, redirect)
         if (view.step != STEP_SIGN) return done(linkId)
         if (form.consent != "yes") {
             model.addAttribute("consentError", ACTION_REFUSE)
@@ -231,6 +324,58 @@ class OfferSignController(
         }
     }
 
+    /** The owner's refusal: a reason and optional *Précisions* (≤ 1 000), both sent to `refuse-owner`. */
+    private fun ownerRefuse(
+        linkId: String,
+        offer: Offer,
+        view: OfferSignView,
+        form: OfferRefuseForm,
+        request: HttpServletRequest,
+        model: Model,
+        redirect: RedirectAttributes,
+    ): String {
+        if (view.step != STEP_OWNER_REVIEW) return done(linkId)
+        if (form.consent != "yes") {
+            model.addAttribute("consentError", ACTION_REFUSE)
+            return render(linkId, view, model)
+        }
+
+        val refusal = build(offer, STEP_OWNER_REFUSE_FORM)
+        val reasonValue = form.reason?.trim()?.ifEmpty { null }
+        model.addAttribute("reason", reasonValue)
+        val reason = reasonValue?.let { value ->
+            OfferRefusalReason.entries.firstOrNull { it.name == value }
+        } ?: OfferRefusalReason.UNKNOWN
+        val comment = form.comment?.trim()?.ifEmpty { null }
+        model.addAttribute("comment", comment)
+        if (reason == OfferRefusalReason.UNKNOWN) {
+            model.addAttribute("reasonError", REASON_REQUIRED)
+            return render(linkId, refusal, model)
+        }
+        if ((comment?.length ?: 0) > MAX_OWNER_COMMENT) {
+            model.addAttribute("commentError", OWNER_COMMENT_TOO_LONG)
+            return render(linkId, refusal, model)
+        }
+        val hash = form.contentHash?.trim()
+        if (hash.isNullOrEmpty()) return contentChanged(linkId, view, model)
+        return try {
+            offerClient.refuseByOwner(
+                linkId,
+                OwnerRefuseOfferRequest(
+                    contentHash = hash,
+                    ipAddress = request.remoteAddr,
+                    userAgent = request.getHeader(HttpHeaders.USER_AGENT),
+                    reason = reason,
+                    comment = comment,
+                ),
+            )
+            redirect.addFlashAttribute("outcome", OUTCOME_REFUSED)
+            done(linkId)
+        } catch (ex: HttpClientErrorException) {
+            failed(ex, linkId, view, refusal, model)
+        }
+    }
+
     /** *Se déconnecter*: signs out, back to the intro of the same link. */
     @PostMapping("/logout")
     fun logout(@PathVariable linkId: String, session: HttpSession): String {
@@ -238,7 +383,7 @@ class OfferSignController(
         return "redirect:/offers/$linkId"
     }
 
-    // A changed offer is shown again to read (sign step); a settled one goes to done; anything else, to retry
+    // A changed offer is shown again to read (the answer step); a settled one goes to done; anything else, to retry
     private fun failed(
         ex: HttpClientErrorException,
         linkId: String,

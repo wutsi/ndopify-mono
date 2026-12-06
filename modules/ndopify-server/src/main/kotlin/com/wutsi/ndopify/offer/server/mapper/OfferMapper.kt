@@ -3,10 +3,13 @@ package com.wutsi.ndopify.offer.server.mapper
 import com.wutsi.ndopify.mandate.server.domain.MandateDocumentEntity
 import com.wutsi.ndopify.mandate.server.mapper.MandateDocumentMapper
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureCheck
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
@@ -21,8 +24,9 @@ import java.util.Date
  * Maps an offer to its contract: its terms and money in the tenant's currency, its summary for the mandate's thread,
  * and the documents it announces — the live ones' projection for a DRAFT, the frozen snapshot once sent (the caller
  * picks them). A document is only ever projected as its type, title and extracted figures ([toOfferDocument]), never
- * a page, a path, a storage URL nor its raw data. The content hash is mapped for the buyer's read only (the caller
- * passes it); a signature's evidence (IP address, user agent, salt, e-mail) is never mapped.
+ * a page, a path, a storage URL nor its raw data. The content hash is mapped for the e-signature link's read of either
+ * side, the buyer and the owner (the caller passes it); a signature's evidence (IP address, user agent, salt, e-mail) is
+ * never mapped.
  *
  * Every read maps the status the offer has now ([OfferStatuses.status]): a late offer reads `EXPIRED` for its agent,
  * its thread and its buyer alike, before the expiry job closes it.
@@ -39,6 +43,7 @@ class OfferMapper(
         customerName: String = "",
         signatures: List<OfferSignature> = emptyList(),
         contentHash: String? = null,
+        callerRole: OfferSignatureRole = OfferSignatureRole.UNKNOWN,
     ): Offer {
         return Offer(
             id = entity.id ?: -1,
@@ -68,10 +73,27 @@ class OfferMapper(
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
             version = entity.version ?: 0,
+            forwardedAt = entity.forwardedAt,
+            transmittedAt = entity.transmittedAt,
+            closedAt = entity.closedAt,
+            closeReason = entity.closeReason ?: OfferCloseReason.UNKNOWN,
+            callerRole = callerRole,
         )
     }
 
-    fun toSummary(entity: OfferEntity): OfferSummary {
+    /**
+     * The thread's row: the buyer's name and signature, the owner's answer and the closure, on top of the terms. The
+     * caller supplies the page's signatures (one query, [com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository]).
+     */
+    fun toSummary(
+        entity: OfferEntity,
+        customerName: String = "",
+        signatures: List<OfferSignatureEntity> = emptyList(),
+    ): OfferSummary {
+        val buyer = signatures.firstOrNull { signature ->
+            signature.role == OfferSignatureRole.BUYER && signature.decision == OfferSignatureDecision.SIGNED
+        }
+        val owner = signatures.firstOrNull { signature -> signature.role == OfferSignatureRole.OWNER }
         return OfferSummary(
             id = entity.id ?: -1,
             number = entity.number,
@@ -84,6 +106,12 @@ class OfferMapper(
             deadline = entity.deadline,
             createdAt = entity.createdAt,
             modifiedAt = entity.modifiedAt,
+            customerName = customerName,
+            buyerSignedAt = buyer?.decidedAt,
+            ownerDecision = owner?.decision ?: OfferSignatureDecision.UNKNOWN,
+            ownerDecidedAt = owner?.decidedAt,
+            closedAt = entity.closedAt,
+            closeReason = entity.closeReason ?: OfferCloseReason.UNKNOWN,
         )
     }
 
@@ -94,6 +122,7 @@ class OfferMapper(
      */
     fun toSignature(entity: OfferSignatureEntity, eSignaturePortalUrl: String?): OfferSignature {
         val signed = entity.decision == OfferSignatureDecision.SIGNED
+        val refused = entity.decision == OfferSignatureDecision.REFUSED
         val hash = if (signed) entity.signatureHash else null
         return OfferSignature(
             role = entity.role,
@@ -103,7 +132,10 @@ class OfferMapper(
             signatureHash = hash,
             qrCodeUrl = if (signed) entity.qrCodeUrl else null,
             verifyUrl = hash?.let { verifyUrl(eSignaturePortalUrl, entity.offerId, it) },
-            comment = if (entity.decision == OfferSignatureDecision.REFUSED) entity.comment else null,
+            comment = if (refused) entity.comment else null,
+            reason = if (refused) entity.reason ?: OfferRefusalReason.UNKNOWN else OfferRefusalReason.UNKNOWN,
+            relayed = refused && entity.relayed,
+            relayedBy = if (refused && entity.relayed) entity.relayedByName else null,
         )
     }
 

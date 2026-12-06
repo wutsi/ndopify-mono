@@ -44,6 +44,7 @@ import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
 import com.wutsi.ndopify.npc.ui.offer.MandateOfferViews
 import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
+import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferViews
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.PendingVisit
 import com.wutsi.ndopify.npc.ui.visit.PendingVisitCandidate
@@ -52,6 +53,8 @@ import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.visit.dto.VisitSummary
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -106,7 +109,9 @@ import java.time.ZoneOffset
  *
  * The same signed search shows its *Offres* thread ([MandateOfferViews]) before the matches, and each accepted match's
  * card carries its offer ([MatchOfferViews]). The offers are one secondary read: failing, the thread says it is
- * unavailable and the match cards are not rendered at all, since their offer box comes from the same read.
+ * unavailable and the match cards are not rendered at all, since their offer box comes from the same read. A LISTING
+ * mandate shows the *Offres reçues* it received instead ([ReceivedOfferViews], #516), and an UNDER_OFFER mandate names
+ * the accepted offer and its two answer dates; a search parked under offer has no match cards, so no new offer.
  *
  * Out of scope for now (and not checked by ndopify-server either): that the mandate is the signed-in agent's.
  */
@@ -177,6 +182,13 @@ class MandateController(
         // Request-approval: the customer's e-mail is another member's (ndopify-server's
         // CONTRACT_PARTY_MEMBERSHIP_CONFLICT), it couldn't sign. Not a stale page: the agent must correct it.
         const val EMAIL_CONFLICT = "email-conflict"
+
+        // A LISTING mandate whose listing may have received offers (#516).
+        private val RECEIVED_SHOWN = setOf(
+            MandateStatus.APPROVED,
+            MandateStatus.UNDER_OFFER,
+            MandateStatus.CLOSED,
+        )
 
         // 403: no longer the agent's (ndopify-server's MANDATE_ACCESS_DENIED), retrying won't help
         private val CHANGED_STATUSES = setOf(403, 404, 409)
@@ -410,8 +422,21 @@ class MandateController(
         val visitStats = if (matched) VisitStats.of(visits, now) else null
         val listings = matches?.let { listings(mandate, it) }
         // The mandate's Offres thread, in one secondary read. Failing, the section says so and the match cards, whose
-        // offer box comes from the same read, are not rendered: an error is not "Aucune offre".
-        val offers = if (matched) lookup("offers of mandate ${mandate.id}") { offerClient.search(mandate.id) } else null
+        // offer box comes from the same read, are not rendered: an error is not "Aucune offre". A search parked under
+        // offer keeps its thread (to name the accepted offer), a listing mandate reads the offers it received.
+        val searchThread = mandate.mandateType == MandateType.SEARCH &&
+            mandate.status in setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER)
+        val offers = if (searchThread) {
+            lookup("offers of mandate ${mandate.id}") { offerClient.search(mandate.id) }
+        } else {
+            null
+        }
+        val received = if (mandate.mandateType == MandateType.LISTING && mandate.status in RECEIVED_SHOWN) {
+            lookup("offers received by mandate ${mandate.id}") { offerClient.searchByListingMandate(mandate.id) }
+        } else {
+            null
+        }
+        val acceptedOffer = (offers ?: received)?.firstOrNull { it.status == OfferStatus.OWNER_APPROVED }
         // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
         // failed read leaves the cards without their block.
         val coBrokerageOffers = matches
@@ -442,18 +467,35 @@ class MandateController(
             listing,
             listings?.values.orEmpty() + visitListings?.values.orEmpty(),
         )
-        val view = view(mandate, locations, listingId, coBrokerage, listing?.publishedAt != null)
+        val view = view(mandate, locations, listingId, coBrokerage, listing?.publishedAt != null, acceptedOffer)
         model.addAttribute("mandate", view)
         // Null on a mandate that isn't a signed search: the template then renders no Offres section at all.
         model.addAttribute(
             "offerSection",
-            if (matched) {
+            if (searchThread) {
                 MandateOfferViews.section(mandate, offers, listings.orEmpty(), locations, formatter())
             } else {
                 null
             },
         )
-        model.addAttribute("matchOffers", MatchOfferViews.byMatch(offers.orEmpty()))
+        model.addAttribute(
+            "receivedOfferSection",
+            if (mandate.mandateType == MandateType.LISTING && mandate.status in RECEIVED_SHOWN) {
+                ReceivedOfferViews.section(
+                    received,
+                    mandate,
+                    listing,
+                    formatter(),
+                    mayAct = mandate.agentId != null && mandate.agentId == agent.id,
+                )
+            } else {
+                null
+            },
+        )
+        model.addAttribute(
+            "matchOffers",
+            MatchOfferViews.byMatch(offers.orEmpty(), reoffer = mandate.status == MandateStatus.APPROVED),
+        )
         model.addAttribute(
             "searchStats",
             if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats) } else null,
@@ -807,6 +849,7 @@ class MandateController(
         listingId: Long?,
         coBrokerage: CoBrokerage?,
         listingPublished: Boolean,
+        acceptedOffer: OfferSummary? = null,
     ): MandateView =
         MandateViews.of(
             mandate,
@@ -819,6 +862,7 @@ class MandateController(
             deal(mandate, listingId),
             coBrokerage,
             listingPublished,
+            acceptedOffer,
         )
 
     private fun formatter(): TenantFormatter = TenantFormatter(tenantContext.getTenant())
@@ -837,7 +881,11 @@ class MandateController(
      * stays for the signed (APPROVED) mandate only.
      */
     private fun listingId(mandate: Mandate): Long? {
-        val listed = mandate.status == MandateStatus.APPROVED || mandate.status == MandateStatus.CLOSED
+        val listed = mandate.status in setOf(
+            MandateStatus.APPROVED,
+            MandateStatus.UNDER_OFFER,
+            MandateStatus.CLOSED,
+        )
         if (mandate.mandateType != MandateType.LISTING || !listed) return null
         val agentId = mandate.agentId ?: return null
         return lookup("listing of mandate ${mandate.id}") { listingClient.findIdByMandate(mandate.id, agentId) }

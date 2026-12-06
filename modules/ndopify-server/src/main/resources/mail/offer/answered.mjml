@@ -33,6 +33,17 @@
                     <strong>{{offer_number}}</strong> pour le bien <strong>{{listing_title}}</strong>. L'offre a expiré.
                 </mj-text>
                 {{/expired}}
+                {{#owner_approved}}
+                <mj-text>
+                    {{#listing_side}}Votre client a accepté{{/listing_side}}{{^listing_side}}Le propriétaire a accepté{{/listing_side}} l'offre n° <strong>{{offer_number}}</strong> pour le bien <strong>{{listing_title}}</strong>. Les deux mandats passent sous offre.
+                </mj-text>
+                {{/owner_approved}}
+                {{#owner_refused}}
+                <mj-text>
+                    {{#listing_side}}Votre client a refusé{{/listing_side}}{{^listing_side}}Le propriétaire a refusé{{/listing_side}} l'offre n° <strong>{{offer_number}}</strong> pour le bien <strong>{{listing_title}}</strong>. L'offre est close.
+                    {{#relayed}}<br/>Le refus a été relayé par l'agent du bien.{{/relayed}}
+                </mj-text>
+                {{/owner_refused}}
 
                 <mj-text>
                     Retrouvez l'offre pour la suite.

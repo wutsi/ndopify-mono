@@ -6,8 +6,10 @@ import com.wutsi.ndopify.error.dto.ErrorResponse
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureCheck
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.SignOfferRequest
 import org.junit.jupiter.api.BeforeEach
@@ -113,6 +115,48 @@ class NdOfferClientTest {
         client.refuse(linkId, request)
 
         server.verify()
+    }
+
+    @Test
+    fun approve() {
+        val request = SignOfferRequest(contentHash = hash, ipAddress = "41.202.1.2", userAgent = "Mozilla/5.0")
+        server.expect(requestTo("http://localhost:8080/v1/offers/links/$linkId/approve"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json(json.writeValueAsString(request)))
+            .andRespond(withSuccess())
+
+        client.approve(linkId, request)
+
+        server.verify()
+    }
+
+    @Test
+    fun `approve - conflict is thrown`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/links/$linkId/approve"))
+            .andRespond(errorBody(HttpStatus.CONFLICT, ErrorCode.OFFER_NOT_WITH_OWNER))
+
+        assertFailsWith<HttpClientErrorException.Conflict> { client.approve(linkId, SignOfferRequest()) }
+    }
+
+    @Test
+    fun `refuse by owner`() {
+        val request = OwnerRefuseOfferRequest(hash, "41.202.1.2", "Mozilla/5.0", OfferRefusalReason.PRICE, "Trop cher")
+        server.expect(requestTo("http://localhost:8080/v1/offers/links/$linkId/refuse-owner"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json(json.writeValueAsString(request)))
+            .andRespond(withSuccess())
+
+        client.refuseByOwner(linkId, request)
+
+        server.verify()
+    }
+
+    @Test
+    fun `refuse by owner - conflict is thrown`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/links/$linkId/refuse-owner"))
+            .andRespond(errorBody(HttpStatus.CONFLICT, ErrorCode.OFFER_CONTENT_MISMATCH))
+
+        assertFailsWith<HttpClientErrorException.Conflict> { client.refuseByOwner(linkId, OwnerRefuseOfferRequest()) }
     }
 
     @Test

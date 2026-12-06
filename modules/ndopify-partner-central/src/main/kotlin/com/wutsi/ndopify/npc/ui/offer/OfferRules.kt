@@ -12,6 +12,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.Money
@@ -141,14 +142,31 @@ object OfferRules {
 
     /**
      * The badge of [status], as the approved 2026-12-05 prototype tones them (DESIGN.md *Status badges*): `Brouillon`,
-     * `Attente client` and `Retirée` are `neutral` (nothing for the agent to do), `À transmettre`, `Refusée par votre
-     * client` and `Expirée` are `warning` (the agent's next move). An unknown status reads as a draft.
+     * `Attente client`, `Retirée` and the owner's answer or a competing closure on the listing side are `neutral`
+     * (nothing for that side to do); `À transmettre`, `Refusée par votre client` and `Expirée` are `warning` (A's next
+     * move). The owner's refusal is `warning` on A's side, which may offer again, and `neutral` on B's
+     * ([forListing]). An unknown status reads as a draft.
      */
-    fun tag(status: OfferStatus): MandateRules.Tag = TAGS[status] ?: TAGS.getValue(OfferStatus.DRAFT)
+    fun tag(status: OfferStatus, forListing: Boolean = false): MandateRules.Tag = when (status) {
+        OfferStatus.OWNER_REFUSED -> if (forListing) {
+            MandateRules.Tag("Refusée", "neutral")
+        } else {
+            MandateRules.Tag("Refusée", "warning")
+        }
+        else -> TAGS[status] ?: TAGS.getValue(OfferStatus.DRAFT)
+    }
+
+    /** A refusal's reason as the approved prototype words it; an unknown one reads *Autre*. */
+    fun reasonLabel(reason: OfferRefusalReason?): String = when (reason) {
+        OfferRefusalReason.PRICE -> "Prix"
+        OfferRefusalReason.TERMS -> "Conditions"
+        OfferRefusalReason.PROPERTY_UNAVAILABLE -> "Bien indisponible"
+        else -> "Autre"
+    }
 
     /**
-     * An open offer — a draft, one awaiting the buyer or signed by him — holds its property: the match card offers no
-     * new offer. A closed one (refused, withdrawn, expired) frees it.
+     * An open offer — a draft, one awaiting the buyer, signed by him, with the listing's agent or the owner — holds
+     * its property: the match card offers no new offer. A closed one frees it, except when an acceptance closed it.
      */
     fun open(status: OfferStatus): Boolean = status in OPEN
 
@@ -196,9 +214,19 @@ object OfferRules {
             OfferStatus.BUYER_REFUSED to MandateRules.Tag("Refusée par votre client", "warning"),
             OfferStatus.WITHDRAWN to MandateRules.Tag("Retirée", "neutral"),
             OfferStatus.EXPIRED to MandateRules.Tag("Expirée", "warning"),
+            OfferStatus.WITH_AGENT to MandateRules.Tag("Chez l'agent du bien", "info"),
+            OfferStatus.WITH_OWNER to MandateRules.Tag("Chez le propriétaire", "info"),
+            OfferStatus.OWNER_APPROVED to MandateRules.Tag("Acceptée", "success"),
+            OfferStatus.CLOSED_BY_ACCEPTANCE to MandateRules.Tag("Refusée", "neutral"),
         )
 
-    private val OPEN = setOf(OfferStatus.DRAFT, OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED)
+    private val OPEN = setOf(
+        OfferStatus.DRAFT,
+        OfferStatus.AWAITING_BUYER,
+        OfferStatus.BUYER_SIGNED,
+        OfferStatus.WITH_AGENT,
+        OfferStatus.WITH_OWNER,
+    )
 
     // A rental's rent, a sale's price: only one is filled by the prefill.
     private fun amount(form: OfferForm): Long =

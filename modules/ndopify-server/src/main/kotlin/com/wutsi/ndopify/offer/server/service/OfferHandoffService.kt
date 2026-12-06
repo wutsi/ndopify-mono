@@ -1,0 +1,239 @@
+package com.wutsi.ndopify.offer.server.service
+
+import com.wutsi.ndopify.contract.server.service.ContractSignerService
+import com.wutsi.ndopify.customer.server.service.CustomerService
+import com.wutsi.ndopify.error.dto.Error
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.error.dto.Parameter
+import com.wutsi.ndopify.error.dto.ParameterType
+import com.wutsi.ndopify.error.server.exception.BadRequestException
+import com.wutsi.ndopify.error.server.exception.ConflictException
+import com.wutsi.ndopify.error.server.exception.NotFoundException
+import com.wutsi.ndopify.listing.dto.ListingStatus
+import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.service.MandateService
+import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
+import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
+import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
+import com.wutsi.ndopify.offer.server.dao.OfferRepository
+import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
+import com.wutsi.ndopify.offer.server.domain.OfferEntity
+import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
+import com.wutsi.ndopify.offer.server.event.OfferAnsweredEvent
+import com.wutsi.ndopify.offer.server.event.OfferForwardedEvent
+import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
+import com.wutsi.ndopify.offer.server.event.OfferTransmittedEvent
+import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
+import jakarta.transaction.Transactional
+import org.springframework.context.ApplicationEventPublisher
+import org.springframework.stereotype.Service
+import java.time.Clock
+import java.util.Date
+
+/**
+ * The offer's handoff: the search agent (A) hands a buyer-signed offer to the listing's agent (B), who transmits it to
+ * the owner, or A hands it straight to the owner when he is also the listing's agent ([forward]'s collapse). B may
+ * also relay the refusal the owner gave on the phone ([relayRefusal]).
+ *
+ * Nothing is written on a refusal. Every transition locks the offer first ([OfferRepository.findByIdForUpdate]), so
+ * two handoffs of one offer run one after the other and the second sees the first. The listing mandate is loaded after
+ * that lock, the #515 `OfferSendService` pattern: the offer's own row is the one that must not be read stale.
+ */
+@Service
+class OfferHandoffService(
+    private val dao: OfferRepository,
+    private val signatureDao: OfferSignatureRepository,
+    private val mandateService: MandateService,
+    private val access: OfferAccessService,
+    private val customerService: CustomerService,
+    private val signerService: ContractSignerService,
+    private val notifier: OfferHandoffNotifier,
+    private val mailet: OfferTransmittedMailet,
+    private val eventPublisher: ApplicationEventPublisher,
+    private val clock: Clock,
+) {
+    companion object {
+        const val MAX_COMMENT_LENGTH = 1000
+
+        /** The offer is over once the owner answered (or closed another way): B can no longer relay a refusal. */
+        private val RELAYABLE = setOf(OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER)
+    }
+
+    /**
+     * A forwards the buyer-signed offer to B. When A is also the listing's agent, the offer goes straight to the owner
+     * instead ([WITH_OWNER], `transmittedAt`, the owner's `e-signature` access, [OfferTransmittedEvent]), with no B
+     * notification. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] (the search agent only, never an admin), 409
+     * [ErrorCode.OFFER_NOT_BUYER_SIGNED], 409 [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), 409
+     * [ErrorCode.MANDATE_NOT_APPROVED] (the search or the listing mandate), 409 [ErrorCode.LISTING_NOT_PUBLISHED].
+     */
+    @Transactional
+    fun forward(id: Long, request: ForwardOfferRequest) {
+        val offer = lock(id)
+        val searchMandate = mandateService.findById(offer.mandate.id ?: -1)
+        access.ensureIsSearchAgent(offer)
+        if (offer.status != OfferStatus.BUYER_SIGNED) {
+            throw conflict(ErrorCode.OFFER_NOT_BUYER_SIGNED)
+        }
+        checkVersion(offer, request.version)
+        if (searchMandate.status != MandateStatus.APPROVED) {
+            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
+        }
+        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
+        if (listingMandate.status != MandateStatus.APPROVED) {
+            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
+        }
+        if (offer.listing.status != ListingStatus.PUBLISHED) {
+            throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
+        }
+
+        val now = Date(clock.millis())
+        if (offer.listing.agent.id == offer.mandate.agentId) {
+            val owner = customerService.findById(listingMandate.customerId)
+            signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
+            val saved = dao.save(offer.copy(status = OfferStatus.WITH_OWNER, transmittedAt = now, modifiedAt = now))
+            eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        } else {
+            val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
+            eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        }
+    }
+
+    /**
+     * B transmits the offer he received to the owner: [WITH_OWNER], `transmittedAt`, the owner gets `e-signature`
+     * access and is e-mailed once committed ([OfferTransmittedEvent]). Errors, in order: 404
+     * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the listing's
+     * agent only, never an admin), 409 [ErrorCode.OFFER_NOT_WITH_AGENT], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 409
+     * [ErrorCode.MANDATE_NOT_APPROVED] (the listing mandate), 409 [ErrorCode.LISTING_NOT_PUBLISHED].
+     */
+    @Transactional
+    fun transmit(id: Long, request: TransmitOfferRequest) {
+        val offer = lock(id)
+        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
+        access.ensureIsListingAgent(offer)
+        if (offer.status != OfferStatus.WITH_AGENT) {
+            throw conflict(ErrorCode.OFFER_NOT_WITH_AGENT)
+        }
+        checkVersion(offer, request.version)
+        if (listingMandate.status != MandateStatus.APPROVED) {
+            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
+        }
+        if (offer.listing.status != ListingStatus.PUBLISHED) {
+            throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
+        }
+
+        val owner = customerService.findById(listingMandate.customerId)
+        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
+        val now = Date(clock.millis())
+        val saved = dao.save(offer.copy(status = OfferStatus.WITH_OWNER, transmittedAt = now, modifiedAt = now))
+        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+    }
+
+    /**
+     * B relays the refusal the owner gave on the phone: one [OfferSignatureEntity] as the owner's refusal, marked
+     * [OfferSignatureEntity.relayed] with B's id and name (no hash, salt, QR code, IP nor user agent), the offer
+     * [OWNER_REFUSED] with `closedAt`, and [OfferAnsweredEvent] ([OfferOwnerOutcome.OWNER_REFUSED]). Errors, in order:
+     * 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the
+     * listing's agent only, never an admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless the offer is `WITH_AGENT` or
+     * `WITH_OWNER`, 409 [ErrorCode.OFFER_VERSION_CONFLICT], then 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `reason`
+     * ([OfferRefusalReason.UNKNOWN]) and on `comment` (over 1 000 characters). Nothing is written on a refusal.
+     */
+    @Transactional
+    fun relayRefusal(id: Long, request: RelayOfferRefusalRequest) {
+        val offer = lock(id)
+        access.ensureIsListingAgent(offer)
+        if (offer.status !in RELAYABLE) {
+            throw conflict(ErrorCode.OFFER_NOT_RELAYABLE)
+        }
+        checkVersion(offer, request.version)
+        if (request.reason == OfferRefusalReason.UNKNOWN) {
+            throw invalid("reason")
+        }
+        val comment = request.comment?.trim()?.ifEmpty { null }
+        if ((comment?.length ?: 0) > MAX_COMMENT_LENGTH) {
+            throw invalid("comment")
+        }
+
+        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
+        val owner = customerService.findById(listingMandate.customerId)
+        val agent = offer.listing.agent
+        val now = Date(clock.millis())
+        signatureDao.save(
+            OfferSignatureEntity(
+                offerId = offer.id!!,
+                role = OfferSignatureRole.OWNER,
+                decision = OfferSignatureDecision.REFUSED,
+                partyId = owner.party.id ?: -1,
+                legalName = owner.party.fullName(),
+                legalEmail = owner.party.email,
+                decidedAt = now,
+                reason = request.reason,
+                comment = comment,
+                relayed = true,
+                relayedByAgentId = agent.id,
+                relayedByName = agent.party.fullName(),
+            )
+        )
+        val closed = dao.save(offer.copy(status = OfferStatus.OWNER_REFUSED, closedAt = now, modifiedAt = now))
+        eventPublisher.publishEvent(
+            OfferAnsweredEvent(
+                offerId = closed.id!!,
+                tenantId = closed.tenantId!!,
+                outcome = OfferOwnerOutcome.OWNER_REFUSED,
+                relayed = true,
+            )
+        )
+    }
+
+    /**
+     * Tells B that a forwarded offer reached him, once the forward is committed ([OfferHandoffNotifier]). Returns
+     * whether he was told: nothing for an unknown offer nor one no longer `WITH_AGENT`. Called with `TenantContext`
+     * set.
+     */
+    @Transactional
+    fun notifyForwarded(offerId: Long): Boolean {
+        val offer = dao.findById(offerId).orElse(null) ?: return false
+        if (offer.status != OfferStatus.WITH_AGENT) {
+            return false
+        }
+        return notifier.forwarded(offer)
+    }
+
+    /**
+     * E-mails the owner his offer's link, once the handoff is committed ([OfferTransmittedMailet]). Returns whether
+     * it was sent: nothing for an unknown offer nor one no longer `WITH_OWNER`. Called with `TenantContext` set.
+     */
+    @Transactional
+    fun notifyTransmitted(offerId: Long): Boolean {
+        val offer = dao.findById(offerId).orElse(null) ?: return false
+        if (offer.status != OfferStatus.WITH_OWNER) {
+            return false
+        }
+        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
+        val owner = customerService.findById(listingMandate.customerId)
+        return mailet.send(offer, listingMandate, owner, offer.listing.agent)
+    }
+
+    private fun lock(id: Long): OfferEntity =
+        dao.findByIdForUpdate(id) ?: throw NotFoundException(Error(code = ErrorCode.OFFER_NOT_FOUND))
+
+    private fun checkVersion(offer: OfferEntity, version: Long) {
+        if (version != (offer.version ?: 0)) {
+            throw conflict(ErrorCode.OFFER_VERSION_CONFLICT)
+        }
+    }
+
+    private fun conflict(code: String): ConflictException = ConflictException(Error(code = code))
+
+    // The parameter's name only, never its value: a refusal reason or a comment
+    private fun invalid(name: String): BadRequestException = BadRequestException(
+        Error(
+            code = ErrorCode.HTTP_INVALID_PARAMETER,
+            parameter = Parameter(name = name, type = ParameterType.PARAMETER_TYPE_PAYLOAD),
+        )
+    )
+}

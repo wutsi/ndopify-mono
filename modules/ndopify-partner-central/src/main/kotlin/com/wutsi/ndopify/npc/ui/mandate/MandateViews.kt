@@ -10,6 +10,7 @@ import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.mandate.dto.TitleDocumentType
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -68,6 +69,7 @@ object MandateViews {
         deal: MandateDeal? = null,
         coBrokerage: CoBrokerage? = null,
         listingPublished: Boolean = false,
+        acceptedOffer: OfferSummary? = null,
     ): MandateView {
         fun format(date: Date?): String? = date?.let { formatter.date(it) }
 
@@ -75,7 +77,12 @@ object MandateViews {
         val ended = status in ENDED
         val requestedAt = MandateRules.requestedAt(contract)
         val deadline = contract?.signatureDeadline
-        val current = if (ended) STEPS.size - 1 else STEPS.indexOf(status).coerceAtLeast(0)
+        // A mandate parked under offer stays on its approval step: the acceptance parks it, it doesn't close it.
+        val current = if (ended) {
+            STEPS.size - 1
+        } else {
+            STEPS.indexOf(if (status == MandateStatus.UNDER_OFFER) MandateStatus.APPROVED else status).coerceAtLeast(0)
+        }
         val dates = listOf(accepted?.modifiedAt, requestedAt, mandate.approvedAt, mandate.closedAt)
         val steps = STEPS.mapIndexed { i, step ->
             StepView(
@@ -177,6 +184,28 @@ object MandateViews {
                 ?.let { rate -> commission(mandate, rate, formatter) },
             commissionHint = commissionRate
                 ?.let { commissionHint(mandate) },
+            underOffer = underOffer(mandate, acceptedOffer, formatter),
+        )
+    }
+
+    /** The accepted offer that parked the mandate, when the page's offer thread carries it; null otherwise. */
+    private fun underOffer(
+        mandate: Mandate,
+        acceptedOffer: OfferSummary?,
+        formatter: TenantFormatter,
+    ): UnderOfferView? {
+        if (mandate.status != MandateStatus.UNDER_OFFER || acceptedOffer == null) return null
+        val href = if (mandate.mandateType == MandateType.LISTING) {
+            "/mandates/${mandate.id}/offers-received/${acceptedOffer.id}"
+        } else {
+            "/offers/${acceptedOffer.id}"
+        }
+        return UnderOfferView(
+            offerId = acceptedOffer.id,
+            number = acceptedOffer.number,
+            href = href,
+            buyerSignedAt = acceptedOffer.buyerSignedAt?.let { formatter.date(it) },
+            ownerDecidedAt = acceptedOffer.ownerDecidedAt?.let { formatter.date(it) },
         )
     }
 

@@ -13,6 +13,8 @@ import com.wutsi.ndopify.mandate.server.service.document.DocumentDataCodec
 import com.wutsi.ndopify.mandate.server.service.document.LandTitle
 import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.match.server.domain.MatchEntity
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -272,6 +274,89 @@ class OfferMapperTest {
         assertEquals("OFF-2026-000001", check.offerNumber)
         assertEquals("Synthetic Customer", check.legalName)
         assertEquals(Date(7000), check.signedAt)
+    }
+
+    @Test
+    fun `toOffer maps the handoff, the closure and the caller's role`() {
+        val closed = entity().copy(
+            status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+            forwardedAt = Date(3000),
+            transmittedAt = Date(4000),
+            closedAt = Date(5000),
+            closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+        )
+
+        val offer = mapper.toOffer(closed, emptyList(), withDocumentIds = false, callerRole = OfferSignatureRole.OWNER)
+
+        assertEquals(OfferStatus.CLOSED_BY_ACCEPTANCE, offer.status)
+        assertEquals(Date(3000), offer.forwardedAt)
+        assertEquals(Date(4000), offer.transmittedAt)
+        assertEquals(Date(5000), offer.closedAt)
+        assertEquals(OfferCloseReason.OTHER_OFFER_ACCEPTED, offer.closeReason)
+        assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
+    }
+
+    @Test
+    fun `toSignature maps a refusal's reason and its relay`() {
+        val relayed = answer(OfferSignatureDecision.REFUSED).copy(
+            reason = OfferRefusalReason.PRICE,
+            relayed = true,
+            relayedByAgentId = 30L,
+            relayedByName = "John Doe",
+        )
+
+        val signature = mapper.toSignature(relayed, "https://sign.ndopify.com")
+
+        assertEquals(OfferRefusalReason.PRICE, signature.reason)
+        assertTrue(signature.relayed)
+        assertEquals("John Doe", signature.relayedBy)
+        assertEquals("Trop cher", signature.comment)
+    }
+
+    @Test
+    fun `toSignature gives an owner's own refusal no relay`() {
+        val own = answer(OfferSignatureDecision.REFUSED).copy(reason = OfferRefusalReason.TERMS)
+
+        val signature = mapper.toSignature(own, null)
+
+        assertEquals(OfferRefusalReason.TERMS, signature.reason)
+        assertFalse(signature.relayed)
+        assertNull(signature.relayedBy)
+    }
+
+    @Test
+    fun `toSummary maps the buyer's name, the answers and the closure`() {
+        val buyer = answer(OfferSignatureDecision.SIGNED).copy(role = OfferSignatureRole.BUYER, decidedAt = Date(7000))
+        val owner = answer(OfferSignatureDecision.REFUSED).copy(
+            role = OfferSignatureRole.OWNER,
+            decidedAt = Date(8000),
+            reason = OfferRefusalReason.PRICE,
+        )
+
+        val summary = mapper.toSummary(
+            entity().copy(closedAt = Date(9000), closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER),
+            customerName = "Synthetic Customer",
+            signatures = listOf(buyer, owner),
+        )
+
+        assertEquals("Synthetic Customer", summary.customerName)
+        assertEquals(Date(7000), summary.buyerSignedAt)
+        assertEquals(OfferSignatureDecision.REFUSED, summary.ownerDecision)
+        assertEquals(Date(8000), summary.ownerDecidedAt)
+        assertEquals(Date(9000), summary.closedAt)
+        assertEquals(OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER, summary.closeReason)
+    }
+
+    @Test
+    fun `toSummary never reads a buyer refusal as a signature date`() {
+        val buyer = answer(OfferSignatureDecision.REFUSED).copy(role = OfferSignatureRole.BUYER, decidedAt = Date(7000))
+
+        val summary = mapper.toSummary(entity(), customerName = "Other Customer", signatures = listOf(buyer))
+
+        assertEquals("Other Customer", summary.customerName)
+        assertNull(summary.buyerSignedAt)
+        assertEquals(OfferSignatureDecision.UNKNOWN, summary.ownerDecision)
+        assertNull(summary.ownerDecidedAt)
     }
 
     // Both kinds of answer carry every column, to show what each mapping drops

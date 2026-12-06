@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.offer.server.domain
 
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import jakarta.persistence.Entity
@@ -45,6 +46,14 @@ data class OfferSignatureEntity(
     val qrCodeUrl: String? = null,
 
     val comment: String? = null,
+
+    /** Why the customer refused; null for a signature, or a refusal with no reason. */
+    val reason: OfferRefusalReason? = null,
+
+    /** A refusal the listing's agent declared on the owner's behalf, instead of the owner's own answer. */
+    val relayed: Boolean = false,
+    val relayedByAgentId: Long? = null,
+    val relayedByName: String? = null,
 
     val createdAt: Date = Date(),
 )

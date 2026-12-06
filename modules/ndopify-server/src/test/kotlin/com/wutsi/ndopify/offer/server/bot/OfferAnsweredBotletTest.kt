@@ -17,8 +17,11 @@ import com.wutsi.ndopify.listing.server.bot.ListingTelegramSender
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.server.domain.OfferAnswerSide
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
+import com.wutsi.ndopify.offer.server.event.OfferAnsweredOutcome
+import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.telegram.model.TelegramButton
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -31,7 +34,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** The agent's Telegram message: the buyer, the outcome, the offer's number and the property; never a figure. */
+/** The agent's Telegram message: the outcome, the offer's number and the property, never a figure nor a contact. */
 class OfferAnsweredBotletTest {
     private val tenantService = mock<TenantService>()
     private val locationService = mock<LocationService>()
@@ -48,6 +51,7 @@ class OfferAnsweredBotletTest {
     )
     private val listing = ListingEntity(
         id = 107L,
+        mandate = MandateEntity(id = 20L),
         title = "Small apartment",
         listingType = ListingType.RENTAL,
         propertyType = PropertyType.APARTMENT,
@@ -74,6 +78,7 @@ class OfferAnsweredBotletTest {
         whatsappNumber = "+237600000001",
     )
     private val agent = AgentEntity(id = 20L, party = PartyEntity(id = 200L, firstName = "Kim", lastName = "Possible"))
+    private val listingAgent = AgentEntity(id = 30L, party = PartyEntity(id = 300L, firstName = "John", lastName = "Doe"))
 
     @BeforeTest
     fun setUp() {
@@ -113,17 +118,68 @@ class OfferAnsweredBotletTest {
     }
 
     @Test
+    fun `an owner approval to the search agent`() {
+        botlet.send(offer, OfferOwnerOutcome.OWNER_APPROVED, customer, agent, 1000L)
+
+        assertEquals("✅ Le propriétaire a accepté l'offre n° OFF-2026-000100 : Small apartment", text())
+        // No WhatsApp button: A does not contact the owner on the phone
+        assertEquals(
+            listOf(TelegramButton("Voir l'offre", url = "https://partner.ndopify.com/offers/5001")),
+            buttons(),
+        )
+    }
+
+    @Test
+    fun `a relayed refusal to the search agent`() {
+        botlet.send(offer, OfferOwnerOutcome.OWNER_REFUSED, customer, agent, 1000L, relayed = true)
+
+        assertEquals(
+            "❌ Le propriétaire a refusé l'offre n° OFF-2026-000100 : Small apartment " +
+                "(refus relayé par l'agent du bien)",
+            text(),
+        )
+    }
+
+    @Test
+    fun `an owner approval to the listing agent links his received offers`() {
+        botlet.send(offer, OfferOwnerOutcome.OWNER_APPROVED, customer, listingAgent, 1000L, OfferAnswerSide.LISTING)
+
+        assertEquals("✅ Votre client a accepté l'offre n° OFF-2026-000100 : Small apartment", text())
+        assertEquals(
+            listOf(
+                TelegramButton(
+                    "Voir l'offre",
+                    url = "https://partner.ndopify.com/mandates/20/offers-received/5001",
+                ),
+            ),
+            buttons(),
+        )
+    }
+
+    @Test
+    fun `an owner refusal to the listing agent`() {
+        botlet.send(offer, OfferOwnerOutcome.OWNER_REFUSED, customer, listingAgent, 1000L, OfferAnswerSide.LISTING)
+
+        assertEquals("❌ Votre client a refusé l'offre n° OFF-2026-000100 : Small apartment", text())
+    }
+
+    @Test
     fun `no figure nor comment`() {
-        OfferAnswerOutcome.entries.forEach { outcome ->
+        val outcomes: List<OfferAnsweredOutcome> = OfferAnswerOutcome.entries + OfferOwnerOutcome.entries
+        outcomes.forEach { outcome ->
             botlet.send(offer, outcome, customer, agent, 1000L)
         }
 
         val captor = argumentCaptor<String>()
-        verify(sender, times(3)).send(eq(1000L), eq(listing), captor.capture(), any())
+        verify(sender, times(outcomes.size)).send(eq(1000L), eq(listing), captor.capture(), any())
         captor.allValues.forEach { message ->
             listOf("150", "180", "K/mois", "FCFA", "Offre synthetique", "+237").forEach { word ->
                 assertFalse(message.contains(word), "no '$word' in: $message")
             }
+        }
+        // An owner outcome never names the buyer
+        captor.allValues.filter { message -> message.contains("propriétaire") }.forEach { message ->
+            assertFalse(message.contains("Ray Sponsible"), "no buyer name in: $message")
         }
     }
 

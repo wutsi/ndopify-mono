@@ -6,6 +6,7 @@ import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferSignatureCheck
+import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.SignOfferRequest
 import org.springframework.beans.factory.annotation.Value
@@ -15,10 +16,11 @@ import org.springframework.web.client.RestClient
 import org.springframework.web.client.body
 
 /**
- * Client for the ndopify-server offer endpoints the buyer's page and the public check use: the offer behind a buyer's
- * link (`/v1/offers/links/{linkId}`), its signature or refusal, and the check of a signature. ndopify-server decides who
- * may read, sign or refuse (an `e-signature` token whose party is the search mandate customer's): this client only
- * forwards the signer's token, and the tenant (`X-Tenant-ID`, see `RestConfiguration`).
+ * Client for the ndopify-server offer endpoints the offer page and the public check use: the offer behind a link
+ * (`/v1/offers/links/{linkId}`), the buyer's signature or refusal, the owner's approval or refusal, and the check of a
+ * signature. ndopify-server decides who may read or answer (an `e-signature` token whose party is the buyer's or the
+ * listing mandate customer's): this client only forwards the caller's token, and the tenant (`X-Tenant-ID`, see
+ * `RestConfiguration`).
  */
 @Service
 class NdOfferClient(
@@ -31,8 +33,9 @@ class NdOfferClient(
         .build()
 
     /**
-     * The frozen offer behind [linkId], with its content hash; null on a 404 (an unknown link, a draft, another
-     * tenant's). A 403 `OFFER_ACCESS_DENIED` (the link is someone else's) is thrown.
+     * The frozen offer behind [linkId], with its content hash and the caller's role; null on a 404 (an unknown link, a
+     * draft, another tenant's). A 403 `OFFER_ACCESS_DENIED` (the link is someone else's, or the owner's before the
+     * transmit) is thrown.
      */
     fun getByLink(linkId: String): Offer? =
         try {
@@ -56,6 +59,23 @@ class NdOfferClient(
     fun refuse(linkId: String, request: RefuseOfferRequest) {
         rest.post()
             .uri("/v1/offers/links/{linkId}/refuse", linkId)
+            .body(request)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    fun approve(linkId: String, request: SignOfferRequest) {
+        rest.post()
+            .uri("/v1/offers/links/{linkId}/approve", linkId)
+            .body(request)
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /** The owner's refusal; `/refuse-owner`, since `/refuse` is the buyer's and takes another request. */
+    fun refuseByOwner(linkId: String, request: OwnerRefuseOfferRequest) {
+        rest.post()
+            .uri("/v1/offers/links/{linkId}/refuse-owner", linkId)
             .body(request)
             .retrieve()
             .toBodilessEntity()

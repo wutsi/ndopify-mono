@@ -81,6 +81,21 @@ data class MandateView(
 
     /** The mandate's co-brokerage share and estimate; null when the read failed (no section then). */
     val coBrokerage: CoBrokerageView? = null,
+
+    /** A mandate parked under offer: the accepted offer, its number and both answer dates; null otherwise. */
+    val underOffer: UnderOfferView? = null,
+)
+
+/**
+ * The accepted offer that parked a mandate under offer (#516): its number, the page that follows it, and the buyer's
+ * and the owner's answer dates (dates only). The listing stays published and visitable.
+ */
+data class UnderOfferView(
+    val offerId: Long,
+    val number: String,
+    val href: String,
+    val buyerSignedAt: String?,
+    val ownerDecidedAt: String?,
 )
 
 /** The *Co-courtage* section: the row's parts, and whether the agent may still change it. */

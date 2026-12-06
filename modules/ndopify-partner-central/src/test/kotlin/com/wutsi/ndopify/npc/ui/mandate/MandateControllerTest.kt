@@ -57,6 +57,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.ACCEPTED
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.APPROVED
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
 import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.PENDING
+import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.date
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures
 import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
@@ -1849,5 +1850,109 @@ class MandateControllerTest {
         val section = model(result)["ownershipSection"] as OwnershipSectionView
         assertTrue(section.unavailable)
         assertEquals("mandate", result.modelAndView!!.viewName)
+    }
+
+    // #516: a listing mandate's Offres reçues, and both mandates under offer.
+
+    private fun receivedSummary(
+        status: OfferStatus,
+        id: Long = 8010,
+        closeReason: com.wutsi.ndopify.offer.dto.OfferCloseReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.UNKNOWN,
+    ) = OfferSummary(
+        id = id,
+        number = "OFF-2026-000042",
+        mandateId = 204,
+        matchId = 9001,
+        listingId = 501,
+        status = status,
+        listingType = ListingType.RENTAL,
+        price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+        customerName = "Ariane Tchouta",
+        buyerSignedAt = date("2026-12-10T09:14:00Z"),
+        ownerDecision = when (status) {
+            OfferStatus.OWNER_APPROVED -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.SIGNED
+            OfferStatus.OWNER_REFUSED -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.REFUSED
+            else -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.UNKNOWN
+        },
+        ownerDecidedAt = if (status == OfferStatus.OWNER_APPROVED || status == OfferStatus.OWNER_REFUSED) {
+            date("2026-12-11T10:00:00Z")
+        } else {
+            null
+        },
+        modifiedAt = date("2026-12-10T09:14:00Z"),
+        closeReason = closeReason,
+    )
+
+    @Test
+    fun `an approved listing mandate shows Offres recues`() {
+        publishedListing()
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(result)["offerSection"])
+        val section = model(result)["receivedOfferSection"]
+            as com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
+        assertEquals(1, section.rows.size)
+        assertEquals("/mandates/201/offers-received/8010", section.rows.single().href)
+        assertEquals(8010L, section.next?.id)
+        verify(offerClient).searchByListingMandate(201L)
+        verify(offerClient, never()).search(anyLong())
+    }
+
+    @Test
+    fun `an unreadable received thread leaves the section unavailable and the page usable`() {
+        publishedListing()
+        doThrow(ResourceAccessException("down")).whenever(offerClient).searchByListingMandate(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val section = model(result)["receivedOfferSection"]
+            as com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
+        assertTrue(section.unavailable)
+        assertEquals("mandate", result.modelAndView!!.viewName)
+        assertEquals(201L, mandate(result).id)
+    }
+
+    @Test
+    fun `an under-offer search reads its accepted offer and names it`() {
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val view = mandate(result)
+        assertEquals(MandateStatus.UNDER_OFFER, view.status)
+        assertEquals(MandateRules.Tag("Sous offre", "success"), view.tag)
+        assertEquals("OFF-2026-000042", view.underOffer?.number)
+        assertEquals("/offers/8010", view.underOffer?.href)
+        assertEquals("10 déc. 2026", view.underOffer?.buyerSignedAt)
+        assertEquals("11 déc. 2026", view.underOffer?.ownerDecidedAt)
+        assertNull(model(result)["matchSection"])
+    }
+
+    @Test
+    fun `an under-offer listing mandate names its accepted offer too`() {
+        publishedListing()
+        doReturn(listingMandate.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).searchByListingMandate(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertEquals("OFF-2026-000042", mandate(result).underOffer?.number)
+        assertEquals("/mandates/201/offers-received/8010", mandate(result).underOffer?.href)
+    }
+
+    @Test
+    fun `a search under offer offers no new offer on its match cards`() {
+        val under = APPROVED.copy(status = MandateStatus.UNDER_OFFER)
+        doReturn(under).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED))).whenever(offerClient).search(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val cards = model(result)["matchOffers"] as Map<*, *>
+        assertFalse((cards[9001L] as MatchOfferCardView).reofferable)
+        assertNull(model(result)["matchSection"])
     }
 }

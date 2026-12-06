@@ -229,5 +229,68 @@ class NdOfferClientTest {
         server.verify()
     }
 
+    // #516: the handoff, the own-inventory transmission and the relayed refusal.
+
+    @Test
+    fun forward() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/forward"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"version": 4}"""))
+            .andRespond(withSuccess())
+
+        client.forward(8002, 4)
+
+        server.verify()
+    }
+
+    @Test
+    fun transmit() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/transmit"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(content().json("""{"version": 4}"""))
+            .andRespond(withSuccess())
+
+        client.transmit(8002, 4)
+
+        server.verify()
+    }
+
+    @Test
+    fun `relay refusal`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/relay-refusal"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(
+                content().json(
+                    """
+                    {
+                      "version": 4,
+                      "reason": "TERMS",
+                      "comment": "Le propriétaire veut un bail de 2 ans."
+                    }
+                    """,
+                ),
+            )
+            .andRespond(withSuccess())
+
+        client.relayRefusal(8002, 4, com.wutsi.ndopify.offer.dto.OfferRefusalReason.TERMS, "Le propriétaire veut un bail de 2 ans.")
+
+        server.verify()
+    }
+
+    @Test
+    fun `search by listing mandate`() {
+        val offers = listOf(
+            OfferSummary(id = 8002, number = "OFF-2026-000042", mandateId = 204, matchId = 9008, status = OfferStatus.BUYER_SIGNED),
+        )
+        server.expect(requestTo("http://localhost:8080/v1/offers?listing-mandate-id=203&limit=100"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess(json(SearchOfferResponse(offers, total = 1)), MediaType.APPLICATION_JSON))
+
+        val found = client.searchByListingMandate(203)
+
+        server.verify()
+        assertEquals(listOf(8002L), found.map { it.id })
+    }
+
     private fun json(value: Any): String = JsonMapper.builder().build().writeValueAsString(value)
 }

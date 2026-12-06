@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/*
+  The *Offres reçues* thread of a LISTING mandate (#516): the offers received on its listing, newest first, each
+  opening B's page (`offer/received.html`). One row per offer: its linked number and short price, the buyer's name,
+  B's badge and the step's date; an acceptance and a competing closure add their sentence. The newest offer with the
+  listing's agent is the section's next action (*Ouvrir et transmettre*). "section" is the ReceivedOfferSectionView,
+  "mandateId" the listing mandate's id; an unavailable read says so and is never "Aucune offre".
+*/-->
+<section th:fragment="offers(section, mandateId)" class="home-section offers" aria-labelledby="offers-title"
+         data-offers-received-section>
+    <div class="section-head">
+        <div class="section-head__title">
+            <h2 id="offers-title">Offres reçues</h2>
+        </div>
+    </div>
+
+    <div class="alert alert--warning" th:if="${section.unavailable}" data-offers-received-unavailable>
+        <svg th:replace="~{fragments/icon :: warning}"></svg>
+        <div>
+            <p class="alert__title">Offres indisponibles</p>
+            <p>Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page.</p>
+            <p><a th:href="@{/mandates/{id}(id=${mandateId})}">Recharger</a></p>
+        </div>
+    </div>
+
+    <p class="offers__intro" th:if="${!section.unavailable and !#lists.isEmpty(section.rows)}" data-offers-received-intro>Les
+        offres reçues sur votre annonce, de la plus récente à la plus ancienne. Transmettez au propriétaire celles qui
+        attendent sa réponse : il répond depuis le lien reçu par e-mail.</p>
+
+    <div class="offer-ending" th:if="${section.next != null}" data-received-next-panel>
+        <p>Une offre attend votre transmission.</p>
+        <a class="btn btn--primary" th:href="@{${section.next.url}}" data-received-next>Ouvrir et transmettre</a>
+    </div>
+
+    <ul class="offer-list" th:unless="${section.unavailable or #lists.isEmpty(section.rows)}"
+        data-offers-received-list>
+        <li class="offer-row" th:each="row : ${section.rows}" th:attr="data-received-offer-id=${row.id}">
+            <div class="offer-row__head">
+                <h3 class="offer-row__title"><a th:href="@{${row.href}}" data-received-offer-link
+                        th:text="|Offre n° ${row.number} · ${row.price}|">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h3>
+                <span th:class="|status-tag status-tag--${row.tag.style}|" th:text="${row.tag.label}"
+                      data-received-offer-tag>Chez l'agent du bien</span>
+            </div>
+            <p class="offer-row__facts" th:text="${row.dateLine}" data-received-offer-date>accord de l'acheteur le 10 déc.
+                2026</p>
+            <p class="offer-row__context">
+                <span th:if="${row.customerName}" data-received-offer-buyer
+                      th:text="${row.customerName}">Ariane Tchouta</span>
+            </p>
+            <p class="offer-row__answer" th:if="${row.answer}" th:text="${row.answer}"
+               data-received-offer-answer>Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste
+                visible et visitable.</p>
+        </li>
+    </ul>
+
+    <div class="assignments__empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
+         data-offers-received-empty>
+        <p>Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, prête à
+            être transmise à votre propriétaire.</p>
+    </div>
+</section>
+</body>
+</html>

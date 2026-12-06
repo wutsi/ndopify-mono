@@ -7,6 +7,7 @@ import com.wutsi.ndopify.error.dto.Parameter
 import com.wutsi.ndopify.error.dto.ParameterType
 import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.error.server.exception.ConflictException
+import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -59,6 +60,7 @@ class OfferService(
     private val listingService: ListingService,
     private val documentService: MandateDocumentService,
     private val access: MandateAccessService,
+    private val offerAccess: OfferAccessService,
     private val mapper: OfferMapper,
     private val numberGenerator: OfferNumberGenerator,
     private val tenantService: TenantService,
@@ -76,7 +78,8 @@ class OfferService(
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] (the mandate's agent only, never an admin), 409 [ErrorCode.MANDATE_NOT_APPROVED],
      * 409 [ErrorCode.MANDATE_NOT_SEARCH], 404 [ErrorCode.MATCH_NOT_FOUND] (unknown or of another mandate), 409
-     * [ErrorCode.MATCH_NOT_ACCEPTED], 404 [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400
+     * [ErrorCode.MATCH_NOT_ACCEPTED], 404 [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 409
+     * [ErrorCode.LISTING_UNDER_OFFER] (the listing's mandate is `UNDER_OFFER`), 400
      * [ErrorCode.HTTP_INVALID_PARAMETER] on `matchId` (the listing's type differs from the mandate's), 409
      * [ErrorCode.OFFER_ALREADY_EXISTS] with `data["offerId"]` (an open offer holds the listing; a refused, withdrawn
      * or expired one frees it, and so does a late one, [OfferStatuses.isLate], before the expiry job closes it), 400
@@ -108,6 +111,9 @@ class OfferService(
         val listing = listingService.findById(match.listing.id ?: -1)
         if (listing.status != ListingStatus.PUBLISHED) {
             throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
+        }
+        if (listing.mandate.status == MandateStatus.UNDER_OFFER) {
+            throw conflict(ErrorCode.LISTING_UNDER_OFFER)
         }
         if (listing.listingType != mandate.listingType) {
             throw invalid("matchId", request.matchId)
@@ -240,20 +246,28 @@ class OfferService(
 
     /**
      * The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND] when unknown or of another tenant, 403
-     * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent. A DRAFT's documents resolve the mandate's current figures in
-     * the mandate's order, a deleted one left out; a sent offer (any other status) shows the ones frozen at sending
-     * ([OfferSnapshot]). Only the agent who may edit receives their ids, an admin reads the figures alone. The buyer's
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone but its search agent, its listing agent or an admin
+     * ([OfferAccessService.ensureCanRead]). The search agent and an admin read every status; the listing agent reads
+     * only the offers it received ([OfferStatuses.RECEIVED], from the buyer's signature on), else the same 403 — a
+     * DRAFT is the search agent's alone. A DRAFT's documents resolve the mandate's current figures in the mandate's
+     * order, a deleted one left out; a sent offer (any other status) shows the ones frozen at sending ([OfferSnapshot]).
+     * Only the search agent receives their ids; the listing agent and an admin read the figures alone. The buyer's
      * answers come with their public proof (see [signatures]), never the content hash.
      */
     @Transactional
     fun find(id: Long): Offer {
         val offer = findOrNull(id)
         val mandate = mandateService.findById(offer.mandate.id ?: -1)
-        access.ensureCanRead(mandate)
+        val reader = offerAccess.ensureCanRead(offer)
+        if (reader == OfferReadRole.LISTING_AGENT &&
+            OfferStatuses.status(offer, Date(clock.millis())) !in OfferStatuses.RECEIVED
+        ) {
+            throw ForbiddenException(Error(code = ErrorCode.MANDATE_ACCESS_DENIED))
+        }
         return mapper.toOffer(
             entity = offer,
             documents = documents(offer, mandate),
-            withDocumentIds = access.isAgent(mandate),
+            withDocumentIds = reader == OfferReadRole.SEARCH_AGENT,
             customerName = customerName(mandate),
             signatures = signatures(offer),
         )
@@ -277,18 +291,64 @@ class OfferService(
 
     /**
      * The mandate's offers, newest first: 404 [ErrorCode.MANDATE_NOT_FOUND], then 403 [ErrorCode.MANDATE_ACCESS_DENIED]
-     * for another agent. Summaries only, never a document nor the terms.
+     * for another agent. Summaries only, never a document nor the terms; the buyer's name once, and each answer in one
+     * query for the page.
      */
     @Transactional
     fun search(mandateId: Long, limit: Int, offset: Int): List<OfferSummary> {
         val mandate = mandateService.findById(mandateId)
         access.ensureCanRead(mandate)
-        return dao.findByMandateIdOrderByIdDesc(mandateId, OffsetLimitPageRequest(offset, limit))
-            .map { offer -> mapper.toSummary(offer) }
+        val offers = dao.findByMandateIdOrderByIdDesc(mandateId, OffsetLimitPageRequest(offset, limit))
+        if (offers.isEmpty()) {
+            return emptyList()
+        }
+        val signatures = signatureDao.findByOfferIdInOrderByDecidedAtAsc(offers.map { offer -> offer.id!! })
+            .groupBy { signature -> signature.offerId }
+        val customerName = customerName(mandate)
+        return offers.map { offer ->
+            mapper.toSummary(offer, customerName, signatures[offer.id] ?: emptyList())
+        }
     }
 
     /** The whole number of the mandate's offers, for the search response's total. */
     fun count(mandateId: Long): Long = dao.countByMandateId(mandateId)
+
+    /**
+     * The offers a listing received, newest first, summaries only: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone but the listing mandate's agent or an admin, 400
+     * [ErrorCode.MANDATE_NOT_LISTING] for a SEARCH mandate. Only the received statuses ([OfferStatuses.RECEIVED]); each
+     * row names its own buyer (the offer's search-mandate customer), the buyer's signature and the owner's answer, the
+     * page's signatures loaded in one query.
+     */
+    @Transactional
+    fun searchByListingMandate(mandateId: Long, limit: Int, offset: Int): List<OfferSummary> {
+        val listingId = receivedListingId(mandateId) ?: return emptyList()
+        val offers = dao.findByListingIdAndStatusInOrderByIdDesc(
+            listingId = listingId,
+            statuses = OfferStatuses.RECEIVED,
+            page = OffsetLimitPageRequest(offset, limit),
+        )
+        if (offers.isEmpty()) {
+            return emptyList()
+        }
+        val signatures = signatureDao.findByOfferIdInOrderByDecidedAtAsc(offers.map { offer -> offer.id!! })
+            .groupBy { signature -> signature.offerId }
+        val names = offers.map { offer -> offer.mandate.customerId }.distinct()
+            .associateWith { customerId -> customerName(customerId) }
+        return offers.map { offer ->
+            mapper.toSummary(
+                entity = offer,
+                customerName = names[offer.mandate.customerId] ?: "",
+                signatures = signatures[offer.id] ?: emptyList(),
+            )
+        }
+    }
+
+    /** The whole received set of a listing mandate, for the search response's total. */
+    fun countByListingMandate(mandateId: Long): Long {
+        val listingId = receivedListingId(mandateId) ?: return 0
+        return dao.countByListingIdAndStatusIn(listingId, OfferStatuses.RECEIVED)
+    }
 
     /**
      * Re-checks a DRAFT's terms and announced documents before it is sent: the same 400
@@ -320,8 +380,20 @@ class OfferService(
             OfferSnapshot.read(offer.snapshot, json)?.documents ?: emptyList()
         }
 
-    fun customerName(mandate: MandateEntity): String =
-        customerService.findByIdOrNull(mandate.customerId)?.let { customer -> customer.party.fullName() } ?: ""
+    fun customerName(mandate: MandateEntity): String = customerName(mandate.customerId)
+
+    private fun customerName(customerId: Long): String =
+        customerService.findByIdOrNull(customerId)?.let { customer -> customer.party.fullName() } ?: ""
+
+    // The listing of a LISTING mandate, after the caller's read access: a SEARCH mandate is a 400
+    private fun receivedListingId(mandateId: Long): Long? {
+        val mandate = mandateService.findById(mandateId)
+        access.ensureCanRead(mandate)
+        if (mandate.mandateType != MandateType.LISTING) {
+            throw BadRequestException(Error(code = ErrorCode.MANDATE_NOT_LISTING))
+        }
+        return listingService.findByMandateId(mandateId)?.id
+    }
 
     private fun ensureDraft(offer: OfferEntity) {
         if (offer.status != OfferStatus.DRAFT) {

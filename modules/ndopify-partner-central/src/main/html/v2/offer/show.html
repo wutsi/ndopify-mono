@@ -14,8 +14,8 @@
     <link rel="stylesheet" href="../assets/css/partner-central.css">
     <link rel="stylesheet" href="../assets/css/rejoindre.css">
     <link rel="stylesheet" href="../assets/css/home.css">
-    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205b">
-    <script src="../assets/js/partner-central.js?v=20261205b" defer></script>
+    <link rel="stylesheet" href="../assets/css/offers.css?v=20261205c">
+    <script src="../assets/js/partner-central.js?v=20261205c" defer></script>
 </head>
 <!--
     The offer page (#514): A's draft, its number, its terms, its documents' figures, Modifier in its panel and
@@ -27,10 +27,17 @@
     À transmettre (warning) with the buyer's signature row and QR code, both with Retirer l'offre in the danger zone
     (?withdraw=1#withdraw-title); Refusée par votre client (with the buyer's Précisions), Expirée and Retirée close it
     with Faire une nouvelle offre. ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows an offer in
-    that state; offer 8002 walks it (send, then the prototype's sign / refuse / deadline controls). The #516 send on to
-    the listing's agent is not here. The later states (#486/#487's
-    sent, forwarded, answered and closed offers) stay for those stories: B's side, the buyer's and owner's answers on
-    the e-signature portal, and the closed deal.
+    that state; offer 8002 walks it (send, then the prototype's sign / refuse / deadline controls).
+
+    #516 (approved 2026-12-05, PRD-001's offer-a.html): the buyer-signed offer goes to the listing's agent, or straight
+    to the owner on the agent's own inventory. A's side adds signed (Envoyer à l'agent du bien), with-b, with-owner,
+    accepted, refused, accepted-sale and closed-by-acceptance; the own-inventory states (signed-own, with-owner-own,
+    relay-form-own, refused-own) keep one Transmettre au propriétaire step and Mon client refuse, never Approuver. No
+    owner deadline and no PDF promise. ?state=<name> opens a sampled state: signed, signed-own, with-b, with-owner,
+    with-owner-own, relay-form-own, refused-own, accepted, refused, accepted-sale, closed-by-acceptance; ?status= still
+    opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or CLOSED_BY_ACCEPTANCE on ?id=.
+    B's own page is offer/received.html. The #514/#515 draft, send and buyer states are unchanged. The later states
+    (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
 
     No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
     on another property, the draft is deleted and a new offer is made from the other accepted match.
@@ -86,7 +93,7 @@
                 <div class="page-intro offer-head">
                     <h1>Offre n° <span data-offer-number>8001</span></h1>
                     <span class="status-tag status-tag--type" data-offer-deal-tag>Location</span>
-                    <span class="status-tag status-tag--info" data-offer-tag>Transmise</span>
+                    <span class="status-tag status-tag--warning" data-offer-tag>À transmettre</span>
                 </div>
                 <p class="offer-meta" data-offer-meta>Appartement · Bonapriso · Douala · annonce n° 3012</p>
 
@@ -129,11 +136,11 @@
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false" data-offer-state-icon="warning" hidden><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     </div>
                     <div class="offer-state__content" data-offer-state-content>
-                        <h2 class="mandate-panel__title" id="offer-state-title" data-offer-state-title>Transmise à
-                            l'agent du bien</h2>
+                        <h2 class="mandate-panel__title" id="offer-state-title" data-offer-state-title>Signée par votre
+                            client</h2>
                         <div class="offer-state__body" data-offer-state-body>
-                            <p>Votre client a approuvé l'offre le 1 décembre 2026. Transmettez-la au propriétaire, qui
-                                l'approuve ou la refuse depuis le lien reçu par e-mail.</p>
+                            <p>Votre client a signé ces conditions, qui ne changent plus. Transmettez-la à votre
+                                propriétaire, qui répond depuis le lien reçu par e-mail.</p>
                         </div>
                         <div class="mandate-panel__actions" data-offer-state-actions>
                             <button type="button" class="btn btn--primary" data-offer-forward>Transmettre au
@@ -171,7 +178,7 @@
                     <dl class="review review--reference" data-offer-terms>
                         <div class="review__item">
                             <dt class="review__term">Loyer mensuel</dt>
-                            <dd class="review__value">235 000 FCFA / mois</dd>
+                            <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Avance</dt>
@@ -210,8 +217,8 @@
                 <form class="form offer-ending__form" id="offer-decline-form" data-offer-decline hidden novalidate
                       aria-labelledby="offer-decline-title">
                     <h2 class="mandate-panel__title" id="offer-decline-title">Mon client refuse</h2>
-                    <p>Le propriétaire refuse cette offre. L'agent de l'acheteur en est prévenu ; l'offre s'arrête
-                        là.</p>
+                    <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
+                        prévenu et l'offre s'arrête là.</p>
                     <fieldset class="choices" aria-describedby="rejectionReason-error">
                         <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                         <div class="choices__grid">

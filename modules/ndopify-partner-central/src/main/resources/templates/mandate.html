@@ -79,6 +79,26 @@
                         · accepté le <span th:text="${m.acceptedAt}">10 octobre 2026</span></th:block></p>
                 </div>
 
+                <!--/*
+                    #516: a mandate parked under offer by the owner's acceptance. The listing stays published and
+                    visitable; the accepted offer is named with both answer dates, and A or B can follow it.
+                */-->
+                <div class="alert alert--success" th:if="${m.status.name() == 'UNDER_OFFER'}" data-under-offer>
+                    <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
+                    <div>
+                        <h2 class="alert__title">Sous offre</h2>
+                        <p data-under-offer-text>Le propriétaire a accepté une offre : l'annonce reste visible et
+                            visitable sans accepter d'autres offres.</p>
+                        <p th:if="${m.underOffer}" th:with="u=${m.underOffer}">
+                            <span>Offre n° <a th:href="@{${u.href}}" data-under-offer-link th:text="${u.number}">OFF-2026-000042</a></span>
+                            <th:block th:if="${u.buyerSignedAt}"> · accord de l'acheteur le <span
+                                    th:text="${u.buyerSignedAt}">10 déc. 2026</span></th:block>
+                            <th:block th:if="${u.ownerDecidedAt}"> · accord du propriétaire le <span
+                                    th:text="${u.ownerDecidedAt}">11 déc. 2026</span></th:block>
+                        </p>
+                    </div>
+                </div>
+
                 <!-- Outcome of the last action (sent, closed, cancelled, saved, or why it couldn't be done). -->
                 <div th:if="${outcomeText}" th:class="|alert alert--${outcomeStyle}|" tabindex="-1"
                      th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-mandate-flash>
@@ -423,6 +443,14 @@
                     from the accepted match's card); "offerSection" is null on any other mandate, and its "unavailable"
                     hides the match cards below, since their offer box comes from the same offer read.
                 -->
+                <!--/*
+                    #516: a LISTING mandate's *Offres reçues* thread, before its proposals. "receivedOfferSection" is
+                    null on any other mandate, unavailable when the offers can't be read (never "Aucune offre").
+                */-->
+                <th:block th:if="${receivedOfferSection != null}">
+                    <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
+                </th:block>
+
                 <th:block th:if="${offerSection != null}">
                     <th:block th:replace="~{fragments/mandate-offers :: offers(${offerSection}, ${m.id}, ${offerOutcomeText}, ${offerOutcomeStyle})}"></th:block>
                 </th:block>
@@ -565,7 +593,7 @@
                                                         Aucune offre
                                                     </p>
                                                     <a class="btn btn--secondary btn--compact match__offer-new"
-                                                       th:if="${offer == null or !offer.open}" data-match-offer-new
+                                                       th:if="${offer == null or offer.reofferable}" data-match-offer-new
                                                        th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>
                                                 </div>
                                             </div>

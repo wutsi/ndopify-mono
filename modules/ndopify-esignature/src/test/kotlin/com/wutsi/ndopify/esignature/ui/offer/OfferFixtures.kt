@@ -6,7 +6,9 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -102,5 +104,81 @@ object OfferFixtures {
                 comment = "Trop cher",
             ),
         ),
+    )
+
+    const val OWNER_SIGNATURE_HASH = "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90"
+
+    /** The owner's own approval: its signature row is the proof the owner's link shows. */
+    val OWNER_SIGNATURE = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.SIGNED,
+        legalName = "Pierre Ngo",
+        decidedAt = Date.from(NOW),
+        signatureHash = OWNER_SIGNATURE_HASH,
+        qrCodeUrl = "https://storage.ndopify.cm/offer/OFF-2026-000042-def-signature-owner.png",
+        verifyUrl = "https://sign.ndopify.cm/verify/offers/42/$OWNER_SIGNATURE_HASH",
+    )
+
+    val OWNER_REFUSAL = OfferSignature(
+        role = OfferSignatureRole.OWNER,
+        decision = OfferSignatureDecision.REFUSED,
+        legalName = "Pierre Ngo",
+        decidedAt = Date.from(NOW),
+        reason = OfferRefusalReason.PRICE,
+        comment = "Prix trop bas",
+    )
+
+    val RELAYED_REFUSAL = OWNER_REFUSAL.copy(relayed = true, relayedBy = "Brigitte Fotso")
+
+    /** The offer transmitted to its owner: the owner's link, with the buyer's signature row only. */
+    val WITH_OWNER = OFFER.copy(
+        status = OfferStatus.WITH_OWNER,
+        callerRole = OfferSignatureRole.OWNER,
+        signatures = listOf(SIGNATURE),
+        forwardedAt = Date.from(Instant.parse("2026-12-09T09:00:00Z")),
+        transmittedAt = Date.from(Instant.parse("2026-12-09T10:00:00Z")),
+    )
+
+    val OWNER_APPROVED = WITH_OWNER.copy(
+        status = OfferStatus.OWNER_APPROVED,
+        signatures = listOf(SIGNATURE, OWNER_SIGNATURE),
+        modifiedAt = Date.from(NOW),
+    )
+
+    val OWNER_REFUSED = WITH_OWNER.copy(
+        status = OfferStatus.OWNER_REFUSED,
+        signatures = listOf(SIGNATURE, OWNER_REFUSAL),
+        modifiedAt = Date.from(NOW),
+        closedAt = Date.from(NOW),
+    )
+
+    val RELAYED_OWNER_REFUSED = OWNER_REFUSED.copy(signatures = listOf(SIGNATURE, RELAYED_REFUSAL))
+
+    /** The buyer's read after the owner answered: the server sends him only his own signature. */
+    val BUYER_APPROVED = OFFER.copy(
+        status = OfferStatus.OWNER_APPROVED,
+        callerRole = OfferSignatureRole.BUYER,
+        signatures = listOf(SIGNATURE),
+        modifiedAt = Date.from(NOW),
+    )
+
+    val BUYER_REFUSED_OWNER = OFFER.copy(
+        status = OfferStatus.OWNER_REFUSED,
+        callerRole = OfferSignatureRole.BUYER,
+        signatures = listOf(SIGNATURE),
+        modifiedAt = Date.from(NOW),
+    )
+
+    val BUYER_CLOSED = OFFER.copy(
+        status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+        callerRole = OfferSignatureRole.BUYER,
+        closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
+        signatures = listOf(SIGNATURE),
+        modifiedAt = Date.from(NOW),
+    )
+
+    val OWNER_CLOSED = WITH_OWNER.copy(
+        status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+        modifiedAt = Date.from(NOW),
     )
 }

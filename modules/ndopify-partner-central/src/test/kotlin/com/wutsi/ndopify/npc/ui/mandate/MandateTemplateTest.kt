@@ -2859,4 +2859,127 @@ class MandateTemplateTest {
         )
         assertEquals("alert alert--warning", changed.className())
     }
+
+    // #516: the listing mandate's Offres reçues and both mandates under offer.
+
+    private fun receivedSummary(
+        status: OfferStatus,
+        id: Long = 8010,
+        closeReason: com.wutsi.ndopify.offer.dto.OfferCloseReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.UNKNOWN,
+    ) = offerSummary(id = id, listingId = 501, status = status).copy(
+        customerName = "Ariane Tchouta",
+        buyerSignedAt = date("2026-12-10T09:14:00Z"),
+        ownerDecision = when (status) {
+            OfferStatus.OWNER_APPROVED -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.SIGNED
+            OfferStatus.OWNER_REFUSED -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.REFUSED
+            else -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.UNKNOWN
+        },
+        ownerDecidedAt = if (status == OfferStatus.OWNER_APPROVED || status == OfferStatus.OWNER_REFUSED) {
+            date("2026-12-11T10:00:00Z")
+        } else {
+            null
+        },
+        closeReason = closeReason,
+    )
+
+    private fun listingMandate() = APPROVED.copy(mandateType = MandateType.LISTING)
+
+    @Test
+    fun `a listing mandate shows Offres recues, a search keeps Offres`() {
+        publishedListing()
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
+
+        val page = render(listingMandate())
+
+        val section = page.selectFirst("[data-offers-received-section]")!!
+        assertEquals("Offres reçues", section.selectFirst("h2")?.text())
+        assertTrue(
+            section.text().contains(
+                "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne.",
+            ),
+        )
+        val row = section.selectFirst("[data-offers-received-list] .offer-row")!!
+        assertEquals("/mandates/201/offers-received/8010", row.selectFirst("a[data-received-offer-link]")?.attr("href"))
+        assertEquals("Ariane Tchouta", plain(row.selectFirst("[data-received-offer-buyer]")))
+        assertEquals("À transmettre", plain(row.selectFirst(".status-tag")))
+        assertTrue(plain(row)!!.contains("accord de l'acheteur le"))
+        val next = section.selectFirst("[data-received-next]")!!
+        assertEquals("Ouvrir et transmettre", next.text())
+        assertEquals("/mandates/201/offers-received/8010", next.attr("href"))
+
+        assertNull(page.selectFirst("[data-offers-section]"))
+    }
+
+    @Test
+    fun `an admin reads the received rows without the next action`() {
+        val admin = listingMandate().copy(agentId = 99)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
+
+        val page = render(admin)
+
+        assertNotNull(page.selectFirst("[data-offers-received-list] .offer-row"))
+        assertNull(page.selectFirst("[data-received-next]"))
+        assertNull(page.selectFirst("[data-received-next-panel]"))
+    }
+
+    @Test
+    fun `an unreadable received thread says so without hiding the page`() {
+        publishedListing()
+        doThrow(ResourceAccessException("down")).whenever(offerClient).searchByListingMandate(201L)
+
+        val page = render(listingMandate())
+
+        val section = page.selectFirst("[data-offers-received-section]")!!
+        assertTrue(section.text().contains("Les offres de cette annonce sont indisponibles pour le moment."))
+        assertNull(section.selectFirst("[data-offers-received-list]"))
+        assertNotNull(page.selectFirst("[data-mandate-title]"))
+    }
+
+    @Test
+    fun `an empty received thread says where to start`() {
+        publishedListing()
+
+        val page = render(listingMandate())
+
+        val section = page.selectFirst("[data-offers-received-section]")!!
+        assertEquals(
+            "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
+                "prête à être transmise à votre propriétaire.",
+            plain(section.selectFirst("[data-offers-received-empty]")),
+        )
+    }
+
+    @Test
+    fun `an under-offer mandate reads Sous offre and names the accepted offer`() {
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(201L)
+
+        val page = render(get("/mandates/201"))
+
+        assertEquals("Sous offre", page.selectFirst(".mandate-intro__tags .status-tag--success")?.text())
+        val alert = page.selectFirst("[data-under-offer]")!!
+        assertTrue(plain(alert)!!.contains("Offre n° OFF-2026-000042"))
+        assertTrue(plain(alert)!!.contains("accord de l'acheteur le 10 déc. 2026"))
+        assertTrue(plain(alert)!!.contains("accord du propriétaire le 11 déc. 2026"))
+        assertEquals("/offers/8010", alert.selectFirst("[data-under-offer-link]")?.attr("href"))
+        assertEquals(
+            "Le propriétaire a accepté une offre : l'annonce reste visible et visitable sans accepter d'autres offres.",
+            plain(alert.selectFirst("[data-under-offer-text]")),
+        )
+    }
+
+    @Test
+    fun `a search under offer offers no Faire une offre anywhere`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED))).whenever(offerClient).search(201L)
+
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-matches-section]"))
+        assertFalse(page.text().contains("Faire une offre"))
+        assertFalse(page.text().contains("Faire une nouvelle offre"))
+    }
 }
