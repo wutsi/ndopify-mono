@@ -481,7 +481,13 @@ class MandateController(
         model.addAttribute(
             "receivedOfferSection",
             if (mandate.mandateType == MandateType.LISTING && mandate.status in RECEIVED_SHOWN) {
-                ReceivedOfferViews.section(received, mandate, listing, formatter())
+                ReceivedOfferViews.section(
+                    received,
+                    mandate,
+                    listing,
+                    formatter(),
+                    mayAct = mandate.agentId != null && mandate.agentId == agent.id,
+                )
             } else {
                 null
             },

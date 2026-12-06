@@ -2911,6 +2911,20 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `an admin reads the received rows without the next action`() {
+        val admin = listingMandate().copy(agentId = 99)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
+
+        val page = render(admin)
+
+        assertNotNull(page.selectFirst("[data-offers-received-list] .offer-row"))
+        assertNull(page.selectFirst("[data-received-next]"))
+        assertNull(page.selectFirst("[data-received-next-panel]"))
+    }
+
+    @Test
     fun `an unreadable received thread says so without hiding the page`() {
         publishedListing()
         doThrow(ResourceAccessException("down")).whenever(offerClient).searchByListingMandate(201L)

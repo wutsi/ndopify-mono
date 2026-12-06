@@ -159,6 +159,27 @@ class ReceivedOfferTemplateTest {
         assertEquals(listOf("Acheteur", "Loyer mensuel", "Avance", "Caution", "Durée du bail", "Commentaire"), rows(sheet).map { it.first })
         assertTrue(plain(sheet)!!.contains("Ariane Tchouta"))
         assertTrue(plain(page)!!.contains(TenantFixtures.FORMATTER.money(235_000).replace('\u00a0', ' ') + " / mois"))
+        assertTrue(plain(sheet)!!.contains("L'original est présenté en main propre."))
+    }
+
+    @Test
+    fun `an admin or observer reads both states without any action`() {
+        doReturn(listingMandate.copy(agentId = 99)).whenever(mandateClient).get(203)
+        doReturn(listing.copy(agentId = 99)).whenever(listingClient).get(3012)
+
+        val toSend = render(get("/mandates/203/offers-received/8002"))
+        val panel = toSend.selectFirst("[data-received-state]")!!
+        assertEquals("Offre à transmettre", panel.selectFirst("h2")?.text())
+        assertNull(toSend.selectFirst("form[data-received-transmit]"))
+        assertNull(toSend.selectFirst("a[data-received-relay-open]"))
+        assertNull(toSend.selectFirst("form[data-received-relay-form]"))
+
+        doReturn(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
+            .whenever(offerClient).get(8002)
+        val withOwner = render(get("/mandates/203/offers-received/8002"))
+        assertEquals("Chez votre propriétaire", withOwner.selectFirst("[data-received-state] h2")?.text())
+        assertNull(withOwner.selectFirst("form[data-received-transmit]"))
+        assertNull(withOwner.selectFirst("a[data-received-relay-open]"))
     }
 
     @Test

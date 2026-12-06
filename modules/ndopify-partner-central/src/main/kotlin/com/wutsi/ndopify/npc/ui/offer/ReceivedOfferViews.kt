@@ -66,18 +66,27 @@ object ReceivedOfferViews {
         )
     }
 
+    /**
+     * The thread. [mayAct] is the signed-in agent's match with the listing mandate's agent: an admin or an observer
+     * reads every row but gets no next action. Rows are always plain summaries; only the panel is gated.
+     */
     fun section(
         offers: List<OfferSummary>?,
         listingMandate: Mandate,
         listing: Listing?,
         formatter: TenantFormatter,
+        mayAct: Boolean = true,
     ): ReceivedOfferSectionView {
         if (offers == null) return ReceivedOfferSectionView(rows = emptyList(), unavailable = true)
         val rows = offers
             .sortedWith(compareByDescending<OfferSummary> { it.modifiedAt.time }.thenByDescending { it.id })
             .map { offer -> row(offer, listingMandate.id, formatter) }
         val next = offers
-            .filter { it.status == OfferStatus.WITH_AGENT && (listing == null || it.listingId == listing.id) }
+            .filter {
+                mayAct &&
+                    it.status == OfferStatus.WITH_AGENT &&
+                    (listing == null || it.listingId == listing.id)
+            }
             .maxWithOrNull(compareBy<OfferSummary> { it.modifiedAt.time }.thenBy { it.id })
             ?.let { ReceivedOfferNextView(it.id, it.number, url(listingMandate.id, it.id)) }
         return ReceivedOfferSectionView(rows = rows, unavailable = false, next = next)
@@ -111,9 +120,9 @@ object ReceivedOfferViews {
             OfferStatus.WITH_OWNER -> "transmise au propriétaire le $changed · réponse attendue"
             OfferStatus.OWNER_APPROVED -> "accord du propriétaire le " +
                 (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
+            // The summary carries no reason: the row keeps the date, the reason stays on B's offer page.
             OfferStatus.OWNER_REFUSED -> "refus le " +
-                (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed) + " · " +
-                OfferRules.reasonLabel(null)
+                (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
             OfferStatus.CLOSED_BY_ACCEPTANCE -> closeReasonText(offer.closeReason) + " · fermée le " +
                 (offer.closedAt?.let { formatter.date(it) } ?: changed)
             else -> "reçue le $changed"

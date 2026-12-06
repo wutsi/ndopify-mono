@@ -201,6 +201,29 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
+    fun `an owner-refused row keeps its date and carries no reason segment`() {
+        val row = ReceivedOfferViews.section(listOf(summary(OfferStatus.OWNER_REFUSED)), mandate, listing, FORMATTER)
+            .rows.single()
+
+        assertEquals("refus le ${FORMATTER.date(OfferFixtures.DECIDED)}", row.dateLine)
+        assertFalse(row.dateLine.contains("Autre"))
+    }
+
+    @Test
+    fun `a non-actor reads the rows without the next action`() {
+        val section = ReceivedOfferViews.section(
+            listOf(summary(OfferStatus.WITH_AGENT)),
+            mandate,
+            listing,
+            FORMATTER,
+            mayAct = false,
+        )
+
+        assertEquals(1, section.rows.size)
+        assertNull(section.next)
+    }
+
+    @Test
     fun `offers null is unavailable, empty is not`() {
         assertTrue(ReceivedOfferViews.section(null, mandate, listing, FORMATTER).unavailable)
         assertTrue(ReceivedOfferViews.section(null, mandate, listing, FORMATTER).rows.isEmpty())

@@ -86,13 +86,15 @@
                     <h2 class="mandate-panel__title" id="received-state-title">Offre à transmettre</h2>
                     <p>L'acheteur <span th:text="${received.customerName} ?: 'du bien'">Ariane Tchouta</span> a approuvé
                         ces conditions. Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
-                    <div class="mandate-panel__actions">
-                        <form method="post" th:action="@{/mandates/{id}/offers-received/{offerId}/transmit(id=${received.listingMandateId}, offerId=${received.id})}"
+                    <div class="mandate-panel__actions"
+                         th:if="${received.transmittable or received.relayable}">
+                        <form method="post" th:if="${received.transmittable}"
+                              th:action="@{/mandates/{id}/offers-received/{offerId}/transmit(id=${received.listingMandateId}, offerId=${received.id})}"
                               data-received-transmit>
                             <input type="hidden" name="version" th:value="${offerVersion}">
                             <button type="submit" class="btn btn--primary">Transmettre au propriétaire</button>
                         </form>
-                        <a class="btn btn--danger" data-received-relay-open
+                        <a class="btn btn--danger" th:if="${received.relayable}" data-received-relay-open
                            th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Mon
                             client refuse</a>
                     </div>
@@ -111,7 +113,7 @@
                     <div>
                         <h2 class="alert__title">Chez votre propriétaire</h2>
                         <p>La réponse de votre propriétaire est attendue.</p>
-                        <div class="mandate-panel__actions">
+                        <div class="mandate-panel__actions" th:if="${received.relayable}">
                             <a class="btn btn--danger" data-received-relay-open
                                th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Mon
                                 client refuse</a>
@@ -264,6 +266,8 @@
                         <th:block th:replace="~{fragments/review :: items(${received.terms})}"></th:block>
                     </dl>
                     <h3>Documents</h3>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
                     <ul class="offer-documents" th:unless="${#lists.isEmpty(received.documents)}" data-received-documents>
                         <li th:each="document : ${received.documents}">
                             <span class="offer-documents__type" th:text="${document.typeLabel}">Bulletin de paie</span> —
