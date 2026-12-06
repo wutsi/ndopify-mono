@@ -100,7 +100,20 @@ data class Mandate(
 
     val age: Int? = null, // Age in days - age on the market from Approval to Closing.
     val finalPrice: Long? = null,
+
+    /**
+     * The offer this mandate closed on (#520): the deal's record, its price being [finalPrice]. Null for a mandate
+     * closed before offers recorded it (a legacy close) and for an open mandate; its number and the two approval dates
+     * are read from the offer, never copied here.
+     */
+    val dealOfferId: Long? = null,
+
+    /** @deprecated A legacy close's match; never written after #520. Read for old rows only, removed in a later release. */
+    @Deprecated("The deal is recorded by dealOfferId; kept for legacy rows until a later release")
     val dealMatchId: Long? = null, // The ACCEPTED match this mandate was closed on, when a deal was recorded
+
+    /** @deprecated A legacy close's outside deal; never written after #520. Read for old rows only, removed in a later release. */
+    @Deprecated("The deal is recorded by dealOfferId; kept for legacy rows until a later release")
     val dealOutside: Boolean = false, // Closed with no match (a property/client outside the agent's parties)
     val cancellationCode: MandateCancellationCode? = null,
     val cancellationReason: String? = null,

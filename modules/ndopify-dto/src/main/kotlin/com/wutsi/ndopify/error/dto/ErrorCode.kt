@@ -106,6 +106,9 @@ object ErrorCode {
     val MANDATE_NOT_ASSIGNED = "$PREFIX:mandate:not-assigned"
     val MANDATE_NOT_APPROVED = "$PREFIX:mandate:not-approved"
 
+    /** A deal closes only on both mandates under offer (accepted by the owner); a fall-through or a first close refuses it (#520). */
+    val MANDATE_NOT_UNDER_OFFER = "$PREFIX:mandate:not-under-offer"
+
     /** An offer only starts from a buyer's SEARCH mandate. */
     val MANDATE_NOT_SEARCH = "$PREFIX:mandate:not-search"
     val MANDATE_CANNOT_BE_APPROVED = "$PREFIX:mandate:cannot-be-approved"
@@ -147,6 +150,9 @@ object ErrorCode {
     val OFFER_NOT_WITHDRAWABLE = "$PREFIX:offer:not-withdrawable"
     val OFFER_EXPIRED = "$PREFIX:offer:expired"
     val OFFER_CONTENT_MISMATCH = "$PREFIX:offer:content-mismatch"
+
+    /** Only an offer the owner accepted (and not yet closed) can be closed (#520). */
+    val OFFER_NOT_OWNER_APPROVED = "$PREFIX:offer:not-owner-approved"
 
     /** The offer was not signed by the buyer yet. */
     val OFFER_NOT_BUYER_SIGNED = "$PREFIX:offer:not-buyer-signed"
