@@ -1,0 +1,18 @@
+.offer-final { font-size: 11pt; color: #1a1a1a; }
+.offer-final__head { overflow: hidden; border-bottom: 2px solid #1d7edf; padding-bottom: 8px; margin-bottom: 16px; }
+.offer-final__brand { font-size: 16pt; font-weight: bold; float: left; margin: 0; }
+.offer-final__meta { float: right; text-align: right; margin: 0; }
+.offer-final__meta p { margin: 0; }
+.offer-final h1 { font-size: 18pt; margin: 0 0 4px; }
+.offer-final__property { color: #555555; margin: 0 0 16px; }
+.offer-final h2 { font-size: 13pt; margin: 16px 0 8px; }
+.offer-final__terms { width: 100%; border-collapse: collapse; }
+.offer-final__terms th { width: 30%; text-align: left; font-weight: normal; color: #555555; padding: 4px 8px 4px 0; vertical-align: top; }
+.offer-final__terms td { padding: 4px 0; }
+.offer-final__documents { margin: 0; padding-left: 16px; }
+.offer-final__documents li { margin-bottom: 4px; }
+.note { color: #555555; font-size: 9pt; }
+.signature { page-break-inside: avoid; border-top: 1px solid #cccccc; padding: 8px 0; margin-top: 8px; }
+.signature p { margin: 2px 0; }
+.hash { font-family: 'DejaVu Sans Mono' !important; font-size: 8pt; word-wrap: break-word; }
+.disclaimer { font-size: 8pt; color: #555555; margin-top: 16px; }

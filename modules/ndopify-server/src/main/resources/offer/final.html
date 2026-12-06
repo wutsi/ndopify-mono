@@ -1,0 +1,72 @@
+<article class="offer-final">
+    <header class="offer-final__head">
+        <p class="offer-final__brand">{{tenantName}}</p>
+        <div class="offer-final__meta">
+            <p><strong>Offre n° {{offerNumber}}</strong> · {{listingType}}</p>
+            <p>Document final · {{documentDate}}</p>
+        </div>
+    </header>
+
+    <h1>{{title}}</h1>
+    <p class="offer-final__property">{{propertyLine}}</p>
+
+    <h2>Parties</h2>
+    <table class="offer-final__terms">
+        <tr><th>Acheteur</th><td>{{buyerName}}</td></tr>
+        <tr><th>Propriétaire</th><td>{{ownerRole}}</td></tr>
+    </table>
+
+    <h2>Conditions de l'offre</h2>
+    <table class="offer-final__terms">
+        {{#terms}}
+        <tr><th>{{label}}</th><td>{{value}}</td></tr>
+        {{/terms}}
+    </table>
+
+    <h2>Documents</h2>
+    <p class="note">{{documentsNote}}</p>
+    {{#hasDocuments}}
+    <ul class="offer-final__documents">
+        {{#documents}}
+        <li><strong>{{type}}</strong>{{#title}} — {{title}}{{/title}}
+            <ul>
+                {{#figures}}
+                <li>{{.}}</li>
+                {{/figures}}
+            </ul>
+        </li>
+        {{/documents}}
+    </ul>
+    {{/hasDocuments}}
+    {{^hasDocuments}}
+    <p>Aucun document annoncé.</p>
+    {{/hasDocuments}}
+
+    <h2>Signatures et preuves</h2>
+    {{#buyerSignature}}
+    <div class="signature">
+        <p><strong>{{label}}</strong></p>
+        {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
+        {{#decision}}<p>{{decision}}</p>{{/decision}}
+        {{#reason}}<p>{{reason}}</p>{{/reason}}
+        {{#comment}}<p>« {{comment}} »</p>{{/comment}}
+        <p>{{decidedAt}}</p>
+        <p>{{method}}</p>
+        {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
+    </div>
+    {{/buyerSignature}}
+    {{#ownerSignature}}
+    <div class="signature">
+        <p><strong>{{label}}</strong></p>
+        {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
+        {{#decision}}<p>{{decision}}.</p>{{/decision}}
+        {{#reason}}<p>Motif : {{reason}}.</p>{{/reason}}
+        {{#comment}}<p>« {{comment}} »</p>{{/comment}}
+        <p>{{decidedAt}}</p>
+        <p>{{method}}</p>
+        {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
+    </div>
+    {{/ownerSignature}}
+
+    <p class="disclaimer">{{disclaimer}}</p>
+</article>
