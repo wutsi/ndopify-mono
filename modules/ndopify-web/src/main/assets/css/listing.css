@@ -236,7 +236,7 @@
 .price-card__ask { margin-top: var(--space-md); }
 .price-card__hint { font-size: 0.875rem; text-align: center; margin: var(--space-lg) auto 0; }
 .price-card__note {
-  margin-top: var(--space-md);
+  margin: var(--space-md) 0 0;
   padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--color-border-info);
   background: var(--color-bg-info);
