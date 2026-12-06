@@ -493,9 +493,11 @@ matter most). The #514/#515/#516/#517/#527/#534/#543 baseline is not redesigned.
   `close-busy` / `close-busy-sale`, the shipped pattern (`aria-busy`, "Quelques secondes. Ne fermez pas la page.",
   a visually-hidden `role="status"`).
 - **Closed.** `closed` and `closed-sale` read *Clôturée* (`neutral`: over, nothing left to do), no close, withdraw,
-  *Sans suite*, edit or send action, and show the price and the two approval dates — *Accord de votre client* (the
-  buyer's signature) and *Accord du propriétaire* — beside the close date and a link to the closed mandate. The
-  *Signature* section keeps both proofs. The public listing reads *Loué* / *Vendu*.
+  *Sans suite*, edit or send action. The alert says *Location conclue* / *Vente conclue* and, in one sentence, the
+  close date (*Clôturée le 22 déc. 2026.* / *Clôturée le 21 déc. 2026.*), with *Voir le mandat fermé* as its only
+  action; the price and the two approval dates stay where the page already shows them, in *Conditions de l'offre*
+  and the *Signature* section (story #560 removed the repetition from the alert). The *Signature* section keeps both
+  proofs. The public listing reads *Loué* / *Vendu*.
 - **A refused close is an outcome, not a lost action.** `close-changed` (409, the offer changed), `close-not-accepted`
   (no longer accepted) and `close-not-under-offer` (a mandate left *Sous offre*, e.g. a racing fall-through) are
   warning flashes; nothing is written and the page keeps its way forward. They are not `status-tag--error`; DESIGN.md
