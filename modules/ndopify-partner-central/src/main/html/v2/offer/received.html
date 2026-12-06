@@ -22,7 +22,9 @@
     docs/prd/001-offer-process/prototype/offer-b.html. B transmits it to the owner and relays the owner's refusal
     heard on the phone; B never accepts for the owner, so there is no Accepter and no edit. States (?state=):
     to-send (default), with-owner, approved, refused, closed-by-acceptance, relay-form, forward-error,
-    to-send-sale, with-owner-sale, relay-form-sale. ?id= opens another offer, ?status= its sample status.
+    to-send-sale, with-owner-sale, relay-form-sale; #520 adds closed and closed-sale, the deal closed at the
+    offer's price (the offer stays Acceptée, the alert reads Location conclue / Vente conclue, no action).
+    ?id= opens another offer, ?status= its sample status.
     The buyer's name and the frozen terms are shown in full amounts (TenantFormatter's full form, non-breaking
     groups); never the buyer's contact, an identity document, an owner deadline (#518) or a PDF promise (#521).
 -->

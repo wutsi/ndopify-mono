@@ -56,6 +56,11 @@
     their threads name the accepted offer and the competing offers closed by that acceptance. States: offers (default),
     under-offer (?offers=under-offer, on a search or a listing mandate), empty (?offers=none) and unavailable
     (?offers=unavailable).
+    #520 (approved 2026-12-05, PRD-001's mandate-search.html / mandate-listing.html): a closed mandate reads its
+    deal's offer in the closed panel (linked number, full close price, both approval dates, close date) and its tag
+    "Clôturé le …". ?state=closed (a search; ?id=314 the listing), closed-sale (?id=304 the search, ?id=301 the
+    listing), closed-legacy (no offer line) and closed-offer-unavailable (the offer read failed: the Offre section
+    says unavailable, the mandate stays readable). No "Fermer le mandat": the close happens on the offer.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -412,6 +417,26 @@
                         </div>
                     </div>
 
+                </section>
+
+                <!--
+                    #520: the offer that closed this mandate could not be read (a failed offer read). The mandate
+                    stays readable (status, date, price) and this Offre section says so, never an empty list.
+                    Shown by ?state=closed-offer-unavailable.
+                -->
+                <section class="home-section" aria-labelledby="closed-offer-unavailable-title" hidden
+                         data-closed-offer-unavailable>
+                    <h2 id="closed-offer-unavailable-title">Offre</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offre indisponible</p>
+                            <p>Les conditions de l'offre qui a clôturé ce mandat ne peuvent pas être lues pour le
+                                moment.</p>
+                            <p><a href="mandate.html?id=313&amp;state=closed-offer-unavailable"
+                                  data-offer-unavailable-reload>Recharger</a></p>
+                        </div>
+                    </div>
                 </section>
 
                 <!--

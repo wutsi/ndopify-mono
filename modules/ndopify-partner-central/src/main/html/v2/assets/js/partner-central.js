@@ -3464,6 +3464,8 @@
     function offerTag(offer, reader) {
         if (offer.status === "SUBMITTED" && reader.b) return ["À transmettre", "warning"];
         if (offer.status === "PENDING_OWNER" && reader.b && !reader.a) return ["Attente du propriétaire", "info"];
+        // #520: the deal is closed; the offer keeps its accepted status but nothing is left to do (neutral).
+        if (offer.status === "OWNER_APPROVED" && offer.closedAt) return ["Clôturée", "neutral"];
         // #516: B reads a refusal as neutral, A as the warning that lets it offer again; a closure is neutral.
         if (offer.status === "OWNER_REFUSED") {
             return reader.a && !reader.b ? ["Refusée", "warning"] : ["Refusée", "neutral"];
@@ -4117,6 +4119,19 @@
     function initMandate() {
         var params = new URLSearchParams(window.location.search);
         var id = params.get("id");
+        // #520: the closed mandate samples of the approved mandate-search.html / mandate-listing.html. closed /
+        // closed-sale name the offer that closed the mandate, closed-legacy is a close before offers existed and
+        // closed-offer-unavailable a failed offer read on a closed mandate. The state only fills a sample: ?id= still
+        // picks the mandate (314 the listing, 301 the sale listing).
+        var CLOSED_SAMPLES = {
+            "closed": { id: "313" },
+            "closed-sale": { id: "304", finalPrice: 240000000, dealOfferId: "8020", buyerApprovedAt: -6,
+                ownerApprovedAt: -1, closedAt: -1 },
+            "closed-legacy": { id: "315" },
+            "closed-offer-unavailable": { id: "313", offerUnavailable: true }
+        };
+        var closedSample = CLOSED_SAMPLES[params.get("state")];
+        if (!id && closedSample) id = closedSample.id;
         // Production's redirect after an accepted offer lands here with the "accepted" flash: the mandate is the
         // agent's, so the page's own access check must see it that way (a cold URL included).
         if (params.get("outcome") === "accepted") acceptOffer(id);
@@ -4677,33 +4692,64 @@
         }
 
         // #489: a deal closed on an offer names it — its number, its price, both customers' approval dates. A legacy
-        // closure (the old closing wizard) has no offer id and keeps no line.
+        // closure (the old closing wizard) has no offer id and keeps no line. #520: full amounts on this statement,
+        // and a failed offer read says so in its own Offre section instead of an empty or broken line.
         function renderClosedOffer(state) {
             var line = $("[data-closed-offer]");
             if (!line) return;
+            var unavailableBox = $("[data-closed-offer-unavailable]");
+            var unavailable = !!(closedSample && closedSample.offerUnavailable);
+            if (unavailableBox) unavailableBox.hidden = !unavailable;
+            if (unavailable) {
+                line.hidden = true;
+                $("[data-offer-unavailable-reload]").href = "mandate.html?id=" + encodeURIComponent(id) +
+                    "&state=closed-offer-unavailable";
+                return;
+            }
             if (!state.dealOfferId) {
                 line.hidden = true;
                 return;
             }
             line.hidden = false;
             var link = $("[data-closed-offer-link]", line);
-            link.href = "offer/show.html?id=" + encodeURIComponent(state.dealOfferId);
+            // The offer page opens in its closed state: the same deal, the same close.
+            link.href = "offer/show.html?id=" + encodeURIComponent(state.dealOfferId) +
+                "&state=" + (isSale(id) ? "closed-sale" : "closed");
             link.textContent = state.dealOfferId;
             var offer = offerRecord(String(state.dealOfferId));
             $("[data-closed-offer-price]", line).textContent = offer
-                ? offerAmount(offer, true) : formatPriceOf(id, state.finalPrice);
-            var buyerAt = state.buyerApprovedAt || (offer ? offer.buyerApprovedAt : null);
+                ? offerAmount(offer, false) : formatPriceOf(id, state.finalPrice);
+            var buyerAt = state.buyerApprovedAt || (offer ? offer.buyerApprovedAt || offer.decidedAt : null);
             var ownerAt = state.ownerApprovedAt || (offer ? offer.ownerApprovedAt : null);
+            var listingSide = MANDATES[id].party === "bailleur";
             var dates = [];
-            if (buyerAt) dates.push("Accord de l'acheteur le " + tightDate(formatDate(buyerAt)));
-            if (ownerAt) {
-                dates.push("accord " + (isSale(id) ? "du vendeur" : "du bailleur") + " le " + tightDate(formatDate(ownerAt)));
+            if (buyerAt) {
+                dates.push((listingSide ? "Accord de l'acquéreur" : "Accord de votre client") + " le " +
+                    tightDate(formatDate(buyerAt)));
             }
+            if (ownerAt) dates.push("Accord du propriétaire le " + tightDate(formatDate(ownerAt)));
             $("[data-closed-offer-dates]", line).textContent = dates.join(" · ");
         }
 
         function render() {
             var state = stateOf(id);
+            // #520: the closed samples fill the fixture: a deal at the offer's price, with both approval dates.
+            if (closedSample) {
+                state.status = "CLOSED";
+                if (closedSample.finalPrice) state.finalPrice = closedSample.finalPrice;
+                if (closedSample.dealOfferId) state.dealOfferId = closedSample.dealOfferId;
+                ["buyerApprovedAt", "ownerApprovedAt", "closedAt"].forEach(function (key) {
+                    if (closedSample[key]) state[key] = Date.now() + closedSample[key] * DAY_MS;
+                });
+                if (params.get("state") === "closed-sale") {
+                    state.closedListingId = state.closedListingId || "601";
+                    if (id === "304") state.closedByMandate = "301";
+                    if (id === "301") {
+                        state.closedClientName = state.closedClientName || "Patrice Owona";
+                        state.closedClientMandate = "304";
+                    }
+                }
+            }
             // #516: ?offers=under-offer is the approved "Sous offre" state, on a search or a listing mandate. The
             // accepted offer is the mandate's own first received offer; nothing is saved.
             var underOffer = params.get("offers") === "under-offer";
@@ -4721,6 +4767,10 @@
 
             $("[data-mandate-accepted]").textContent = formatDate(state.acceptedAt);
             setStatusTag($("[data-status-tag]"), state.status);
+            // #520: a closed mandate's tag carries its close date, as the approved prototype reads it.
+            if (state.status === "CLOSED") {
+                $("[data-status-tag]").textContent = "Clôturé le " + formatDate(state.closedAt);
+            }
             $all("[data-step]").forEach(function (li, i) {
                 // A mandate closed without a lease may skip steps (ex: cancelled before its approval): never done.
                 var done = closed ? i === current || !!dates[i] : i < current;
@@ -4780,7 +4830,8 @@
             }
             if (state.status === "CLOSED") {
                 var days = Math.max(0, Math.floor((state.closedAt - state.approvedAt) / DAY_MS));
-                fill("[data-final-price]", formatPriceOf(id, state.finalPrice));
+                // A close statement: the full amount (DESIGN.md, Displaying values), as the approved #520 pages read it.
+                fill("[data-final-price]", formatAmount(state.finalPrice) + "\u00A0FCFA" + (isSale(id) ? "" : " / mois"));
                 fill("[data-age]", days + (days > 1 ? " jours" : " jour"));
                 // What the closing recorded: the counterpart (a buyer, for a sale) and the withdrawn listing.
                 var deal = $("[data-closed-deal]");
@@ -5552,7 +5603,14 @@
             "accepted": { id: "8002", status: "OWNER_APPROVED" },
             "refused": { id: "8003", status: "OWNER_REFUSED", as: "a", relayed: "1" },
             "accepted-sale": { id: "8020", status: "OWNER_APPROVED" },
-            "closed-by-acceptance": { id: "8003", status: "CLOSED_BY_ACCEPTANCE", as: "a" }
+            "closed-by-acceptance": { id: "8003", status: "CLOSED_BY_ACCEPTANCE", as: "a" },
+            // #520: the close of an accepted offer, its busy submit, and the closed offer, rental and sale.
+            "close-confirm": { id: "8002", status: "OWNER_APPROVED", close: "1" },
+            "close-confirm-sale": { id: "8020", status: "OWNER_APPROVED", close: "1" },
+            "close-busy": { id: "8002", status: "OWNER_APPROVED", busy: "1" },
+            "close-busy-sale": { id: "8020", status: "OWNER_APPROVED", busy: "1" },
+            "closed": { id: "8002", status: "OWNER_APPROVED", closed: "1" },
+            "closed-sale": { id: "8020", status: "OWNER_APPROVED", closed: "1" }
         };
         var alias = STATE_ALIASES[params.get("state")] || {};
         var id = params.get("id") || alias.id;
@@ -5616,6 +5674,11 @@
                 record.relayedBy = "Marlyse Tchana";
             }
         }
+        // #520: the close samples. closed keeps the offer's accepted status (OWNER_APPROVED) and adds the deal's
+        // close; close-confirm (?close=1 too) opens the confirmation, close-busy its busy render.
+        var closeRequested = alias.close === "1" || params.get("close") === "1";
+        var closeBusy = alias.busy === "1";
+        if (alias.closed === "1") record.closedAt = record.closedAt || Date.now() - DAY_MS;
         var reader = offerReader(record, override);
         if (!reader.a && !reader.b) {
             lock(reader.locked === "stage"
@@ -5654,7 +5717,7 @@
         }
 
         var flash = $("[data-offer-flash]");
-        function showFlash(text, tone, title) {
+        function showFlash(text, tone, title, link) {
             tone = tone || "success";
             flash.className = "alert alert--" + tone;
             flash.setAttribute("role", tone === "error" ? "alert" : "status");
@@ -5665,6 +5728,13 @@
             flashTitle.textContent = title || "";
             flashTitle.hidden = !title;
             $("[data-offer-flash-text]").textContent = text;
+            // #520: a refused close names the way forward (the page or the mandates), as the approved flash does.
+            var flashLink = $("[data-offer-flash-link]", flash);
+            flashLink.hidden = !link;
+            if (link) {
+                flashLink.textContent = link[0];
+                flashLink.href = link[1];
+            }
             flash.hidden = false;
             flash.focus();
         }
@@ -5682,10 +5752,25 @@
             "sent-to-b": ["success", "Offre envoyée à l'agent du bien."],
             forwarded: ["success", "Offre transmise au propriétaire."],
             declined: ["success", "Refus déclaré. L'agent de l'acheteur est prévenu."],
-            accepted: ["success", "Offre acceptée : le mandat est clôturé et l'annonce retirée du marché."]
+            accepted: ["success", "Offre acceptée : le mandat est clôturé et l'annonce retirée du marché."],
+            // #520: the close and its refusals. A refused close is a warning flash: nothing was written and the
+            // page keeps its way forward. The approved prototype's links point at the page or the mandates.
+            closed: ["success", "Location clôturée."],
+            "sale-closed": ["success", "Vente clôturée."],
+            "close-changed": ["warning", "L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau.",
+                "Clôture non enregistrée"],
+            "close-not-accepted": ["warning", "L'offre n'est plus acceptée : elle ne peut pas être clôturée.",
+                "Clôture impossible",
+                ["Voir le mandat", record.searchMandateId
+                    ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
+                    : "../index.html#mandates-title"]],
+            "close-not-under-offer": ["warning", "Un des deux mandats n'est plus sous offre.", "Clôture impossible",
+                ["Voir les mandats", record.searchMandateId
+                    ? "../mandate.html?id=" + encodeURIComponent(record.searchMandateId)
+                    : "../index.html#mandates-title"]]
         };
-        var outcome = OUTCOME_FLASHES[params.get("outcome")];
-        if (outcome) showFlash(outcome[1], outcome[0], outcome[2]);
+        var outcome = OUTCOME_FLASHES[params.get("outcome") || params.get("flash")];
+        if (outcome) showFlash(outcome[1], outcome[0], outcome[2], outcome[3]);
 
         // #515: a send refused because the draft can no longer leave (?outcome=send-unpublished|send-match|
         // send-mandate): a warning flash with the reason and the way back; the draft keeps only its deletion.
@@ -5789,6 +5874,32 @@
                 stateOf(record.searchMandateId).status === "APPROVED";
         }
 
+        // #520: the closed offer's facts, as the approved offer-a.html lists them: the offer, its full price, both
+        // approvals and the close date.
+        function closedFacts() {
+            var list = document.createElement("dl");
+            list.className = "review review--reference";
+            function item(label, value) {
+                var row = document.createElement("div");
+                row.className = "review__item";
+                var dt = document.createElement("dt");
+                dt.className = "review__term";
+                dt.textContent = label;
+                var dd = document.createElement("dd");
+                dd.className = "review__value";
+                dd.textContent = value;
+                row.appendChild(dt);
+                row.appendChild(dd);
+                list.appendChild(row);
+            }
+            item("Offre", "N° " + offerNumber(record.id));
+            item(sale ? "Prix de clôture" : "Loyer de clôture", offerAmount(record, false));
+            item("Accord de votre client", formatDate(record.decidedAt || record.buyerApprovedAt));
+            item("Accord du propriétaire", formatDate(record.ownerApprovedAt));
+            item("Clôturée le", formatDate(record.closedAt));
+            return list;
+        }
+
         // The state's words. A reads the buyer's side, B the owner's; an own-inventory page carries both.
         function stateContent() {
             var title = "";
@@ -5848,8 +5959,16 @@
                     body.push("La réponse du propriétaire est attendue.");
                     break;
                 // #516: the owner approved; both mandates are parked under offer and the listing stays visible.
+                // #520: the deal then closed at the offer's price; the offer keeps its accepted status and is over.
                 case "OWNER_APPROVED":
                     tone = "success";
+                    if (record.closedAt) {
+                        title = sale ? "Vente conclue" : "Location conclue";
+                        body.push("Les deux mandats ont été fermés le " + formatDate(record.closedAt) +
+                            ", l'annonce n°\u00A0" + record.listingId + " retirée du marché.");
+                        body.push(closedFacts());
+                        break;
+                    }
                     title = "Offre acceptée";
                     body.push("Le propriétaire a accepté l'offre le " + formatDate(record.ownerApprovedAt) +
                         ". Les deux mandats sont sous offre ; l'annonce reste visible et visitable sans accepter " +
@@ -6014,6 +6133,11 @@
                 row("Créée le", formatShortDate(record.createdAt));
                 return;
             }
+            // #520: a closed offer keeps its signature's proof; the close's facts are in the panel's own list.
+            if (record.closedAt && record.status === "OWNER_APPROVED") {
+                row("Signature de votre client", signatureNode());
+                return;
+            }
             row("Envoyée au client", offerDateTime(record.sentAt));
             if (record.status === "AWAITING_BUYER") row("À signer avant le", formatShortDate(record.deadline));
             if (record.status === "BUYER_REFUSED") {
@@ -6104,9 +6228,9 @@
             });
             stateTitle.textContent = content.title;
             stateBody.textContent = "";
-            content.body.forEach(function (text) {
-                if (typeof text !== "string") return;
-                stateBody.appendChild(paragraph(text));
+            content.body.forEach(function (item) {
+                if (typeof item === "string") stateBody.appendChild(paragraph(item));
+                else if (item) stateBody.appendChild(item);
             });
             // The accepted offer names the mandate it closed, on the side this reader can open.
             if (record.status === "ACCEPTED") {
@@ -6163,8 +6287,18 @@
                 again.textContent = "Faire une nouvelle offre";
                 stateActions.appendChild(again);
             }
+            // #520: a closed offer has no action left but the closed mandate's record.
+            if (record.status === "OWNER_APPROVED" && record.closedAt) {
+                var closedMandate = document.createElement("a");
+                closedMandate.className = "btn btn--outline";
+                closedMandate.href = closedMandateHref();
+                closedMandate.textContent = "Voir le mandat fermé";
+                stateActions.appendChild(closedMandate);
+                stateActions.hidden = false;
+            }
             renderDates();
             syncEnding();
+            syncClose();
             syncPrototype();
             var canRefuse = !!reader.b && canRelay();
             refusal.hidden = !canRefuse;
@@ -6234,6 +6368,89 @@
                     "un nouvel accord de votre client. Définitif.";
             endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
         }
+
+        // #520: the accepted offer's close, in the Fin de l'offre zone: the action, the server-rendered confirmation
+        // (full price, offer number, listing) and the submit's busy render. Only the search mandate's agent closes.
+        var closeSection = $("[data-offer-close]");
+        var closeBusySection = $("[data-offer-close-busy]");
+        var closeButtons = $("[data-offer-close-buttons]", closeSection);
+        var closeOpen = $("[data-offer-close-open]", closeSection);
+        var closeLead = $("[data-offer-close-lead]", closeSection);
+        var closeForm = $("[data-offer-close-form]", closeSection);
+        var closeSubmit = $("[data-offer-close-submit]", closeForm);
+
+        function canClose() {
+            return reader.a && record.status === "OWNER_APPROVED" && !record.closedAt;
+        }
+
+        // The closed record this prototype keeps for each side and deal type (mandate.html samples).
+        function closedMandateHref() {
+            if (sale) {
+                return reader.a ? "../mandate.html?id=304&state=closed-sale"
+                    : "../mandate.html?id=301&state=closed-sale";
+            }
+            return reader.a ? "../mandate.html?id=313&state=closed" : "../mandate.html?id=314&state=closed";
+        }
+
+        function openCloseForm() {
+            closeButtons.hidden = true;
+            closeLead.hidden = true;
+            closeOpen.setAttribute("aria-expanded", "true");
+            closeForm.hidden = false;
+            closeSubmit.focus();
+        }
+
+        function syncClose() {
+            var possible = canClose();
+            closeSection.hidden = !possible || closeBusy;
+            closeBusySection.hidden = !possible || !closeBusy;
+            if (!possible) return;
+            var price = offerAmount(record, false);
+            var word = sale ? "vente" : "location";
+            var priceWord = sale ? "prix" : "loyer";
+            closeLead.textContent = "Clôturer ferme les deux mandats au " + priceWord +
+                " de l'offre, sans retour possible.";
+            closeOpen.textContent = "Clôturer la " + word;
+            $("[data-offer-close-number]", closeSection).textContent = offerNumber(record.id);
+            $("[data-offer-close-listing]", closeSection).textContent = record.listingId;
+            $("[data-offer-close-price-label]", closeSection).textContent =
+                sale ? "Prix de clôture" : "Loyer de clôture";
+            $("[data-offer-close-price]", closeSection).textContent = price;
+            $("[data-offer-close-text]", closeSection).textContent = "Clôturer la " + word + " ? Les deux mandats " +
+                "se fermeront au " + priceWord + " de " + price + ", l'annonce n°\u00A0" + record.listingId +
+                " sera retirée du marché et ses visites en cours annulées.";
+            $("[role=status]", closeBusySection).textContent = "Clôture de la " + word + " en cours.";
+            closeForm.action = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
+                (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed");
+            if (closeRequested) {
+                closeRequested = false;
+                openCloseForm();
+            }
+        }
+
+        closeOpen.addEventListener("click", openCloseForm);
+        $("[data-offer-close-cancel]", closeForm).addEventListener("click", function () {
+            closeForm.hidden = true;
+            closeButtons.hidden = false;
+            closeLead.hidden = false;
+            closeOpen.setAttribute("aria-expanded", "false");
+            closeOpen.focus();
+        });
+        closeForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (closeSubmit.getAttribute("aria-disabled") === "true") return;
+            closeSubmit.setAttribute("aria-disabled", "true");
+            closeSection.hidden = true;
+            closeBusySection.hidden = false;
+            window.setTimeout(function () {
+                // The deal's close, recorded on the offer (its status stays OWNER_APPROVED); the closed state's own
+                // URL carries it, so the other samples stay untouched by a review.
+                record.closedAt = Date.now();
+                record.ownerApprovedAt = record.ownerApprovedAt || record.closedAt;
+                window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
+                    (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed");
+            }, 600);
+        });
 
         // The prototype's two approvals, marked as such: the customers answer on the e-signature portal.
         function syncPrototype() {
@@ -9693,7 +9910,10 @@
             "forward-error": { id: "8010", status: "WITH_AGENT", error: "OFFER_OWNER_EMAIL_MISSING" },
             "to-send-sale": { id: "8021", status: "WITH_AGENT" },
             "with-owner-sale": { id: "8021", status: "WITH_OWNER" },
-            "relay-form-sale": { id: "8021", status: "WITH_OWNER", relay: "1" }
+            "relay-form-sale": { id: "8021", status: "WITH_OWNER", relay: "1" },
+            // #520: the deal closed; the offer keeps its accepted status and B has nothing left to do.
+            "closed": { id: "8010", status: "OWNER_APPROVED", closed: "1" },
+            "closed-sale": { id: "8021", status: "OWNER_APPROVED", closed: "1" }
         };
         var alias = STATES[params.get("state")] || {};
         var id = params.get("id") || alias.id || "8010";
@@ -9719,6 +9939,8 @@
         if (record.status === "WITH_AGENT") record.forwardedAt = record.forwardedAt || now - DAY_MS;
         if (record.status === "WITH_OWNER") record.transmittedAt = record.transmittedAt || now - DAY_MS;
         if (record.status === "OWNER_APPROVED") record.ownerApprovedAt = record.ownerApprovedAt || now - DAY_MS;
+        // #520: the deal closed after the owner's approval.
+        if (alias.closed === "1") record.closedAt = record.closedAt || now - DAY_MS;
         if (record.status === "OWNER_REFUSED") {
             record.answeredAt = record.answeredAt || now - DAY_MS;
             // The approved `refused` sample is the owner's own refusal; a relayed one keeps the agent's mark.
@@ -9738,7 +9960,8 @@
 
         function receivedKey() {
             switch (record.status) {
-                case "OWNER_APPROVED":
+                // #520: the deal closed on the accepted offer; the offer keeps its accepted status.
+                case "OWNER_APPROVED": return record.closedAt ? "deal-closed" : "approved";
                 case "ACCEPTED": return "approved";
                 case "OWNER_REFUSED":
                 case "REJECTED": return "refused";
@@ -9752,7 +9975,8 @@
         var KEY_OF_STATE = {
             "to-send": "to-send", "with-owner": "with-owner", "approved": "approved", "refused": "refused",
             "closed-by-acceptance": "closed", "relay-form": "with-owner", "forward-error": "to-send",
-            "to-send-sale": "to-send", "with-owner-sale": "with-owner", "relay-form-sale": "with-owner"
+            "to-send-sale": "to-send", "with-owner-sale": "with-owner", "relay-form-sale": "with-owner",
+            "closed": "deal-closed", "closed-sale": "deal-closed"
         };
         var key = stateName ? KEY_OF_STATE[stateName] : receivedKey();
         var relayOpen = params.get("state") === "relay-form" || params.get("state") === "relay-form-sale" ||
@@ -9767,7 +9991,9 @@
             "with-owner": ["Chez le propriétaire", "info"],
             "approved": ["Acceptée", "success"],
             "refused": ["Refusée", "neutral"],
-            "closed": ["Refusée", "neutral"]
+            "closed": ["Refusée", "neutral"],
+            // #520: the offer is still accepted (OWNER_APPROVED); the deal's close is the mandates' and the listing's.
+            "deal-closed": ["Acceptée", "success"]
         };
         var tag = TAGS[key];
         var tagEl = $("[data-received-tag]");
@@ -9860,8 +10086,10 @@
             dates.appendChild(item);
         }
         row("Signature de l'acheteur", signatureNode());
-        if (key === "with-owner" || key === "approved" || key === "refused" || key === "closed") {
-            row("Transmise au " + ownerWord, dateTime(record.transmittedAt || record.forwardedAt || record.answeredAt));
+        if (key === "with-owner" || key === "approved" || key === "refused" || key === "closed" ||
+            key === "deal-closed") {
+            row("Transmise au " + ownerWord,
+                dateTime(record.transmittedAt || record.forwardedAt || record.answeredAt || record.closedAt));
         }
         if (key === "approved") row("Accord du " + ownerWord, dateTime(record.ownerApprovedAt || record.answeredAt));
         if (key === "refused") {
@@ -9873,6 +10101,13 @@
         if (key === "closed") {
             row("Fermée le", dateTime(record.closedAt || record.answeredAt));
             row("Motif", "Fermée par l'acceptation de l'offre n°\u00A0" + offerNumber(record.acceptedOfferId || "8002"));
+        }
+        // #520: the deal closed at the offer's price; the full amount and both approval dates, no action.
+        if (key === "deal-closed") {
+            row(sale ? "Prix de clôture" : "Loyer de clôture", offerAmount(record, false));
+            row("Accord de l'acquéreur", formatDate(record.decidedAt || record.buyerApprovedAt));
+            row("Accord du propriétaire", formatDate(record.ownerApprovedAt));
+            row("Clôturée le", formatDate(record.closedAt));
         }
         dates.hidden = !dates.children.length;
 
@@ -9894,7 +10129,11 @@
                     : "L'agent de l'acheteur en est prévenu."],
             "closed": ["info", "Offre fermée",
                 "Votre " + ownerWord + " a accepté une autre offre : cette offre est fermée par cette acceptation " +
-                "et ne demande plus rien de votre part."]
+                "et ne demande plus rien de votre part."],
+            // #520: the deal closed. The offer is still accepted; the mandates and the listing carry the close.
+            "deal-closed": ["success", sale ? "Vente conclue" : "Location conclue",
+                "Le mandat d'annonce a été clôturé le " + formatDate(record.closedAt) +
+                " et l'annonce retirée du marché."]
         };
         var content = tones[key];
         var isAlert = content[0] !== "in-progress";
