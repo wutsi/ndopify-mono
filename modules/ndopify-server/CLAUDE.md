@@ -92,10 +92,7 @@ One line each; the behaviour is in the services' KDoc and the plans under `docs/
 - **match** — `MatchEntity`, one row per (search mandate, listing): scoring (`Matcher`), proposal to the customer,
   auto-proposal, reminders, co-brokerage.
 - **offer** — `OfferEntity`, an offer on an ACCEPTED match: buyer signs, the listing's agent relays, the owner answers;
-  an acceptance puts both mandates *Sous offre*. The owner's answer (a relayed refusal included) generates one final
-  PDF of the frozen terms and snapshot figures, the buyer's signature and the owner's role-only answer, stored once
-  (`offer/{offerId}/{number}-{token}.pdf`, first-one-wins on `T_OFFER`) and e-mailed to both customers
-  (`mail/offer/final.mjml`); `OfferJobs.finalPdf` catches up hourly (`ndopify.offer.final-pdf.*`, 10-minute delay, 7-day window).
+  an acceptance puts both mandates *Sous offre*.
 - **visit** — `VisitEntity`, a customer's visit of a matched listing, check-in code, no-show, feedback.
 - **error** — `WutsiException` subclasses and `ControllerErrorHandler`.
 
@@ -105,8 +102,9 @@ These are the invariants a reader of a single class would miss. Breaking one is 
 
 ### Signing and answering is the party's own act
 
-- A contract is signed only by its party, from the e-signature portal. An offer is answered only by the mandate's
-  customer, the same way (`OfferAccessService`). A match is accepted / rejected only by the mandate's customer
+- A contract is signed only by its party, from the e-signature portal: the JWT's application is `e-signature` and its
+  party is the contract party's. An offer is answered only by the mandate's customer, the same way
+  (`OfferAccessService`). A match is accepted / rejected only by the mandate's customer
   (`MandateAccessService.ensureIsCustomer`). **No admin bypass, nobody acts on another's behalf** — never add one.
 - Signature evidence (`signatureHash`, salt, IP, user agent) is stored only, never in a DTO nor a log. Each signature
   has a random salt (`ContractHasher.newSalt`) because its hash is printed on a public PDF / QR code.
@@ -141,9 +139,11 @@ rejected status.
 - The executor thread has no request: the listener sets `TenantContext` and a `DefaultKVLogger` in
   `KVLoggerThreadLocal`, calls `logger.log()` in `finally`, and removes both (threads are reused). The service method
   it calls is entered **after** `TenantContext` is set, since Hibernate resolves the tenant when the session opens.
-- The work runs in a `@Transactional` service method — except a fan-out, which reads and delegates without a
-  transaction: holding a pooled connection while the mailet opens its own `REQUIRES_NEW` one starves the pool.
-- Failures are logged, never rethrown; a job backs up a lost run (ex: `ContractJobs.generateSignedContent`).
+- The work runs in a `@Transactional` service method — except a fan-out (one per mandate, concurrently), which reads
+  and delegates without a transaction: holding a pooled connection while the mailet opens its own `REQUIRES_NEW` one
+  starves the pool.
+- Failures are logged, never rethrown. A job usually backs up a lost run (ex: `ContractJobs.generateSignedContent`,
+  `MatchJobs.autoPropose`, `VisitJobs.cancelEndedMandates`).
 - Synchronous `@EventListener`s that must commit or roll back with the trigger (ex: mandate approval on the last
   signature, listing closed with its mandate) are deliberate: don't make them async.
 
