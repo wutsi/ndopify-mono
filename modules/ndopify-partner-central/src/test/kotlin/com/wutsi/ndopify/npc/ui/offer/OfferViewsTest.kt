@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
@@ -443,6 +444,18 @@ class OfferViewsTest {
         assertEquals("Votre propriétaire a accepté une autre offre", view.closeReasonLabel)
         assertEquals(MandateRules.Tag("Refusée", "neutral"), view.tag)
         assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `the owner's signature is labelled by its side, the seller's on a sale`() {
+        assertEquals(
+            listOf("Votre client", "Le propriétaire"),
+            handoff(ownerApprovedOffer).signatures.map { it.roleLabel },
+        )
+        assertEquals(
+            listOf("Votre client", "Le vendeur"),
+            handoff(ownerApprovedOffer.copy(listingType = ListingType.SALE)).signatures.map { it.roleLabel },
+        )
     }
 
     // #520: the accepted offer closed at its price.

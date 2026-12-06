@@ -426,7 +426,7 @@ signer, repeated from the list the view builds.
 
 - **Anatomy:** the section is `.home-section.offer-signatures`, `aria-labelledby` its `h2` *Signature*; one
   `article.signature.card` per signed answer, in the server's order, with an `h3.signature__title` naming the signer's
-  side (*Votre client* for the buyer).
+  side (*Votre client* for the buyer, *Le propriétaire* for the owner, *Le vendeur* on a sale).
 - **Two columns:** `.signature-qr` holds the QR link left and `.signature-qr__lines` right, from 640 px; below it the
   columns stack (QR above the details) and the `.hash` wraps anywhere, so nothing scrolls sideways at 390 px or at
   200 % zoom.

@@ -91,7 +91,7 @@ object OfferViews {
             withdrawnAt = offer.withdrawnAt?.let { dateTime(it, formatter) },
             signatures = offer.signatures
                 .filter { it.decision == OfferSignatureDecision.SIGNED }
-                .map { signatureView(it, formatter) },
+                .map { signatureView(it, formatter, sale) },
             buyerApprovedAt = signature?.let { formatter.date(it.decidedAt) },
             refusal = refusal?.let {
                 OfferRefusalView(dateTime(it.decidedAt, formatter), it.comment?.trim()?.ifEmpty { null })
@@ -117,19 +117,23 @@ object OfferViews {
         )
     }
 
-    internal fun signatureView(signature: com.wutsi.ndopify.offer.dto.OfferSignature, formatter: TenantFormatter) =
-        OfferSignatureView(
-            roleLabel = signatureLabel(signature.role),
-            legalName = signature.legalName,
-            decidedAt = dateTime(signature.decidedAt, formatter),
-            hash = signature.signatureHash.orEmpty(),
-            qrCodeUrl = signature.qrCodeUrl?.ifBlank { null },
-            verifyUrl = signature.verifyUrl?.ifBlank { null },
-        )
+    internal fun signatureView(
+        signature: com.wutsi.ndopify.offer.dto.OfferSignature,
+        formatter: TenantFormatter,
+        sale: Boolean = false,
+    ) = OfferSignatureView(
+        roleLabel = signatureLabel(signature.role, sale),
+        legalName = signature.legalName,
+        decidedAt = dateTime(signature.decidedAt, formatter),
+        hash = signature.signatureHash.orEmpty(),
+        qrCodeUrl = signature.qrCodeUrl?.ifBlank { null },
+        verifyUrl = signature.verifyUrl?.ifBlank { null },
+    )
 
-    // #516 adds OfferSignatureRole.OWNER and its label; today the buyer is the only role the server sends.
-    private fun signatureLabel(role: OfferSignatureRole): String = when (role) {
+    /** The signer's side on A's page: the buyer is his customer, the owner is the seller on a sale. */
+    private fun signatureLabel(role: OfferSignatureRole, sale: Boolean): String = when (role) {
         OfferSignatureRole.BUYER -> "Votre client"
+        OfferSignatureRole.OWNER -> if (sale) "Le vendeur" else "Le propriétaire"
         else -> "Signataire"
     }
 

@@ -653,6 +653,32 @@ class OfferTemplateTest {
         assertNull(render(get("/offers/8002")).selectFirst("a[data-offer-reoffer]"))
     }
 
+    @Test
+    fun `the owner's signature is a second block, labelled by its side`() {
+        withOffer(
+            OfferFixtures.OWNER_APPROVED_OFFER.copy(
+                signatures = listOf(
+                    OfferFixtures.SIGNATURE,
+                    OfferFixtures.OWNER_SIGNATURE.copy(
+                        qrCodeUrl = "https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-owner.png",
+                        verifyUrl = "https://sign.ndopify.com/verify/offers/8002/${OfferFixtures.HASH}",
+                    ),
+                ),
+            ),
+        )
+
+        val blocks = render(get("/offers/8002")).select("[data-offer-signatures] article.signature")
+
+        assertEquals(listOf("Votre client", "Le propriétaire"), blocks.map { it.selectFirst("h3")?.text() })
+        assertEquals(
+            listOf(
+                "Vérifier la signature de Sandrine Eboa (QR code)",
+                "Vérifier la signature de Rodrigue Essomba (QR code)",
+            ),
+            blocks.map { it.selectFirst("img")?.attr("alt") },
+        )
+    }
+
     // #516: the handoff, the own-inventory transmission, the owner's answer and a competing closure.
 
     private val ownerApproved = com.wutsi.ndopify.offer.dto.OfferSignature(

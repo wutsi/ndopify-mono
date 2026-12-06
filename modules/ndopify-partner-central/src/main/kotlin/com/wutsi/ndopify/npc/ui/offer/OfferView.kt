@@ -44,7 +44,7 @@ data class OfferView(
     val deadline: String?,
     /** "11 déc. 2026 à 08:40"; null unless withdrawn. */
     val withdrawnAt: String?,
-    /** One block per signed signature, in the order ndopify-server returns them: the buyer today. */
+    /** One block per signed signature, in the order ndopify-server returns them: the buyer's and the owner's. */
     val signatures: List<OfferSignatureView>,
     /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
     val buyerApprovedAt: String? = null,
