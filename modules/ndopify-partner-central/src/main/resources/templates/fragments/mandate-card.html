@@ -33,14 +33,14 @@
             </p>
             <p class="listing-stats" th:if="${m.stats}" data-listing-stats>
                 <svg th:replace="~{fragments/icon :: chart}"></svg>
-                <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${m.stats}">2 personnes intéressées · 3 visites</span></span>
+                <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${m.stats}">2 personnes intéressées · 3 visites · 3 offres</span></span>
             </p>
-            <!-- A signed search: its current pool, the client's interest and its visits. One line, even on a phone; the
-                 mandate page has the detail. -->
+            <!-- A signed search: its current pool, the client's interest, its visits and its offers. It wraps on a phone;
+                 the mandate page has the detail. -->
             <p class="search-stats mandate-card__search-stats" th:if="${m.searchStats}" data-search-stats>
                 <svg th:replace="~{fragments/icon :: chart}"></svg>
                 <span class="visually-hidden">Activité de la recherche : </span>
-                <a th:href="@{${m.searchStats.url}}" data-search-stats-link><span th:text="${m.searchStats.label}">12 biens · 1 intéressé · 3 visites</span></a>
+                <a th:href="@{${m.searchStats.url}}" data-search-stats-link><span th:text="${m.searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></a>
             </p>
         </article>
     </li>
