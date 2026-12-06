@@ -41,6 +41,9 @@ data class Offer(
 
     /** The date the buyer must answer by. */
     val deadline: Date? = null,
+
+    /** The date the owner must answer by, set when the offer is transmitted to him; null until then. */
+    val ownerDeadline: Date? = null,
     val withdrawnAt: Date? = null,
     val expiredAt: Date? = null,
 

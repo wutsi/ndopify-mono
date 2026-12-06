@@ -19,6 +19,9 @@ data class OfferSummary(
 
     /** The date the buyer must answer by, once sent. */
     val deadline: Date? = null,
+
+    /** The owner's answer deadline; null until the offer reaches him. */
+    val ownerDeadline: Date? = null,
     val createdAt: Date = Date(),
     val modifiedAt: Date = Date(),
 
