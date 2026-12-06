@@ -53,13 +53,21 @@
                         publique de vérification. Un refus du client clôt l'offre ; on n'édite plus une offre envoyée.
                         Les états marqués <strong>#515</strong> sont ceux de cette histoire ; #516 et #534
                         s'ajoutent aux états déjà livrés.</p>
-                    <p><strong>Histoire #516 :</strong> A envoie l'offre signée à l'agent du bien, B la
-                        transmet au propriétaire, qui approuve ou refuse depuis le même lien ; B peut relayer un refus,
-                        jamais une acceptation. L'acceptation met les deux mandats <em>Sous offre</em> et ferme les offres
-                        concurrentes (motif « fermée par l'acceptation de l'offre n° … »). Aucune date limite du
-                        propriétaire dans #516 — #518 l'ajoute — et aucune promesse de PDF (#521) : les pages de #516
+                    <p><strong>Histoire #516 :</strong> A envoie l'offre signée à l'agent du bien — depuis #552, la
+                        signature la transmet automatiquement, et l'envoi manuel ne reste que si un contrôle échoue —,
+                        B la transmet au propriétaire, qui approuve ou refuse depuis le même lien ; B peut relayer un
+                        refus, jamais une acceptation. L'acceptation met les deux mandats <em>Sous offre</em> et ferme
+                        les offres concurrentes (motif « fermée par l'acceptation de l'offre n° … »). Aucune date limite
+                        du propriétaire dans #516 — #518 l'ajoute — et aucune promesse de PDF (#521) : les pages de #516
                         disent seulement que la réponse est attendue ; l'acheteur qui rouvre son lien lit la réponse.
                         Les états marqués <strong>#516</strong> sont ceux de cette histoire.</p>
+                    <p><strong>Histoire #552 :</strong> la signature du client transmet l'offre à l'agent du bien dans
+                        la même transaction ; A arrive sur <em>Chez l'agent du bien</em>. Si un contrôle échoue, l'offre
+                        reste signée et A garde <em>Envoyer à l'agent du bien</em>, avec le motif. Sur son annonce, A
+                        ouvre la page <em>Offre reçue</em> et transmet au propriétaire depuis là. A peut retirer
+                        l'offre jusqu'à <em>Chez l'agent du bien</em> inclus ; une offre retirée quitte le fil de B.
+                        B ne voit une offre qu'une fois transmise, et l'état vide de ses <em>Offres reçues</em> le dit.
+                        Les états marqués <strong>#552</strong> sont les siens.</p>
                     <p><strong>Histoire #534 :</strong> la ligne d'activité compte les offres, en dernier — « 2 offres »
                         sur une recherche (toutes ses offres, le total du fil <em>Offres</em>), « 3 offres » sur
                         une annonce (les <em>Offres reçues</em> de #516) —, sur la page du mandat et sur les cartes de
@@ -123,7 +131,7 @@
                             <li><a href="mandate-search.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
                             <li><a href="mandate-search.html?state=unsigned">Mandat non signé <code>unsigned</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-sent">Attente client <code>offers-sent</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-signed">À transmettre <code>offers-signed</code></a></li>
+                            <li><strong>#515 · #552</strong> <a href="mandate-search.html?state=offers-signed">Chez l'agent du bien <code>offers-signed</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-client-refused">Refusée par votre client <code>offers-client-refused</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-expired">Expirée <code>offers-expired</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-withdrawn">Retirée <code>offers-withdrawn</code></a></li>
@@ -154,7 +162,7 @@
                             <li><a href="mandate-search.html?state=offers-deleted#match-9008-deleted">Après suppression, l'action revient <code>offers-deleted</code></a></li>
                             <li><a href="mandate-search.html?state=empty#match-9008-empty">Aucune offre, la carte reste <code>empty</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-sent#match-9008-sent">Offre ouverte, attente client, sans action <code>offers-sent</code></a></li>
-                            <li><strong>#515</strong> <a href="mandate-search.html?state=offers-signed#match-9008-signed">Offre ouverte, à transmettre, sans action <code>offers-signed</code></a></li>
+                            <li><strong>#515 · #552</strong> <a href="mandate-search.html?state=offers-signed#match-9008-signed">Offre ouverte, chez l'agent du bien, sans action <code>offers-signed</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-client-refused#match-9008-client-refused">Offre close, refusée, l'action revient <code>offers-client-refused</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-expired#match-9008-expired">Offre close, expirée, l'action revient <code>offers-expired</code></a></li>
                             <li><strong>#515</strong> <a href="mandate-search.html?state=offers-withdrawn#match-9008-withdrawn">Offre close, retirée, l'action revient <code>offers-withdrawn</code></a></li>
@@ -200,6 +208,11 @@
                             propriétaire ; son annonce (un seul <em>Transmettre au propriétaire</em>, <em>Mon client
                             refuse</em>) ; l'acceptation et le refus relayé ; l'offre concurrente fermée par
                             l'acceptation.</p>
+                        <p class="hub-note"><strong>#552 :</strong> la signature transmet l'offre automatiquement ; A
+                            arrive sur <em>Chez l'agent du bien</em>, avec le retrait encore possible. Si un contrôle
+                            échoue, l'offre reste signée : <em>Envoyer à l'agent du bien</em> nomme le motif (recherche
+                            inactive, annonce inactive, annonce retirée) ou reste générique. Sur son annonce, A ouvre
+                            l'offre reçue pour la transmettre.</p>
                         <p class="hub-note"><strong>#518 :</strong> l'offre chez le propriétaire (normale et sur son
                             annonce) affiche <em>Réponse attendue avant le</em> la date, à côté de la date de
                             transmission ; l'offre expirée lit <em>Expirée</em> (warning), <em>Le propriétaire n'a pas
@@ -227,17 +240,20 @@
                             <li><strong>#515</strong> <a href="offer-a.html?state=awaiting-buyer&amp;flash=already-sent">Déjà envoyée (autre onglet) <code>awaiting-buyer</code> + <code>already-sent</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=awaiting-buyer&amp;flash=sent">Attente client <code>awaiting-buyer</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=withdraw-form#withdraw-title">Retirer — attente client <code>withdraw-form</code></a></li>
-                            <li><strong>#515</strong> <a href="offer-a.html?state=signed-515">Signée par le client, à transmettre <code>signed-515</code></a></li>
-                            <li><strong>#515</strong> <a href="offer-a.html?state=withdraw-form-signed#withdraw-signed-title">Retirer — signée <code>withdraw-form-signed</code></a></li>
+                            <li><strong>#515</strong> <a href="offer-a.html?state=withdraw-form-signed#withdraw-signed-title">Retirer — signature non transmise <code>withdraw-form-signed</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=buyer-declined">Refusée par votre client <code>buyer-declined</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=buyer-expired">Expirée, client <code>buyer-expired</code></a></li>
-                            <li><strong>#515</strong> <a href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirée <code>withdrawn</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=signed">À transmettre, avec l'envoi à l'agent du bien <code>signed</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=signed-own">À transmettre — son annonce <code>signed-own</code></a></li>
+                            <li><strong>#515 · #552</strong> <a href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirée <code>withdrawn</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=signed">Signature non transmise — recherche inactive <code>signed</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=signed-listing">Signature non transmise — annonce inactive <code>signed-listing</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=signed-unpublished">Signature non transmise — annonce retirée <code>signed-unpublished</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=signed-generic">Signature non transmise — générique <code>signed-generic</code></a></li>
+                            <li><strong>#516 · #552</strong> <a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=with-b-own">Chez l'agent du bien — son annonce <code>with-b-own</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=withdraw-form-with-b#withdraw-with-b-title">Retirer — chez l'agent du bien <code>withdraw-form-with-b</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-a.html?state=relay-form-own">Refus relayé — son annonce <code>relay-form-own</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=refused-own">Refusée — son annonce <code>refused-own</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
@@ -247,7 +263,7 @@
                             <li><strong>#520</strong> <a href="offer-a.html?state=closed">Clôturée, avec son prix et ses deux dates <code>closed</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=closed-sale">Clôturée — vente <code>closed-sale</code></a></li>
-                            <li><a href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer — son annonce <code>withdraw-form-own</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer — son annonce <code>withdraw-form-own</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm#close-title">Clôturer — confirmation <code>close-confirm</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm-sale#close-sale-title">Clôturer — vente <code>close-confirm-sale</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=close-busy#close-busy-title">Clôture en cours <code>close-busy</code></a></li>
@@ -276,6 +292,9 @@
                         <p class="hub-note"><strong>#516 :</strong> les offres à relayer, l'état vide et l'échec de
                             lecture, l'annonce <em>Sous offre</em> (l'offre acceptée et l'offre concurrente fermée par
                             l'acceptation). Un mandat d'annonce ne permet jamais de créer une offre côté A.</p>
+                        <p class="hub-note"><strong>#552 :</strong> le fil commence à <em>Chez l'agent du bien</em> : une
+                            offre n'y entre qu'une fois transmise par l'agent de l'acheteur, et une offre retirée en
+                            sort. L'état vide dit quand une offre apparaît.</p>
                         <p class="hub-note"><strong>#518 :</strong> le fil par défaut porte la ligne
                             <em>Chez le propriétaire</em> avec <em>réponse attendue avant le</em> la date, et la ligne
                             <em>Expirée</em> (warning) avec le nom de l'acheteur et <em>délai dépassé le</em> la date,
@@ -317,13 +336,17 @@
                         <p class="hub-note"><strong>#516 :</strong> à transmettre, chez le propriétaire, répondue,
                             refus relayé (pour le compte du propriétaire), échec de transmission, offre concurrente
                             fermée par l'acceptation. Aucun « Accepter », aucune modification.</p>
+                        <p class="hub-note"><strong>#552 :</strong> B ne voit une offre qu'une fois transmise par
+                            l'agent de l'acheteur : pas d'état « signée » avant l'envoi. L'échantillon
+                            <code>to-send-own</code> est la même page reçue sur l'annonce propre à A.</p>
                         <p class="hub-note"><strong>#518 :</strong> chez le propriétaire (location et vente),
                             <em>Réponse attendue avant le</em> la date à côté de la date de transmission ; l'offre
                             expirée lit <em>Expirée</em> (warning), <em>Délai dépassé</em>, <em>Votre propriétaire n'a
                             pas répondu à temps</em>, <em>Délai dépassé le</em> la date et <em>Déclarer le refus de mon
                             client</em>, jamais <em>Transmettre</em>.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#516</strong> <a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
+                            <li><strong>#516 · #552</strong> <a href="offer-b.html?state=to-send">À transmettre <code>to-send</code></a></li>
+                            <li><strong>#552</strong> <a href="offer-b.html?state=to-send-own">À transmettre — votre annonce <code>to-send-own</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
                             <li><strong>#519</strong> <a href="offer-b.html?state=sans-suite">Sans suite, sans action <code>sans-suite</code></a></li>
@@ -470,7 +493,8 @@
                             <div class="review__item">
                                 <dt class="review__term">Offre sur son annonce</dt>
                                 <dd class="review__value">Offre OFF-2026-000045 · 225K FCFA / mois · l'agent porte
-                                    les deux côtés (échantillon <code>signed-own</code>).</dd>
+                                    les deux côtés : la signature la laisse chez l'agent du bien, puis l'offre reçue
+                                    <code>to-send-own</code> la transmet au propriétaire.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Sans suite</dt>

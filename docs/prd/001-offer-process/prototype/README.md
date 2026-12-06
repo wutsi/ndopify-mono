@@ -5,7 +5,7 @@ decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-sign
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550** (the current slice); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
+  **#550** and **#552** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
   #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
@@ -73,7 +73,8 @@ to which story.
   l'offre*, in the danger zone. The panel's info list gains *À signer avant le*.
 - **Signed (`signed-515`).** *À transmettre*, the sentence *Sandrine Eboa a signé ces conditions, qui ne changent
   plus.*, the buyer's signature row (QR code, name, date and time, hash) and *Retirer l'offre* in the danger zone.
-  No *Envoyer à l'agent du bien*: that is #516, whose sample stays as `signed`.
+  No *Envoyer à l'agent du bien*: that is #516, whose sample stays as `signed`. **#552 removes `signed-515`**: the
+  signature now forwards, and the only buyer-signed state is the fallback `signed`.
 - **Closed by the buyer or the clock (decisions 3, 7).** `buyer-declined` is now closed: *Refusée par votre client*,
   the buyer's comment as a *Précisions* row, *Faire une nouvelle offre*. `buyer-expired` is new: the buyer did not
   sign in time. `withdrawn`'s sentence now fits a withdrawal before the buyer answered as well as after.
@@ -114,10 +115,13 @@ mandate pages are the baseline and are not redesigned. The delta:
   (same reason, no action). Both closed states set `data-nosheet`: the page's shared sheet belongs to the accepted
   offer, not to this one.
 - **Withdrawal stops at the handoff (decision 11).** The `signed` and `signed-own` states keep *Retirer l'offre* in
-  the danger zone; `with-b`, `with-owner`, `with-owner-own` and the later states offer none.
+  the danger zone; `with-b`, `with-owner`, `with-owner-own` and the later states offer none. **#552 moves the stop to
+  `WITH_AGENT`**: `with-b` and `with-b-own` are withdrawable, `with-owner` onward are not, and `signed-own` is gone.
 - **Own inventory (decision 12).** `signed-own` → `with-owner-own` keeps one *Transmettre au propriétaire* step (no
   *Envoyer à l'agent du bien*); `with-owner-own` and `relay-form-own` keep *Mon client refuse*, with **no**
-  *Approuver* and no owner deadline in #516 (#518 adds the date); `refused-own` is the outcome.
+  *Approuver* and no owner deadline in #516 (#518 adds the date); `refused-own` is the outcome. **#552 removes the
+  pre-transmit `signed-own`**: A lands on `with-b-own`, opens the received page (`to-send-own`) and transmits from
+  there.
 - **B's page.** `offer-b` has no *Accepter* and no edit; it carries *Transmettre au propriétaire* and *Mon client
   refuse*. The relay form keeps the four reasons (*Prix*, *Conditions*, *Bien indisponible*, *Autre*) and the
   optional *Précisions* (1 000 max); its copy now says the refusal is declared **for the owner's account**. The
@@ -132,7 +136,8 @@ mandate pages are the baseline and are not redesigned. The delta:
   (`success`); the listing stays published; the threads name the accepted offer. `listing-public.html` is untouched
   (#517).
 
-**#516 states.** `offer-a.html`: `signed`, `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`,
+**#516 states.** `offer-a.html`: `signed` (now #552's fallback), `signed-own` (removed by #552), `with-b`,
+`with-owner`, `with-owner-own`, `relay-form-own`,
 `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance`. `offer-b.html`: `to-send`,
 `with-owner`, `approved`, `refused`, `closed-by-acceptance`, `relay-form`, `forward-error`, `to-send-sale`,
 `with-owner-sale`, `relay-form-sale`. `offer-customer.html`: `owner-review`, `owner-review-sale`,
@@ -382,10 +387,12 @@ standing-prototype change; `offer-customer.html` is unchanged.
   the shipped `.signature-list` spacing class for their current look; it no longer carries a signature, and the port
   may rename it without a visual change.
 - **States changed.**
-  `offer-a.html`: `signed-515`, `signed`, `signed-own`, `with-b`, `with-owner`, `with-owner-own`, `relay-form-own`,
+  `offer-a.html`: `signed`, `signed-listing`, `signed-unpublished`, `signed-generic`, `with-b`, `with-b-own`,
+  `with-owner`, `with-owner-own`, `relay-form-own`,
   `refused-own`, `accepted`, `refused`, `expired`, `accepted-sale`, `close-confirm`, `close-confirm-sale`,
-  `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-signed`, `withdraw-form-own`, `sans-suite`, `closed`,
-  `closed-sale`. The owner's block is added where the owner approved: `accepted`, `accepted-sale`, `close-confirm`,
+  `sans-suite-form`, `sans-suite-form-sale`, `withdraw-form-signed`, `withdraw-form-with-b`, `withdraw-form-own`,
+  `sans-suite`, `closed`, `closed-sale` (the #552 fallback and own states replace `signed-515` and `signed-own`).
+  The owner's block is added where the owner approved: `accepted`, `accepted-sale`, `close-confirm`,
   `close-confirm-sale`, `sans-suite-form`, `sans-suite-form-sale`, `sans-suite`, `closed`, `closed-sale`.
   `offer-b.html`: `to-send` (default), `with-owner`, `approved` (the owner's block too), `refused`, `expired`,
   `relay-form`, `forward-error`, `to-send-sale`, `with-owner-sale`, `relay-form-sale`.
@@ -815,6 +822,89 @@ order; no date is shown, so the sample demonstrates *Sous offre* after *Actif* w
 A search under offer shows no activity line at all, not a line without its offer segment, because production keeps
 `MatchRules.matched` = APPROVED only (AC-5). (4) One status badge per card: *Sous offre* is the card's status; the
 listing's *Publiée* stays the existing sub-line.
+**This slice — story #552** (the buyer's signature forwards the offer to B; PRD-001 §5.4, §5.5, §6 *Relay*, §7 and
+decisions 9, 11, 12; grooming decisions of 2026-12-06). The #514/#515/#516/#517/#518/#519/#520/#527/#534/#541/#543
+baseline is not redesigned. The delta moves the A→B handoff into the signature and makes the manual send the failure
+path only:
+
+- **The signature forwards.** A opens the offer after the buyer signed and finds *Chez l'agent du bien* (`with-b`); the
+  forward is no longer a manual step. On A's own listing the same signature gives `with-b-own`, whose panel says A is
+  also the listing's agent and whose only action is *Ouvrir l'offre reçue* → `offer-b.html?state=to-send-own`; A
+  transmits to the owner from that received page, as any B. The old `signed-own` state is gone, and the withdrawal
+  closes when the offer is transmitted to the owner (not at the signature).
+- **The fallback is the only buyer-signed state.** `signed-515` is gone: a buyer-signed offer either forwarded or is in
+  the fallback. `signed`, `signed-listing`, `signed-unpublished` and `signed-generic` each keep the buyer's *Signature*
+  section, *Retirer l'offre* in the danger zone and the primary *Envoyer à l'agent du bien*. The panel's sentence names
+  the failed check: *L'envoi automatique n'a pas eu lieu : le mandat de recherche n'est plus actif.* / *… le mandat de
+  l'annonce n'est plus actif.* / *… l'annonce n° 3012 n'est plus publiée.* The generic sample (a pre-existing
+  `BUYER_SIGNED` offer whose checks now pass) says only *L'envoi automatique n'a pas eu lieu.* — no false reason.
+  *Transmettre au propriétaire* never appears on these states.
+- **Withdrawal moves to `WITH_AGENT`.** `with-b` gains *Retirer l'offre* in its danger zone (confirmation
+  `withdraw-form-with-b`, back to `with-b`); `with-b-own` uses `withdraw-form-own`, back to `with-b-own`. `with-owner`
+  and the later states have none. The `withdrawn` sample now carries the transmission date as well as the withdrawal
+  date, so a withdrawal from `WITH_AGENT` reads *Retirée* with its date and no offer action (*Faire une nouvelle offre*
+  stays, as the baseline next step).
+- **B's received set starts at `WITH_AGENT`.** `mandate-listing`'s default panel, rows and empty copy say an offer
+  arrives when the buyer's agent forwards it, not when the buyer approves; there is no buyer-signed row. A withdrawn
+  offer leaves the thread. `offer-b`'s `to-send` panel says the buyer's agent forwarded the signed offer. The own
+  inventory adds `to-send-own`, the same B page on offer 000045.
+- **The thread follows.** `mandate-search`'s `offers-signed` row and `#match-9008-signed` card now read *Chez l'agent du
+  bien* (`info`) and open `with-b`; the thread's withdrawn row already covers the new maximum.
+
+**#552 states.** `offer-a.html`: `signed`, `signed-listing`, `signed-unpublished`, `signed-generic`, `with-b`,
+`with-b-own`, `withdraw-form-with-b`, `withdraw-form-own`; `withdraw-form-signed` now returns to `signed`.
+`offer-b.html`: `to-send-own`. `mandate-listing.html`: `offers`, `empty`, `stats`, `stats-one`, `stats-zero`,
+`stats-unavailable` (copy only). `mandate-search.html`: `offers-signed` (row and card). All are linked from
+`index.html`, marked **#552**. The default, empty, error, denied and narrow-viewport states are the baseline's.
+
+**#552 journey and risk (UX-1, UX-2).** The flow is the buyer signs on the e-signature portal; the offer moves to B in
+the same transaction; A reads *Chez l'agent du bien* (or the fallback with its reason) and B transmits to the owner. The
+audience and voice are the journey maps' field agents: A fears a stall caused by a click he forgets, and a signature
+that silently disappears; B fears seeing an offer before the buyer's agent has endorsed it, or being dragged into A's
+side. The states the flow implies are the automatic success (A `with-b` / B `to-send`), the own-inventory success
+(`with-b-own` / `to-send-own`), the four fallback reasons, the withdrawal from `WITH_AGENT`, B's empty thread, the
+failed read and the baseline denied views, and the 390/768/1440 px single column. The risk points answered:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| A forgets to forward and the offer stalls | A `with-b` | The signature forwards; A lands on *Chez l'agent du bien*, and B's thread already shows it. |
+| A sends a dead offer and cannot see why | A `signed*` | The panel names the failed check; *Envoyer à l'agent du bien* is the fallback, never *Transmettre au propriétaire*. |
+| A pre-existing signed offer gets a false reason | A `signed-generic` | The generic sentence says only that the automatic forward did not happen. |
+| A's own listing looks like a separate flow | A `with-b-own` | The panel says A is also the listing's agent and sends him to the received page; no *Transmettre* on A's page. |
+| A withdraws after B has it | A `with-b` / `with-b-own` | *Retirer l'offre* is in the danger zone with its confirmation; it is absent from `with-owner` onward. |
+| B sees an offer before A endorsed it | B `to-send`, `mandate-listing` | No buyer-signed state or row; the page says the buyer's agent forwarded it; a withdrawn offer leaves the thread. |
+| B reads a withdrawn offer as still actionable | B `mandate-listing` | The row is gone; the empty copy says when an offer appears. |
+
+**#552 reuse (DS-1, DS-2).** No new component, variant, token or CSS. The states reuse `.offer-head`, `.offer-meta`,
+`.mandate-panel` and its actions, `alert--warning` / `alert--info`, `status-tag--warning` / `--info`,
+`.review review--reference` (dates), the shipped `.signature` / `.signature-qr` block, `.mandate-close` and its
+`.mandate-close__form`, `btn--primary` / `--outline` / `--danger`, and the `.offer-row` / `.match__offer-*` thread
+pieces. The only new thing is copy and four state IDs; `app.css` is unchanged.
+
+**#552 assumptions and questions.** (1) The failed-check wording is the designer's, for approval: the three named
+sentences and the generic one are above. (2) The own-inventory link is a primary button *Ouvrir l'offre reçue* in the
+panel, next to the panel sentence, and opens the received page's own sample `to-send-own` (same template as `to-send`;
+the shared `to-send` sample is listing 3012, not A's 4025). (3) `with-owner-own`, `relay-form-own` and `refused-own` stay
+as the post-transmit own-inventory samples; only the pre-transmit `signed-own` is gone. (4) The withdrawal sample shows
+a `WITH_AGENT` withdrawal (sent 9 déc., transmitted 10 déc., withdrawn 11 déc.); production omits the transmission row
+when the offer was withdrawn earlier. (5) B's empty copy is *Aucune offre reçue. Quand l'agent de l'acheteur transmet
+une offre signée par son client, elle apparaît ici, prête à être transmise à votre propriétaire.* (6) `signed-515` is
+removed rather than reworded: with the automatic forward it has no reachable state; the fallback `signed` carries the
+buyer's signature. (7) The prototype's `signed` fallback's *Envoyer à l'agent du bien* still walks to the success
+sample `with-b`; production re-checks the forward's rules and can refuse with today's error codes.
+
+**#552 critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `mandate-listing.html`,
+`mandate-search.html`, `index.html` and `assets/css/app.css`: only the standing findings — Montserrat as DESIGN.md's
+body face, the documented white-on-primary contrast, the info list's `md` row padding, the monospace hash, the hub's
+em-dash advisory and the 13 px `.search-stats` line. No new finding and no new CSS. The heuristic pass is strong on
+status visibility (the badge and the panel sentence name the state), match with the agents' language (buyer's agent,
+listing agent, owner), consistency (the shipped panel and danger zone) and recognition over recall (the failed check is
+in the panel); it is weaker on minimalism only because the state repeats in the badge and the panel, each in its own
+reading position. `impeccable shot` still has no Chrome/Chromium it can drive, so the 390/768/1440 px pass used the
+cached Playwright Chromium headless shell on `signed`, `with-b`, `with-b-own`, `to-send-own` and the empty listing
+thread: at 390 px the panels are one column, the primary and danger-zone buttons stack full width, the review rows put
+their term above the value, and the long sentences wrap; at 768 px the same column widens; at 1440 px the same column
+sits in the wide page. No horizontal scroll, and every state is pre-rendered so it works with JavaScript off.
 
 ---
 
@@ -887,7 +977,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 | # | Screen | File | States (`?state=`) | Story |
 |---|---|---|---|---|
 | 1 | Search mandate — Offres (A) | `mandate-search.html` | `offers` (default, with the draft), `offers-deleted`, `empty`, `unavailable`, `unsigned` | **#514** |
-|   |   |   | `offers-sent`, `offers-signed` (open), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515** |
+|   |   |   | `offers-sent`, `offers-signed` (open; #552: the row reads *Chez l'agent du bien*), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515 · #552** |
 |   |   |   | `offers` (default) also carries the owner-expired OFF-2026-000040 and its match 2975 | **#518** |
 |   |   |   | `under-offer` (with the buyer's other offer closed by the acceptance) | **#516** |
 |   |   |   | `fall-through` (active again; the ended offer *Sans suite* in the thread, its card back to *Faire une offre*) | **#519** |
@@ -897,17 +987,18 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | on `offers`: accepted + owner-expired offer, number + badge + *Faire une offre* (`#match-2975`) | **#518** |
 | 3 | Offer form (A) | `offer-form.html` | `rental` (default), `sale`, `errors`, `no-documents`, `edit`, `edit-sale`, `changed` (stale version), `conflict` (existing offer), `locked-match` (match not accepted), `locked-mandate` (mandate not active), `listing-unpublished` (locked), `saving` (busy submit) | **#514** |
 | 4 | Offer page — A | `offer-a.html` | `draft` (default), `draft-sale`, `draft-delete`, `draft-delete-sale` (danger zone and its step 2, #527) | **#514** |
-|   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `signed-515`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
-|   |   |   | `signed` (*Envoyer à l'agent du bien*), `signed-own`, `with-b`, `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
+|   |   |   | `send-confirm`, `send-confirm-sale`, `send-unpublished`, `send-match`, `send-mandate`, `awaiting-buyer`, `withdraw-form`, `withdraw-form-signed`, `buyer-declined`, `buyer-expired`, `withdrawn`; flashes `sent`, `already-sent`, `send-changed`, `withdrawn` | **#515** |
+|   |   |   | `signed` (fallback: search mandate inactive), `signed-listing`, `signed-unpublished`, `signed-generic` (the four automatic-forward failures; each keeps *Envoyer à l'agent du bien* and *Retirer l'offre*), `with-b`, `with-b-own`, `withdraw-form-with-b`, `withdraw-form-own` | **#552** |
+|   |   |   | `refused-own`, `accepted`, `refused`, `accepted-sale`, `closed-by-acceptance` | **#516** |
 |   |   |   | `with-owner`, `with-owner-own`, `relay-form-own` (adds *Réponse attendue avant le* the deadline), `expired` (the owner's deadline; *Délai dépassé le*, *Faire une nouvelle offre*) | **#518** |
 |   |   |   | `sans-suite` (the result, with its *Précisions*), `sans-suite-form`, `sans-suite-form-sale` (the confirmation), `sans-suite-form-error`, `sans-suite-form-too-long` (validation), `sans-suite-busy`, `sans-suite-busy-sale` (busy POST); the *Déclarer Sans suite* action on `accepted` / `accepted-sale` | **#519** |
 |   |   |   | `withdraw-form-own`, `empty`, `denied` | later |
 |   |   |   | `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`, `closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on `accepted` / `accepted-sale` | **#520** |
-| 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default; #518: the with-owner deadline and the expired row), `empty`, `unavailable` | **#516 · #518** |
+| 5 | Listing mandate — Offres reçues (B) | `mandate-listing.html` | `offers` (default; #518: the with-owner deadline and the expired row; #552: starts at *Chez l'agent du bien*, no buyer-signed row), `empty` (says an offer appears once A forwards it), `unavailable` | **#516 · #518 · #552** |
 |   |   |   | `under-offer` (the accepted offer and the competing one closed by it) | **#516** |
 |   |   |   | `fall-through` (active again; the ended offer *Sans suite*, no action) | **#519** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale` | **#520** |
-| 6 | Offer page — B | `offer-b.html` | `to-send` (default), `approved`, `refused`, `closed-by-acceptance`, `forward-error`, `to-send-sale` (no danger zone, #527) | **#516** |
+| 6 | Offer page — B | `offer-b.html` | `to-send` (default; B only sees it once A forwarded it), `approved`, `refused`, `closed-by-acceptance`, `forward-error`, `to-send-sale` (no danger zone, #527); `to-send-own` (own inventory, same template) | **#516 · #552** |
 |   |   |   | `with-owner`, `with-owner-sale`, `relay-form`, `relay-form-sale` (adds the deadline), `expired` (the owner's deadline; *Délai dépassé*, *Déclarer le refus de mon client*) | **#518** |
 |   |   |   | `sans-suite` (the fall-through; reason and *Précisions*, two signatures, no action) | **#519** |
 |   |   |   | `closed` (Location conclue, no action), `closed-sale` | **#520** |
@@ -1027,20 +1118,21 @@ when the read failed would be false.
 | **Send (#515)** | `offer-a.html?state=draft` → *Envoyer au client* → `send-confirm#send-title` (in the panel, the sheet below) → *Envoyer au client* → `awaiting-buyer&flash=sent`; sale: `draft-sale` → `send-confirm-sale#send-sale-title` |
 | **Send refused (#515)** | `send-unpublished`, `send-match`, `send-mandate` (the way back, then only *Supprimer le brouillon*); `draft&flash=send-changed`; `awaiting-buyer&flash=already-sent` |
 | **Buyer signs in (#515)** | `offer-customer.html?state=signin-intro` → `signin-code` → `buyer-sign`; errors `signin-intro-error`, `signin-code-error`; `not-yours` |
-| **Buyer signs (#515)** | `buyer-sign` → (no box: `buyer-sign-error`) → *Signer l'offre* → `buyer-signed&flash=signed` (proof, QR → `verify-offer.html`); A: `offer-a.html?state=awaiting-buyer` → `signed-515`; card `mandate-search.html?state=offers-signed#match-9008-signed` |
+| **Buyer signs (#515 · #552)** | `buyer-sign` → (no box: `buyer-sign-error`) → *Signer l'offre* → `buyer-signed&flash=signed` (proof, QR → `verify-offer.html`); A: `offer-a.html?state=awaiting-buyer` → `with-b&flash=sent-to-b` (the signature forwarded); card `mandate-search.html?state=offers-signed#match-9008-signed` |
 | **Buyer refuses (#515)** | `buyer-sign` → tick the box → *Refuser l'offre* (no box, no JavaScript: `buyer-refuse-error`) → `buyer-refuse-form` → `buyer-refused&flash=refused`; A: `buyer-declined` → *Faire une nouvelle offre* → `mandate-search.html?state=offers-client-refused#match-9008-client-refused` |
 | **Expiry (#515)** | A: `awaiting-buyer` → `buyer-expired` → `offers-expired#match-9008-expired`; buyer: `buyer-expired` |
-| **Withdraw (#515)** | `awaiting-buyer` → `withdraw-form#withdraw-title`, or `signed-515` → `withdraw-form-signed#withdraw-signed-title` → `withdrawn&flash=withdrawn` → `offers-withdrawn#match-9008-withdrawn`; buyer: `buyer-withdrawn` |
-| **Check a signature (#515)** | the QR on `signed-515` or `buyer-signed` → `verify-offer.html?state=valid`; `invalid`, `error` |
-| **Hand the signed offer to B (#516)** | `offer-a.html?state=signed` (with *Envoyer à l'agent du bien*) → *Envoyer à l'agent du bien* → `with-b&flash=sent-to-b`; B: `mandate-listing.html?state=offers` → *Ouvrir et transmettre* → `offer-b.html?state=to-send` |
+| **Withdraw (#515 · #552)** | `awaiting-buyer` → `withdraw-form#withdraw-title`, `signed` → `withdraw-form-signed#withdraw-signed-title`, `with-b` → `withdraw-form-with-b#withdraw-with-b-title`, or `with-b-own` → `withdraw-form-own#withdraw-own-title` → `withdrawn&flash=withdrawn` → `offers-withdrawn#match-9008-withdrawn`; buyer: `buyer-withdrawn` |
+| **Check a signature (#515 · #552)** | the QR on `signed` or `buyer-signed` → `verify-offer.html?state=valid`; `invalid`, `error` |
+| **Hand the signed offer to B (#516 · #552)** | `offer-a.html?state=signed` (fallback only: *Envoyer à l'agent du bien*) → `with-b&flash=sent-to-b`; normally the signature does it. B: `mandate-listing.html?state=offers` → *Ouvrir et transmettre* → `offer-b.html?state=to-send` |
+| **The automatic forward failed (#552)** | `offer-a.html?state=signed` / `signed-listing` / `signed-unpublished` (the named check and *Envoyer à l'agent du bien*), or `signed-generic` (a pre-existing signed offer whose checks pass); the withdrawal stays in the danger zone |
 | **B transmits to the owner (#516)** | `offer-b.html?state=to-send` → *Transmettre au propriétaire* → `with-owner&flash=forwarded`; a refused transmission: `forward-error` |
 | **The owner decides (#516)** | `offer-customer.html?state=owner-review` (the frozen sheet above, *Réponse attendue avant le* 18 déc. 2026) → *Approuver l'offre* → `owner-approve-confirm` → *Approuver l'offre* → `owner-approved&flash=approved`; or *Refuser l'offre* → `owner-refuse-form` → *Confirmer le refus* → `owner-refused&flash=refused` |
 | **The buyer reads the answer (#516)** | `buyer-signed` → `buyer-approved` (owner approved) or `buyer-refused-owner` (owner refused), read-only, no owner identity or contact, no PDF promise |
 | **Owner deadline and expiry (#518)** | the open states: `offer-a.html?state=with-owner` / `with-owner-own`, `offer-b.html?state=with-owner` / `with-owner-sale`, `offer-customer.html?state=owner-review` / `owner-review-sale` (each with *Réponse attendue avant le* the date); past it: `offer-a.html?state=expired` (no action but *Faire une nouvelle offre*), `offer-b.html?state=expired` (*Déclarer le refus de mon client* only), `offer-customer.html?state=expired` (no action); threads: `mandate-listing.html?state=offers` (with-owner and expired rows), `mandate-search.html?state=offers#match-2975` (expired row and freed card); the relay after expiry reuses `offer-b.html?state=relay-form` |
 | **Accept (#516)** | `owner-approved` → `offer-a.html?state=accepted`; `offer-b.html?state=approved`; `mandate-search.html?state=under-offer` and `mandate-listing.html?state=under-offer` (both *Sous offre*); `listing-public.html?state=under-offer` is #517's sample, unchanged |
 | **Competing offers close (#516)** | `mandate-listing.html?state=under-offer` → the closed offer `offer-b.html?state=closed-by-acceptance` (reason, no action); `mandate-search.html?state=under-offer` → `offer-a.html?state=closed-by-acceptance` (*votre client a accepté une autre offre*) |
-| **Own inventory (#516)** | `offer-a.html?state=signed-own` → *Transmettre au propriétaire* → `with-owner-own&flash=forwarded` (one step, *Mon client refuse*, no *Approuver*) → `relay-form-own#relay-own-title` → `refused-own&flash=refused-relay` |
-| **Withdraw (own listing, later)** | `offer-a.html?state=signed-own` → `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
+| **Own inventory (#516 · #552)** | `offer-a.html?state=with-b-own` → *Ouvrir l'offre reçue* → `offer-b.html?state=to-send-own` → *Transmettre au propriétaire* → `offer-a.html?state=with-owner-own&flash=forwarded` (one step, *Mon client refuse*, no *Approuver*) → `relay-form-own#relay-own-title` → `refused-own&flash=refused-relay` |
+| **Withdraw (own listing, #552)** | `offer-a.html?state=with-b-own` → `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
 | **Relay the owner's refusal (#516)** | `offer-b.html?state=to-send` / `with-owner` / `forward-error` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel, declared *pour le compte* of the owner) → `refused&flash=refused-relay`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
 | **Close (#520)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Clôturer la location* → `close-confirm#close-title` (the offer, the full price, the listing, what it does; *Retour* keeps the accepted page) → *Confirmer la clôture* → `closed&flash=closed`; sale: `accepted-sale` → `close-confirm-sale#close-sale-title` → `closed-sale&flash=sale-closed`. A slow submit is `close-busy` / `close-busy-sale`; a refused close is `accepted&flash=close-changed`, `accepted&flash=close-not-under-offer` or `sans-suite&flash=close-not-accepted`, with no write and the way forward. The closed offer links to its mandate; `mandate-search.html?state=closed` links back to the offer. |
 | **Close at the offer's price — the mandates (#520)** | `mandate-search.html?state=closed` / `closed-sale` (offer link, full price, *Accord de votre client*, *Accord du propriétaire*, close date) → `offer-a.html?state=closed` / `closed-sale`; `mandate-listing.html?state=closed` / `closed-sale` → `offer-b.html?state=closed` / `closed-sale`; the legacy `closed-legacy` and the failed read `closed-offer-unavailable` stay on the mandate page. |
@@ -1444,11 +1536,12 @@ These are the choices the PRD leaves open; the prototype is the place to confirm
     They stay `btn--danger` and two steps, with the form rendered in the panel. The prototype samples that form once
     per deal: `relay-form`, on the *Chez votre propriétaire* panel, and `relay-form-sale`. In production it renders in
     whichever panel the agent clicked (`to-send`, `with-owner`, `expired`, `forward-error`).
-16. **#527, the withdrawal is always in the danger zone (decided 2026-12-05).** *Retirer l'offre* and its
-    confirmation sit in the danger zone in every state: `awaiting-buyer` (`withdraw-form`), `signed`
-    (`withdraw-form-signed`) and `signed-own` (`withdraw-form-own`). The page doesn't exist for the withdrawal
-    decision, so DESIGN.md's exceptions don't apply. On `awaiting-buyer` the panel keeps only its sentence and has no
-    action.
+16. **#527, the withdrawal is always in the danger zone (decided 2026-12-05; scope moved by #552).** *Retirer l'offre*
+    and its confirmation sit in the danger zone while the offer is `AWAITING_BUYER`, `BUYER_SIGNED` or `WITH_AGENT`:
+    `awaiting-buyer` (`withdraw-form`), the `signed*` fallbacks (`withdraw-form-signed`), `with-b`
+    (`withdraw-form-with-b`) and `with-b-own` (`withdraw-form-own`). The page doesn't exist for the withdrawal
+    decision, so DESIGN.md's exceptions don't apply. From `with-owner` onward there is no withdrawal and no section. On
+    `awaiting-buyer` the panel keeps only its sentence and has no action.
 17. **#527, Sans suite on a sale.** `accepted-sale` gets its own confirmation, `sans-suite-form-sale`, so *Retour*
     returns to the sale. B's sale samples now open the sale relay form (`relay-form-sale`) instead of the rental one.
 
@@ -1546,10 +1639,10 @@ prototype/
   index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550 marked
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #519: fall-through; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, signed, refused, expired, withdrawn; #516 signed, with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b)
   mandate-listing.html          screen 5 — listing mandate, Offres reçues (#534: listing activity line, stats*; #516: under-offer; #518: with-owner deadline and expired row; #519: fall-through; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
-  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale; #552: to-send-own)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)

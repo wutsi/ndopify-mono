@@ -22,14 +22,19 @@
     buyer's answer as A sees it (signed with the signature's QR code, refused, expired) and the withdrawal.
     States: draft (default), draft-sale, draft-delete, draft-delete-sale (#514);
     send-confirm, send-confirm-sale, send-unpublished, send-match, send-mandate, awaiting-buyer, withdraw-form,
-    signed-515, withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
+    withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
     send-changed, withdrawn);
-    signed (with Envoyer à l'agent du bien), signed-own, with-b, with-owner, with-owner-own, relay-form-own, refused-own,
+    with-b, with-b-own, with-owner, with-owner-own, relay-form-own, refused-own,
     accepted, accepted-sale, refused, closed-by-acceptance (#516);
+    #552: the buyer's signature forwards the offer automatically, so A lands on with-b (or with-b-own on his own
+    listing). signed is the only remaining buyer-signed state: the fallback when the automatic forward failed, in
+    four reasons — signed (search mandate no longer active), signed-listing, signed-unpublished, signed-generic (a
+    pre-existing BUYER_SIGNED offer whose checks now pass) — each keeping Envoyer à l'agent du bien and Retirer
+    l'offre. with-b and with-b-own are withdrawable (withdraw-form-with-b, withdraw-form-own); signed-own is gone.
     with-owner, with-owner-own, relay-form-own and expired (#518: the owner's seven-day deadline, a date only; the
     expired state keeps the owner's sentence, the deadline and Faire une nouvelle offre), sans-suite, sans-suite-form,
     sans-suite-form-sale, sans-suite-form-error, sans-suite-form-too-long, sans-suite-busy, sans-suite-busy-sale
-    (#519), withdraw-form-own, empty, denied (later stories); close-confirm, close-confirm-sale,
+    (#519), empty, denied (later stories); close-confirm, close-confirm-sale,
     close-busy, close-busy-sale, closed, closed-sale and the close flashes (#520). #516's samples had no owner deadline;
     #518 adds it to the open states and confirms the expired one; #519 owns the Sans suite states.
     Sent (#515): the terms and the document figures are frozen at sending; no Modifier, no Supprimer, no back to
@@ -43,7 +48,8 @@
     ?delete=1#delete-title in production). Clôturer, the normal end, shares the accepted offer's zone ("Fin de l'offre") as btn--outline beside Déclarer
     Sans suite (DESIGN.md e744ae42, Other final actions); its confirmation opens there too. Exceptions, kept
     in the panel, still btn--danger and two steps: "Mon client refuse" on your own listing (the owner's answer is the
-    decision the page exists for). "Retirer l'offre" is in the danger zone in every state, awaiting-buyer included:
+    decision the page exists for). "Retirer l'offre" is in the danger zone while the offer is AWAITING_BUYER,
+    BUYER_SIGNED or WITH_AGENT (awaiting-buyer, signed*, with-b, with-b-own); it is gone from with-owner and later:
     the page doesn't exist for the withdrawal decision. A state with no such action has no danger zone.
     #543: the buyer's (and, once #516 ships, the owner's) signature proof leaves the state panel for a Signature
     section after the offer sheet and before the danger zone; the panels keep only their own sentence, actions and
@@ -230,7 +236,8 @@
                     </dl>
                 </section>
 
-                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed-515">simuler la signature du client</a> ·
+                <p class="hub-note">Prototype : <a href="offer-a.html?state=with-b&amp;flash=sent-to-b">simuler la signature du client</a> ·
+                    <a href="offer-a.html?state=signed">simuler un envoi automatique impossible</a> ·
                     <a href="offer-a.html?state=buyer-declined">simuler son refus</a> ·
                     <a href="offer-a.html?state=buyer-expired">laisser passer la date limite</a></p>
             </div>
@@ -299,29 +306,6 @@
                         </dl>
                     </div>
                 </div>
-            </div>
-
-            <div data-screen-state="signed-515" data-title="Offre n° OFF-2026-000042, signée par votre client — Ndopify Partner Central" data-state-label="À transmettre — #515" hidden>
-                <div class="offer-head">
-                    <h1>Offre n° OFF-2026-000042</h1>
-                    <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--warning">À transmettre</span>
-                </div>
-                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-
-                <section class="mandate-panel" aria-labelledby="signed-515-title">
-                    <h2 class="mandate-panel__title" id="signed-515-title">Signée par votre client</h2>
-                    <p>Sandrine Eboa a signé ces conditions, qui ne changent plus.</p>
-                    <dl class="review review--reference signature-list">
-                        <div class="review__item">
-                            <dt class="review__term">Envoyée au client</dt>
-                            <dd class="review__value">9 déc. 2026 à 14:32</dd>
-                        </div>
-                    </dl>
-                </section>
-
-                <p class="hub-note">Prototype : la suite, <em>Envoyer à l'agent du bien</em>, est l'histoire #516
-                    (<a href="offer-a.html?state=signed">échantillon <code>signed</code></a>).</p>
             </div>
 
             <!-- #515: the send's confirmation, server-rendered in the draft's panel in place of its actions (?send=1#send-title
@@ -469,7 +453,10 @@
                 </section>
             </div>
 
-            <div data-screen-state="signed" data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre — #516, envoi à l'agent du bien" hidden>
+            <!-- #552: the buyer signed but the automatic forward failed. The four reasons are the forward's checks;
+                 a pre-existing BUYER_SIGNED offer whose checks pass gets the generic sentence. The signature proof is
+                 in the Signature section, and the withdrawal stays in the danger zone. -->
+            <div data-screen-state="signed" data-title="Offre n° OFF-2026-000042, signée, mandat de recherche inactif — Ndopify Partner Central" data-state-label="Signature non transmise — recherche — #552" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -479,41 +466,85 @@
 
                 <section class="mandate-panel" aria-labelledby="signed-title">
                     <h2 class="mandate-panel__title" id="signed-title">Offre approuvée par votre client</h2>
-                    <p>Envoyez-la à l'agent du bien, qui la transmettra au propriétaire.</p>
+                    <p>L'envoi automatique n'a pas eu lieu : le mandat de recherche n'est plus actif. Envoyez l'offre à
+                        l'agent du bien, qui la transmettra au propriétaire.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-a.html?state=with-b&amp;flash=sent-to-b">Envoyer à l'agent du bien</a>
                     </div>
                 </section>
 
-                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed-own">voir la même offre sur votre
-                    propre annonce</a></p>
+                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed-listing">mandat de l'annonce
+                    inactif</a> · <a href="offer-a.html?state=signed-unpublished">annonce retirée</a> ·
+                    <a href="offer-a.html?state=signed-generic">envoi automatique absent, contrôles passés</a></p>
             </div>
 
-            <div data-screen-state="signed-own" data-deal="own" data-title="Offre n° OFF-2026-000045, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce" hidden>
+            <div data-screen-state="signed-listing" data-title="Offre n° OFF-2026-000042, signée, mandat de l'annonce inactif — Ndopify Partner Central" data-state-label="Signature non transmise — annonce — #552" hidden>
                 <div class="offer-head">
-                    <h1>Offre n° OFF-2026-000045</h1>
+                    <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
                     <span class="status-tag status-tag--warning">À transmettre</span>
                 </div>
-                <p class="offer-meta">Studio · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 4025</a> · votre annonce</p>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
-                <section class="mandate-panel" aria-labelledby="own-title">
-                    <h2 class="mandate-panel__title" id="own-title">Votre client a approuvé l'offre</h2>
-                    <p>Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                <section class="mandate-panel" aria-labelledby="signed-listing-title">
+                    <h2 class="mandate-panel__title" id="signed-listing-title">Offre approuvée par votre client</h2>
+                    <p>L'envoi automatique n'a pas eu lieu : le mandat de l'annonce n'est plus actif. Envoyez l'offre à
+                        l'agent du bien, qui la transmettra au propriétaire.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-a.html?state=with-owner-own&amp;flash=forwarded">Transmettre au
-                            propriétaire</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=with-b&amp;flash=sent-to-b">Envoyer à l'agent du bien</a>
                     </div>
-                    <dl class="review review--reference signature-list">
-                        <div class="review__item">
-                            <dt class="review__term">Annonce</dt>
-                            <dd class="review__value">Votre <a href="listing-public.html?state=published">annonce n° 4025</a></dd>
-                        </div>
-                    </dl>
                 </section>
+
+                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed">mandat de recherche
+                    inactif</a> · <a href="offer-a.html?state=signed-unpublished">annonce retirée</a> ·
+                    <a href="offer-a.html?state=signed-generic">envoi automatique absent, contrôles passés</a></p>
             </div>
 
-            <div data-screen-state="with-b" data-title="Offre n° OFF-2026-000042, chez l'agent du bien — Ndopify Partner Central" data-state-label="Chez l'agent du bien" hidden>
+            <div data-screen-state="signed-unpublished" data-title="Offre n° OFF-2026-000042, signée, annonce retirée — Ndopify Partner Central" data-state-label="Signature non transmise — annonce retirée — #552" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--warning">À transmettre</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="signed-unpublished-title">
+                    <h2 class="mandate-panel__title" id="signed-unpublished-title">Offre approuvée par votre client</h2>
+                    <p>L'envoi automatique n'a pas eu lieu : l'annonce n° 3012 n'est plus publiée. Envoyez l'offre à
+                        l'agent du bien, qui la transmettra au propriétaire.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-a.html?state=with-b&amp;flash=sent-to-b">Envoyer à l'agent du bien</a>
+                    </div>
+                </section>
+
+                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed">mandat de recherche
+                    inactif</a> · <a href="offer-a.html?state=signed-listing">mandat de l'annonce inactif</a> ·
+                    <a href="offer-a.html?state=signed-generic">envoi automatique absent, contrôles passés</a></p>
+            </div>
+
+            <div data-screen-state="signed-generic" data-title="Offre n° OFF-2026-000042, signée, à transmettre — Ndopify Partner Central" data-state-label="Signature non transmise — générique — #552" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--warning">À transmettre</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="signed-generic-title">
+                    <h2 class="mandate-panel__title" id="signed-generic-title">Offre approuvée par votre client</h2>
+                    <p>L'envoi automatique n'a pas eu lieu. Envoyez l'offre à l'agent du bien, qui la transmettra au
+                        propriétaire.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-a.html?state=with-b&amp;flash=sent-to-b">Envoyer à l'agent du bien</a>
+                    </div>
+                </section>
+
+                <p class="hub-note">Prototype : <a href="offer-a.html?state=signed">mandat de recherche
+                    inactif</a> · <a href="offer-a.html?state=signed-listing">mandat de l'annonce inactif</a> ·
+                    <a href="offer-a.html?state=signed-unpublished">annonce retirée</a></p>
+            </div>
+
+            <div data-screen-state="with-b" data-title="Offre n° OFF-2026-000042, chez l'agent du bien — Ndopify Partner Central" data-state-label="Chez l'agent du bien — #552" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -523,17 +554,45 @@
 
                 <section class="mandate-panel" aria-labelledby="with-b-title">
                     <h2 class="mandate-panel__title" id="with-b-title">Chez l'agent du bien</h2>
-                    <p>Marlyse Tchana la transmet au propriétaire, et l'offre ne se retire plus.</p>
+                    <p>Marlyse Tchana la transmet au propriétaire. Vous pouvez encore la retirer tant qu'elle n'est pas
+                        chez le propriétaire.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
-                            <dt class="review__term">Envoyée à l'agent du bien</dt>
+                            <dt class="review__term">Transmise à l'agent du bien</dt>
                             <dd class="review__value">10 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
 
                 <p class="hub-note">Prototype : <a href="offer-a.html?state=with-owner&amp;flash=forwarded">simuler la transmission au
-                    propriétaire</a></p>
+                    propriétaire</a> · <a href="offer-a.html?state=with-b-own">voir la même offre sur votre propre
+                    annonce</a></p>
+            </div>
+
+            <!-- #552: own inventory is no longer a pre-transmit special case. The signature leaves the offer WITH_AGENT;
+                 A opens the listing mandate's received offer page and transmits to the owner from there. -->
+            <div data-screen-state="with-b-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez l'agent du bien, votre annonce — Ndopify Partner Central" data-state-label="Chez l'agent du bien — votre annonce — #552" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000045</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--info">Chez l'agent du bien</span>
+                </div>
+                <p class="offer-meta">Studio · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 4025</a> · votre annonce</p>
+
+                <section class="mandate-panel" aria-labelledby="with-b-own-title">
+                    <h2 class="mandate-panel__title" id="with-b-own-title">Chez l'agent du bien</h2>
+                    <p>Vous êtes aussi l'agent de l'annonce n° 4025. L'offre reçue attend d'être transmise à votre
+                        propriétaire.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-b.html?state=to-send-own">Ouvrir l'offre reçue</a>
+                    </div>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Transmise à l'agent du bien</dt>
+                            <dd class="review__value">10 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
             </div>
 
             <div data-screen-state="with-owner" data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire" hidden>
@@ -783,7 +842,7 @@
                 </div>
             </div>
 
-            <div data-screen-state="withdrawn" data-title="Offre n° OFF-2026-000042, retirée — Ndopify Partner Central" data-state-label="Retirée — #515" hidden>
+            <div data-screen-state="withdrawn" data-title="Offre n° OFF-2026-000042, retirée — Ndopify Partner Central" data-state-label="Retirée — #515 · #552" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -795,7 +854,7 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Offre retirée</h2>
-                        <p>Vous l'avez retirée : plus personne n'a à y répondre.</p>
+                        <p>Vous l'avez retirée : l'agent du bien en est informé et plus personne n'a à y répondre.</p>
                         <div class="mandate-panel__actions">
                             <a class="btn btn--primary" href="mandate-search.html?state=offers-withdrawn#match-9008-withdrawn">Faire
                                 une nouvelle offre</a>
@@ -804,6 +863,10 @@
                         <div class="review__item">
                             <dt class="review__term">Envoyée au client</dt>
                             <dd class="review__value">9 déc. 2026 à 14:32</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Transmise à l'agent du bien</dt>
+                            <dd class="review__value">10 déc. 2026</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Retirée le</dt>
@@ -1101,7 +1164,7 @@
                 </section>
             </div>
 
-            <div data-screen-state="withdraw-form-signed" data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — signée par votre client — #515" hidden>
+            <div data-screen-state="withdraw-form-signed" data-title="Retirer l'offre — Ndopify Partner Central" data-state-label="Retrait — signature non transmise — #552" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -1110,8 +1173,8 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="withdraw-signed-panel-title">
-                    <h2 class="mandate-panel__title" id="withdraw-signed-panel-title">Signée par votre client</h2>
-                    <p>Sandrine Eboa a signé ces conditions, qui ne changent plus.</p>
+                    <h2 class="mandate-panel__title" id="withdraw-signed-panel-title">Offre approuvée par votre client</h2>
+                    <p>L'envoi automatique n'a pas eu lieu.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Envoyée au client</dt>
@@ -1121,25 +1184,43 @@
                 </section>
             </div>
 
-            <div data-screen-state="withdraw-form-own" data-deal="own" data-title="Retirer l'offre — Offre n° OFF-2026-000045 — Ndopify Partner Central" data-state-label="Retrait — votre annonce" hidden>
+            <div data-screen-state="withdraw-form-with-b" data-title="Retirer l'offre — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Retrait — chez l'agent du bien — #552" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--info">Chez l'agent du bien</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="withdraw-with-b-panel-title">
+                    <h2 class="mandate-panel__title" id="withdraw-with-b-panel-title">Chez l'agent du bien</h2>
+                    <p>Marlyse Tchana la transmet au propriétaire. Vous pouvez encore la retirer tant qu'elle n'est pas
+                        chez le propriétaire.</p>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Transmise à l'agent du bien</dt>
+                            <dd class="review__value">10 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <div data-screen-state="withdraw-form-own" data-deal="own" data-title="Retirer l'offre — Offre n° OFF-2026-000045 — Ndopify Partner Central" data-state-label="Retrait — votre annonce — #552" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--warning">À transmettre</span>
+                    <span class="status-tag status-tag--info">Chez l'agent du bien</span>
                 </div>
                 <p class="offer-meta">Studio · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 4025</a> · votre annonce</p>
 
                 <section class="mandate-panel" aria-labelledby="withdraw-own-panel-title">
-                    <h2 class="mandate-panel__title" id="withdraw-own-panel-title">Votre client a approuvé l'offre</h2>
-                    <p>Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-a.html?state=with-owner-own&amp;flash=forwarded">Transmettre au
-                            propriétaire</a>
-                    </div>
+                    <h2 class="mandate-panel__title" id="withdraw-own-panel-title">Chez l'agent du bien</h2>
+                    <p>Vous êtes aussi l'agent de l'annonce n° 4025. L'offre reçue attend d'être transmise à votre
+                        propriétaire.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
-                            <dt class="review__term">Annonce</dt>
-                            <dd class="review__value">Votre <a href="listing-public.html?state=published">annonce n° 4025</a></dd>
+                            <dt class="review__term">Transmise à l'agent du bien</dt>
+                            <dd class="review__value">10 déc. 2026</dd>
                         </div>
                     </dl>
                 </section>
@@ -1419,8 +1500,8 @@
             <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions and
                  before the danger zone. One .signature card per signer, the shipped .signature-qr block inside; the
                  state switcher shows the section of the chosen state. The owner's sample is #516's. -->
-            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-515-title" data-screen-bar="signed-515" hidden>
-                <h2 id="signatures-signed-515-title">Signature</h2>
+            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-listing-title" data-screen-bar="signed-listing" hidden>
+                <h2 id="signatures-signed-listing-title">Signature</h2>
                 <article class="signature card">
                     <h3 class="signature__title">Votre client</h3>
                     <div class="signature-qr">
@@ -1453,8 +1534,42 @@
                 </article>
             </section>
 
-            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-own-title" data-screen-bar="signed-own" hidden>
-                <h2 id="signatures-signed-own-title">Signature</h2>
+            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-unpublished-title" data-screen-bar="signed-unpublished" hidden>
+                <h2 id="signatures-signed-unpublished-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-generic-title" data-screen-bar="signed-generic" hidden>
+                <h2 id="signatures-signed-generic-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-with-b-own-title" data-screen-bar="with-b-own" hidden>
+                <h2 id="signatures-with-b-own-title">Signature</h2>
                 <article class="signature card">
                     <h3 class="signature__title">Votre client</h3>
                     <div class="signature-qr">
@@ -1968,6 +2083,23 @@
                 </article>
             </section>
 
+            <section class="home-section offer-signatures" aria-labelledby="signatures-withdraw-form-with-b-title" data-screen-bar="withdraw-form-with-b" hidden>
+                <h2 id="signatures-withdraw-form-with-b-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">Votre client</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
             <section class="home-section offer-signatures" aria-labelledby="signatures-withdraw-form-own-title" data-screen-bar="withdraw-form-own" hidden>
                 <h2 id="signatures-withdraw-form-own-title">Signature</h2>
                 <article class="signature card">
@@ -2153,18 +2285,54 @@
                 <form class="form mandate-close__form" novalidate aria-labelledby="withdraw-signed-title">
                     <p>La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="offer-a.html?state=signed-515">Retour</a>
+                        <a class="btn btn--outline" href="offer-a.html?state=signed">Retour</a>
                         <a class="btn btn--danger" href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirer l'offre</a>
                     </div>
                 </form>
             </section>
 
-            <!-- #515: the signed offer's withdrawal, and the deletion left to a draft that can no longer be sent. -->
-            <section class="home-section mandate-close" aria-labelledby="signed-515-end-title" data-screen-bar="signed-515" hidden>
-                <h2 class="mandate-panel__title" id="signed-515-end-title">Retirer l'offre</h2>
+            <section class="home-section mandate-close" aria-labelledby="withdraw-with-b-title" data-screen-bar="withdraw-form-with-b" hidden>
+                <h2 class="mandate-panel__title" id="withdraw-with-b-title">Retirer l'offre</h2>
+                <form class="form mandate-close__form" novalidate aria-labelledby="withdraw-with-b-title">
+                    <p>L'agent du bien n'aura pas à la transmettre au propriétaire. La signature de votre client tombera
+                        avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=with-b">Retour</a>
+                        <a class="btn btn--danger" href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirer l'offre</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="signed-listing-end-title" data-screen-bar="signed-listing" hidden>
+                <h2 class="mandate-panel__title" id="signed-listing-end-title">Retirer l'offre</h2>
                 <p>L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.</p>
                 <div class="mandate-panel__actions mandate-close__buttons">
                     <a class="btn btn--danger" href="offer-a.html?state=withdraw-form-signed#withdraw-signed-title">Retirer l'offre</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="signed-unpublished-end-title" data-screen-bar="signed-unpublished" hidden>
+                <h2 class="mandate-panel__title" id="signed-unpublished-end-title">Retirer l'offre</h2>
+                <p>L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=withdraw-form-signed#withdraw-signed-title">Retirer l'offre</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="signed-generic-end-title" data-screen-bar="signed-generic" hidden>
+                <h2 class="mandate-panel__title" id="signed-generic-end-title">Retirer l'offre</h2>
+                <p>L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=withdraw-form-signed#withdraw-signed-title">Retirer l'offre</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="with-b-end-title" data-screen-bar="with-b" hidden>
+                <h2 class="mandate-panel__title" id="with-b-end-title">Retirer l'offre</h2>
+                <p>L'offre s'arrêtera ici, sans retour possible : l'agent du bien n'aura pas à la transmettre au
+                    propriétaire.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-a.html?state=withdraw-form-with-b#withdraw-with-b-title">Retirer l'offre</a>
                 </div>
             </section>
 
@@ -2192,9 +2360,9 @@
                 </div>
             </section>
 
-            <section class="home-section mandate-close" aria-labelledby="signed-own-end-title" data-screen-bar="signed-own" hidden>
-                <h2 class="mandate-panel__title" id="signed-own-end-title">Retirer l'offre</h2>
-                <p>L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.</p>
+            <section class="home-section mandate-close" aria-labelledby="with-b-own-end-title" data-screen-bar="with-b-own" hidden>
+                <h2 class="mandate-panel__title" id="with-b-own-end-title">Retirer l'offre</h2>
+                <p>L'offre s'arrêtera ici, sans retour possible : votre propriétaire n'aura pas à répondre.</p>
                 <div class="mandate-panel__actions mandate-close__buttons">
                     <a class="btn btn--danger" href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer l'offre</a>
                 </div>
@@ -2205,7 +2373,7 @@
                 <form class="form mandate-close__form" novalidate aria-labelledby="withdraw-own-title">
                     <p>Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
                     <div class="form__actions">
-                        <a class="btn btn--outline" href="offer-a.html?state=signed-own">Retour</a>
+                        <a class="btn btn--outline" href="offer-a.html?state=with-b-own">Retour</a>
                         <a class="btn btn--danger" href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirer l'offre</a>
                     </div>
                 </form>

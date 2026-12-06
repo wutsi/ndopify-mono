@@ -15,15 +15,17 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 6 — the offer page, agent B (PRD-001 §6). B forwards the buyer-approved offer to the owner and records the
-    owner's refusal on the phone (never an acceptance). The buyer's name and the announced documents are shown; no
-    contact detail, no identity document. States: to-send (default), with-owner, approved, refused, closed-by-acceptance,
-    expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale (#516; no PDF promise; a
-    competing offer closed by the acceptance shows its reason and no action); with-owner, with-owner-sale,
-    relay-form, relay-form-sale and expired add the owner's seven-day deadline (#518, a date only; the expired
-    state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and Déclarer le refus de mon client);
+    Screen 6 — the offer page, agent B (PRD-001 §6). B receives the offer only once its buyer's agent has forwarded the
+    buyer-signed offer; there is no pre-forward buyer-signed state on this page (#552). B forwards it to the owner and
+    records the owner's refusal on the phone (never an acceptance). The buyer's name and the announced documents are
+    shown; no contact detail, no identity document. States: to-send (default), with-owner, approved, refused,
+    closed-by-acceptance, expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale
+    (#516; no PDF promise; a competing offer closed by the acceptance shows its reason and no action); with-owner,
+    with-owner-sale, relay-form, relay-form-sale and expired add the owner's seven-day deadline (#518, a date only; the
+    expired state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and Déclarer le refus de mon client);
     sans-suite (#519: the fall-through, reason and précisions, no action);
-    closed, closed-sale (#520: the accepted offer's deal is closed, no action).
+    closed, closed-sale (#520: the accepted offer's deal is closed, no action). #552 adds to-send-own, the same
+    received page on A's own listing (offer 000045), and confirms there is no pre-forward buyer-signed state.
     Layout (#527): the panel says the state in one sentence. "Mon client refuse" / "Déclarer le refus de mon client"
     relay the owner's answer, the decision this page exists for, so they stay in the panel beside "Transmettre"
     (DESIGN.md, Danger zone (placement), exception "the page exists for that decision"): still btn--danger, still two
@@ -74,7 +76,8 @@
 
                 <section class="mandate-panel" aria-labelledby="to-send-title">
                     <h2 class="mandate-panel__title" id="to-send-title">Offre à transmettre</h2>
-                    <p>Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <p>L'agent de l'acheteur vous l'a transmise après la signature de Sandrine Eboa. Transmettez-la à
+                        votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
@@ -84,6 +87,30 @@
 
                 <p class="hub-note">Prototype : <a href="offer-b.html?state=forward-error">voir une transmission
                     refusée</a></p>
+            </div>
+
+            <!-- #552: own inventory. A is also the listing's agent and opens this received offer from A's with-b-own
+                 page; the panel and the one transmission step are the same as B's. -->
+            <div data-screen-state="to-send-own" data-deal="own" data-title="Offre n° OFF-2026-000045, à transmettre, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce — #552" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000045</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--warning">À transmettre</span>
+                </div>
+                <p class="offer-meta">Studio · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 4025</a> · acheteur : Sandrine Eboa</p>
+
+                <section class="mandate-panel" aria-labelledby="to-send-own-title">
+                    <h2 class="mandate-panel__title" id="to-send-own-title">Offre à transmettre</h2>
+                    <p>Sandrine Eboa a signé l'offre. Transmettez-la à votre propriétaire, qui répond depuis le lien reçu
+                        par e-mail.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-a.html?state=with-owner-own&amp;flash=forwarded">Transmettre au
+                            propriétaire</a>
+                        <a class="btn btn--danger" href="offer-a.html?state=relay-form-own#relay-own-title">Mon client refuse</a>
+                    </div>
+                </section>
+
+                <p class="hub-note">Prototype : <a href="offer-b.html?state=to-send">voir l'offre reçue d'un confrère</a></p>
             </div>
 
             <div data-screen-state="with-owner" data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire" hidden>
@@ -371,7 +398,7 @@
 
                 <section class="mandate-panel" aria-labelledby="forward-error-title">
                     <h2 class="mandate-panel__title" id="forward-error-title">Offre à transmettre</h2>
-                    <p>Sandrine Eboa a approuvé l'offre.</p>
+                    <p>L'agent de l'acheteur vous a transmis l'offre signée par Sandrine Eboa.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
@@ -585,11 +612,68 @@
                 </ul>
             </section>
 
+            <!-- #552: own inventory. The same sheet as A's own sample (offer 000045, studio 4025), read here by A in
+                 the listing role; existing components only. -->
+            <section class="offer-sheet" data-sheet="own" aria-labelledby="terms-b-own" hidden>
+                <h2 id="terms-b-own">Conditions de l'offre</h2>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Acheteur</dt>
+                        <dd class="review__value">Sandrine Eboa</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Loyer mensuel</dt>
+                        <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Avance</dt>
+                        <dd class="review__value">2 mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Caution</dt>
+                        <dd class="review__value">1 mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Durée du bail</dt>
+                        <dd class="review__value">9 mois</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Commentaire</dt>
+                        <dd class="review__value review__multiline">Le client propose 225 000 FCFA par mois, avec
+                            2 mois d'avance.</dd>
+                    </div>
+                </dl>
+                <h3>Documents</h3>
+                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                    propre.</p>
+                <ul class="offer-documents">
+                    <li><span class="offer-documents__type">Bulletin de paie</span> —
+                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
+                </ul>
+            </section>
+
             <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions. One
                  .signature card per signer, the shipped .signature-qr block inside; B has no danger zone, so the
                  section closes the content. The owner's sample is #516's. -->
             <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-title" data-screen-bar="to-send">
                 <h2 id="signatures-to-send-title">Signature</h2>
+                <article class="signature card">
+                    <h3 class="signature__title">L'acheteur</h3>
+                    <div class="signature-qr">
+                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
+                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
+                        </a>
+                        <div class="signature-qr__lines">
+                            <p class="signature__name">Sandrine Eboa</p>
+                            <p>Signée le 10 déc. 2026 à 09:14</p>
+                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-own-title" data-screen-bar="to-send-own" hidden>
+                <h2 id="signatures-to-send-own-title">Signature</h2>
                 <article class="signature card">
                     <h3 class="signature__title">L'acheteur</h3>
                     <div class="signature-qr">
