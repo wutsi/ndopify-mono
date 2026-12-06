@@ -45,8 +45,8 @@ data class Offer(
     val expiredAt: Date? = null,
 
     /**
-     * The hash of the frozen terms the buyer is shown; only the buyer's read carries it, and his sign or refuse sends
-     * it back.
+     * The hash of the frozen terms shown on the e-signature link; only that read carries it, and the caller's sign,
+     * approve or refuse sends it back.
      */
     val contentHash: String? = null,
 
@@ -63,7 +63,11 @@ data class Offer(
     /** When the listing's agent sent the offer to the owner. */
     val transmittedAt: Date? = null,
 
-    /** When the offer closed without an answer. */
+    /**
+     * The date the offer reached a terminal refusal/closure: an owner refusal (relayed by the listing's agent or not)
+     * or a closure by acceptance, with [closeReason] for a closure without an answer. Null while the offer is open and
+     * on an owner approval.
+     */
     val closedAt: Date? = null,
 
     /** Why it closed without an answer; [OfferCloseReason.UNKNOWN] otherwise. */

@@ -150,10 +150,14 @@ object ErrorCode {
 
     /** The offer was not signed by the buyer yet. */
     val OFFER_NOT_BUYER_SIGNED = "$PREFIX:offer:not-buyer-signed"
+
+    /** The offer is no longer waiting with the listing's agent. */
     val OFFER_NOT_WITH_AGENT = "$PREFIX:offer:not-with-agent"
+
+    /** The offer is no longer waiting with the owner. */
     val OFFER_NOT_WITH_OWNER = "$PREFIX:offer:not-with-owner"
 
-    /** Only an offer with the listing's agent or the owner can be refused on his behalf. */
+    /** Only an offer with the listing's agent or the owner can be refused on the owner's behalf. */
     val OFFER_NOT_RELAYABLE = "$PREFIX:offer:not-relayable"
 
     /** The caller is not the offer's buyer (an e-signature token of the search mandate customer's party). */
