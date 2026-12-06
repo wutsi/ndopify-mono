@@ -1,11 +1,11 @@
 # PRD-001 — Offres sur un mandat · prototype
 
 Static prototype for **PRD-001, Offres sur un mandat** (`docs/prd/001-offer-process/README.md`, §5–§7 and §11), with
-decision 13 (2026-12-05) applied. Ten screens across Partner Central, the e-signature portal and the public site,
+decision 13 (2026-12-05) applied. Eleven screens across Partner Central, the e-signature portal and the public site,
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550** and **#552** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
+  **#550**, **#552** and **#555** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
   #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
@@ -906,6 +906,84 @@ thread: at 390 px the panels are one column, the primary and danger-zone buttons
 their term above the value, and the long sentences wrap; at 768 px the same column widens; at 1440 px the same column
 sits in the wide page. No horizontal scroll, and every state is pre-rendered so it works with JavaScript off.
 
+**This slice — story #555** (the Espace agent lists its received and sent offers; PRD-001 §6 and §7, 2026-12-06).
+This records the approved v2 Espace agent in the PRD prototype's shell; it does not redesign it. The look is
+`modules/ndopify-partner-central/src/main/html/v2/index.html` (the home intro counts, the *Offres* section and the
+offer-row template), `home.css` (`.home-intro__counts`, `.home-offers`, the `.offer-row` card), `offers.css`
+(`.offer-row__*` anatomy) and `partner-central.js` (`homeOffers`, `receivedRank`/`sentRank`, `homeOfferFacts`/
+`homeOfferContext`, `offerTag`). The delta:
+
+- **The screen (`agent-home.html`, screen 11).** A new section after *Mandats proposés* and before *Visites*, headed
+  *Offres*, with the approved intro *Les négociations en cours, reçues et envoyées. Les offres terminées restent sur
+  la fiche de leur mandat.*, and the triage header's count *N offres à suivre* (*1 offre à suivre*), linked to the
+  section, hidden when nothing runs. The other triage counts (mandates, visits) are unchanged and are not drawn on
+  this screen.
+- **Two groups, live only.** *Reçues*: another agent's buyer on the agent's listings — `WITH_AGENT` (*À transmettre*,
+  `warning`: the agent forwards it), `WITH_OWNER` (*Attente du propriétaire*, `info`), `OWNER_APPROVED` (*Acceptée*,
+  `success`, *sous offre*) — ranked `WITH_AGENT`, `WITH_OWNER`, `OWNER_APPROVED`, then most recent. The own-inventory
+  offers never enter this group. *Envoyées*: the agent's own live offers — `DRAFT` (*Brouillon*, `info`), an
+  own-inventory `BUYER_SIGNED` (*À transmettre*, `warning`), `OWNER_APPROVED` (*Acceptée*, `success`), then the rest
+  (`WITH_OWNER` *Chez le propriétaire*, `AWAITING_BUYER` *Attente client*, `info`), most recent first. The labels are
+  the approved ones; the tones follow the v2 `OFFER_TAGS` / `offerTag` (*Brouillon* and *Attente client* `info`,
+  *À transmettre* `warning`, *Chez le propriétaire* (sent) and *Attente du propriétaire* (received) `info`,
+  *Acceptée* `success`); a sent `WITH_AGENT` would read
+  *Chez l'agent du bien* (`info`), which no sample needs. The offer pages keep their #514/#515 tones. An ended
+  offer (`BUYER_REFUSED`, `OWNER_REFUSED`, `WITHDRAWN`, `EXPIRED`, `CLOSED_BY_ACCEPTANCE`, an `AWAITING_BUYER` past
+  its deadline) never appears: it stays on its mandate.
+- **The card.** The visit card's bordered box (the shipped `.offer-row`: `--color-surface`, `--color-border`, square
+  corners, `--space-3` inset), the title link `Offre n° … · 235K FCFA / mois` (short amounts, `&nbsp;` before the
+  currency as the samples already do), the status pill with its word, one date line (*accord de l'acheteur le
+  10 déc. 2026*, *réponse attendue avant le 18 déc. 2026*, *acceptée le 13 déc. 2026 · sous offre*, *à envoyer à
+  votre client · brouillon du 9 déc. 2026*, *envoyée au client le 9 déc. 2026*), then `buyer · property type ·
+  neighbourhood`. No terms, document or contact detail. The link opens the offer page (`offer-a.html` for a sent
+  offer, `offer-b.html` for a received one).
+- **Empty and unavailable.** Empty: the section is not rendered at all and the count is hidden; the prototype adds a
+  review note where it would have been. Unavailable: the section stays with the error alert *Les offres sont
+  indisponibles pour le moment. Rechargez la page.* and no group; the count is hidden — a failed read is neither an
+  empty list nor a zero.
+- **States.** `agent-home.html`: `default` (both groups, 8 offers), `received` (Reçues only, 3), `sent` (Envoyées
+  only, 5), `empty`, `unavailable`. The offer pages linked from the cards are the state samples of
+  OFF-2026-000042 (A and B); each card's number and amount are its own live sample. All are linked from `index.html`,
+  marked **#555**.
+
+**#555 journey and risk (UX-1, UX-2).** The flow is the agent opens the Espace agent between visits and sees, on one
+screen, the negotiations to move (forward a received offer, follow the owner's answer, send a draft, transmit an
+own-inventory signature) and the accepted ones *sous offre*. The audience and voice are the journey maps' field
+agents on a phone (WhatsApp, irregular days), whose core fear is being bypassed: the home must make the live
+negotiations scannable at a glance and never present an ended offer as actionable. The states the flow implies are
+the default (both groups), each group alone, the empty home (no section), the failed read (error, not zero), and the
+390 px single column. The risk points answered: an ended offer looking live (it is not rendered; its mandate keeps
+it), a count promising offers the failed read did not return (the count is hidden on error), a received offer looking
+like a sent one (the group headings, the labels and the context line separate them), and the accepted deal being lost
+among the rest (rank 2 in both groups, *sous offre* in its date line).
+
+**#555 reuse (DS-1, DS-2).** No new component, variant or token. The section is `.home-section`; the groups are
+`.home-offers` with `.home-offers__title`; the cards are the shipped `.offer-list` / `.offer-row` /
+`.offer-row__head` / `.offer-row__title` / `.offer-row__facts` / `.offer-row__context` (the #535 bordered card); the
+pills are `.status-tag--warning` / `--info` / `--success`; the count is the approved `.home-intro__counts` of
+`home.css`, reproduced in `app.css` with its tokens; the intro is the approved copy; the error is `.alert--error`.
+`app.css` adds only the `.home-intro__date` / `.home-intro__counts` rules, the smaller home section heading (a
+page-level `.home-offers-section` hook on the `.home-section`, so the other prototype pages keep their heading), the
+`.home-offers` group rhythm and heading, and the home card's `--space-3` inset. No new hex, size, radius or spacing
+value; no `DESIGN.md` change.
+
+**#555 critique (UX-4).** `impeccable detect` ran on `agent-home.html`, `index.html` and `assets/css/app.css`: only
+the standing findings — Montserrat (DESIGN.md's body face), the documented white-on-primary contrast, the info
+list's `md` row padding, the monospace hash, the hub's em-dash advisory, and the 13 px `.search-stats` line. No new
+finding. `impeccable shot` still has no Chrome/Chromium here, so the 390/768/1440 px pass used macOS QuickLook's
+WebKit: the page at 1440 px, and the same page in fixed 390 px and 768 px iframes. At 390 px the card head wraps the
+title and moves the pill to its own line, the facts and context lines wrap, and the count pill stays one line; at
+768 px the title and pill share one line; at 1440 px the column widens. No horizontal scroll. Without JavaScript the
+default is the complete page (the switcher only reveals another state), and the empty / unavailable states are
+pre-rendered the same way.
+
+**#555 assumptions.** (1) The received and sent samples are two different offer sets; the same offer never appears in
+both groups. (2) The offer pages linked from the home are the state samples of OFF-2026-000042 (A and B); a card's
+number and amount are its own sample, as the mandate threads already do. (3) The singular *1 offre à suivre* is a
+copy rule; no static state samples a single offer (the default shows 8, `received` 3, `sent` 5). (4) The `received`
+and `sent` states are review isolations; production renders one section with both groups and sets the count to their
+total. (5) The other triage counts are unchanged and out of this screen's scope.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1010,6 +1088,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `under-offer`, `under-offer-sale` (visible and visitable, no new offer) | **#517** |
 | 10 | Mes mandats (cartes) | `mandates.html` | `cards` (default), `stats-unavailable` | **#534** |
 |   |   |   | `under-offer` (the *Sous offre* search and listing after every *Actif* card) | **#550** |
+| 11 | Espace agent — Offres | `agent-home.html` | `default` (both groups), `received` (Reçues only), `sent` (Envoyées only), `empty` (the section is not rendered), `unavailable` (the error alert, no group) | **#555** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
 
 **#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
@@ -1091,6 +1170,15 @@ answers kept; nothing is written. Denied: the baseline's `denied` view. Partial:
 shows it and the template omits the row when empty. Empty: the baseline's `empty` / `unavailable`; no new empty list.
 Non-JS: the confirmation is a server-rendered POST and every state is pre-rendered. Mobile: one column; the choices,
 fields, danger-zone buttons and the info rows stack.
+
+**#555 coverage.** Default: the home with both groups (3 received, 5 sent), the count *8 offres à suivre* and the
+section intro. Group: `received` (3) and `sent` (5) as review isolations. Empty: no section and no count (the review
+note stands where the section would be). Error: `unavailable` keeps the section and the error alert, no group, no
+count. Partial: a group is omitted when it has no card; the section stays for the other. Success: the accepted offers
+render as *Acceptée* (`success`) with *sous offre* in their date line. Denied: the baseline's `denied` views, not
+this screen (the home is the signed-in agent's own page). Mobile: one column at 390 px; the card head wraps the title
+and the pill, the facts and context lines wrap, the count pills wrap; no horizontal scroll. Non-JS: the default is the
+complete render and the switcher only reveals another state.
 
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
@@ -1351,6 +1439,10 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   contact or terms crosses. The thread's expired row shows the buyer's name and the short price, as B's received
   thread already does. No page shows a reminder, a countdown or the owner's e-mail. The owner-expired notification is
   the server's and names the offer number and property, never a figure, comment or contact.
+- **#555, the home offers.** A card shows the buyer's name (the agent's own client or another agent's buyer), the
+  property type and the neighbourhood, the offer number, the short price, the status and one date. No contact detail,
+  document, file, path or URL; the samples are synthetic (PRIV-19). The received group names another agent's buyer,
+  as B's received thread already does; the home adds no identity document and no customer contact.
 - **No other agent's customer.** The match cards show published listings, never a customer's name; the only people
   named are A's own client, the listing agent B (an agent), and, once the owner has signed, the owner's legal name in
   the signature block (the signature's record, never a contact).
@@ -1415,6 +1507,13 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   in words (`warning` on A, `neutral` on B), never colour alone. At 390 px the choices, fields, danger-zone buttons
   and info rows stack; the offer number and the *Sans suite* tag wrap inside the card box. Every state is
   pre-rendered, so the pages work with JavaScript off.
+
+- **#555.** The count is a real link with the 44 px target; its name is the number and *offres à suivre*, and it
+  points to the section's `h2`. The heading order is `h1` *Espace agent*, `h2` *Offres*, `h3` *Reçues* / *Envoyées*,
+  `h4` per card, no level skipped. Each card has one real link carrying the offer number and the short price; the
+  status pill carries its word; the date line and the context line are text. The card head wraps at 390 px. The
+  empty state renders no section and no count; the failed read uses `role="alert"` and no group. Both are
+  server-rendered, so the default works with JavaScript off.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
 column at 390 px, with the action at the right of the grey box and no hover-only control. The keyboard and screen-reader
@@ -1636,7 +1735,8 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#555 marked
+  agent-home.html               screen 11 — Espace agent, Offres section (#555: received and sent live offers, count, empty, unavailable)
   mandate-search.html           screens 1–2 — search mandate, Offres thread + Biens correspondants match cards (#534: activity line, stats*; #518: owner-expired row and freed match 2975; #519: fall-through; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b)
@@ -1648,7 +1748,7 @@ prototype/
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers
   assets/js/prototype.js        state switcher (review only; default works without it)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)

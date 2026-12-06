@@ -100,6 +100,9 @@ not identity-verified: the signature proves control of the e-mail, not identity.
   approve or refuse there.
 - **Accept:** both mandates read *Sous offre* → the listing stays public, badged *Sous offre*, and keeps taking
   visits → the other open offers on the listing and the buyer's other offers close as refused.
+- **Follow:** the *Espace agent* lists every negotiation still running — the offers another agent's buyer made on the
+  agent's listings (*Reçues*, to forward to the owner or follow his answer) and the agent's own (*Envoyées*, from the
+  draft to the accepted deal *sous offre*). Each row opens the offer page; an ended offer stays on its mandate.
 - **Refuse or expire:** A sees the refusal or expiry → he may make a new offer, signed again by the buyer.
 - **Answer copy:** once the owner has answered (approved or refused), one final PDF is e-mailed to both customers.
 - **Fall through:** A records *Sans suite* with a reason → both mandates return to approved → the listing loses *Sous
@@ -111,6 +114,7 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 
 | Screen | Entry point | Purpose | Data shown | Actions | Roles | States |
 |---|---|---|---|---|---|---|
+| Espace agent — *Offres* | Agent home | Follow the received and sent negotiations still running | Number, price, state, wait date, buyer, property | Open | A, B | received and sent; empty (section hidden); unavailable |
 | Search mandate — *Offres* | Mandate page | Offer thread | Number, property, price, state | Open | A | empty; unavailable; closed names the offer |
 | Match card — *Offre* | Search mandate | Start and follow the property's offer | Number, price, state | Faire une offre; open | A | none; draft; in progress; ended |
 | Offer form | *Faire une offre* on an accepted match | Set terms, attach documents | Property (fixed), price, terms, comment, documents (no ID) | Save; send | A | validation; no documents |
@@ -124,8 +128,10 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 
 French, field-appropriate. Key labels: *Faire une offre*, *Envoyer au client*, *Signer*, *Refuser*, *Transmettre au
 propriétaire*, *Mon client refuse*, *Sous offre*, *Sans suite*, *Clôturer*. Empty state: *Aucune offre pour ce
-mandat. Quand votre client s'intéresse à un bien, faites-lui une offre.* An under-offer listing shows *Sous offre*
-beside the price and keeps the visit action. A refusal names who refused; a relayed one says so.
+mandat. Quand votre client s'intéresse à un bien, faites-lui une offre.* The *Espace agent*'s *Offres* is not shown
+when nothing runs; a failed read says *Les offres sont indisponibles pour le moment. Rechargez la page.* An
+under-offer listing shows *Sous offre* beside the price and keeps the visit action. A refusal names who refused; a
+relayed one says so.
 
 ## 7. Roles, data & permissions
 

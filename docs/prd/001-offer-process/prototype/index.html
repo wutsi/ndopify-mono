@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres sur un mandat — prototype PRD-001</title>
-    <meta name="description" content="Prototype statique des neuf écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture.">
+    <meta name="description" content="Prototype statique des onze écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -30,9 +30,9 @@
         <div class="column column--wide">
             <div class="page-intro">
                 <h1>Offres sur un mandat</h1>
-                <p class="section-intro">Prototype statique de PRD-001. Dix écrans, de la recherche du client à la
-                    clôture, sur les trois surfaces : Partner Central (agents A et B), le portail de signature
-                    (acheteur et propriétaire) et le site public.</p>
+                <p class="section-intro">Prototype statique de PRD-001. Onze écrans, de la recherche du client à la
+                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent), le portail de
+                    signature (acheteur et propriétaire) et le site public.</p>
             </div>
 
             <div class="hint">
@@ -104,6 +104,12 @@
                         tous les mandats <em>Actif</em>, avec l'étiquette <em>Sous offre</em> ; une annonce sous offre
                         garde sa ligne d'annonce et son activité, une recherche sous offre n'affiche pas de ligne de
                         recherche. L'état marqué <strong>#550</strong> est le sien.</p>
+                    <p><strong>Histoire #555 :</strong> la section <em>Offres</em> de l'espace agent, après <em>Mandats
+                        proposés</em> et avant <em>Visites</em> : les négociations en cours, reçues (sur vos annonces)
+                        et envoyées (vos offres), avec le compte <em>N offres à suivre</em>. Une offre terminée reste
+                        sur son mandat ; sans offre vivante, la section n'est pas rendue, et une lecture en échec
+                        affiche l'alerte, jamais une liste vide. Les états marqués <strong>#555</strong> sont les
+                        siens.</p>
                 </div>
             </div>
 
@@ -365,6 +371,33 @@
                 </div>
             </section>
 
+            <section class="home-section" aria-labelledby="agent-home-title">
+                <h2 id="agent-home-title">Espace agent — Offres</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>11. Espace agent — Offres — #555</h3>
+                        <p class="hub-note">La section <em>Offres</em> de l'espace agent, après <em>Mandats proposés</em>
+                            et avant <em>Visites</em> : les négociations en cours, <em>Reçues</em> (sur vos annonces) et
+                            <em>Envoyées</em> (vos offres). Chaque carte est le même cartouche bordé que la carte de
+                            visite : le lien <em>Offre n° … · prix court</em>, la pastille d'état avec son mot, une
+                            ligne de date, puis <em>acheteur · type de bien · quartier</em>. Seules les offres vivantes
+                            apparaissent ; une offre terminée reste sur son mandat.</p>
+                        <p class="hub-note">Le compte <em>N offres à suivre</em> (au singulier <em>1 offre à suivre</em>)
+                            pointe vers la section et disparaît quand rien ne court. Sans offre vivante la section
+                            n'est pas rendue ; une lecture en échec garde la section et son alerte, sans groupe. Le
+                            regard approuvé est la v2 de l'espace agent (<code>v2/index.html</code> › Offres,
+                            <code>home.css</code>, <code>offers.css</code>, <code>partner-central.js</code>).</p>
+                        <ul class="hub-card__states">
+                            <li><strong>#555</strong> <a href="agent-home.html?state=default">Reçues et envoyées <code>default</code></a></li>
+                            <li><strong>#555</strong> <a href="agent-home.html?state=received">Reçues seules <code>received</code></a></li>
+                            <li><strong>#555</strong> <a href="agent-home.html?state=sent">Envoyées seules <code>sent</code></a></li>
+                            <li><strong>#555</strong> <a href="agent-home.html?state=empty">Aucune offre, section absente <code>empty</code></a></li>
+                            <li><strong>#555</strong> <a href="agent-home.html?state=unavailable">Offres indisponibles <code>unavailable</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
             <section class="home-section" aria-labelledby="customer-title">
                 <h2 id="customer-title">Portail de signature — acheteur et propriétaire</h2>
                 <div class="hub-grid">
@@ -495,6 +528,16 @@
                                 <dd class="review__value">Offre OFF-2026-000045 · 225K FCFA / mois · l'agent porte
                                     les deux côtés : la signature la laisse chez l'agent du bien, puis l'offre reçue
                                     <code>to-send-own</code> la transmet au propriétaire.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Espace agent — Offres</dt>
+                                <dd class="review__value">Reçues : OFF-2026-000051 (Léa Mballa, 285K, à transmettre),
+                                    OFF-2026-000048 (Georges Nkoulou, 300K, attente du propriétaire), OFF-2026-000046
+                                    (Béatrice Ngo, 245K, acceptée le 13 décembre 2026). Envoyées : OFF-2026-000042
+                                    (Sandrine Eboa, 235K, brouillon du 9 décembre 2026), OFF-2026-000045 (225K,
+                                    signature à transmettre), OFF-2026-000037 (245K, acceptée le 13 décembre 2026),
+                                    OFF-2026-000044 (245K, chez le propriétaire), OFF-2026-000047 (230K, attente
+                                    client). Le compte lit « 8 offres à suivre » ; aucune offre terminée.</dd>
                             </div>
                             <div class="review__item">
                                 <dt class="review__term">Sans suite</dt>

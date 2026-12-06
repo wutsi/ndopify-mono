@@ -1171,6 +1171,69 @@ a:hover {
     font-size: var(--step-hint);
 }
 
+/* ---------- #555 — Espace agent › Offres (the approved v2 home look) ---------- */
+
+/* The intro's date line (home.css .home-intro__date). */
+.home-intro__date {
+    margin-top: var(--space-1);
+    font-size: var(--step-hint);
+    font-weight: 600;
+}
+
+/* The triage header's count pill (home.css .home-intro__counts): the number and the section it opens. */
+.home-intro__counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.home-intro__counts a {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--target);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-bg-subtle);
+    color: inherit;
+    font-size: var(--step-hint);
+    text-decoration: none;
+}
+
+.home-intro__counts a:hover {
+    border-color: var(--color-fg);
+}
+
+.home-intro__counts strong {
+    font-size: var(--step-body);
+}
+
+/* The home's sections are labels, not the page's title (home.css): one clear scale below the queue header.
+   The class scopes the rule to this screen; the other prototype pages keep their own section heading. */
+[data-page="agent-home"] .home-offers-section > h2 {
+    font-size: var(--step-h3);
+}
+
+/* The group heading reads like the visits section's group title; heading then cards, with the visits rhythm. */
+.home-offers__title {
+    font: 600 var(--step-h4) / 1.4 var(--font-body);
+}
+
+[data-page="agent-home"] .home-offers > * + * {
+    margin-top: var(--space-3);
+}
+
+/* Each offer is the shipped bordered card (.offer-row: surface, border, square corners); the home card keeps the
+   visit card's compact inset. */
+[data-page="agent-home"] .home-offers .offer-row {
+    padding: var(--space-3);
+}
+
 /* ---------- Match cards (Biens correspondants, the offer's only entry point) ---------- */
 /* Page-level composition: the shipped .card box, the offer-row's title/facts/context lines and the existing
    buttons. These rules only lay them out; no new colour, size, radius or spacing value. */

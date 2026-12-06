@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Espace agent — Ndopify Partner Central</title>
+    <meta name="description" content="La section Offres de l'espace agent : les négociations en cours, reçues et envoyées (histoire #555). Seules les offres vivantes apparaissent ; une offre terminée reste sur son mandat.">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/prototype.js" defer></script>
+</head>
+<!--
+    Screen 11 (#555) — Espace agent › Offres (GET / of ndopify-partner-central). The approved look is the v2 Espace
+    agent: modules/ndopify-partner-central/src/main/html/v2/index.html (home intro counts, the Offres section and the
+    offer-row template), home.css (.home-intro__counts / .home-offers / .offer-row card), offers.css (.offer-row__*
+    anatomy) and partner-central.js (homeOffers, receivedRank/sentRank, homeOfferFacts/Context, offerTag).
+
+    The section sits after Mandats proposés and before Visites on the real home; this screen draws the intro, the
+    triage count and the section only. Two groups:
+    - Reçues: another agent's buyer on the signed-in agent's listings — WITH_AGENT (to forward, "À transmettre"),
+      WITH_OWNER (the owner's answer to follow, "Attente du propriétaire") and OWNER_APPROVED (accepted, "Acceptée",
+      sous offre); rank WITH_AGENT, WITH_OWNER, OWNER_APPROVED, then most recent. Own-inventory offers never appear
+      in this group.
+    - Envoyées: the agent's own live offers — DRAFT, an own-inventory BUYER_SIGNED (to forward/transmit),
+      OWNER_APPROVED, then the rest; rank DRAFT, own-inventory BUYER_SIGNED, OWNER_APPROVED, then most recent first.
+
+    Only live offers: BUYER_REFUSED, OWNER_REFUSED, WITHDRAWN, EXPIRED, CLOSED_BY_ACCEPTANCE and an AWAITING_BUYER
+    past its deadline never appear (they stay on their mandate). The section is not rendered when nothing runs
+    (?state=empty); a failed read shows the error alert and no group (?state=unavailable), never an empty list.
+    PROTOTYPE: the offer pages linked from each card are the state samples of OFF-2026-000042 (A and B); the card's
+    number and amount are its own live sample.
+-->
+<body data-page="agent-home">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="index.html">Tous les écrans</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column column--wide">
+            <div class="page-intro">
+                <h1>Espace agent</h1>
+                <!-- The approved home intro's date line (home.css .home-intro__date); the sample day matches the
+                     offer dates below. Production renders the tenant's today. -->
+                <p class="home-intro__date">Lundi 14 décembre 2026</p>
+            </div>
+
+            <div data-screen-state="default" data-default data-title="Espace agent — Ndopify Partner Central" data-state-label="Offres, reçues et envoyées — #555">
+                <!-- The triage count: N offre(s) à suivre, the section's anchor; hidden when nothing runs or the read failed. -->
+                <ul class="home-intro__counts" data-home-counts>
+                    <li data-home-count="deals">
+                        <a href="#home-offers-title"><strong>8</strong> <span>offres à suivre</span></a>
+                    </li>
+                </ul>
+
+                <section class="home-section home-offers-section" aria-labelledby="home-offers-title">
+                    <h2 id="home-offers-title">Offres</h2>
+                    <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
+                        mandat.</p>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Reçues</h3>
+                        <ul class="offer-list">
+                            <!-- WITH_AGENT: another agent's buyer approved the offer on the agent's listing; the agent
+                                 forwards it to the owner. Rank 0. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000051 ·
+                                        285K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--warning">À transmettre</p>
+                                </div>
+                                <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Léa Mballa · Appartement · Bonapriso</p>
+                            </li>
+                            <!-- WITH_OWNER: the agent follows the owner's answer. Rank 1. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
+                                        300K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Attente du propriétaire</p>
+                                </div>
+                                <p class="offer-row__facts">réponse attendue avant le 18&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Georges Nkoulou · Appartement · Bonapriso</p>
+                            </li>
+                            <!-- OWNER_APPROVED: accepted, the deal is sous offre. Rank 2. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-b.html?state=approved">Offre n° OFF-2026-000046 ·
+                                        245K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--success">Acceptée</p>
+                                </div>
+                                <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
+                                <p class="offer-row__context">Béatrice Ngo · Appartement · Bonapriso</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Envoyées</h3>
+                        <ul class="offer-list">
+                            <!-- DRAFT: to send to the agent's own client. Rank 0. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=draft">Offre n° OFF-2026-000042 ·
+                                        235K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Brouillon</p>
+                                </div>
+                                <p class="offer-row__facts">à envoyer à votre client · brouillon du 9&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                            </li>
+                            <!-- BUYER_SIGNED, own inventory: the agent is also the listing's agent; the signed offer is
+                                 to forward/transmit. Rank 1. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=with-b-own">Offre n° OFF-2026-000045 ·
+                                        225K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--warning">À transmettre</p>
+                                </div>
+                                <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                            </li>
+                            <!-- OWNER_APPROVED: accepted, sous offre. Rank 2. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=accepted">Offre n° OFF-2026-000037 ·
+                                        245K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--success">Acceptée</p>
+                                </div>
+                                <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                            </li>
+                            <!-- WITH_OWNER: the owner's answer is awaited. Rank 3, most recent first. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=with-owner">Offre n° OFF-2026-000044 ·
+                                        245K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Chez le propriétaire</p>
+                                </div>
+                                <p class="offer-row__facts">réponse du propriétaire attendue avant le 18&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                            </li>
+                            <!-- AWAITING_BUYER: sent to the agent's client, the buyer's answer is awaited. Rank 3. -->
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=awaiting-buyer">Offre n° OFF-2026-000047 ·
+                                        230K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Attente client</p>
+                                </div>
+                                <p class="offer-row__facts">envoyée au client le 9&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="received" data-title="Offres reçues — Espace agent — Ndopify Partner Central" data-state-label="Reçues — #555" hidden>
+                <ul class="home-intro__counts" data-home-counts>
+                    <li data-home-count="deals">
+                        <a href="#home-offers-received-title"><strong>3</strong> <span>offres à suivre</span></a>
+                    </li>
+                </ul>
+
+                <section class="home-section home-offers-section" aria-labelledby="home-offers-received-title">
+                    <h2 id="home-offers-received-title">Offres</h2>
+                    <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
+                        mandat.</p>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Reçues</h3>
+                        <ul class="offer-list">
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000051 ·
+                                        285K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--warning">À transmettre</p>
+                                </div>
+                                <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Léa Mballa · Appartement · Bonapriso</p>
+                            </li>
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
+                                        300K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Attente du propriétaire</p>
+                                </div>
+                                <p class="offer-row__facts">réponse attendue avant le 18&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Georges Nkoulou · Appartement · Bonapriso</p>
+                            </li>
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-b.html?state=approved">Offre n° OFF-2026-000046 ·
+                                        245K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--success">Acceptée</p>
+                                </div>
+                                <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
+                                <p class="offer-row__context">Béatrice Ngo · Appartement · Bonapriso</p>
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <div data-screen-state="sent" data-title="Offres envoyées — Espace agent — Ndopify Partner Central" data-state-label="Envoyées — #555" hidden>
+                <ul class="home-intro__counts" data-home-counts>
+                    <li data-home-count="deals">
+                        <a href="#home-offers-sent-title"><strong>5</strong> <span>offres à suivre</span></a>
+                    </li>
+                </ul>
+
+                <section class="home-section home-offers-section" aria-labelledby="home-offers-sent-title">
+                    <h2 id="home-offers-sent-title">Offres</h2>
+                    <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
+                        mandat.</p>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Envoyées</h3>
+                        <ul class="offer-list">
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=draft">Offre n° OFF-2026-000042 ·
+                                        235K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Brouillon</p>
+                                </div>
+                                <p class="offer-row__facts">à envoyer à votre client · brouillon du 9&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                            </li>
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=with-b-own">Offre n° OFF-2026-000045 ·
+                                        225K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--warning">À transmettre</p>
+                                </div>
+                                <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                            </li>
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=accepted">Offre n° OFF-2026-000037 ·
+                                        245K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--success">Acceptée</p>
+                                </div>
+                                <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                            </li>
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=with-owner">Offre n° OFF-2026-000044 ·
+                                        245K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Chez le propriétaire</p>
+                                </div>
+                                <p class="offer-row__facts">réponse du propriétaire attendue avant le 18&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                            </li>
+                            <li class="offer-row">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="offer-a.html?state=awaiting-buyer">Offre n° OFF-2026-000047 ·
+                                        230K&nbsp;FCFA / mois</a></h4>
+                                    <p class="status-tag status-tag--info">Attente client</p>
+                                </div>
+                                <p class="offer-row__facts">envoyée au client le 9&nbsp;déc.&nbsp;2026</p>
+                                <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Empty: no live offer. The real home renders no Offres section and no count; this review note
+                 stands where the section would have been. -->
+            <div data-screen-state="empty" data-title="Espace agent — Ndopify Partner Central" data-state-label="Aucune offre — #555" hidden>
+                <div class="hint">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <p>État vide : aucune offre en cours. La section <em>Offres</em> n'est pas rendue et le compte
+                            <em>offres à suivre</em> reste masqué ; la page passe directement à <em>Visites</em>.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unavailable: the offer read failed. The section and its error stay, no group and no count: an
+                 error is neither an empty list nor a zero. -->
+            <div data-screen-state="unavailable" data-title="Offres indisponibles — Espace agent — Ndopify Partner Central" data-state-label="Indisponibles — #555" hidden>
+                <section class="home-section home-offers-section" aria-labelledby="home-offers-unavailable-title">
+                    <h2 id="home-offers-unavailable-title">Offres</h2>
+                    <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
+                        mandat.</p>
+                    <p class="alert alert--error" role="alert">Les offres sont indisponibles pour le moment. Rechargez
+                        la page.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 · écran 11 · <span data-state-name>Offres</span> · données synthétiques</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>
