@@ -23,6 +23,7 @@ import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -121,6 +122,7 @@ class OfferSignViews(
             STEP_BUYER_APPROVED -> offerView(step, offer, listing, locations)
                 .copy(decidedDate = formatter().date(offer.modifiedAt))
             STEP_BUYER_REFUSED_OWNER -> offerView(step, offer, listing, locations)
+            STEP_BUYER_CLOSED -> OfferSignView(step = step, closeReasonLabel = closeReasonLabel(offer))
             else -> OfferSignView(step = step)
         }
     }
@@ -188,6 +190,14 @@ class OfferSignViews(
             signDate = formatter.date(Date(clock.millis())),
             deadline = offer.deadline?.let(formatter::date),
         )
+    }
+
+    // Whose acceptance closed the buyer's offer: his own other one, or another buyer's on the same listing
+    private fun closeReasonLabel(offer: Offer): String = when (offer.closeReason) {
+        OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER ->
+            "Une autre de vos offres a été acceptée : cette offre est fermée."
+
+        else -> "Une autre offre a été acceptée : cette offre est fermée."
     }
 
     private fun proof(answer: OfferSignature?, fallbackName: String): OfferSignatureProofView? {

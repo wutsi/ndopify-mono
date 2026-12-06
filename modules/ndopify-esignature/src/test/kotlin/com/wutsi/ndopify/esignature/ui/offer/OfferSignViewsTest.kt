@@ -26,6 +26,7 @@ import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.Test
@@ -290,7 +291,22 @@ class OfferSignViewsTest {
             OfferSignView.STEP_BUYER_CLOSED,
             views.build(BUYER_CLOSED, LISTING, LOCATIONS, null).step,
         )
-        assertEquals(OfferSignView(step = OfferSignView.STEP_BUYER_CLOSED), views.build(BUYER_CLOSED, LISTING, LOCATIONS, null))
+        assertEquals(
+            OfferSignView(
+                step = OfferSignView.STEP_BUYER_CLOSED,
+                closeReasonLabel = "Une autre de vos offres a été acceptée : cette offre est fermée.",
+            ),
+            views.build(BUYER_CLOSED, LISTING, LOCATIONS, null),
+        )
+        assertEquals(
+            "Une autre offre a été acceptée : cette offre est fermée.",
+            views.build(
+                BUYER_CLOSED.copy(closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED),
+                LISTING,
+                LOCATIONS,
+                null,
+            ).closeReasonLabel,
+        )
     }
 
     @Test

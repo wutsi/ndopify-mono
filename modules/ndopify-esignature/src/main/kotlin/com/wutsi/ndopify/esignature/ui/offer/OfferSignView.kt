@@ -36,6 +36,8 @@ data class OfferSignView(
     val buyerDecidedDate: String? = null,
     /** The buyer's `buyer-approved`: the day the owner accepted, a date only. */
     val decidedDate: String? = null,
+    /** The `buyer-closed` alert's sentence: whose acceptance closed this offer; null on every other step. */
+    val closeReasonLabel: String? = null,
     /** The owner's refusal lists these reasons, in the prototype's order. */
     val reasons: List<OfferReasonView> = emptyList(),
     /** True when the listing's agent declared the owner's refusal for him: the owner has no action then. */

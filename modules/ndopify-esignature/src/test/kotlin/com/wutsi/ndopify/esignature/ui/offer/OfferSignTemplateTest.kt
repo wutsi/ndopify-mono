@@ -23,6 +23,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.jsoup.Jsoup
@@ -483,6 +484,18 @@ class OfferSignTemplateTest {
         assertTrue(text(closed).contains("Une autre de vos offres a été acceptée : cette offre est fermée."))
         assertNull(closed.selectFirst("[data-offer-sheet]"))
         assertNull(closed.selectFirst("form"))
+
+        // Closed by another buyer's acceptance on the same listing: not the buyer's own other offer
+        val closedByOther = render(
+            views.build(
+                BUYER_CLOSED.copy(closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED),
+                LISTING,
+                LOCATIONS,
+                null,
+            ),
+        )
+        assertTrue(text(closedByOther).contains("Une autre offre a été acceptée : cette offre est fermée."))
+        assertFalse(text(closedByOther).contains("de vos offres"))
     }
 
     @Test

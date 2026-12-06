@@ -6,6 +6,7 @@ import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferDocument
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
@@ -171,6 +172,7 @@ object OfferFixtures {
     val BUYER_CLOSED = OFFER.copy(
         status = OfferStatus.CLOSED_BY_ACCEPTANCE,
         callerRole = OfferSignatureRole.BUYER,
+        closeReason = OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER,
         signatures = listOf(SIGNATURE),
         modifiedAt = Date.from(NOW),
     )

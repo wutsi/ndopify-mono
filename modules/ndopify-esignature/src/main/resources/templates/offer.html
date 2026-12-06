@@ -514,7 +514,7 @@
                 <th:block th:replace="~{::info-icon}"></th:block>
                 <div>
                     <h1 class="alert__title">Offre fermée</h1>
-                    <p>Une autre de vos offres a été acceptée : cette offre est fermée.</p>
+                    <p th:text="${view.closeReasonLabel} ?: 'Une autre offre a été acceptée : cette offre est fermée.'">Une autre offre a été acceptée : cette offre est fermée.</p>
                 </div>
             </div>
 
