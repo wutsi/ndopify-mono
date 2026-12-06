@@ -255,8 +255,8 @@ by `ndopify-dto-main.yml`, then `<ndopify-dto.version>` bumped, before the serve
 - [ ] **Step 1: Write the failing endpoint tests.** Add `HomeOfferEndpointTest` over the existing
   `OfferEndpoint.sql` + `OfferReceivedEndpoint.sql` fixtures. Cover:
   - `requires agent-id` — `GET /v1/offers/home` → 400 `HTTP_MISSING_PARAMETER`, parameter `agent-id`;
-  - `lists the agent's sent offers newest first` — user 11 / agent 20: the sent ids are the live own offers
-    (5001, 5002, 7001, 7002, 7003, 7004), newest first; the received list is empty;
+  - `lists the agent's sent offers newest first` — user 11 / agent 20: newest first, the sent ids are
+    7004, 7003, 7002, 7001, 5002, 5001; the received list is empty;
   - `lists the offers received on the agent's listings` — user 12 / agent 30: received is the one live received
     offer (7002, `WITH_AGENT`), sent is the live own offer (5003); each row names its buyer;
   - `an own-inventory offer is sent only` — agent 20's 5001/5002 (its own listing and search) never appear in
