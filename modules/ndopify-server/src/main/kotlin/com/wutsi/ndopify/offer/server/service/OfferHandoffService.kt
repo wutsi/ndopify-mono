@@ -184,6 +184,7 @@ class OfferHandoffService(
                 offerId = closed.id!!,
                 tenantId = closed.tenantId!!,
                 outcome = OfferOwnerOutcome.OWNER_REFUSED,
+                relayed = true,
             )
         )
     }

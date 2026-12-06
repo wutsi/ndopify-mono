@@ -1,4 +1,4 @@
--- On top of OfferEndpoint.sql: a listing agent (30) and its owner (customer 11), distinct from the search agent (20) and
+-- On top of OfferEndpoint.sql: a listing agent (30) and its owner (customer 12), distinct from the search agent (20) and
 -- the buyer (customer 10), the portals the notifications link to, and the offers of each handoff stage.
 UPDATE T_TENANT SET partner_central_url = 'https://partner.ndopify.com',
                     e_signature_portal_url = 'https://sign.ndopify.com',
@@ -7,25 +7,25 @@ WHERE id = 1;
 UPDATE T_AGENT SET whatsapp_number = '+237699000001' WHERE id = 20;
 UPDATE T_AGENT SET whatsapp_number = '+237699000002' WHERE id = 30;
 
--- 102: the owner of listing 120, customer 11
+-- 102: the owner of listing 120 and 121, customer 12 (customer 11 is AnswerOfferEndpoint.sql's other customer)
 INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
     (102, 1, 'owner@example.com', 'Synthetic', 'Owner');
 
 INSERT INTO T_CUSTOMER(id, tenant_id, party_id) VALUES
-    (11, 1, 102);
+    (12, 1, 102);
 
 -- 20: agent 30's APPROVED LISTING mandate for listing 120
--- 21: agent 20's APPROVED LISTING mandate for listing 121, its own inventory, with the distinct owner (customer 11)
+-- 21: agent 20's APPROVED LISTING mandate for listing 121, its own inventory, with the distinct owner (customer 12)
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, property_category, city_id,
     property_type, rooms, price, price_periodicity_type, currency_code, created_at, modified_at
 ) VALUES
-    (20, 1, 11, 30, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 180000, 'MONTHLY',
+    (20, 1, 12, 30, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 180000, 'MONTHLY',
      'XAF', '2026-01-01 00:00:00', '2026-01-01 00:00:00'),
-    (21, 1, 11, 20, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 180000, 'MONTHLY',
+    (21, 1, 12, 20, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 180000, 'MONTHLY',
      'XAF', '2026-01-01 00:00:00', '2026-01-01 00:00:00');
 
--- 120: the property B lists   121: agent 20's own listing, whose owner is still the distinct customer 11
+-- 120: the property B lists   121: agent 20's own listing, whose owner is still the distinct customer 12
 INSERT INTO T_LISTING(
     id, tenant_id, mandate_id, agent_id, property_category, listing_type, status, city_id, property_type,
     price, currency_code, price_periodicity_type, advance_rent, security_deposit, lease_term, title,

@@ -10,6 +10,7 @@ import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
+import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferRequest
@@ -38,7 +39,8 @@ import org.springframework.web.bind.annotation.RestController
  * An agent drafts an offer from an ACCEPTED match of its APPROVED SEARCH mandate: its agent alone may create it, its
  * agent or an admin may read it. [OfferService] owns the rules and the access checks, since it resolves them from the
  * offer's mandate. The buyer reads, signs or refuses it through its random link (`/links/{linkId}`,
- * [OfferAnswerService], his e-signature token only), and anyone may check a signature from its QR code.
+ * [OfferAnswerService], his e-signature token only), and so does the owner once the offer was transmitted to him
+ * (`/approve`, `/refuse-owner`); anyone may check a signature from its QR code.
  */
 @RestController
 @RequestMapping("/v1/offers")
@@ -170,10 +172,10 @@ class OfferEndpoints(
     }
 
     /**
-     * The frozen offer behind the buyer's link, with its content hash and his answers; `EXPIRED` once past its deadline.
-     * Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown link, a DRAFT, another tenant's), 401
-     * [ErrorCode.AUTH_UNAUTHORIZED], 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer, from the e-signature
-     * portal: no admin bypass).
+     * The offer behind the link, for its buyer from the send on and for its owner once it was transmitted to him; 404
+     * [ErrorCode.OFFER_NOT_FOUND] (unknown link, a DRAFT, another tenant's), 401 [ErrorCode.AUTH_UNAUTHORIZED], 403
+     * [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the buyer or the owner, from the e-signature portal; the owner before
+     * the transmit too). The `callerRole` says which side the caller is; the status reads `EXPIRED` past its deadline.
      */
     @GetMapping("/links/{linkId}")
     fun getByLink(@PathVariable linkId: String): GetOfferResponse {
@@ -198,6 +200,32 @@ class OfferEndpoints(
     @PostMapping("/links/{linkId}/refuse")
     fun refuse(@PathVariable linkId: String, @RequestBody request: RefuseOfferRequest) {
         answerService.refuse(linkId, request)
+    }
+
+    /**
+     * The owner approves the offer transmitted to him, accepting it and putting both mandates under offer; answers 200
+     * with no body. Errors, in order: 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress`, `userAgent`, `contentHash`;
+     * 404 [ErrorCode.OFFER_NOT_FOUND]; 401; 403 [ErrorCode.OFFER_ACCESS_DENIED] (the listing mandate's customer from the
+     * e-signature portal only, no admin bypass); 409 [ErrorCode.OFFER_NOT_WITH_OWNER], 409
+     * [ErrorCode.OFFER_CONTENT_MISMATCH], 409 [ErrorCode.MANDATE_NOT_APPROVED] (see [OfferAnswerService.approve]).
+     * Nothing is written on a refusal.
+     */
+    @PostMapping("/links/{linkId}/approve")
+    fun approve(@PathVariable linkId: String, @RequestBody request: SignOfferRequest) {
+        answerService.approve(linkId, request)
+    }
+
+    /**
+     * The owner refuses the offer transmitted to him, which closes it; answers 200 with no body. The path is not
+     * `/refuse` (the buyer's own): the two answers carry different bodies. Errors, in order: 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress`, `userAgent`, `contentHash`, `reason` and `comment` (over 1 000);
+     * 404 [ErrorCode.OFFER_NOT_FOUND]; 401; 403 [ErrorCode.OFFER_ACCESS_DENIED] (the listing mandate's customer from the
+     * e-signature portal only); 409 [ErrorCode.OFFER_NOT_WITH_OWNER], 409 [ErrorCode.OFFER_CONTENT_MISMATCH] (see
+     * [OfferAnswerService.refuseByOwner]).
+     */
+    @PostMapping("/links/{linkId}/refuse-owner")
+    fun refuseByOwner(@PathVariable linkId: String, @RequestBody request: OwnerRefuseOfferRequest) {
+        answerService.refuseByOwner(linkId, request)
     }
 
     /**

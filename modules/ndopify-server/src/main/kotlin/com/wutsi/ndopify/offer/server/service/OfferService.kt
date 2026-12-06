@@ -277,14 +277,23 @@ class OfferService(
 
     /**
      * The mandate's offers, newest first: 404 [ErrorCode.MANDATE_NOT_FOUND], then 403 [ErrorCode.MANDATE_ACCESS_DENIED]
-     * for another agent. Summaries only, never a document nor the terms.
+     * for another agent. Summaries only, never a document nor the terms; the buyer's name once, and each answer in one
+     * query for the page.
      */
     @Transactional
     fun search(mandateId: Long, limit: Int, offset: Int): List<OfferSummary> {
         val mandate = mandateService.findById(mandateId)
         access.ensureCanRead(mandate)
-        return dao.findByMandateIdOrderByIdDesc(mandateId, OffsetLimitPageRequest(offset, limit))
-            .map { offer -> mapper.toSummary(offer) }
+        val offers = dao.findByMandateIdOrderByIdDesc(mandateId, OffsetLimitPageRequest(offset, limit))
+        if (offers.isEmpty()) {
+            return emptyList()
+        }
+        val signatures = signatureDao.findByOfferIdInOrderByDecidedAtAsc(offers.map { offer -> offer.id!! })
+            .groupBy { signature -> signature.offerId }
+        val customerName = customerName(mandate)
+        return offers.map { offer ->
+            mapper.toSummary(offer, customerName, signatures[offer.id] ?: emptyList())
+        }
     }
 
     /** The whole number of the mandate's offers, for the search response's total. */

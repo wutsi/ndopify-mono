@@ -12,11 +12,15 @@ import org.springframework.http.HttpStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The buyer reads the frozen offer behind his link; nobody else does, and no tenant reads another's. */
-class GetOfferLinkEndpointTest : AbstractAnswerOfferEndpointTest() {
+/**
+ * The offer behind a link: the buyer reads it from the send on, the owner from the moment it was transmitted to him;
+ * nobody else does, no tenant reads another's, and the response carries the frozen projection only.
+ */
+class GetOfferLinkEndpointTest : AbstractOwnerAnswerEndpointTest() {
     @Test
     fun `returns the frozen offer to its buyer`() {
         val response = rest.getForEntity("/v1/offers/links/$LINK", GetOfferResponse::class.java)
@@ -31,6 +35,7 @@ class GetOfferLinkEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertEquals("Synthetic Customer", offer.customerName)
         assertEquals(CONTENT_HASH, offer.contentHash)
         assertEquals(107L, offer.listingId)
+        assertEquals(OfferSignatureRole.BUYER, offer.callerRole)
         assertTrue(offer.documentIds.isEmpty())
         assertTrue(offer.signatures.isEmpty())
 
@@ -65,38 +70,90 @@ class GetOfferLinkEndpointTest : AbstractAnswerOfferEndpointTest() {
     }
 
     @Test
-    fun `never carries`() {
-        listOf(LINK, LINK_SIGNED).forEach { link ->
-            val body = rest.getForEntity("/v1/offers/links/$link", String::class.java).body!!
+    fun `the owner reads from with-owner`() {
+        userId = OWNER_USER
 
-            listOf(
-                "\"documentIds\":[1",
-                "email",
-                "phone",
-                "\"path\"",
-                "\"pages\"",
-                "ipAddress",
-                "192.168.1.10",
-                "userAgent",
-                "Mozilla",
-                "salt",
-                "0123456789abcdef0123456789abcdef",
-            ).forEach { text -> assertFalse(body.contains(text), "$link: $text") }
+        val response = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val offer = response.body!!.offer
+        assertEquals(6006L, offer.id)
+        assertEquals(OfferStatus.WITH_OWNER, offer.status)
+        assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
+        assertEquals(BUYER_NAME, offer.customerName)
+        assertEquals(CONTENT_HASH_WITH_OWNER, offer.contentHash)
+        assertNotNull(offer.forwardedAt)
+        assertNotNull(offer.transmittedAt)
+        assertNull(offer.closedAt)
+        assertEquals(listOf(DocumentType.PAY_SLIP), offer.documents.map { it.type })
+        assertTrue(offer.documentIds.isEmpty()) // Never to the owner
+        assertTrue(offer.signatures.isEmpty())
+    }
+
+    @Test
+    fun `the owner before transmit is refused`() {
+        userId = OWNER_USER
+
+        assertDenied(LINK_WITH_AGENT)
+    }
+
+    @Test
+    fun `the buyer reads after the answer`() {
+        asOwner { approve(LINK_WITH_OWNER) }
+
+        val response = rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", GetOfferResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val offer = response.body!!.offer
+        assertEquals(OfferStatus.OWNER_APPROVED, offer.status)
+        assertEquals(OfferSignatureRole.BUYER, offer.callerRole)
+        assertNull(offer.closedAt)
+        val signature = offer.signatures.single()
+        assertEquals(OfferSignatureRole.OWNER, signature.role)
+        assertEquals(OfferSignatureDecision.SIGNED, signature.decision)
+        assertEquals(OWNER_NAME, signature.legalName)
+        assertNotNull(signature.signatureHash)
+        assertNull(signature.comment)
+    }
+
+    @Test
+    fun `the buyer reads the owner's refusal as closed`() {
+        val response = rest.getForEntity("/v1/offers/links/00000000-0000-4000-8000-000000006007", GetOfferResponse::class.java)
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val offer = response.body!!.offer
+        assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
+        assertEquals(OfferSignatureRole.BUYER, offer.callerRole)
+        assertNotNull(offer.closedAt)
+    }
+
+    @Test
+    fun `never carries`() {
+        listOf(LINK, LINK_SIGNED, LINK_WITH_OWNER, LINK_PAST_DEADLINE).forEach { link ->
+            val body = rest.getForEntity("/v1/offers/links/$link", String::class.java).body!!
+            assertNothingPrivate(body, link)
         }
+
+        // Neither the buyer's nor the owner's read of the transmitted offer
+        userId = OWNER_USER
+        assertNothingPrivate(
+            rest.getForEntity("/v1/offers/links/$LINK_WITH_OWNER", String::class.java).body!!,
+            LINK_WITH_OWNER,
+        )
     }
 
     @Test
     fun `refuses another party`() {
         userId = OTHER_CUSTOMER
 
-        assertDenied()
+        assertDenied(LINK)
     }
 
     @Test
     fun `refuses the agent`() {
         userId = AGENT
 
-        assertDenied()
+        assertDenied(LINK)
     }
 
     @Test
@@ -105,14 +162,14 @@ class GetOfferLinkEndpointTest : AbstractAnswerOfferEndpointTest() {
         app = ApplicationCode.ADMIN_CONSOLE
         admin = true
 
-        assertDenied()
+        assertDenied(LINK)
     }
 
     @Test
     fun `refuses a partner-central token`() {
         app = ApplicationCode.PARTNER_CENTRAL
 
-        assertDenied()
+        assertDenied(LINK)
     }
 
     @Test
@@ -142,8 +199,24 @@ class GetOfferLinkEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertNotFound(LINK_OTHER_TENANT)
     }
 
-    private fun assertDenied() {
-        val response = rest.getForEntity("/v1/offers/links/$LINK", String::class.java)
+    private fun assertNothingPrivate(body: String, link: String) {
+        listOf(
+            "\"documentIds\":[1",
+            "email",
+            "phone",
+            "\"path\"",
+            "\"pages\"",
+            "ipAddress",
+            "192.168.1.10",
+            "userAgent",
+            "Mozilla",
+            "salt",
+            "0123456789abcdef0123456789abcdef",
+        ).forEach { text -> assertFalse(body.contains(text), "$link: $text") }
+    }
+
+    private fun assertDenied(link: String) {
+        val response = rest.getForEntity("/v1/offers/links/$link", String::class.java)
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertTrue(response.body!!.contains(ErrorCode.OFFER_ACCESS_DENIED))

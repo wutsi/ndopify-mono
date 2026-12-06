@@ -33,11 +33,13 @@ enum class OfferOwnerOutcome : OfferAnsweredOutcome {
  * Published inside the transaction that closes one side of an offer: the buyer's signature, refusal or expiry
  * (`OfferAnswerService`), the owner's approval (`OfferAnswerService`), or a refusal the listing's agent relayed
  * (`OfferHandoffService`). Carries ids rather than the entity, so a listener reloads what it needs; [tenantId] is the
- * offer's, since an after-commit listener runs on a thread that has none. Never a customer's comment nor any
- * signature evidence.
+ * offer's, since an after-commit listener runs on a thread that has none. [relayed] marks a refusal B declared on the
+ * owner's behalf — the listing's agent already knows it, only the search agent hears it. Never a customer's comment nor
+ * any signature evidence.
  */
 data class OfferAnsweredEvent(
     val offerId: Long,
     val tenantId: Long,
     val outcome: OfferAnsweredOutcome,
+    val relayed: Boolean = false,
 )

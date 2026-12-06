@@ -48,10 +48,10 @@ class OfferEventListener(
     }
 
     /**
-     * Tells the search agent how its buyer answered — signed, refused, or let the deadline pass — once the closing is
-     * committed, so nothing goes out for a rolled-back one; the buyer's request and the expiry job don't wait for
-     * Telegram or SMTP. An owner outcome is published on the same event for the handoff's own notifications and leaves
-     * the buyer's path untouched. Set up as [onSent]; a failure is only logged (ids and the outcome only).
+     * Tells the agent(s) how the offer was answered once the closing is committed, so nothing goes out for a rolled-back
+     * one; the request and the expiry job don't wait for Telegram or SMTP. [OfferAnsweredNotifier] routes it: a buyer's
+     * outcome to the search agent, the owner's to both agents, a relayed refusal to the search agent only. Set up as
+     * [onSent]; a failure is only logged (ids and the outcome only).
      */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -64,11 +64,10 @@ class OfferEventListener(
             logger.add("tenant_id", event.tenantId)
             logger.add("offer_id", event.offerId)
             logger.add("outcome", event.outcome)
+            logger.add("relayed", event.relayed)
 
-            if (event.outcome is OfferAnswerOutcome) {
-                val notified = answerService.notifyAnswered(event.offerId, event.outcome)
-                logger.add("agent_notified", notified)
-            }
+            val notified = answerService.notifyAnswered(event.offerId, event.outcome, event.relayed)
+            logger.add("agent_notified", notified)
             logger.add("success", true)
         } catch (ex: Exception) {
             logger.add("success", false)
