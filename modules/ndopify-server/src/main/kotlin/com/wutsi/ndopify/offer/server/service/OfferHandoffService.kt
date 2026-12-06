@@ -159,15 +159,17 @@ class OfferHandoffService(
      * [OfferSignatureEntity.relayed] with B's id and name (no hash, salt, QR code, IP nor user agent), the offer
      * [OWNER_REFUSED] with `closedAt`, and [OfferAnsweredEvent] ([OfferOwnerOutcome.OWNER_REFUSED]). Errors, in order:
      * 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the
-     * listing's agent only, never an admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless the offer is `WITH_AGENT` or
-     * `WITH_OWNER`, 409 [ErrorCode.OFFER_VERSION_CONFLICT], then 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `reason`
+     * listing's agent only, never an admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless the offer is `WITH_AGENT`,
+     * `WITH_OWNER`, or `EXPIRED` after reaching the owner, 409 [ErrorCode.OFFER_VERSION_CONFLICT], then 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `reason`
      * ([OfferRefusalReason.UNKNOWN]) and on `comment` (over 1 000 characters). Nothing is written on a refusal.
      */
     @Transactional
     fun relayRefusal(id: Long, request: RelayOfferRefusalRequest) {
         val offer = lock(id)
         access.ensureIsListingAgent(offer)
-        if (offer.status !in RELAYABLE) {
+        // An owner-stage expiry is still relayable: B may have heard the refusal before the deadline passed
+        if (offer.status !in RELAYABLE && !(offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)) {
             throw conflict(ErrorCode.OFFER_NOT_RELAYABLE)
         }
         checkVersion(offer, request.version)

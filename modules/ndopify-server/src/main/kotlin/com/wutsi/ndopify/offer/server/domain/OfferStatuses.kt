@@ -5,8 +5,9 @@ import java.util.Date
 
 /**
  * The groups of [OfferStatus] the server's rules read, and the one rule for a *late* offer: still `AWAITING_BUYER`
- * past its deadline, it is already expired for every read (the agent's, the thread's, the buyer's link) and every rule
- * (answer, withdrawal, the one-open-offer check), before the expiry job writes `EXPIRED`.
+ * past its deadline or `WITH_OWNER` past the owner's, it is already expired for every read (the agent's, the thread's,
+ * the buyer's link) and every rule (answer, withdrawal, the one-open-offer check), before the expiry job writes
+ * `EXPIRED`.
  */
 object OfferStatuses {
     /** An open offer holds its property: at most one per mandate × listing. The others are closed and final. */
@@ -28,9 +29,17 @@ object OfferStatuses {
         OfferStatus.CLOSED_BY_ACCEPTANCE,
     )
 
-    /** Still awaiting its buyer past its deadline: the expiry job has not closed it yet. */
+    /** Still awaiting its buyer or its owner past the side's deadline: the expiry job has not closed it yet. */
     fun isLate(offer: OfferEntity, now: Date): Boolean =
-        offer.status == OfferStatus.AWAITING_BUYER && offer.deadline?.before(now) == true
+        (offer.status == OfferStatus.AWAITING_BUYER && offer.deadline?.before(now) == true) ||
+            (offer.status == OfferStatus.WITH_OWNER && offer.ownerDeadline?.before(now) == true)
+
+    /**
+     * Whether the listing's agent may read the offer: [RECEIVED], or an `EXPIRED` one that reached the owner
+     * (`transmittedAt`) — a buyer-stage expiry never did, and stays the search agent's alone.
+     */
+    fun isReceived(offer: OfferEntity): Boolean =
+        offer.status in RECEIVED || (offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)
 
     /** The status the offer has at [now]: `EXPIRED` once [isLate], its stored one otherwise. */
     fun status(offer: OfferEntity, now: Date): OfferStatus =

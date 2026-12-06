@@ -28,6 +28,13 @@ import kotlin.test.assertTrue
             "price_periodicity_type, created_at, modified_at) VALUES " +
             "(5005, 1, 1, 7, 107, 'OFF-2026-000103', 'OWNER_APPROVED', 150000, 'XAF', 'MONTHLY', " +
             "'2026-01-06 00:00:00', '2026-01-06 00:00:00')",
+        // 5006 expired after reaching the owner; 5007 expired at the buyer stage, so B never received it
+        "INSERT INTO T_OFFER(id, tenant_id, mandate_id, match_id, listing_id, number, status, price, currency_code, " +
+            "price_periodicity_type, transmitted_at, created_at, modified_at) VALUES " +
+            "(5006, 1, 1, 7, 107, 'OFF-2026-000104', 'EXPIRED', 150000, 'XAF', 'MONTHLY', " +
+            "'2026-01-13 10:00:00', '2026-01-06 00:00:00', '2026-01-06 00:00:00'), " +
+            "(5007, 1, 1, 7, 107, 'OFF-2026-000105', 'EXPIRED', 150000, 'XAF', 'MONTHLY', NULL, " +
+            "'2026-01-07 00:00:00', '2026-01-07 00:00:00')",
         "INSERT INTO T_OFFER_SIGNATURE(id, tenant_id, offer_id, role, decision, party_id, legal_name, legal_email, " +
             "decided_at) VALUES " +
             "(5102, 1, 5001, 'BUYER', 'SIGNED', 100, 'Synthetic Customer', 'customer@example.com', " +
@@ -55,31 +62,41 @@ class OfferRepositoryTest : TenantAwareEndpointIntegrationTest() {
     fun `received offers on a listing - only the received statuses, newest first`() {
         TenantContext.set(TENANT_ID)
 
-        val offers = dao.findByListingIdAndStatusInOrderByIdDesc(
+        val offers = dao.findReceivedByListingId(
             listingId = 107L,
             statuses = OfferStatuses.RECEIVED,
+            expired = OfferStatus.EXPIRED,
             page = PageRequest.of(0, 10),
         )
 
-        // 5001 (BUYER_SIGNED) and 5005 (OWNER_APPROVED); 5002 is on another listing and withdrawn
-        assertEquals(listOf(5005L, 5001L), offers.map { it.id })
+        // 5001 (BUYER_SIGNED), 5005 (OWNER_APPROVED) and 5006 (expired after reaching the owner); 5002 is on another
+        // listing and withdrawn, 5007 expired at the buyer stage, which B never sees
+        assertEquals(listOf(5006L, 5005L, 5001L), offers.map { it.id })
     }
 
     @Test
     fun `received offers on a listing - the whole filtered set, not the page`() {
         TenantContext.set(TENANT_ID)
 
-        val offers = dao.findByListingIdAndStatusIn(107L, OfferStatuses.RECEIVED)
+        val page = dao.findReceivedByListingId(
+            107L,
+            OfferStatuses.RECEIVED,
+            OfferStatus.EXPIRED,
+            PageRequest.of(0, 2),
+        )
 
-        assertEquals(setOf(5001L, 5005L), offers.map { it.id }.toSet())
-        assertEquals(2L, dao.countByListingIdAndStatusIn(107L, OfferStatuses.RECEIVED))
+        assertEquals(2, page.size)
+        assertEquals(3L, dao.countReceivedByListingId(107L, OfferStatuses.RECEIVED, OfferStatus.EXPIRED))
     }
 
     @Test
     fun `received offers on a listing - never another tenant's`() {
         TenantContext.set(TENANT_ID)
 
-        assertEquals(emptyList(), dao.findByListingIdAndStatusInOrderByIdDesc(901L, OfferStatuses.RECEIVED, PageRequest.of(0, 10)))
+        assertEquals(
+            emptyList(),
+            dao.findReceivedByListingId(901L, OfferStatuses.RECEIVED, OfferStatus.EXPIRED, PageRequest.of(0, 10)),
+        )
     }
 
     @Test
@@ -116,7 +133,8 @@ class OfferRepositoryTest : TenantAwareEndpointIntegrationTest() {
         jdbc.query(
             "SELECT index_name, GROUP_CONCAT(column_name ORDER BY seq_in_index) AS columns " +
                 "FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'T_OFFER' " +
-                "AND index_name IN ('I_OFFER_listing_status', 'I_OFFER_mandate_status') GROUP BY index_name",
+                "AND index_name IN ('I_OFFER_listing_status', 'I_OFFER_mandate_status', " +
+                "'I_OFFER_status_owner_deadline') GROUP BY index_name",
         ) { rs ->
             indexes[rs.getString("index_name")] = rs.getString("columns")
         }
@@ -125,6 +143,7 @@ class OfferRepositoryTest : TenantAwareEndpointIntegrationTest() {
             mapOf(
                 "I_OFFER_listing_status" to "tenant_id,listing_id,status",
                 "I_OFFER_mandate_status" to "tenant_id,mandate_id,status",
+                "I_OFFER_status_owner_deadline" to "tenant_id,status,owner_deadline",
             ),
             indexes,
         )

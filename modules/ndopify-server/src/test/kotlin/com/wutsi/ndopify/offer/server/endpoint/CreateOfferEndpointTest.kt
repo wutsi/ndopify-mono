@@ -232,6 +232,21 @@ class CreateOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a new offer after the owner's expiry`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'EXPIRED', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 5001",
+        )
+
+        val response = create(CreateOfferRequest(mandateId = 1, matchId = 7, price = 200000, leaseTerm = 12))
+
+        // The expired offer keeps its number and its row; the new draft is numbered on its own
+        assertEquals(HttpStatus.OK, response.statusCode)
+        assertEquals(OfferStatus.DRAFT, get(response.body!!.offerId).status)
+        assertEquals(OfferStatus.EXPIRED, get(5001).status)
+    }
+
+    @Test
     fun `an offer awaiting the buyer or signed still holds the listing`() {
         listOf("AWAITING_BUYER", "BUYER_SIGNED").forEach { status ->
             jdbc.update("UPDATE T_OFFER SET status = ? WHERE id = 5001", status)

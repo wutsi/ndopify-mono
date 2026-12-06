@@ -121,6 +121,44 @@ class RelayOfferRefusalEndpointTest : AuthorizationAwareEndpointIntegrationTest(
     }
 
     @Test
+    fun `relays after the owner's expiry`() {
+        val response = relay(6008, request(reason = OfferRefusalReason.PRICE, comment = "Il a dit non au téléphone."))
+
+        assertEquals(HttpStatus.OK, response.statusCode)
+        val offer = offerDao.findById(6008).orElseThrow()
+        assertEquals(OfferStatus.OWNER_REFUSED, offer.status)
+        assertNotNull(offer.closedAt)
+
+        // Recorded as the owner's refusal, relayed by B: no owner signature, no QR code
+        val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(6008).single()
+        assertEquals(OfferSignatureRole.OWNER, signature.role)
+        assertEquals(OfferSignatureDecision.REFUSED, signature.decision)
+        assertEquals("Synthetic Owner", signature.legalName)
+        assertEquals(OfferRefusalReason.PRICE, signature.reason)
+        assertEquals("Il a dit non au téléphone.", signature.comment)
+        assertTrue(signature.relayed)
+        assertEquals(30L, signature.relayedByAgentId)
+        assertNull(signature.signatureHash)
+        assertNull(signature.qrCodeUrl)
+
+        assertEquals(
+            listOf(OfferOwnerOutcome.OWNER_REFUSED),
+            recorder.events.filter { it.offerId == 6008L }.map { it.outcome },
+        )
+    }
+
+    @Test
+    fun `refuses to relay a buyer-stage expired offer`() {
+        val response = relay(6009, request(reason = OfferRefusalReason.PRICE))
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.OFFER_NOT_RELAYABLE, response.body?.error?.code)
+        assertEquals("EXPIRED", status(6009))
+        assertTrue(signatureDao.findByOfferIdOrderByDecidedAtAsc(6009).isEmpty())
+        assertTrue(recorder.events.isEmpty())
+    }
+
+    @Test
     fun `refuses the search agent and an admin`() {
         userId = 11L // A: the search agent
         assertRefused(relay(6006, request(reason = OfferRefusalReason.PRICE)), ErrorCode.MANDATE_ACCESS_DENIED)

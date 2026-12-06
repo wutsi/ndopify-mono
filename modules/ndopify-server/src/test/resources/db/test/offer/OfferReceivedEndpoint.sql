@@ -92,3 +92,15 @@ INSERT INTO T_OFFER_SIGNATURE(
      NULL, false, NULL, NULL),
     (12, 1, 7002, 'OWNER', 'REFUSED', 102, 'Synthetic Owner', 'owner@example.com', '2026-02-03 09:30:00',
      'PRICE', true, 30, 'John Doe');
+
+-- 7005: EXPIRED after reaching the owner (B received it)   7006: EXPIRED at the buyer stage (B never did)
+INSERT INTO T_OFFER(
+    id, tenant_id, mandate_id, match_id, listing_id, number, status, price, currency_code, price_periodicity_type,
+    forwarded_at, transmitted_at, owner_deadline, expired_at, version, created_at, modified_at
+) VALUES
+    (7005, 1, 7, 31, 130, 'OFF-2026-000304', 'EXPIRED', 150000, 'XAF', 'MONTHLY',
+     '2026-01-12 10:00:00', '2026-01-13 10:00:00', '2026-01-20 10:00:00', '2026-01-21 10:00:00', 0,
+     '2026-01-06 00:00:00', '2026-01-06 00:00:00'),
+    (7006, 1, 6, 30, 130, 'OFF-2026-000305', 'EXPIRED', 150000, 'XAF', 'MONTHLY',
+     NULL, NULL, NULL, '2026-01-18 10:00:00', 0,
+     '2026-01-07 00:00:00', '2026-01-07 00:00:00');
