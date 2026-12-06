@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.offer.server.job
 
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
+import com.wutsi.ndopify.offer.server.service.OfferFinalPdfService
 import com.wutsi.ndopify.platform.tenant.TenantContext
 import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.slf4j.LoggerFactory
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service
 @Service
 class OfferJobs(
     private val service: OfferAnswerService,
+    private val finalPdfService: OfferFinalPdfService,
     private val tenantService: TenantService,
 ) {
     companion object {
@@ -29,6 +31,16 @@ class OfferJobs(
     @Scheduled(cron = "\${ndopify.offer.expire.cron}")
     fun expire() {
         forEachTenant("expire") { service.expireDue() }
+    }
+
+    /**
+     * Generates and e-mails the final PDF of the offers the owner answered but whose listener run was lost
+     * (a failure, a server stop): each offer's first recorded copy wins, so a PDF already generated is never
+     * regenerated nor re-sent ([OfferFinalPdfService.generateMissing]). `ndopify.offer.final-pdf.cron`.
+     */
+    @Scheduled(cron = "\${ndopify.offer.final-pdf.cron}")
+    fun finalPdf() {
+        forEachTenant("finalPdf") { finalPdfService.generateMissing() }
     }
 
     private fun forEachTenant(job: String, run: () -> Int) {
