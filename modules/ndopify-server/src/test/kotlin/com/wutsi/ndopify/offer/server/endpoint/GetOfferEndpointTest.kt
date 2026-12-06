@@ -11,6 +11,7 @@ import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
+import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -31,9 +32,16 @@ import kotlin.test.assertTrue
 
 /**
  * An offer's page: its terms, and the current figures of the mandate documents it announces (never a stored copy).
- * Its agent or an admin may read it; only the agent receives the announced document ids.
+ * Its search agent, its listing agent or an admin may read it; only the search agent receives the announced document
+ * ids, and B reads the frozen projection without the buyer's contact.
  */
-@Sql(value = ["/db/test/clean.sql", "/db/test/offer/OfferEndpoint.sql"])
+@Sql(
+    value = [
+        "/db/test/clean.sql",
+        "/db/test/offer/OfferEndpoint.sql",
+        "/db/test/offer/OfferReceivedEndpoint.sql",
+    ]
+)
 class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired
     private lateinit var documentDao: MandateDocumentRepository
@@ -266,6 +274,58 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
         assertEquals(ErrorCode.AUTH_UNAUTHORIZED, response.body?.error?.code)
+    }
+
+    @Test
+    fun `B reads the offer without document ids`() {
+        userId = 12L // The listing mandate's agent
+
+        val offer = get(7002)
+
+        assertEquals(OfferStatus.WITH_AGENT, offer.status)
+        assertEquals("Other Customer", offer.customerName)
+        assertTrue(offer.documentIds.isEmpty())
+        // The frozen snapshot, never the live documents
+        assertEquals(listOf(DocumentType.PAY_SLIP), offer.documents.map { it.type })
+        assertEquals("Bulletin fige", offer.documents[0].title)
+        assertEquals("420000", field(offer.documents[0].fields, "grossSalary"))
+        val owner = offer.signatures.single { signature -> signature.role == OfferSignatureRole.OWNER }
+        assertEquals(OfferSignatureDecision.REFUSED, owner.decision)
+        assertEquals("Synthetic Owner", owner.legalName)
+        assertTrue(owner.relayed)
+        assertEquals("John Doe", owner.relayedBy)
+    }
+
+    @Test
+    fun `B reads no buyer contact`() {
+        userId = 12L // The listing mandate's agent
+
+        val body = rest.getForEntity("/v1/offers/7002", String::class.java).body!!
+
+        listOf("other.customer@example.com", "customer@example.com", "owner@example.com").forEach { text ->
+            assertFalse(body.contains(text), text)
+        }
+    }
+
+    @Test
+    fun `another listing agent is refused`() {
+        userId = 13L // Agent 40, neither side of the offer
+
+        val response = rest.getForEntity("/v1/offers/7002", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+    }
+
+    @Test
+    fun `an admin reads a listing's offer`() {
+        admin = true
+
+        val offer = get(7002)
+
+        assertEquals(OfferStatus.WITH_AGENT, offer.status)
+        assertTrue(offer.documentIds.isEmpty())
+        assertEquals(1, offer.documents.size)
     }
 
     private fun get(id: Long): Offer =

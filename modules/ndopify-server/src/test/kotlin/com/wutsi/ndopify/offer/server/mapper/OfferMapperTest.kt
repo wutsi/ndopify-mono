@@ -347,6 +347,18 @@ class OfferMapperTest {
         assertEquals(OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER, summary.closeReason)
     }
 
+    @Test
+    fun `toSummary never reads a buyer refusal as a signature date`() {
+        val buyer = answer(OfferSignatureDecision.REFUSED).copy(role = OfferSignatureRole.BUYER, decidedAt = Date(7000))
+
+        val summary = mapper.toSummary(entity(), customerName = "Other Customer", signatures = listOf(buyer))
+
+        assertEquals("Other Customer", summary.customerName)
+        assertNull(summary.buyerSignedAt)
+        assertEquals(OfferSignatureDecision.UNKNOWN, summary.ownerDecision)
+        assertNull(summary.ownerDecidedAt)
+    }
+
     // Both kinds of answer carry every column, to show what each mapping drops
     private fun answer(decision: OfferSignatureDecision) = OfferSignatureEntity(
         offerId = 4L,

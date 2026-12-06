@@ -54,9 +54,9 @@ class OfferEndpoints(
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
      * [ErrorCode.MANDATE_ACCESS_DENIED], 409 [ErrorCode.MANDATE_NOT_APPROVED], 409 [ErrorCode.MANDATE_NOT_SEARCH], 404
      * [ErrorCode.MATCH_NOT_FOUND] (unknown or of another mandate), 409 [ErrorCode.MATCH_NOT_ACCEPTED], 404
-     * [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 400 [ErrorCode.HTTP_INVALID_PARAMETER] on
-     * `matchId` (another listing type), 409 [ErrorCode.OFFER_ALREADY_EXISTS] (with `data["offerId"]`), then the terms'
-     * and the documents' 400s. Nothing is written on a refusal.
+     * [ErrorCode.LISTING_NOT_FOUND], 409 [ErrorCode.LISTING_NOT_PUBLISHED], 409 [ErrorCode.LISTING_UNDER_OFFER], 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `matchId` (another listing type), 409 [ErrorCode.OFFER_ALREADY_EXISTS]
+     * (with `data["offerId"]`), then the terms' and the documents' 400s. Nothing is written on a refusal.
      */
     @PostMapping
     fun create(@RequestBody request: CreateOfferRequest): CreateOfferResponse {
@@ -64,21 +64,31 @@ class OfferEndpoints(
         return CreateOfferResponse(offerId = offer.id ?: -1)
     }
 
-    /** The mandate's offers, newest first: 400 [ErrorCode.HTTP_MISSING_PARAMETER] without `mandate-id`. */
+    /**
+     * A mandate's offers thread, newest first. With `mandate-id` the search mandate's thread (its agent or an admin);
+     * with `listing-mandate-id` the offers the listing received (the listing mandate's agent or an admin). Exactly one is
+     * required: neither is 400 [ErrorCode.HTTP_MISSING_PARAMETER] on `mandate-id`, both on `listing-mandate-id`.
+     */
     @GetMapping
     fun search(@ModelAttribute request: SearchOfferRequest): SearchOfferResponse {
         val mandateId = request.mandateId
-            ?: throw BadRequestException(
-                error = Error(
-                    code = ErrorCode.HTTP_MISSING_PARAMETER,
-                    parameter = Parameter(name = "mandate-id", type = ParameterType.PARAMETER_TYPE_QUERY),
-                )
-            )
+        val listingMandateId = request.listingMandateId
+        if (mandateId != null && listingMandateId != null) {
+            throw missing("listing-mandate-id")
+        }
         val limit = OffsetLimitPageRequest.limit(request.limit)
-        return SearchOfferResponse(
-            offers = service.search(mandateId, limit, request.offset),
-            total = service.count(mandateId),
-        )
+        return if (listingMandateId != null) {
+            SearchOfferResponse(
+                offers = service.searchByListingMandate(listingMandateId, limit, request.offset),
+                total = service.countByListingMandate(listingMandateId),
+            )
+        } else {
+            val searchMandateId = mandateId ?: throw missing("mandate-id")
+            SearchOfferResponse(
+                offers = service.search(searchMandateId, limit, request.offset),
+                total = service.count(searchMandateId),
+            )
+        }
     }
 
     /** The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND], then 403 [ErrorCode.MANDATE_ACCESS_DENIED]. */
@@ -237,4 +247,11 @@ class OfferEndpoints(
     fun getSignature(@PathVariable id: Long, @PathVariable hash: String): GetOfferSignatureResponse {
         return GetOfferSignatureResponse(signature = answerService.findSignature(id, hash))
     }
+
+    private fun missing(name: String) = BadRequestException(
+        error = Error(
+            code = ErrorCode.HTTP_MISSING_PARAMETER,
+            parameter = Parameter(name = name, type = ParameterType.PARAMETER_TYPE_QUERY),
+        )
+    )
 }

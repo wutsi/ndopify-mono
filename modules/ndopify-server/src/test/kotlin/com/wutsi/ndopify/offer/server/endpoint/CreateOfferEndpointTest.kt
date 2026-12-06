@@ -179,6 +179,17 @@ class CreateOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `a listing under offer refuses a new offer`() {
+        jdbc.update("UPDATE T_MANDATE SET status = 'UNDER_OFFER' WHERE id = 10")
+
+        assertRefused(
+            createError(CreateOfferRequest(mandateId = 1, matchId = 1, price = 200000, leaseTerm = 12)),
+            HttpStatus.CONFLICT,
+            ErrorCode.LISTING_UNDER_OFFER,
+        )
+    }
+
+    @Test
     fun `rejects another type`() {
         assertRefused(
             createError(CreateOfferRequest(mandateId = 1, matchId = 6, price = 200000, leaseTerm = 12)),
