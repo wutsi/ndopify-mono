@@ -1234,6 +1234,66 @@ keep the pre-rendered document free of duplicate ids (the #527 `draft-end-title`
 anchor is the form section's kept heading, `relay-title` / `relay-sale-title`. (6) `to-send-own` and A's
 `relay-form-own` are out of this slice and keep the #527 in-panel confirmation.
 
+**This slice — story #591** (the offer page and form compare the offer with its listing; PRD-001 §6, 2026-12-07).
+The #514–#557 baseline is not redesigned. The delta:
+
+- **Three full sections.** `offer-a.html` renders *Conditions de l'offre* → *Documents* → *L'annonce* as three sibling
+  `.offer-sheet` sections, each with its own `h2` (previously *Documents* and the new comparison were `h3` blocks
+  inside *Conditions*). The shared `[data-sheet]` wrapper per deal still switches with the state.
+- **L'annonce.** The new section shows the property's key facts (`.listing-facts`: rooms, bathrooms, area, furnished,
+  parkings — a sale omits the furnishing), the listing's asks in `review--specs` (*Loyer/Prix demandé*, *Avance
+  demandée*, *Caution demandée*, *Durée du bail demandée*; a sale shows only the price), and one *Voir l'annonce* link
+  (never a second *annonce n°* reference). The asks are full amounts, the listing's current figures.
+- **Unreadable listing.** `draft-listing-unreadable` marks a failed listing read: the offer line reads only *Annonce
+  n° 3012*, *Conditions* and *Documents* still render, and `prototype.js` hides *L'annonce* (a secondary read). A
+  listing that is merely unpublished or closed is still read, so `send-unpublished` / `signed-unpublished` keep the
+  comparison.
+- **Empty Documents.** The *Documents* section swaps its list for *Aucun document transmis.* when the state carries
+  `data-no-documents`; `draft-no-documents` is the sample.
+- **The form.** `offer-form.html` removes the *Un brouillon garde ces conditions…* `.hint` (rental and sale). *Le bien*
+  becomes a real `h2` section with its value; *Conditions de la location / de la vente* and *Documents* keep their
+  `legend` and are styled as the same larger section title (`--step-h4`, heading face). Each term field carries the
+  listing's ask for that term (*Demandé : 300 000 FCFA / mois*, *3 mois*…), and the rent/price field puts the ask left
+  and a signed compact delta right: below → `-65K FCFA / mois` in the error tone; above → `+20K FCFA / mois` in the
+  success tone; equal, empty or invalid → the delta is hidden. `offer-compare.js` restates the delta as A types and
+  never changes the input's value; without JavaScript the static ask and signed delta remain and the form posts the same
+  value. No hero image, no new read.
+- **Unchanged.** The state panels, signature, relay and danger-zone sections, the offer terms, the documents and the
+  offer form's other states keep their content; the offer's frozen terms stay authoritative, while *L'annonce* shows
+  the listing as read now.
+
+**#591 states.** `offer-a.html`: `draft`, `draft-sale`, `accepted`, `accepted-sale` (the comparison on the three
+deals), `draft-listing-unreadable` (failed read), `draft-no-documents` (empty Documents); the other offer states keep
+their sheet and show the comparison. `offer-form.html`: `rental`, `sale` (equal, delta hidden), `errors` (below),
+`no-documents` (above), `edit` (below), `edit-sale` (below), `changed` (below), `edit-no-listing` (no ask). All are
+linked from `index.html`, marked **#591**.
+
+**#591 journey and risk (UX-1, UX-2).** A reads an offer or fills its form on a phone between visits; the comparison
+keeps the owner's asks visible while he proposes. The risk is proposing a figure disconnected from the owner's ask and
+losing the owner's trust; the listing facts and asks remove that memory bridge. The states the flow implies (UX-2) are
+the rental and sale defaults, the later offer states, the failed listing read, the empty Documents section, the form's
+equal/below/above deltas, the no-listing edit, the 390 px render and the no-JavaScript render.
+
+**#591 reuse (DS-1, DS-2).** The sections reuse `.offer-sheet`, `.listing-facts`, `review--specs`, the shipped
+`.field__hint` and `.input-unit`; the ask/delta row is a `field__reference` flex wrapper and a `field__delta` using
+`--step-hint`, `--color-error-fg` and `--color-success-fg`; `offer-compare.js` uses the tenant's compact money rule.
+The form's section titles are a page-level exception scoped to `[data-page="offer-form"]` (DESIGN.md has no
+section-title variant for a legend; other pages' `.review` / `.choices` legends are untouched). No new colour, size or
+radius token, and no DESIGN.md change.
+
+**#591 assumptions.** (1) The sale and own *Voir l'annonce* links open `listing.html?state=published` as a stand-in: the
+agent listing page samples only the rental apartment (production opens `/listings/{id}`). (2) A sale compares only its
+price; the listing has no arrhes. (3) The form's old *Loyer/Prix demandé* row is removed because the ask now sits with
+its field. (4) The delta is compact while the ask stays full: the ask is a restated figure, the delta a summary. (5) A
+listing read failure hides only *L'annonce*; an unpublished or closed listing is still read and compared. (6) No server,
+DTO, web-core, migration or new read.
+
+**#591 critique (UX-4).** The detector's findings are the baseline's (the shipped `.review__item` padding, the
+white-on-primary contrast, the webfont and em-dash advisories); no finding comes from the delta. `impeccable shot` has
+no Chromium here, so the 390/768/1440 px pass is a CSS/structure review: the form's ask/delta row wraps under the ask,
+the three section titles fit, the facts and specs stack, and no state scrolls sideways; every state is pre-rendered so
+it works with JavaScript off.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1431,6 +1491,16 @@ render as *Acceptée* (`success`) with *sous offre* in their date line. Denied: 
 this screen (the home is the signed-in agent's own page). Mobile: one column at 390 px; the card head wraps the title
 and the pill, the facts and context lines wrap, the count pills wrap; no horizontal scroll. Non-JS: the default is the
 complete render and the switcher only reveals another state.
+
+**#591 coverage.** Default: the offer page's `draft` / `draft-sale` render the three sections, with *L'annonce*'s
+facts and asks; the form's `rental` / `sale` show the ask with the equal delta hidden. Below/above: `offer-form`
+`edit`, `errors`, `no-documents`, `edit-sale` and `changed` show the signed compact delta in the error/success tone.
+Empty: *L'annonce* is left out on `draft-listing-unreadable` (the offer line keeps *Annonce n° 3012*); *Documents*
+reads *Aucun document transmis.* on `draft-no-documents`; `edit-no-listing` shows no ask. Error: the form's `errors`
+state keeps the ask and delta; the failed listing read is the page's secondary-read error. Denied/loading: the
+baseline's `denied` / busy states, not this slice. Mobile: the form's ask and delta share one row and wrap under the
+ask at 390 px; the offer page's three sections stack; no horizontal scroll. Non-JS: the default render shows the
+comparison and the static ask/delta; the switcher only reveals another state.
 
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate

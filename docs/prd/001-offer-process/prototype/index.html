@@ -124,6 +124,14 @@
                         explique le refus au lieu de l'échec générique. Une annonce <em>Publiée</em> non sous offre et
                         une annonce fermée gardent leur libellé. Les états marqués <strong>#556</strong> sont les
                         siens.</p>
+                    <p><strong>Histoire #591 :</strong> A lit la proposition de son client face aux demandes de
+                        l'annonce. La page de l'offre a trois sections : <em>Conditions de l'offre</em>,
+                        <em>Documents</em>, <em>L'annonce</em>. <em>L'annonce</em> montre les faits clés du bien et
+                        les demandes de l'annonce, avec un lien vers l'annonce ; quand l'annonce ne peut pas être lue,
+                        elle disparaît et le numéro reste. Sans document, <em>Documents</em> lit <em>Aucun document
+                        transmis</em>. Le formulaire porte la demande de l'annonce sous chaque champ, et le loyer ou le
+                        prix porte un écart signé (- / +) en montant court. Les états marqués
+                        <strong>#591</strong> sont les siens.</p>
                 </div>
             </div>
 
@@ -187,14 +195,19 @@
                             commentaire et les documents du mandat (jamais d'identité). Le bien est fixe : aucun
                             sélecteur. Erreurs de validation, aucun document, modification, version périmée, offre
                             déjà existante, bien retiré, bien non accepté et mandat non actif.</p>
+                        <p class="hub-note"><strong>#591 :</strong> chaque champ de condition porte la demande de
+                            l'annonce pour ce terme (loyer, avance, caution, durée du bail) ; le loyer ou le prix dit
+                            s'il est en dessous, au niveau ou au-dessus de la demande, et de combien, au fil de la
+                            saisie. Une annonce illisible laisse le numéro et le formulaire, sans demande.</p>
                         <ul class="hub-card__states">
-                            <li><a href="offer-form.html?state=rental">Location <code>rental</code></a></li>
-                            <li><a href="offer-form.html?state=sale">Vente <code>sale</code></a></li>
-                            <li><a href="offer-form.html?state=errors">Erreurs <code>errors</code></a></li>
-                            <li><a href="offer-form.html?state=no-documents">Aucun document <code>no-documents</code></a></li>
-                            <li><a href="offer-form.html?state=edit">Modifier <code>edit</code></a></li>
-                            <li><a href="offer-form.html?state=edit-sale">Modifier — vente <code>edit-sale</code></a></li>
-                            <li><a href="offer-form.html?state=changed">Version périmée <code>changed</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=rental">Location <code>rental</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=sale">Vente <code>sale</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=errors">Erreurs <code>errors</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=no-documents">Aucun document, loyer au-dessus de la demande <code>no-documents</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=edit">Modifier, loyer sous la demande <code>edit</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=edit-sale">Modifier — vente <code>edit-sale</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=changed">Version périmée <code>changed</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-form.html?state=edit-no-listing">Modifier — annonce illisible <code>edit-no-listing</code></a></li>
                             <li><a href="offer-form.html?state=conflict">Offre déjà existante <code>conflict</code></a></li>
                             <li><a href="offer-form.html?state=locked-match">Bien non accepté <code>locked-match</code></a></li>
                             <li><a href="offer-form.html?state=locked-mandate">Mandat non actif <code>locked-mandate</code></a></li>
@@ -238,9 +251,19 @@
                             confirmation et sa validation (raison requise, précisions facultatives), l'attente, le
                             résultat qui garde les conditions et les deux signatures, et les mandats rouverts avec
                             <em>Faire une offre</em>.</p>
+                        <p class="hub-note"><strong>#591 :</strong> la page a trois sections —
+                            <em>Conditions de l'offre</em>, <em>Documents</em>, <em>L'annonce</em>.
+                            <em>L'annonce</em> montre les faits clés du bien et les demandes de l'annonce (loyer ou
+                            prix, avance, caution, durée du bail), avec un lien <em>Voir l'annonce</em>. Une annonce
+                            illisible (état <code>draft-listing-unreadable</code>, lecture secondaire) laisse
+                            <em>Conditions</em> et <em>Documents</em> et retire <em>L'annonce</em> ; une annonce
+                            retirée ou fermée reste lue. Sans document, <em>Documents</em> lit <em>Aucun document
+                            transmis</em> (état <code>draft-no-documents</code>).</p>
                         <ul class="hub-card__states">
-                            <li><a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
-                            <li><a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-a.html?state=draft-listing-unreadable">Brouillon — lecture de l'annonce en échec (lecture secondaire) <code>draft-listing-unreadable</code></a></li>
+                            <li><strong>#591</strong> <a href="offer-a.html?state=draft-no-documents">Brouillon — aucun document, Documents vide <code>draft-no-documents</code></a></li>
                             <li><a href="offer-a.html?state=draft-delete">Supprimer — confirmation <code>draft-delete</code></a></li>
                             <li><a href="offer-a.html?state=draft-delete-sale">Supprimer — vente <code>draft-delete-sale</code></a></li>
                             <li><strong>#515</strong> <a href="offer-a.html?state=send-confirm#send-title">Envoyer — confirmation <code>send-confirm</code></a></li>
@@ -258,22 +281,22 @@
                             <li><strong>#515 · #552</strong> <a href="offer-a.html?state=withdrawn&amp;flash=withdrawn">Retirée <code>withdrawn</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=signed">Signature non transmise — recherche inactive <code>signed</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=signed-listing">Signature non transmise — annonce inactive <code>signed-listing</code></a></li>
-                            <li><strong>#552</strong> <a href="offer-a.html?state=signed-unpublished">Signature non transmise — annonce retirée <code>signed-unpublished</code></a></li>
+                            <li><strong>#552 · #591</strong> <a href="offer-a.html?state=signed-unpublished">Signature non transmise — annonce retirée <code>signed-unpublished</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=signed-generic">Signature non transmise — générique <code>signed-generic</code></a></li>
                             <li><strong>#516 · #552</strong> <a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
-                            <li><strong>#552</strong> <a href="offer-a.html?state=with-b-own">Chez l'agent du bien — son annonce <code>with-b-own</code></a></li>
+                            <li><strong>#552 · #591</strong> <a href="offer-a.html?state=with-b-own">Chez l'agent du bien — son annonce <code>with-b-own</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=withdraw-form-with-b#withdraw-with-b-title">Retirer — chez l'agent du bien <code>withdraw-form-with-b</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-a.html?state=relay-form-own">Refus relayé — son annonce <code>relay-form-own</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=refused-own">Refusée — son annonce <code>refused-own</code></a></li>
                             <li><strong>#516 · #518</strong> <a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
+                            <li><strong>#516 · #591</strong> <a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
                             <li><strong>#518</strong> <a href="offer-a.html?state=expired">Expirée, propriétaire <code>expired</code></a></li>
                             <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=closed">Location conclue, clôturée le 22 déc. 2026 <code>closed</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
+                            <li><strong>#516 · #591</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=closed-sale">Vente conclue, clôturée le 21 déc. 2026 <code>closed-sale</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer — son annonce <code>withdraw-form-own</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm#close-title">Clôturer — confirmation <code>close-confirm</code></a></li>

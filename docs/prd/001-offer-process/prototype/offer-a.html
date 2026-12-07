@@ -54,6 +54,12 @@
     #543: the buyer's (and, once #516 ships, the owner's) signature proof leaves the state panel for a Signature
     section after the offer sheet and before the danger zone; the panels keep only their own sentence, actions and
     own dates.
+    #591: three full sections, Conditions de l'offre → Documents → L'annonce. L'annonce shows the property's key
+    facts and the listing's asking figures (price, advance, caution, lease term), each named as the listing's ask,
+    with one link to the listing ("Voir l'annonce", never a second "annonce n°" reference). L'annonce is left out
+    when the listing can't be read (draft-listing-unreadable) and the offer line then keeps only the listing number;
+    a listing that is merely unpublished or closed is still read, so its states keep the comparison. An offer with
+    no documents replaces its list with "Aucun document transmis." (draft-no-documents).
 -->
 <body data-page="offer-a">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -199,6 +205,59 @@
 
                 <section class="mandate-panel" aria-labelledby="draft-title">
                     <h2 class="mandate-panel__title" id="draft-title">Brouillon</h2>
+                    <p>Ce brouillon n'est pas encore parti chez votre client.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--outline" href="offer-form.html?state=edit">Modifier</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=send-confirm#send-title">Envoyer au client</a>
+                    </div>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- #591: the listing read failed (secondary read) — the offer line keeps only the listing number,
+                 Conditions and Documents still render, and prototype.js hides the L'annonce section. -->
+            <div data-screen-state="draft-listing-unreadable" data-listing-unreadable data-title="Offre n° OFF-2026-000042, brouillon — annonce illisible — Ndopify Partner Central" data-state-label="Brouillon — lecture de l'annonce en échec" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Annonce n° 3012</p>
+
+                <section class="mandate-panel" aria-labelledby="draft-unreadable-title">
+                    <h2 class="mandate-panel__title" id="draft-unreadable-title">Brouillon</h2>
+                    <p>Ce brouillon n'est pas encore parti chez votre client.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--outline" href="offer-form.html?state=edit-no-listing">Modifier</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=send-confirm#send-title">Envoyer au client</a>
+                    </div>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item">
+                            <dt class="review__term">Créée le</dt>
+                            <dd class="review__value">9 déc. 2026</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- #591: the empty Documents section — "Aucun document transmis". The shared Documents section
+                 swaps its list for this sentence when the state carries data-no-documents. -->
+            <div data-screen-state="draft-no-documents" data-no-documents data-title="Offre n° OFF-2026-000042, brouillon — aucun document — Ndopify Partner Central" data-state-label="Brouillon — aucun document" hidden>
+                <div class="offer-head">
+                    <h1>Offre n° OFF-2026-000042</h1>
+                    <span class="status-tag status-tag--type">Location</span>
+                    <span class="status-tag status-tag--neutral">Brouillon</span>
+                </div>
+                <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala ·
+                    <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+
+                <section class="mandate-panel" aria-labelledby="draft-no-documents-title">
+                    <h2 class="mandate-panel__title" id="draft-no-documents-title">Brouillon</h2>
                     <p>Ce brouillon n'est pas encore parti chez votre client.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--outline" href="offer-form.html?state=edit">Modifier</a>
@@ -1367,110 +1426,249 @@
                 </div>
             </div>
 
-            <!-- The sheet both customers read. One per deal; the script shows the one the selected state uses. -->
-            <section class="offer-sheet" data-sheet="rental" aria-labelledby="terms-rental">
-                <h2 id="terms-rental">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Votre client</dt>
-                        <dd class="review__value">Sandrine Eboa</dd>
+            <!-- The three sections both customers read. One wrapper per deal; the script shows the wrapper the
+                 selected state uses. Conditions → Documents → L'annonce. #591: L'annonce is data-comparison, so
+                 prototype.js leaves it out when the listing can't be read; Conditions and Documents stay. -->
+            <div data-sheet="rental">
+                <section class="offer-sheet" aria-labelledby="terms-rental">
+                    <h2 id="terms-rental">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Votre client</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois, avec
+                                3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="offer-sheet" aria-labelledby="documents-rental">
+                    <h2 id="documents-rental">Documents</h2>
+                    <ul class="offer-documents" data-documents-list>
+                        <li><span class="offer-documents__type">Bulletin de paie</span> —
+                            <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
+                        <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                            <span class="offer-documents__title">18 nov. 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                    <p class="field__hint" data-documents-empty hidden>Aucun document transmis.</p>
+                </section>
+                <section class="offer-sheet" aria-labelledby="listing-rental" data-comparison>
+                    <h2 id="listing-rental">L'annonce</h2>
+                    <div class="offer-comparison">
+                        <ul class="listing-facts">
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>2 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>2 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>95 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+                        <dl class="review review--specs">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer demandé</dt>
+                                <dd class="review__value">300&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Avance demandée</dt>
+                                <dd class="review__value">3 mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Caution demandée</dt>
+                                <dd class="review__value">2 mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Durée du bail demandée</dt>
+                                <dd class="review__value">12 mois</dd>
+                            </div>
+                        </dl>
+                        <p><a href="listing.html?state=published">Voir l'annonce</a></p>
                     </div>
-                    <div class="review__item">
-                        <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Avance</dt>
-                        <dd class="review__value">3 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Caution</dt>
-                        <dd class="review__value">2 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Durée du bail</dt>
-                        <dd class="review__value">12 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois, avec
-                            3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
-            </section>
+                </section>
+            </div>
 
-            <section class="offer-sheet" data-sheet="sale" aria-labelledby="terms-sale" hidden>
-                <h2 id="terms-sale">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Votre client</dt>
-                        <dd class="review__value">Patrice Owona</dd>
+            <div data-sheet="sale" hidden>
+                <section class="offer-sheet" aria-labelledby="terms-sale">
+                    <h2 id="terms-sale">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Votre client</dt>
+                            <dd class="review__value">Patrice Owona</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Prix</dt>
+                            <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Arrhes</dt>
+                            <dd class="review__value">5&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Offre au prix demandé, avec 5 000 000 FCFA
+                                d'arrhes à la signature du compromis.</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="offer-sheet" aria-labelledby="documents-sale">
+                    <h2 id="documents-sale">Documents</h2>
+                    <ul class="offer-documents" data-documents-list>
+                        <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                            <span class="offer-documents__title">18 nov. 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                        <li><span class="offer-documents__type">Justificatif de fonds</span> —
+                            <span class="offer-documents__title">12 nov. 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                    <p class="field__hint" data-documents-empty hidden>Aucun document transmis.</p>
+                </section>
+                <section class="offer-sheet" aria-labelledby="listing-sale" data-comparison>
+                    <h2 id="listing-sale">L'annonce</h2>
+                    <div class="offer-comparison">
+                        <ul class="listing-facts">
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>4 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>4 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>420 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>3 parkings</strong>
+                            </li>
+                        </ul>
+                        <dl class="review review--specs">
+                            <div class="review__item">
+                                <dt class="review__term">Prix demandé</dt>
+                                <dd class="review__value">250&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                            </div>
+                        </dl>
+                        <p><a href="listing.html?state=published">Voir l'annonce</a></p>
                     </div>
-                    <div class="review__item">
-                        <dt class="review__term">Prix</dt>
-                        <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Arrhes</dt>
-                        <dd class="review__value">5&nbsp;000&nbsp;000&nbsp;FCFA</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Offre au prix demandé, avec 5 000 000 FCFA
-                            d'arrhes à la signature du compromis.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                    <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 nov. 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
-            </section>
+                </section>
+            </div>
 
-            <section class="offer-sheet" data-sheet="own" aria-labelledby="terms-own" hidden>
-                <h2 id="terms-own">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Votre client</dt>
-                        <dd class="review__value">Sandrine Eboa</dd>
+            <div data-sheet="own" hidden>
+                <section class="offer-sheet" aria-labelledby="terms-own">
+                    <h2 id="terms-own">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Votre client</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">1 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">9 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Le client propose 225 000 FCFA par mois, avec
+                                2 mois d'avance.</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="offer-sheet" aria-labelledby="documents-own">
+                    <h2 id="documents-own">Documents</h2>
+                    <ul class="offer-documents" data-documents-list>
+                        <li><span class="offer-documents__type">Bulletin de paie</span> —
+                            <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                    <p class="field__hint" data-documents-empty hidden>Aucun document transmis.</p>
+                </section>
+                <section class="offer-sheet" aria-labelledby="listing-own" data-comparison>
+                    <h2 id="listing-own">L'annonce</h2>
+                    <div class="offer-comparison">
+                        <ul class="listing-facts">
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>1 chambre</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>1 salle de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>35 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+                        <dl class="review review--specs">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer demandé</dt>
+                                <dd class="review__value">250&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Avance demandée</dt>
+                                <dd class="review__value">2 mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Caution demandée</dt>
+                                <dd class="review__value">1 mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Durée du bail demandée</dt>
+                                <dd class="review__value">12 mois</dd>
+                            </div>
+                        </dl>
+                        <p><a href="listing.html?state=published">Voir l'annonce</a></p>
                     </div>
-                    <div class="review__item">
-                        <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Avance</dt>
-                        <dd class="review__value">2 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Caution</dt>
-                        <dd class="review__value">1 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Durée du bail</dt>
-                        <dd class="review__value">9 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Le client propose 225 000 FCFA par mois, avec
-                            2 mois d'avance.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
-            </section>
+                </section>
+            </div>
 
             <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions and
                  before the danger zone. One .signature card per signer, the shipped .signature-qr block inside; the

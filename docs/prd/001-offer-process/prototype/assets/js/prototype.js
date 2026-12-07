@@ -40,6 +40,21 @@
         block.hidden = block !== chosen;
     });
 
+    // #591: a listing that can't be read leaves the comparison out; the offer line keeps the listing number.
+    var listingUnreadable = chosen.hasAttribute("data-listing-unreadable");
+    Array.prototype.slice.call(document.querySelectorAll("[data-comparison]")).forEach(function (block) {
+        block.hidden = listingUnreadable;
+    });
+
+    // #591: an offer with no documents replaces the list with the empty sentence.
+    var noDocuments = chosen.hasAttribute("data-no-documents");
+    Array.prototype.slice.call(document.querySelectorAll("[data-documents-list]")).forEach(function (block) {
+        block.hidden = noDocuments;
+    });
+    Array.prototype.slice.call(document.querySelectorAll("[data-documents-empty]")).forEach(function (block) {
+        block.hidden = !noDocuments;
+    });
+
     var deal = chosen.getAttribute("data-deal") || "rental";
     Array.prototype.slice.call(document.querySelectorAll("[data-sheet]")).forEach(function (sheet) {
         sheet.hidden = sheet.getAttribute("data-sheet") !== deal || chosen.hasAttribute("data-nosheet");

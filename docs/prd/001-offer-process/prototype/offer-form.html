@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
     <link rel="stylesheet" href="assets/css/app.css">
     <script src="assets/js/prototype.js" defer></script>
+    <script src="assets/js/offer-compare.js" defer></script>
 </head>
 <!--
     Screen 3 — the offer form (PRD-001 §6, story #514). A opens it from "Faire une offre" on an ACCEPTED match of
@@ -23,10 +24,15 @@
     States: rental (default), sale, errors, no-documents, edit, edit-sale, changed (stale version), conflict
     (an offer already exists on this mandate × listing), locked-match (match not accepted), locked-mandate (mandate not
     an approved search), listing-unpublished (locked), listing-under-offer (locked: the mandate is under offer; #556),
-    saving (busy submit).
+    saving (busy submit), edit-no-listing (#591: the listing can't be read — no asking figure, the form still renders).
+    #591: each term field carries the listing's asking figure for that term; the rent/price field pairs the ask and a
+    signed compact delta on one row (- / + with K/M/G, error/success tone, hidden when equal or invalid), which
+    offer-compare.js recomputes as A types; without JavaScript the static signed delta and the asking figure stay and
+    the form posts the same value. Le bien is a section title over the property value, and the Conditions/Documents
+    legends read as section titles (page-scoped); a sale shows no rental term.
     ?state= chooses one; the other states are pre-rendered and hidden. Without JavaScript the default (rental) shows.
 -->
-<body data-page="offer-form">
+<body data-page="offer-form" data-currency="FCFA" data-decimal-separator=",">
     <a class="skip-link" href="#main">Aller au contenu</a>
     <header class="site-header">
         <div class="site-header__inner">
@@ -53,24 +59,10 @@
                 </div>
 
                 <form class="form" novalidate>
-                    <div class="hint">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p>Un brouillon garde ces conditions sans les envoyer : vous pourrez encore les
-                                corriger.</p>
-                        </div>
-                    </div>
-
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Loyer demandé</dt>
-                            <dd class="review__value">300K FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                    </section>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -78,13 +70,20 @@
                             <label class="field__label" for="rent">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="300 000">
+                                       autocomplete="off" value="300 000"
+                                       data-price-input data-price-ask="300000" data-price-period="/ mois"
+                                       aria-describedby="rent-ask rent-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="rent-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                                <span class="field__delta" id="rent-delta" data-price-delta hidden></span>
+                            </p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRent">Avance sur loyer</label>
-                            <select class="input select" id="advanceRent" name="advanceRent">
+                            <select class="input select" id="advanceRent" name="advanceRent"
+                                    aria-describedby="advanceRent-ask">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -95,10 +94,12 @@
                                 <option value="12">12 mois</option>
                                 <option value="24">24 mois</option>
                             </select>
+                            <p class="field__hint" id="advanceRent-ask">Demandé : 3 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDeposit">Caution</label>
-                            <select class="input select" id="securityDeposit" name="securityDeposit">
+                            <select class="input select" id="securityDeposit" name="securityDeposit"
+                                    aria-describedby="securityDeposit-ask">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
                                 <option value="2" selected>2 mois</option>
@@ -106,10 +107,12 @@
                                 <option value="6">6 mois</option>
                                 <option value="12">12 mois</option>
                             </select>
+                            <p class="field__hint" id="securityDeposit-ask">Demandé : 2 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTerm">Durée du bail</label>
-                            <select class="input select" id="leaseTerm" name="leaseTerm">
+                            <select class="input select" id="leaseTerm" name="leaseTerm"
+                                    aria-describedby="leaseTerm-ask">
                                 <option value="">Choisissez une durée</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -118,6 +121,7 @@
                                 <option value="9">9 mois</option>
                                 <option value="12" selected>12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTerm-ask">Demandé : 12 mois</p>
                         </div>
                     </fieldset>
 
@@ -178,24 +182,10 @@
                 </div>
 
                 <form class="form" novalidate>
-                    <div class="hint">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p>Un brouillon garde ces conditions sans les envoyer : vous pourrez encore les
-                                corriger.</p>
-                        </div>
-                    </div>
-
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Villa 4 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Prix demandé</dt>
-                            <dd class="review__value">250M FCFA</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Villa 4 chambres · Bonapriso, Douala</p>
+                    </section>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la vente</legend>
@@ -203,9 +193,15 @@
                             <label class="field__label" for="priceSale">Prix</label>
                             <div class="input-unit">
                                 <input class="input" id="priceSale" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" value="250 000 000">
+                                       autocomplete="off" value="250 000 000"
+                                       data-price-input data-price-ask="250000000" data-price-period=""
+                                       aria-describedby="priceSale-ask priceSale-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="priceSale-ask">Demandé : 250&nbsp;000&nbsp;000&nbsp;FCFA</span>
+                                <span class="field__delta" id="priceSale-delta" data-price-delta hidden></span>
+                            </p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="depositAmountSale">Arrhes
@@ -291,16 +287,10 @@
                         </div>
                     </div>
 
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Loyer demandé</dt>
-                            <dd class="review__value">300K FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                    </section>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -309,15 +299,21 @@
                             <div class="input-unit">
                                 <input class="input" id="rentErrors" name="rent" type="text" inputmode="numeric"
                                        autocomplete="off" value="0" aria-invalid="true"
-                                       aria-describedby="rentErrors-error">
+                                       data-price-input data-price-ask="300000" data-price-period="/ mois"
+                                       aria-describedby="rentErrors-error rentErrors-ask rentErrors-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="rentErrors-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                                <span class="field__delta field__delta--below" id="rentErrors-delta" data-price-delta>-300K&nbsp;FCFA / mois</span>
+                            </p>
                             <p class="field__error" id="rentErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Saisissez un loyer supérieur à 0.</span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRentErrors">Avance sur loyer</label>
                             <select class="input select" id="advanceRentErrors" name="advanceRent"
-                                    aria-invalid="true" aria-describedby="advanceRentErrors-error">
+                                    aria-invalid="true"
+                                    aria-describedby="advanceRentErrors-error advanceRentErrors-ask">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -327,12 +323,14 @@
                                 <option value="24">24 mois</option>
                                 <option value="25" selected>25 mois</option>
                             </select>
+                            <p class="field__hint" id="advanceRentErrors-ask">Demandé : 3 mois</p>
                             <p class="field__error" id="advanceRentErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>L'avance ne peut pas dépasser 24 mois.</span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDepositErrors">Caution</label>
                             <select class="input select" id="securityDepositErrors" name="securityDeposit"
-                                    aria-invalid="true" aria-describedby="securityDepositErrors-error">
+                                    aria-invalid="true"
+                                    aria-describedby="securityDepositErrors-error securityDepositErrors-ask">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -342,12 +340,13 @@
                                 <option value="24">24 mois</option>
                                 <option value="26" selected>26 mois</option>
                             </select>
+                            <p class="field__hint" id="securityDepositErrors-ask">Demandé : 2 mois</p>
                             <p class="field__error" id="securityDepositErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>La caution ne peut pas dépasser 24 mois.</span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTermErrors">Durée du bail</label>
                             <select class="input select" id="leaseTermErrors" name="leaseTerm" aria-invalid="true"
-                                    aria-describedby="leaseTermErrors-error">
+                                    aria-describedby="leaseTermErrors-error leaseTermErrors-ask">
                                 <option value="" selected>Choisissez une durée</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -356,6 +355,7 @@
                                 <option value="9">9 mois</option>
                                 <option value="12">12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTermErrors-ask">Demandé : 12 mois</p>
                             <p class="field__error" id="leaseTermErrors-error"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Indiquez la durée du bail.</span></p>
                         </div>
                     </fieldset>
@@ -418,16 +418,10 @@
                 </div>
 
                 <form class="form" novalidate>
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Loyer demandé</dt>
-                            <dd class="review__value">300K FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                    </section>
 
                     <fieldset class="choices">
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -435,13 +429,20 @@
                             <label class="field__label" for="rentNoDocuments">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rentNoDocuments" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="300 000">
+                                       autocomplete="off" value="320 000"
+                                       data-price-input data-price-ask="300000" data-price-period="/ mois"
+                                       aria-describedby="rentNoDocuments-ask rentNoDocuments-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="rentNoDocuments-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                                <span class="field__delta field__delta--above" id="rentNoDocuments-delta" data-price-delta>+20K&nbsp;FCFA / mois</span>
+                            </p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRentNoDocuments">Avance sur loyer</label>
-                            <select class="input select" id="advanceRentNoDocuments" name="advanceRent">
+                            <select class="input select" id="advanceRentNoDocuments" name="advanceRent"
+                                    aria-describedby="advanceRentNoDocuments-ask">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -449,20 +450,24 @@
                                 <option value="6">6 mois</option>
                                 <option value="12">12 mois</option>
                             </select>
+                            <p class="field__hint" id="advanceRentNoDocuments-ask">Demandé : 3 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDepositNoDocuments">Caution</label>
-                            <select class="input select" id="securityDepositNoDocuments" name="securityDeposit">
+                            <select class="input select" id="securityDepositNoDocuments" name="securityDeposit"
+                                    aria-describedby="securityDepositNoDocuments-ask">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
                                 <option value="2" selected>2 mois</option>
                                 <option value="3">3 mois</option>
                                 <option value="6">6 mois</option>
                             </select>
+                            <p class="field__hint" id="securityDepositNoDocuments-ask">Demandé : 2 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTermNoDocuments">Durée du bail</label>
-                            <select class="input select" id="leaseTermNoDocuments" name="leaseTerm">
+                            <select class="input select" id="leaseTermNoDocuments" name="leaseTerm"
+                                    aria-describedby="leaseTermNoDocuments-ask">
                                 <option value="">Choisissez une durée</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -471,6 +476,7 @@
                                 <option value="9">9 mois</option>
                                 <option value="12" selected>12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTermNoDocuments-ask">Demandé : 12 mois</p>
                         </div>
                     </fieldset>
 
@@ -506,16 +512,10 @@
                 </div>
 
                 <form class="form" novalidate>
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Loyer demandé</dt>
-                            <dd class="review__value">300K FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                    </section>
                     <input type="hidden" name="version" value="4">
 
                     <fieldset class="choices">
@@ -524,13 +524,20 @@
                             <label class="field__label" for="rentEdit">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rentEdit" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="235 000">
+                                       autocomplete="off" value="235 000"
+                                       data-price-input data-price-ask="300000" data-price-period="/ mois"
+                                       aria-describedby="rentEdit-ask rentEdit-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="rentEdit-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                                <span class="field__delta field__delta--below" id="rentEdit-delta" data-price-delta>-65K&nbsp;FCFA / mois</span>
+                            </p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRentEdit">Avance sur loyer</label>
-                            <select class="input select" id="advanceRentEdit" name="advanceRent">
+                            <select class="input select" id="advanceRentEdit" name="advanceRent"
+                                    aria-describedby="advanceRentEdit-ask">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -538,20 +545,24 @@
                                 <option value="6">6 mois</option>
                                 <option value="12">12 mois</option>
                             </select>
+                            <p class="field__hint" id="advanceRentEdit-ask">Demandé : 3 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDepositEdit">Caution</label>
-                            <select class="input select" id="securityDepositEdit" name="securityDeposit">
+                            <select class="input select" id="securityDepositEdit" name="securityDeposit"
+                                    aria-describedby="securityDepositEdit-ask">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
                                 <option value="2" selected>2 mois</option>
                                 <option value="3">3 mois</option>
                                 <option value="6">6 mois</option>
                             </select>
+                            <p class="field__hint" id="securityDepositEdit-ask">Demandé : 2 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTermEdit">Durée du bail</label>
-                            <select class="input select" id="leaseTermEdit" name="leaseTerm">
+                            <select class="input select" id="leaseTermEdit" name="leaseTerm"
+                                    aria-describedby="leaseTermEdit-ask">
                                 <option value="">Choisissez une durée</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -560,6 +571,7 @@
                                 <option value="9">9 mois</option>
                                 <option value="12" selected>12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTermEdit-ask">Demandé : 12 mois</p>
                         </div>
                     </fieldset>
 
@@ -619,16 +631,10 @@
                 </div>
 
                 <form class="form" novalidate>
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Villa 4 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Prix demandé</dt>
-                            <dd class="review__value">250M FCFA</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Villa 4 chambres · Bonapriso, Douala</p>
+                    </section>
                     <input type="hidden" name="version" value="3">
 
                     <fieldset class="choices">
@@ -637,9 +643,15 @@
                             <label class="field__label" for="priceEditSale">Prix</label>
                             <div class="input-unit">
                                 <input class="input" id="priceEditSale" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" value="240 000 000">
+                                       autocomplete="off" value="240 000 000"
+                                       data-price-input data-price-ask="250000000" data-price-period=""
+                                       aria-describedby="priceEditSale-ask priceEditSale-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="priceEditSale-ask">Demandé : 250&nbsp;000&nbsp;000&nbsp;FCFA</span>
+                                <span class="field__delta field__delta--below" id="priceEditSale-delta" data-price-delta>-10M&nbsp;FCFA</span>
+                            </p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="depositAmountEditSale">Arrhes
@@ -719,16 +731,10 @@
                         </div>
                     </div>
 
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Appartement meublé 2 chambres · Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Loyer demandé</dt>
-                            <dd class="review__value">300K FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Appartement meublé 2 chambres · Bonapriso, Douala</p>
+                    </section>
                     <input type="hidden" name="version" value="5">
 
                     <fieldset class="choices">
@@ -737,13 +743,20 @@
                             <label class="field__label" for="rentChanged">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rentChanged" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" value="235 000">
+                                       autocomplete="off" value="235 000"
+                                       data-price-input data-price-ask="300000" data-price-period="/ mois"
+                                       aria-describedby="rentChanged-ask rentChanged-delta">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="rentChanged-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                                <span class="field__delta field__delta--below" id="rentChanged-delta" data-price-delta>-65K&nbsp;FCFA / mois</span>
+                            </p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRentChanged">Avance sur loyer</label>
-                            <select class="input select" id="advanceRentChanged" name="advanceRent">
+                            <select class="input select" id="advanceRentChanged" name="advanceRent"
+                                    aria-describedby="advanceRentChanged-ask">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -751,20 +764,24 @@
                                 <option value="6">6 mois</option>
                                 <option value="12">12 mois</option>
                             </select>
+                            <p class="field__hint" id="advanceRentChanged-ask">Demandé : 3 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDepositChanged">Caution</label>
-                            <select class="input select" id="securityDepositChanged" name="securityDeposit">
+                            <select class="input select" id="securityDepositChanged" name="securityDeposit"
+                                    aria-describedby="securityDepositChanged-ask">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
                                 <option value="2" selected>2 mois</option>
                                 <option value="3">3 mois</option>
                                 <option value="6">6 mois</option>
                             </select>
+                            <p class="field__hint" id="securityDepositChanged-ask">Demandé : 2 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTermChanged">Durée du bail</label>
-                            <select class="input select" id="leaseTermChanged" name="leaseTerm">
+                            <select class="input select" id="leaseTermChanged" name="leaseTerm"
+                                    aria-describedby="leaseTermChanged-ask">
                                 <option value="">Choisissez une durée</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -773,6 +790,7 @@
                                 <option value="9">9 mois</option>
                                 <option value="12" selected>12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTermChanged-ask">Demandé : 12 mois</p>
                         </div>
                     </fieldset>
 
@@ -814,6 +832,114 @@
                             </label>
                         </div>
                         <p class="field__hint" id="offer-documents-changed-cap">Cinq documents au plus peuvent être annoncés.</p>
+                    </fieldset>
+
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-a.html?state=draft">Annuler</a>
+                        <a class="btn btn--primary" href="offer-a.html?state=draft&amp;flash=draft-updated">Enregistrer
+                            le brouillon</a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- #591: the listing can't be read — the property line keeps the listing number, no asking figure and
+                 no comparison are shown, and the form still renders (the secondary-read rule). -->
+            <div data-screen-state="edit-no-listing" data-title="Modifier l'offre OFF-2026-000042 — Ndopify Partner Central" data-state-label="Modifier — annonce illisible" hidden>
+                <div class="page-intro">
+                    <h1>Modifier l'offre n° OFF-2026-000042</h1>
+                    <p class="offer-meta">Annonce n° 3012</p>
+                </div>
+
+                <form class="form" novalidate>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value">Annonce n° 3012</p>
+                    </section>
+                    <input type="hidden" name="version" value="4">
+
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Conditions de la location</legend>
+                        <div class="field">
+                            <label class="field__label" for="rentNoListing">Loyer mensuel</label>
+                            <div class="input-unit">
+                                <input class="input" id="rentNoListing" name="rent" type="text" inputmode="numeric"
+                                       autocomplete="off" value="235 000">
+                                <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
+                            </div>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="advanceRentNoListing">Avance sur loyer</label>
+                            <select class="input select" id="advanceRentNoListing" name="advanceRent">
+                                <option value="0">Pas d'avance</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3" selected>3 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="12">12 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="securityDepositNoListing">Caution</label>
+                            <select class="input select" id="securityDepositNoListing" name="securityDeposit">
+                                <option value="0">Pas de caution</option>
+                                <option value="1">1 mois</option>
+                                <option value="2" selected>2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="6">6 mois</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label class="field__label" for="leaseTermNoListing">Durée du bail</label>
+                            <select class="input select" id="leaseTermNoListing" name="leaseTerm">
+                                <option value="">Choisissez une durée</option>
+                                <option value="1">1 mois</option>
+                                <option value="2">2 mois</option>
+                                <option value="3">3 mois</option>
+                                <option value="6">6 mois</option>
+                                <option value="9">9 mois</option>
+                                <option value="12" selected>12 mois</option>
+                            </select>
+                        </div>
+                    </fieldset>
+
+                    <div class="field">
+                        <label class="field__label" for="commentNoListing">Commentaire
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="commentNoListing" name="comment" rows="4"
+                                  maxlength="1000" aria-describedby="commentNoListing-counter">Le client propose 235 000 FCFA par mois, avec 3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</textarea>
+                        <p class="field__counter" id="commentNoListing-counter">108 / 1 000</p>
+                    </div>
+
+                    <fieldset class="choices" id="offer-documents-no-listing" aria-describedby="offer-documents-no-listing-cap">
+                        <legend class="choices__legend">Documents</legend>
+                        <div class="choices">
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PAY_SLIP" checked>
+                                <span>Bulletin de paie — octobre 2026
+                                    <span class="choice__detail">Revenu net : 450 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="BANK_PRE_APPROVAL" checked>
+                                <span>Accord de principe bancaire — 18 novembre 2026
+                                    <span class="choice__detail">Montant garanti : 45 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="PROOF_OF_FUNDS">
+                                <span>Justificatif de fonds — 12 novembre 2026
+                                    <span class="choice__detail">Solde : 12 000 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="LEASE_CONTRACT">
+                                <span>Contrat de bail — bail en cours, échéance 30 juin 2027
+                                    <span class="choice__detail">Loyer mensuel : 180 000 FCFA</span></span>
+                            </label>
+                            <label class="choice offer-document-choice">
+                                <input type="checkbox" name="documents" value="OTHER">
+                                <span>Document — relevé bancaire, novembre 2026
+                                    <span class="choice__detail">Solde moyen : 3 500 000 FCFA</span></span>
+                            </label>
+                        </div>
+                        <p class="field__hint" id="offer-documents-no-listing-cap">Cinq documents au plus peuvent être annoncés.</p>
                     </fieldset>
 
                     <div class="form__actions">
