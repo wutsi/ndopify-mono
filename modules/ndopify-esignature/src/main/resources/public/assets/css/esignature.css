@@ -622,6 +622,20 @@ a:hover {
     text-align: center;
 }
 
+/* #593: the terminal title reads at the h3 step so its outcome sentence fits one line on desktop. */
+.confirmation h2 {
+    font-size: var(--step-h3);
+}
+
+.confirmation p {
+    text-wrap: pretty;
+}
+
+/* #593 page-level exception: a recorded refusal is marked in the error tone; signed/approved keep the success tone. */
+.confirmation__mark--refused {
+    color: var(--color-error-fg);
+}
+
 .confirmation p {
     margin-inline: auto;
 }

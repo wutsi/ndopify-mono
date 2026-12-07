@@ -13,6 +13,7 @@ import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_SIGN
 import com.wutsi.ndopify.esignature.ui.signin.OtpForm
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
+import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.esignature.ui.signin.VerifyForm
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
@@ -80,6 +81,9 @@ class SignController(
         model: Model,
     ): String {
         if (!signIn.signedIn()) {
+            if (step == STEP_DONE && signIn.notice(session, contractPartyId) != null) {
+                return render(contractPartyId, views.signedOut(), model)
+            }
             val pending = signIn.pending(session, contractPartyId)
             return if (step == STEP_CODE && pending != null) {
                 codeStep(contractPartyId, pending, model)
@@ -135,6 +139,7 @@ class SignController(
         @PathVariable contractPartyId: String,
         @ModelAttribute form: SignForm,
         request: HttpServletRequest,
+        session: HttpSession,
         model: Model,
     ): String {
         if (!signIn.signedIn()) return "redirect:/sign/$contractPartyId"
@@ -181,7 +186,9 @@ class SignController(
                 return render(contractPartyId, view, model)
             }
             // Signed already (a double tap), or no longer signable: the page says which
+            return "redirect:/sign/$contractPartyId?step=$STEP_DONE"
         }
+        signIn.complete(request, session, contractPartyId, SignedOutNotice.SIGNED)
         return "redirect:/sign/$contractPartyId?step=$STEP_DONE"
     }
 

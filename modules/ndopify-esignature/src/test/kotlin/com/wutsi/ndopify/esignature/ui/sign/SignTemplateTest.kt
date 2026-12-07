@@ -289,6 +289,22 @@ class SignTemplateTest {
     }
 
     @Test
+    fun `signed-out terminal shows only the confirmation`() {
+        val page = render(SignView(step = SignView.STEP_SIGNED_OUT))
+
+        assertEquals("Votre signature est enregistrée.", page.selectFirst("#signed-out-title")?.text())
+        assertEquals(
+            "Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page.",
+            page.selectFirst("[data-step=signed-out] p")?.text(),
+        )
+        assertTrue(page.selectFirst(".page-intro")!!.hasClass("page-intro--center"))
+        assertFalse(page.text().contains("MNDT-"))
+        assertNull(page.selectFirst("dl.review"))
+        assertNull(page.selectFirst("form"))
+        assertNull(page.selectFirst(".progress"))
+    }
+
+    @Test
     fun `header has logo only`() {
         val page = render(SignView(step = SignView.STEP_INTRO))
 
