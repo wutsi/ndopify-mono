@@ -119,6 +119,9 @@ On a re-run, resume from the PR's reviews (`gh pr view <pr> --json reviews`): th
 findings were addressed (commits after it, replies in its comment threads, a PR comment quoting their anchors), and
 whether it approved the current head. An approval of the head, with its checks green, means the work is done. A
 `Round n — Changes requested (reviewer)` on the head with nothing pushed since resumes the resolve, not a new review.
+A head moved by a deployer conflict resolution (a commit whose body carries `Conflict-Pass: <n>/2`) is not a new
+round: review it under the label of the pass it follows — the same `Round <n>` or `Final` — and do not reset the
+3+`Final` budget.
 
 ## 1. Checks
 
@@ -151,6 +154,9 @@ Check, in this order:
 - **Instructions hygiene** — a diff to an `AGENTS.md` / `CLAUDE.md` that describes one feature's behaviour (an
   endpoint, a page, a message, a field, an error sentence) is an Important finding: move it to the KDoc, a test or the
   plan (`DOC-3`). A file over its size budget after the diff is a finding too (`DOC-7`).
+- **Conflict resolution** — for a `Conflict-Pass` commit, compare the merge commit against both parents: no side's
+  intent is dropped, every resolved path is on `deployer.md`'s allowlist, and a version property kept is the higher
+  released one.
 
 Categorize every finding by its actual severity (Critical / Important / Minor) and acknowledge what is done well.
 List what you considered and set aside as out of scope, one line each with the reason; nothing is dropped silently.
