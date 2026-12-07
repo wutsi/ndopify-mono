@@ -29,13 +29,20 @@
     with Faire une nouvelle offre. ?status=AWAITING_BUYER|BUYER_SIGNED|BUYER_REFUSED|EXPIRED|WITHDRAWN shows an offer in
     that state; offer 8002 walks it (send, then the prototype's sign / refuse / deadline controls).
 
-    #516 (approved 2026-12-05, PRD-001's offer-a.html): the buyer-signed offer goes to the listing's agent, or straight
-    to the owner on the agent's own inventory. A's side adds signed (Envoyer à l'agent du bien), with-b, with-owner,
-    accepted, refused, accepted-sale and closed-by-acceptance; the own-inventory states (signed-own, with-owner-own,
-    relay-form-own, refused-own) keep one Transmettre au propriétaire step and Mon client refuse, never Approuver. No
-    PDF promise. ?state=<name> opens a sampled state: signed, signed-own, with-b, with-owner,
-    with-owner-own, relay-form-own, refused-own, accepted, refused, accepted-sale, closed-by-acceptance; ?status= still
-    opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or CLOSED_BY_ACCEPTANCE on ?id=.
+    #516 (approved 2026-12-05, PRD-001's offer-a.html): the buyer-signed offer goes to the listing's agent. A's side
+    adds with-b, with-owner, accepted, refused, accepted-sale and closed-by-acceptance; the own-inventory states
+    (with-b-own, with-owner-own, relay-form-own, refused-own) transmit from the listing mandate's received page and keep
+    Mon client refuse, never Approuver. No PDF promise. ?state=<name> opens a sampled state: signed, with-b,
+    with-b-own, with-owner, with-owner-own, relay-form-own, refused-own, accepted, refused, accepted-sale,
+    closed-by-acceptance; ?status= still opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or
+    CLOSED_BY_ACCEPTANCE on ?id=.
+
+    #552 (approved 2026-12-06, PRD-001's offer-a.html): the buyer's signature forwards the offer to the listing's agent
+    in the same transaction; own inventory included, it leaves the offer WITH_AGENT. A lands on with-b (with-b-own on
+    its own listing, linking the received page) and may still withdraw it. Only a failed handoff check keeps the
+    pre-handoff signed state: signed (search mandate no longer active), signed-listing, signed-unpublished or
+    signed-generic (a pre-existing signed offer whose checks pass), each naming the reason and offering Envoyer à
+    l'agent du bien. B sees an offer only once forwarded: BUYER_SIGNED is not a received state.
     B's own page is offer/received.html. The #514/#515 draft, send and buyer states are unchanged. The later states
     (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
 

@@ -57,6 +57,7 @@ object OfferViews {
         listingAgent: Boolean = false,
         searchActive: Boolean = true,
         searchUnderOffer: Boolean = false,
+        forwardBlocked: String? = null,
     ): OfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val draft = offer.status == OfferStatus.DRAFT
@@ -118,8 +119,9 @@ object OfferViews {
             deletable = actor && draft,
             sendable = actor && draft,
             withdrawable = actor && withdrawable(offer, now),
-            forwardable = actor && !listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
-            transmittable = actor && listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
+            forwardable = actor && offer.status == OfferStatus.BUYER_SIGNED,
+            forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED) forwardBlocked else null,
+            receivedOfferUrl = receivedOfferUrl(offer, listing, actor && listingAgent),
             relayable = listingAgent && relayable(offer),
             closeable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
             fallThroughable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
@@ -191,6 +193,15 @@ object OfferViews {
         OfferStatus.BUYER_SIGNED -> true
         else -> false
     }
+
+    // A forwarded offer whose listing A also holds: A transmits it from the listing mandate's received page, like any
+    // B, instead of a one-step transmit from the search page.
+    private fun receivedOfferUrl(offer: Offer, listing: Listing?, selfListing: Boolean): String? =
+        if (selfListing && offer.status == OfferStatus.WITH_AGENT) {
+            "/mandates/${listing?.mandateId ?: offer.mandateId}/offers-received/${offer.id}"
+        } else {
+            null
+        }
 
     private val STATES: Map<OfferStatus, String> = mapOf(
         OfferStatus.DRAFT to "draft",

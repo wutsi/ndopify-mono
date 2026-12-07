@@ -1,10 +1,12 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
@@ -388,6 +390,30 @@ class OfferRulesTest {
         assertFalse(OfferRules.open(OfferStatus.OWNER_APPROVED))
         assertFalse(OfferRules.open(OfferStatus.OWNER_REFUSED))
         assertFalse(OfferRules.open(OfferStatus.CLOSED_BY_ACCEPTANCE))
+    }
+
+    @Test
+    fun `a buyer-signed offer names the first failed handoff check`() {
+        assertEquals(
+            "search-mandate",
+            OfferRules.forwardBlocked(MandateStatus.CLOSED, MandateStatus.APPROVED, ListingStatus.PUBLISHED),
+        )
+        assertEquals(
+            "listing-mandate",
+            OfferRules.forwardBlocked(MandateStatus.APPROVED, MandateStatus.CLOSED, ListingStatus.PUBLISHED),
+        )
+        assertEquals(
+            "listing-unpublished",
+            OfferRules.forwardBlocked(MandateStatus.APPROVED, MandateStatus.APPROVED, ListingStatus.RENTED),
+        )
+        assertEquals(
+            "unknown",
+            OfferRules.forwardBlocked(MandateStatus.APPROVED, MandateStatus.APPROVED, ListingStatus.PUBLISHED),
+        )
+        assertEquals(
+            "unknown",
+            OfferRules.forwardBlocked(MandateStatus.APPROVED, null, ListingStatus.PUBLISHED),
+        )
     }
 
     @Test

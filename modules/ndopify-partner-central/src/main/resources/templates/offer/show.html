@@ -163,27 +163,29 @@
                 </section>
 
                 <!--/*
-                    #515: signed by the buyer, read-only. Its proof is the signed contract's block: the QR code that
-                    opens the public check page, the signer, the date and time and the hash. Sending it on to the
-                    listing's agent is #516.
+                    #552: the buyer's signature forwards the offer to the listing's agent. When a handoff check failed
+                    the signature is recorded, the offer stays buyer-signed and A hands it over; the panel names the
+                    failed check, in the server's order. The signature proof is the Signature section.
                 */-->
                 <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="signed-title">Signée par votre client</h2>
-                    <p th:if="${offer.transmittable}"><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine
-                            Eboa</span> a approuvé ces conditions, qui ne changent plus. Transmettez-la à votre
-                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
-                    <p th:if="${offer.forwardable}"><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine
-                            Eboa</span> a signé ces conditions, qui ne changent plus. Envoyez-la à l'agent du bien, qui
-                        la transmettra au propriétaire.</p>
-                    <p th:if="${!offer.transmittable and !offer.forwardable}">L'agent de l'acheteur doit vous l'envoyer
-                        avant que vous puissiez la transmettre.</p>
-                    <div class="mandate-panel__actions" th:unless="${forwarding or transmitting}"
-                         th:if="${offer.forwardable or offer.transmittable}">
+                    <p data-offer-forward-blocked th:if="${offer.forwardBlocked == 'search-mandate'}">L'envoi automatique
+                        n'a pas eu lieu : le mandat de recherche n'est plus actif. Envoyez l'offre à l'agent du bien,
+                        qui la transmettra au propriétaire.</p>
+                    <p data-offer-forward-blocked th:if="${offer.forwardBlocked == 'listing-mandate'}">L'envoi automatique
+                        n'a pas eu lieu : le mandat de l'annonce n'est plus actif. Envoyez l'offre à l'agent du bien,
+                        qui la transmettra au propriétaire.</p>
+                    <p data-offer-forward-blocked th:if="${offer.forwardBlocked == 'listing-unpublished'}">L'envoi
+                        automatique n'a pas eu lieu : l'annonce n° <span th:text="${offer.listingId}">3012</span> n'est
+                        plus publiée. Envoyez l'offre à l'agent du bien, qui la transmettra au propriétaire.</p>
+                    <p data-offer-forward-blocked th:unless="${offer.forwardBlocked == 'search-mandate'
+                        or offer.forwardBlocked == 'listing-mandate' or offer.forwardBlocked == 'listing-unpublished'}">L'envoi
+                        automatique n'a pas eu lieu. Envoyez l'offre à l'agent du bien, qui la transmettra au
+                        propriétaire.</p>
+                    <div class="mandate-panel__actions" th:unless="${forwarding}" th:if="${offer.forwardable}">
                         <a class="btn btn--primary" data-offer-forward th:if="${offer.forwardable}"
                            th:href="@{|/offers/${offer.id}?forward=1#forward-title|}">Envoyer à l'agent du bien</a>
-                        <a class="btn btn--primary" data-offer-transmit th:if="${offer.transmittable}"
-                           th:href="@{|/offers/${offer.id}?transmit=1#transmit-title|}">Transmettre au propriétaire</a>
                     </div>
                     <form class="form offer-ending__form" method="post" novalidate data-offer-forward-form
                           th:if="${forwarding}" th:action="@{/offers/{id}/forward(id=${offer.id})}"
@@ -197,18 +199,6 @@
                             <button type="submit" class="btn btn--primary">Envoyer à l'agent du bien</button>
                         </div>
                     </form>
-                    <form class="form offer-ending__form" method="post" novalidate data-offer-transmit-form
-                          th:if="${transmitting}" th:action="@{/offers/{id}/transmit(id=${offer.id})}"
-                          aria-labelledby="transmit-title">
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <h3 class="mandate-panel__title" id="transmit-title">Transmettre au propriétaire&nbsp;?</h3>
-                        <p>Votre propriétaire la recevra par e-mail, à approuver ou refuser depuis le lien reçu. Ses
-                            conditions ne pourront plus être modifiées.</p>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                            <button type="submit" class="btn btn--primary">Transmettre au propriétaire</button>
-                        </div>
-                    </form>
                     <dl class="review review--reference signature-list">
                         <div class="review__item" th:if="${offer.sentAt}">
                             <dt class="review__term">Envoyée au client</dt>
@@ -217,12 +207,25 @@
                     </dl>
                 </section>
 
-                <!--/* #516: A handed it to the listing's agent; that agent transmits it to the owner. */-->
+                <!--/* #516 / #552: the offer is with the listing's agent; A may still withdraw it. */-->
                 <section class="mandate-panel" aria-labelledby="with-agent-title" th:if="${offer.state == 'with-agent'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="with-agent-title">Chez l'agent du bien</h2>
-                    <p>Envoyée à l'agent du bien le <span th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la
-                        transmet au propriétaire, et l'offre ne se retire plus.</p>
+                    <p th:if="${offer.receivedOfferUrl}">Vous êtes aussi l'agent de l'annonce n° <span
+                            th:text="${offer.listingId}">3012</span>. L'offre reçue attend d'être transmise à votre
+                        propriétaire.</p>
+                    <p th:unless="${offer.receivedOfferUrl}">Envoyée à l'agent du bien le <span
+                            th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au propriétaire.</p>
+                    <div class="mandate-panel__actions" th:if="${offer.receivedOfferUrl}">
+                        <a class="btn btn--primary" data-offer-received th:href="@{${offer.receivedOfferUrl}}">Ouvrir
+                            l'offre reçue</a>
+                    </div>
+                    <dl class="review review--reference signature-list">
+                        <div class="review__item" th:if="${offer.forwardedAt}">
+                            <dt class="review__term">Transmise à l'agent du bien</dt>
+                            <dd class="review__value" th:text="${offer.forwardedAt}">10 déc. 2026</dd>
+                        </div>
+                    </dl>
                 </section>
 
                 <!--/* #516 / #518: with the owner; his answer is awaited until his deadline, a date only. */-->
