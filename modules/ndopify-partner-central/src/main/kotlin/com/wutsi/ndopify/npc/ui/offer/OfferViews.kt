@@ -68,8 +68,8 @@ object OfferViews {
         val ownerRefusal = owner.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
         // The accepted offer stays OWNER_APPROVED after the close or the fall-through: closedAt alone tells the deal
         // is over, and closeReason tells which end it was.
-        val ended = offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
-        val fallThrough = ended && offer.closeReason == OfferCloseReason.FALL_THROUGH
+        val ended = OfferRules.ended(offer.status, offer.closedAt)
+        val fallThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
         val closed = ended && !fallThrough
         return OfferView(
             id = offer.id,

@@ -12,6 +12,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -19,6 +20,7 @@ import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
+import java.util.Date
 
 /**
  * The offer form's pure rules: the prefill from a listing or an existing offer, the local validation, and the
@@ -191,6 +193,17 @@ object OfferRules {
      * its property: the match card offers no new offer. A closed one frees it, except when an acceptance closed it.
      */
     fun open(status: OfferStatus): Boolean = status in OPEN
+
+    /**
+     * Whether an accepted offer's deal ended (closed at its price, or fallen through): the offer keeps
+     * [OfferStatus.OWNER_APPROVED], so its close date is the end's record, never its status.
+     */
+    fun ended(status: OfferStatus, closedAt: Date?): Boolean =
+        status == OfferStatus.OWNER_APPROVED && closedAt != null
+
+    /** Whether the accepted deal ended by a fall-through: the same end, told apart by its [closeReason]. */
+    fun fellThrough(status: OfferStatus, closedAt: Date?, closeReason: OfferCloseReason): Boolean =
+        ended(status, closedAt) && closeReason == OfferCloseReason.FALL_THROUGH
 
     /** "Location" or "Vente". */
     fun typeLabel(listingType: ListingType): String = when (listingType) {

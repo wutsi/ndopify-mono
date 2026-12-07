@@ -38,13 +38,20 @@ object ReceivedOfferViews {
         val owner = offer.signatures.filter { it.role == OfferSignatureRole.OWNER }
         val ownerSignature = owner.lastOrNull { it.decision == OfferSignatureDecision.SIGNED }
         val ownerRefusal = owner.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
-        // #520: the accepted offer stays OWNER_APPROVED after the close; closedAt alone tells the deal is over.
-        val closed = offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
+        // #520/#519: the accepted offer stays OWNER_APPROVED after the close or the fall-through; closedAt alone tells
+        // the deal is over, closeReason which end it was.
+        val ended = OfferRules.ended(offer.status, offer.closedAt)
+        val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
+        val closed = ended && !fellThrough
         return ReceivedOfferView(
             id = offer.id,
             number = offer.number,
-            tag = tag(offer.status),
-            state = if (closed) "closed" else STATES[offer.status] ?: "other",
+            tag = tag(offer.status, fellThrough),
+            state = when {
+                fellThrough -> "sans-suite"
+                closed -> "closed"
+                else -> STATES[offer.status] ?: "other"
+            },
             typeLabel = OfferRules.typeLabel(offer.listingType),
             sale = sale,
             listingTitle = listing?.let {
@@ -67,6 +74,8 @@ object ReceivedOfferViews {
             ownerRefusal = ownerRefusal?.let { OfferViews.refusalView(it, formatter) },
             closedAt = offer.closedAt?.let { OfferViews.dateTime(it, formatter) },
             closeReasonLabel = closeReasonLabel(offer.closeReason),
+            fallThroughReasonLabel = if (fellThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
+            fallThroughComment = if (fellThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
             transmittable = actor && offer.status == OfferStatus.WITH_AGENT,
             relayable = actor && OfferViews.relayable(offer),
             listingMandateId = listingMandateId,
@@ -99,25 +108,28 @@ object ReceivedOfferViews {
         return ReceivedOfferSectionView(rows = rows, unavailable = false, next = next)
     }
 
-    private fun row(offer: OfferSummary, listingMandateId: Long, formatter: TenantFormatter): ReceivedOfferRowView =
-        ReceivedOfferRowView(
+    private fun row(offer: OfferSummary, listingMandateId: Long, formatter: TenantFormatter): ReceivedOfferRowView {
+        val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
+        return ReceivedOfferRowView(
             id = offer.id,
             number = offer.number,
             href = url(listingMandateId, offer.id),
             price = MandateLabels.price(offer.price, formatter),
             customerName = offer.customerName.trim().ifEmpty { null },
-            tag = tag(offer.status),
+            tag = tag(offer.status, fellThrough),
             dateLine = dateLine(offer, formatter),
-            answer = when (offer.status) {
-                OfferStatus.OWNER_APPROVED -> if (offer.closedAt != null) {
+            answer = when {
+                fellThrough -> null
+                offer.status == OfferStatus.OWNER_APPROVED -> if (offer.closedAt != null) {
                     "Le propriétaire a accepté : l'offre a été clôturée à son prix."
                 } else {
                     "Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste visible et visitable."
                 }
-                OfferStatus.CLOSED_BY_ACCEPTANCE -> "Offre fermée par l'acceptation d'une autre offre."
+                offer.status == OfferStatus.CLOSED_BY_ACCEPTANCE -> "Offre fermée par l'acceptation d'une autre offre."
                 else -> null
             },
         )
+    }
 
     private fun url(listingMandateId: Long, offerId: Long): String =
         "/mandates/$listingMandateId/offers-received/$offerId"
@@ -132,8 +144,17 @@ object ReceivedOfferViews {
             // #518: the owner let his deadline pass (a buyer-stage expiry is never B's to read)
             OfferStatus.EXPIRED -> offer.ownerDeadline?.let { "délai dépassé le " + formatter.date(it) }
                 ?: "reçue le $changed"
-            OfferStatus.OWNER_APPROVED -> offer.closedAt?.let { "clôturée le " + formatter.date(it) }
-                ?: ("accord du propriétaire le " + (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed))
+            OfferStatus.OWNER_APPROVED -> {
+                val ended = offer.closedAt?.let { formatter.date(it) }
+                when {
+                    OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason) ->
+                        "sans suite le " + (ended ?: changed) + " · " +
+                            OfferRules.fallThroughLabel(offer.fallThroughReason)
+                    ended != null -> "clôturée le $ended"
+                    else -> "accord du propriétaire le " +
+                        (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
+                }
+            }
             // The summary carries no reason: the row keeps the date, the reason stays on B's offer page.
             OfferStatus.OWNER_REFUSED -> "refus le " +
                 (offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed)
@@ -147,12 +168,15 @@ object ReceivedOfferViews {
      * B's badge: an offer with the listing's agent is B's next move (*À transmettre*, warning), where A's thread
      * reads *Chez l'agent du bien* (info); every other status keeps the shared label.
      */
-    private fun tag(status: OfferStatus): com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag =
-        if (status == OfferStatus.WITH_AGENT) {
+    private fun tag(
+        status: OfferStatus,
+        fallThrough: Boolean = false,
+    ): com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag = when {
+        fallThrough -> OfferRules.tag(status, forListing = true, fallThrough = true)
+        status == OfferStatus.WITH_AGENT ->
             com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag("À transmettre", "warning")
-        } else {
-            OfferRules.tag(status, forListing = true)
-        }
+        else -> OfferRules.tag(status, forListing = true)
+    }
 
     private fun closeReasonText(reason: OfferCloseReason): String = when (reason) {
         OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER -> "votre client a accepté une autre offre"
