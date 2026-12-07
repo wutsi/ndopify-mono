@@ -488,6 +488,19 @@ class ReceivedOfferTemplateTest {
         assertEquals("Offre fermée", page.selectFirst("[data-received-state] h2")?.text())
         assertTrue(plain(page.selectFirst("[data-received-state]"))!!.contains("Votre propriétaire a accepté une autre offre"))
         assertNull(page.selectFirst("[data-received-sheet]"))
+        // The signature row went; the dates list keeps the offer's own rows.
+        assertEquals(
+            listOf(
+                "Transmise au propriétaire" to
+                    "${TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED)} à " +
+                    TenantFixtures.FORMATTER.time(OfferFixtures.DECIDED),
+                "Fermée le" to
+                    "${TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED)} à " +
+                    TenantFixtures.FORMATTER.time(OfferFixtures.DECIDED),
+                "Motif" to "Votre propriétaire a accepté une autre offre",
+            ),
+            rows(page.selectFirst("[data-received-dates]")!!),
+        )
     }
 
     // #520: the accepted offer closed at its price.
