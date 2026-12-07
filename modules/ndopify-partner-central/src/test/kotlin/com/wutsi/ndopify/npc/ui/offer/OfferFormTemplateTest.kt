@@ -456,6 +456,8 @@ class OfferFormTemplateTest {
         assertEquals("EUR / mois", plain(page.selectFirst(".input-unit__suffix")))
         assertTrue(plain(page.selectFirst("#rent-ask"))!!.contains(norm(formatterEur.money(300_000) + " / mois")))
         assertFalse(page.text().contains("FCFA"))
+        assertEquals("EUR", page.body().attr("data-currency"))
+        assertEquals(",", page.body().attr("data-decimal-separator"))
     }
 
     @Test
