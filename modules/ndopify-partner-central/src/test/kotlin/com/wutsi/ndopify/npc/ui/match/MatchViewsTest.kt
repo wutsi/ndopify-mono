@@ -24,6 +24,7 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -371,6 +372,56 @@ class MatchViewsTest {
 
         assertEquals(listOf("À faire", "En attente", "Sous offre"), section.groups.map { it.label })
         assertEquals("À faire (3) · En attente (2) · Sous offre (1)", section.summary)
+    }
+
+    @Test
+    fun `a signed offer and the reopening offers are the agent's to make`() {
+        val accepted = MATCH_A.copy(status = MatchStatus.ACCEPTED)
+        val cards = listOf(
+            accepted to offerCard(OfferStatus.BUYER_SIGNED),
+            accepted.copy(id = 9002) to offerCard(OfferStatus.EXPIRED),
+            accepted.copy(id = 9003) to offerCard(OfferStatus.WITHDRAWN),
+            accepted.copy(id = 9004) to offerCard(OfferStatus.OWNER_REFUSED),
+        )
+        val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
+
+        assertEquals(listOf(MatchGroup.TO_DO), section.matches.map { it.group }.distinct())
+        assertEquals("À faire (4)", section.summary)
+    }
+
+    @Test
+    fun `offers waiting on someone else wait`() {
+        val accepted = MATCH_A.copy(status = MatchStatus.ACCEPTED)
+        val cards = listOf(
+            accepted to offerCard(OfferStatus.WITH_AGENT),
+            accepted.copy(id = 9002) to offerCard(OfferStatus.WITH_OWNER),
+        )
+        val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
+
+        assertEquals(listOf(MatchGroup.WAITING), section.matches.map { it.group }.distinct())
+        assertEquals("En attente (2)", section.summary)
+    }
+
+    @Test
+    fun `a fallen-through accepted offer is the agent's again`() {
+        val fallenThrough = MatchOfferViews.byMatch(
+            listOf(
+                OfferFixtures.RENTAL_SUMMARY.copy(
+                    status = OfferStatus.OWNER_APPROVED,
+                    closedAt = OfferFixtures.DECIDED,
+                    closeReason = OfferCloseReason.FALL_THROUGH,
+                ),
+            ),
+            FORMATTER,
+        )[9008L]!!
+        assertTrue(fallenThrough.reofferable)
+
+        val section = section(
+            listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED)),
+            offers = mapOf(9001L to fallenThrough),
+        )
+
+        assertEquals(MatchGroup.TO_DO, section.matches.single().group)
     }
 
     @Test
