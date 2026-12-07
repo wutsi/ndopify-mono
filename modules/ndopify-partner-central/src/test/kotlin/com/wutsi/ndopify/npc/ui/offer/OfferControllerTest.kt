@@ -20,6 +20,7 @@ import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
@@ -976,7 +977,6 @@ class OfferControllerTest {
 
         assertEquals("offer/show", result.modelAndView?.viewName)
         assertEquals(true, model(result)["forwarding"])
-        assertEquals(false, model(result)["transmitting"])
         assertEquals(4L, model(result)["offerVersion"])
     }
 
@@ -1020,47 +1020,15 @@ class OfferControllerTest {
     }
 
     @Test
-    fun `transmit=1 opens the own-inventory confirmation and its post forwards straight to the owner`() {
-        withAgent(OfferFixtures.SIGNED_OFFER)
+    fun `the signed page reads the listing mandate to name the failed check`() {
+        doReturn(OfferFixtures.SIGNED_OFFER).whenever(offerClient).get(8002)
+        doReturn(mandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(204)
+        doReturn(mandate.copy(id = 301, mandateType = MandateType.LISTING, status = MandateStatus.APPROVED))
+            .whenever(mandateClient).get(301)
 
-        val page = mvc.perform(get("/offers/8002").param("transmit", "1")).andReturn()
-        assertEquals(true, model(page)["transmitting"])
-        assertEquals(false, model(page)["forwarding"])
-        assertEquals(4L, model(page)["offerVersion"])
+        val result = mvc.perform(get("/offers/8002")).andReturn()
 
-        val result = mvc.perform(post("/offers/8002/transmit").param("version", "4")).andReturn()
-        verify(offerClient).forward(8002L, 4L)
-        assertEquals("redirect:/offers/8002?outcome=transmitted", result.modelAndView?.viewName)
-    }
-
-    @Test
-    fun `a transmit on an offer already with the listing's agent calls transmit`() {
-        withAgent(
-            OfferFixtures.SIGNED_OFFER.copy(
-                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_AGENT,
-                forwardedAt = OfferFixtures.DECIDED,
-            ),
-        )
-
-        val result = mvc.perform(post("/offers/8002/transmit").param("version", "4")).andReturn()
-
-        verify(offerClient).transmit(8002L, 4L)
-        assertEquals("redirect:/offers/8002?outcome=transmitted", result.modelAndView?.viewName)
-    }
-
-    @Test
-    fun `a refused transmit maps its 409`() {
-        withAgent(
-            OfferFixtures.SIGNED_OFFER.copy(
-                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_AGENT,
-                forwardedAt = OfferFixtures.DECIDED,
-            ),
-        )
-        doThrow(conflict(ErrorCode.OFFER_NOT_WITH_AGENT)).whenever(offerClient).transmit(any(), any())
-
-        val result = mvc.perform(post("/offers/8002/transmit").param("version", "4")).andReturn()
-
-        assertEquals("redirect:/offers/8002?outcome=changed", result.modelAndView?.viewName)
+        assertEquals("search-mandate", (result.modelAndView!!.model["offer"] as OfferView).forwardBlocked)
     }
 
     @Test
@@ -1159,7 +1127,6 @@ class OfferControllerTest {
 
         val view = model(result)["offer"] as OfferView
         assertFalse(view.forwardable)
-        assertFalse(view.transmittable)
         assertFalse(view.relayable)
         assertEquals(false, model(result)["forwarding"])
         assertEquals(false, model(result)["relaying"])

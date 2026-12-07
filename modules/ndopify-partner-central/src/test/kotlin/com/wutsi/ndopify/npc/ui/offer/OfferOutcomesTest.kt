@@ -85,20 +85,6 @@ class OfferOutcomesTest {
     }
 
     @Test
-    fun `a forward on the own inventory went to the owner`() {
-        assertEquals(
-            "Offre transmise au propriétaire.",
-            OfferOutcomes.text(OfferOutcomes.FORWARDED, selfListing = true),
-        )
-    }
-
-    @Test
-    fun transmitted() {
-        assertEquals("Offre transmise au propriétaire.", OfferOutcomes.text(OfferOutcomes.TRANSMITTED))
-        assertEquals("success", OfferOutcomes.style(OfferOutcomes.TRANSMITTED))
-    }
-
-    @Test
     fun relayed() {
         assertEquals(
             "Refus déclaré. L'agent de l'acheteur est prévenu.",

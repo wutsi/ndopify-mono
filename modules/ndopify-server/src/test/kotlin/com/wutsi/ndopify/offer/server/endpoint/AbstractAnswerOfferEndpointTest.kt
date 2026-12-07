@@ -4,6 +4,7 @@ import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredEventRecorder
+import com.wutsi.ndopify.offer.server.event.OfferForwardedEventRecorder
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
 import com.wutsi.ndopify.platform.storage.local.StorageServiceLocal
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
@@ -41,6 +42,9 @@ abstract class AbstractAnswerOfferEndpointTest : AuthorizationAwareEndpointInteg
     @Autowired
     protected lateinit var recorder: OfferAnsweredEventRecorder
 
+    @Autowired
+    protected lateinit var forwardedRecorder: OfferForwardedEventRecorder
+
     // The QR codes go into a local storage of a temporary directory
     @MockitoBean
     private lateinit var storageProvider: StorageServiceProvider
@@ -65,6 +69,7 @@ abstract class AbstractAnswerOfferEndpointTest : AuthorizationAwareEndpointInteg
         app = ApplicationCode.E_SIGNATURE
         admin = false
         recorder.events.clear()
+        forwardedRecorder.events.clear()
         storage = StorageServiceLocal(dir.absolutePath, "/storage", 8080)
         doReturn(storage).whenever(storageProvider).get()
     }

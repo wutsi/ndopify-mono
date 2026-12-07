@@ -340,11 +340,12 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `a buyer-signed offer is read-only until the listing's agent receives it`() {
-        val section = ReceivedOfferViews.section(listOf(summary(OfferStatus.BUYER_SIGNED)), mandate, listing, FORMATTER)
+    fun `a buyer-signed offer has no received state`() {
+        val view = view(OfferFixtures.SIGNED_OFFER)
 
-        assertEquals(MandateRules.Tag("À transmettre", "warning"), section.rows.single().tag)
-        assertNull(section.next)
+        assertEquals("other", view.state)
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
     }
 
     @Test

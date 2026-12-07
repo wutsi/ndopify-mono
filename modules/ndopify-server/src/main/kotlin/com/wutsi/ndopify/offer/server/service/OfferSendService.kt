@@ -17,6 +17,7 @@ import com.wutsi.ndopify.offer.dto.SendOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.domain.OfferStatuses
 import com.wutsi.ndopify.offer.server.event.OfferSentEvent
+import com.wutsi.ndopify.offer.server.event.OfferWithdrawnEvent
 import com.wutsi.ndopify.offer.server.mail.OfferSentMailet
 import com.wutsi.ndopify.util.jpa.JsonHelper
 import jakarta.transaction.Transactional
@@ -140,16 +141,21 @@ class OfferSendService(
         val mandate = mandateService.findById(offer.mandate.id ?: -1)
         access.ensureIsAgent(mandate)
         val now = Date(clock.millis())
-        // A late offer ([OfferStatuses.isLate]) is already expired
-        val withdrawable = when (OfferStatuses.status(offer, now)) {
-            OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED -> true
+        // A late offer ([OfferStatuses.isLate]) is already expired. A forwarded offer is still A's until B transmits it
+        // to the owner.
+        val previous = OfferStatuses.status(offer, now)
+        val withdrawable = when (previous) {
+            OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT -> true
             else -> false
         }
         if (!withdrawable) {
             throw conflict(ErrorCode.OFFER_NOT_WITHDRAWABLE)
         }
         val stamp = Date(now.time / 1000 * 1000) // To the second, as stored (DATETIME)
-        dao.save(offer.copy(status = OfferStatus.WITHDRAWN, withdrawnAt = stamp, modifiedAt = stamp))
+        val saved = dao.save(offer.copy(status = OfferStatus.WITHDRAWN, withdrawnAt = stamp, modifiedAt = stamp))
+        if (previous == OfferStatus.WITH_AGENT) {
+            eventPublisher.publishEvent(OfferWithdrawnEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        }
     }
 
     private fun conflict(code: String): ConflictException = ConflictException(Error(code = code))

@@ -45,8 +45,8 @@ separately; a signature without consent; identity documents leaving the buyer's 
 
 An offer is the negotiation record of a buyer's interest in a published property. A creates it from an **accepted
 match** of the search mandate — price, the project's terms, comment, mandate documents (never identity documents). The
-buyer signs on a link; A sends it to B, who e-mails the owner a link to the offer on the e-signature portal; the owner
-signs approve or refuse there. Acceptance puts both mandates *Sous offre*: the listing stays visible and visitable,
+buyer signs on a link, which forwards the offer to B (or, when a handoff check fails, A sends it on); B e-mails the
+owner a link to the offer on the e-signature portal; the owner signs approve or refuse there. Acceptance puts both mandates *Sous offre*: the listing stays visible and visitable,
 takes no offers. A closes at the offer's price once the transaction settles; if the deal collapses, he records *Sans
 suite* and both return to approved.
 
@@ -62,11 +62,10 @@ contract-like document (it is a record, not a lease or sale).
    that never matched is not offered.
 2. Terms: rental — rent, advance, deposit, lease term, comment; sale — price, arrhes, comment.
 3. Mandate documents with extracted data; never an identity document.
-4. Buyer signs with link and code; a refusal returns the offer to A, editable. Once the buyer has signed, the
-   offer is locked: A may only send it on or withdraw it, and changing a term requires a new offer, signed again by
-   the buyer. It can be withdrawn only until it is with B; when A is also B (own inventory), the A→B handoff
-   collapses — the offer goes from signed directly to the owner, and withdrawal closes when it is transmitted to
-   the owner.
+4. Buyer signs with link and code; the signature forwards the offer to the listing's agent (A keeps the manual
+   forward only when a handoff check fails); a refusal returns the offer to A, editable. Once the buyer has signed,
+   the offer is locked: A may only forward it (fallback) or withdraw it until it reaches the owner, and changing a
+   term requires a new offer, signed again by the buyer.
 5. A sends to B; B e-mails the owner a link to the offer on the e-signature portal; the owner signs approve or refuse
    there; B may relay a refusal, never an acceptance.
 6. Acceptance: both mandates *Sous offre*; listing visible and visitable, no offers; other open offers close.
@@ -94,10 +93,11 @@ not identity-verified: the signature proves control of the e-mail, not identity.
   comment and documents → sends it to the buyer. The match card carries the property's offer section: *Faire une
   offre* until one exists, then its number and state.
 - **Buyer signs:** opens the link → reads the offer and extracted data → signs (link, code, consent) or refuses; a
-  refusal returns it to A, editable. Once signed, the offer is locked: A can only send it on or withdraw it, and a
-  change needs a new offer, signed again by the buyer.
-- **Relay:** A sends to B → B e-mails the owner a link to the offer on the e-signature portal → the owner signs
-  approve or refuse there.
+  refusal returns it to A, editable. The signature forwards the offer to B (or, when a handoff check fails, A sends
+  it on). Once signed, the offer is locked: A can only forward it or withdraw it, and a change needs a new offer,
+  signed again by the buyer.
+- **Relay:** the buyer's signature sends the offer to B (or, when a handoff check fails, A sends it on) → B e-mails
+  the owner a link to the offer on the e-signature portal → the owner signs approve or refuse there.
 - **Accept:** both mandates read *Sous offre* → the listing stays public, badged *Sous offre*, and keeps taking
   visits → the other open offers on the listing and the buyer's other offers close as refused.
 - **Follow:** the *Espace agent* lists every negotiation still running — the offers another agent's buyer made on the
@@ -135,10 +135,12 @@ relayed one says so.
 
 ## 7. Roles, data & permissions
 
-- **A** sees every offer of his mandates; creates, edits a draft, sends, withdraws until B has it, records *Sans
-  suite*, closes. A signed offer is read-only: it can only be sent on or withdrawn.
+- **A** sees every offer of his mandates; creates, edits a draft, sends, withdraws until the owner has it, records
+  *Sans suite*, closes. A signed offer is read-only: it can only be forwarded (when the automatic forward failed) or
+  withdrawn until it reaches the owner.
 - **The buyer** sees only his own offer and terms; never B's or the owner's identity or contact.
-- **B** sees an offer after the buyer signs; the buyer's name and extracted data, never his contact.
+- **B** sees an offer once the buyer's agent has forwarded it; the buyer's name and extracted data, never his
+  contact.
 - **The owner** sees an offer once sent: the buyer's name, terms and extracted data, never contact details.
 - **An admin** reads everything and acts on nothing.
 
@@ -179,10 +181,10 @@ Customers remain unverified and must not be presented as verified.
 | 6 | Documents from the mandate; no ID; extracted data only | Protects the buyer's data | Uploading or sending files |
 | 7 | The final price is the offer's; the offer is the only closure path | One agreed price, one record | A price typed at closing; direct/outside close |
 | 8 | One open offer per customer × property; owner deadline seven days, tenant-configurable | No duplicates; the tenant decides | Unlimited offers; no deadline; one fixed value |
-| 9 | The two handoffs stay manual; *offre* is the buyer's, the agent's mandate offer is *mandat proposé* | The agents call first; two different things | Automatic forwarding; one word for both |
+| 9 | B → owner stays manual; the buyer's signature forwards the offer to B, because A already chose to submit it. The agents call before the offer is sent; the signature is a click with no decision behind it. *Offre* is the buyer's, the agent's mandate offer is *mandat proposé* | The agents call first, before the offer goes to the buyer; two different things | A manual A→B click after the signature; one word for both |
 | 10 | One final PDF, e-mailed to both customers once the owner has answered | One document with both answers and the evidence; no half-signed copy | A PDF at each signature; no PDF |
-| 11 | A buyer-signed offer is locked: A may only send it on or withdraw it until B has it; changing a term needs a new offer, signed again by the buyer | The buyer signed specific terms; no silent edit; one trace | Editing after signature; changing terms in place |
-| 12 | When A is also B (own inventory), the A→B handoff collapses: signed-own goes directly to with-owner-own; the buyer-signed terms stay read-only, withdrawal closes when the agent transmits it in the listing role, and the agent never accepts for the owner | One person, two roles; same trace; no self-acceptance | Editing as B; self-acceptance; a separate B step for show |
+| 11 | A buyer-signed offer is locked: the signature forwards it to B; until it reaches the owner, A may only forward it (when the automatic forward failed) or withdraw it. Changing a term needs a new offer, signed again by the buyer | The buyer signed specific terms; no silent edit; one trace | Editing after signature; changing terms in place |
+| 12 | When A is also B (own inventory), the signature also leaves the offer with B; A transmits it from the listing mandate's *Offres reçues* like any B. No collapse to `WITH_OWNER`, no self-acceptance; the buyer-signed terms stay read-only | One person, two roles; same trace; no special case; no self-acceptance | Editing as B; self-acceptance; a separate B step for show |
 | 13 | An offer starts only from an **accepted match** of the search mandate, from the match card's *Offre* section; a property that never matched is not offered | The agent offers on the property the customer accepted; one entry point, the match card | Offering on any published listing; a manual match; a free-text property |
 
 ### Open questions

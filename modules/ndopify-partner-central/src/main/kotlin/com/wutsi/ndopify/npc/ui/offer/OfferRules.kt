@@ -1,10 +1,12 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.MandateDocument
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.npc.ui.document.MandateDocumentLabels
 import com.wutsi.ndopify.npc.ui.document.MandateDocumentRules
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
@@ -167,6 +169,23 @@ object OfferRules {
             MandateRules.Tag("Refusée", "warning")
         }
         else -> TAGS[status] ?: TAGS.getValue(OfferStatus.DRAFT)
+    }
+
+    /**
+     * The first handoff check a buyer-signed offer fails, in the server's order: the search mandate, the listing
+     * mandate, the listing. `"unknown"` when a read failed or when no check fails — a pre-existing buyer-signed offer —
+     * and the page then says only that the automatic forward did not happen.
+     */
+    fun forwardBlocked(
+        search: MandateStatus?,
+        listingMandate: MandateStatus?,
+        listing: ListingStatus?,
+    ): String = when {
+        search == null || listingMandate == null || listing == null -> "unknown"
+        search != MandateStatus.APPROVED -> "search-mandate"
+        listingMandate != MandateStatus.APPROVED -> "listing-mandate"
+        listing != ListingStatus.PUBLISHED -> "listing-unpublished"
+        else -> "unknown"
     }
 
     /**

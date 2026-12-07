@@ -118,7 +118,7 @@ class OfferAccessService(
 
     /**
      * Returns which side of the handoff the caller reads as: [OfferReadRole.SEARCH_AGENT] (every status, the document
-     * ids), [OfferReadRole.LISTING_AGENT] (only from the buyer's signature on, [OfferStatuses.RECEIVED]) or
+     * ids), [OfferReadRole.LISTING_AGENT] (only once the buyer's agent forwarded it, [OfferStatuses.RECEIVED]) or
      * [OfferReadRole.ADMIN] (every status, no document ids). The listing agent's status gate is [OfferService.find]'s,
      * which owns the offer's clock. 401 without a token, 403 [ErrorCode.MANDATE_ACCESS_DENIED] for anyone else.
      */

@@ -108,6 +108,34 @@ class OfferEventListener(
     }
 
     /**
+     * Tells the listing's agent (B) that the buyer's agent withdrew the forwarded offer, once the withdrawal is
+     * committed, so nothing goes out for a rolled-back one. Set up as [onSent]; a failure is only logged (ids only).
+     */
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    fun onWithdrawn(event: OfferWithdrawnEvent) {
+        val logger = DefaultKVLogger()
+        KVLoggerThreadLocal.set(logger)
+        TenantContext.set(event.tenantId)
+        try {
+            logger.add("event", OfferWithdrawnEvent::class.java.simpleName)
+            logger.add("tenant_id", event.tenantId)
+            logger.add("offer_id", event.offerId)
+
+            val notified = handoffService.notifyWithdrawn(event.offerId)
+            logger.add("agent_notified", notified)
+            logger.add("success", true)
+        } catch (ex: Exception) {
+            logger.add("success", false)
+            logger.setException(ex)
+        } finally {
+            logger.log()
+            TenantContext.remove()
+            KVLoggerThreadLocal.remove()
+        }
+    }
+
+    /**
      * E-mails the owner the offer's link once it reached him, so nothing goes out for a rolled-back transmit and B
      * doesn't wait for SMTP. Set up as [onSent]; a failure is only logged (ids only).
      */

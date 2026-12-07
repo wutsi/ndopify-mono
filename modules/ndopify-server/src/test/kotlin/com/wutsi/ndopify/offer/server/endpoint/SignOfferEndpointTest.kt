@@ -28,6 +28,10 @@ import kotlin.test.assertTrue
  * before its deadline, on the content he was shown; every refusal writes nothing and publishes nothing.
  */
 class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
+    companion object {
+        const val LINK_COBROKERAGE = "00000000-0000-4000-8000-000000005005"
+    }
+
     @Autowired
     private lateinit var offerDao: OfferRepository
 
@@ -42,7 +46,9 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val offer = offerDao.findById(5001).orElseThrow()
-        assertEquals(OfferStatus.BUYER_SIGNED, offer.status)
+        assertEquals(OfferStatus.WITH_AGENT, offer.status)
+        assertNotNull(offer.forwardedAt)
+        assertNull(offer.transmittedAt)
 
         val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(5001).single()
         assertEquals(OfferSignatureRole.BUYER, signature.role)
@@ -69,23 +75,75 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
             listOf(OfferAnswerOutcome.SIGNED),
             recorder.events.filter { it.offerId == 5001L && it.tenantId == 1L }.map { it.outcome },
         )
+        assertEquals(listOf(5001L), forwardedRecorder.events.map { it.offerId })
     }
 
     @Test
-    fun `the agent is told once`() {
-        assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
-        sign(LINK, request()) // The second tap: refused, nobody told again
+    fun `the search agent hears the answer, the listing agent the forward`() {
+        assertEquals(HttpStatus.OK, sign(LINK_COBROKERAGE, request()).statusCode)
+        sign(LINK_COBROKERAGE, request()) // The second tap: refused, nobody told again
 
-        // Agent 20 has no Telegram chat: one e-mail, with the outcome and the link, never a figure
-        assertTrue(smtp.waitForIncomingEmail(5000, 1), "no email received")
-        assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
-        val message = smtp.receivedMessages.single()
-        assertEquals("Kim Possible <kim.possible@example.com>", message.allRecipients.single().toString())
-        val body = message.content.toString()
-        assertTrue(body.contains("Bonne nouvelle")) // ASCII only: the copy is OfferAnsweredMailetTest's
-        assertTrue(body.contains("OFF-2026-000100"))
-        assertTrue(body.contains("/offers/5001"))
-        assertFalse(body.contains("150 000"))
+        assertTrue(smtp.waitForIncomingEmail(5000, 2), "both agents should be told")
+        assertFalse(smtp.waitForIncomingEmail(1000, 3), "only two emails expected")
+        val answered = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("kim.possible") }
+        assertEquals("Kim Possible <kim.possible@example.com>", answered.allRecipients.single().toString())
+        assertTrue(answered.content.toString().contains("Bonne nouvelle")) // ASCII only: the answered copy
+        assertTrue(answered.content.toString().contains("OFF-2026-000400"))
+        val forwarded = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("john.doe") }
+        assertEquals("John Doe <john.doe@example.com>", forwarded.allRecipients.single().toString())
+        assertTrue(forwarded.content.toString().contains("OFF-2026-000400"))
+        assertTrue(forwarded.content.toString().contains("/mandates/22/offers-received/5005"))
+        assertFalse(answered.content.toString().contains("170 000"))
+        assertFalse(forwarded.content.toString().contains("170 000"))
+    }
+
+    @Test
+    fun `own inventory goes to the listing agent`() {
+        assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
+
+        val offer = offerDao.findById(5001).orElseThrow()
+        assertEquals(OfferStatus.WITH_AGENT, offer.status)
+        assertNotNull(offer.forwardedAt)
+        assertNull(offer.transmittedAt)
+        // A is also the listing's agent: the answer and the forward each reach her
+        assertTrue(smtp.waitForIncomingEmail(5000, 2), "the search and the listing notification expected")
+        assertFalse(
+            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("owner@example.com") },
+            "the signature never e-mails the owner",
+        )
+    }
+
+    @Test
+    fun `an unapproved search mandate leaves the offer buyer-signed`() {
+        jdbc.update("UPDATE T_MANDATE SET status = 'CLOSED' WHERE id = 1")
+
+        assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
+
+        assertEquals("BUYER_SIGNED", status(5001))
+        assertEquals(1, signatureCount(5001))
+        assertTrue(forwardedRecorder.events.isEmpty())
+    }
+
+    @Test
+    fun `an unapproved listing mandate leaves the offer buyer-signed`() {
+        jdbc.update("UPDATE T_MANDATE SET status = 'CLOSED' WHERE id = 15")
+
+        assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
+
+        assertEquals("BUYER_SIGNED", status(5001))
+        assertEquals(1, signatureCount(5001))
+        assertTrue(forwardedRecorder.events.isEmpty())
+    }
+
+    @Test
+    fun `an unpublished listing leaves the offer buyer-signed`() {
+        jdbc.update("UPDATE T_LISTING SET status = 'RENTED' WHERE id = 107")
+
+        assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
+
+        assertEquals("BUYER_SIGNED", status(5001))
+        assertEquals(1, signatureCount(5001))
+        assertTrue(forwardedRecorder.events.isEmpty())
     }
 
     @Test
@@ -135,6 +193,7 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertEquals(ErrorCode.OFFER_NOT_AWAITING_BUYER, response.body?.error?.code)
         assertEquals(1, signatureCount(5001))
         assertEquals(1, recorder.events.size)
+        assertEquals(1, forwardedRecorder.events.size)
     }
 
     @Test

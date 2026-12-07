@@ -3309,8 +3309,9 @@
         "WITH_AGENT", "WITH_OWNER"];
     // The listing side reads an offer from the buyer's signature onwards; never a draft, a pending buyer or a buyer's no.
     // #516: B's received thread also carries the buyer-signed offer, the handoff, the owner's answer and a closure.
+    // #552: B sees an offer only once the buyer's agent has forwarded it; a buyer-signed offer is A's alone.
     var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED",
-        "BUYER_SIGNED", "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED", "CLOSED_BY_ACCEPTANCE"];
+        "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED", "CLOSED_BY_ACCEPTANCE"];
     // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, closed,
     // expired or withdrawn one (a refusal or a closed offer is not something to act on; its own page keeps it).
     // #516: an owner-refused or acceptance-closed offer keeps its trace in the thread, so both are shown.
@@ -3449,8 +3450,9 @@
     }
 
     // #515: an offer awaiting the buyer past its deadline is no longer withdrawable, even before the job closes it.
+    // #552: a forwarded offer stays A's until B transmits it to the owner.
     function offerWithdrawable(offer) {
-        return offer.status === "BUYER_SIGNED" ||
+        return offer.status === "BUYER_SIGNED" || offer.status === "WITH_AGENT" ||
             (offer.status === "AWAITING_BUYER" && (!offer.deadline || offer.deadline > Date.now()));
     }
 
@@ -4759,8 +4761,8 @@
                     : " L'offre acceptée garde sa trace, sans suite.";
             }
             empty.textContent = listingSide
-                ? "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
-                    "prête à être transmise à votre propriétaire."
+                ? "Aucune offre reçue. Quand l'agent de l'acheteur transmet une offre signée par son client, elle " +
+                    "apparaît ici, prête à être transmise à votre propriétaire."
                 : "Aucune offre à suivre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle " +
                     "apparaîtra ici.";
             error.textContent = listingSide
@@ -5795,9 +5797,12 @@
         // #516 review switch: ?state=<name> is the approved offer-a.html state, with the offer and the reader it needs;
         // ?id= / ?as= / ?status= still override it.
         var STATE_ALIASES = {
-            "signed": { id: "8003", status: "BUYER_SIGNED", as: "a" },
-            "signed-own": { id: "8001", status: "BUYER_SIGNED" },
+            "signed": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate" },
+            "signed-listing": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-mandate" },
+            "signed-unpublished": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-unpublished" },
+            "signed-generic": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "unknown" },
             "with-b": { id: "8003", status: "WITH_AGENT", as: "a" },
+            "with-b-own": { id: "8001", status: "WITH_AGENT" },
             "with-owner": { id: "8003", status: "WITH_OWNER", as: "a" },
             "with-owner-own": { id: "8001", status: "WITH_OWNER" },
             "relay-form-own": { id: "8001", status: "WITH_OWNER", decline: "1" },
@@ -5917,6 +5922,7 @@
             record.fallThroughReason = record.fallThroughReason || "FINANCING_DECLINED";
             record.fallThroughComment = record.fallThroughComment || "La banque a refusé le prêt le 19 décembre.";
         }
+        if (alias.blocked) record.forwardBlocked = alias.blocked;
         var reader = offerReader(record, override);
         if (!reader.a && !reader.b) {
             lock(reader.locked === "stage"
@@ -6174,6 +6180,7 @@
             var tone = "in-progress";
             var forward = false;
             var transmit = false;
+            var received = false;
             var newOffer = false;
             var draftOffer = false;
             var fixed = record.forwardedAt || record.submittedAt;
@@ -6189,34 +6196,42 @@
                     title = "Envoyée à votre client";
                     body.push((record.buyerName || "Votre client") + " la signe ou la refuse depuis le lien reçu par e-mail.");
                     break;
-                // #516: the buyer signed; A hands it to the listing's agent, or transmits it to the owner on its own
-                // inventory. B reads it in its received thread but does not act before A's handoff.
+                // #552: the buyer's signature forwards the offer to the listing's agent. When a handoff check
+                // failed the signature stands, the offer stays buyer-signed and A hands it over; the panel names the
+                // failed check, in the server's order.
                 case "BUYER_SIGNED":
-                    title = reader.b && !reader.a ? "Offre signée par l'acheteur" : "Signée par votre client";
-                    if (record.selfB && (record.selfA || !reader.b)) {
-                        body.push((record.buyerName || "Votre client") + " a approuvé ces conditions, qui ne changent " +
-                            "plus. Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.");
-                        transmit = true;
-                    } else if (reader.a) {
-                        body.push((record.buyerName || "Votre client") + " a signé ces conditions, qui ne changent " +
-                            "plus. Envoyez-la à l'agent du bien, qui la transmettra au propriétaire.");
-                        forward = true;
-                    } else {
-                        body.push("L'agent de l'acheteur doit vous l'envoyer avant que vous puissiez la transmettre.");
+                    title = "Signée par votre client";
+                    var reason = "";
+                    if (record.forwardBlocked === "search-mandate") {
+                        reason = " : le mandat de recherche n'est plus actif";
+                    } else if (record.forwardBlocked === "listing-mandate") {
+                        reason = " : le mandat de l'annonce n'est plus actif";
+                    } else if (record.forwardBlocked === "listing-unpublished") {
+                        reason = " : l'annonce n°\u00A0" + record.listingId + " n'est plus publiée";
                     }
+                    body.push("L'envoi automatique n'a pas eu lieu" + reason + ". Envoyez l'offre à l'agent du bien, " +
+                        "qui la transmettra au propriétaire.");
+                    forward = true;
                     break;
-                // #516: A handed the offer to the listing's agent; B transmits it to the owner.
+                // #552: A handed the offer to the listing's agent; B transmits it to the owner. On A's own
+                // inventory, A opens the listing mandate's received offer page and transmits from there.
                 case "WITH_AGENT":
                     tone = "info";
-                    if (reader.b) {
+                    if (reader.b && !reader.a) {
                         title = "Offre à transmettre";
                         body.push("L'acheteur " + (record.buyerName || "") + " a approuvé ces conditions. Transmettez-la " +
                             "à votre propriétaire, qui répond depuis le lien reçu par e-mail.");
                         transmit = true;
+                    } else if (record.selfB) {
+                        title = "Chez l'agent du bien";
+                        body.push("Vous êtes aussi l'agent de l'annonce n°\u00A0" + record.listingId +
+                            ". L'offre reçue attend d'être transmise à votre propriétaire.");
+                        received = true;
                     } else {
                         title = "Chez l'agent du bien";
                         body.push("Envoyée à l'agent du bien le " + formatDate(record.forwardedAt) +
-                            ". Il la transmet au propriétaire, et l'offre ne se retire plus.");
+                            ". Il la transmet au propriétaire. Vous pouvez encore la retirer tant qu'elle n'est pas " +
+                            "chez le propriétaire.");
                     }
                     break;
                 // #518: with the owner; his answer is awaited until his deadline.
@@ -6371,8 +6386,8 @@
                     newOffer = false;
                     break;
             }
-            return { title: title, body: body, tone: tone, forward: forward, transmit: transmit, newOffer: newOffer,
-                draft: draftOffer };
+            return { title: title, body: body, tone: tone, forward: forward, transmit: transmit, received: received,
+                newOffer: newOffer, draft: draftOffer };
         }
 
         // #543: one signature block per signer, the shipped .signature-qr inside a card; the same markup repeats for
@@ -6548,8 +6563,8 @@
                 }
             }
             stateActions.textContent = "";
-            stateActions.hidden = (!content.forward && !content.transmit && !content.newOffer && !content.draft) ||
-                (content.draft && sending);
+            stateActions.hidden = (!content.forward && !content.transmit && !content.received && !content.newOffer &&
+                !content.draft) || (content.draft && sending);
             if (content.draft) {
                 // #514: a draft has Modifier here and Supprimer in the ending section. #515: and Envoyer au client,
                 // the page's one primary; ?send=1 opens its confirmation in their place.
@@ -6573,6 +6588,14 @@
                 forward.textContent = "Envoyer à l'agent du bien";
                 forward.addEventListener("click", onForward);
                 stateActions.appendChild(forward);
+            }
+            if (content.received) {
+                var received = document.createElement("a");
+                received.className = "btn btn--primary";
+                received.setAttribute("data-offer-received", "");
+                received.href = "received.html?state=to-send-own";
+                received.textContent = "Ouvrir l'offre reçue";
+                stateActions.appendChild(received);
             }
             if (content.transmit) {
                 var transmit = document.createElement("button");
@@ -6620,7 +6643,8 @@
                 return reader.a && offerWithdrawable(record);
             }
             return reader.a && (record.status === "DRAFT" || record.status === "PENDING_BUYER" ||
-                record.status === "SUBMITTED" || record.status === "PENDING_OWNER");
+                record.status === "SUBMITTED" || record.status === "PENDING_OWNER" ||
+                record.status === "WITH_AGENT");
         }
 
         // #515: the send's confirmation, in the draft's panel: it names the buyer, the deadline (a date only) and
@@ -6660,7 +6684,9 @@
             // #515: the withdrawal of an offer the buyer has, or has signed.
             var buyerText = record.status === "BUYER_SIGNED"
                 ? "La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif."
-                : "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.";
+                : record.status === "WITH_AGENT"
+                    ? "L'agent du bien ne pourra plus la transmettre au propriétaire, et d'autres conditions demanderont une nouvelle offre. Définitif."
+                    : "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.";
             endingOpen.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
             // #527: the danger zone's heading names the action and stays when the confirmation opens.
             endingTitle.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
@@ -6669,7 +6695,8 @@
                 : "L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.";
             endingText.textContent = draft
                 ? "Le brouillon " + record.id + " sera supprimé et le bien pourra recevoir une autre offre. Définitif."
-                : record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED" ? buyerText
+                : record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED" ||
+                    record.status === "WITH_AGENT" ? buyerText
                     : "Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec " +
                     "un nouvel accord de votre client. Définitif.";
             endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
@@ -10383,6 +10410,12 @@
         var stateName = params.get("state") in STATES ? params.get("state") : null;
         var status = params.get("status") || alias.status;
         if (status) record.status = status;
+        // #552: B sees an offer only once the buyer's agent forwarded it; a buyer-signed offer is A's alone.
+        if (record.status === "BUYER_SIGNED") {
+            $("[data-received-locked]").hidden = false;
+            page.hidden = true;
+            return;
+        }
         // The sample's dates, as the approved offer-b.html shows them. Nothing is saved: a review leaves the session
         // where it was.
         var now = Date.now();

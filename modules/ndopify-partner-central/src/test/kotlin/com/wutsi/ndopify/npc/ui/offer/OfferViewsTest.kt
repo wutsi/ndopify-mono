@@ -322,6 +322,7 @@ class OfferViewsTest {
         searchActive: Boolean = true,
         underOffer: Boolean = false,
         actor: Boolean = true,
+        forwardBlocked: String? = null,
     ) = OfferViews.of(
         offer,
         RENTAL,
@@ -333,28 +334,45 @@ class OfferViewsTest {
         listingAgent = listingAgent,
         searchActive = searchActive,
         searchUnderOffer = underOffer,
+        forwardBlocked = forwardBlocked,
     )
 
     @Test
-    fun `a signed offer on A's side is forwardable, never transmittable`() {
-        val view = handoff(SIGNED_OFFER)
+    fun `a buyer-signed offer on A's side is forwardable`() {
+        val view = handoff(SIGNED_OFFER, forwardBlocked = "search-mandate")
 
         assertEquals("signed", view.state)
         assertTrue(view.forwardable)
-        assertFalse(view.transmittable)
+        assertEquals("search-mandate", view.forwardBlocked)
+        assertNull(view.receivedOfferUrl)
         assertFalse(view.relayable)
-        assertFalse(view.selfListing)
         assertTrue(view.withdrawable)
     }
 
     @Test
-    fun `a signed offer on the own inventory is transmittable, never forwardable`() {
+    fun `a buyer-signed offer on the own inventory is still forwardable`() {
         val view = handoff(SIGNED_OFFER, listingAgent = true)
 
-        assertFalse(view.forwardable)
-        assertTrue(view.transmittable)
+        assertTrue(view.forwardable)
+        assertNull(view.receivedOfferUrl)
         assertTrue(view.selfListing)
         assertFalse(view.relayable)
+    }
+
+    @Test
+    fun `a with-agent offer on the own inventory links the listing mandate's received page`() {
+        val view = handoff(withAgentOffer, listingAgent = true)
+
+        assertEquals("/mandates/301/offers-received/8002", view.receivedOfferUrl)
+        assertNull(view.forwardBlocked)
+        assertFalse(view.forwardable)
+    }
+
+    @Test
+    fun `a with-agent offer on another agent's listing has no received link`() {
+        val view = handoff(withAgentOffer, listingAgent = false)
+
+        assertNull(view.receivedOfferUrl)
     }
 
     @Test
@@ -365,10 +383,19 @@ class OfferViewsTest {
         assertEquals(MandateRules.Tag("Chez l'agent du bien", "info"), view.tag)
         assertEquals(dateTime(forwarded), view.forwardedAt)
         assertFalse(view.forwardable)
-        assertFalse(view.transmittable)
         assertFalse(view.relayable)
-        assertFalse(view.withdrawable)
+        assertTrue(view.withdrawable)
         assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `a with-agent offer is withdrawable`() {
+        assertTrue(handoff(withAgentOffer).withdrawable)
+    }
+
+    @Test
+    fun `a with-owner offer is not withdrawable`() {
+        assertFalse(handoff(withOwnerOffer).withdrawable)
     }
 
     @Test

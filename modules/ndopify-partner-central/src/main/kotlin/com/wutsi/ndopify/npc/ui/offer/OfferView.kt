@@ -12,9 +12,10 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * [signatures] carries each signed answer, one block per signer; the panel keeps the offer's own state and dates.
  *
  * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
- * search mandate's agent), [forwardable] hands the signed offer to the listing's agent, [transmittable] is A's own
- * inventory and goes straight to the owner, [relayable] is the listing's agent's (B's) relayed refusal and [closeable]
- * closes the accepted deal. An admin reads, never writes.
+ * search mandate's agent), [forwardable] hands the signed offer to the listing's agent when the automatic forward
+ * failed, [relayable] is the listing's agent's (B's) relayed refusal and [closeable] closes the accepted deal. An admin
+ * reads, never writes. A buyer-signed offer on A's own inventory links the listing mandate's received page
+ * ([receivedOfferUrl]); it is no longer transmitted from the search page.
  */
 data class OfferView(
     val id: Long,
@@ -75,12 +76,14 @@ data class OfferView(
     val deletable: Boolean,
     /** A draft: *Envoyer au client*. */
     val sendable: Boolean,
-    /** Awaiting the buyer and not past its deadline, or signed by him: *Retirer l'offre*. */
+    /** Awaiting the buyer and not past its deadline, or signed by him or forwarded: *Retirer l'offre*. */
     val withdrawable: Boolean,
-    /** Signed, on A's side: *Envoyer à l'agent du bien*. */
+    /** Signed by the buyer and the automatic forward failed: *Envoyer à l'agent du bien*. */
     val forwardable: Boolean = false,
-    /** Signed, A also being the listing's agent: *Transmettre au propriétaire*, straight to the owner. */
-    val transmittable: Boolean = false,
+    /** The handoff check that failed, in the server's order; `"unknown"` when the page can't name one. */
+    val forwardBlocked: String? = null,
+    /** A forwarded offer whose listing A also holds: the listing mandate's received offer page; null otherwise. */
+    val receivedOfferUrl: String? = null,
     /** The listing's agent, with the agent or the owner: *Mon client refuse*. */
     val relayable: Boolean = false,
     /** The accepted offer may be closed: A reads it, it is not closed and both mandates are under offer. */

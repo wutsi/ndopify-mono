@@ -2,7 +2,7 @@ package com.wutsi.ndopify.npc.ui.offer
 
 /**
  * The wording of an offer action's outcome shown on the offer's own page — the form's save and the edit, the send,
- * the withdrawal, the handoff, the own-inventory transmission, the relayed refusal and the accepted offer's close.
+ * the withdrawal, the handoff, the relayed refusal and the accepted offer's close.
  * [text] is the sentence, null for an outcome it doesn't know; [title] the flash's bold first line when
  * it has one; [style] its alert tone, like the mandate page's [com.wutsi.ndopify.npc.ui.mandate.MandateOutcomes]. The
  * deletion is worded by the mandate page, not here.
@@ -19,7 +19,6 @@ object OfferOutcomes {
     const val SENT = "sent"
     const val WITHDRAWN = "withdrawn"
     const val FORWARDED = "forwarded"
-    const val TRANSMITTED = "transmitted"
     const val RELAYED = "relayed"
     const val SEND_CHANGED = "send-changed"
     const val ALREADY_SENT = "already-sent"
@@ -45,23 +44,17 @@ object OfferOutcomes {
     private val BLOCKED = setOf(SEND_UNPUBLISHED, SEND_MATCH, SEND_MANDATE)
 
     /**
-     * The sentence of [outcome], or null when it has none. A forward on the own inventory went straight to the owner
-     * ([selfListing]): A is also the listing's agent, so no listing agent receives it. A [sale] closes in the sale's
-     * words (*Vente clôturée*), a rental in the rental's.
+     * The sentence of [outcome], or null when it has none. A [sale] closes in the sale's words (*Vente clôturée*), a
+     * rental in the rental's.
      */
-    fun text(outcome: String, selfListing: Boolean = false, sale: Boolean = false): String? = when (outcome) {
+    fun text(outcome: String, sale: Boolean = false): String? = when (outcome) {
         CREATED -> "Brouillon enregistré."
         UPDATED -> "Modifications enregistrées."
         CHANGED -> "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."
         ERROR -> "Action impossible pour le moment. Réessayez dans quelques instants."
         SENT -> "Offre envoyée à votre client."
         WITHDRAWN -> "Offre retirée."
-        FORWARDED -> if (selfListing) {
-            "Offre transmise au propriétaire."
-        } else {
-            "Offre envoyée à l'agent du bien."
-        }
-        TRANSMITTED -> "Offre transmise au propriétaire."
+        FORWARDED -> "Offre envoyée à l'agent du bien."
         RELAYED -> "Refus déclaré. L'agent de l'acheteur est prévenu."
         SEND_CHANGED -> "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le."
         ALREADY_SENT -> "Elle attend la signature de votre client."

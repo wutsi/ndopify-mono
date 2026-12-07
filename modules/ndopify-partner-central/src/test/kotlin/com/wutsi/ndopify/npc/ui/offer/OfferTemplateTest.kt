@@ -5,6 +5,7 @@ import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
@@ -295,6 +296,11 @@ class OfferTemplateTest {
 
     private fun withOffer(value: com.wutsi.ndopify.offer.dto.Offer) {
         doReturn(value.copy(mandateId = 204, matchId = 9008, listingId = 3012)).whenever(offerClient).get(8002)
+    }
+
+    private fun stubListingMandate(status: MandateStatus) {
+        doReturn(mandate.copy(id = 301, mandateType = MandateType.LISTING, status = status))
+            .whenever(mandateClient).get(301)
     }
 
     private fun dateTime(date: Date): String =
@@ -778,20 +784,78 @@ class OfferTemplateTest {
     }
 
     @Test
-    fun `signed on the own inventory offers Transmettre au proprietaire, one step`() {
+    fun `the fallback names the failed check and offers Envoyer a l'agent du bien`() {
         withOffer(OfferFixtures.SIGNED_OFFER)
+        doReturn(mandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(204)
+        stubListingMandate(MandateStatus.APPROVED)
 
         val panel = render(get("/offers/8002")).selectFirst("[data-offer-panel]")!!
 
-        val transmit = panel.selectFirst("a[data-offer-transmit]")!!
-        assertEquals("Transmettre au propriétaire", transmit.text())
-        assertEquals("/offers/8002?transmit=1#transmit-title", transmit.attr("href"))
-        assertNull(panel.selectFirst("[data-offer-forward]"))
+        assertTrue(
+            plain(panel)!!.contains(
+                "L'envoi automatique n'a pas eu lieu : le mandat de recherche n'est plus actif.",
+            ),
+        )
+        assertEquals("/offers/8002?forward=1#forward-title", panel.selectFirst("a[data-offer-forward]")?.attr("href"))
+        assertNull(panel.selectFirst("[data-offer-transmit]"))
+    }
 
-        val form = render(get("/offers/8002").param("transmit", "1"))
-            .selectFirst("form[data-offer-transmit-form]")!!
-        assertEquals("/offers/8002/transmit", form.attr("action"))
-        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+    @Test
+    fun `a pre-existing signed offer whose checks pass reads the generic sentence`() {
+        withOffer(OfferFixtures.SIGNED_OFFER)
+        stubListingMandate(MandateStatus.APPROVED)
+
+        val panel = render(get("/offers/8002")).selectFirst("[data-offer-panel]")!!
+
+        assertTrue(plain(panel)!!.contains("L'envoi automatique n'a pas eu lieu."))
+        assertFalse(plain(panel)!!.contains("n'est plus actif"))
+    }
+
+    @Test
+    fun `the own-inventory with-agent panel opens the received offer`() {
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED),
+        )
+
+        val link = render(get("/offers/8002")).selectFirst("a[data-offer-received]")!!
+
+        assertEquals("/mandates/301/offers-received/8002", link.attr("href"))
+        assertEquals("Ouvrir l'offre reçue", link.text())
+    }
+
+    @Test
+    fun `a with-agent offer keeps Retirer l'offre in the danger zone`() {
+        otherListingAgent()
+        withOffer(OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED))
+
+        val page = render(get("/offers/8002"))
+
+        val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
+        assertEquals("/offers/8002?withdraw=1#withdraw-title", zone.selectFirst("a[data-offer-withdraw]")?.attr("href"))
+        assertTrue(plain(page.selectFirst("[data-offer-panel]"))!!.contains("Vous pouvez encore la retirer"))
+
+        val form = render(get("/offers/8002").param("withdraw", "1"))
+            .selectFirst("form[data-offer-withdraw-form]")!!
+        assertEquals(
+            "L'agent du bien ne pourra plus la transmettre au propriétaire, et d'autres conditions demanderont une " +
+                "nouvelle offre. Définitif.",
+            plain(form.selectFirst("p")),
+        )
+    }
+
+    @Test
+    fun `a with-owner offer has no danger zone`() {
+        otherListingAgent()
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+
+        assertNull(render(get("/offers/8002")).selectFirst("[data-offer-danger]"))
     }
 
     @Test

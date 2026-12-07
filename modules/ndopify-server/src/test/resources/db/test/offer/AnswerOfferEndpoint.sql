@@ -69,3 +69,44 @@ INSERT INTO T_OFFER_SIGNATURE(
     (2, 2, 5004, 'BUYER', 'SIGNED', 501, 'Two Customer', 'tenant2.customer@example.com', '2026-01-11 09:30:00',
      '192.168.1.11', 'Mozilla/5.0 (Synthetic)', '0123456789abcdef0123456789abcdef',
      'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc', 'https://storage.example.com/offer/qr-5004.png');
+
+-- #552: the co-brokerage offer. A (agent 20) holds the search mandate 1; B (agent 30) the listing 110's mandate 22,
+-- whose owner is customer 14 (party 104; 12 and 13 belong to the handoff and owner-answer fixtures).
+INSERT INTO T_PARTY(id, tenant_id, email, first_name, last_name) VALUES
+    (104, 1, 'cobroker.owner@example.com', 'Synthetic', 'Owner');
+
+INSERT INTO T_CUSTOMER(id, tenant_id, party_id) VALUES
+    (14, 1, 104);
+
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, property_category, city_id,
+    property_type, rooms, price, price_periodicity_type, currency_code, created_at, modified_at
+) VALUES
+    (22, 1, 14, 30, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 180000, 'MONTHLY', 'XAF',
+     '2026-01-01 00:00:00', '2026-01-01 00:00:00');
+
+INSERT INTO T_LISTING(
+    id, tenant_id, mandate_id, agent_id, property_category, listing_type, status, city_id, property_type,
+    price, currency_code, price_periodicity_type, advance_rent, security_deposit, lease_term, title,
+    created_at, modified_at
+) VALUES
+    (110, 1, 22, 30, 'RESIDENTIAL', 'RENTAL', 'PUBLISHED', 2370201, 'APARTMENT', 180000, 'XAF', 'MONTHLY', 1, 2, 12,
+     'Synthetic apartment 110', '2026-01-01 00:00:00', '2026-01-01 00:00:00');
+
+INSERT INTO T_MATCH(id, tenant_id, mandate_id, listing_id, agent_id, status, created_at, modified_at) VALUES
+    (13, 1, 1, 110, 30, 'ACCEPTED', '2026-01-01 00:00:00', '2026-01-01 00:00:00');
+
+INSERT INTO T_OFFER(
+    id, tenant_id, mandate_id, match_id, listing_id, number, status, price, currency_code, price_periodicity_type,
+    advance_rent, security_deposit, lease_term, earnest_money, comment, version, created_at, modified_at
+) VALUES
+    (5005, 1, 1, 13, 110, 'OFF-2026-000400', 'AWAITING_BUYER', 170000, 'XAF', 'MONTHLY', 1, 2, 6, NULL,
+     'Offre co-courtage synthetique', 0, '2026-01-06 00:00:00', '2026-01-06 00:00:00');
+
+UPDATE T_OFFER SET
+    link_id = '00000000-0000-4000-8000-000000005005',
+    sent_at = '2026-01-10 10:00:00',
+    deadline = '2099-01-17 10:00:00',
+    content_hash = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    snapshot = '{"documents":[]}'
+WHERE id = 5005;

@@ -25,7 +25,8 @@
                     <svg th:replace="~{fragments/icon :: warning}"></svg>
                     <div>
                         <h1 class="alert__title">Cette offre n'est pas disponible</h1>
-                        <p>Elle concerne une autre annonce, ou elle n'a pas encore été signée par l'acheteur.</p>
+                        <p>Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore
+                            transmise.</p>
                         <p><a th:href="@{/}">Retour à l'espace agent</a></p>
                     </div>
                 </div>
@@ -100,14 +101,6 @@
                             client refuse</a>
                     </div>
                 </section>
-
-                <div class="alert alert--info" th:if="${received.state == 'buyer-signed'}" data-received-state>
-                    <svg th:replace="~{fragments/icon :: info}"></svg>
-                    <div>
-                        <h2 class="alert__title">Offre signée par l'acheteur</h2>
-                        <p>L'agent de l'acheteur doit vous l'envoyer avant que vous puissiez la transmettre.</p>
-                    </div>
-                </div>
 
                 <div class="alert alert--info" th:if="${received.state == 'with-owner'}" data-received-state>
                     <svg th:replace="~{fragments/icon :: info}"></svg>

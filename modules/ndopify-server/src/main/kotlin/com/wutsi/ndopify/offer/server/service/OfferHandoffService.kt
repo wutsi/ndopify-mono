@@ -37,9 +37,10 @@ import java.time.Duration
 import java.util.Date
 
 /**
- * The offer's handoff: the search agent (A) hands a buyer-signed offer to the listing's agent (B), who transmits it to
- * the owner, or A hands it straight to the owner when he is also the listing's agent ([forward]'s collapse). B may
- * also relay the refusal the owner gave on the phone ([relayRefusal]).
+ * The offer's handoff: the buyer's signature hands the offer to the listing's agent (B) ([autoForward]), who transmits
+ * it to the owner; A's manual forward ([forward]) is the fallback when a handoff check prevented it. B may also relay
+ * the refusal the owner gave on the phone ([relayRefusal]). Own inventory is not a special case: the signature still
+ * leaves the offer with B.
  *
  * Nothing is written on a refusal. Every transition locks the offer first ([OfferRepository.findByIdForUpdate]), so
  * two handoffs of one offer run one after the other and the second sees the first. The listing mandate is loaded after
@@ -67,9 +68,26 @@ class OfferHandoffService(
     }
 
     /**
-     * A forwards the buyer-signed offer to B. When A is also the listing's agent, the offer goes straight to the owner
-     * instead ([WITH_OWNER], `transmittedAt`, his deadline (`ndopify.offer.owner.ttl-days`), the owner's `e-signature`
-     * access, [OfferTransmittedEvent]), with no B notification. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
+     * The buyer's signature forwards the offer to the listing's agent, in the signature's transaction: it becomes
+     * `WITH_AGENT` with its `forwardedAt` and [OfferForwardedEvent] is published when it commits. Own inventory
+     * included — the offer never collapses straight to the owner. Returns false and writes nothing when a handoff
+     * check fails ([handoffError]): the signature is recorded and the offer stays `BUYER_SIGNED`, A forwarding it by
+     * hand ([forward]).
+     */
+    @Transactional
+    fun autoForward(offer: OfferEntity, now: Date): Boolean {
+        if (handoffError(offer) != null) {
+            return false
+        }
+        val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
+        eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        return true
+    }
+
+    /**
+     * A forwards the buyer-signed offer to B, the fallback when the signature's automatic forward failed: `WITH_AGENT`
+     * with its `forwardedAt` and [OfferForwardedEvent]. Own inventory included, with no collapse to the owner. Errors,
+     * in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] (the search agent only, never an admin), 409
      * [ErrorCode.OFFER_NOT_BUYER_SIGNED], 409 [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), 409
      * [ErrorCode.MANDATE_NOT_APPROVED] (the search or the listing mandate), 409 [ErrorCode.LISTING_NOT_PUBLISHED].
@@ -77,40 +95,16 @@ class OfferHandoffService(
     @Transactional
     fun forward(id: Long, request: ForwardOfferRequest) {
         val offer = lock(id)
-        val searchMandate = mandateService.findById(offer.mandate.id ?: -1)
         access.ensureIsSearchAgent(offer)
         if (offer.status != OfferStatus.BUYER_SIGNED) {
             throw conflict(ErrorCode.OFFER_NOT_BUYER_SIGNED)
         }
         checkVersion(offer, request.version)
-        if (searchMandate.status != MandateStatus.APPROVED) {
-            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
-        }
-        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
-        if (listingMandate.status != MandateStatus.APPROVED) {
-            throw conflict(ErrorCode.MANDATE_NOT_APPROVED)
-        }
-        if (offer.listing.status != ListingStatus.PUBLISHED) {
-            throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
-        }
+        handoffError(offer)?.let { throw conflict(it) }
 
         val now = Date(clock.millis())
-        if (offer.listing.agent.id == offer.mandate.agentId) {
-            val owner = customerService.findById(listingMandate.customerId)
-            signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
-            val saved = dao.save(
-                offer.copy(
-                    status = OfferStatus.WITH_OWNER,
-                    transmittedAt = now,
-                    ownerDeadline = ownerDeadline(now),
-                    modifiedAt = now,
-                )
-            )
-            eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
-        } else {
-            val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
-            eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
-        }
+        val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
+        eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
     }
 
     /**
@@ -149,6 +143,23 @@ class OfferHandoffService(
             )
         )
         eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+    }
+
+    /**
+     * The first handoff check the offer fails, in order: the search mandate and the listing mandate must be
+     * `APPROVED`, then the listing `PUBLISHED`. `null` when all pass.
+     */
+    private fun handoffError(offer: OfferEntity): String? {
+        if (mandateService.findById(offer.mandate.id ?: -1).status != MandateStatus.APPROVED) {
+            return ErrorCode.MANDATE_NOT_APPROVED
+        }
+        if (mandateService.findById(offer.listing.mandate.id ?: -1).status != MandateStatus.APPROVED) {
+            return ErrorCode.MANDATE_NOT_APPROVED
+        }
+        if (offer.listing.status != ListingStatus.PUBLISHED) {
+            return ErrorCode.LISTING_NOT_PUBLISHED
+        }
+        return null
     }
 
     /** The owner's answer deadline: [ownerTtlDays] after the transmission. */
@@ -224,6 +235,20 @@ class OfferHandoffService(
             return false
         }
         return notifier.forwarded(offer)
+    }
+
+    /**
+     * Tells B that the buyer's agent withdrew a forwarded offer, once the withdrawal is committed
+     * ([OfferHandoffNotifier]). Returns whether he was told: nothing for an unknown offer, one that never left A
+     * (`forwardedAt` null) or one no longer `WITHDRAWN`. Called with `TenantContext` set.
+     */
+    @Transactional
+    fun notifyWithdrawn(offerId: Long): Boolean {
+        val offer = dao.findById(offerId).orElse(null) ?: return false
+        if (offer.status != OfferStatus.WITHDRAWN || offer.forwardedAt == null) {
+            return false
+        }
+        return notifier.withdrawn(offer)
     }
 
     /**

@@ -1,0 +1,33 @@
+<mjml>
+    <mj-head>
+        {{> mail/fragments/styles.mjml}}
+        <mj-preview>Offre {{offer_number}} retirée par l'agent de l'acheteur</mj-preview>
+    </mj-head>
+    <mj-body css-class="body">
+        <mj-section css-class="main-content">
+            <mj-column>
+                <!-- Logo -->
+                <mj-image align="center" src="{{tenant_logo_url}}" alt="Logo" width="128" />
+
+                <!-- Divider with class for CSS injection -->
+                <mj-divider css-class="divider"/>
+
+                <!-- Body Text: the offer's number and the property only, never a figure nor the buyer's contact -->
+                <mj-text>
+                    Bonjour <strong>{{recipient_name}}</strong>,
+                </mj-text>
+                <mj-text>
+                    L'agent de l'acheteur a retiré l'offre n° <strong>{{offer_number}}</strong> pour le bien
+                    <strong>{{listing_title}}</strong>. Vous n'avez plus à la transmettre au propriétaire.
+                </mj-text>
+
+                <!-- Sign-off -->
+                <mj-text>
+                    Cordialement,
+                    <br/>
+                    L'équipe {{tenant_name}}
+                </mj-text>
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml>

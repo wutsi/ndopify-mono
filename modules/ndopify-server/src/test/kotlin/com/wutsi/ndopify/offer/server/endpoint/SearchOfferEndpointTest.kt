@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The mandate's *Offres* thread: its agent or an admin, newest first, summaries only. The search mandate's thread is the
@@ -141,19 +142,27 @@ class SearchOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val offers = response.body!!.offers
-        // Only the received statuses, newest first (7003 is a DRAFT, 7004 awaits its buyer, 7006 expired before
-        // reaching the owner); 7005 expired after it reached the owner
-        assertEquals(listOf(7005L, 7002L, 7001L), offers.map { it.id })
-        assertEquals(listOf("OFF-2026-000304", "OFF-2026-000301", "OFF-2026-000300"), offers.map { it.number })
+        // Only the received statuses, newest first (7001 is buyer-signed, not yet forwarded; 7003 is a DRAFT, 7004
+        // awaits its buyer, 7006 expired before reaching the owner); 7005 expired after it reached the owner
+        assertEquals(listOf(7005L, 7002L), offers.map { it.id })
+        assertEquals(listOf("OFF-2026-000304", "OFF-2026-000301"), offers.map { it.number })
         // Each row names its own buyer, never the listing mandate's customer (Synthetic Owner)
-        assertEquals(listOf("Other Customer", "Other Customer", "Synthetic Customer"), offers.map { it.customerName })
+        assertEquals(listOf("Other Customer", "Other Customer"), offers.map { it.customerName })
         assertNotNull(offers[1].buyerSignedAt)
         assertEquals(OfferSignatureDecision.REFUSED, offers[1].ownerDecision)
         assertNotNull(offers[1].ownerDecidedAt)
-        assertNotNull(offers[2].buyerSignedAt)
-        assertEquals(OfferSignatureDecision.UNKNOWN, offers[2].ownerDecision)
-        assertNull(offers[2].ownerDecidedAt)
-        assertEquals(3L, response.body!!.total)
+        assertEquals(2L, response.body!!.total)
+    }
+
+    @Test
+    fun `a buyer-signed offer is not received`() {
+        userId = 12L // B, the listing mandate's agent
+
+        val response = rest.getForEntity("/v1/offers?listing-mandate-id=30", SearchOfferResponse::class.java)
+
+        assertTrue(response.body!!.offers.none { it.id == 7001L })
+        assertEquals(2L, response.body!!.total)
+        assertEquals(HttpStatus.FORBIDDEN, rest.getForEntity("/v1/offers/7001", ErrorResponse::class.java).statusCode)
     }
 
     @Test
@@ -182,7 +191,7 @@ class SearchOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = rest.getForEntity("/v1/offers?listing-mandate-id=30", SearchOfferResponse::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals(listOf(7005L, 7002L, 7001L), response.body!!.offers.map { it.id })
+        assertEquals(listOf(7005L, 7002L), response.body!!.offers.map { it.id })
     }
 
     @Test

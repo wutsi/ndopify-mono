@@ -163,8 +163,8 @@ class ReceivedOfferControllerTest {
     }
 
     @Test
-    fun `an offer that is not received is denied`() {
-        doReturn(offer.copy(status = OfferStatus.AWAITING_BUYER)).whenever(offerClient).get(8002)
+    fun `an offer the server refuses is denied`() {
+        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).get(8002)
 
         val result = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
 
@@ -172,13 +172,11 @@ class ReceivedOfferControllerTest {
     }
 
     @Test
-    fun `an owner-stage expired offer is read, a buyer-stage one is denied`() {
+    fun `an owner-stage expired offer is read`() {
         doReturn(offer.copy(status = OfferStatus.EXPIRED, transmittedAt = OfferFixtures.DECIDED))
             .whenever(offerClient).get(8002)
-        assertNull(model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["denied"])
 
-        doReturn(offer.copy(status = OfferStatus.EXPIRED)).whenever(offerClient).get(8002)
-        assertEquals(true, model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["denied"])
+        assertNull(model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["denied"])
     }
 
     @Test

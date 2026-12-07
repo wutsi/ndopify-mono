@@ -65,16 +65,16 @@ import java.util.Date
  *
  * `GET /offers/{id}` is the offer's page, with `?delete=1` opening the draft's deletion confirmation, `?send=1` its send
  * confirmation (in the panel, naming the buyer and the deadline) and `?withdraw=1` the withdrawal confirmation of an
- * offer awaiting the buyer or signed by him; each is ignored when the offer can't take that action. A 404 / 403 is the
- * unknown / denied view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
+ * offer awaiting the buyer, signed by him or forwarded; each is ignored when the offer can't take that action. A 404 /
+ * 403 is the unknown / denied view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
  *
- * #516: a buyer-signed offer goes to the listing's agent (`GET /offers/{id}?forward=1` opens the confirmation,
- * `POST /offers/{id}/forward` comes back with `forwarded`), or straight to the owner when the search's agent is the
- * listing's agent too (`?transmit=1` / `POST /offers/{id}/transmit`, `transmitted`: ndopify-server collapses that
- * forward, so the controller forwards a buyer-signed own-inventory offer and transmits any other). The listing's agent
- * relays the owner's refusal (`?relay=1` / `POST /offers/{id}/relay-refusal`, `relayed`): a missing reason or over
- * 1 000 characters re-renders the form with its field error. `OFFER_NOT_BUYER_SIGNED` maps to `already-sent`; the
- * other 409s to `changed`; a 403 / 404 goes back to the page.
+ * #516 / #552: the buyer's signature forwards the offer to the listing's agent; when a handoff check failed the page
+ * names it and A hands the offer over (`GET /offers/{id}?forward=1` opens the confirmation, `POST
+ * /offers/{id}/forward` comes back with `forwarded`). An own-inventory offer that is forwarded links the listing
+ * mandate's received page, where A transmits it to the owner like any B. The listing's agent relays the owner's refusal
+ * (`?relay=1` / `POST /offers/{id}/relay-refusal`, `relayed`): a missing reason or over 1 000 characters re-renders the
+ * form with its field error. `OFFER_NOT_BUYER_SIGNED` maps to `already-sent`; the other 409s to `changed`; a 403 / 404
+ * goes back to the page.
  *
  * `POST /offers/{id}/send` sends the draft at the version the page was read with and comes back with `sent`; its 409s
  * come back as `send-changed` (`OFFER_VERSION_CONFLICT`), `already-sent` (`OFFER_NOT_DRAFT`) or the draft's blocked
@@ -265,14 +265,13 @@ class OfferController(
         @RequestParam(required = false) send: String?,
         @RequestParam(required = false) withdraw: String?,
         @RequestParam(required = false) forward: String?,
-        @RequestParam(required = false) transmit: String?,
         @RequestParam(required = false) relay: String?,
         @RequestParam(required = false) close: String?,
         @RequestParam(name = "fall-through", required = false) fallThrough: String?,
         @RequestParam(required = false) outcome: String?,
         model: Model,
     ): String = showPage(
-        id, delete, send, withdraw, forward, transmit, relay, outcome, model,
+        id, delete, send, withdraw, forward, relay, outcome, model,
         OfferRelayForm(), emptyMap(), null, close, fallThrough,
     )
 
@@ -282,7 +281,6 @@ class OfferController(
         send: String?,
         withdraw: String?,
         forward: String?,
-        transmit: String?,
         relay: String?,
         outcome: String?,
         model: Model,
@@ -317,6 +315,14 @@ class OfferController(
         val listingAgent = listing != null && listing.agentId == agent.id
         val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
         val now = Date.from(clock.instant())
+        // The automatic forward failed: the page names the check the server refused, in the server's order. Only the
+        // fallback's page reads the listing mandate.
+        val forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED && actor) {
+            val listingMandate = listing?.mandateId?.takeIf { it > 0 }?.let { loadMandate(it) }
+            OfferRules.forwardBlocked(mandate?.status, listingMandate?.status, listing?.status)
+        } else {
+            null
+        }
         val page = OfferViews.of(
             offer,
             listing,
@@ -328,6 +334,7 @@ class OfferController(
             listingAgent = listingAgent,
             searchActive = mandate?.status == MandateStatus.APPROVED,
             searchUnderOffer = mandate?.status == MandateStatus.UNDER_OFFER,
+            forwardBlocked = forwardBlocked,
         )
         val closing = close == "1" && page.closeable
         val declaring = (fallThrough == "1" || fallThroughErrors.isNotEmpty()) && page.fallThroughable
@@ -339,7 +346,6 @@ class OfferController(
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
-        val transmitting = transmit == "1" && view.transmittable && blocked == null
         val relaying = (relay == "1" || relayErrors.isNotEmpty() || relayError != null) && view.relayable
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
@@ -348,10 +354,9 @@ class OfferController(
         model.addAttribute("sending", sending)
         model.addAttribute("withdrawing", withdraw == "1" && view.withdrawable)
         model.addAttribute("forwarding", forwarding)
-        model.addAttribute("transmitting", transmitting)
         model.addAttribute("relaying", relaying)
         model.addAttribute("blocked", blocked)
-        if (sending || forwarding || transmitting || relaying || closing || declaring) {
+        if (sending || forwarding || relaying || closing || declaring) {
             model.addAttribute("offerVersion", offer.version)
         }
         if (declaring) {
@@ -374,14 +379,14 @@ class OfferController(
             model.addAttribute("outcomeTitle", OfferOutcomes.title(it))
             model.addAttribute(
                 "outcomeText",
-                OfferOutcomes.text(it, view.selfListing, sale = offer.listingType == ListingType.SALE),
+                OfferOutcomes.text(it, sale = offer.listingType == ListingType.SALE),
             )
             model.addAttribute("outcomeStyle", OfferOutcomes.style(it))
         }
         return VIEW_SHOW
     }
 
-    /** A hands the buyer-signed offer to the listing's agent, or to the owner when A is also the listing's agent. */
+    /** A hands the buyer-signed offer to the listing's agent, when the automatic forward failed. */
     @PostMapping("/offers/{id}/forward")
     fun forward(
         @PathVariable id: String,
@@ -390,29 +395,6 @@ class OfferController(
         currentAgent.get() ?: throw SignInRequiredException()
         val offerId = id.toLongOrNull() ?: return "redirect:/"
         return handoff(offerId, version, { offerClient.forward(offerId, it) }, OfferOutcomes.FORWARDED)
-    }
-
-    /**
-     * The own-inventory *Transmettre au propriétaire*: ndopify-server collapses A's forward straight to the owner when
-     * A is the listing's agent, so a buyer-signed own-inventory offer is forwarded; any other read is transmitted.
-     */
-    @PostMapping("/offers/{id}/transmit")
-    fun transmit(
-        @PathVariable id: String,
-        @RequestParam(required = false) version: String?,
-    ): String {
-        val agent = currentAgent.get() ?: throw SignInRequiredException()
-        val offerId = id.toLongOrNull() ?: return "redirect:/"
-        val offer = lookup("offer $offerId") { offerClient.get(offerId) }
-        val forward = offer != null &&
-            offer.status == OfferStatus.BUYER_SIGNED &&
-            loadListing(offer.listingId)?.agentId == agent.id
-        return handoff(
-            offerId,
-            version,
-            { if (forward) offerClient.forward(offerId, it) else offerClient.transmit(offerId, it) },
-            OfferOutcomes.TRANSMITTED,
-        )
     }
 
     private fun handoff(offerId: Long, version: String?, call: (Long) -> Unit, success: String): String =
@@ -452,7 +434,7 @@ class OfferController(
         if (form.comment.length > OfferRules.MAX_COMMENT) errors["comment"] = COMMENT_TOO_LONG
         if (errors.isNotEmpty()) {
             return showPage(
-                id, null, null, null, null, null, "1", null, model,
+                id, null, null, null, null, "1", null, model,
                 form, errors, null,
             )
         }
@@ -475,7 +457,7 @@ class OfferController(
                         else -> emptyMap()
                     }
                     showPage(
-                        id, null, null, null, null, null, "1", null, model,
+                        id, null, null, null, null, "1", null, model,
                         form, fieldErrors, if (fieldErrors.isEmpty()) GENERIC_ERROR else null,
                     )
                 }
@@ -581,7 +563,7 @@ class OfferController(
         if (form.comment.length > OfferRules.MAX_COMMENT) errors["comment"] = COMMENT_TOO_LONG
         if (errors.isNotEmpty()) {
             return showPage(
-                id, null, null, null, null, null, null, null, model,
+                id, null, null, null, null, null, null, model,
                 OfferRelayForm(), emptyMap(), null, fallThrough = "1", fallThroughForm = form,
                 fallThroughErrors = errors,
             )
@@ -599,7 +581,7 @@ class OfferController(
                         else -> emptyMap()
                     }
                     showPage(
-                        id, null, null, null, null, null, null, null, model,
+                        id, null, null, null, null, null, null, model,
                         OfferRelayForm(), emptyMap(), null, fallThrough = "1", fallThroughForm = form,
                         fallThroughErrors = fieldErrors,
                     )

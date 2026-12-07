@@ -591,6 +591,17 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
+    fun `a buyer-signed offer has no dedicated panel`() {
+        doReturn(OfferFixtures.SIGNED_OFFER.copy(mandateId = 204, listingId = 3012))
+            .whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertNull(page.selectFirst("[data-received-state] h2"))
+        assertNull(page.selectFirst("form[data-received-transmit]"))
+    }
+
+    @Test
     fun `an unknown received offer reads Offre introuvable`() {
         doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
 
