@@ -533,7 +533,7 @@ fi
 test ! -s /tmp/ndopify-out
 grep -qx 'ndopify: missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL' /tmp/ndopify-err
 ```
-Expected: no output, both checks pass. Then copy `bin/ndopify` to an empty temporary directory and run it; expect the one-line `ndopify: ndopify.jar not found next to this script, in ../lib/ndopify or in ../target` error and exit 1. Finally, create `~/.local/bin` and `~/.local/lib/ndopify`, copy `target/ndopify.jar` to `~/.local/lib/ndopify/ndopify.jar`, copy `bin/ndopify` to `~/.local/bin/ndopify`, and run it; expect the JSON check. This is the shape the installer in Task 5 writes.
+Expected: no output, both checks pass. Then copy `bin/ndopify` to an empty temporary directory and run it; expect the one-line `ndopify: ndopify.jar not found next to this script, in ../lib/ndopify or in ../target` error and exit 1. Finally, under a `mktemp -d` prefix create `bin` and `lib/ndopify`, copy `target/ndopify.jar` to `lib/ndopify/ndopify.jar`, copy `bin/ndopify` to `bin/ndopify`, and run `bin/ndopify`; expect the JSON check. This is the shape the installer in Task 5 writes, without touching `$HOME`.
 
 - [ ] **Step 7: Commit**
 
