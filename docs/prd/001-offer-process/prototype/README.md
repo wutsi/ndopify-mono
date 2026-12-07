@@ -1458,9 +1458,10 @@ one-option-per-row `.choice` / `.choices` group and `.choice__detail`; the publi
 - the panel's margin is `.offer-meta + .mandate-panel { margin-top: var(--space-4) }`, which the port adds to
   `offers.css` (`home.css`'s panel has none).
 
-No new component, variant, token or value. The in-panel confirmations reuse `.offer-ending__form`. In the prototype,
-each state's danger zone is its own `[data-screen-bar]` block. Production renders one section, its buttons and form
-toggled by `hidden` from the query parameter, as `mandate.html` does.
+No new component, variant, token or value. The in-panel confirmations reuse `.offer-ending__form`, and the consequence
+the action can't undo sits in an `alert--warning` inside it (title + one sentence; the form's fill stays the card's
+white). In the prototype, each state's danger zone is its own `[data-screen-bar]` block. Production renders one
+section, its buttons and form toggled by `hidden` from the query parameter, as `mandate.html` does.
 
 **The match card and its offer box.** The match card is the DESIGN.md card with the established list-card content
 order — title link, one facts line with the short amount in bold, the listing reference, then the offer section. The
