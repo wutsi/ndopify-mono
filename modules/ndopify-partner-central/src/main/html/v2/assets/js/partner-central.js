@@ -3450,8 +3450,9 @@
     }
 
     // #515: an offer awaiting the buyer past its deadline is no longer withdrawable, even before the job closes it.
+    // #552: a forwarded offer stays A's until B transmits it to the owner.
     function offerWithdrawable(offer) {
-        return offer.status === "BUYER_SIGNED" ||
+        return offer.status === "BUYER_SIGNED" || offer.status === "WITH_AGENT" ||
             (offer.status === "AWAITING_BUYER" && (!offer.deadline || offer.deadline > Date.now()));
     }
 
@@ -6573,7 +6574,8 @@
                 return reader.a && offerWithdrawable(record);
             }
             return reader.a && (record.status === "DRAFT" || record.status === "PENDING_BUYER" ||
-                record.status === "SUBMITTED" || record.status === "PENDING_OWNER");
+                record.status === "SUBMITTED" || record.status === "PENDING_OWNER" ||
+                record.status === "WITH_AGENT");
         }
 
         // #515: the send's confirmation, in the draft's panel: it names the buyer, the deadline (a date only) and
@@ -6613,7 +6615,9 @@
             // #515: the withdrawal of an offer the buyer has, or has signed.
             var buyerText = record.status === "BUYER_SIGNED"
                 ? "La signature de votre client tombera avec l'offre, et d'autres conditions demanderont une nouvelle offre. Définitif."
-                : "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.";
+                : record.status === "WITH_AGENT"
+                    ? "L'agent du bien ne pourra plus la transmettre au propriétaire, et d'autres conditions demanderont une nouvelle offre. Définitif."
+                    : "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre. Définitif.";
             endingOpen.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
             // #527: the danger zone's heading names the action and stays when the confirmation opens.
             endingTitle.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";
@@ -6622,7 +6626,8 @@
                 : "L'offre s'arrêtera ici, sans retour possible : d'autres conditions demanderont une nouvelle offre.";
             endingText.textContent = draft
                 ? "Le brouillon " + record.id + " sera supprimé et le bien pourra recevoir une autre offre. Définitif."
-                : record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED" ? buyerText
+                : record.status === "AWAITING_BUYER" || record.status === "BUYER_SIGNED" ||
+                    record.status === "WITH_AGENT" ? buyerText
                     : "Le propriétaire n'aura pas à répondre, et d'autres conditions demanderont une nouvelle offre avec " +
                     "un nouvel accord de votre client. Définitif.";
             endingSubmit.textContent = draft ? "Supprimer le brouillon" : "Retirer l'offre";

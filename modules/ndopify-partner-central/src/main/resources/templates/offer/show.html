@@ -215,7 +215,8 @@
                             th:text="${offer.listingId}">3012</span>. L'offre reçue attend d'être transmise à votre
                         propriétaire.</p>
                     <p th:unless="${offer.receivedOfferUrl}">Envoyée à l'agent du bien le <span
-                            th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au propriétaire.</p>
+                            th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au propriétaire.
+                        Vous pouvez encore la retirer tant qu'elle n'est pas chez le propriétaire.</p>
                     <div class="mandate-panel__actions" th:if="${offer.receivedOfferUrl}">
                         <a class="btn btn--primary" data-offer-received th:href="@{${offer.receivedOfferUrl}}">Ouvrir
                             l'offre reçue</a>
@@ -733,8 +734,11 @@
                           aria-labelledby="withdraw-title">
                         <p th:if="${offer.state == 'signed'}">La signature de votre client tombera avec l'offre, et
                             d'autres conditions demanderont une nouvelle offre. Définitif.</p>
-                        <p th:unless="${offer.state == 'signed'}">Le lien de votre client ne permettra plus de la
-                            signer, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                        <p th:if="${offer.state == 'with-agent'}">L'agent du bien ne pourra plus la transmettre au
+                            propriétaire, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                        <p th:unless="${offer.state == 'signed' or offer.state == 'with-agent'}">Le lien de votre client
+                            ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre.
+                            Définitif.</p>
                         <div class="form__actions">
                             <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
                             <button type="submit" class="btn btn--danger">Retirer l'offre</button>

@@ -384,8 +384,18 @@ class OfferViewsTest {
         assertEquals(dateTime(forwarded), view.forwardedAt)
         assertFalse(view.forwardable)
         assertFalse(view.relayable)
-        assertFalse(view.withdrawable)
+        assertTrue(view.withdrawable)
         assertNull(view.reofferUrl)
+    }
+
+    @Test
+    fun `a with-agent offer is withdrawable`() {
+        assertTrue(handoff(withAgentOffer).withdrawable)
+    }
+
+    @Test
+    fun `a with-owner offer is not withdrawable`() {
+        assertFalse(handoff(withOwnerOffer).withdrawable)
     }
 
     @Test

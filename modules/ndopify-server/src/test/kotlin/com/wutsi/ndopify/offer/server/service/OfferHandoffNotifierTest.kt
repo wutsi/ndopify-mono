@@ -13,8 +13,10 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.server.bot.OfferForwardedBotlet
+import com.wutsi.ndopify.offer.server.bot.OfferWithdrawnBotlet
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.mail.OfferForwardedMailet
+import com.wutsi.ndopify.offer.server.mail.OfferWithdrawnMailet
 import com.wutsi.ndopify.party.server.domain.PartyEntity
 import com.wutsi.ndopify.platform.telegram.TelegramException
 import org.mockito.Mockito.verifyNoInteractions
@@ -23,15 +25,24 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * B's notification when an offer reaches him: Telegram when his chat is linked, by e-mail otherwise and on any failed
- * Telegram send. The notifier passes the offer untouched — no figure is added here.
+ * B's notification when an offer reaches him or is withdrawn: Telegram when his chat is linked, by e-mail otherwise and
+ * on any failed Telegram send. The notifier passes the offer untouched — no figure is added here.
  */
 class OfferHandoffNotifierTest {
     private val botlet = mock<OfferForwardedBotlet>()
     private val mailet = mock<OfferForwardedMailet>()
+    private val withdrawnBotlet = mock<OfferWithdrawnBotlet>()
+    private val withdrawnMailet = mock<OfferWithdrawnMailet>()
     private val telegramService = mock<AgentTelegramService>()
     private val customerService = mock<CustomerService>()
-    private val notifier = OfferHandoffNotifier(botlet, mailet, telegramService, customerService)
+    private val notifier = OfferHandoffNotifier(
+        botlet,
+        mailet,
+        withdrawnBotlet,
+        withdrawnMailet,
+        telegramService,
+        customerService,
+    )
 
     private val agent = AgentEntity(
         id = 30L,
@@ -84,5 +95,36 @@ class OfferHandoffNotifierTest {
         assertTrue(notifier.forwarded(offer))
 
         verify(mailet).send(offer, buyer, agent)
+    }
+
+    @Test
+    fun `a withdrawn offer e-mails an unlinked agent`() {
+        doReturn(null).whenever(telegramService).chatId(30L)
+
+        assertTrue(notifier.withdrawn(offer))
+
+        verify(withdrawnMailet).send(offer, agent)
+        verifyNoInteractions(withdrawnBotlet)
+    }
+
+    @Test
+    fun `a withdrawn offer messages a linked agent, not e-mailed`() {
+        doReturn(1000L).whenever(telegramService).chatId(30L)
+
+        assertTrue(notifier.withdrawn(offer))
+
+        verify(withdrawnBotlet).send(offer, agent, 1000L)
+        verifyNoInteractions(withdrawnMailet)
+    }
+
+    @Test
+    fun `a failed Telegram withdrawal falls back to the e-mail`() {
+        doReturn(1000L).whenever(telegramService).chatId(30L)
+        doThrow(TelegramException("Forbidden: bot was blocked by the user"))
+            .whenever(withdrawnBotlet).send(offer, agent, 1000L)
+
+        assertTrue(notifier.withdrawn(offer))
+
+        verify(withdrawnMailet).send(offer, agent)
     }
 }

@@ -187,10 +187,11 @@ object OfferViews {
     fun dateTime(date: Date, formatter: TenantFormatter): String = "${formatter.date(date)} à ${formatter.time(date)}"
 
     // An offer past its deadline is no longer withdrawable even before the expiry job closes it: ndopify-server
-    // refuses it (OFFER_NOT_WITHDRAWABLE), so the page doesn't offer it.
+    // refuses it (OFFER_NOT_WITHDRAWABLE), so the page doesn't offer it. A forwarded offer is still A's until B
+    // transmits it to the owner.
     private fun withdrawable(offer: Offer, now: Date): Boolean = when (offer.status) {
         OfferStatus.AWAITING_BUYER -> offer.deadline?.let { now.before(it) } ?: true
-        OfferStatus.BUYER_SIGNED -> true
+        OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT -> true
         else -> false
     }
 

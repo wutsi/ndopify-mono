@@ -824,6 +824,41 @@ class OfferTemplateTest {
     }
 
     @Test
+    fun `a with-agent offer keeps Retirer l'offre in the danger zone`() {
+        otherListingAgent()
+        withOffer(OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED))
+
+        val page = render(get("/offers/8002"))
+
+        val zone = page.selectFirst("section[data-offer-danger]")!!
+        assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
+        assertEquals("/offers/8002?withdraw=1#withdraw-title", zone.selectFirst("a[data-offer-withdraw]")?.attr("href"))
+        assertTrue(plain(page.selectFirst("[data-offer-panel]"))!!.contains("Vous pouvez encore la retirer"))
+
+        val form = render(get("/offers/8002").param("withdraw", "1"))
+            .selectFirst("form[data-offer-withdraw-form]")!!
+        assertEquals(
+            "L'agent du bien ne pourra plus la transmettre au propriétaire, et d'autres conditions demanderont une " +
+                "nouvelle offre. Définitif.",
+            plain(form.selectFirst("p")),
+        )
+    }
+
+    @Test
+    fun `a with-owner offer has no danger zone`() {
+        otherListingAgent()
+        withOffer(
+            OfferFixtures.SIGNED_OFFER.copy(
+                status = OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+            ),
+        )
+
+        assertNull(render(get("/offers/8002")).selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
     fun `the owner's refusal names its reason and Precisions, with a new offer on A's side`() {
         otherListingAgent()
         withOffer(

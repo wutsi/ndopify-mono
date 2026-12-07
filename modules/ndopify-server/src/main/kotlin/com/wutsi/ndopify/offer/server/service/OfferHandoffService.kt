@@ -238,6 +238,20 @@ class OfferHandoffService(
     }
 
     /**
+     * Tells B that the buyer's agent withdrew a forwarded offer, once the withdrawal is committed
+     * ([OfferHandoffNotifier]). Returns whether he was told: nothing for an unknown offer, one that never left A
+     * (`forwardedAt` null) or one no longer `WITHDRAWN`. Called with `TenantContext` set.
+     */
+    @Transactional
+    fun notifyWithdrawn(offerId: Long): Boolean {
+        val offer = dao.findById(offerId).orElse(null) ?: return false
+        if (offer.status != OfferStatus.WITHDRAWN || offer.forwardedAt == null) {
+            return false
+        }
+        return notifier.withdrawn(offer)
+    }
+
+    /**
      * E-mails the owner his offer's link, once the handoff is committed ([OfferTransmittedMailet]). Returns whether
      * it was sent: nothing for an unknown offer nor one no longer `WITH_OWNER`. Called with `TenantContext` set.
      */
