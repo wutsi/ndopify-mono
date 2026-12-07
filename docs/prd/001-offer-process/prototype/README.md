@@ -1609,7 +1609,9 @@ production template, test or `ndopify-server` file is touched by this prototype 
 page's signature card; PRD-001 §6 *Buyer signs*, 2026-12-07). The portal's contract page (`/sign`) shows the signer's
 details in a subtle blue card — the shipped `.signature` box around a `review` list (*Signataire*, *Date de
 signature*) — while the offer page drew them as a plain `review--reference` sheet instead. This delta makes the offer
-page's sign step carry the same card; nothing else changes:
+page's sign step carry the same card, on the page as the contract page draws it. The product owner's review corrected
+the wrapper: the section around the card is not a box either, so the four buyer-signing sections drop `.sign-block` and
+become the contract page's plain `.form`:
 
 - **The card.** `buyer-sign` (default, rental), `buyer-sign-sale`, `buyer-sign-error` and `buyer-refuse-error` render
   `<dl class="review signature" aria-label="Votre signature">` — the contract page's markup, from the served
@@ -1617,6 +1619,10 @@ page's sign step carry the same card; nothing else changes:
   offer page has no summary sheet above the card to carry the deadline, so the deadline stays its third row. The
   consent box, its hint, the error summary and the two actions (*Signer l'offre* / *Refuser l'offre*) keep their
   order and behaviour.
+- **No box.** Those four sections are `<section class="form" aria-labelledby=… data-consent-scope>`, not
+  `.sign-block`: the card, the consent box and the actions sit directly on the page, as the contract sign page's step
+  does, with `.form > * + *`'s `--space-4` rhythm and no border, fill or inset. The owner's *Votre décision*
+  (`owner-review`, `owner-review-sale`) and the `buyer-signed` proof keep their `.sign-block` card.
 - **The box.** `app.css` gains the shipped `.signature` rule of `esignature.css` (subtle fill, hairline, `md`/`xl`
   inset) as `dl.review.signature`. #543's proof blocks are `article.signature.card`, so their rules are scoped to
   `.signature.card`: a bare `.signature` box or a `.signature > * + *` row gap would repaint them (or the new card's
@@ -1626,9 +1632,9 @@ page's sign step carry the same card; nothing else changes:
   hairline, the date row, no trailing hairline, the same fill and inset — the shipped card's two-row look.
 
 **#599 states.** `offer-customer.html`: `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`,
-`buyer-refuse-error`. The owner's `owner-review` / `owner-review-sale` (still the `--reference` list), the closed
-states and `buyer-signed`'s proof are unchanged. No state is added, and there is no loading or empty state on this
-step.
+`buyer-refuse-error` — four plain form sections, no card. The owner's `owner-review` / `owner-review-sale` (still the
+`.sign-block` card and the `--reference` list), the closed states and `buyer-signed`'s `.sign-block` proof are
+unchanged. No state is added, and there is no loading or empty state on this step.
 
 **#599 journey and risk (UX-1, UX-2).** The flow is #515's: the buyer opens the e-mail link, proves his address by
 code, reads the offer sheet and its terms, then signs or refuses. The audience and voice are that slice's. The
@@ -1643,7 +1649,10 @@ for both actions, the narrow viewport and the no-JavaScript render.
 **#599 reuse (DS-1, DS-2).** The card is the shipped one, not a new component: the contract sign page's
 `dl.review.signature`, styled by the shipped `.signature` rule ported with the same tokens (`--space-2`, `--space-4`,
 `--color-border`, `--color-bg-subtle`) over the existing `review` anatomy (`review__item`, `review__term`,
-`review__value`). No colour, size, radius or spacing token is added; no `DESIGN.md` change.
+`review__value`). The wrapper is the existing `.form` (the contract page's sign step), not a new component, and the one
+rule the correction needs — `.form[data-consent-scope] { margin-top: var(--space-4) }` — restores the top gap the
+`.sign-block` card used to give, with an existing token. No colour, size, radius or spacing token is added; no
+`DESIGN.md` change.
 
 **#599 critique (UX-4).** `impeccable detect` ran on `offer-customer.html` and `app.css`: only the
 standing findings — *cramped padding* on `.review__item` (DESIGN.md's `md` block padding, the shipped card's own rows
@@ -1651,15 +1660,21 @@ among them), the primary button's 4.12:1 white-on-primary (the brand token DESIG
 *overused font* (Montserrat), the monospace `.hash` and the 13 px `.search-stats` line. No new finding. The
 390/768/1440 px pass rendered `buyer-sign` at 390, 768 and 1440 px, `buyer-sign-sale`, `buyer-sign-error`,
 `buyer-refuse-error`, `buyer-signed` and `owner-review` at 390 px, and `offer-b`'s *Signature* sections to confirm
-#543's proof blocks are untouched. The offer card spans the sign block's width, its rows put the term above the value
-at every width (the shipped card's anatomy), and the card, the consent box and the two actions fit 390 px with no
-horizontal scroll.
+#543's proof blocks are untouched. On the page, the four sections read as the contract page's step — heading, card,
+consent, actions — with no border or fill of their own; the card spans the column, its rows put the term above the
+value at every width (the shipped card's anatomy), and the card, the consent box and the two actions fit 390 px with no
+horizontal scroll. The owner's and the proof's cards are unchanged.
 
 **#599 assumptions.** (1) The deadline is the card's third row, as the brief decides: the offer page has no summary
 sheet above the card to carry it. (2) The prototype samples the three-row card on all four states; production renders
 two rows when the offer has no deadline. (3) The card keeps `aria-label="Votre signature"` exactly as the contract
 page's — the approved markup (PR #598) — even though the section's `h2` says the same words; the label names the
-group, it does not replace a control.
+group, it does not replace a control. (4) The wrapper is the product owner's correction: a signing section is not a
+card, so the four buyer sections are `.form` and only the blue card remains; the owner's decision and the signed proof
+are not signing moments and keep their card. (5) Dropping `.sign-block` also dropped its `margin-top`, which left the
+heading glued to the sheet's last line; `.form[data-consent-scope]` restores exactly that `--space-4` gap, on the four
+consent-gated forms only, with no new class or token. (6) The prototype-only *Prototype :* note under the actions keeps
+its position (it sat at the card's old edge too); it is review chrome, not product spacing.
 
 ---
 
@@ -2269,10 +2284,11 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
   stays last. Every state is pre-rendered, so the default works with JavaScript off.
 
 - **#599.** The signer details stay a real `<dl>`, its terms and values, grouped by `aria-label="Votre signature"`
-  under the block's `h2` and status badge. The card adds no focusable element, so the tab order is unchanged — the
-  consent box, then *Signer l'offre*, then *Refuser l'offre*. Its rows stack the term above the value at every width,
-  the fill is `--color-bg-subtle` with a `--color-border` keyline and `--color-fg` text on it (well above 4.5:1), and
-  the card's values wrap at 390 px. The four states are pre-rendered and the consent gate is the portal's
+  under the section's `h2` and status badge; the section is a `<section aria-labelledby>` with no card, so the heading
+  and the card's place in the reading order are unchanged. The card adds no focusable element, so the tab order is
+  unchanged — the consent box, then *Signer l'offre*, then *Refuser l'offre*. Its rows stack the term above the value at
+  every width, the fill is `--color-bg-subtle` with a `--color-border` keyline and `--color-fg` text on it (well above
+  4.5:1), and the card's values wrap at 390 px. The four states are pre-rendered and the consent gate is the portal's
   enhancement, so without JavaScript the card, the box and both actions render.
 
 **Personas walked (UX-5).** The distracted mobile user finds the entry point on the accepted match's card itself, one
@@ -2514,13 +2530,13 @@ prototype/
   mandate-listing.html          screen 5 — listing mandate, Suivi des correspondances (#596: one grouped section, each card with its newest offer, Ouvrir et transmettre in À faire, co-brokered cards, the closed offers list; #597: the section renamed, no content moved; empty, offers-unavailable, visits-unavailable, closed-empty, closed-offers-unavailable; #516: under-offer; #519: fall-through; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
   offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale; #552: to-send-own; #590: the refusal danger zone in every relayable state; #592: with-owner default, to-send fallback, denied, unknown, unavailable)
-  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view; #599: the sign step's signature card)
+  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view; #599: the sign step's signature card, on the page — the buyer sections are not a card)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   listing.html                  screen 12 — Partner Central listing page (#556: under-offer read-only lens and owner's lens; published and closed unchanged; locked, unavailable)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query + #596 co-brokerage line + #599 signature card
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query + #596 co-brokerage line + #599 signature card and the buyer sections' top gap
   assets/js/prototype.js        state switcher (review only; default works without it; hides the back link on a denied/unknown state)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)

@@ -1625,6 +1625,13 @@ dl.review.signature {
     font-size: var(--step-h3);
 }
 
+/* #599: the buyer-signing sections are not a card (product-owner correction, 2026-12-07) — they are the contract sign
+   page's plain form, so their top gap no longer comes from .sign-block's own margin-top; --space-4 is the page's
+   section rhythm. The consent-gated .form is exactly those four sections; every other .form keeps its own spacing. */
+.form[data-consent-scope] {
+    margin-top: var(--space-4);
+}
+
 .sign-actions {
     display: flex;
     flex-direction: column;
