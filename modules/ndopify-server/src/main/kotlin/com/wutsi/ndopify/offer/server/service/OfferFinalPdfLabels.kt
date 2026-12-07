@@ -10,6 +10,8 @@ import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
+import com.wutsi.ndopify.offer.server.mapper.OfferMapper
+import com.wutsi.ndopify.platform.qrcode.QrCodes
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
 import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
@@ -18,19 +20,23 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
+import java.util.Base64
 
 /**
  * Builds the final PDF's view ([OfferFinalPdfView]) from an answered offer: its frozen terms and the snapshot's
- * documents (never the mandate's live ones), the buyer's signature and the owner's answer. One document for both
- * customers: the owner's block is role-only ([OWNER_ROLE], a null legal name, and for a relayed refusal no
- * fingerprint and no agent named) — any owner field would leak to the buyer. Every date and amount goes through
- * the tenant's [TenantFormatter]; document figures are the snapshot [DocumentField]s keyed as Partner Central
- * shows them, with full amounts on the PDF.
+ * documents (never the mandate's live ones), the two parties with their legal names and e-mail addresses, the
+ * property's published description, the buyer's signature and the owner's answer. One document for both customers.
+ * Every date and amount goes through the tenant's [TenantFormatter]; document figures are the snapshot
+ * [DocumentField]s keyed as Partner Central shows them, with full amounts on the PDF. Each signature's QR code is
+ * built during rendering from [OfferMapper.verifyUrl] (a data URI, nothing fetched); a refusal, and a relayed
+ * refusal, carry none.
  */
 @Component
-class OfferFinalPdfLabels(private val locationService: LocationService) {
+class OfferFinalPdfLabels(
+    private val locationService: LocationService,
+    private val mapper: OfferMapper,
+) {
     companion object {
-        private const val OWNER_ROLE = "Le propriétaire du bien (identité non reproduite)"
         private const val BUYER_METHOD =
             "Signé électroniquement depuis le lien reçu par e-mail, après vérification par code."
         private const val OWNER_APPROVED_METHOD =
@@ -128,18 +134,23 @@ class OfferFinalPdfLabels(private val locationService: LocationService) {
             documentDate = formatter.date(owner.decidedAt),
             offerNumber = offer.number,
             listingType = if (sale) "Vente" else "Location",
-            propertyLine = propertyLine(listing),
-            buyerName = buyer.legalName,
-            ownerRole = OWNER_ROLE,
+            parties = parties(buyer, owner),
+            property = property(listing, sale, formatter),
             terms = terms(offer, sale, formatter),
             documents = documents.map { document(it, tenant, formatter) },
             hasDocuments = documents.isNotEmpty(),
-            buyerSignature = buyerSignature(buyer, formatter),
-            ownerSignature = ownerSignature(owner, formatter),
+            buyerSignature = buyerSignature(buyer, offer, tenant, formatter),
+            ownerSignature = ownerSignature(owner, offer, tenant, formatter),
             disclaimer = if (refused) DISCLAIMER_REFUSED else DISCLAIMER_APPROVED,
             documentsNote = DOCUMENTS_NOTE,
         )
     }
+
+    private fun parties(buyer: OfferSignatureEntity, owner: OfferSignatureEntity): List<OfferFinalPdfParty> =
+        listOf(
+            OfferFinalPdfParty("Acheteur", buyer.legalName.trim(), buyer.legalEmail.trim()),
+            OfferFinalPdfParty("Propriétaire", owner.legalName.trim(), owner.legalEmail.trim()),
+        )
 
     private fun terms(offer: OfferEntity, sale: Boolean, formatter: TenantFormatter): List<OfferFinalPdfRow> {
         val terms = mutableListOf<OfferFinalPdfRow>()
@@ -162,14 +173,43 @@ class OfferFinalPdfLabels(private val locationService: LocationService) {
     // The deposit, advance and lease term are numbers of months; a legacy 0 is none of them
     private fun months(value: Int?): String? = value?.takeIf { it > 0 }?.let { "$it mois" }
 
-    private fun propertyLine(listing: ListingEntity): String {
-        val title = listing.title?.ifBlank { null } ?: MandateMailLabels.propertyType(listing.propertyType)
+    private fun property(
+        listing: ListingEntity,
+        sale: Boolean,
+        formatter: TenantFormatter,
+    ): List<OfferFinalPdfRow> {
+        val rows = mutableListOf<OfferFinalPdfRow>()
+        listing.id?.let { rows += OfferFinalPdfRow("Annonce", "n° $it") }
+        (listing.title?.ifBlank { null } ?: MandateMailLabels.propertyType(listing.propertyType))
+            ?.let { rows += OfferFinalPdfRow("Titre", it) }
+        address(listing)?.let { rows += OfferFinalPdfRow("Adresse", it) }
+        rows += OfferFinalPdfRow(
+            if (sale) "Prix demandé" else "Loyer demandé",
+            MandateMailLabels.price(listing.price, listing.currencyCode, listing.pricePeriodicityType, formatter),
+        )
+        if (!sale) {
+            months(listing.advanceRent)?.let { rows += OfferFinalPdfRow("Avance", it) }
+            months(listing.securityDeposit)?.let { rows += OfferFinalPdfRow("Caution", it) }
+            months(listing.effectiveLeaseTerm())?.let { rows += OfferFinalPdfRow("Durée du bail", it) }
+        }
+        listing.availableFrom?.let { rows += OfferFinalPdfRow("Disponible le", formatter.date(it)) }
+        return rows
+    }
+
+    // The neighbourhood and city, then the landmark: null when none is known, so the row prints nothing
+    private fun address(listing: ListingEntity): String? {
         val place = listOfNotNull(
             listing.neighborhoodId?.let { locationService.findByIdOrNull(it)?.name?.ifBlank { null } },
             locationService.findByIdOrNull(listing.cityId)?.name?.ifBlank { null },
-        ).joinToString(", ").ifEmpty { null }
-        return listOfNotNull(title, place, listing.id?.let { "annonce n° $it" }).joinToString(" · ")
+        ).joinToString(", ").ifBlank { null }
+        val landmark = listing.landmark?.trim()?.ifBlank { null }?.let { "près de $it" }
+        return listOfNotNull(place, landmark).joinToString(" — ").ifBlank { null }
     }
+
+    // A data URI built while rendering from the signature's public check page: null without a hash or a portal URL
+    private fun qrCode(tenant: TenantEntity, offerId: Long, hash: String?): String? =
+        hash?.let { mapper.verifyUrl(tenant.eSignaturePortalUrl, offerId, it) }
+            ?.let { "data:image/png;base64," + Base64.getEncoder().encodeToString(QrCodes.png(it)) }
 
     private fun document(
         document: OfferDocument,
@@ -218,7 +258,12 @@ class OfferFinalPdfLabels(private val locationService: LocationService) {
         }
     }
 
-    private fun buyerSignature(buyer: OfferSignatureEntity, formatter: TenantFormatter): OfferFinalPdfSignature =
+    private fun buyerSignature(
+        buyer: OfferSignatureEntity,
+        offer: OfferEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+    ): OfferFinalPdfSignature =
         OfferFinalPdfSignature(
             label = "Accord de l'acheteur",
             legalName = buyer.legalName.ifBlank { null },
@@ -229,13 +274,20 @@ class OfferFinalPdfLabels(private val locationService: LocationService) {
             method = BUYER_METHOD,
             hash = buyer.signatureHash,
             relayed = false,
+            qrCodeDataUri = qrCode(tenant, offer.id ?: -1, buyer.signatureHash),
         )
 
-    private fun ownerSignature(owner: OfferSignatureEntity, formatter: TenantFormatter): OfferFinalPdfSignature {
+    private fun ownerSignature(
+        owner: OfferSignatureEntity,
+        offer: OfferEntity,
+        tenant: TenantEntity,
+        formatter: TenantFormatter,
+    ): OfferFinalPdfSignature {
         val refused = owner.decision == OfferSignatureDecision.REFUSED
+        val hash = if (!refused) owner.signatureHash else null
         return OfferFinalPdfSignature(
             label = "Décision du propriétaire",
-            legalName = null, // Role only: the owner's identity never prints, on either customer's copy
+            legalName = null, // The owner is named in the Parties section; the signature block repeats no name
             decision = when (owner.decision) {
                 OfferSignatureDecision.SIGNED -> "Approuvée"
                 OfferSignatureDecision.REFUSED -> "Refusée"
@@ -249,8 +301,9 @@ class OfferFinalPdfLabels(private val locationService: LocationService) {
                 refused -> OWNER_REFUSED_METHOD
                 else -> OWNER_APPROVED_METHOD
             },
-            hash = if (!refused) owner.signatureHash else null,
+            hash = hash,
             relayed = owner.relayed,
+            qrCodeDataUri = qrCode(tenant, offer.id ?: -1, hash),
         )
     }
 }
