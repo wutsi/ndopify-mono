@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add `ndopify-cli`, a plain Kotlin/JVM operator CLI packaged as `target/ndopify.jar`, whose bare invocation reports the CLI version, the configured `ndopify-server` URL and whether an API key is present — as JSON on stdout, or as three human lines with `--pretty` — and stops a bad configuration with one line on stderr and exit 1.
+**Goal:** Add `ndopify-cli`, a plain Kotlin/JVM operator CLI packaged as `target/ndopify.jar`, published as a rolling release asset and installed with one command, whose bare invocation reports the CLI version, the configured `ndopify-server` URL and whether an API key is present — as JSON on stdout, or as three human lines with `--pretty` — and stops a bad configuration with one line on stderr and exit 1.
 
-**Architecture:** A new application module, `modules/ndopify-cli`, with no Spring context and no database. `ConfigReader` validates the two environment values into a `CliConfig` that carries only the server URL and a key-presence boolean. `Check` renders that value as compact JSON or three human lines. `Main.run` parses the one `--pretty` flag, dispatches the check and maps failures to one stderr line and exit 1; a thin `main` exits with its code. The parent-managed shade plugin packages the module as `target/ndopify.jar` with `Main-Class` and `Implementation-Version`; `bin/ndopify` launches that jar.
+**Architecture:** A new application module, `modules/ndopify-cli`, with no Spring context and no database. `ConfigReader` validates the two environment values into a `CliConfig` that carries only the server URL and a key-presence boolean. `Check` renders that value as compact JSON or three human lines. `Main.run` parses the one `--pretty` flag, dispatches the check and maps failures to one stderr line and exit 1; a thin `main` exits with its code. The parent-managed shade plugin packages the module as `target/ndopify.jar` with `Main-Class` and `Implementation-Version`; `bin/ndopify` launches that jar. `install.sh` downloads the rolling release archive and installs the jar and launcher under `~/.local`, and the module README shows the single `curl … | sh` command that runs it.
 
 **Tech Stack:** Kotlin 2.3.10, JDK 25, Maven (Spring Boot parent), Jackson `ObjectMapper` (inherited from the root POM), `kotlin.test`; no Spring context, no MySQL, no new runtime dependency.
 
@@ -16,15 +16,17 @@
 - **Configuration contract:** `NDOPIFY_SERVER_URL` is required, trimmed, and must be an absolute `http` or `https` URL with a host; `NDOPIFY_API_KEY` is optional, and unset or blank means not configured. The key's value is read only to decide presence and is never retained in `CliConfig`, printed, logged or put in an error (AC-3, AC-5).
 - **Output contract:** default stdout is one compact JSON object with exactly the keys `version`, `serverUrl`, `apiKeyConfigured`, in that order. `--pretty` stdout is exactly three lines: `ndopify <version>`, `server: <url>`, `api key: configured|not configured`. No ANSI colour in either form.
 - **Errors and exit codes:** a configuration or usage error writes exactly one line to stderr, prefixed `ndopify: `, leaves stdout empty, prints no stack trace, and exits 1. Success exits 0. No prompt, no pager, no stdin read (AC-5, AC-6).
-- **Messages (copy verbatim):** `missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL`; `invalid NDOPIFY_SERVER_URL: expected an absolute http(s) URL`; `unknown option: <args joined by a space>`; the launcher's `ndopify.jar not found next to this script, in ../lib/ndopify or in ../target`.
+- **Messages (copy verbatim):** `missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL`; `invalid NDOPIFY_SERVER_URL: expected an absolute http(s) URL`; `unknown option: <args joined by a space>`; the launcher's `ndopify.jar not found next to this script, in ../lib/ndopify or in ../target`; the installer's `curl is required`, `tar is required`, `could not download <url>`, `could not unpack the CLI archive`, `add <dir> to PATH`, and `installed in <dir>`.
 - **Version:** read from the jar manifest's `Implementation-Version`; a classpath run reports `dev` (AC-2).
 - **No new abstraction or dependency:** hand-parse the one flag; no CLI framework, subcommand registry, config file, `--help`, shell completion or colour support (KISS-1, YAGNI-1).
-- **Packaging:** the parent-managed shade plugin produces `target/ndopify.jar` with `Main-Class: com.wutsi.ndopify.cli.MainKt` and the Maven version in `Implementation-Version`; `createDependencyReducedPom` is false; `bin/ndopify` finds the jar beside itself, in `../lib/ndopify` or in `../target` (AC-1).
-- **CI:** `ndopify-cli-pr.yml` builds and verifies the module and reports JaCoCo; `ndopify-cli-main.yml` builds it, uploads `target/ndopify.jar`, and commits `.github/badges/ndopify-cli-jacoco.svg`. No deployment job (AC-7).
-- **Docs:** the root README and `CLAUDE.md` list the module; root `CLAUDE.md` stays at or below 12,000 bytes; `.claude/project-profile.md` maps `ndopify-cli` to the `cli` story-title prefix; the module has a README and a `CLAUDE.md`. `PRODUCT.md` is untouched: #609 defers the operator persona (PRD-002 §9 OQ1) (AC-8, DOC-3, DOC-7).
-- **Tests:** `kotlin.test` assertions, plain unit tests with no Spring context, synthetic fixtures only (TDD-3, PRIV-19). Assert through `ConfigReader.read`, `Check.json`/`Check.pretty` and `Main.run`.
-- **Rule IDs this change commits to:** `SOC-1`, `SOC-2`, `DRY-1`, `KISS-1`, `KISS-5`, `TDD-1`, `TDD-2`, `TDD-3`, `YAGNI-1`, `YAGNI-2`, `DOC-2`, `DOC-3`, `DOC-7`, `BIND-1`, `API-1`, `API-3`, `SEC-4`, `SEC-5`, `TRUST-5`, `OPS-19`, `PRIV-2`, `PRIV-19`.
-- **Verification:** `mvn -q -s settings.xml --non-recursive install` at the root, then `cd modules/ndopify-cli && mvn -s ../../settings.xml verify`; `python3 .github/tools/check_agents.py` at the root.
+- **Packaging:** the parent-managed shade plugin produces `target/ndopify.jar` with `Main-Class: com.wutsi.ndopify.cli.MainKt` and the Maven version in `Implementation-Version`; `createDependencyReducedPom` is false; `bin/ndopify` finds the jar beside itself, in `../lib/ndopify` or in `../target`. The main workflow packages `target/ndopify-cli.tar.gz` with `ndopify.jar` and `ndopify` at its root (AC-1).
+- **One-line install:** `ndopify-cli-main.yml` publishes a rolling prerelease tagged `ndopify-cli-latest` with `ndopify-cli.tar.gz`. `modules/ndopify-cli/install.sh` downloads it with `curl --connect-timeout 10 --max-time 300`, extracts it to a temporary directory, installs the jar to `${NDOPIFY_PREFIX:-$HOME/.local}/lib/ndopify/ndopify.jar` and the launcher to `${NDOPIFY_PREFIX:-$HOME/.local}/bin/ndopify`, and prints one line when the bin directory is not on `PATH`. The README's *Install* section is exactly `curl -fsSL https://raw.githubusercontent.com/wutsi/ndopify-mono/main/modules/ndopify-cli/install.sh | sh` (AC-9).
+- **Installer test seam:** `NDOPIFY_CLI_URL` overrides the archive URL and `NDOPIFY_PREFIX` the install root, for tests; the operator path uses the fixed GitHub release URL and `$HOME/.local`. Both are environment values, never flags.
+- **CI:** `ndopify-cli-pr.yml` builds and verifies the module, reports JaCoCo and runs the installer against a locally built `target/ndopify-cli.tar.gz`; `ndopify-cli-main.yml` builds it, packages the archive, creates or updates the `ndopify-cli-latest` prerelease with it, and commits `.github/badges/ndopify-cli-jacoco.svg`. No deployment job (AC-7).
+- **Docs:** the root README and `CLAUDE.md` list the module; root `CLAUDE.md` stays at or below 12,000 bytes; `.claude/project-profile.md` maps `ndopify-cli` to the `cli` story-title prefix; the module has a README and a `CLAUDE.md`, and the README's *Install* section is the single command above. `PRODUCT.md` is untouched: #609 defers the operator persona (PRD-002 §9 OQ1) (AC-8, DOC-3, DOC-7).
+- **Tests:** `kotlin.test` assertions, plain unit tests with no Spring context, synthetic fixtures only (TDD-3, PRIV-19). Assert through `ConfigReader.read`, `Check.json`/`Check.pretty` and `Main.run`; the installer test is a shell check against a local `file://` archive, with no network.
+- **Rule IDs this change commits to:** `SOC-1`, `SOC-2`, `DRY-1`, `KISS-1`, `KISS-5`, `TDD-1`, `TDD-2`, `TDD-3`, `YAGNI-1`, `YAGNI-2`, `DOC-2`, `DOC-3`, `DOC-7`, `BIND-1`, `API-1`, `API-3`, `SEC-4`, `SEC-5`, `SEC-6`, `TRUST-5`, `OPS-1`, `OPS-19`, `PRIV-2`, `PRIV-19`.
+- **Verification:** `mvn -q -s settings.xml --non-recursive install` at the root, then `cd modules/ndopify-cli && mvn -s ../../settings.xml verify`; the installer test in Task 5; `python3 .github/tools/check_agents.py` at the root.
 
 ## Review Focus
 
@@ -32,10 +34,13 @@
 - **stdout polluted on failure or a zero exit on a bad configuration.** Shells will pipe stdout into `jq`. A stray `println` or a swallowed `run` result breaks that. Task 3 asserts stdout is empty, stderr is one line and the exit is 1 for both a bad configuration and an unknown option.
 - **A bad base URL accepted.** `java.net.URI` accepts relative strings, `ftp:` and host-less values. Task 1 covers missing, blank, relative, non-http and host-less inputs; the check order is missing first, then malformed.
 - **The packaged jar losing its entry point or version.** A shade configuration that misses `${start-class}`, or a manifest transformer that drops `Implementation-Version`, runs the wrong class or reports `dev`. Task 4 runs the built jar and greps its manifest.
-- **The launcher's jar path.** `bin/ndopify` must work from the checkout, from a direct install and from the documented `~/.local/bin` + `~/.local/lib/ndopify` install, and its missing-jar path must be one line and exit 1. Task 4 exercises both paths.
-- **Scope creep.** Subcommands, `--help`, colour, a config file, a CLI framework, key validation, server reachability and any read belong to #611/#612; a diff that adds them is out of this slice.
+- **The launcher's jar path.** `bin/ndopify` must work from the checkout, from a direct install and from the installer's `~/.local/bin` + `~/.local/lib/ndopify` shape, and its missing-jar path must be one line and exit 1. Tasks 4 and 5 exercise both paths.
+- **The one-line install pointing at the wrong artifact.** The README command must fetch `install.sh` from `main`, and the script must fetch the `ndopify-cli-latest` release's `ndopify-cli.tar.gz`, not a workflow artifact or a source checkout. Task 6 publishes exactly that asset; Task 7 writes exactly that command.
+- **The installer failing partway or writing outside its prefix.** It downloads to a `mktemp` directory, installs only under `${NDOPIFY_PREFIX:-$HOME/.local}`, prints one line on a download/extraction failure, and never edits a shell profile. Task 5 tests it with `NDOPIFY_CLI_URL=file://…` and a temporary `NDOPIFY_PREFIX`.
+- **The README still requiring a build.** A README install section that says "build, then copy" is not the one-line install AC-9 requires. Task 7 shows one command block and nothing to build.
+- **Scope creep.** Subcommands, `--help`, colour, a config file, a CLI framework, key validation, server reachability, any read and package managers/checksums belong to #611/#612 or later; a diff that adds them is out of this slice.
 - **The root document budget.** The module line in `CLAUDE.md` would exceed 12,000 bytes unless the same edit prunes the module paragraph; `check_agents.py` is the gate.
-- **CI path filters and the badge filename.** The workflows must trigger on `modules/ndopify-cli/**` and their own file, and the badge name must be exactly `ndopify-cli-jacoco.svg` for the README link.
+- **CI path filters, the release asset and the badge filename.** The workflows must trigger on `modules/ndopify-cli/**` and their own file, the main workflow must publish `ndopify-cli.tar.gz` to `ndopify-cli-latest`, and the badge name must be exactly `ndopify-cli-jacoco.svg` for the README link.
 
 ## File Structure
 
@@ -50,7 +55,8 @@
 - `modules/ndopify-cli/src/test/kotlin/com/wutsi/ndopify/cli/VersionTest.kt`
 - `modules/ndopify-cli/src/test/kotlin/com/wutsi/ndopify/cli/MainTest.kt`
 - `modules/ndopify-cli/bin/ndopify` — the POSIX launcher (executable).
-- `modules/ndopify-cli/README.md` — purpose, install, configuration, output and build/test.
+- `modules/ndopify-cli/install.sh` — the one-command installer (executable).
+- `modules/ndopify-cli/README.md` — purpose, the one-line install, configuration, output and build/test.
 - `modules/ndopify-cli/CLAUDE.md` — the module's conventions and rules.
 - `.github/workflows/ndopify-cli-pr.yml`
 - `.github/workflows/ndopify-cli-main.yml`
@@ -527,7 +533,7 @@ fi
 test ! -s /tmp/ndopify-out
 grep -qx 'ndopify: missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL' /tmp/ndopify-err
 ```
-Expected: no output, both checks pass. Then copy `bin/ndopify` to an empty temporary directory and run it; expect the one-line `ndopify: ndopify.jar not found next to this script, in ../lib/ndopify or in ../target` error and exit 1. Finally, create `~/.local/bin` and `~/.local/lib/ndopify`, copy `target/ndopify.jar` to `~/.local/lib/ndopify/ndopify.jar`, copy `bin/ndopify` to `~/.local/bin/ndopify`, and run it; expect the JSON check. This is the documented install shape Task 6 records.
+Expected: no output, both checks pass. Then copy `bin/ndopify` to an empty temporary directory and run it; expect the one-line `ndopify: ndopify.jar not found next to this script, in ../lib/ndopify or in ../target` error and exit 1. Finally, create `~/.local/bin` and `~/.local/lib/ndopify`, copy `target/ndopify.jar` to `~/.local/lib/ndopify/ndopify.jar`, copy `bin/ndopify` to `~/.local/bin/ndopify`, and run it; expect the JSON check. This is the shape the installer in Task 5 writes.
 
 - [ ] **Step 7: Commit**
 
@@ -538,15 +544,105 @@ git commit -m "build(cli): package the CLI as an executable jar" -m "Refs #610"
 
 ---
 
-### Task 5: Add the CI workflows
+### Task 5: Install the CLI with one command
+
+**Files:**
+- Create: `modules/ndopify-cli/install.sh` (mode 755)
+- Test: a local archive built from Task 4's `target/ndopify.jar` and `bin/ndopify`
+
+**Interfaces:**
+- Consumes: `target/ndopify.jar` and `bin/ndopify` from Task 4.
+- Produces: `install.sh` with `NDOPIFY_CLI_URL` (default the `ndopify-cli-latest` release asset) and `NDOPIFY_PREFIX` (default `$HOME/.local`); it installs `$prefix/lib/ndopify/ndopify.jar` and `$prefix/bin/ndopify`.
+
+- [ ] **Step 1: Create the installer**
+
+`modules/ndopify-cli/install.sh`:
+
+```sh
+#!/usr/bin/env sh
+set -eu
+
+url="${NDOPIFY_CLI_URL:-https://github.com/wutsi/ndopify-mono/releases/download/ndopify-cli-latest/ndopify-cli.tar.gz}"
+prefix="${NDOPIFY_PREFIX:-$HOME/.local}"
+lib="$prefix/lib/ndopify"
+bin="$prefix/bin"
+
+command -v curl >/dev/null 2>&1 || { echo "ndopify: curl is required" >&2; exit 1; }
+command -v tar >/dev/null 2>&1 || { echo "ndopify: tar is required" >&2; exit 1; }
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if ! curl -fsSL --connect-timeout 10 --max-time 300 "$url" -o "$tmp/ndopify-cli.tar.gz"; then
+    echo "ndopify: could not download $url" >&2
+    exit 1
+fi
+if ! tar -xzf "$tmp/ndopify-cli.tar.gz" -C "$tmp"; then
+    echo "ndopify: could not unpack the CLI archive" >&2
+    exit 1
+fi
+
+install -d "$lib" "$bin"
+install -m 644 "$tmp/ndopify.jar" "$lib/ndopify.jar"
+install -m 755 "$tmp/ndopify" "$bin/ndopify"
+
+case ":$PATH:" in
+    *":$bin:"*) ;;
+    *) echo "ndopify: add $bin to PATH" >&2 ;;
+esac
+echo "ndopify: installed in $bin"
+```
+
+Run `chmod 755 modules/ndopify-cli/install.sh`.
+
+- [ ] **Step 2: Run the installer against a local archive**
+
+```bash
+cd modules/ndopify-cli
+mvn -q -s ../../settings.xml package
+mkdir -p target/dist
+cp target/ndopify.jar target/dist/ndopify.jar
+cp bin/ndopify target/dist/ndopify
+tar -czf target/ndopify-cli.tar.gz -C target/dist ndopify.jar ndopify
+
+prefix=$(mktemp -d)
+NDOPIFY_CLI_URL="file://$PWD/target/ndopify-cli.tar.gz" NDOPIFY_PREFIX="$prefix" sh install.sh
+NDOPIFY_SERVER_URL=https://api.example.com "$prefix/bin/ndopify"
+```
+Expected: `ndopify: installed in <prefix>/bin` (plus the `add <prefix>/bin to PATH` warning, since a `mktemp` directory is not on `PATH`) and the JSON check.
+
+- [ ] **Step 3: Verify the installer's failure path**
+
+```bash
+cd modules/ndopify-cli
+prefix=$(mktemp -d)
+if NDOPIFY_CLI_URL=file:///does/not/exist NDOPIFY_PREFIX="$prefix" sh install.sh >/tmp/ndopify-install-out 2>/tmp/ndopify-install-err; then
+  echo "expected a non-zero exit" >&2
+  exit 1
+fi
+grep -q '^ndopify: could not download ' /tmp/ndopify-install-err
+test ! -e "$prefix/bin/ndopify"
+```
+Expected: one line on stderr, no launcher installed.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add modules/ndopify-cli/install.sh
+git commit -m "feat(cli): install the CLI with one command" -m "Refs #610"
+```
+
+---
+
+### Task 6: Add the CI workflows
 
 **Files:**
 - Create: `.github/workflows/ndopify-cli-pr.yml`
 - Create: `.github/workflows/ndopify-cli-main.yml`
 
 **Interfaces:**
-- Consumes: the module build from Task 4.
-- Produces: a pull-request check that runs `mvn verify` and reports JaCoCo, and a `main` workflow that uploads `target/ndopify.jar` and commits `.github/badges/ndopify-cli-jacoco.svg`.
+- Consumes: the module build from Task 4 and the installer from Task 5.
+- Produces: a pull-request check that runs `mvn verify`, reports JaCoCo and runs the installer against a local archive; a `main` workflow that packages `target/ndopify-cli.tar.gz`, publishes or updates the `ndopify-cli-latest` prerelease with it, and commits `.github/badges/ndopify-cli-jacoco.svg`.
 
 - [ ] **Step 1: Create the pull-request workflow**
 
@@ -579,6 +675,16 @@ jobs:
                     mvn -q -s settings.xml --non-recursive install
                     cd modules/ndopify-cli
                     mvn -q -s ../../settings.xml verify
+            -   name: Test the installer
+                run: |
+                    cd modules/ndopify-cli
+                    mkdir -p target/dist
+                    cp target/ndopify.jar target/dist/ndopify.jar
+                    cp bin/ndopify target/dist/ndopify
+                    tar -czf target/ndopify-cli.tar.gz -C target/dist ndopify.jar ndopify
+                    prefix="$RUNNER_TEMP/ndopify-cli"
+                    NDOPIFY_CLI_URL="file://$PWD/target/ndopify-cli.tar.gz" NDOPIFY_PREFIX="$prefix" sh install.sh
+                    NDOPIFY_SERVER_URL=https://api.example.com "$prefix/bin/ndopify" | grep -q '"apiKeyConfigured":false'
             -   name: Add coverage to PR
                 id: jacoco
                 uses: madrapps/jacoco-report@v1.8.0
@@ -631,11 +737,26 @@ jobs:
                     mvn -q -s settings.xml --non-recursive install
                     cd modules/ndopify-cli
                     mvn -q -s ../../settings.xml verify
+            -   name: Package the install archive
+                run: |
+                    cd modules/ndopify-cli
+                    mkdir -p target/dist
+                    cp target/ndopify.jar target/dist/ndopify.jar
+                    cp bin/ndopify target/dist/ndopify
+                    tar -czf target/ndopify-cli.tar.gz -C target/dist ndopify.jar ndopify
             -   name: Upload the CLI
                 uses: actions/upload-artifact@v7
                 with:
                     name: ndopify-cli
-                    path: modules/ndopify-cli/target/ndopify.jar
+                    path: modules/ndopify-cli/target/ndopify-cli.tar.gz
+            -   name: Publish the rolling release
+                env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                run: |
+                    gh release view ndopify-cli-latest >/dev/null 2>&1 || \
+                      gh release create ndopify-cli-latest --prerelease --title "Operator CLI (latest)" \
+                        --notes "Rolling build of the operator CLI from main."
+                    gh release upload ndopify-cli-latest modules/ndopify-cli/target/ndopify-cli.tar.gz --clobber
             -   name: Upload JaCoCo Report
                 uses: actions/upload-artifact@v7
                 with:
@@ -666,18 +787,18 @@ Run:
 ruby -ryaml -e 'ARGV.each { |path| YAML.load_file(path); puts "ok #{path}" }' \
   .github/workflows/ndopify-cli-pr.yml .github/workflows/ndopify-cli-main.yml
 ```
-Expected: `ok` for both files. If Ruby is unavailable, `python3 -c "import yaml, sys; [yaml.safe_load(open(p)) for p in sys.argv[1:]]" ...` is the fallback. Also grep both files for `modules/ndopify-cli/**`, `ndopify-cli-jacoco.svg` and the absence of a `deploy` job.
+Expected: `ok` for both files. If Ruby is unavailable, `python3 -c "import yaml, sys; [yaml.safe_load(open(p)) for p in sys.argv[1:]]" ...` is the fallback. Also grep the pull-request workflow for `install.sh`, both files for `modules/ndopify-cli/**` and `ndopify-cli-jacoco.svg`, the main workflow for `ndopify-cli-latest` and `ndopify-cli.tar.gz`, and confirm the main workflow has no `deploy` job.
 
 - [ ] **Step 4: Commit**
 
 ```bash
 git add .github/workflows/ndopify-cli-pr.yml .github/workflows/ndopify-cli-main.yml
-git commit -m "ci(cli): build and publish the CLI" -m "Refs #610"
+git commit -m "ci(cli): publish the one-line install" -m "Refs #610"
 ```
 
 ---
 
-### Task 6: Document the module and keep the root docs within budget
+### Task 7: Document the module and keep the root docs within budget
 
 **Files:**
 - Create: `modules/ndopify-cli/README.md`
@@ -687,19 +808,22 @@ git commit -m "ci(cli): build and publish the CLI" -m "Refs #610"
 - Modify: `.claude/project-profile.md`
 
 **Interfaces:**
-- Consumes: the build and output contract from Tasks 1–4.
+- Consumes: the build, output and install contract from Tasks 1–6.
 - Produces: the install/configuration/output documentation and the repository module index.
 
 - [ ] **Step 1: Write the module README**
 
 Include the three CI badges (main, pull_request, JaCoCo at `.github/badges/ndopify-cli-jacoco.svg`), a one-paragraph purpose (operator investigation CLI, no Spring, no database, no tenant reads in this slice), and:
 
-- **Build:** `cd modules/ndopify-cli && mvn -s ../../settings.xml package`; the jar is `target/ndopify.jar`.
-- **Install:** `install -d ~/.local/bin ~/.local/lib/ndopify`, install `target/ndopify.jar` as `~/.local/lib/ndopify/ndopify.jar` and `bin/ndopify` as `~/.local/bin/ndopify`; the launcher finds the jar in `~/.local/lib/ndopify`.
+- **Install:** one command block and nothing to build:
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/wutsi/ndopify-mono/main/modules/ndopify-cli/install.sh | sh
+  ```
+  Explain that it installs `ndopify` to `~/.local/bin` and its jar to `~/.local/lib/ndopify`, needs `curl` and `tar`, and that `~/.local/bin` must be on `PATH`.
 - **Configuration:** `NDOPIFY_SERVER_URL` (required; absolute http(s) URL) and `NDOPIFY_API_KEY` (optional; presence only in this slice).
 - **Usage:** `ndopify` (compact JSON) and `ndopify --pretty` (three lines); a bad configuration writes one line to stderr and exits 1; no prompt, pager or colour.
 - **Output:** the JSON keys `version`, `serverUrl`, `apiKeyConfigured`; the pretty lines `ndopify <version>`, `server: <url>`, `api key: configured|not configured`.
-- **Tests:** `cd modules/ndopify-cli && mvn -s ../../settings.xml verify`.
+- **Build & test (contributors):** `cd modules/ndopify-cli && mvn -s ../../settings.xml verify`; `mvn package` writes `target/ndopify.jar`.
 
 - [ ] **Step 2: Write the module `CLAUDE.md`**
 
@@ -709,6 +833,7 @@ State the module's conventions only, under the 16,000-byte module budget:
 - Configuration comes from `NDOPIFY_SERVER_URL` and `NDOPIFY_API_KEY` only; never a file, a flag or a default that hides a missing server URL.
 - Never retain, print, log or put the key's value in an error; report presence only.
 - stdout carries the command's data, stderr one-line errors, exit 0 on success and 1 on failure; no prompt, pager or colour.
+- The README's *Install* section is one command; `install.sh` reads the `ndopify-cli-latest` release's `ndopify-cli.tar.gz`, installs under `${NDOPIFY_PREFIX:-$HOME/.local}`, and never edits a shell profile. Keep `install.sh`, the main workflow's archive name and the README command in sync.
 - `mvn verify` is the gate; `mvn package` writes `target/ndopify.jar`; tests are plain unit tests with `kotlin.test`.
 
 - [ ] **Step 3: Update the root README**
@@ -716,7 +841,7 @@ State the module's conventions only, under the 16,000-byte module budget:
 Change `Early-stage. Six modules exist today` to `Early-stage. Seven modules exist today` and add to the module table:
 
 ```markdown
-| [ndopify-cli](modules/ndopify-cli)                         | Operator investigation CLI (Kotlin, no Spring): a local configuration check today, read-only searches and reads in the next slices; packaged as an executable jar |
+| [ndopify-cli](modules/ndopify-cli)                         | Operator investigation CLI (Kotlin, no Spring): a local configuration check today, read-only searches and reads in the next slices; installed with one command, packaged as an executable jar |
 ```
 
 - [ ] **Step 4: Update the root `CLAUDE.md` within its budget**
@@ -761,12 +886,14 @@ Run:
 wc -c CLAUDE.md
 python3 .github/tools/check_agents.py
 grep -n 'ndopify-cli' README.md CLAUDE.md .claude/project-profile.md modules/ndopify-cli/README.md modules/ndopify-cli/CLAUDE.md
+grep -q 'raw.githubusercontent.com/wutsi/ndopify-mono/main/modules/ndopify-cli/install.sh' modules/ndopify-cli/README.md
+grep -q 'releases/download/ndopify-cli-latest/ndopify-cli.tar.gz' modules/ndopify-cli/install.sh
 ```
-Expected: `CLAUDE.md` is at most 12,000 bytes, `check_agents.py` prints no findings, and each file names the module. Also run `cd modules/ndopify-cli && mvn -s ../../settings.xml verify` once more.
+Expected: `CLAUDE.md` is at most 12,000 bytes, `check_agents.py` prints no findings, each file names the module, the README's install section contains the single `raw.githubusercontent.com` command, and `install.sh` contains the `ndopify-cli-latest` archive URL. Also run `cd modules/ndopify-cli && mvn -s ../../settings.xml verify` once more.
 
 - [ ] **Step 7: Commit**
 
 ```bash
 git add modules/ndopify-cli/README.md modules/ndopify-cli/CLAUDE.md README.md CLAUDE.md .claude/project-profile.md
-git commit -m "docs(cli): document the operator CLI" -m "Refs #610"
+git commit -m "docs(cli): document the one-line install" -m "Refs #610"
 ```
