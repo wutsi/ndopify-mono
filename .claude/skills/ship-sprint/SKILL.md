@@ -130,14 +130,15 @@ and the input of the resource locks.
   Two stories run together only when they share no lock: at most one story touching `ndopify-server`, at most one
   touching a shared module, `version_file` or `.github/workflows/` — a story may take both, and a story that takes no
   lock runs beside anything. Two stories may share any other module: their merges are serial, so an overlap surfaces
-  as a merge conflict in the second one, and the deployer stops on it instead of guessing — `MEMORY.md` included,
-  where the *Memory* section of `CLAUDE.md` says to keep both lesson lines.
+  as a merge conflict in the second one. The deployer resolves it when every conflicted file is mechanical (at most
+  twice) and sends the PR back to review, or hands it to that story's author — `MEMORY.md` included, where both lesson
+  lines are kept.
 - **One merge child at most.** A staged pull request is merged by its own `merge <pr-number>` child, dispatched only
   when no other merge child is running. It is not a lane and does not count against the lane cap; a merge child builds
   nothing locally — the deployer only merges and watches CI. The lanes keep running while a merge does. Merges go in
   approval order: a story is dispatched only once its blockers are closed, so its branch already carries them and
   approval order never inverts the queue.
-- **A lane is free again when its child reports `staged`, `done`, `gate` or `blocked`**; a staged story does not
+- **A lane is free again when its child reports `staged`, `done`, `gate`, `blocked` or `handoff`**; a staged story does not
   occupy its lane, and neither does one that finished — both release their locks. A shared story has already pushed
   its library release and version bump to the default branch by the time it stages — its pull request carries only
   the consumers — so the next shared story branches from them. A gated child is paused, occupies no lane, and keeps
@@ -209,7 +210,7 @@ Only when no other merge child is running:
 Run the `merge <pr-number>` mode of the `story` skill in <repository path>. End your final message with exactly:
 
 SPRINT-MERGE: #<pr>
-OUTCOME: done|gate|blocked
+OUTCOME: done|handoff|gate|blocked
 STATUS: <board status>|-
 NOTES: <one or more lines>
 ```
@@ -234,6 +235,7 @@ NOTES: <one or more lines>
 | lane `gate` | show `NOTES` labelled with its story id — several lanes can gate at once, so label each — wait for the answer, send it to that lane's session, wait again |
 | lane `blocked` | record the reason, stop the run; when the reason is an unmerged story prerequisite, name the exact `gh issue edit <story> --add-blocked-by <blocker>` command and record it in the run file |
 | merge `done`, `STATUS` is `tracker.statuses.in_testing` | record it, drop it from the merge queue, dispatch the next merge or story |
+| merge `handoff` — a mechanical conflict resolved, or one handed to the author | record it, drop the PR from the merge queue, dispatch a lane (`ship <id> --to-review`) for that story when its locks are free; `NOTES` says `review <pr>` or `implement <id>` |
 | merge `blocked` — red deployment, refused merge, surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
 | missing, unreadable or no contract block | stop; never guess |
 
