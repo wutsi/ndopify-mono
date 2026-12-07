@@ -11,6 +11,7 @@ import com.wutsi.ndopify.offer.dto.OfferDocument
 import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.Money
@@ -147,6 +148,39 @@ class NdOfferClientTest {
         server.verify()
         assertEquals(listOf(8002L, 8001L), found.map { it.id })
         assertEquals(listOf(9008L, 9007L), found.map { it.matchId })
+    }
+
+    @Test
+    fun home() {
+        val received = OfferSummary(id = 8003, number = "OFF-2026-000051", mandateId = 301, listingId = 3012, status = OfferStatus.WITH_AGENT)
+        val sent = OfferSummary(id = 8002, number = "OFF-2026-000042", mandateId = 204, listingId = 3012, status = OfferStatus.DRAFT)
+        server.expect(requestTo("http://localhost:8080/v1/offers/home?agent-id=20"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(
+                withSuccess(
+                    json(SearchAgentOffersResponse(received = listOf(received), sent = listOf(sent))),
+                    MediaType.APPLICATION_JSON,
+                ),
+            )
+
+        val found = client.home(20)
+
+        server.verify()
+        assertEquals(listOf(8003L), found.received.map { it.id })
+        assertEquals(listOf(8002L), found.sent.map { it.id })
+        assertEquals("OFF-2026-000051", found.received.single().number)
+    }
+
+    @Test
+    fun `home maps an empty body to an empty response`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/home?agent-id=20"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess("", MediaType.APPLICATION_JSON))
+
+        val found = client.home(20)
+
+        server.verify()
+        assertEquals(SearchAgentOffersResponse(), found)
     }
 
     @Test
