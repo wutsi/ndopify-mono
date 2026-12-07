@@ -31,17 +31,17 @@ data class ReceivedOfferView(
     val documents: List<OfferDocumentView>,
     /** The frozen price in full, the tenant's money; a monthly price adds " / mois". */
     val price: String,
-    /** "10 déc. 2026 à 09:14"; null for an offer the listing side never received. */
-    val buyerSignedAt: String?,
-    val buyerSignature: OfferSignatureView?,
+    /**
+     * The signed answers as B's page shows them: one block per signature ndopify-server returned, in its order, with
+     * B's labels (*L'acheteur*, *Votre propriétaire*). The dates list keeps only the offer's own dates.
+     */
+    val signatures: List<OfferSignatureView>,
     /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
     val buyerApprovedAt: String? = null,
     /** "1 déc. 2026 à 09:14"; null until the offer reached the owner. */
     val transmittedAt: String?,
     /** The owner's answer deadline, a date only; null until the offer reaches him. */
     val ownerDeadline: String? = null,
-    /** The owner's approval; null unless he accepted. */
-    val ownerSignature: OfferSignatureView?,
     /** "13 déc. 2026"; the owner's approval date; null unless he accepted. */
     val ownerApprovedAt: String? = null,
     /** The owner's refusal, relayed or not; null unless he refused. */

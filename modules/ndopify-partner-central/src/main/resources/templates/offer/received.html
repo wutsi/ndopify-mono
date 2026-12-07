@@ -3,11 +3,11 @@
 <head th:replace="~{fragments/head :: head(${pageTitle}, 'Une offre reçue sur une annonce : la transmettre au propriétaire, suivre sa réponse, déclarer son refus.', false)}"></head>
 <!--/*
     Agent B's page of the offer received on a listing's mandate (ReceivedOfferController, #516). The buyer's frozen
-    offer in full amounts, his signature, and the next step: Transmettre au propriétaire (POST, the version it was read
-    at), or Mon client refuse (?relay=1, then the reason and optional Précisions, 1 000 characters at most). Never
-    Accepter, never an edit, never the buyer's contact; the owner's deadline is a date, shown while it is his to
-    answer, and the expiry state keeps his relay. A closure by another offer hides the sheet, which belongs to the
-    accepted offer.
+    offer in full amounts, one *Signature* block per signed answer after the sheet, and the next step: Transmettre au
+    propriétaire (POST, the version it was read at), or Mon client refuse (?relay=1, then the reason and optional
+    Précisions, 1 000 characters at most). Never Accepter, never an edit, never the buyer's contact; the owner's
+    deadline is a date, shown while it is his to answer, and the expiry state keeps his relay. The dates list keeps only
+    the offer's own dates. A closure by another offer hides the sheet, which belongs to the accepted offer.
     "received" is the ReceivedOfferView (null on denied / unknown / unavailable); "relaying" opens the form,
     "relayForm" / "relayErrors" / "relayError" its answers and errors, "offerVersion" the version it posts,
     "outcomeTitle" / "outcomeText" / "outcomeStyle" the last action's flash.
@@ -298,30 +298,18 @@
                     </form>
                 </section>
 
-                <!--/* The buyer's proof and the owner's answer: dates and times, the reason and the Précisions. */-->
+                <!--/*
+                    The offer's own dates: the handoff, the owner's decision, the refusal and the close; the signed
+                    answers are in the Signature section.
+                */-->
                 <dl class="review review--reference signature-list" data-received-dates>
-                    <div class="review__item" th:if="${received.buyerSignature}" th:with="sig=${received.buyerSignature}">
-                        <dt class="review__term">Signature de l'acheteur</dt>
-                        <dd class="review__value">
-                            <div class="signature-qr">
-                                <a class="signature-qr__code" th:if="${sig.qrCodeUrl}"
-                                   th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}"><img th:src="${sig.qrCodeUrl}"
-                                         width="96" height="96" alt="Vérifier la signature (QR code)"></a>
-                                <div class="signature-qr__lines">
-                                    <p th:text="${sig.legalName}">Ariane Tchouta</p>
-                                    <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
-                                    <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                                </div>
-                            </div>
-                        </dd>
-                    </div>
                     <div class="review__item" th:if="${received.transmittedAt}">
                         <dt class="review__term">Transmise au propriétaire</dt>
                         <dd class="review__value" th:text="${received.transmittedAt}">1 déc. 2026 à 09:14</dd>
                     </div>
-                    <div class="review__item" th:if="${received.ownerSignature}">
+                    <div class="review__item" th:if="${received.ownerApprovedAt}">
                         <dt class="review__term">Accord du propriétaire</dt>
-                        <dd class="review__value" th:text="${received.ownerSignature.decidedAt}">1 déc. 2026 à 09:14</dd>
+                        <dd class="review__value" th:text="${received.ownerApprovedAt}">13 déc. 2026</dd>
                     </div>
                     <th:block th:if="${received.ownerRefusal}" th:with="refusal=${received.ownerRefusal}">
                         <div class="review__item">
@@ -375,6 +363,28 @@
                     </ul>
                     <p class="field__hint" th:if="${#lists.isEmpty(received.documents)}"
                        data-received-no-documents>Aucun document annoncé.</p>
+                </section>
+
+                <!--/* #558: the signed answers, after the sheet and its Documents, one block per signer in the server's order.
+                    B reads *L'acheteur* for the buyer and *Votre propriétaire* for the owner; the QR image alone is the link,
+                    its alt names the signer. The dates list above keeps only the offer's own dates. */-->
+                <section class="home-section offer-signatures" aria-labelledby="received-signatures-title"
+                         th:if="${!#lists.isEmpty(received.signatures)}" data-received-signatures>
+                    <h2 id="received-signatures-title">Signature</h2>
+                    <article class="signature card" th:each="sig : ${received.signatures}">
+                        <h3 class="signature__title" th:text="${sig.roleLabel}">L'acheteur</h3>
+                        <div class="signature-qr">
+                            <a class="signature-qr__code" th:if="${sig.qrCodeUrl != null}"
+                               th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}">
+                                <img th:src="${sig.qrCodeUrl}" width="96" height="96" th:alt="${sig.qrAlt}">
+                            </a>
+                            <div class="signature-qr__lines">
+                                <p class="signature__name" th:text="${sig.legalName}">Sandrine Eboa</p>
+                                <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
+                                <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06…</span></p>
+                            </div>
+                        </div>
+                    </article>
                 </section>
             </th:block>
         </div>

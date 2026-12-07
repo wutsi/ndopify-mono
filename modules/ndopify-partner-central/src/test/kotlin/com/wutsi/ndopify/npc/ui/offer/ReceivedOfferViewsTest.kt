@@ -43,16 +43,7 @@ class ReceivedOfferViewsTest {
     private val ownerApproved = withAgent.copy(
         status = OfferStatus.OWNER_APPROVED,
         transmittedAt = OfferFixtures.DECIDED,
-        signatures = listOf(
-            SIGNATURE,
-            OfferSignature(
-                role = OfferSignatureRole.OWNER,
-                decision = OfferSignatureDecision.SIGNED,
-                legalName = "Rodrigue Essomba",
-                decidedAt = OfferFixtures.DECIDED,
-                signatureHash = OfferFixtures.HASH,
-            ),
-        ),
+        signatures = listOf(SIGNATURE, OfferFixtures.OWNER_SIGNATURE),
     )
     private val ownerRefused = withAgent.copy(
         status = OfferStatus.OWNER_REFUSED,
@@ -117,12 +108,61 @@ class ReceivedOfferViewsTest {
         assertEquals("Appartement · 2 chambres", view.listingTitle)
         assertEquals("Bonapriso, Douala", view.place)
         assertEquals("/listings/3012", view.listingUrl)
-        assertEquals(SIGNATURE.legalName, view.buyerSignature?.legalName)
-        assertEquals(SIGNATURE.signatureHash, view.buyerSignature?.hash)
+        assertEquals(1, view.signatures.size)
+        val signature = view.signatures.single()
+        assertEquals("L'acheteur", signature.roleLabel)
+        assertEquals(SIGNATURE.legalName, signature.legalName)
+        assertEquals(SIGNATURE.signatureHash, signature.hash)
         assertTrue(view.terms.any { it.label == "Loyer mensuel" && it.value == FORMATTER.money(235_000) + " / mois" })
         assertTrue(view.documents.isNotEmpty())
         assertTrue(view.transmittable)
         assertTrue(view.relayable)
+    }
+
+    @Test
+    fun `the owner's signature is a second block with B's label`() {
+        val view = view(ownerApproved)
+
+        assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
+        assertEquals(listOf("Sandrine Eboa", "Rodrigue Essomba"), view.signatures.map { it.legalName })
+        assertEquals(SIGNATURE.signatureHash, view.signatures.first().hash)
+        assertEquals(OfferFixtures.OWNER_SIGNATURE.signatureHash, view.signatures.last().hash)
+        assertEquals(
+            "Vérifier la signature de Rodrigue Essomba (QR code)",
+            view.signatures.last().qrAlt,
+        )
+    }
+
+    @Test
+    fun `the buyer's refusal is not an owner signature block`() {
+        val view = view(ownerRefused)
+
+        assertEquals(listOf("L'acheteur"), view.signatures.map { it.roleLabel })
+        assertEquals("Conditions", view.ownerRefusal?.reasonLabel)
+    }
+
+    @Test
+    fun `an offer without a signed signature has no signature block`() {
+        val view = view(withAgent.copy(signatures = emptyList()))
+
+        assertTrue(view.signatures.isEmpty())
+    }
+
+    @Test
+    fun `a sale keeps B's labels`() {
+        val view = ReceivedOfferViews.of(
+            withAgent.copy(
+                listingType = com.wutsi.ndopify.listing.dto.ListingType.SALE,
+                signatures = listOf(SIGNATURE, OfferFixtures.OWNER_SIGNATURE),
+            ),
+            203,
+            com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE,
+            LOCATIONS,
+            FORMATTER,
+            true,
+        )
+
+        assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
     }
 
     @Test

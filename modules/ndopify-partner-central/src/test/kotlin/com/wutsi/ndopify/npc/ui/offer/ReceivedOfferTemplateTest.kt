@@ -48,6 +48,7 @@ import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -188,13 +189,112 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `the buyer signature is shown with its QR code`() {
+    fun `the Signature section follows the sheet and the dates list keeps no signature`() {
         val page = render(get("/mandates/203/offers-received/8002"))
 
-        val proof = page.selectFirst("[data-received-dates] .signature-qr")!!
-        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, proof.selectFirst("a")?.attr("href"))
-        assertEquals(OfferFixtures.SIGNATURE.qrCodeUrl, proof.selectFirst("img")?.attr("src"))
-        assertTrue(plain(proof)!!.contains("Signée le"))
+        val section = page.selectFirst("section[data-received-signatures]")!!
+        assertEquals("Signature", section.selectFirst("h2")?.text())
+        assertTrue(section.previousElementSibling()!!.hasAttr("data-received-sheet"))
+        val block = section.selectFirst("article.signature")!!
+        assertTrue(block.hasClass("card"))
+        assertEquals("L'acheteur", block.selectFirst("h3")?.text())
+        val link = block.selectFirst("a.signature-qr__code")!!
+        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, link.attr("href"))
+        val img = link.selectFirst("img")!!
+        assertEquals(OfferFixtures.SIGNATURE.qrCodeUrl, img.attr("src"))
+        assertEquals("96", img.attr("width"))
+        assertEquals("96", img.attr("height"))
+        assertEquals("Vérifier la signature de Sandrine Eboa (QR code)", img.attr("alt"))
+        assertNull(link.selectFirst(".signature-qr__label"))
+        assertEquals(
+            listOf(
+                "Sandrine Eboa",
+                "Signée le " + OfferViews.dateTime(OfferFixtures.DECIDED, TenantFixtures.FORMATTER),
+                "Hash : ${OfferFixtures.HASH}",
+            ),
+            block.select(".signature-qr__lines p").map { plain(it) },
+        )
+
+        val dates = page.selectFirst("[data-received-dates]")!!
+        assertNull(dates.selectFirst(".signature-qr"))
+        assertNull(dates.selectFirst(".signature__name"))
+        assertFalse(dates.text().contains("Signature de l'acheteur"))
+    }
+
+    private val ownerSignature = OfferFixtures.OWNER_SIGNATURE.copy(
+        qrCodeUrl = "https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-owner.png",
+        verifyUrl = "https://sign.ndopify.com/verify/offers/8002/${OfferFixtures.HASH}",
+    )
+
+    @Test
+    fun `each signed signature is one block, in server order`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(OfferFixtures.SIGNATURE, ownerSignature),
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+        val blocks = page.select("[data-received-signatures] article.signature")
+
+        assertEquals(listOf("L'acheteur", "Votre propriétaire"), blocks.map { plain(it.selectFirst("h3")) })
+        assertEquals(
+            listOf("Sandrine Eboa", "Rodrigue Essomba"),
+            blocks.map { plain(it.selectFirst(".signature__name")) },
+        )
+        assertEquals(
+            listOf(
+                "Vérifier la signature de Sandrine Eboa (QR code)",
+                "Vérifier la signature de Rodrigue Essomba (QR code)",
+            ),
+            blocks.map { it.selectFirst("img")?.attr("alt") },
+        )
+        assertTrue(plain(page.selectFirst("[data-received-dates]"))!!.contains("Accord du propriétaire"))
+    }
+
+    @Test
+    fun `an offer without a signed signature has no Signature section`() {
+        doReturn(withAgent.copy(signatures = emptyList())).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertNull(page.selectFirst("[data-received-signatures]"))
+        assertNull(page.selectFirst(".signature-qr"))
+        assertFalse(page.text().contains("Signature de l'acheteur"))
+    }
+
+    @Test
+    fun `the closed-by-acceptance keeps the buyer block without a sheet`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.DECIDED,
+                closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        assertNull(page.selectFirst("[data-received-sheet]"))
+        assertEquals("L'acheteur", page.selectFirst("[data-received-signatures] article.signature h3")?.text())
+    }
+
+    @Test
+    fun `a signature without a QR renders its details and no link`() {
+        doReturn(
+            withAgent.copy(
+                signatures = listOf(OfferFixtures.SIGNATURE.copy(qrCodeUrl = null, verifyUrl = null)),
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val block = render(get("/mandates/203/offers-received/8002"))
+            .selectFirst("[data-received-signatures] article.signature")!!
+
+        assertNull(block.selectFirst("a.signature-qr__code"))
+        assertNotNull(block.selectFirst(".signature-qr__lines"))
     }
 
     @Test
@@ -317,6 +417,7 @@ class ReceivedOfferTemplateTest {
         assertTrue(plain(dates)!!.contains("Conditions"))
         assertTrue(plain(dates)!!.contains("« Je veux un bail de 2 ans minimum. »"))
         assertFalse(page.text().contains("Accepter"))
+        assertEquals(1, page.select("[data-received-signatures] article.signature").size)
     }
 
     @Test
@@ -344,6 +445,10 @@ class ReceivedOfferTemplateTest {
         assertEquals("Votre propriétaire a accepté", panel.selectFirst("h2")?.text())
         assertEquals("/listings/3012", panel.selectFirst("a")?.attr("href"))
         assertTrue(plain(panel)!!.contains("L'annonce reste visible et visitable sous offre"))
+        assertEquals(
+            listOf("L'acheteur", "Votre propriétaire"),
+            page.select("[data-received-signatures] article.signature h3").map { it.text() },
+        )
         assertNull(page.selectFirst("form[data-received-transmit]"))
     }
 
