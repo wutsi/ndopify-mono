@@ -13,10 +13,8 @@ JWT classes, `JwtAuthenticationFilter`, `AccessTokenRenewalFilter`) comes from `
 
 Package `com.wutsi.ndopify.npc`:
 
-- `ui/<feature>/` — one package per page or wizard (`login`, `join`, `kyc`, `home`, `profile`, `agent`, `mandate`,
-  `document`, `assignment`, `listing`, `match`, `visit`, `offer`, `telegram`, `findproperty`, `offerproperty`,
-  `location`, `logout`); shared page infrastructure in `ui/layout/` (`SignedInAdvice`, `SlimSelectAdvice`,
-  `HttpClientErrorHandler`) and `ui/common/`. A feature package holds:
+- `ui/<feature>/` — one package per page or wizard; shared page infrastructure in `ui/layout/` (`SignedInAdvice`,
+  `SlimSelectAdvice`, `HttpClientErrorHandler`) and `ui/common/`. A feature package holds:
   - `<Feature>Controller` — renders one template, reads/writes the session, calls the clients, and redirects
     (post-redirect-get, with a flash attribute for the outcome).
   - `<Feature>Rules` — an `object` of pure validation and display rules, unit tested.
@@ -168,9 +166,9 @@ on the request thread; each section still degrades on its own.
 
 ### Prototype
 
-`src/main/html/` holds the static mockups the templates were derived from: **never serve it, never delete or
-"clean up" anything in it**. A UI story ports its approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or
-`src/main/html/v2/`) into the templates. Never delete anything in it: a page with no route stays as the record.
+`src/main/html/` holds the static mockups the templates were derived from: **never serve it**. A UI story ports its
+approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or `src/main/html/v2/`) into the templates. Never delete
+anything in it: a page with no route stays as the record.
 
 ## Testing Patterns
 
