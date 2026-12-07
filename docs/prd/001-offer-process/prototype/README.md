@@ -14,8 +14,9 @@ plus the final-PDF annex.
 - **Data:** synthetic (PRIV-19); no real person, no contact detail, no identity document.
 - **Surface:** French UI, code and comments in English. Amounts are short on lists, cards, rows, summaries and
   budgets (`235K FCFA / mois`) and in full on the offer sheet, the customer pages, the close/legal statements and the
-  document figures (`235 000 FCFA / mois`), as DESIGN.md's *Displaying values* requires. **An offer line always carries
-  the offer's compact price and its date**, on the search page and on the listing page, so no card state drops either.
+  document figures (`235 000 FCFA / mois`), as DESIGN.md's *Displaying values* requires. **An offer line is two rows —
+  the linked number with its status badge, then the compact price with its date —** on the search page and on the
+  listing page, so no card state drops either.
   **These pages show `TenantFormatter`'s output for the sample tenant** (`FCFA` is its `currencySymbol`): `money` groups
   thousands with non-breaking spaces, rendered here as `&nbsp;` between the groups and before the currency, and
   `compactMoney` uses the tenant's compact form and decimal separator; the ` / mois` suffix belongs to the view, with
@@ -268,9 +269,10 @@ offer box and touches nothing else.
   `focusable="false"`), before the text. *Aucune offre* and the light-blue *Faire une offre* action are unchanged; so
   is every filled line, its linked number, its badge and the rest of the card. The icon is decorative: the state
   stays carried by the visible text (AC-3).
-- **CSS.** `.match__offer-none` now shares the filled line's rule: `.match__offer-line, .match__offer-none` is one
-  flex row (`display: flex`, `flex-wrap: wrap`, `align-items: center`, `gap: var(--space-2)`, `min-width: 0`,
-  `font-size: var(--step-hint)`), and the old one-line `.match__offer-none` block is folded into it. The icon keeps
+- **CSS.** `.match__offer-none` now shares the filled line's rule: `.match__offer-line, .match__offer-none` share one
+  flex rule (`display: flex`, `flex-wrap: wrap`, `align-items: center`, `gap: var(--space-2)`, `min-width: 0`,
+  `font-size: var(--step-hint)`), and the old one-line `.match__offer-none` block is folded into it; since the #596
+  layout revision the filled line lays its two rows out in a column, and the empty box stays one row. The icon keeps
   `--color-info-fg` from `.match__offer-icon`. No new token, size, colour or hard-coded value. The icon and the text
   stay one group at the left; the action keeps `margin-inline-start: auto`, and the box's `flex-wrap` moves it to its
   own line before anything collides.
@@ -1009,9 +1011,9 @@ follow-up. The delta:
   expiry, confirmed visits soonest first, every other card best score first.
 - **Summary, no paragraph.** The old explanatory paragraph is replaced by one line of counts per non-empty group, in
   that order; the group headings carry only the label. A group with no card renders no heading and no count.
-- **The card.** Each accepted match keeps one primary state, its visit line and its offer line. The offer line shows
-  the linked number, the offer's compact price (`235K FCFA / mois` for a rental), the relevant date in the tenant's
-  format and the badge. The date is the deadline for *Attente client*, the owner's answer date for
+- **The card.** Each accepted match keeps one primary state, its visit line and its offer line. The offer line is two
+  rows: the linked number with the badge, then the compact price (`235K FCFA / mois` for a rental) with the relevant
+  date in the tenant's format. The date is the deadline for *Attente client*, the owner's answer date for
   *Acceptée*/*Refusée*, the closure date for *Fermée par l'acceptation de l'offre*, and the offer's last change
   otherwise. A match with no offer shows *Aucune offre* and *Faire une offre*; an open offer hides the action; a
   closed re-offerable offer shows the line and the action again; an accepted or competing-closed offer shows none.
@@ -1422,13 +1424,14 @@ its client cards. The grouping and the offer box are #557's; the received set (`
   offer waiting for the listing's agent; an offer with the buyer (never on B's side) or the owner; an accepted offer
   whose deal runs; a confirmed, started or hosted visit; an accepted client with no offer or only ended ones; anything
   else. Refused and unanswered matches are not cards; the section's outcomes line counts them.
-- **The offer line's rule.** Every rendered offer line carries the offer's compact price and its date, on both mandate
-  screens; this slice carries that rule to the listing side, while the #557 search side already keeps it.
+- **The offer line's rule.** Every rendered offer line is two rows — the linked number with its badge, then the compact
+  price with its date — on both mandate screens; this slice carries that rule to the listing side, while the #557
+  search side already keeps it.
 - **The card (AC-2).** The listing's proposal-card anatomy (client name, co-brokerage block, visit, hosted visit,
   sent/interest line, the other agent's standard card) with the newest received offer in the search side's grey
-  `.match__offer-box`: the linked number, the compact price, the relevant date and B's badge. A client with no received
-  offer has no offer line (no *Aucune offre*: B cannot make an offer). The date is the buyer's signature for *À
-  transmettre*, the owner's deadline for *Attente du propriétaire*, the owner's answer for accepted or refused, the
+  `.match__offer-box`: the linked number with B's badge, then the compact price with the relevant date. A client with no
+  received offer has no offer line (no *Aucune offre*: B cannot make an offer). The date is the buyer's signature for
+  *À transmettre*, the owner's deadline for *Attente du propriétaire*, the owner's answer for accepted or refused, the
   closure for a competing closure and a closed deal, the declaration for *Sans suite*, the deadline for *Expirée*. One
   offer per card (the newest); older ended offers keep their own page.
 - **The fallback action (AC-4).** *Ouvrir et transmettre* sits on the offer line of every card in *À faire* (the place

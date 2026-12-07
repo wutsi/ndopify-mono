@@ -1418,8 +1418,9 @@ a:hover {
     }
 }
 
-/* The empty box carries the same decorative price-tag icon as the filled line (#541), so both offer lines read
-   alike: one flex row, the icon in the info tone, its text at the hint size. */
+/* The empty box carries the same decorative price-tag icon as the filled line (#541), so both read alike at the hint
+   size. The empty box is one row; the filled line is two rows since the #596 layout revision: the linked number with
+   its badge (the decorative icon leading), then the compact price with its date. */
 .match__offer-line,
 .match__offer-none {
     display: flex;
@@ -1429,6 +1430,27 @@ a:hover {
     gap: var(--space-2);
     min-width: 0;
     font-size: var(--step-hint);
+}
+
+/* #596: the filled line's two rows. Row 1 is the head (icon, linked number, badge); row 2 the facts (price, date).
+   The rows keep the fragment's existing classes, tokens and `data-match-offer-*` hooks. */
+.match__offer-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+}
+
+.match__offer-line > [data-match-offer-head] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.match__offer-line > [data-match-offer-facts] {
+    font-size: var(--step-hint);
+    line-height: 1.4;
 }
 
 .match__offer-line .status-tag {
