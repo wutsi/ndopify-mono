@@ -747,11 +747,6 @@
 }
 
 
-/* The locked view's page title sits in a warning box: sized like an alert title, not a page heading. */
-h1.alert__title {
-    font: 600 var(--step-h4) / 1.3 var(--font-body);
-}
-
 /* Title and its badges on one line; the title a size down on phones, where they wrap. */
 .mandate-intro {
     margin-bottom: var(--space-4);

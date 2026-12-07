@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc
 
 import org.junit.jupiter.api.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -14,6 +15,13 @@ class BundledAssetsTest {
         assertTrue(css.contains(".connect-steps")) // telegram.css, last
         assertTrue(css.indexOf(".site-header") < css.indexOf(".connect-steps"))
         assertTrue(css.contains(".co-brokerage")) // home.css: the mandate page's co-brokerage section
+    }
+
+    @Test
+    fun alertTitlesAreBodySizeWhateverTheirHeadingLevel() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(Regex("\\.alert__title\\{[^}]*--step-body").containsMatchIn(css), "the .alert__title rule is body-size")
+        assertFalse(Regex("h[12]\\.alert__title").containsMatchIn(css), "no heading-level alert-title size override")
     }
 
     @Test
