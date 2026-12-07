@@ -30,6 +30,32 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
     /** The whole set of a mandate's offers, for the thread's total. */
     fun countByMandateId(mandateId: Long): Long
 
+    /** The agent's own offers in [statuses] (its search mandates'), newest first: the home's sent list. */
+    fun findByMandateAgentIdAndStatusInOrderByIdDesc(
+        agentId: Long,
+        statuses: Collection<OfferStatus>,
+        page: Pageable,
+    ): List<OfferEntity>
+
+    /**
+     * The offers another agent's buyer made on the agent's listings in [statuses], newest first: the home's received
+     * list. An own-inventory offer (the agent is both sides) is excluded: it is the agent's own, in its sent list.
+     */
+    @Query(
+        """
+        SELECT o FROM OfferEntity o
+        WHERE o.listing.agent.id = :agentId
+          AND o.mandate.agentId <> :agentId
+          AND o.status IN :statuses
+        ORDER BY o.id DESC
+        """
+    )
+    fun findReceivedByListingAgentId(
+        agentId: Long,
+        statuses: Collection<OfferStatus>,
+        page: Pageable,
+    ): List<OfferEntity>
+
     /** The offers of each mandate, whatever their state: the search mandates' activity line. */
     @Query(
         "SELECT o.mandate.id AS mandateId, COUNT(o) AS total FROM OfferEntity o " +

@@ -15,6 +15,7 @@ import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
 import com.wutsi.ndopify.offer.dto.OwnerRefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RefuseOfferRequest
 import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferRequest
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.offer.dto.SendOfferRequest
@@ -36,6 +37,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 
@@ -96,6 +98,18 @@ class OfferEndpoints(
             )
         }
     }
+
+    /**
+     * The signed-in agent's live offers, received and sent: the offers another agent's buyer made on its listings
+     * ([SearchAgentOffersResponse.received]) and its own ([SearchAgentOffersResponse.sent]), each newest first. 400
+     * [ErrorCode.HTTP_MISSING_PARAMETER] on `agent-id`; 401 [ErrorCode.AUTH_UNAUTHORIZED]; 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent's id. An admin reads any; the read carries no terms,
+     * documents, paths or contact details.
+     */
+    @GetMapping("/home")
+    fun home(
+        @RequestParam(name = "agent-id", required = false) agentId: Long?,
+    ): SearchAgentOffersResponse = service.home(agentId ?: throw missing("agent-id"))
 
     /** The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND], then 403 [ErrorCode.MANDATE_ACCESS_DENIED]. */
     @GetMapping("/{id}")

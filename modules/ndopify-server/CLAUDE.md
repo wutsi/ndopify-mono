@@ -91,7 +91,7 @@ One line each; the behaviour is in the services' KDoc and the plans under `docs/
 - **listing** — `ListingEntity` (one per LISTING mandate), photos and checklist, verification and publication jobs. The public listing read carries `underOffer`, derived from the listing's mandate (`UNDER_OFFER`; a SOLD/RENTED listing is never under offer #517).
 - **match** — `MatchEntity`, one row per (search mandate, listing): scoring (`Matcher`), proposal to the customer,
   auto-proposal, reminders, co-brokerage.
-- **offer** — `OfferEntity`, an offer on an ACCEPTED match: the buyer's signature forwards it to the listing's agent, who relays it to the owner; an offer expires for its buyer or its owner; an acceptance puts both mandates *Sous offre*; its close or fall-through (`OfferCloseService`, `OfferFallThroughService`) ends the deal.
+- **offer** — `OfferEntity`, an offer on an ACCEPTED match: the buyer's signature forwards it to the listing's agent, who relays it to the owner; an offer expires for its buyer or its owner; an acceptance puts both mandates *Sous offre*; its close or fall-through (`OfferCloseService`, `OfferFallThroughService`) ends the deal; `GET /v1/offers/home` reads the signed-in agent's live received and sent offers (summaries only).
 - **visit** — `VisitEntity`, a customer's visit of a matched listing, check-in code, no-show, feedback.
 - **error** — `WutsiException` subclasses and `ControllerErrorHandler`.
 

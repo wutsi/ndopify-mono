@@ -29,6 +29,7 @@ import com.wutsi.ndopify.offer.dto.OfferDocument
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.dao.OfferRepository
 import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
@@ -72,6 +73,9 @@ class OfferService(
     companion object {
         const val MAX_COMMENT_LENGTH = 1000
         const val MAX_DOCUMENTS = 5
+
+        /** The home read's bound per group: the negotiations still running, newest first, never a page of history. */
+        const val HOME_LIMIT = 100
     }
 
     /**
@@ -343,6 +347,29 @@ class OfferService(
         }
     }
 
+    /**
+     * The agent home's live offers: 401 [ErrorCode.AUTH_UNAUTHORIZED] without a token, 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] for another agent's id (an admin reads any, [OfferAccessService]). Summaries
+     * only, never the terms nor a document: [SearchAgentOffersResponse.received] is another agent's buyer on the
+     * agent's listings, [SearchAgentOffersResponse.sent] the agent's own — an own-inventory offer is sent only. A late
+     * offer (past its buyer's or its owner's deadline) and an accepted deal that ended are left out wherever they are:
+     * an ended offer stays on its mandate.
+     */
+    @Transactional
+    fun home(agentId: Long): SearchAgentOffersResponse {
+        offerAccess.ensureIsHomeAgent(agentId)
+        val now = Date(clock.millis())
+        val page = OffsetLimitPageRequest(0, HOME_LIMIT)
+        val sent = dao.findByMandateAgentIdAndStatusInOrderByIdDesc(agentId, OfferStatuses.LIVE_SENT, page)
+            .filterNot { OfferStatuses.isLate(it, now) || OfferStatuses.ended(it) }
+        val received = dao.findReceivedByListingAgentId(agentId, OfferStatuses.LIVE_RECEIVED, page)
+            .filterNot { OfferStatuses.isLate(it, now) || OfferStatuses.ended(it) }
+        return SearchAgentOffersResponse(
+            received = summaries(received),
+            sent = summaries(sent),
+        )
+    }
+
     /** The whole received set of a listing mandate, for the search response's total. */
     fun countByListingMandate(mandateId: Long): Long {
         val listingId = receivedListingId(mandateId) ?: return 0
@@ -380,6 +407,24 @@ class OfferService(
         }
 
     fun customerName(mandate: MandateEntity): String = customerName(mandate.customerId)
+
+    // The home page's summaries: one query for the page's signatures, one lookup per distinct buyer.
+    private fun summaries(offers: List<OfferEntity>): List<OfferSummary> {
+        if (offers.isEmpty()) {
+            return emptyList()
+        }
+        val signatures = signatureDao.findByOfferIdInOrderByDecidedAtAsc(offers.map { offer -> offer.id!! })
+            .groupBy { signature -> signature.offerId }
+        val names = offers.map { offer -> offer.mandate.customerId }.distinct()
+            .associateWith { customerId -> customerName(customerId) }
+        return offers.map { offer ->
+            mapper.toSummary(
+                entity = offer,
+                customerName = names[offer.mandate.customerId] ?: "",
+                signatures = signatures[offer.id] ?: emptyList(),
+            )
+        }
+    }
 
     private fun customerName(customerId: Long): String =
         customerService.findByIdOrNull(customerId)?.let { customer -> customer.party.fullName() } ?: ""
