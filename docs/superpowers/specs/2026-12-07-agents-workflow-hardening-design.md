@@ -94,6 +94,8 @@ guard that catches it in CI.
 
 - The routing-table refactor, plan review, the QA-failure path, permission binding, the restricted lane agent.
 - `story`'s and `ship-sprint`'s end-to-end behaviour tests (no harness for them yet); the checker is the guard.
+- Checker findings a line-based regex cannot see: a status typo inside a fenced block's prose, an `OUTCOME` token
+  split across lines, a round label split across lines. Those need a Markdown-aware parser, not a regex.
 
 ## Verification
 
