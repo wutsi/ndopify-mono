@@ -17,7 +17,8 @@ curl -fsSL https://raw.githubusercontent.com/wutsi/ndopify-mono/main/modules/ndo
 ```
 
 It downloads the `ndopify-cli-latest` prerelease (the latest build of `main`), installs the launcher to
-`~/.local/bin/ndopify` and its jar to `~/.local/lib/ndopify/ndopify.jar`, and needs `curl` and `tar`.
+`~/.local/bin/ndopify` and its jar to `~/.local/lib/ndopify/ndopify.jar`, and needs `curl`, `tar` and a Java 25+
+runtime.
 `~/.local/bin` must be on your `PATH`; the installer prints the line to add when it is not.
 
 ## Configuration
