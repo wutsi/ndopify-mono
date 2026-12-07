@@ -5,14 +5,15 @@ decision 13 (2026-12-05) applied. Twelve screens across Partner Central, the e-s
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596** and **#597** (the current
-  slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and #543's are the approved
-  baseline.
+  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596**, **#597** and **#600**
+  (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and #543's are
+  the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`, and hides the page's back link on a denied or unknown offer; production renders
   those on the server.
-- **Data:** synthetic (PRIV-19); no real person, no contact detail, no identity document.
+- **Data:** synthetic (PRIV-19); no real person, no contact detail, no identity document image. The final PDF shows
+  only a synthetic masked identity (`CNI •••• 6789` / `Passeport •••• 1234`), never a full number.
 - **Surface:** French UI, code and comments in English. Amounts are short on lists, cards, rows, summaries and
   budgets (`235K FCFA / mois`) and in full on the offer sheet, the customer pages, the close/legal statements and the
   document figures (`235 000 FCFA / mois`), as DESIGN.md's *Displaying values* requires. **An offer line is two rows —
@@ -1676,6 +1677,82 @@ heading glued to the sheet's last line; `.form[data-consent-scope]` restores exa
 consent-gated forms only, with no new class or token. (6) The prototype-only *Prototype :* note under the actions keeps
 its position (it sat at the card's old edge too); it is review chrome, not product spacing.
 
+**This slice — story #600** (the final PDF's header, answer and parties; PRD-001 §5.10 and §6 *Answer copy*,
+2026-12-07). The shipped document (#562) is the baseline: *Parties*, *Propriété*, *Conditions de l'offre*,
+*Documents*, *Signatures* and the disclaimer, with one 96 × 96 QR per signature and the full fingerprint. The annex
+`offer-pdf.html` predated #562 and was stale; it is rebuilt to print the whole document, then this slice's delta
+applied. No other screen changes.
+
+- **Header (AC-1).** The first line is the offer's title — *Offre de location* or *Offre de vente* — and no longer
+  repeats the owner's answer. The second line is the offer number and the answer date (the owner's decision date),
+  under a `2px` `--color-accent` rule. The tenant's name moves out of the leading position and stays printed in the
+  document footer, in *Document généré par {tenantName}.* (the sample tenant is Ndopify).
+- **Answer status (AC-2).** Immediately after *Parties*, the answer is one bold, centred word: *Approuvée* in
+  `--color-success-fg` (`#155724`) or *Refusée* in `--color-error-fg` (`#8b0000`). The word, not the colour alone,
+  carries the answer.
+- **Parties (AC-3).** Each line prints its role (*Acheteur* / *Propriétaire*), the full legal name, the e-mail, and,
+  when the mandate holds one, the identity document's type and masked number: `CNI •••• 6789` for a national ID,
+  `Passeport •••• 1234` for a passport. It never prints the full number, an image, or another party's identity; when
+  the mandate holds none, only the identity line is omitted (the sale's owner is that branch).
+- **Signature blocks (AC-4, AC-5, AC-6).** The two blocks are stacked rows as in the printed document: the QR cell
+  left, the details right. Neither repeats a party name (the parties are named once in *Parties*) nor the
+  electronic-link/verification method line. The owner's block prints *Approuvée* or *Refusée* in the same dark
+  green / dark red, with the answer date directly after the answer, before any reason or comment. A relayed refusal
+  keeps the declaration *Refus déclaré par l'agent du bien, pour le compte du propriétaire.* and names no agent; it
+  has no QR and no fingerprint, and keeps the empty QR cell so the buyer's and owner's detail columns align.
+- **Whole document (AC-7, AC-8, AC-9).** The annex now carries *Propriété* (listing number, title, address with
+  landmark, asking price and the published conditions), *Conditions de l'offre*, *Documents* with each announced
+  document's extracted figures, and *Signatures* with the full 64-character fingerprint. The sale sample uses the
+  same layout, *Offre de vente* and the sale terms (price, arrhes, no rental condition). Dates and amounts are the
+  tenant formatter's sample output; every asset is local (the QR is `qr-placeholder.svg`), nothing is fetched.
+
+**#600 states.** `offer-pdf.html`: `approved` (default, rental), `refused` (the owner's own refusal), `relayed` (a
+refusal the listing's agent declared for the owner), `sale` (the approved sale sample). All are linked from
+`index.html`, marked **#600**. The page has no empty, loading, error or denied state of its own: the document exists
+once both signatures are recorded, and its variants are the answer's. The narrow and no-JavaScript renders are the
+same pre-rendered sheets.
+
+**#600 journey and risk (UX-1, UX-2).** The flow is the owner answers on the e-signature portal, the server renders
+the one final PDF and e-mails it to both customers, and each customer keeps it as the record of what was answered.
+The audience is the two customers, not the agents: the buyer fears a commitment taken for him and an identity leak,
+the owner fears deciding with no trace and seeing a refusal she did not make. The states the flow implies are the
+approved answer (default), the owner's refusal, the relayed refusal (a refusal the agent heard and declared for the
+owner), the sale, the two parties with and without an identity, and the narrow 390 px and no-JavaScript renders.
+The risk points answered: the title repeated the answer and read like a decision before the parties (the answer is
+now after *Parties*, in words); a party's full identity could leak (only the last four, masked, on its own line);
+the buyer's and owner's details drifted on a refusal (the empty QR cell keeps the columns aligned); a relayed refusal
+read as the owner's own signature (the declaration says it is for the owner's account, and no agent is named).
+
+**#600 reuse (DS-1, DS-2).** No product component, variant or token is added. The sheet and its rows reuse
+`.pdf-sheet`, `.review review--reference` with `.review__term` / `.review__value`, the shipped `.signature-qr__code`
+(96 px image, keyboard-operable link, focus ring), `.hash`, `.offer-documents` and `.field__hint`; the answer uses
+`--color-success-fg` / `--color-error-fg`, the rule `--color-accent`, and the spacing and type steps already declared.
+The document-only additions are the header's stacked layout, the centred `.pdf-answer`, the stacked
+`.pdf-signature` row and the nested `.offer-documents__figures`; they are scoped to the annex (a document, not a
+product page) and use the existing colour, type, radius and spacing tokens, no new hex. `offer-pdf.html` and `app.css`
+(plus the hub card) are the only files touched; no production template, test or `ndopify-server` file.
+
+**#600 critique (UX-4).** `impeccable detect` ran on `offer-pdf.html`, `index.html` and `assets/css/app.css`: only
+the standing findings — Montserrat as DESIGN.md's body face, the info list's `md` row padding, the monospace `.hash`
+(`design-system-font`, the shipped fingerprint), the 13 px `.search-stats` line (`design-system-font-size`) and the
+hub's em-dash advisory. No new finding. `impeccable shot` ran against the cached Playwright Chromium
+(`IMPECCABLE_BROWSER`) at 390, 768 and 1440 px; the `?state=` variants (`refused`, `relayed`, `sale`) were rendered
+at 390 px with the same headless shell. The sheet is one column at every width; at 390 px the signature row keeps its
+7rem QR cell and the details wrap beside it, the 64 character hash wraps anywhere, the parties' e-mail and identity
+lines wrap in the value column, and the answer status is centred. At 768 and 1440 px the same sheet widens to its
+46rem maximum. No horizontal overflow; every state is pre-rendered, so the default `approved` is the complete
+no-JavaScript document.
+
+**#600 assumptions.** (1) The tenant's name is printed in the footer (*Document généré par Ndopify.*); production
+substitutes the tenant's name there, not in the header. (2) Identity is the last four characters of the mandate
+document's number prefixed `•••• `; with fewer than four characters, no identity is printed. (3) The sale's owner
+shows the no-identity branch; the rental shows both parties' masked identity. (4) The sale sample is offer
+OFF-2026-000041 / listing 601, buyer Georges Nkoulou, owner M. Paul Etoundi, the prototype's existing sale cast.
+(5) *Documents* shows the type plus the extracted figures; the sample omits the agent-entered document title when it
+repeats the type. (6) A refusal has no QR and no fingerprint; the owner's answer line takes the date only, the
+buyer's block keeps its date and time. (7) The annex is a document, not a responsive product page; the production
+PDF is A4 and embeds its fonts.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1779,7 +1856,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `under-offer` (the *Sous offre* search and listing after every *Actif* card) | **#550** |
 | 11 | Espace agent — Offres | `agent-home.html` | `default` (both groups), `received` (Reçues only), `sent` (Envoyées only), `empty` (the section is not rendered), `unavailable` (the error alert, no group) | **#555** |
 | 12 | Listing page (Partner Central) | `listing.html` | `under-offer` (default, another agent's read-only lens: *Sous offre* + the one info sentence), `owner` (the owner's lens: *Sous offre*, verbatim page), `published` (*Publiée le …*, unchanged), `closed` (*Fermée*, unchanged), `locked`, `unavailable` | **#556** |
-| — | Annex — final PDF | `offer-pdf.html` | `approved` (default), `refused` | later |
+| — | Annex — final PDF | `offer-pdf.html` | `approved` (default, rental), `refused` (the owner's own refusal), `relayed` (a refusal the listing's agent declared for the owner), `sale` (the same layout, sale terms) | **#600** |
 
 **#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
 `offer-b.html` (the list is in *This slice — story #543* above) and leaves the no-signature states without it.
