@@ -28,6 +28,12 @@ DOCS = """## The agents
 | --- | --- | --- | --- |
 | `x` | role | `m/1` | may |
 
+## The board
+
+| Status | Who | What |
+| --- | --- | --- |
+| Ready | analyst | enriched |
+
 ## Running it
 """
 
@@ -134,9 +140,28 @@ class CheckAgentsTest(unittest.TestCase):
         )
         self.assertEqual([], self.findings())
 
+    def test_board_value_missing_from_the_docs(self):
+        self.write(".claude/project-profile.md", PROFILE.replace("    ready: Ready", "    ready: Ready\n    done: Done"))
+        self.assertTrue(any("'Done' has no row" in f for f in self.findings()))
+
     def test_skill_outcome_without_handling(self):
         self.write(".claude/skills/s/SKILL.md", "# s\n\nOUTCOME: staged|paused\n")
         self.assertTrue(any("'paused'" in f and "never handled" in f for f in self.findings()))
+
+    def test_next_mode_without_a_handler(self):
+        self.write(".claude/skills/story/SKILL.md", "# story\n\n| `review <pr>` | reviewer |\n")
+        self.write(".claude/agents/x.md", AGENT + "\nNEXT: ship <id>\n")
+        self.assertTrue(any("NEXT 'ship' is not handled" in f for f in self.findings()))
+
+    def test_next_mode_handled(self):
+        self.write(".claude/skills/story/SKILL.md", "# story\n\n| `ship <id>` | developer → reviewer |\n")
+        self.write(".claude/agents/x.md", AGENT + "\nNEXT: ship <id>\n")
+        self.assertEqual([], self.findings())
+
+    def test_next_free_form_is_allowed(self):
+        self.write(".claude/skills/story/SKILL.md", "# story\n\n| `review <pr>` | reviewer |\n")
+        self.write(".claude/agents/x.md", AGENT + "\nNEXT: answer the questions\n")
+        self.assertEqual([], self.findings())
 
     def test_force_deny_rule_is_allowed(self):
         self.write(

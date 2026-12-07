@@ -241,10 +241,41 @@ def check_board_labels(root: Path) -> list[str]:
     values = _profile_statuses(root)
     if not values:
         return []
-    return [
+    rows = _docs_board(root)
+    present = {label for label, _ in rows}
+    findings = [
         f"docs/agentic-workflow.md:{number}: board label {label!r} is not a tracker.statuses value {sorted(values)!r}"
-        for label, number in _docs_board(root)
+        for label, number in rows
         if label not in values
+    ]
+    findings.extend(
+        f"docs/agentic-workflow.md: tracker.statuses value {value!r} has no row in the board table"
+        for value in sorted(values - present)
+    )
+    return findings
+
+
+NEXT_MODES = {"groom", "implement", "review", "merge", "ship"}
+NEXT_TARGET = re.compile(r"NEXT:\s*(groom|implement|review|merge|ship)\b")
+
+
+def check_next_targets(root: Path) -> list[str]:
+    """Every routed NEXT mode must have a handler; free-form next actions are allowed by the report template."""
+    story = root / ".claude/skills/story/SKILL.md"
+    if not story.exists():
+        return []
+    text = story.read_text()
+    handled = {
+        mode
+        for mode in NEXT_MODES
+        if re.search(rf"NEXT:\s*{mode}\b", text) or re.search(rf"\|\s*`{mode} ", text)
+    }
+    return [
+        f"{_rel(path, root)}:{number}: NEXT {mode!r} is not handled by story"
+        for path, number, line in _scan(root)
+        for match in NEXT_TARGET.finditer(line)
+        for mode in [match.group(1)]
+        if mode not in handled
     ]
 
 
@@ -343,6 +374,7 @@ def main(root: Path) -> list[str]:
         check_profile_keys,
         check_board_labels,
         check_skill_outcomes,
+        check_next_targets,
         check_models,
         check_no_model_in_agents,
         check_no_force_push,
