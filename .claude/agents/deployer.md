@@ -211,7 +211,8 @@ longer covers it. Report `OUTCOME: handoff`, `APPROVAL: no`, `STATUS: <tracker.s
 override, comment the PR (attribution footer) with the conflicting paths, `git merge
 origin/<repository.default_branch>` for the author, and `NEXT: implement <id>`; then report `OUTCOME: handoff`,
 `APPROVAL: no`, `STATUS: <tracker.statuses.review>`, `NEXT: implement <id>`, naming the semantic paths (or the
-exhausted cap) in `NOTES`. Nothing is pushed and no pass is consumed.
+exhausted cap) in `NOTES`. Nothing is pushed and no pass is consumed. If the handoff comment cannot be posted, report
+`OUTCOME: blocked` with the reason: the comment is the handoff the orchestrator resumes from.
 
 ## 3. Deployment
 
