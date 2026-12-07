@@ -14,4 +14,7 @@ enum class OfferCloseReason {
 
     /** The deal settled at this offer's price: both mandates closed on it (#520). */
     DEAL_CLOSED,
+
+    /** The deal collapsed after the owner accepted: both mandates returned to approved (#519). */
+    FALL_THROUGH,
 }

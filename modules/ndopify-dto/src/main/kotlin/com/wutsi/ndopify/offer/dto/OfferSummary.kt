@@ -37,7 +37,10 @@ data class OfferSummary(
     /** When the owner answered, or when his refusal was relayed. */
     val ownerDecidedAt: Date? = null,
 
-    /** When the offer closed without an answer. */
+    /** When the offer closed without an answer, or when its accepted deal ended. */
     val closedAt: Date? = null,
     val closeReason: OfferCloseReason = OfferCloseReason.UNKNOWN,
+
+    /** Why the accepted deal fell through; [OfferFallThroughReason.UNKNOWN] unless it did. */
+    val fallThroughReason: OfferFallThroughReason = OfferFallThroughReason.UNKNOWN,
 )
