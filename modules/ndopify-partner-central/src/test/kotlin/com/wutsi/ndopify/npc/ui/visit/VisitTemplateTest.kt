@@ -615,10 +615,10 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `the no-show warning is future tense`() {
+    fun `the no-show warning says the declaration is geolocated`() {
         doReturn(window()).whenever(visitClient).get(7001)
         val panel = panel(render(get("/visits/7001?close=no-show")), "WINDOW")!!
-        assertTrue(panel.text().contains("L'absence du client sera enregistrée avec votre position"))
+        assertTrue(panel.text().contains("Déclaration géolocalisée"))
     }
 
     @Test

@@ -159,9 +159,11 @@ class OfferFormTemplateTest {
         return ex
     }
 
-    private fun conflict(code: String): HttpClientErrorException {
+    private fun conflict(code: String, offerId: Long? = null): HttpClientErrorException {
         val ex = HttpClientErrorException(HttpStatus.CONFLICT)
-        ex.setBodyConvertFunction { ErrorResponse(Error(code = code)) }
+        ex.setBodyConvertFunction {
+            ErrorResponse(Error(code = code, data = offerId?.let { mapOf("offerId" to it) } ?: emptyMap()))
+        }
         return ex
     }
 
@@ -373,6 +375,19 @@ class OfferFormTemplateTest {
         assertEquals(MandateLabels.formatNumber(235_000), page.selectFirst("input#rent")?.attr("value"))
         assertTrue(page.selectFirst("input[name=documentIds][value=1]")!!.hasAttr("checked"))
         assertEquals("/mandates/204/offers/8002", page.selectFirst("form[data-offer-form]")?.attr("action"))
+    }
+
+    @Test
+    fun `an offer already open on the match reads Offre deja faite`() {
+        doThrow(conflict(ErrorCode.OFFER_ALREADY_EXISTS, 8002)).whenever(offerClient).create(any())
+
+        val result = perform(
+            form("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        )
+        val page = Jsoup.parse(result.response.contentAsString)
+
+        assertEquals("Offre déjà faite", page.selectFirst("[data-offer-conflict] .alert__title")?.text())
+        assertEquals("/offers/8002", page.selectFirst("[data-conflict-offer]")?.attr("href"))
     }
 
     @Test

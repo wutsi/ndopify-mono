@@ -5,6 +5,8 @@ import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
+import com.nhaarman.mockitokotlin2.never
+import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.customer.dto.CustomerSummary
 import com.wutsi.ndopify.listing.dto.ListingStats
@@ -603,6 +605,49 @@ class HomeTemplateTest {
         val link = render(get("/")).selectFirst("[data-mandate-card] [data-search-stats-link]")!!
 
         assertEquals("Aucun bien correspondant pour l'instant", link.text())
+    }
+
+    @Test
+    fun `under offer - Sous offre tag`() {
+        val search = MandateCardsTest.MANDATE.copy(id = 204, status = MandateStatus.UNDER_OFFER)
+        doReturn(listOf(MandateSummariesTest.summary(search))).whenever(mandateClient).active(AGENT.id)
+
+        val tag = render(get("/")).selectFirst("[data-mandate-card] .status-tag:not(.status-tag--type)")!!
+
+        assertEquals("Sous offre", tag.text())
+        assertTrue(tag.hasClass("status-tag--success"))
+    }
+
+    @Test
+    fun `under-offer listing - listing line and activity`() {
+        val landlord = MandateCardsTest.MANDATE.copy(
+            id = 203,
+            status = MandateStatus.UNDER_OFFER,
+            mandateType = MandateType.LISTING,
+        )
+        doReturn(listOf(MandateSummariesTest.summary(landlord))).whenever(mandateClient).active(AGENT.id)
+        doReturn(listOf(ListingSummary(id = 501, mandateId = 203, status = ListingStatus.PUBLISHED)))
+            .whenever(listingClient).searchByMandates(any(), any())
+        doReturn(mapOf(501L to ListingStats(501, 2, 1, 2))).whenever(listingClient).stats(listOf(501L))
+
+        val card = render(get("/")).selectFirst("[data-mandate-card]")!!
+
+        assertNotNull(card.selectFirst("[data-listing-line]"))
+        assertEquals(
+            "2\u00A0personnes intéressées · 3\u00A0visites",
+            card.selectFirst("[data-listing-stats] > span > span:last-child")?.wholeText(),
+        )
+    }
+
+    @Test
+    fun `under-offer search - no activity line`() {
+        val search = MandateCardsTest.MANDATE.copy(id = 204, status = MandateStatus.UNDER_OFFER)
+        doReturn(listOf(MandateSummariesTest.summary(search))).whenever(mandateClient).active(AGENT.id)
+
+        val card = render(get("/")).selectFirst("[data-mandate-card]")!!
+
+        assertNull(card.selectFirst("[data-search-stats]"))
+        verify(mandateClient, never()).stats(any())
     }
 
     @Test

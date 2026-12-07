@@ -18,6 +18,13 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun alertTitlesAreBodySizeWhateverTheirHeadingLevel() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(Regex("\\.alert__title\\{[^}]*--step-body").containsMatchIn(css), "the .alert__title rule is body-size")
+        assertFalse(Regex("h[12]\\.alert__title").containsMatchIn(css), "no heading-level alert-title size override")
+    }
+
+    @Test
     fun stateSectionsGiveTheirActionsTheFullWidthOnAPhone() {
         val css = resource("public/assets/dist/app.min.css")
         assertTrue(css.contains(".alert>div{flex:1;min-width:0}"), "the alert content fills the alert")

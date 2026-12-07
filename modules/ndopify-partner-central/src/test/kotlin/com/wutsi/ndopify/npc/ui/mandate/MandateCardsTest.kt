@@ -29,6 +29,7 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -310,5 +311,57 @@ class MandateCardsTest {
         )
 
         assertEquals(listOf(4L, 2L, 3L, 1L), MandateCards.order(mandates).map { it.id })
+    }
+
+    // Under offer (#550)
+
+    @Test
+    fun `order - under offer after approved`() {
+        val mandates = listOf(
+            MANDATE.copy(id = 1, status = MandateStatus.APPROVED, createdAt = Date(1000)),
+            MANDATE.copy(id = 2, status = MandateStatus.UNDER_OFFER, createdAt = Date(2000)),
+        )
+
+        assertEquals(listOf(1L, 2L), MandateCards.order(mandates).map { it.id })
+    }
+
+    @Test
+    fun `order - under offer before a status the home does not load`() {
+        val mandates = listOf(
+            MANDATE.copy(id = 1, status = MandateStatus.UNDER_OFFER, createdAt = Date(1000)),
+            MANDATE.copy(id = 2, status = MandateStatus.PENDING_ASSIGNMENT, createdAt = Date(2000)),
+        )
+
+        assertEquals(listOf(1L, 2L), MandateCards.order(mandates).map { it.id })
+    }
+
+    @Test
+    fun `under offer - the Sous offre tag`() {
+        assertEquals(
+            MandateRules.Tag("Sous offre", "success"),
+            card(mandate = MANDATE.copy(status = MandateStatus.UNDER_OFFER)).tag,
+        )
+    }
+
+    @Test
+    fun `an under-offer listing keeps its listing line and activity`() {
+        val card = card(
+            mandate = MANDATE.copy(id = 203, status = MandateStatus.UNDER_OFFER, mandateType = MandateType.LISTING),
+            listings = mapOf(203L to ListingSummary(id = 501, mandateId = 203, status = ListingStatus.PUBLISHED)),
+            stats = mapOf(501L to ListingStats(501, 2, 0, 3)),
+        )
+
+        assertNotNull(card.listing)
+        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", card.stats)
+    }
+
+    @Test
+    fun `an under-offer search has no activity line`() {
+        val card = card(
+            mandate = MANDATE.copy(status = MandateStatus.UNDER_OFFER),
+            mandateStats = mapOf(201L to MandateStats(201, 3, 1, 1, 2)),
+        )
+
+        assertNull(card.searchStats)
     }
 }

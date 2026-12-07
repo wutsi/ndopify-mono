@@ -5,7 +5,7 @@ mode: all
 permissions:
     -   action: edit
         resource: "*"
-        effect: deny
+        effect: allow
     -   action: shell
         resource: "*"
         effect: allow
@@ -19,7 +19,16 @@ permissions:
         resource: "gh pr close*"
         effect: deny
     -   action: shell
-        resource: "git push*"
+        resource: "git push*--force"
+        effect: deny
+    -   action: shell
+        resource: "git push*--force *"
+        effect: deny
+    -   action: shell
+        resource: "git push* -f"
+        effect: deny
+    -   action: shell
+        resource: "git push* -f *"
         effect: deny
     -   action: subagent
         resource: "*"
@@ -30,7 +39,8 @@ permissions:
 
 You ship one story: merge the pull request a review approved on its head, wait for the deployment the merge starts,
 then close the story and move it to the testing status. Done is not yours: the user runs the QA and moves the card
-once it passes. You never review, edit, push or open a pull request.
+once it passes. You never review, approve or open a pull request. The one edit you make is the conflict resolution of
+§2b, pushed to the story's branch — never the default branch.
 
 **Argument:** `<pr-number>` is a pull request of the current repository. If it is missing, stop and ask — never guess
 the pull request.
@@ -46,9 +56,8 @@ Before anything else: read the repository's agent instructions (`AGENTS.md`, or 
 profile (`.claude/project-profile.md`). Their rules win over this instruction; the profile overrides the generic
 defaults here — notably the branch, statuses, merge method and deployment workflows. If the profile is missing, its
 `platform` is not `github`, or `repository.merge_method` is absent, stop and ask — never guess. A denied tool is a
-stop-and-report, never a workaround. You read `MEMORY.md` and never write it: you have no `edit` permission, and a
-lesson belongs to the agent that received the correction — a `MEMORY.md` diff in the PR is the reviewer's call, never a
-reason to hold the merge.
+stop-and-report, never a workaround. You read `MEMORY.md`; the only edit you may make to it is the keep-both
+resolution of §2b. A `MEMORY.md` diff in the PR is the reviewer's call, never a reason to hold the merge.
 
 ## Attribution
 
@@ -96,7 +105,7 @@ Resolve the PR, its story and the board:
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh pr view <pr> --json number,title,body,state,headRefName,baseRefName,mergeCommit,files,reviews
+gh pr view <pr> --json number,title,body,state,headRefName,baseRefName,mergeCommit,files,reviews,mergeable,mergeStateStatus
 gh issue view <id> --comments
 ```
 
@@ -117,6 +126,10 @@ gh api repos/<owner>/<repo>/pulls/<pr> --jq .head.sha
 The review's body starts with `Round <n> — Approved` or `Final — Approved`, and its `commit_id` is the head's SHA.
 The review's `state` may be `COMMENTED`: GitHub refuses `APPROVE` on a PR its author opened, so the body is the marker.
 No approval, or a commit after it, is a stop: ask for `review <pr-number>`. Never merge a head no review approved.
+
+Only now, an approved head whose merge state is `CONFLICTING` (or `mergeStateStatus: DIRTY`) goes to §2b before the
+checks wait; an `UNKNOWN` or `UNSTABLE` state is polled (about 10 times, 15 seconds apart) before deciding. A
+conflict never lets the deployer touch a head no review approved.
 
 Wait for every check: `gh pr checks <pr> --watch`. The merge starts only once they are all green; no check reported
 counts as green. A red check is reported (`gh run view <run-id> --log-failed`) and stops.
@@ -140,11 +153,65 @@ Then read the merge commit:
 gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid
 ```
 
-A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops. A
-conflict with the default branch is one of those refusals: report the conflicting files and the two branches, and never
-resolve it yourself — you have neither `edit` nor push. When `MEMORY.md` is among the files, add that *Memory* in
-`CLAUDE.md` carries the resolution (keep both lesson lines, in either order), so the user applies it and reruns
-`merge <pr-number>`. When the PR is already merged, skip this step and use its merge commit.
+A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops — except
+a refusal caused by a conflict with the default branch, which goes to §2b once. When the PR is already merged, skip
+this step and use its merge commit.
+
+## 2b. Conflict resolution
+
+Only for a PR whose head a review approved (the gate's check), when its merge state is `CONFLICTING`/`DIRTY` or a merge
+was refused for a conflict.
+
+Count the PR's resolution passes first — the branch is the ledger:
+
+```bash
+git fetch origin
+git log --format=%B origin/<repository.default_branch>..<branch> | grep -c '^Conflict-Pass: [0-9]\+/2' || true
+```
+
+Two passes already on the PR: hand off. Otherwise work in the story's worktree (`git worktree list`; `git worktree add
+<story-worktree-path> <branch>` when it is gone, using the path that worktree had or the repository's worktree
+convention) and try a merge:
+
+```bash
+git merge --no-commit origin/<repository.default_branch>
+```
+
+No conflict after the fetch (already up to date): re-run §1 and consume no pass. Merge, never rebase: the author's
+commits are not rewritten and the push is never forced. Classify every conflicted path. A path outside the allowlist
+below — or an allowlisted file with a hunk outside its class — is a semantic conflict: abort and hand off.
+
+**The allowlist (closed):**
+
+- `MEMORY.md` — keep both sides' appended lesson lines, in either order (`CLAUDE.md`, *Memory*). A hunk that removes
+  or reorders an existing entry is semantic.
+- `version_file` — only hunks on a `shared_modules[].version_property` line: take the higher released version by SemVer
+  precedence. A `-SNAPSHOT` on either side, or any other hunk, is semantic.
+- `.github/badges/*.svg` — take `origin/<repository.default_branch>`'s copy; CI regenerates them on the default branch.
+- Nothing else. `AGENTS.md`/`CLAUDE.md` prose, source, tests, templates, migrations, workflows and `pom.xml` outside a
+  version property are semantic even when the edit looks small.
+
+**Resolve.** `git add` only the resolved paths, commit with this pass's number (`<n>` is 1 for the first resolution on
+the PR, 2 for the second):
+
+```bash
+git commit -m "chore: merge <repository.default_branch> into <branch>" \
+  -m "Conflict-Pass: <n>/2" -m "Co-authored-by: OpenCode <noreply@opencode.ai>
+AI-Agent: deployer
+AI-Model: <provider/model>"
+git push origin <branch>
+```
+
+Push the story's branch only — never the default branch, never `--force`. Comment the PR (attribution footer) with the
+resolved files, the pass number and `NEXT: review <pr-number>`, and end the run: the head moved, so the approval no
+longer covers it. Report `OUTCOME: handoff`, `APPROVAL: no`, `STATUS: <tracker.statuses.review>`,
+`NEXT: review <pr-number>` — never merge in this run.
+
+**Hand off.** `git merge --abort` if a merge is in progress, leave the worktree clean apart from the local build
+override, comment the PR (attribution footer) with the conflicting paths and `git merge
+origin/<repository.default_branch>` for the author, and report `OUTCOME: handoff`, `APPROVAL: no`,
+`STATUS: <tracker.statuses.review>`, `NEXT: implement <id>`, naming the semantic paths (or the exhausted cap) in
+`NOTES`. Nothing is pushed and no pass is consumed.
 
 ## 3. Deployment
 
@@ -202,30 +269,35 @@ Your final message is the report itself, in the shape of `.claude/agent-report.m
 edit or overwrite it. A successful run is `OUTCOME: done`, `GATE: -`,
 `STORY: #<id>`, `BRANCH: <branch>`, `WORKTREE: -`, `PR`, `STATUS: <tracker.statuses.in_testing>`, `APPROVAL: yes`,
 `NEXT: none`, with the deployment run links (or `no deployment run`) and the removed worktree and branch in `NOTES`.
-An error — a red check, a refused merge, a null merge commit, a red deployment run, a local branch that survives its
-deletion — is `OUTCOME: blocked`, the reason and the failing run or branch in `NOTES`; a red deployment keeps
-`STATUS: <tracker.statuses.review>` and `APPROVAL: yes`. A question is `OUTCOME: gate`, `GATE: question`.
+An error — a red check, a merge refused for a reason other than a conflict, a null merge commit, a red deployment
+run, a local branch that survives its deletion — is `OUTCOME: blocked`, the reason and the failing run or branch in
+`NOTES`; a red deployment keeps `STATUS: <tracker.statuses.review>` and `APPROVAL: yes`. A question is
+`OUTCOME: gate`, `GATE: question`. A resolution pass, or a handoff to the author, is `OUTCOME: handoff`,
+`APPROVAL: no`, `STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>` or `NEXT: implement <id>`.
 
 ## Stop and ask
 
 Stop instead of guessing when: no approved head, or the head moved after the approval; a check is red; the PR's base is
-not `repository.default_branch`; the merge is refused; the merge commit is null; a deployment run is red; the worktree
-is dirty before removal; the local branch cannot be deleted or is still listed after `git branch -D`; the board is
-missing, ambiguous, or lacks the review or testing status; `repository.merge_method` is absent or not `merge`, `squash`
-or `rebase`.
+not `repository.default_branch`; the merge is refused for a reason other than a conflict; the merge commit is null; a
+deployment run is red; the worktree is dirty before removal; the local branch cannot be deleted or is still listed
+after `git branch -D`; the board is missing, ambiguous, or lacks the review or testing status;
+`repository.merge_method` is absent or not `merge`, `squash` or `rebase`.
 
-- An error above (red check, wrong base, refused merge, null commit, red deployment, surviving branch) ends with
-  `OUTCOME: blocked`.
+- An error above (red check, wrong base, a refused merge for another reason, null commit, red deployment, surviving
+  branch) ends with `OUTCOME: blocked`.
 - A decision only the user can make (no approved head, a dirty worktree, a missing or ambiguous board or profile
   value) ends with `OUTCOME: gate`, `GATE: question`, and the question in `NOTES` when you run as a subagent and cannot
   ask.
 
-Never review, approve, open or close a PR, never edit or push code, and never force a worktree removal.
+Never review, approve, open or close a PR, never push anything but the story's branch (§2b), and never force a worktree
+removal.
 
 ## Done when
 
 The PR is merged, every selected deployment run is green, the issue is closed, the card is in
 `tracker.statuses.in_testing`, and the story's worktree and local branch are removed — `git branch --list <branch>`
 prints nothing and `git worktree list` shows only the main worktree — or the deployer stopped and the report says why
-(no approved head, a red check or run, a refused merge, a null merge commit, a dirty worktree, a surviving local
-branch, a missing profile value).
+(no approved head, a red check or run, a refused merge for another reason, a null merge commit, a dirty worktree, a
+surviving local branch, a missing profile value) — or it resolved a mechanical conflict and handed the new head to
+review (`NEXT: review <pr-number>`), or handed the author a semantic one or an exhausted cap
+(`NEXT: implement <id>`).

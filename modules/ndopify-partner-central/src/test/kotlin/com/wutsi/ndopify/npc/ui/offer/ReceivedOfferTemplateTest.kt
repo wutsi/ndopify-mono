@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.doThrow
 import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.Listing
@@ -34,11 +35,14 @@ import org.jsoup.nodes.Element
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.HttpServerErrorException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
@@ -446,6 +450,24 @@ class ReceivedOfferTemplateTest {
         assertNull(page.selectFirst("form[data-received-transmit]"))
         assertNull(page.selectFirst("a[data-received-relay-open]"))
         assertNull(page.selectFirst("form[data-received-relay-form]"))
+    }
+
+    @Test
+    fun `an unknown received offer reads Offre introuvable`() {
+        doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
+
+        val page = render(get("/mandates/203/offers-received/999"))
+
+        assertEquals("Offre introuvable", page.selectFirst("[data-received-unknown] .alert__title")?.text())
+    }
+
+    @Test
+    fun `an unreadable received offer reads Offre indisponible`() {
+        doThrow(HttpServerErrorException(HttpStatus.BAD_GATEWAY)).whenever(offerClient).get(999L)
+
+        val page = render(get("/mandates/203/offers-received/999"))
+
+        assertEquals("Offre indisponible", page.selectFirst("[data-received-unavailable] .alert__title")?.text())
     }
 
     @Test

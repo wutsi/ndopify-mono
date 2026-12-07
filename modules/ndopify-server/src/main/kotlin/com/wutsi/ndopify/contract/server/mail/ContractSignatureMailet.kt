@@ -42,6 +42,7 @@ class ContractSignatureMailet(
             AgentMailContext.customer(it, TenantFormatter(tenant)) +
                 mapOf("agent_whatsapp_reply_url" to AgentMailContext.replyUrl(it, "de votre contrat ${contract.number}"))
         } ?: emptyMap()
+        val signUrl = tenant.eSignaturePortalUrl?.let { url -> "$url/sign/${contractParty.id}" }
         val sentMessageId = mailService.send(
             Email(
                 sender = agent?.let { AgentMailContext.from(it) },
@@ -62,7 +63,8 @@ class ContractSignatureMailet(
                         // The party reads it in its local time
                         "deadline" to contract.signatureDeadline?.let { TenantFormatter(tenant).date(it) },
                         // Shows the contract and signs it: the e-mail never links the document itself
-                        "sign_url" to tenant.eSignaturePortalUrl?.let { url -> "$url/sign/${contractParty.id}" },
+                        "sign_url" to signUrl,
+                        "link_url" to signUrl,
                     ) + agentContext,
                 ),
             )

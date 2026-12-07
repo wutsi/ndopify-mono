@@ -580,8 +580,8 @@
             </section>
 
             <!--
-                Section Mandates (source doc): the agent's active mandates (Assigné, En approbation, Actif), each
-                opening its page, mandate.html?id=…. Closed mandates (Fermé) leave the list. PROTOTYPE: 201, 202 and
+                Section Mandates (source doc): the agent's active mandates (Assigné, En approbation, Actif, Sous
+                offre), each opening its page, mandate.html?id=…. Closed mandates (Fermé) leave the list. PROTOTYPE: 201, 202 and
                 203 (and 204) are already the agent's; an offer accepted above joins them at the top, and the statuses follow
                 what is done on mandate.html (see KEYS.mandates). An active search (Locataire, Actif) shows its
                 one-line activity (data-search-stats): its matching pool, the clients it interested and its visits,
@@ -591,7 +591,9 @@
                 same reason), and once the listing is published, its activity (data-listing-stats): the page views of
                 its public page, the clients it interested (the matches whose client answered "intéressé", with or
                 without a visit; see LISTING_ACTIVITY), and the visits of the property. ?listing=published shows 203
-                with a published listing. ?mandates=empty shows the empty state.
+                with a published listing. ?mandates=empty shows the empty state; ?mandates=under-offer&listing=published
+                parks 203 and 204 under offer (Sous offre), after the Actif cards: the search keeps no activity line, the
+                listing keeps its published line and activity.
                 v2: every card has its "Vente" / "Location" type badge (setDealTag), a status-tag of the type variant,
                 under the party and type and hugging its own word (not the client's name width). 301 is a seller's
                 villa (Vendeur, Vente), signed, its listing still "À créer"; its facts read "Prix" (250M FCFA, no

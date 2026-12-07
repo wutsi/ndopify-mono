@@ -35,3 +35,14 @@ div {
 .text-primary{
     color: #1d7edf !important;
 }
+
+.link-fallback {
+    color: #64748b !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+
+.link-fallback-url {
+    color: #64748b !important;
+    word-break: break-all !important;
+}

@@ -34,6 +34,7 @@ import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.listing.ListingVisitView
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardView
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.mandate.MandateSummariesTest
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
@@ -377,6 +378,7 @@ class HomeControllerTest {
     private val assigned = MandateCardsTest.MANDATE
     private val pending = assigned.copy(id = 202, status = MandateStatus.PENDING_APPROVAL, contractId = "c-202")
     private val approved = assigned.copy(id = 203, status = MandateStatus.APPROVED, contractId = "c-203")
+    private val underOffer = assigned.copy(id = 204, status = MandateStatus.UNDER_OFFER, contractId = "c-204")
 
     private fun active(vararg mandates: Mandate) {
         doReturn(mandates.map { MandateSummariesTest.summary(it) }).whenever(mandateClient).active(AGENT.id)
@@ -394,6 +396,25 @@ class HomeControllerTest {
         assertEquals(listOf(201L, 202L, 203L), mandates.map { it.id })
         assertEquals("Secteurs" to "Bonapriso, Akwa", mandates[1].facts[0])
         assertEquals(false, model(result)["mandatesUnavailable"])
+    }
+
+    @Test
+    fun `mandates - under offer listed`() {
+        active(approved, underOffer)
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        val card = mandates(result).first { it.id == 204L }
+        assertEquals(MandateRules.Tag("Sous offre", "success"), card.tag)
+    }
+
+    @Test
+    fun `mandates - under offer after approved`() {
+        active(underOffer, approved)
+
+        val result = mvc.perform(get("/")).andReturn()
+
+        assertEquals(listOf(203L, 204L), mandates(result).map { it.id })
     }
 
     @Test

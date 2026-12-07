@@ -52,6 +52,7 @@
                     </mj-button>
                     <mj-spacer/>
                     {{/agent_customer_email}}
+                    {{> mail/fragments/link-fallback.mjml}}
                     {{/sign_url}}
 
                     {{> mail/fragments/whatsapp-reply.mjml}}

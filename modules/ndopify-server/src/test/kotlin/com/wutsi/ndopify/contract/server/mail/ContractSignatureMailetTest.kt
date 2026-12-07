@@ -158,6 +158,7 @@ class ContractSignatureMailetTest {
                 "contract_number" to "BAIL-2026-000042",
                 "deadline" to "01/01/2027",
                 "sign_url" to "https://sign.ndopify.com/sign/cp-1",
+                "link_url" to "https://sign.ndopify.com/sign/cp-1",
             ),
             context.firstValue,
         )
@@ -171,7 +172,7 @@ class ContractSignatureMailetTest {
     }
 
     @Test
-    fun `no sign button without eSignature portal`() {
+    fun `no sign button nor fallback without the eSignature portal`() {
         doReturn(tenant.copy(eSignaturePortalUrl = null)).whenever(tenantService).findById(1L)
 
         mailet.send(contract, party)
@@ -179,6 +180,7 @@ class ContractSignatureMailetTest {
         val context = argumentCaptor<Map<String, Any?>>()
         verify(mailBodyResolver).resolve(any(), context.capture())
         assertNull(context.firstValue["sign_url"])
+        assertNull(context.firstValue["link_url"])
     }
 
     @Test

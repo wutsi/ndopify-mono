@@ -170,7 +170,7 @@ class NdMandateClientTest {
     fun active() {
         server.expect(
             requestTo(
-                "http://localhost:8080/v1/mandates?agent-id=20&status=ASSIGNED&status=PENDING_APPROVAL&status=APPROVED&limit=100",
+                "http://localhost:8080/v1/mandates?agent-id=20&status=ASSIGNED&status=PENDING_APPROVAL&status=APPROVED&status=UNDER_OFFER&limit=100",
             ),
         )
             .andExpect(method(HttpMethod.GET))
@@ -181,6 +181,7 @@ class NdMandateClientTest {
                             listOf(
                                 MandateSummary(id = 101, status = MandateStatus.ASSIGNED),
                                 MandateSummary(id = 102, status = MandateStatus.APPROVED),
+                                MandateSummary(id = 103, status = MandateStatus.UNDER_OFFER),
                             ),
                         ),
                     ),
@@ -191,8 +192,8 @@ class NdMandateClientTest {
         val mandates = client.active(20)
 
         server.verify()
-        assertEquals(listOf(101L, 102L), mandates.map { it.id })
-        assertEquals(MandateStatus.APPROVED, mandates[1].status)
+        assertEquals(listOf(101L, 102L, 103L), mandates.map { it.id })
+        assertEquals(MandateStatus.UNDER_OFFER, mandates[2].status)
     }
 
     @Test
