@@ -202,7 +202,8 @@
                     </div>
                 </section>
 
-                <!-- The sheet both customers read: the terms, the comment, the documents announced. -->
+                <!-- #591: three full sections both customers read — the frozen terms, the documents announced,
+                     then the listing as read now (its key facts and asking figures beside the offer's own). -->
                 <section class="home-section offer-sheet" aria-labelledby="offer-terms-title">
                     <h2 id="offer-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference" data-offer-terms>
@@ -228,9 +229,59 @@
                                 avec 3 mois d'avance. Bail de 12 mois.</dd>
                         </div>
                     </dl>
-                    <h3 class="offer-documents__heading">Documents</h3>
-                    <p class="offer-row__answer" data-offer-documents-empty>Aucun document annoncé.</p>
+                </section>
+
+                <section class="home-section offer-sheet" aria-labelledby="offer-documents-title">
+                    <h2 id="offer-documents-title">Documents</h2>
+                    <p class="offer-row__answer" data-offer-documents-empty>Aucun document transmis.</p>
                     <ul class="offer-documents" hidden data-offer-documents></ul>
+                </section>
+
+                <section class="home-section offer-sheet" aria-labelledby="offer-listing-title">
+                    <h2 id="offer-listing-title">L'annonce</h2>
+                    <div class="offer-comparison">
+                        <ul class="listing-facts">
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                <strong>2 chambres</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                <strong>2 salles de bains</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                <strong>95 m²</strong>
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                Meublé
+                            </li>
+                            <li>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                                <strong>1 parking</strong>
+                            </li>
+                        </ul>
+                        <dl class="review review--specs">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer demandé</dt>
+                                <dd class="review__value">300&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Avance demandée</dt>
+                                <dd class="review__value">3 mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Caution demandée</dt>
+                                <dd class="review__value">2 mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Durée du bail demandée</dt>
+                                <dd class="review__value">12 mois</dd>
+                            </div>
+                        </dl>
+                        <p><a href="../listing.html?state=published">Voir l'annonce</a></p>
+                    </div>
                 </section>
 
                 <!--
