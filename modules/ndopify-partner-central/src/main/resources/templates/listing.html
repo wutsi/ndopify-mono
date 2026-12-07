@@ -72,11 +72,6 @@
                            th:text="${l.status.name() == 'PUBLISHED' and l.publishedAt != null and !l.underOffer} ? |${l.tag.label} le ${l.publishedAt}| : ${l.tag.label}"
                            data-listing-tag>Brouillon</p>
                     </div>
-                    <!-- #556: the read-only lens says what the state means for the co-broker; the owner's agent keeps its page. -->
-                    <div class="hint" th:if="${l.underOffer and l.readOnly}" data-listing-under-offer>
-                        <svg th:replace="~{fragments/icon :: info}"></svg>
-                        <p>L'annonce reste visible et visitable, mais n'accepte plus d'offres.</p>
-                    </div>
                     <p class="mandate__meta" th:if="${!l.readOnly}" data-listing-meta>Mandat n° <span th:text="${l.mandateId}">203</span> · créée le
                         <span th:text="${l.createdAt}">20 oct. 2026</span></p>
                     <!-- Another agent's listing: its mandate, customer, public link and share stay hidden. -->
@@ -104,6 +99,12 @@
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${l.stats}">2 personnes intéressées · 3 visites · 3 offres</span></span>
                     </p>
+                </div>
+
+                <!-- #556: the read-only lens says what the state means for the co-broker; the owner's agent keeps its page. -->
+                <div class="hint" th:if="${l.underOffer and l.readOnly}" data-listing-under-offer>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <p>L'annonce reste visible et visitable, mais n'accepte plus d'offres.</p>
                 </div>
 
                 <!-- The published listing's photos: the first five in a grid, the whole set in the viewer. -->
