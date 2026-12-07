@@ -115,8 +115,10 @@ The reader has no memory of your reasoning, and the reader may be an agent worki
   finding, not a documentation task. Split it.
 - **DOC-6 (SHOULD).** Prefer executable documentation where the repository already has it: a test name that states
   behaviour beats a paragraph describing it.
-- **DOC-7 (MUST).** An agent instructions file stays within its size budget (the repository's instructions set it).
-  A change that would exceed it replaces or prunes text in the same PR rather than appending.
+- **DOC-7 (MUST).** An agent instructions file stays within its size budget, measured in bytes because that is what a
+  session pays for it (the repository's instructions set the budget; a check enforces it). A line survives only if it
+  is a rule an agent could break and no test or KDoc enforces it — a line a gate, a test or the code already settles
+  is dropped. A change that would exceed the budget replaces or prunes text in the same PR rather than appending.
 
 ### Anti-patterns
 
