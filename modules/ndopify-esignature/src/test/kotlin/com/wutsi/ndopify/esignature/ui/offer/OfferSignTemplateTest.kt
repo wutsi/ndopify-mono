@@ -202,8 +202,15 @@ class OfferSignTemplateTest {
             "Cochez la case pour pouvoir signer ou refuser. Nous enregistrons la date, l'heure et l'appareil utilisés.",
             form.selectFirst("#consent-hint")?.text(),
         )
-        val values = form.select("dl.review dd").map { it.text() }
-        assertEquals(listOf("Sandrine Eboa", "10 déc. 2026", "16 déc. 2026"), values) // The deadline is a date only
+        // The same blue card as the contract page's signature section: the signer and the date, then the deadline.
+        val signature = form.selectFirst("dl.signature")
+        assertNotNull(signature)
+        assertEquals("Votre signature", signature.attr("aria-label"))
+        assertEquals(
+            listOf("Signataire", "Date de signature", "À signer avant le"),
+            signature.select("dt").map { it.text() },
+        )
+        assertEquals(listOf("Sandrine Eboa", "10 déc. 2026", "16 déc. 2026"), signature.select("dd").map { it.text() }) // The deadline is a date only
         assertNull(page.selectFirst("[data-consent-summary]"))
     }
 
