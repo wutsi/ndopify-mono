@@ -73,7 +73,8 @@ gh pr diff <pr>
 ```
 
 The story id is the profile's `repository.story_ref` in the PR body; read it with `gh issue view <id> --comments` and
-resolve the plan it links. Resolve the board from the story, never hardcode ids:
+resolve the plan it links. Fetch `origin <design.branch>` and read the plan — and any spec its `Spec:` line names — by
+path with `git show origin/<design.branch>:<path>`. Resolve the board from the story, never hardcode ids:
 
 ```bash
 gh project list --owner <owner> --format json
@@ -133,8 +134,9 @@ before round 1: report it (`gh run view <run-id> --log-failed`) and end with `OU
 
 ## 2. Review
 
-Review the PR read-only: do not edit, commit or push in this step. Review the diff itself, not the description,
-against:
+Review the PR read-only: do not edit, commit or push in this step. The plan and its spec are the ones fetched from
+`origin/<design.branch>` in *Resolve*; a plan — or a spec the plan links — absent from the branch is `OUTCOME:
+blocked`, the missing path in `NOTES`. Review the diff itself, not the description, against:
 
 - the story's acceptance criteria, given/when/then by given/when/then;
 - the plan the story links;
