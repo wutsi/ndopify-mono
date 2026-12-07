@@ -52,6 +52,7 @@ class SignViews(
     /** Signed out: nothing about the contract is shown before sign-in. */
     fun intro(): SignView = SignView(step = STEP_INTRO)
 
+    /** Signed out after the completed signature: the terminal confirmation, nothing of the contract. */
     fun signedOut(): SignView = SignView(step = STEP_SIGNED_OUT)
 
     fun code(pending: PendingSignIn): SignView =
