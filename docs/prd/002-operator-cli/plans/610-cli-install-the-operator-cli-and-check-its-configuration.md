@@ -753,9 +753,11 @@ jobs:
                 env:
                     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: |
-                    gh release view ndopify-cli-latest >/dev/null 2>&1 || \
+                    if ! gh release view ndopify-cli-latest >/dev/null 2>&1; then
                       gh release create ndopify-cli-latest --prerelease --title "Operator CLI (latest)" \
-                        --notes "Rolling build of the operator CLI from main."
+                        --notes "Rolling build of the operator CLI from main." || \
+                        gh release view ndopify-cli-latest >/dev/null 2>&1
+                    fi
                     gh release upload ndopify-cli-latest modules/ndopify-cli/target/ndopify-cli.tar.gz --clobber
             -   name: Upload JaCoCo Report
                 uses: actions/upload-artifact@v7
@@ -779,6 +781,9 @@ jobs:
                       git push
                     fi
 ```
+
+The `|| gh release view` fallback lets two concurrent `main` builds converge on the same rolling release; the
+upload always replaces the asset with the current build.
 
 - [ ] **Step 3: Validate the YAML locally**
 
