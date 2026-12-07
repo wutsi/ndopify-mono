@@ -25,6 +25,19 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun theMandateCardActivityLineCentresItsIconOnTheText() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(
+            Regex("\\.mandate-card__search-stats[^{}]*\\{[^}]*align-items:center").containsMatchIn(css),
+            "the card's activity line centres its icon on its text",
+        )
+        assertTrue(
+            Regex("\\.search-stats>a[^{}]*\\{[^}]*min-height:var\\(--target\\)").containsMatchIn(css),
+            "the activity line's link keeps its 44px tap target",
+        )
+    }
+
+    @Test
     fun stateSectionsGiveTheirActionsTheFullWidthOnAPhone() {
         val css = resource("public/assets/dist/app.min.css")
         assertTrue(css.contains(".alert>div{flex:1;min-width:0}"), "the alert content fills the alert")
