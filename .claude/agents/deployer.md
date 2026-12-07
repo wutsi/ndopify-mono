@@ -306,7 +306,8 @@ edit or overwrite it. A successful run is `OUTCOME: done`, `GATE: -`,
 worktree and branch in `NOTES`. An error — a red check, a merge refused for a reason other than a conflict, a null
 merge commit, a deployment run still red after its two restarts or a rerun GitHub refuses, a local branch that
 survives its deletion — is `OUTCOME: blocked`, the reason and the failing run or branch in `NOTES`; a deployment run
-still red after its restarts keeps `STATUS: <tracker.statuses.deploying>` and `APPROVAL: yes`. A question is
+still red after its restarts, or a rerun GitHub refuses, keeps `STATUS: <tracker.statuses.deploying>` and
+`APPROVAL: yes`. A question is
 `OUTCOME: gate`, `GATE: question`. A resolution pass, or a handoff to the author, is `OUTCOME: handoff`,
 `APPROVAL: no`, `STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>` or `NEXT: implement <id>`.
 
@@ -332,8 +333,8 @@ removal.
 The PR is merged, every selected deployment run is green after its restarts, the issue is closed, the card is in
 `tracker.statuses.in_testing`, and the story's worktree and local branch are removed — `git branch --list <branch>`
 prints nothing and `git worktree list` shows only the main worktree — or the deployer stopped and the report says why
-(no approved head, a red check, a run still red after its restarts — the card then stays in
-`tracker.statuses.deploying` — a refused rerun, a refused merge for another reason, a null merge commit, a dirty
+(no approved head, a red check, a run still red after its restarts or a refused rerun — the card then stays in
+`tracker.statuses.deploying` — a refused merge for another reason, a null merge commit, a dirty
 worktree, a surviving local branch, a missing profile value) — or it resolved a mechanical conflict and handed the new head to
 review (`NEXT: review <pr-number>`), or handed the author a semantic one or an exhausted cap
 (`NEXT: implement <id>`).
