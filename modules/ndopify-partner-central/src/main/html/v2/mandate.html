@@ -65,6 +65,11 @@
     "Clôturé le …". ?state=closed (a search; ?id=314 the listing), closed-sale (?id=304 the search, ?id=301 the
     listing), closed-legacy (no offer line) and closed-offer-unavailable (the offer read failed: the Offre section
     says unavailable, the mandate stays readable). No "Fermer le mandat": the close happens on the offer.
+    #519 (approved 2026-12-06): a deal that fell through reads on the active page again.
+    ?state=fall-through (the search; ?id=203&amp;listing=published the listing) keeps the mandate Actif (no Sous
+    offre), its thread row reads Sans suite with the declaration date and reason, and the accepted match's card
+    keeps the offer number, reads Sans suite and offers Faire une offre again. The competitor closed by the
+    acceptance stays Refusée.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -766,6 +771,8 @@
                                             <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
                                             <a class="match__offer-link" data-match-offer-link></a>
                                             <span class="status-tag" data-match-offer-tag hidden></span>
+                                            <!-- #519: the fall-through's declaration date, after the Sans suite pill. -->
+                                            <span data-match-offer-date hidden></span>
                                         </p>
                                         <p class="match__offer-none" data-match-offer-none hidden>
                                             <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
