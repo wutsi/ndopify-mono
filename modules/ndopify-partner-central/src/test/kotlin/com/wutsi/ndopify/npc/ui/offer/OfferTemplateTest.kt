@@ -37,6 +37,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
+import org.springframework.web.client.ResourceAccessException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
@@ -170,10 +171,10 @@ class OfferTemplateTest {
         assertEquals(listOf("Votre client", "Loyer mensuel", "Avance", "Caution", "Durée du bail", "Commentaire"), terms)
         assertTrue(plain(sheet)!!.contains(norm(TenantFixtures.FORMATTER.money(235_000) + " / mois")))
         assertTrue(plain(sheet)!!.contains("Ray Sponsible"))
-        assertEquals("Documents", sheet.selectFirst("h3")?.text())
-        assertNull(sheet.selectFirst("h3 + .field__hint"))
-        assertTrue(sheet.selectFirst("h3")!!.nextElementSibling()!!.hasAttr("data-offer-documents"))
-        val document = sheet.selectFirst("[data-offer-documents] li")!!
+        val documentsSection = page.selectFirst("[data-offer-documents-section]")!!
+        assertEquals("Documents", documentsSection.selectFirst("h2")?.text())
+        assertNull(documentsSection.selectFirst("[data-offer-no-documents]"))
+        val document = documentsSection.selectFirst("[data-offer-documents] li")!!
         assertEquals("Bulletin de paie", document.selectFirst(".offer-documents__type")?.text())
         assertTrue(plain(document)!!.contains("Mois de paie : Octobre 2026"))
         assertTrue(plain(document)!!.contains("Salaire net"))
@@ -185,12 +186,39 @@ class OfferTemplateTest {
 
         val page = render(get("/offers/8002"))
 
-        val sheet = page.selectFirst("[data-offer-sheet]")!!
-        assertEquals("Documents", sheet.selectFirst("h3")?.text())
-        val next = sheet.selectFirst("h3")!!.nextElementSibling()!!
-        assertTrue(next.hasAttr("data-offer-no-documents"))
-        assertEquals("Aucun document annoncé.", plain(next))
-        assertNull(sheet.selectFirst("[data-offer-documents]"))
+        val section = page.selectFirst("[data-offer-documents-section]")!!
+        assertEquals("Documents", section.selectFirst("h2")?.text())
+        assertEquals("Aucun document transmis.", plain(section.selectFirst("[data-offer-no-documents]")))
+        assertNull(section.selectFirst("[data-offer-documents]"))
+    }
+
+    @Test
+    fun `the offer page renders conditions, documents and the listing`() {
+        val page = render(get("/offers/8002"))
+
+        val sections = page.select("section.offer-sheet")
+        assertEquals(
+            listOf("Conditions de l'offre", "Documents", "L'annonce"),
+            sections.map { it.selectFirst("h2")?.text() },
+        )
+        assertNotNull(sections[1].selectFirst("[data-offer-documents] li"))
+        assertEquals("2 chambres", sections[2].selectFirst("[data-listing-facts] li")?.text())
+        assertEquals("Loyer demandé", sections[2].selectFirst("dl.review--specs dt")?.text())
+        assertEquals("/listings/3012", sections[2].selectFirst("a[data-offer-listing-link]")?.attr("href"))
+    }
+
+    @Test
+    fun `a failed listing read leaves conditions and documents, not the listing`() {
+        doThrow(ResourceAccessException("down")).whenever(listingClient).get(3012)
+
+        val page = render(get("/offers/8002"))
+
+        assertEquals(
+            listOf("Conditions de l'offre", "Documents"),
+            page.select("section.offer-sheet h2").map { it.text() },
+        )
+        assertTrue(page.text().contains("Annonce n° 3012"))
+        assertNull(page.selectFirst("section[data-offer-listing]"))
     }
 
     @Test
@@ -207,7 +235,7 @@ class OfferTemplateTest {
         assertEquals("/offers/8002?delete=1#delete-title", link.attr("href"))
         assertEquals("Supprimer le brouillon", link.text())
         assertTrue(link.hasClass("btn--danger"))
-        assertTrue(zone.previousElementSibling()!!.hasAttr("data-offer-sheet"))
+        assertTrue(zone.previousElementSibling()!!.hasClass("offer-sheet"))
         assertNull(zone.nextElementSibling())
         assertNull(zone.selectFirst("form"))
         assertEquals(1, page.select("#delete-title").size)
@@ -370,7 +398,7 @@ class OfferTemplateTest {
         assertFalse(page.text().contains("Envoyer au client"))
 
         val zone = page.selectFirst("section[data-offer-danger]")!!
-        assertTrue(zone.previousElementSibling()!!.hasAttr("data-offer-sheet"))
+        assertTrue(zone.previousElementSibling()!!.hasClass("offer-sheet"))
         assertEquals("withdraw-title", zone.attr("aria-labelledby"))
         assertEquals("Retirer l'offre", zone.selectFirst("h2#withdraw-title")?.text())
         assertEquals(
@@ -416,7 +444,7 @@ class OfferTemplateTest {
 
         val section = page.selectFirst("section[data-offer-signatures]")!!
         assertEquals("Signature", section.selectFirst("h2")?.text())
-        assertTrue(section.previousElementSibling()!!.hasAttr("data-offer-sheet"))
+        assertTrue(section.previousElementSibling()!!.hasClass("offer-sheet"))
         assertTrue(section.nextElementSibling()!!.hasAttr("data-offer-danger"))
         val block = section.selectFirst("article.signature")!!
         assertTrue(block.hasClass("card"))

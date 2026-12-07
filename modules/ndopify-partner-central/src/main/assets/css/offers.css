@@ -179,6 +179,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* #591: the listing's key facts and asks inside the L'annonce section — a composition of the shipped
+   .listing-facts and .review--specs, no new colour, size, radius or spacing value. */
+.offer-comparison > * + * {
+    margin-top: var(--space-3);
+}
+
 .offer-documents {
     margin: var(--space-3) 0 0;
     padding-left: var(--space-4);
