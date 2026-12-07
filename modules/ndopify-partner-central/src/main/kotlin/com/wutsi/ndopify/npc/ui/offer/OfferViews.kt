@@ -122,8 +122,7 @@ object OfferViews {
             transmittable = actor && listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
             relayable = listingAgent && relayable(offer),
             closeable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
-            fallThroughable = actor && !listingAgent && searchUnderOffer && !ended &&
-                offer.status == OfferStatus.OWNER_APPROVED,
+            fallThroughable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
             selfListing = actor && listingAgent,
             reofferUrl = reofferUrl(offer, actor, searchActive, fallThrough),
             mandateId = offer.mandateId,

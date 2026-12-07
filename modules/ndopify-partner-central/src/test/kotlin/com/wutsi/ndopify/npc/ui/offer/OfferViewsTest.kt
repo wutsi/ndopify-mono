@@ -534,10 +534,12 @@ class OfferViewsTest {
     @Test
     fun `fallThroughable only for the search agent on an accepted open offer`() {
         assertTrue(handoff(OWNER_APPROVED_OFFER, underOffer = true).fallThroughable)
+        // Own inventory: the search's agent is the listing's agent too, and ndopify-server accepts her declaration.
+        assertTrue(handoff(OWNER_APPROVED_OFFER, underOffer = true, listingAgent = true).fallThroughable)
 
         assertFalse(handoff(OWNER_APPROVED_OFFER).fallThroughable) // the search mandate is not under offer
         assertFalse(handoff(OWNER_APPROVED_OFFER, underOffer = true, actor = false).fallThroughable)
-        assertFalse(handoff(OWNER_APPROVED_OFFER, underOffer = true, listingAgent = true).fallThroughable)
+        assertFalse(handoff(OWNER_APPROVED_OFFER, underOffer = true, actor = false, listingAgent = true).fallThroughable)
         assertFalse(handoff(CLOSED_OFFER, underOffer = true).fallThroughable)
         assertFalse(handoff(FALLEN_THROUGH_OFFER, underOffer = true).fallThroughable)
     }
