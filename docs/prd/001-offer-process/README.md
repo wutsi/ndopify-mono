@@ -115,7 +115,7 @@ not identity-verified: the signature proves control of the e-mail, not identity.
 | Screen | Entry point | Purpose | Data shown | Actions | Roles | States |
 |---|---|---|---|---|---|---|
 | Espace agent — *Offres* | Agent home | Follow the received and sent negotiations still running | Number, price, state, wait date, buyer, property | Open | A, B | received and sent; empty (section hidden); unavailable |
-| Search mandate — *Offres* | Mandate page | Offer thread | Number, property, price, state | Open | A | empty; unavailable; closed names the offer |
+| Search mandate — *Suivi des biens* | Mandate page | Follow each property by whose turn it is, start or follow its offer | Property, visit, offer (number, price, date, state), group | Faire une offre; open the offer; confirm/send a visit; dismiss | A | new/kept, to confirm, to do, waiting, under offer, empty, unavailable, visits/offers unavailable, closed names the offer |
 | Match card — *Offre* | Search mandate | Start and follow the property's offer | Number, price, state | Faire une offre; open | A | none; draft; in progress; ended |
 | Offer form | *Faire une offre* on an accepted match | Set terms, attach documents | Property (fixed), price, terms, comment, documents (no ID) | Save; send | A | validation; no documents |
 | Offer page — A | *Offres* | Follow and act | Terms, extracted data, state, dates, signatures | Send on; withdraw until B has it; *Sans suite*; close | A | draft; awaiting buyer; signed; with B; with owner; accepted; refused; expired; withdrawn; *Sans suite*; closed; empty; denied; mobile |
