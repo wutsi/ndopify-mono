@@ -31,6 +31,7 @@
                     <mj-button mj-class="button-primary" href="{{offer_url}}" css-class="nd-btn" align="center">
                         Lire l'offre
                     </mj-button>
+                    {{> mail/fragments/link-fallback.mjml}}
                     <mj-spacer/>
                     {{/offer_url}}
 

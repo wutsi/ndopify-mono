@@ -139,19 +139,21 @@ class OfferSentMailetTest {
     }
 
     @Test
-    fun `one button to the offer's page on the portal`() {
+    fun `the button and its fallback point to the offer's page on the portal`() {
         mailet.send(offer, customer, agent)
 
         assertEquals("https://sign.ndopify.com/offers/5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c", context()["offer_url"])
+        assertEquals(context()["offer_url"], context()["link_url"])
     }
 
     @Test
-    fun `no portal - no button`() {
+    fun `no portal - no button nor fallback`() {
         doReturn(tenant.copy(eSignaturePortalUrl = null)).whenever(tenantService).findById(1L)
 
         mailet.send(offer, customer, agent)
 
         assertNull(context()["offer_url"])
+        assertNull(context()["link_url"])
     }
 
     @Test
