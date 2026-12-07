@@ -179,6 +179,8 @@ class OfferSignTemplateTest {
 
         val form = page.selectFirst("form[data-offer-sign-form]")
         assertNotNull(form)
+        assertTrue(form.hasClass("form"))
+        assertFalse(form.hasClass("sign-block"))
         assertEquals("post", form.attr("method"))
         assertEquals(action, form.attr("action"))
         assertTrue(form.hasAttr("data-consent-scope"))
@@ -211,7 +213,24 @@ class OfferSignTemplateTest {
             signature.select("dt").map { it.text() },
         )
         assertEquals(listOf("Sandrine Eboa", "10 déc. 2026", "16 déc. 2026"), signature.select("dd").map { it.text() }) // The deadline is a date only
+        assertEquals(
+            listOf("review signature", "field", "sign-actions"),
+            form.select("dl.signature, div.field, div.sign-actions").map { it.className() },
+        )
+        assertNull(form.selectFirst("dl.review--reference"))
         assertNull(page.selectFirst("[data-consent-summary]"))
+    }
+
+    @Test
+    fun `the card has no deadline row without one`() {
+        val form = render(views.build(OFFER.copy(deadline = null), LISTING, LOCATIONS, null))
+            .selectFirst("form[data-offer-sign-form]")
+        assertNotNull(form)
+
+        val signature = form.selectFirst("dl.signature")
+        assertNotNull(signature)
+        assertEquals(listOf("Signataire", "Date de signature"), signature.select("dt").map { it.text() })
+        assertEquals(listOf("Sandrine Eboa", "10 déc. 2026"), signature.select("dd").map { it.text() })
     }
 
     @Test
@@ -330,6 +349,7 @@ class OfferSignTemplateTest {
 
         val form = page.selectFirst("form[data-offer-owner-form]")
         assertNotNull(form)
+        assertTrue(form.hasClass("sign-block")) // The owner's decision keeps its card
         assertEquals("post", form.attr("method"))
         assertEquals(action, form.attr("action"))
         assertTrue(form.hasAttr("data-consent-scope"))
