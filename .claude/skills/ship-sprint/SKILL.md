@@ -138,12 +138,14 @@ and the input of the resource locks.
   nothing locally — the deployer only merges and watches CI. The lanes keep running while a merge does. Merges go in
   approval order: a story is dispatched only once its blockers are closed, so its branch already carries them and
   approval order never inverts the queue.
-- **A lane is free again when its child reports `staged`, `done`, `gate`, `blocked` or `handoff`**; a staged story does not
+- **A lane is free again when its child reports `staged`, `done`, `gate` or `blocked`**; a staged story does not
   occupy its lane, and neither does one that finished — both release their locks. A shared story has already pushed
   its library release and version bump to the default branch by the time it stages — its pull request carries only
   the consumers — so the next shared story branches from them. A gated child is paused, occupies no lane, and keeps
   its locks while it waits; when its answer comes back, resume it even when every lane is full — it is short, and
   its questions live only in its session.
+- **The merge slot is free when its child reports `done`, `handoff`, `gate` or `blocked`**; the reports table says what
+  to dispatch next.
 - **A lane's gate does not stop the other lanes**, and the merge slot does not gate the lanes.
 
 ## Run file
@@ -235,7 +237,8 @@ NOTES: <one or more lines>
 | lane `gate` | show `NOTES` labelled with its story id — several lanes can gate at once, so label each — wait for the answer, send it to that lane's session, wait again |
 | lane `blocked` | record the reason, stop the run; when the reason is an unmerged story prerequisite, name the exact `gh issue edit <story> --add-blocked-by <blocker>` command and record it in the run file |
 | merge `done`, `STATUS` is `tracker.statuses.in_testing` | record it, drop it from the merge queue, dispatch the next merge or story |
-| merge `handoff` — a mechanical conflict resolved, or one handed to the author | record it, drop the PR from the merge queue, dispatch a lane (`ship <id> --to-review`) for that story when its locks are free; `NOTES` says `review <pr>` or `implement <id>` |
+| merge `handoff`, `NEXT: review <pr>` — a mechanical conflict resolved, new head | record it, drop the PR from the merge queue, dispatch a lane (`ship <id> --to-review`) for that story when its locks are free: the new head needs a review before it merges |
+| merge `handoff`, `NEXT: implement <id>` — a semantic conflict or the exhausted cap, nothing pushed | record it, drop the PR from the merge queue, dispatch a lane that runs `implement <id>` then `ship <id> --to-review` for that story when its locks are free — the approved head is unchanged, so never dispatch `ship --to-review` alone: it would stage the same PR straight back into the merge queue |
 | merge `blocked` — red deployment, refused merge, surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
 | missing, unreadable or no contract block | stop; never guess |
 

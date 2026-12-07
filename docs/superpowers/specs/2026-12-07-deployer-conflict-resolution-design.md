@@ -62,10 +62,10 @@ plan context and cannot build, so it cannot choose a side.
 
 ## Decisions
 
-- **Detection.** At the gate, read `gh pr view <pr> --json mergeable,mergeStateStatus`. `CONFLICTING` + `DIRTY` goes to
-  §2b; `UNKNOWN`/`UNSTABLE` is polled (about 10 tries, 15 seconds apart) before deciding; anything else proceeds to
-  §2. A merge refused for a conflict (branch protection or a race that moved the base) also routes to §2b once, never
-  looped.
+- **Detection.** At the gate, after the approval check, read `gh pr view <pr> --json mergeable,mergeStateStatus`.
+  `CONFLICTING` + `DIRTY` goes to §2b; `UNKNOWN`/`UNSTABLE` is polled (about 10 tries, 15 seconds apart) before
+  deciding; anything else proceeds to §2. A merge refused for a conflict (branch protection or a race that moved the
+  base) also routes to §2b once, never looped.
 - **Mechanics.** In the story's worktree (created with `git worktree add` only if `git worktree list` lacks it):
   `git fetch origin` then `git merge --no-commit origin/<repository.default_branch>`. Merge, never rebase: no rewrite
   of the author's commits, no force-push.
@@ -91,14 +91,19 @@ plan context and cannot build, so it cannot choose a side.
   `OUTCOME: handoff`, `APPROVAL: no`, `STATUS: <review>`, `NEXT: review <pr-number>`. It never merges in that run.
 - **Reviewer.** A deployer resolution commit is reviewed as the pass it interrupted: the same round label (or
   `Final`), the same fixer, no new round and no reset of the 3+`Final` budget. The review also checks the merge
-  commit's diff against *both* parents for dropped intent, not just the branch diff against the default branch.
+  commit's diff against *both* parents for dropped intent, not just the branch diff against the default branch. The
+  reviewer never rebases a branch that carries a `Conflict-Pass` merge commit: it already contains the default branch,
+  and a rebase would drop the resolution and its count.
 - **Permissions and attribution.** `edit` becomes `allow`, `shell` stays `allow`, `git push*` becomes `allow` with the
   reviewer's force-push denies (`--force`, `-f`); `gh pr merge` stays allowed; `gh pr review*`, `gh pr create*`,
   `gh pr close*` and `git push` to the default branch stay forbidden (instruction; branch protection backs it).
 - **ship-sprint.** Two lanes sharing a module now converge through the deployer's mechanical resolution; a semantic
-  overlap still surfaces as a conflict and is handed over. `handoff` joins the outcomes that free a lane
-  (`SKILL.md:140`), the resolved PR leaves the merge queue and re-enters it once a review approves the new head, and
-  the outcomes table gains the deployer's `handoff` row.
+  overlap still surfaces as a conflict and is handed over. The merge slot frees on `handoff`, and the reports table
+  branches on the deployer's `NEXT`: `review <pr>` dispatches `ship <id> --to-review` (the head moved); `implement
+  <id>` dispatches a lane that runs `implement <id>` then `ship <id> --to-review` — never `ship --to-review` alone,
+  which would stage the unchanged approved head straight back into the merge queue.
+- **Docs.** `docs/agentic-workflow.md`'s agent table and `merge` row describe the new edit/push scope and the
+  handoff.
 - **Memory.** The `MEMORY.md`-among-the-files paragraph (`deployer.md:145-147`) is replaced by the allowlist class: the
   deployer keeps both lines itself; the user is no longer asked to.
 

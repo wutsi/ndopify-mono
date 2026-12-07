@@ -275,7 +275,9 @@ Ship the fixes the way the developer agent's release procedure does:
    branch and wait for its `release_workflow` run to be green. A cherry-pick that does not apply cleanly, a commit
    touching anything outside its module, or a red release run: stop and ask the user.
 3. **Branch** — revert the local snapshot edit, rebase on the updated default branch: the released commits drop out,
-   being already upstream (if git keeps one, as a conflict or a non-empty commit, stop and ask). Commit the version
+   being already upstream (if git keeps one, as a conflict or a non-empty commit, stop and ask). A branch that carries
+   a `Conflict-Pass` merge commit is not rebased — it already contains the default branch, and a rebase would drop the
+   resolution and the pass count with it: commit the version bump and push without force. Otherwise commit the version
    bump for the released shared modules, then push gate → `git push -u origin <branch>`; once the PR is already open,
    `--force-with-lease` after a rebase.
 
