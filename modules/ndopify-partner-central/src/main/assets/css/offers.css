@@ -261,17 +261,6 @@
     gap: var(--space-2);
 }
 
-/* #516: B's received page reuses the offer page's panels and sheet; its relay form sits in the panel's place. */
-[data-page="offer-received"] .offer-ending {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-}
-
-[data-page="offer-received"] .offer-ending__form {
-    margin-top: 0;
-}
-
 [data-page="offer-received"] .field__hint {
     font-size: var(--step-hint);
 }
