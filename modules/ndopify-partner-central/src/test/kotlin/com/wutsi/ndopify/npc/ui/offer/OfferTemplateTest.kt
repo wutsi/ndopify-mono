@@ -282,10 +282,7 @@ class OfferTemplateTest {
     fun `an unknown offer and another agent's offer have their own view`() {
         doThrow(HttpClientErrorException(HttpStatus.NOT_FOUND)).whenever(offerClient).get(999L)
         val unknown = render(get("/offers/999"))
-        assertEquals(
-            "Cette offre n'existe pas, ou elle a été supprimée.",
-            unknown.selectFirst("[data-offer-unknown] .alert__title")?.text(),
-        )
+        assertEquals("Offre introuvable", unknown.selectFirst("[data-offer-unknown] .alert__title")?.text())
         assertEquals("/", unknown.selectFirst("[data-offer-unknown] a")?.attr("href"))
 
         doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient).get(8002)
