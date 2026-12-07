@@ -57,8 +57,9 @@
     confirmation (?close=1#close-title) is a server-rendered form in that zone, with the offer number, the full
     non-editable price, the listing and what the close does (both mandates close, the listing leaves the market, its
     open visits are cancelled). ?state=close-confirm / close-confirm-sale, close-busy / close-busy-sale and closed /
-    closed-sale open those states; closed reads Clôturée (neutral), keeps the full price, both approval dates and a
-    link to the closed mandate, with no action. The refused closes are the close-changed, close-not-accepted and
+    closed-sale open those states; closed reads Clôturée (neutral); #560: its alert states only the closure date
+    (a date only) with Voir le mandat fermé — the full price and both approval dates stay in Conditions de l'offre
+    and Signature — with no other action. The refused closes are the close-changed, close-not-accepted and
     close-not-under-offer warning flashes. The close is never a JavaScript confirm().
 
     #519 (approved 2026-12-06, PRD-001's offer-a.html): a fall-through ends the deal without a close. On an accepted

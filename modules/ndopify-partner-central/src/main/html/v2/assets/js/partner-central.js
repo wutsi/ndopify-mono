@@ -6145,32 +6145,6 @@
                 stateOf(record.searchMandateId).status === "APPROVED";
         }
 
-        // #520: the closed offer's facts, as the approved offer-a.html lists them: the offer, its full price, both
-        // approvals and the close date.
-        function closedFacts() {
-            var list = document.createElement("dl");
-            list.className = "review review--reference";
-            function item(label, value) {
-                var row = document.createElement("div");
-                row.className = "review__item";
-                var dt = document.createElement("dt");
-                dt.className = "review__term";
-                dt.textContent = label;
-                var dd = document.createElement("dd");
-                dd.className = "review__value";
-                dd.textContent = value;
-                row.appendChild(dt);
-                row.appendChild(dd);
-                list.appendChild(row);
-            }
-            item("Offre", "N° " + offerNumber(record.id));
-            item(sale ? "Prix de clôture" : "Loyer de clôture", offerAmount(record, false));
-            item("Accord de votre client", formatDate(record.decidedAt || record.buyerApprovedAt));
-            item("Accord du propriétaire", formatDate(record.ownerApprovedAt));
-            item("Clôturée le", formatDate(record.closedAt));
-            return list;
-        }
-
         // #519: the fall-through's facts, as the approved offer-a.html lists them: the declaration, its reason and
         // the optional Précisions (omitted when empty, never an empty row).
         function fallThroughFacts() {
@@ -6278,10 +6252,10 @@
                         break;
                     }
                     if (record.closedAt) {
+                        // #560: the alert states only the closure date; the price and both approval dates stay in
+                        // the Conditions de l'offre sheet and the Signature section below.
                         title = sale ? "Vente conclue" : "Location conclue";
-                        body.push("Les deux mandats ont été fermés le " + formatDate(record.closedAt) +
-                            ", l'annonce n°\u00A0" + record.listingId + " retirée du marché.");
-                        body.push(closedFacts());
+                        body.push("Clôturée le " + formatDate(record.closedAt) + ".");
                         break;
                     }
                     title = "Offre acceptée";
