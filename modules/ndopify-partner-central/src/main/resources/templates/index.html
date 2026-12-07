@@ -345,8 +345,7 @@
 
                 <p class="assignments__empty" data-visits-empty
                    th:if="${#lists.isEmpty(visits.requested) and #lists.isEmpty(visits.upcoming) and !visits.unavailable}">
-                    Aucune visite prévue. Quand un client demande à visiter un bien que vous lui avez envoyé,
-                    sa demande apparaît ici et vous êtes prévenu par e-mail.</p>
+                    Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.</p>
             </section>
             <section class="home-section listing-visits" aria-labelledby="co-brokerage-visits-title"
                      th:if="${!#lists.isEmpty(coBrokerageVisits)}" data-co-brokerage-visits>
@@ -386,7 +385,7 @@
 
                 <p class="assignments__empty" data-mandates-empty
                    th:attr="hidden=${#lists.isEmpty(mandates) and !mandatesUnavailable} ? null : 'hidden'">
-                    Vous n'avez aucun mandat en cours. Acceptez un mandat proposé pour le retrouver ici.
+                    Aucun mandat en cours : acceptez-en un pour le retrouver ici.
                 </p>
             </section>
 
