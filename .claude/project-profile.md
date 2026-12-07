@@ -77,8 +77,9 @@ references:
   web_principles: .claude/references/engineering/web-principles.md
   operations_principles: .claude/references/engineering/operations-principles.md
   privacy_principles: .claude/references/engineering/privacy-principles.md
-  # Project-specific: the product truth every feature extends, and the design tokens, components and display
-  # rules of every web app and prototype.
+  # Project-specific: the product truth every feature extends, and the design system. DESIGN.md is the entry point
+  # (frontmatter, overview, index); the rules live under docs/references/design/, not .claude/references/ (the
+  # project-agnostic rule sets).
   product_doc: PRODUCT.md
   design_system: DESIGN.md
 

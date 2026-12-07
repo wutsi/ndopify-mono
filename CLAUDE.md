@@ -119,12 +119,12 @@ release then a version bump.
   **without checking the signature**; it never acts on a claim alone, only picks what to ask the server, which checks
   the token on each call (a 401 from it clears the cookie).
 - **Contract signing**: only the contract party itself signs, from the e-signature portal (`e-signature` JWT whose
-  party is the contract party's) — no admin bypass, nobody signs on another's behalf.
+  party is the contract party's) — no admin bypass, nobody signs on another's behalf; never add one.
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
-- **Design system**: `DESIGN.md` (root) holds the tokens, components and display rules (short amounts, badge tones,
-  outcome flashes, destructive actions, contact links) of every web app and prototype (DS-1); a shared UI rule goes
-  there, not in a module `CLAUDE.md`.
+- **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
+  DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`; not to be confused with
+  `.claude/references/`.
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
   never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.
