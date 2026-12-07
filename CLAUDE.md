@@ -3,168 +3,94 @@
 This file provides guidance to the coding agents (OpenCode, or Claude Code) when working with code in this
 repository. The agent definitions in `.claude/` are shared by both; their models are set in `opencode.jsonc`.
 
+**Scope and budget** (`DOC-3`, `DOC-7`): this file holds only conventions and cross-cutting rules. A line stays only
+if it is a rule an agent could break and no test or KDoc enforces; a feature's behaviour goes in its KDoc, its tests
+and its plan, never here. Budget: 12,000 B, enforced by `.github/tools/check_agents.py`; an edit that would exceed it
+replaces or prunes text in the same PR.
+
 ## Project Status
 
-`ndopify-mono` is an early-stage monorepo. The group/package is `com.wutsi.ndopify`. Six modules currently exist:
+`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all six modules are in the root `pom.xml` reactor:
 
-- `modules/ndopify-dto` — shared DTOs/contracts (no business logic)
-- `modules/ndopify-server` — the REST API backend (Spring Boot)
-- `modules/ndopify-partner-central` — agent-facing web app (Spring Boot + Thymeleaf, French UI), package
-  `com.wutsi.ndopify.npc`. No database; talks to `ndopify-server` over REST. Covers sign-up, KYC, mandate offers and
-  follow-up, listings, matched properties, and the public *Trouver un bien* / *Proposer un bien* wizards.
-- `modules/ndopify-esignature` — signer-facing contract sign page (Spring Boot + Thymeleaf, French UI), package
-  `com.wutsi.ndopify.esignature`. No database; talks to `ndopify-server` over REST.
-- `modules/ndopify-web` — public marketing site (Spring Boot + Thymeleaf, French UI), package
-  `com.wutsi.ndopify.web`. No database; reads the tenants and the published listings from `ndopify-server` (and, signed in with the match link's
-  `public-portal` token, the customer's match, mandate and agent), and links to Partner Central's
-  public wizards.
-- `modules/ndopify-web-core` — library of the infrastructure shared by the web apps (`TenantContext`,
-  `TenantFormatter`, REST interceptors, `NdTenantClient`, the access-token and JWT classes), package
-  `com.wutsi.ndopify.web.core`. Used by all three web apps, each declaring its beans in `config/WebCoreConfiguration`.
+- `ndopify-dto` — shared DTOs/contracts, `com.wutsi.ndopify.<domain>.dto`, no business logic.
+- `ndopify-server` — the REST API (Spring Boot), port 8080.
+- `ndopify-partner-central` — agent web app (Thymeleaf, French UI), `com.wutsi.ndopify.npc`, port 8081.
+- `ndopify-esignature` — signer-facing contract and offer pages (Thymeleaf, French UI), `com.wutsi.ndopify.esignature`,
+  port 8083.
+- `ndopify-web` — public marketing site (Thymeleaf, French UI), `com.wutsi.ndopify.web`, port 8082.
+- `ndopify-web-core` — the infrastructure the three web apps share (`TenantContext`, `TenantFormatter`, REST
+  interceptors, `NdTenantClient`, access-token and JWT classes), `com.wutsi.ndopify.web.core`; each app declares its
+  beans in `config/WebCoreConfiguration`.
 
-All six are in the root `pom.xml` reactor. The Spring Boot apps are deployed to Heroku by their own GitHub
-workflows; `ndopify-dto` and `ndopify-web-core` are released to GitHub Packages. There is no SDK, admin console or
-tracking-server module yet (the tenant has an `adminConsoleUrl`, and `admin-console` tokens exist, but no code here).
-Do not assume they exist or scaffold code that depends on them.
-
-Each module has its own `CLAUDE.md`, loaded when working on its files: code organization, testing patterns, and
-the module's rules. `modules/ndopify-server/CLAUDE.md` (domains, platform, multi-tenancy, tests, migrations, JPA
-utilities), `modules/ndopify-partner-central/CLAUDE.md`, `modules/ndopify-esignature/CLAUDE.md`,
-`modules/ndopify-web/CLAUDE.md`, `modules/ndopify-web-core/CLAUDE.md` and `modules/ndopify-dto/CLAUDE.md` (DTO
-conventions and the release flow). Keep
-module-specific guidance there, and in this file only what applies to several modules.
-
-**Size budget** (`DOC-7`): 300 lines for this file and for each module `CLAUDE.md`. They hold conventions and
-cross-cutting rules only. A feature's behaviour (an endpoint, a page, a message, a field, an error sentence) goes in
-its KDoc, its tests and its plan, never here (`DOC-3`). An edit that would go over the budget replaces or prunes text
-in the same PR.
+The web apps have no database and call `ndopify-server` over REST. The Spring Boot apps deploy to Heroku by their
+workflows; `ndopify-dto` and `ndopify-web-core` release to GitHub Packages. There is no SDK, admin console or
+tracking-server yet (an `adminConsoleUrl` and `admin-console` tokens exist, but no code here). Do not assume one or
+scaffold code that depends on it. Each module has its own `CLAUDE.md`.
 
 ## Repository Layout
 
 - `modules/<module>/` — the six modules above.
-- `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`) to reach
-  GitHub Packages, where `ndopify-dto` is published.
-- `.github/workflows/` — per module, `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml`
-  (build, coverage badge, deploy on `main`), triggered by changes under the module's path; `_pr.yml` / `_main.yml`
-  build everything when the root POM or settings change. `.github/badges/` holds the generated JaCoCo badges.
-- `docs/prd/<NNN>-<slug>/` — a PRD's home on `main`: `README.md` (the PRD), `prototype/` (the HTML the designer
-  builds) and `images/` (screenshots and diagrams the PRD embeds); its `plans/` (the plans of the stories under its
-  epic) lives on the `design` branch. `docs/prd/README.md` indexes them as `PRD-NNN`.
-- `docs/superpowers/` — on `main`, only the pointer `README.md`; story plans (`plans/`) and design specs (`specs/`) live
-  on the `design` branch at the same paths, never on `main`, kept after the work as the design record: a story with no
-  PRD files `<id>-<title>.md` (its contract, see `.claude/project-profile.md`), a story whose epic cites a PRD files
-  under that PRD's `plans/` (`plans.prd_subdir`), a change with no story — an agent or workflow change — files
-  `<YYYY-MM-DD>-<topic>.md`, and the brainstorming flow commits a spec there. `docs/reviews/YYYY-MM-DD-code-review.md`
-  holds the code reviews (gitignored, local only).
-- `.claude/agents/`, `.claude/skills/` — the workflow's agents and skills; `.claude/references/engineering/` — the
-  project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);
-  `docs/agentic-workflow.md` is the human-facing page for the board, the agents and the review loop.
-- `MEMORY.md` — the lessons with no other home (see *Memory* under *Cross-module rules* below).
+- `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`) for GitHub
+  Packages.
+- `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
+  coverage badge, deploy on `main`); `_pr.yml` / `_main.yml` build everything when the root POM or settings change;
+  `.github/badges/` holds the JaCoCo badges.
+- `docs/prd/<NNN>-<slug>/` — a PRD on `main`: `README.md`, `prototype/`, `images/`; its `plans/` lives on the `design`
+  branch, indexed by `docs/prd/README.md`.
+- `docs/superpowers/` — on `main` only the pointer `README.md`; plans (`plans/`) and specs (`specs/`) live on the
+  `design` branch at the same paths, never on `main`: a story with no PRD files `<id>-<title>.md` (see
+  `.claude/project-profile.md`), a PRD story under that PRD's `plans/` (`plans.prd_subdir`), an agent change
+  `<YYYY-MM-DD>-<topic>.md`; `docs/reviews/` holds the code reviews (gitignored).
+- `.claude/agents/`, `.claude/skills/`, `.claude/references/engineering/` — the agents, skills and project-agnostic
+  rule sets; `docs/agentic-workflow.md` — the board, agents and review loop.
+- `MEMORY.md` — the lessons with no other home (see *Memory*).
 
 ## Build & Test Commands
 
-### Full Build
-
 ```bash
-# Build entire monorepo
-mvn install -Dheadless=true
-
-# Build a single module
-cd modules/<module-name>
-mvn package
+mvn install -Dheadless=true             # whole reactor
+cd modules/<module-name> && mvn package # one module
+mvn test                                # one: -Dtest=Class[#method]
+mvn validate                            # ktlint, part of every build; antrun:run@ktlint-format fixes most
+mvn verify                              # ktlint + tests + the JaCoCo coverage gate
 ```
 
-### Testing
+`ndopify-server` endpoint tests use `TestRestTemplate` against a real, Flyway-migrated MySQL (*Environment Setup*); the
+three web apps and `ndopify-web-core` are plain unit / standalone `MockMvc` tests needing neither MySQL nor a server,
+and `ndopify-dto` has no tests. Coverage thresholds are per module (`jacoco.threshold.line` / `.class` in the root
+`pom.xml` and a module's POM).
+
+## Running the Server
 
 ```bash
-# Run all tests for a module
-cd modules/ndopify-server
-mvn test
-
-# Run a single test class
-mvn test -Dtest=ClassName
-
-# Run a single test method
-mvn test -Dtest=ClassName#methodName
+cd modules/ndopify-server          && mvn spring-boot:run # 8080, Swagger UI at /api.html
+cd modules/ndopify-partner-central && mvn spring-boot:run # 8081
+cd modules/ndopify-web             && mvn spring-boot:run # 8082
+cd modules/ndopify-esignature      && mvn spring-boot:run # 8083
 ```
 
-`ndopify-server` endpoint tests use `TestRestTemplate` against a real MySQL database (Flyway-migrated), so a local
-MySQL instance must be running (see Environment Setup below). `ndopify-partner-central`, `ndopify-esignature`,
-`ndopify-web` and `ndopify-web-core` tests are plain unit tests / standalone `MockMvc` and need neither MySQL nor a
-running server. `ndopify-dto` has no tests.
-
-### Code Quality
-
-```bash
-# ktlint runs automatically during the validate phase
-mvn validate
-
-# Auto-format code with ktlint
-mvn antrun:run@ktlint-format
-
-# Check test coverage (JaCoCo), enforced as a build-breaking gate
-mvn verify
-```
-
-Coverage thresholds are set per-module and can override the parent POM's defaults — see `jacoco.threshold.line` /
-`jacoco.threshold.class` in the root `pom.xml` and any per-module override (e.g. `modules/ndopify-server/pom.xml`)
-for the current values; they change over time so are not duplicated here.
-
-### Running the Server
-
-```bash
-cd modules/ndopify-server
-mvn spring-boot:run          # starts on port 8080, Swagger UI at /api.html
-
-cd modules/ndopify-partner-central
-mvn spring-boot:run          # starts on port 8081, calls ndopify-server at ndopify.server.api.base-url
-
-cd modules/ndopify-web
-mvn spring-boot:run          # starts on port 8082, reads tenants, listings and matches from ndopify-server
-
-cd modules/ndopify-esignature
-mvn spring-boot:run          # starts on port 8083, calls ndopify-server like partner-central
-```
-
-The web apps find their tenant by matching the request URL against the tenant's `partnerCentralUrl` /
-`publicPortalUrl` / `eSignaturePortalUrl` (`T_TENANT`), so locally these must be set to the `http://localhost:<port>`
-URLs, as the local seed data (`db/migration/local/`) does.
-
-First-time local setup requires importing reference data (see `LocationEndpoints` / `ApplicationEndpoints`):
-
-```bash
-curl "http://localhost:8080/v1/locations/import?country=<ISO-country-code>"
-```
+The web apps resolve their tenant from the request URL (`partnerCentralUrl` / `publicPortalUrl` /
+`eSignaturePortalUrl`, `T_TENANT`), so locally those are the `http://localhost:<port>` URLs of the local seed
+(`db/migration/local/`). First-time setup imports reference data (`LocationEndpoints` / `ApplicationEndpoints`):
+`curl "http://localhost:8080/v1/locations/import?country=<ISO-country-code>"`.
 
 ## Environment Setup
 
-Required for local development (see `application.yml` and the module POMs):
+- JDK 25, Maven 3.9+; MySQL 8+ with the `root` user having **no password** (the default `application.yml`).
+- An SMTP server on `localhost:1025` for `ndopify-server`'s e-mails.
+- No JWT secret to set: a dummy in `application.yml`; deployed servers use `JWT_SECRET`, at least 32 bytes (see
+  *Token signing* in the server file).
+- `DEEPSEEK_API_KEY` for `ndopify-server`'s two Spring AI clients (`spring.ai.openai`, `spring.ai.deepseek`, both
+  DeepSeek `deepseek-flash`): optional locally (a dummy, so the app and its tests boot), required by `test` and
+  `prod`; OpenCode's agents read it too. Agent models live in `opencode.jsonc`, never in `.claude/agents/*.md`.
+- `TELEGRAM_TOKEN` (`ndopify.telegram.token`), with **no default**: the app doesn't start without it. Locally a separate
+  **dev bot** token, so polling never takes the `Telegram` bot's updates from TEST; deployed it also reads
+  `SERVER_URL` and `TELEGRAM_WEBHOOK_SECRET` in webhook mode. See *Telegram* in the server file.
+- `TELEGRAM_BOT_USERNAME` (`ndopify.telegram.username`), with **no default**: builds the Telegram connection e-mail's
+  `https://t.me/<bot>?start=<token>` deep link.
 
-- JDK 25, Maven 3.9+
-- MySQL 8+, with the `root` user having **no password** (matches the default `application.yml` datasource)
-
-- An SMTP server on `localhost:1025` (e.g. Mailpit) to receive e-mails sent by `ndopify-server` (agent welcome,
-  OTP codes) — see `spring.mail` in `application.yml`.
-- No JWT secret to set: `application.yml` has a dummy `ndopify.security.jwt.secret` (deployed servers use
-  `JWT_SECRET`, see *Token signing* in `modules/ndopify-server/CLAUDE.md`).
-- `DEEPSEEK_API_KEY` for the LLMs of `ndopify-server` (Spring AI): the vision client (`spring.ai.openai`,
-  OpenAI-compatible) reads the KYC documents and listing pictures; the text client (`spring.ai.deepseek`) is for
-  text-only prompts. Both currently point at DeepSeek (`deepseek-flash`) and read the same key. Optional locally —
-  `application.yml` defaults it to a dummy, so the app and its tests boot without it; the `test` and `prod` profiles
-  require it. See `AIConfiguration` / `ChatClients`. OpenCode's agents read the same key, `reviewer` included, so a
-  machine that runs the story workflow needs it too. Agent models are set in `opencode.jsonc`, never in
-  `.claude/agents/*.md` (those files are shared with Claude Code).
-- `TELEGRAM_TOKEN` for the Telegram bot of `ndopify-server` (`ndopify.telegram.token`), with no default: the app
-  doesn't start without it. Locally it's a separate **dev bot** token, so that local long polling never takes the
-  `Telegram` bot's updates from TEST. Deployed environments have no default either: they read `TELEGRAM_TOKEN`, and
-  (webhook mode) `SERVER_URL` and `TELEGRAM_WEBHOOK_SECRET` — the app registers `${SERVER_URL}/telegram/webhook` with
-  that secret at startup. See *Telegram* in `modules/ndopify-server/CLAUDE.md`.
-- `TELEGRAM_BOT_USERNAME` for the bot's public username (`ndopify.telegram.username`, e.g. `ndopify_bot`), with no
-  default: it builds the `https://t.me/<bot>?start=<token>` deep link of the Telegram connection e-mail.
-
-No RabbitMQ or messaging broker is wired up in `ndopify-server` today — don't assume one exists. MTN Mobile Money
-credentials (`ndopify.mobile-money.mtn.*` in `application.yml`) default to dummy sandbox placeholders and don't need
-to be set for local dev unless you're exercising real MTN calls.
+No RabbitMQ or messaging broker is wired in `ndopify-server` — don't assume one. MTN Mobile Money credentials
+(`ndopify.mobile-money.mtn.*`) default to dummy sandbox placeholders.
 
 ## Architecture Overview
 
@@ -178,110 +104,75 @@ ndopify-dto, ndopify-web-core  →  ndopify-esignature       ──(REST, runtim
 ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtime)──▶  ndopify-server
 ```
 
-DTOs live in `ndopify-dto` and are the request/response contracts shared by the server and its clients. `ndopify-dto`
-must never depend on another module of the repo, and the web apps (`ndopify-partner-central`, `ndopify-esignature`,
-`ndopify-web`) must not depend on `ndopify-server` nor on each other at build time — only call the server over HTTP.
-They may depend on `ndopify-web-core` (a released version, like `ndopify-dto`: `ndopify-web-core.version` in the root
-`pom.xml`).
-Infrastructure shared by the web apps (`TenantContext`, `TenantFormatter`, the REST interceptors, `NdTenantClient`, the
-access-token and JWT classes) lives in `ndopify-web-core`, never copied into a web app: a fix there needs a web-core
-release, then a bump of `ndopify-web-core.version`.
+`ndopify-dto` holds the contracts shared by the server and its clients. It must never depend on another module of the
+repo, and the three web apps must not depend on `ndopify-server` nor each other at build time — only call the server
+over HTTP. They depend on `ndopify-web-core` as a released version (`ndopify-web-core.version` in the root `pom.xml`),
+like `ndopify-dto`: shared web infrastructure lives there, never copied into an app, and a fix needs a web-core
+release then a version bump.
 
 ### Cross-module rules
 
-The detail is in each module's `CLAUDE.md`; these hold across modules:
-
-- **Tenancy**: ndopify-server enforces it with Hibernate multi-tenancy (`@TenantId` entities, `TenantContext`), never
-  hand-written predicates. The tenant comes from the JWT; the `X-Tenant-ID` header only counts on a public endpoint
-  without a token. The web apps resolve the tenant from the request URL (`partnerCentralUrl` / `eSignaturePortalUrl`
-  / `publicPortalUrl`); Partner Central, the e-signature portal and the public web app send it as `X-Tenant-ID`.
-- **Token trust**: only ndopify-server has the JWT secret and checks signatures. Partner Central's, the e-signature
-  portal's and the public web app's `JwtDecoder` read the claims **without checking the signature**: a web app never acts on a claim alone,
-  only uses it to pick what to ask ndopify-server, which checks the token on each call (a 401 from it clears the
-  web app's cookie).
+- **Tenancy**: Hibernate multi-tenancy (`@TenantId`, `TenantContext`) in ndopify-server, never hand-written
+  predicates. The tenant comes from the JWT; `X-Tenant-ID` only counts on a public endpoint without a token. Web apps
+  resolve it from the URL and send it as `X-Tenant-ID`.
+- **Token trust**: only ndopify-server has the JWT secret and checks signatures. A web app's `JwtDecoder` reads claims
+  **without checking the signature**; it never acts on a claim alone, only picks what to ask the server, which checks
+  the token on each call (a 401 from it clears the cookie).
 - **Contract signing**: only the contract party itself signs, from the e-signature portal (`e-signature` JWT whose
-  party is the contract party's). No admin bypass, nobody signs on another's behalf — never add one.
-- **Formatting**: dates and amounts shown to users (pages, e-mails, contracts) go through the module's
-  `TenantFormatter` (tenant's formats, locale, time zone, currency symbol), never a hard-coded pattern or "FCFA".
-- **Design system**: `DESIGN.md` (root) holds the design tokens, the components and the display rules (short amounts,
-  badge tones, outcome flashes, destructive actions, contact links) of every web app and prototype — the tokens DS-1
-  binds to. A UI rule shared by several web apps goes there, not in a module's `CLAUDE.md`.
+  party is the contract party's) — no admin bypass, nobody signs on another's behalf.
+- **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
+  (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
+- **Design system**: `DESIGN.md` (root) holds the tokens, components and display rules (short amounts, badge tones,
+  outcome flashes, destructive actions, contact links) of every web app and prototype (DS-1); a shared UI rule goes
+  there, not in a module `CLAUDE.md`.
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
-  and never delete or "clean up" anything in it. The `product-manager` has a feature's prototype built and approved in
-  `docs/prd/<NNN>-<slug>/prototype/`; the implementation ports the approved pages into the module's `src/main/html/`.
-  Every page works without JavaScript; scripts only enhance.
-- **DTO changes**: a change to `ndopify-dto` needs a DTO release before the modules using it can be deployed (see
-  *Versioning and Release* in `modules/ndopify-dto/CLAUDE.md`).
-- **Memory**: `MEMORY.md` holds the lessons that (1) recur, (2) are true of this repository for every agent and (3)
-  have no home yet — a tooling trap, a step a workflow forgets, a cross-module coupling nobody wrote down. Not a
-  module fact (its `CLAUDE.md`), a general principle (a rule ID), a one-off (its plan or review), nor anything a test
-  can enforce — write the test instead. One line each:
-  `- YYYY-MM-DD · [agent] <the lesson> — <the cost it caused>. (#<source>)`, 100 lines at most; two lanes that each
-  append a lesson conflict at the end — keep both, in either order, and never rebase one away. The fixer of a review
-  pass (the analyst, for a plan defect) writes and commits it in its own commit, never the deployer; the human prunes
-  at `Done`, promoting an entry that generalises and deleting the stale one. It ranks **below** this file, the module
-  `CLAUDE.md`s and the rule sets — an entry that contradicts them is deleted, never followed. No entry without a
+  never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
+  there. Every page works without JavaScript; scripts only enhance.
+- **DTO changes**: a `ndopify-dto` change needs a DTO release before its consumers deploy (see *Versioning and
+  Release* in `modules/ndopify-dto/CLAUDE.md`).
+- **Memory**: `MEMORY.md` holds lessons that recur, are true of this repository for every agent, and have no other
+  home — never a module fact (its `CLAUDE.md`), a general principle (a rule ID), a one-off (its plan or review) or
+  anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>. (#<source>)`,
+  100 max; two lanes appending conflict — keep both, never rebase one away. The review fixer (the analyst for a plan
+  defect, never the deployer) writes and commits it; the human prunes at `Done`. It ranks **below** this file,
+  the module `CLAUDE.md`s and the rule sets; an entry that contradicts them is deleted, and none exists without a
   source.
 
 ## Testing Conventions
 
 **Assertions:** use `kotlin.test` (`assertEquals`, `assertTrue`, `assertNull`, `assertFailsWith`, etc.), never
-`org.junit.jupiter.api.Assertions.*` or `org.junit.jupiter.api.assertThrows`. `@Test` from either JUnit or
-`kotlin.test` is fine — this convention is only about the assertion calls. Not currently enforced by a build gate
-(ktlint doesn't check semantics); enforce via code review.
+`org.junit.jupiter.api.Assertions.*` or `...assertThrows`; `@Test` from JUnit or `kotlin.test` is fine. No build gate
+enforces it (ktlint doesn't check semantics); review does.
 
 **Mocks:** `mockito-kotlin` (`com.nhaarman.mockitokotlin2`: `mock`, `doReturn(...).whenever(...)`, `argumentCaptor`,
-`verify`) in every module. Tests mirror the main package (`<package>/<Class>Test.kt`). Each module's `CLAUDE.md` has
-its own patterns: endpoint integration tests against MySQL in `ndopify-server`, `MockMvc` controller tests and
-real-Thymeleaf template tests in the web apps.
+`verify`) in every module. Tests mirror the main package (`<package>/<Class>Test.kt`); each module's `CLAUDE.md` has
+its patterns (endpoint tests against MySQL in `ndopify-server`, `MockMvc` and real-Thymeleaf tests in the web apps).
 
 ## Code Style
 
 - Kotlin, formatted by ktlint (`mvn validate` fails on a violation; `mvn antrun:run@ktlint-format` fixes most).
-- KDoc on a class or public method says what it's for and the non-obvious rules (error codes in the order they're
-  checked, why something is or isn't checked); no comment that restates the code.
-- UI text, e-mails and contracts are in French; code, comments, logs and docs in English.
+- KDoc on a public class or method says what it is for and the non-obvious rules (error codes in check order, why
+  something is deliberately not checked); never a comment that restates the code.
+- UI text, e-mails and contracts are French; code, comments, logs and docs English.
 
 ### Engineering principles
 
-`.claude/references/engineering/` holds the rule sets the `analyst`, `developer` and `reviewer` agents enforce, each
-naming rules by ID (the `analyst` commits a plan to them, the `developer` and `reviewer` cite them in code and review);
-the `designer` and the `product-manager` read the web and privacy sets. They are project-agnostic and name no
-repository, module or framework,
-and each is registered in `.claude/project-profile.md` under `references` — an unregistered file is read by nobody:
+`.claude/references/engineering/` holds the rule sets (each named by ID) that the agents enforce: the `analyst`
+commits a plan to them, the `developer` and `reviewer` cite them in code and review, and the `designer` and
+`product-manager` read the web and privacy sets. They name no repository, module or framework, and each is registered
+in `.claude/project-profile.md` under `references` — unregistered, it is read by nobody: `coding-principles.md`,
+`security-principles.md`, `api-and-data-principles.md`, `web-principles.md`, `operations-principles.md`,
+`privacy-principles.md`.
 
-- `coding-principles.md` — SOC, DOC, DRY, KISS, TDD, YAGNI
-- `security-principles.md` — AUTH, TRUST, TEN, SEC
-- `api-and-data-principles.md` — API, DATA
-- `web-principles.md` — WEB, A11Y, DS
-- `operations-principles.md` — OPS
-- `privacy-principles.md` — PRIV
-
-Where a rule says "the module's formatter", "the tenant resolver" or "the repository's assertion library", it binds to
-what *Cross-module rules*, *Testing Conventions* and *Code Style* above designate, and those sections outrank it.
-Change a convention there and the principles follow — never restate a convention in both places.
-
-## Key Configuration Files
-
-- `pom.xml` (root) — parent POM: shared dependencies, JaCoCo/ktlint plugin config, coverage thresholds
-- `modules/*/pom.xml` — module-specific dependencies and overrides (e.g. `ndopify-server`'s coverage thresholds)
-- `modules/ndopify-server/src/main/resources/application.yml` — default config (MySQL, Flyway locations, Jackson,
-  mail, Spring AI, storage, SpringDoc/Swagger groups)
-- `modules/ndopify-partner-central/src/main/resources/application.yml` — port 8081, `ndopify.server.api.base-url`
-  (the same in `ndopify-web`, port 8082, and `ndopify-esignature`, port 8083)
-- `application-test.yml` / `application-prod.yml` — profile overrides (`test` is the deployed test environment, set
-  by the `*-main.yml` workflows; `qa` is ndopify-server's profile for its own tests)
+Those bindings resolve to *Cross-module rules*, *Testing Conventions* and *Code Style* above, which outrank the rule
+sets; a convention changes there, in one place, never both.
 
 ## README.md Files
 
-Every module README (`modules/<module>/README.md`) has CI-managed badges as the first lines, right after the
-`# <module-name>` heading:
+Every module README has CI-managed badges as the first lines, right after the `# <module-name>` heading: `main` and
+`pull_request` workflow-status badges (all modules) pointing at `.github/workflows/<module>-main.yml` /
+`<module>-pr.yml`, and a JaCoCo coverage badge (all modules except `ndopify-dto`) pointing at
+`.github/badges/<module>-jacoco.svg`.
 
-- `main` and `pull_request` GitHub Actions workflow-status badges (all modules), pointing at
-  `.github/workflows/<module>-main.yml` / `<module>-pr.yml`.
-- A JaCoCo coverage badge (`ndopify-server`, `ndopify-partner-central`, `ndopify-esignature`, `ndopify-web` and
-  `ndopify-web-core`), pointing at the auto-generated SVG in `.github/badges/<module>-jacoco.svg`.
-
-These badges must be preserved whenever a README is edited. Edit module READMEs with a targeted edit (not a
-full-file rewrite) so the badge block isn't clobbered — and if a full rewrite is unavoidable, read the existing
-file first and carry the badge lines over verbatim.
+Preserve these badges whenever a README is edited: edit it with a targeted edit (not a full rewrite) so the badge
+block isn't clobbered, and if a rewrite is unavoidable carry the badge lines over verbatim.
