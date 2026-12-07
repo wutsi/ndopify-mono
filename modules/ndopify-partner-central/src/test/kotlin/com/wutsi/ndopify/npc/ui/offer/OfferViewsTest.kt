@@ -553,6 +553,7 @@ class OfferViewsTest {
         assertEquals("sans-suite", view.state)
         assertEquals(MandateRules.Tag("Sans suite", "warning"), view.tag)
         assertEquals(dateTime(CLOSED), view.closedAt)
+        assertNull(view.closedOn)
         assertEquals("Le bien n'est plus disponible", view.fallThroughReasonLabel)
         assertEquals("Le bien a été vendu", view.fallThroughComment)
         assertFalse(view.closeable)

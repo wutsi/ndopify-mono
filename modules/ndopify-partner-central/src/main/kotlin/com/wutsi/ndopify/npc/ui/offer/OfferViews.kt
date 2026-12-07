@@ -113,7 +113,7 @@ object OfferViews {
             ownerRefusal = ownerRefusal?.let { refusalView(it, formatter) },
             closeReasonLabel = closeReasonLabel(offer, listingAgent),
             closedAt = offer.closedAt?.let { dateTime(it, formatter) },
-            closedOn = offer.closedAt?.let { formatter.date(it) },
+            closedOn = if (closed) offer.closedAt?.let { formatter.date(it) } else null,
             fallThroughReasonLabel = if (fallThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
             fallThroughComment = if (fallThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
             editable = actor && draft,
