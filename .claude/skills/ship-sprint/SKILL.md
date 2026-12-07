@@ -40,8 +40,10 @@ when absent). If the profile is missing or its `platform` is not `github`, stop 
 
 ## Snapshot
 
-Take the board snapshot once — the board is GraphQL (Projects v2 has no REST API) and every agent of the run reuses
-it (GHB-1). Resolve it from the profile, not from a story: a run without arguments has no story to start from.
+Before the first board read, check `bash .claude/scripts/gh-board.sh rate`; below 500 GraphQL points left, wait for the
+reset (GHB-4). Then take the board snapshot once — the board is GraphQL (Projects v2 has no REST API) and every agent
+of the run reuses it (GHB-1). Resolve it from the profile, not from a story: a run without arguments has no story to
+start from.
 
 ```bash
 CACHE=$(bash .claude/scripts/gh-board.sh snapshot <tracker.project>)   # writes the cache, prints its path
@@ -53,8 +55,7 @@ The script stops when no project, or several, match that title (it tries `--owne
 reader — never run `gh project list`, `item-list` or `field-list` here or in a lane.
 
 Read the Ready items, then enrich each with one GraphQL call — the snapshot returns neither dependencies, hierarchy
-nor the Priority field. Check `bash .claude/scripts/gh-board.sh rate` first: below 500 GraphQL points left, wait for
-the reset before the batch (GHB-4); on a rate-limit error make one wait and one retry, never a loop (GHB-3):
+nor the Priority field. On a rate-limit error make one wait and one retry, never a loop (GHB-3):
 
 ```bash
 gh api graphql -f query='

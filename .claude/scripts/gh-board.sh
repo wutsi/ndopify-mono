@@ -9,7 +9,7 @@
 #   gh-board.sh item <story-id>                        # {item_id, status, title}
 #   gh-board.sh status <story-id>                      # the status name only
 #   gh-board.sh ids                                    # project id, Status field id, option ids
-#   gh-board.sh rate                                   # remaining GraphQL/REST points and their reset
+#   gh-board.sh rate                                   # GraphQL worst of 3 samples and REST points, with resets
 #   gh-board.sh clear                                  # invalidate after a board write
 set -euo pipefail
 
@@ -116,6 +116,23 @@ status() {
     || die "story #$id is not on the board snapshot (refresh it: gh-board.sh snapshot <project-title> --refresh)"
 }
 
+rate() {
+  local min="" left reset_at core line last_reset=""
+  for _ in 1 2 3; do
+    line="$(gh api graphql -f query='{rateLimit{remaining resetAt}}' \
+      --jq '.data.rateLimit | "\(.remaining) \(.resetAt)"' 2>/dev/null)" || continue
+    left="${line%% *}"
+    reset_at="${line#* }"
+    [ -n "$left" ] || continue
+    if [ -z "$min" ] || [ "$left" -lt "$min" ]; then min="$left"; fi
+    [ -n "$last_reset" ] || last_reset="$reset_at"
+  done
+  [ -n "$min" ] || die "cannot read the GraphQL rate limit"
+  core="$(gh api rate_limit --jq '.resources.core | "\(.remaining) \(.reset)"' 2>/dev/null || true)"
+  printf 'graphql: %s left (worst of 3), resets %s\n' "$min" "$last_reset"
+  [ -n "$core" ] && printf 'core: %s left, resets %s (epoch)\n' "${core% *}" "${core#* }"
+}
+
 ids() {
   local cache
   cache="$(require_cache)"
@@ -144,7 +161,7 @@ ids)
   ids
   ;;
 rate)
-  gh api rate_limit --jq '{core: .resources.core, graphql: .resources.graphql}'
+  rate
   ;;
 clear)
   rm -f "$(cache_path)"

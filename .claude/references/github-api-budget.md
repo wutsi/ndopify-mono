@@ -10,6 +10,11 @@ in every agent and retries in a loop exhausts the GraphQL budget mid-run; `gh pr
 `gh project item-edit` then fail with `GraphQL: API rate limit already exceeded`, and the stories stall in Review.
 REST has its own bucket and was barely used (94 of 5000) when the GraphQL one was exhausted.
 
+**A single rate-limit read can lie.** GitHub's backends served counters about 2,700 points apart for the same token
+(2,796 left on one read, 60 on the next, seconds later), so a healthy-looking `remaining` is not evidence the burst
+will fit. `gh-board.sh rate` samples the GraphQL `rateLimit` three times and reports the **worst** reading; treat that
+as the truth, and after any rate-limit error believe the error over a later read.
+
 Levels are the engineering sets': **MUST** blocks a run and is a stop-and-report, **SHOULD** is the default unless the
 report states a reason, **CONSIDER** is a judgement call.
 
@@ -23,7 +28,7 @@ bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes/reuses th
 bash .claude/scripts/gh-board.sh item <story-id>              # {item_id, status, title}
 bash .claude/scripts/gh-board.sh status <story-id>            # the status name only
 bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
-bash .claude/scripts/gh-board.sh rate                         # remaining points and their reset
+bash .claude/scripts/gh-board.sh rate                         # GraphQL worst of 3 samples + REST, with resets
 bash .claude/scripts/gh-board.sh clear                        # invalidate after a board write
 ```
 
@@ -64,7 +69,7 @@ A rate-limit error is not transient and does not clear in 45 seconds. On the fir
 once; on the second, stop and report (`blocked` in a lane), with the bucket and the reset time.
 
 ```bash
-gh api rate_limit --jq '.resources.graphql | {remaining, reset}'
+gh api rate_limit --jq '.resources.graphql.reset'   # the reset window is stable; 'remaining' may not be
 wait=$(( $(gh api rate_limit --jq .resources.graphql.reset) - $(date +%s) + 5 ))
 [ "$wait" -gt 0 ] && sleep "$wait"    # once
 ```
@@ -74,8 +79,9 @@ is waiting for and starves the other lanes of the same token.
 
 ## GHB-4 (SHOULD) — Check before a burst
 
-Before a snapshot refresh, a queued story's enrichment or a batch of board writes, run `gh-board.sh rate`. Below 500
-GraphQL points left, defer the non-essential reads to after the reset rather than spending the last points on them.
+Before a snapshot refresh, a queued story's enrichment or a batch of board writes, run `gh-board.sh rate` — it reports
+the worst of three samples, because one read can overstate the budget by thousands of points. Below 500 GraphQL points
+left, defer the non-essential reads to after the reset rather than spending the last points on them.
 
 ## GHB-5 (MUST) — A board write invalidates the cache
 
