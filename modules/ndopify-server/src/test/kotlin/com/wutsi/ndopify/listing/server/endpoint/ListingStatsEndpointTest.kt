@@ -54,11 +54,11 @@ class ListingStatsEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
-    fun `a buyer-signed offer counts`() {
-        // #516's received set starts at the buyer's signature: the listing's thread lists it
+    fun `a buyer-signed offer is not counted`() {
+        // #552: B receives an offer once the buyer's agent forwarded it; the signature alone is not received
         val stats = stats("/v1/listings/stats?listing-id=102")
 
-        assertEquals(1, stats.single().offers)
+        assertEquals(0, stats.single().offers)
     }
 
     @Test

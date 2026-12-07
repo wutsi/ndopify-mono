@@ -111,7 +111,7 @@ class RefuseOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
 
         assertEquals(HttpStatus.CONFLICT, response.statusCode)
         assertEquals(ErrorCode.OFFER_NOT_AWAITING_BUYER, response.body?.error?.code)
-        assertEquals("BUYER_SIGNED", status(5001))
+        assertEquals("WITH_AGENT", status(5001)) // The signature forwarded it to the listing's agent
         assertEquals(OfferSignatureDecision.SIGNED, signatureDao.findByOfferIdOrderByDecidedAtAsc(5001).single().decision)
         assertEquals(listOf(OfferAnswerOutcome.SIGNED), recorder.events.map { it.outcome })
     }

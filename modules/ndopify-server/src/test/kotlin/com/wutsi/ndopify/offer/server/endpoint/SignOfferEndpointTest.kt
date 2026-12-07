@@ -88,10 +88,10 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         val answered = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("kim.possible") }
         assertEquals("Kim Possible <kim.possible@example.com>", answered.allRecipients.single().toString())
         assertTrue(answered.content.toString().contains("Bonne nouvelle")) // ASCII only: the answered copy
-        assertTrue(answered.content.toString().contains("OFF-2026-000205"))
+        assertTrue(answered.content.toString().contains("OFF-2026-000400"))
         val forwarded = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("john.doe") }
         assertEquals("John Doe <john.doe@example.com>", forwarded.allRecipients.single().toString())
-        assertTrue(forwarded.content.toString().contains("OFF-2026-000205"))
+        assertTrue(forwarded.content.toString().contains("OFF-2026-000400"))
         assertTrue(forwarded.content.toString().contains("/mandates/22/offers-received/5005"))
         assertFalse(answered.content.toString().contains("170 000"))
         assertFalse(forwarded.content.toString().contains("170 000"))

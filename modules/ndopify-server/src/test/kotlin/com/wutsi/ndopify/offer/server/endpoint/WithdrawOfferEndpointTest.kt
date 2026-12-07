@@ -75,7 +75,7 @@ class WithdrawOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertFalse(smtp.waitForIncomingEmail(1000, 2), "only one email expected")
         val message = smtp.receivedMessages.single()
         assertEquals("John Doe <john.doe@example.com>", message.allRecipients.single().toString())
-        assertTrue(message.content.toString().contains("OFF-2026-000205"))
+        assertTrue(message.content.toString().contains("OFF-2026-000400"))
     }
 
     @Test
