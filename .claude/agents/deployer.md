@@ -234,7 +234,7 @@ gh api "repos/<owner>/<repo>/actions/runs?head_sha=<sha>&per_page=100" \
   the close.
 - Wait for each selected run to finish: a run the listing already reports as `completed` is classified at once;
   otherwise poll `gh run view <run-id> --json status,conclusion,attempt` about every 30 seconds until `status` is
-  `completed`, or use `gh run watch <run-id>`, whose non-zero exit on a red run is classified below, never an
+  `completed`, or use `gh run watch <run-id> --exit-status`, whose non-zero exit on a red run is classified below, never an
   immediate stop.
 - A run whose conclusion is `success` is deployed. A run whose conclusion is `failure` or `timed_out` is restarted
   while its `attempt` is below 3 — the cap is the run's own `run_attempt`, so attempt 1 is the original and the
