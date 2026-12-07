@@ -22,16 +22,20 @@
     closed-by-acceptance, expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale
     (#516; no PDF promise; a competing offer closed by the acceptance shows its reason and no action); with-owner,
     with-owner-sale, relay-form, relay-form-sale and expired add the owner's seven-day deadline (#518, a date only; the
-    expired state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and Déclarer le refus de mon client);
+    expired state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and, since #590, the danger zone's
+    Mon client refuse);
     sans-suite (#519: the fall-through, reason and précisions, no action);
     closed, closed-sale (#520: the accepted offer's deal is closed, no action). #552 adds to-send-own, the same
     received page on A's own listing (offer 000045), and confirms there is no pre-forward buyer-signed state.
-    Layout (#527): the panel says the state in one sentence. "Mon client refuse" / "Déclarer le refus de mon client"
-    relay the owner's answer, the decision this page exists for, so they stay in the panel beside "Transmettre"
-    (DESIGN.md, Danger zone (placement), exception "the page exists for that decision"): still btn--danger, still two
-    steps, the confirmation rendered in the panel in place of its actions. This page has no danger zone.
-    #543: the buyer's (and, on the owner's approval, the owner's) signature proof leaves the panel for a Signature
-    section after the offer sheet; the panel keeps only its own transmission dates.
+    #590 (supersedes the #527 exception for B's page): in every state where B may relay (to-send, forward-error,
+    with-owner, expired and their sale variants), "Mon client refuse" appears once, as the page's last section, the
+    danger zone, after the Signature section (DESIGN.md, Danger zone (placement)): a heading naming the action, one
+    sentence on what it ends and that it cannot be undone, and one btn--danger link that opens the reason form in that
+    same section under the kept heading. The state panel keeps only its own sentence and "Transmettre au
+    propriétaire"; the "Chez votre propriétaire" and "Délai dépassé" alerts keep no action. A's own-listing relay
+    (offer-a.html) keeps the #527 in-panel exception.
+    #543: the buyer's (and, on the owner's approval, the owner's) signature proof is a Signature section after the
+    offer sheet, before the danger zone.
 -->
 <body data-page="offer-b">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -81,7 +85,6 @@
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
-                        <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
                     </div>
                 </section>
 
@@ -90,7 +93,8 @@
             </div>
 
             <!-- #552: own inventory. A is also the listing's agent and opens this received offer from A's with-b-own
-                 page; the panel and the one transmission step are the same as B's. -->
+                 page; the transmission step is the same as B's. The in-panel refusal stays the #527 exception here
+                 (#590 is B's page only). -->
             <div data-screen-state="to-send-own" data-deal="own" data-title="Offre n° OFF-2026-000045, à transmettre, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce — #552" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000045</h1>
@@ -124,9 +128,6 @@
                 <section class="mandate-panel" aria-labelledby="with-owner-title">
                     <h2 class="mandate-panel__title" id="with-owner-title">Chez votre propriétaire</h2>
                     <p>La réponse de votre propriétaire est attendue.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
-                    </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
@@ -313,10 +314,6 @@
                     <div>
                         <h2 class="alert__title">Délai dépassé</h2>
                         <p>Votre propriétaire n'a pas répondu à temps.</p>
-                        <div class="mandate-panel__actions">
-                            <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Déclarer le refus de mon
-                                client</a>
-                        </div>
                         <dl class="review review--reference signature-list">
                             <div class="review__item">
                                 <dt class="review__term">Transmise au propriétaire</dt>
@@ -342,38 +339,6 @@
                 <section class="mandate-panel" aria-labelledby="relay-panel-title">
                     <h2 class="mandate-panel__title" id="relay-panel-title">Chez votre propriétaire</h2>
                     <p>La réponse de votre propriétaire est attendue.</p>
-                    <!-- The confirmation, in the panel in place of its actions. -->
-                    <form class="form offer-ending__form" novalidate aria-labelledby="relay-title">
-                        <h3 class="mandate-panel__title" id="relay-title">Mon client refuse</h3>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
-                            prévenu.</p>
-                        <div class="alert alert--warning">
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <p class="alert__title">Sans retour possible</p>
-                                <p>L'offre s'arrêtera là.</p>
-                            </div>
-                        </div>
-                        <fieldset class="choices">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
-                            <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
-                            <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
-                                indisponible</label>
-                            <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="relayComment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="relayComment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="relayComment-hint"></textarea>
-                            <p class="field__hint" id="relayComment-hint">Ce que votre propriétaire vous a dit, en une phrase.</p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" href="offer-b.html?state=with-owner">Retour</a>
-                            <a class="btn btn--danger" href="offer-b.html?state=refused&amp;flash=refused-relay">Déclarer le refus</a>
-                        </div>
-                    </form>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
@@ -409,7 +374,6 @@
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
-                        <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
                     </div>
                 </section>
 
@@ -429,7 +393,6 @@
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner-sale&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
-                        <a class="btn btn--danger" href="offer-b.html?state=relay-form-sale#relay-sale-title">Mon client refuse</a>
                     </div>
                 </section>
 
@@ -446,9 +409,6 @@
                 <section class="mandate-panel" aria-labelledby="with-owner-sale-title">
                     <h2 class="mandate-panel__title" id="with-owner-sale-title">Chez votre vendeur</h2>
                     <p>La réponse de votre vendeur est attendue.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--danger" href="offer-b.html?state=relay-form-sale#relay-sale-title">Mon client refuse</a>
-                    </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Transmise au vendeur</dt>
@@ -509,38 +469,6 @@
                 <section class="mandate-panel" aria-labelledby="relay-sale-panel-title">
                     <h2 class="mandate-panel__title" id="relay-sale-panel-title">Chez votre vendeur</h2>
                     <p>La réponse de votre vendeur est attendue.</p>
-                    <!-- The confirmation, in the panel in place of its actions. -->
-                    <form class="form offer-ending__form" novalidate aria-labelledby="relay-sale-title">
-                        <h3 class="mandate-panel__title" id="relay-sale-title">Mon client refuse</h3>
-                        <p>Vous déclarez le refus de votre vendeur, pour son compte. L'agent de l'acheteur en est
-                            prévenu.</p>
-                        <div class="alert alert--warning">
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <p class="alert__title">Sans retour possible</p>
-                                <p>L'offre s'arrêtera là.</p>
-                            </div>
-                        </div>
-                        <fieldset class="choices">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
-                            <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
-                            <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
-                                indisponible</label>
-                            <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="relaySaleComment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="relaySaleComment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="relaySaleComment-hint"></textarea>
-                            <p class="field__hint" id="relaySaleComment-hint">Ce que votre vendeur vous a dit, en une phrase.</p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" href="offer-b.html?state=with-owner-sale">Retour</a>
-                            <a class="btn btn--danger" href="offer-b.html?state=refused&amp;flash=refused-relay">Déclarer le refus</a>
-                        </div>
-                    </form>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Transmise au vendeur</dt>
@@ -667,8 +595,8 @@
             </section>
 
             <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions. One
-                 .signature card per signer, the shipped .signature-qr block inside; B has no danger zone, so the
-                 section closes the content. The owner's sample is #516's. -->
+                 .signature card per signer, the shipped .signature-qr block inside; since #590, the relay danger
+                 zone is the page's last section after it. The owner's sample is #516's. -->
             <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-title" data-screen-bar="to-send">
                 <h2 id="signatures-to-send-title">Signature</h2>
                 <article class="signature card">
@@ -958,6 +886,133 @@
                         </div>
                     </div>
                 </article>
+            </section>
+            <!--
+                The danger zone (#590; DESIGN.md, Destructive actions, Danger zone (placement)): the page's last
+                section in every state where B may relay the owner's refusal. The heading names the action, the
+                sentence says what it ends and that it cannot be undone, and the btn--danger link opens the reason
+                form in the same section (#relay-title). The state panels and alerts above keep no refusal action.
+                The link-state headings carry unique *-end-title ids (the #527 pattern: draft-end-title -> delete-title)
+                so the pre-rendered states never share an id; the anchor the links target is the open form's heading
+                (relay-title / relay-sale-title).
+            -->
+            <section class="home-section mandate-close" aria-labelledby="relay-end-title" data-screen-bar="to-send">
+                <h2 class="mandate-panel__title" id="relay-end-title">Déclarer le refus de mon client</h2>
+                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="relay-end-forward-error-title" data-screen-bar="forward-error" hidden>
+                <h2 class="mandate-panel__title" id="relay-end-forward-error-title">Déclarer le refus de mon client</h2>
+                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="relay-end-with-owner-title" data-screen-bar="with-owner" hidden>
+                <h2 class="mandate-panel__title" id="relay-end-with-owner-title">Déclarer le refus de mon client</h2>
+                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="relay-end-expired-title" data-screen-bar="expired" hidden>
+                <h2 class="mandate-panel__title" id="relay-end-expired-title">Déclarer le refus de mon client</h2>
+                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="relay-sale-end-title" data-screen-bar="to-send-sale" hidden>
+                <h2 class="mandate-panel__title" id="relay-sale-end-title">Déclarer le refus de mon client</h2>
+                <p>Vous déclarez le refus de votre vendeur : l'offre s'arrêtera là, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-b.html?state=relay-form-sale#relay-sale-title">Mon client refuse</a>
+                </div>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="relay-sale-end-with-owner-title" data-screen-bar="with-owner-sale" hidden>
+                <h2 class="mandate-panel__title" id="relay-sale-end-with-owner-title">Déclarer le refus de mon client</h2>
+                <p>Vous déclarez le refus de votre vendeur : l'offre s'arrêtera là, sans retour possible.</p>
+                <div class="mandate-panel__actions mandate-close__buttons">
+                    <a class="btn btn--danger" href="offer-b.html?state=relay-form-sale#relay-sale-title">Mon client refuse</a>
+                </div>
+            </section>
+
+            <!-- Step 2 (#590): the reason form renders in the same section, in place of the sentence and the link,
+                 under the kept heading. Its content is the #589 warning and the shipped fields, moved from the
+                 state panel. -->
+            <section class="home-section mandate-close" aria-labelledby="relay-title" data-screen-bar="relay-form" hidden>
+                <h2 class="mandate-panel__title" id="relay-title">Déclarer le refus de mon client</h2>
+                <form class="form mandate-close__form" novalidate aria-labelledby="relay-title">
+                    <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
+                        prévenu.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Sans retour possible</p>
+                            <p>L'offre s'arrêtera là.</p>
+                        </div>
+                    </div>
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
+                        <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
+                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
+                            indisponible</label>
+                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                    </fieldset>
+                    <div class="field">
+                        <label class="field__label" for="relayComment">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="relayComment" name="comment" rows="3"
+                                  maxlength="1000" aria-describedby="relayComment-hint"></textarea>
+                        <p class="field__hint" id="relayComment-hint">Ce que votre propriétaire vous a dit, en une phrase.</p>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-b.html?state=with-owner">Retour</a>
+                        <a class="btn btn--danger" href="offer-b.html?state=refused&amp;flash=refused-relay">Déclarer le refus</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="home-section mandate-close" aria-labelledby="relay-sale-title" data-screen-bar="relay-form-sale" hidden>
+                <h2 class="mandate-panel__title" id="relay-sale-title">Déclarer le refus de mon client</h2>
+                <form class="form mandate-close__form" novalidate aria-labelledby="relay-sale-title">
+                    <p>Vous déclarez le refus de votre vendeur, pour son compte. L'agent de l'acheteur en est
+                        prévenu.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Sans retour possible</p>
+                            <p>L'offre s'arrêtera là.</p>
+                        </div>
+                    </div>
+                    <fieldset class="choices">
+                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                        <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
+                        <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
+                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
+                            indisponible</label>
+                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                    </fieldset>
+                    <div class="field">
+                        <label class="field__label" for="relaySaleComment">Précisions
+                            <span class="field__optional">(facultatif)</span></label>
+                        <textarea class="input input--textarea" id="relaySaleComment" name="comment" rows="3"
+                                  maxlength="1000" aria-describedby="relaySaleComment-hint"></textarea>
+                        <p class="field__hint" id="relaySaleComment-hint">Ce que votre vendeur vous a dit, en une phrase.</p>
+                    </div>
+                    <div class="form__actions">
+                        <a class="btn btn--outline" href="offer-b.html?state=with-owner-sale">Retour</a>
+                        <a class="btn btn--danger" href="offer-b.html?state=refused&amp;flash=refused-relay">Déclarer le refus</a>
+                    </div>
+                </form>
             </section>
         </div>
     </main>

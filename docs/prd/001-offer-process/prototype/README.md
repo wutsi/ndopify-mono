@@ -55,16 +55,17 @@ to which story.
 - A state with no such action has no danger zone, and no state has an empty one or a disabled `btn--danger`.
 - *Retirer l'offre* is in the danger zone in **every** state, `awaiting-buyer` included (decision 2026-12-05): the
   page doesn't exist for the withdrawal decision.
-- The one exception, kept in the panel, still `btn--danger` and two steps, with the confirmation rendered in the panel
-  in place of its actions: *Mon client refuse* and *Déclarer le refus de mon client*. They relay the owner's answer,
-  the decision the page exists for (exception *the page exists for that decision*). This covers B's whole page, which
-  therefore has **no danger zone**, and A's own-listing states.
+- The exception kept in the panel, still `btn--danger` and two steps, with the confirmation rendered in the panel in
+  place of its actions: *Mon client refuse* / *Déclarer le refus de mon client*. They relay the owner's answer, the
+  decision the page exists for (exception *the page exists for that decision*). **#590 supersedes this for B's page**:
+  *Mon client refuse* is now B's danger zone and the panel keeps only the state and *Transmettre au propriétaire*.
+  The exception still covers A's own-listing states (`offer-a.html`).
 
 **This slice — story #515** (the buyer signs or refuses; grooming decisions of 2026-12-05). The #514 draft and the
 #527 layout are the baseline and are not redesigned. The delta:
 
 - **Send (A).** The draft's panel gains *Envoyer au client* (primary) beside *Modifier*. Its confirmation is
-  server-rendered **in the panel**, in place of its actions, like the relay form (the decision the page exists for):
+  server-rendered **in the panel**, in place of its actions (the decision the page exists for):
   it names the buyer, gives the deadline (send + 7 days) and says the terms can no longer be changed. The sheet stays
   below, so A reads what will freeze. A refused send is a warning flash (*Offre non envoyée*) with the reason and the
   way back: listing no longer published, match no longer accepted, mandate not active (the draft then has no
@@ -379,8 +380,9 @@ standing-prototype change; `offer-customer.html` is unchanged.
 
 - **What changed.** On `offer-a.html` and `offer-b.html`, every state that showed a signature or an agreement date in
   its panel now renders `<section class="home-section offer-signatures" aria-labelledby="…">`, headed
-  `<h2>Signature</h2>`, after the shared `offer-sheet` and before the danger zone (B has no danger zone, so the
-  section closes the content). Each signed signature is one `<article class="signature card">` with its `<h3>` signer
+  `<h2>Signature</h2>`, after the shared `offer-sheet` and before the danger zone (B has no danger zone before #590;
+  since #590 its relay danger zone is the last section after the signature). Each signed signature is one
+  `<article class="signature card">` with its `<h3>` signer
   label and the shipped `.signature-qr` block: the QR link on the left, the details on the right. The panels keep
   only their own sentence, actions and own dates (transmission, refusal, deadline, created/sent/withdrawn, etc.); no
   `signature-list` row, QR, legal name, signature date/time or hash remains in a panel. The remaining date lists keep
@@ -607,9 +609,10 @@ left as later samples.
   readable.
 - **B (`offer-b.html`).** `with-owner`, `with-owner-sale`, `relay-form` and `relay-form-sale` add the deadline beside
   the transmission date. `expired` keeps its `warning` status and *Délai dépassé* title, *Votre propriétaire n'a pas
-  répondu à temps*, *Délai dépassé le 18 déc. 2026*, *Déclarer le refus de mon client* and no *Transmettre*; it now
-  also shows the transmission date. The relay form's panel sentence stays #516's; the prototype samples the form on
-  the with-owner panel, while production renders it inside the expired panel too.
+  répondu à temps*, *Délai dépassé le 18 déc. 2026* and no *Transmettre*; since #590 its refusal is the danger zone's
+  *Mon client refuse*. It now also shows the transmission date. The relay form's panel sentence stays #516's; since
+  #590 the prototype samples the form in the danger zone (`relay-form`, after the *Signature* section), and production
+  renders it in the same last section from any relayable state, expired included.
 - **The owner and the buyer (`offer-customer.html`).** `owner-review` and `owner-review-sale` add *Réponse attendue
   avant le* 18 / 13 décembre 2026 to the info list, next to the buyer's approval sentence; the consent box and
   *Approuver l'offre* / *Refuser l'offre* are unchanged. `expired` is the shared buyer/owner view: the `info` alert
@@ -652,14 +655,15 @@ The risk points this slice answers:
 |---|---|---|
 | A does not know the owner's deadline | A's and B's open pages, the owner's review | The date sits in the info list, beside the transmission date; the same date on the three pages, never a countdown. |
 | The owner decides after the deadline | Customer `expired` | No approve, refuse or sign action; the info alert says the delay passed and nothing was recorded, with the way back to the agent. |
-| B thinks the expired offer still needs a transmission | B `expired` | No *Transmettre*; only *Déclarer le refus de mon client*, the relay he heard. |
+| B thinks the expired offer still needs a transmission | B `expired` | No *Transmettre*; only the danger zone's *Mon client refuse* (#590), the relay he heard. |
 | B's expired offer is mistaken for the buyer's missed deadline | Threads, B's page | The owner-expired row shows the deadline and the buyer; the buyer-stage expiry stays on A's side (#515, AC-9). |
 | A loses the property after the expiry | Match card | The expired offer keeps its number and badge; *Faire une offre* returns on the accepted match. |
 | The expired customer page leaks the other side | Customer `expired` | No offer header or sheet: no owner or buyer identity, contact or term; only the state and the way back. |
 
 **#518 assumptions.** (1) The dates are the tenant formatter's sample output and the seven days are
 `ndopify.offer.owner.ttl-days`. (2) The `relay-form*` samples keep the open deadline row so the confirmation view
-shows the same trace; production renders the confirmation inside the expired panel. (3) The customer `expired` state is
+shows the same trace; since #590 production renders the confirmation in the danger zone, reached from any relayable
+state (expired included). (3) The customer `expired` state is
 shared by the buyer and the owner and carries no date (AC-4's copy has none). (4) The default `mandate-search` thread
 gains a fourth historical offer (OFF-2026-000040, annonce 2975) and its accepted match card, so AC-2's thread row and
 freed card are visible in the no-JavaScript default; the other states keep their own threads. (5) The owner's
@@ -1170,6 +1174,66 @@ the facts' longest line wraps instead of widening the page. No horizontal scroll
 every state is pre-rendered so it works with JavaScript off. The reviewer should still glance at 390 px in a device
 emulator and with JavaScript off.
 
+**This slice — story #590** (the received offer's refusal is one action, in the danger zone; PRD-001 §6, 2026-12-07).
+The #514/#515/#516/#518/#519/#520/#527/#543 baseline is not redesigned, and A's own-listing relay is out of this
+slice. The delta moves B's *Mon client refuse* out of the state panel/alert into the page's danger zone:
+
+- **One action.** On `offer-b.html`, in every state where B may relay (`to-send`, `forward-error`, `with-owner`,
+  `expired`, `to-send-sale`, `with-owner-sale`), *Mon client refuse* appears exactly once, as the page's last section,
+  after the *Signature* section: a `mandate-close` heading that names the action (*Déclarer le refus de mon client*),
+  one sentence on what it ends and that it cannot be undone (*Vous déclarez le refus de votre propriétaire/vendeur :
+  l'offre s'arrêtera là, sans retour possible.*), and one `btn--danger` link in `.mandate-close__buttons`. `to-send`
+  and `forward-error` are the same to-send render (the failed transmission), so the latter keeps the action too.
+- **The panels and alerts stay quiet.** `to-send` and `forward-error` keep only their sentence and *Transmettre au
+  propriétaire*; `with-owner` / `with-owner-sale` keep their sentence and dates; `expired` keeps *Délai dépassé*, its
+  sentence and dates. No `btn--danger` remains in any of them.
+- **Step 2.** The link opens `relay-form` / `relay-form-sale#relay-title` (`#relay-sale-title`), which renders the
+  reason form in that same last section in place of the sentence and link, under the kept heading, as
+  `form mandate-close__form`. Its content is unchanged: the four reasons, the optional *Précisions* (1 000 max), the
+  #589 *Sans retour possible* warning, the non-danger *Retour*, and the *Déclarer le refus* submit. The relay panel
+  above keeps its sentence and dates and no action.
+- **No danger zone elsewhere.** `approved`, `refused`, `closed-by-acceptance`, `sans-suite`, `closed`, `closed-sale`
+  and the denied views render none; `?relay=1` opens nothing there. `to-send-own` (A's own inventory) and A's
+  `relay-form-own` keep the #527 in-panel exception, out of this slice.
+- **No new component, token or CSS.** The zone is the shipped `.mandate-close` (`.mandate-panel__title`,
+  `.mandate-panel__actions.mandate-close__buttons`, `.mandate-close__form`), `.form`, `.choices`, `.choice`, `.field`,
+  `.input--textarea`, `.form__actions`, `.alert--warning`, `btn--danger` / `--outline`; `app.css` is unchanged.
+
+**#590 states.** `offer-b.html`: `to-send` (default), `forward-error`, `with-owner`, `expired`, `relay-form`,
+`to-send-sale`, `with-owner-sale`, `relay-form-sale`. No new state ID; the link-state headings use unique
+`*-end-title` ids (the #527 pattern), while the anchor targets the form's kept `relay-title` / `relay-sale-title`.
+
+**#590 journey and risk (UX-1, UX-2).** B, the listing's agent (Marlyse), forwards an offer she did not negotiate and
+carries the owner's answer back; her fear is being asked to accept for her owner and carrying a refusal with no
+record. The flow this story fixes is her reading the state, deciding to relay, opening the reason form in the same
+last section and submitting. The risk is two identical actions in different places, so the reader cannot tell which
+one acts; the danger zone answers it by placing the one action where the page ends, away from *Transmettre*, with the
+irreversibility stated once. States covered: the default `to-send`; the failed transmission `forward-error`; the open
+`with-owner` (rental and sale); the expired `expired`; the form step of each deal; the non-relayable states above
+(no zone); the narrow 390 px one-column view and the no-JavaScript render (the default state is the real page, the
+switcher only reveals another state).
+
+**#590 critique (UX-4).** `impeccable detect` ran on `offer-b.html` and `assets/css/app.css`: only the standing
+findings — Montserrat (DESIGN.md's body face), the documented white-on-primary contrast, the info list's `md` row
+padding, the monospace hash and the hub's em-dash advisory. No new finding and no new CSS. The 390/768/1440 px pass
+used the cached Playwright Chromium headless shell: `impeccable shot` on the default state at 390/768/1440, plus
+direct headless renders of `with-owner`, `expired` and `relay-form` at 390 px. The zone is one column, its heading
+wraps inside the column, the blue `.mandate-close__buttons` box and its danger button are full width below 640 px, the
+form's choices and fields stack, the no-JS default shows the zone once, and there is no horizontal overflow. The
+heading order is h1 → panel/alerts h2 → Signature h2 → danger-zone h2. The reviewer should still glance at 390 px in a
+device emulator and with JavaScript off.
+
+**#590 assumptions.** (1) The danger-zone heading and sentence are the designer's, for approval: *Déclarer le refus de
+mon client* names the action, and *Vous déclarez le refus de votre propriétaire/vendeur : l'offre s'arrêtera là, sans
+retour possible.* states what it ends and that it cannot be undone. (2) The action word stays *Mon client refuse* on
+the button in every relayable state, so the expired state no longer needs its longer *Déclarer le refus de mon client*
+label. (3) `forward-error` is the failed-transmission render of `to-send`, so its refusal moves to the danger zone as
+well; otherwise the action would remain in a panel, contrary to AC-1. (4) The prototype pre-renders one section per
+state; production renders one section toggled by `?relay=1`. (5) The link-state headings carry `*-end-title` ids to
+keep the pre-rendered document free of duplicate ids (the #527 `draft-end-title` → `delete-title` pattern); the link's
+anchor is the form section's kept heading, `relay-title` / `relay-sale-title`. (6) `to-send-own` and A's
+`relay-form-own` are out of this slice and keep the #527 in-panel confirmation.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1262,8 +1326,9 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `under-offer` (the accepted offer and the competing one closed by it) | **#516** |
 |   |   |   | `fall-through` (active again; the ended offer *Sans suite*, no action) | **#519** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale` | **#520** |
-| 6 | Offer page — B | `offer-b.html` | `to-send` (default; B only sees it once A forwarded it), `approved`, `refused`, `closed-by-acceptance`, `forward-error`, `to-send-sale` (no danger zone, #527); `to-send-own` (own inventory, same template) | **#516 · #552** |
-|   |   |   | `with-owner`, `with-owner-sale`, `relay-form`, `relay-form-sale` (adds the deadline), `expired` (the owner's deadline; *Délai dépassé*, *Déclarer le refus de mon client*) | **#518** |
+| 6 | Offer page — B | `offer-b.html` | `to-send` (default; B only sees it once A forwarded it), `approved`, `refused`, `closed-by-acceptance`, `forward-error`; `to-send-own` (own inventory, same template) | **#516 · #552** |
+|   |   |   | `with-owner`, `with-owner-sale`, `relay-form`, `relay-form-sale` (adds the deadline), `expired` (the owner's deadline; *Délai dépassé*) | **#518** |
+|   |   |   | the danger zone's *Mon client refuse* on `to-send`, `forward-error`, `with-owner`, `expired`, `to-send-sale`, `with-owner-sale`; its reason form on `relay-form` / `relay-form-sale` | **#590** |
 |   |   |   | `sans-suite` (the fall-through; reason and *Précisions*, two signatures, no action) | **#519** |
 |   |   |   | `closed` (Location conclue, no action), `closed-sale` | **#520** |
 | 7 | Offer page — customer | `offer-customer.html` | `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`, `not-yours`, `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-error`, `buyer-refuse-form`, `buyer-signed`, `buyer-refused`, `buyer-withdrawn`, `buyer-expired`; flashes `signed`, `refused`, `content-changed` | **#515** |
@@ -1341,8 +1406,8 @@ info list stacks, the danger-zone buttons stack full width, the signature block 
 confirmation), B's `with-owner` / `with-owner-sale` (and the relay forms), the owner's `owner-review` /
 `owner-review-sale` — each with *Réponse attendue avant le* the date. Closed: A's `expired` (*Expirée*, warning, *Le
 propriétaire n'a pas répondu à temps*, *Délai dépassé le* 18 déc. 2026, *Faire une nouvelle offre*, no other action),
-B's `expired` (*Délai dépassé*, *Votre propriétaire n'a pas répondu à temps*, the deadline, *Déclarer le refus de mon
-client*, no *Transmettre*), the customer's shared `expired` (info alert, *Cette offre a expiré*, no action), the
+B's `expired` (*Délai dépassé*, *Votre propriétaire n'a pas répondu à temps*, the deadline, the relay danger zone's
+*Mon client refuse* (#590), no *Transmettre*), the customer's shared `expired` (info alert, *Cette offre a expiré*, no action), the
 `mandate-listing` expired row and the `mandate-search` owner-expired row and freed match card. Partial: the expired
 offer keeps its number, signatures and history while a new draft can be created on the same match. Denied: the
 baseline's `denied` / `not-yours` / signed-out views; the expired customer page shows no offer. Non-JS: every state
@@ -1403,12 +1468,12 @@ when the read failed would be false.
 | **B transmits to the owner (#516)** | `offer-b.html?state=to-send` → *Transmettre au propriétaire* → `with-owner&flash=forwarded`; a refused transmission: `forward-error` |
 | **The owner decides (#516)** | `offer-customer.html?state=owner-review` (the frozen sheet above, *Réponse attendue avant le* 18 déc. 2026) → *Approuver l'offre* → `owner-approve-confirm` → *Approuver l'offre* → `owner-approved&flash=approved`; or *Refuser l'offre* → `owner-refuse-form` → *Confirmer le refus* → `owner-refused&flash=refused` |
 | **The buyer reads the answer (#516)** | `buyer-signed` → `buyer-approved` (owner approved) or `buyer-refused-owner` (owner refused), read-only, no owner identity or contact, no PDF promise |
-| **Owner deadline and expiry (#518)** | the open states: `offer-a.html?state=with-owner` / `with-owner-own`, `offer-b.html?state=with-owner` / `with-owner-sale`, `offer-customer.html?state=owner-review` / `owner-review-sale` (each with *Réponse attendue avant le* the date); past it: `offer-a.html?state=expired` (no action but *Faire une nouvelle offre*), `offer-b.html?state=expired` (*Déclarer le refus de mon client* only), `offer-customer.html?state=expired` (no action); threads: `mandate-listing.html?state=offers` (with-owner and expired rows), `mandate-search.html?state=offers#match-2975` (expired row and freed card); the relay after expiry reuses `offer-b.html?state=relay-form` |
+| **Owner deadline and expiry (#518)** | the open states: `offer-a.html?state=with-owner` / `with-owner-own`, `offer-b.html?state=with-owner` / `with-owner-sale`, `offer-customer.html?state=owner-review` / `owner-review-sale` (each with *Réponse attendue avant le* the date); past it: `offer-a.html?state=expired` (no action but *Faire une nouvelle offre*), `offer-b.html?state=expired` (the danger zone's *Mon client refuse* only, #590), `offer-customer.html?state=expired` (no action); threads: `mandate-listing.html?state=offers` (with-owner and expired rows), `mandate-search.html?state=offers#match-2975` (expired row and freed card); the relay after expiry reuses `offer-b.html?state=relay-form` |
 | **Accept (#516)** | `owner-approved` → `offer-a.html?state=accepted`; `offer-b.html?state=approved`; `mandate-search.html?state=under-offer` and `mandate-listing.html?state=under-offer` (both *Sous offre*); `listing-public.html?state=under-offer` is #517's sample, unchanged |
 | **Competing offers close (#516)** | `mandate-listing.html?state=under-offer` → the closed offer `offer-b.html?state=closed-by-acceptance` (reason, no action); `mandate-search.html?state=under-offer` → `offer-a.html?state=closed-by-acceptance` (*votre client a accepté une autre offre*) |
 | **Own inventory (#516 · #552)** | `offer-a.html?state=with-b-own` → *Ouvrir l'offre reçue* → `offer-b.html?state=to-send-own` → *Transmettre au propriétaire* → `offer-a.html?state=with-owner-own&flash=forwarded` (one step, *Mon client refuse*, no *Approuver*) → `relay-form-own#relay-own-title` → `refused-own&flash=refused-relay` |
 | **Withdraw (own listing, #552)** | `offer-a.html?state=with-b-own` → `withdraw-form-own#withdraw-own-title` (the form in the same section) → `withdrawn` |
-| **Relay the owner's refusal (#516)** | `offer-b.html?state=to-send` / `with-owner` / `forward-error` → *Mon client refuse* in the panel → `relay-form#relay-title` (the form in the panel, declared *pour le compte* of the owner) → `refused&flash=refused-relay`; sale: `relay-form-sale`; A's own listing: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
+| **Relay the owner's refusal (#516 · #590)** | `offer-b.html?state=to-send` / `forward-error` / `with-owner` / `expired` → the danger zone's *Mon client refuse* → `relay-form#relay-title` (the form in the same last section, declared *pour le compte* of the owner) → `refused&flash=refused-relay`; sale: `relay-form-sale`; A's own listing keeps the in-panel exception: `offer-a.html?state=with-owner-own` → `relay-form-own#relay-own-title` |
 | **Close (#520)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Clôturer la location* → `close-confirm#close-title` (the offer, the full price, the listing, what it does; *Retour* keeps the accepted page) → *Confirmer la clôture* → `closed&flash=closed`; sale: `accepted-sale` → `close-confirm-sale#close-sale-title` → `closed-sale&flash=sale-closed`. A slow submit is `close-busy` / `close-busy-sale`; a refused close is `accepted&flash=close-changed`, `accepted&flash=close-not-under-offer` or `sans-suite&flash=close-not-accepted`, with no write and the way forward. The closed offer links to its mandate; `mandate-search.html?state=closed` links back to the offer. |
 | **Close at the offer's price — the mandates (#520)** | `mandate-search.html?state=closed` / `closed-sale` (offer link, full price, *Accord de votre client*, *Accord du propriétaire*, close date) → `offer-a.html?state=closed` / `closed-sale`; `mandate-listing.html?state=closed` / `closed-sale` → `offer-b.html?state=closed` / `closed-sale`; the legacy `closed-legacy` and the failed read `closed-offer-unavailable` stay on the mandate page. |
 | **Fall through (#519)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` (four reasons required, *Précisions* optional and ≤ 1 000, a server-rendered POST) → *Déclarer Sans suite* → `sans-suite&flash=sans-suite`; no reason: `sans-suite-form-error#sans-suite-error-title`; *Précisions* over 1 000: `sans-suite-form-too-long#sans-suite-long-title` (answers kept); slow submit: `sans-suite-busy` / `sans-suite-busy-sale`. Sale: `accepted-sale` → `sans-suite-form-sale#sans-suite-sale-title`. A's search mandate: `mandate-search.html?state=fall-through` (*Actif*, the thread row *Sans suite*, the card *Faire une offre*); B: `mandate-listing.html?state=fall-through` and `offer-b.html?state=sans-suite` (no action); public: `listing-public.html?state=published` (unchanged). |
@@ -1461,7 +1526,9 @@ one-option-per-row `.choice` / `.choices` group and `.choice__detail`; the publi
 No new component, variant, token or value. The in-panel confirmations reuse `.offer-ending__form`, and the consequence
 the action can't undo sits in an `alert--warning` inside it (title + one sentence; the form's fill stays the card's
 white). In the prototype, each state's danger zone is its own `[data-screen-bar]` block. Production renders one
-section, its buttons and form toggled by `hidden` from the query parameter, as `mandate.html` does.
+section, its buttons and form toggled by `hidden` from the query parameter, as `mandate.html` does. Since #590 B's
+*Mon client refuse* is this danger zone on `offer-b.html`, and its form is a `.mandate-close__form` under the kept
+heading, not the in-panel `.offer-ending__form`.
 
 **The match card and its offer box.** The match card is the DESIGN.md card with the established list-card content
 order — title link, one facts line with the short amount in bold, the listing reference, then the offer section. The
@@ -1697,9 +1764,9 @@ offers at most five, never seven**: the rental sample lists `PAY_SLIP`, `BANK_PR
 - **#518.** The deadline is a `dt`/`dd` row in the info list, so it is announced with its term and stacks above its
   value below 640 px; the state is carried by the status word and the alert text, never colour alone. The expired
   customer page is one info alert with `h1` and no control to reach. At 390 px the thread rows, the match cards and
-  the deadline rows are one column; *Déclarer le refus de mon client* and *Faire une nouvelle offre* keep their
-  44 px targets and wrap inside the alert; no horizontal scroll. The states are server-rendered and the switcher only
-  reveals them, so they work with JavaScript off.
+  the deadline rows are one column; the danger zone's *Mon client refuse* (#590) and *Faire une nouvelle offre* keep
+  their 44 px targets and wrap inside their sections; no horizontal scroll. The states are server-rendered and the
+  switcher only reveals them, so they work with JavaScript off.
 
 - **#519.** The confirmation is a server-rendered `POST` whose submit names the action (*Déclarer Sans suite*), with
   *Retour* as the non-final way back; no `confirm()`. The four reasons are one `.choices` group with a real
@@ -1841,12 +1908,13 @@ These are the choices the PRD leaves open; the prototype is the place to confirm
 14. **#527, one sentence per state.** The sentences are the designer's, for approval at this gate. A dropped
     detail is either a row of the panel's info list (date, reason, comment) or said by the next screen. For example,
     a new offer's need for a new client approval is said on the withdrawal confirmation.
-15. **#527, the relay refusal is not in the danger zone.** *Mon client refuse* / *Déclarer le refus de mon client*
-    record the owner's answer. That answer is the decision the page exists for, so they stay beside *Transmettre*
-    (DESIGN.md exception *the page exists for that decision*). On `with-owner` and `expired` they are the only action.
-    They stay `btn--danger` and two steps, with the form rendered in the panel. The prototype samples that form once
-    per deal: `relay-form`, on the *Chez votre propriétaire* panel, and `relay-form-sale`. In production it renders in
-    whichever panel the agent clicked (`to-send`, `with-owner`, `expired`, `forward-error`).
+15. **#527, the relay refusal is not in the danger zone (superseded for B's page by #590).** *Mon client refuse* /
+    *Déclarer le refus de mon client* record the owner's answer. That answer is the decision the page exists for, so
+    #527 kept them beside *Transmettre* (DESIGN.md exception *the page exists for that decision*). **#590 reverses this
+    for `offer-b.html`**: the refusal is the page's last section, the danger zone, and the panel keeps only the state
+    and *Transmettre au propriétaire*; the in-panel exception remains only on A's own listing (`offer-a.html`). The form
+    stays `btn--danger` and two steps, rendered in the danger zone under the kept heading; the prototype samples it as
+    `relay-form` (rental) and `relay-form-sale` (sale) after the *Signature* section.
 16. **#527, the withdrawal is always in the danger zone (decided 2026-12-05; scope moved by #552).** *Retirer l'offre*
     and its confirmation sit in the danger zone while the offer is `AWAITING_BUYER`, `BUYER_SIGNED` or `WITH_AGENT`:
     `awaiting-buyer` (`withdraw-form`), the `signed*` fallbacks (`withdraw-form-signed`), `with-b`
