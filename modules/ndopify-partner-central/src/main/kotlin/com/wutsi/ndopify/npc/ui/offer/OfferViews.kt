@@ -129,12 +129,18 @@ object OfferViews {
         )
     }
 
+    /**
+     * One signed answer as a page shows it. [roleLabel] names the signer's side for the page's reader: it defaults to
+     * A's labels (*Votre client* for the buyer, *Le propriétaire* / *Le vendeur* on a sale for the owner). B passes its
+     * own (*L'acheteur* / *Votre propriétaire*), so the same block repeats on both pages.
+     */
     internal fun signatureView(
         signature: com.wutsi.ndopify.offer.dto.OfferSignature,
         formatter: TenantFormatter,
         sale: Boolean = false,
+        roleLabel: String = signatureLabel(signature.role, sale),
     ) = OfferSignatureView(
-        roleLabel = signatureLabel(signature.role, sale),
+        roleLabel = roleLabel,
         legalName = signature.legalName,
         decidedAt = dateTime(signature.decidedAt, formatter),
         hash = signature.signatureHash.orEmpty(),

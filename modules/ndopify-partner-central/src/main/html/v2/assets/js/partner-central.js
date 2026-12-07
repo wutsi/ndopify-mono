@@ -10372,6 +10372,8 @@
         var alias = STATES[params.get("state")] || {};
         var id = params.get("id") || alias.id || "8010";
         var record = offerRecord(id);
+        var signatureSection = $("[data-received-signatures]");
+        var signatureList = $("[data-received-signatures-list]");
         var page = $("[data-received]");
         if (!record) {
             $("[data-received-locked]").hidden = false;
@@ -10510,8 +10512,9 @@
             $("[data-received-error]").hidden = false;
         }
 
-        function paragraph(text) {
+        function paragraph(text, className) {
             var p = document.createElement("p");
+            if (className) p.className = className;
             p.textContent = text;
             return p;
         }
@@ -10522,7 +10525,19 @@
                 String(d.getMinutes()).padStart(2, "0");
         }
 
-        function signatureNode() {
+        // #558: the signed answers leave the dates list for the same Signature section as A's page. One block per
+        // signer, the shipped .signature-qr inside a card; the QR image alone is the link and its alt names the
+        // signer, so two blocks stay distinct. The owner's sample is the approved offer-b.html's.
+        var OWNER_NAME = "Mme Ngo Bassong";
+        var OWNER_HASH = "3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51";
+
+        function signatureBlock(label, name, at, hash) {
+            var block = document.createElement("article");
+            block.className = "signature card";
+            var title = document.createElement("h3");
+            title.className = "signature__title";
+            title.textContent = label;
+            block.appendChild(title);
             var box = document.createElement("div");
             box.className = "signature-qr";
             var code = document.createElement("a");
@@ -10532,22 +10547,42 @@
             img.src = "../assets/images/qr-placeholder.svg";
             img.width = 96;
             img.height = 96;
-            img.alt = "Vérifier la signature de l'acheteur " + record.buyerName + " (QR code)";
+            img.alt = "Vérifier la signature de " + name + " (QR code)";
             code.appendChild(img);
             box.appendChild(code);
             var lines = document.createElement("div");
             lines.className = "signature-qr__lines";
-            lines.appendChild(paragraph(record.legalName || record.buyerName));
-            lines.appendChild(paragraph("Signée le " + dateTime(record.decidedAt || record.buyerApprovedAt)));
-            var hash = document.createElement("p");
-            hash.appendChild(document.createTextNode("Hash\u00A0: "));
+            lines.appendChild(paragraph(name, "signature__name"));
+            lines.appendChild(paragraph("Signée le " + dateTime(at)));
+            var hashLine = document.createElement("p");
+            hashLine.appendChild(document.createTextNode("Hash\u00A0: "));
             var value = document.createElement("span");
             value.className = "hash";
-            value.textContent = record.signatureHash || HASH;
-            hash.appendChild(value);
-            lines.appendChild(hash);
+            value.textContent = hash;
+            hashLine.appendChild(value);
+            lines.appendChild(hashLine);
             box.appendChild(lines);
-            return box;
+            block.appendChild(box);
+            return block;
+        }
+
+        function renderSignatures() {
+            signatureList.textContent = "";
+            signatureList.appendChild(signatureBlock(
+                "L'acheteur",
+                record.legalName || record.buyerName,
+                record.decidedAt || record.buyerApprovedAt,
+                record.signatureHash || HASH,
+            ));
+            if (record.status === "OWNER_APPROVED") {
+                signatureList.appendChild(signatureBlock(
+                    "Votre propriétaire",
+                    OWNER_NAME,
+                    record.ownerApprovedAt || record.answeredAt,
+                    OWNER_HASH,
+                ));
+            }
+            signatureSection.hidden = !signatureList.firstChild;
         }
 
         var dates = $("[data-received-dates]");
@@ -10567,7 +10602,6 @@
             item.appendChild(dd);
             dates.appendChild(item);
         }
-        row("Signature de l'acheteur", signatureNode());
         if (key === "with-owner" || key === "approved" || key === "refused" || key === "closed" ||
             key === "deal-closed") {
             row("Transmise au " + ownerWord,
@@ -10604,6 +10638,8 @@
             if (record.fallThroughComment) row("Précisions", "« " + record.fallThroughComment + " »");
         }
         dates.hidden = !dates.children.length;
+        // #558: the signed answers, after the sheet, beside the offer's own dates.
+        renderSignatures();
 
         // The state panel: one sentence and the actions left to B. No Accepter, no edit.
         var stateBox = $("[data-received-state]");

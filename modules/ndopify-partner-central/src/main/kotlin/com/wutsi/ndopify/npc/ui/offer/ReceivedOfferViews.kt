@@ -17,11 +17,12 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 /**
  * Builds agent B's offer page and a listing mandate's *Offres reçues* thread from ndopify-server's offer(s).
  *
- * The page shows the buyer's frozen terms in full amounts and his signature; the owner's answer adds its date, its
- * reason and its *Précisions*. B transmits an offer with the listing's agent to the owner and relays the owner's
- * refusal; he never accepts for him and never edits (an admin only reads). The thread keeps the received offers
- * newest first, names the buyer, and makes the newest offer waiting for B its next action. [section] null is
- * *unavailable*, never an empty thread.
+ * The page shows the buyer's frozen terms in full amounts, then one signature block per signed answer, in the server's
+ * order and labelled for B (*L'acheteur*, *Votre propriétaire*). The owner's answer adds its date, its reason and its
+ * *Précisions*; the dates list keeps the handoff, the owner's decision, the refusal and the close. B transmits an offer
+ * with the listing's agent to the owner and relays the owner's refusal; he never accepts for him and never edits (an
+ * admin only reads). The thread keeps the received offers newest first, names the buyer, and makes the newest offer
+ * waiting for B its next action. [section] null is *unavailable*, never an empty thread.
  */
 object ReceivedOfferViews {
     fun of(
@@ -64,12 +65,12 @@ object ReceivedOfferViews {
             terms = OfferViews.terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
             price = OfferRules.price(offer.price, formatter),
-            buyerSignedAt = buyerSignature?.let { OfferViews.dateTime(it.decidedAt, formatter) },
-            buyerSignature = buyerSignature?.let { OfferViews.signatureView(it, formatter) },
+            signatures = offer.signatures
+                .filter { it.decision == OfferSignatureDecision.SIGNED }
+                .map { OfferViews.signatureView(it, formatter, roleLabel = signatureLabel(it.role)) },
             buyerApprovedAt = buyerSignature?.let { formatter.date(it.decidedAt) },
             transmittedAt = offer.transmittedAt?.let { OfferViews.dateTime(it, formatter) },
             ownerDeadline = offer.ownerDeadline?.let { formatter.date(it) },
-            ownerSignature = ownerSignature?.let { OfferViews.signatureView(it, formatter) },
             ownerApprovedAt = ownerSignature?.let { formatter.date(it.decidedAt) },
             ownerRefusal = ownerRefusal?.let { OfferViews.refusalView(it, formatter) },
             closedAt = offer.closedAt?.let { OfferViews.dateTime(it, formatter) },
@@ -80,6 +81,13 @@ object ReceivedOfferViews {
             relayable = actor && OfferViews.relayable(offer),
             listingMandateId = listingMandateId,
         )
+    }
+
+    /** B's labels: the reader is the listing's agent, so the buyer is *L'acheteur* and the owner *Votre propriétaire*. */
+    private fun signatureLabel(role: OfferSignatureRole): String = when (role) {
+        OfferSignatureRole.BUYER -> "L'acheteur"
+        OfferSignatureRole.OWNER -> "Votre propriétaire"
+        else -> "Signataire"
     }
 
     /**

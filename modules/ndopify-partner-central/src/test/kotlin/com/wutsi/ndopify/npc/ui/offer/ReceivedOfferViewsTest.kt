@@ -26,6 +26,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReceivedOfferViewsTest {
+    private companion object {
+        /** Not the buyer's hash: a view reusing the first signature's hash for every block would fail. */
+        const val OWNER_HASH = "3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51"
+    }
+
     private val mandate: Mandate = com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE.copy(
         id = 203,
         mandateType = MandateType.LISTING,
@@ -40,19 +45,11 @@ class ReceivedOfferViewsTest {
         forwardedAt = OfferFixtures.DECIDED,
         modifiedAt = OfferFixtures.DECIDED,
     )
+    private val ownerSignature = OfferFixtures.OWNER_SIGNATURE.copy(signatureHash = OWNER_HASH)
     private val ownerApproved = withAgent.copy(
         status = OfferStatus.OWNER_APPROVED,
         transmittedAt = OfferFixtures.DECIDED,
-        signatures = listOf(
-            SIGNATURE,
-            OfferSignature(
-                role = OfferSignatureRole.OWNER,
-                decision = OfferSignatureDecision.SIGNED,
-                legalName = "Rodrigue Essomba",
-                decidedAt = OfferFixtures.DECIDED,
-                signatureHash = OfferFixtures.HASH,
-            ),
-        ),
+        signatures = listOf(SIGNATURE, ownerSignature),
     )
     private val ownerRefused = withAgent.copy(
         status = OfferStatus.OWNER_REFUSED,
@@ -117,12 +114,60 @@ class ReceivedOfferViewsTest {
         assertEquals("Appartement · 2 chambres", view.listingTitle)
         assertEquals("Bonapriso, Douala", view.place)
         assertEquals("/listings/3012", view.listingUrl)
-        assertEquals(SIGNATURE.legalName, view.buyerSignature?.legalName)
-        assertEquals(SIGNATURE.signatureHash, view.buyerSignature?.hash)
+        assertEquals(1, view.signatures.size)
+        val signature = view.signatures.single()
+        assertEquals("L'acheteur", signature.roleLabel)
+        assertEquals(SIGNATURE.legalName, signature.legalName)
+        assertEquals(SIGNATURE.signatureHash, signature.hash)
         assertTrue(view.terms.any { it.label == "Loyer mensuel" && it.value == FORMATTER.money(235_000) + " / mois" })
         assertTrue(view.documents.isNotEmpty())
         assertTrue(view.transmittable)
         assertTrue(view.relayable)
+    }
+
+    @Test
+    fun `the owner's signature is a second block with B's label`() {
+        val view = view(ownerApproved)
+
+        assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
+        assertEquals(listOf("Sandrine Eboa", "Rodrigue Essomba"), view.signatures.map { it.legalName })
+        assertEquals(listOf(OfferFixtures.HASH, OWNER_HASH), view.signatures.map { it.hash })
+        assertEquals(
+            "Vérifier la signature de Rodrigue Essomba (QR code)",
+            view.signatures.last().qrAlt,
+        )
+    }
+
+    @Test
+    fun `the owner's refusal is not a signature block`() {
+        val view = view(ownerRefused)
+
+        assertEquals(listOf("L'acheteur"), view.signatures.map { it.roleLabel })
+        assertEquals("Conditions", view.ownerRefusal?.reasonLabel)
+    }
+
+    @Test
+    fun `an offer without a signed signature has no signature block`() {
+        val view = view(withAgent.copy(signatures = emptyList()))
+
+        assertTrue(view.signatures.isEmpty())
+    }
+
+    @Test
+    fun `a sale keeps B's labels`() {
+        val view = ReceivedOfferViews.of(
+            withAgent.copy(
+                listingType = com.wutsi.ndopify.listing.dto.ListingType.SALE,
+                signatures = listOf(SIGNATURE, OfferFixtures.OWNER_SIGNATURE),
+            ),
+            203,
+            com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE,
+            LOCATIONS,
+            FORMATTER,
+            true,
+        )
+
+        assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
     }
 
     @Test
