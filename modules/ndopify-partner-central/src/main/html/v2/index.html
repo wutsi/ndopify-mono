@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="assets/css/home.css?v=6">
     <link rel="stylesheet" href="assets/css/listing.css?v=3">
     <link rel="stylesheet" href="assets/css/visit.css?v=3">
+    <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
     <script src="assets/js/partner-central.js?v=20261128a" defer></script>
     <script src="assets/js/visit.js?v=4" defer></script>
 </head>
@@ -58,6 +59,10 @@
                         <a href="#assignments-title"><strong data-home-count-value></strong>
                             <span data-home-count-label></span>
                             <span class="home-intro__urgent" data-home-urgent hidden></span></a>
+                    </li>
+                    <li data-home-count="deals" hidden>
+                        <a href="#home-offers-title"><strong data-home-count-value>8</strong>
+                            <span data-home-count-label>offres à suivre</span></a>
                     </li>
                     <li data-home-count="requested" hidden>
                         <a href="#visits-title"><strong data-home-count-value></strong>
@@ -387,6 +392,109 @@
                         </article>
                     </li>
                 </ul>
+            </section>
+
+            <!--
+                Section Offers (#555, ported from the approved docs/prd/001-offer-process/prototype/agent-home.html):
+                the agent's live negotiations — Reçues (another agent's buyer on its listings: WITH_AGENT to forward,
+                WITH_OWNER to follow, OWNER_APPROVED sous offre) then Envoyées (its own, from the draft to the accepted
+                deal). An ended offer stays on its mandate and never appears here. Each card opens its offer page; the
+                home takes no action. PROTOTYPE: ?offers=empty hides the section and the triage count;
+                ?offers=unavailable shows the error alert with no group and no count.
+            -->
+            <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section>
+                <h2 id="home-offers-title">Offres</h2>
+                <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
+                    mandat.</p>
+
+                <p class="alert alert--error" role="alert" hidden data-home-offers-error>Les offres sont
+                    indisponibles pour le moment. Rechargez la page.</p>
+
+                <div class="home-offers" data-home-offers-group="received">
+                    <h3 class="home-offers__title">Reçues</h3>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/received.html?state=to-send">Offre n°
+                                    OFF-2026-000051 · 285K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--warning">À transmettre</p>
+                            </div>
+                            <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Léa Mballa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/received.html?state=with-owner">Offre n°
+                                    OFF-2026-000048 · 300K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--info">Attente du propriétaire</p>
+                            </div>
+                            <p class="offer-row__facts">réponse attendue avant le 18&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Georges Nkoulou · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/received.html?state=approved">Offre n°
+                                    OFF-2026-000046 · 245K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--success">Acceptée</p>
+                            </div>
+                            <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
+                            <p class="offer-row__context">Béatrice Ngo · Appartement · Bonapriso</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="home-offers" data-home-offers-group="sent">
+                    <h3 class="home-offers__title">Envoyées</h3>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/show.html?state=draft">Offre n°
+                                    OFF-2026-000042 · 235K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--info">Brouillon</p>
+                            </div>
+                            <p class="offer-row__facts">à envoyer à votre client · brouillon du
+                                9&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/show.html?state=with-b-own">Offre n°
+                                    OFF-2026-000045 · 225K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--warning">À transmettre</p>
+                            </div>
+                            <p class="offer-row__facts">accord de l'acheteur le 10&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/show.html?state=accepted">Offre n°
+                                    OFF-2026-000037 · 245K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--success">Acceptée</p>
+                            </div>
+                            <p class="offer-row__facts">acceptée le 13&nbsp;déc.&nbsp;2026 · sous offre</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/show.html?state=with-owner">Offre n°
+                                    OFF-2026-000044 · 245K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--info">Chez le propriétaire</p>
+                            </div>
+                            <p class="offer-row__facts">réponse du propriétaire attendue avant le
+                                18&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a href="offer/show.html?state=awaiting-buyer">Offre n°
+                                    OFF-2026-000047 · 230K&nbsp;FCFA / mois</a></h4>
+                                <p class="status-tag status-tag--info">Attente client</p>
+                            </div>
+                            <p class="offer-row__facts">envoyée au client le 9&nbsp;déc.&nbsp;2026</p>
+                            <p class="offer-row__context">Sandrine Eboa · Appartement · Bonanjo</p>
+                        </li>
+                    </ul>
+                </div>
             </section>
 
             <!--
