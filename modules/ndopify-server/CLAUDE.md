@@ -89,7 +89,8 @@ rejected status.
   `KVLoggerThreadLocal`, calls `logger.log()` in `finally`, and removes both; the service method is entered **after**
   `TenantContext` is set.
 - The work runs in a `@Transactional` service method — except a fan-out (one per mandate, concurrently), which reads
-  and delegates without a transaction: holding a pooled connection while the mailet opens its own `REQUIRES_NEW` one.
+  and delegates without a transaction, never holding a pooled connection while the mailet opens its own `REQUIRES_NEW`
+  one.
 - Failures are logged, never rethrown; a job usually backs up a lost run.
 - Synchronous `@EventListener`s that must commit or roll back with the trigger are deliberate: don't make them async.
 
@@ -159,11 +160,11 @@ Tenancy is **Hibernate's multi-tenancy**, never hand-written predicates:
 - `T_USER.tenant_id`, `T_USER.party_id`, `T_USER_APPLICATION.user_id` are legacy, unmapped, still to be dropped.
 
 **Authentication**: `SecurityConfiguration` denies by default — every endpoint needs a token except `PublicRoutes.open`:
-`PublicEndpoints.GLOBAL` (refdata, Swagger, actuator, `/error`, the
-Telegram webhook) and `PublicEndpoints.TENANT` (the endpoints called before sign-in). A new endpoint called before
-sign-in must be added to `PublicEndpoints.TENANT`. Authentication only: who may do what is each domain's `*AccessService`. A sign-in error never
-says whether the e-mail exists: unknown e-mail, non-member and wrong secret all answer 409 `AUTH_INVALID_CREDENTIALS`;
-`AUTH_ACCESS_DENIED` comes only after a valid credential.
+`PublicEndpoints.GLOBAL` (refdata, Swagger, actuator, `/error`, the Telegram webhook) and `PublicEndpoints.TENANT` (the
+endpoints called before sign-in). A new endpoint called before sign-in must be added to `PublicEndpoints.TENANT`.
+Authentication only: who may do what is each domain's `*AccessService`. A sign-in error never says whether the e-mail
+exists: unknown e-mail, non-member and wrong secret all answer 409 `AUTH_INVALID_CREDENTIALS`; `AUTH_ACCESS_DENIED`
+comes only after a valid credential.
 
 **Token signing**: `AccessTokenService` signs and verifies JWTs with HS256 (`ndopify.security.jwt.secret`, ≥ 32 bytes,
 else the server doesn't start): a dummy in `application.yml` / `application-qa.yml`, the `JWT_SECRET` env var (no
@@ -207,8 +208,8 @@ Flyway, two classpath locations composed in `application.yml` (`db.migration.com
 
 - `src/main/resources/db/migration/common/` — schema, `V{version}__{description}.sql`.
 - `db/migration/local/` (default profile) and `db/migration/test/` (`application-test.yml`) — environment seed data.
-- The test environment's database is deployed: **never modify an existing migration**; always add one later. Prefer expand-only changes (add, backfill, read with a fallback); drop the
-  old column in its own later story.
+- The test environment's database is deployed: **never modify an existing migration**; always add a new one later.
+  Prefer expand-only changes (add, backfill, read with a fallback); drop the old column later.
 
 ## Custom JPA Utilities (`util/jpa`)
 

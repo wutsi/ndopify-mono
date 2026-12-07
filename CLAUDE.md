@@ -164,8 +164,8 @@ in `.claude/project-profile.md` under `references` — unregistered, it is read 
 `security-principles.md`, `api-and-data-principles.md`, `web-principles.md`, `operations-principles.md`,
 `privacy-principles.md`.
 
-Those bindings resolve to *Cross-module rules*, *Testing Conventions* and *Code Style* above, which outrank the rule
-sets; a convention changes there, in one place, never both.
+The named bindings resolve to *Cross-module rules*, *Testing Conventions* and *Code Style* above, which outrank the
+rule sets; a convention changes there, in one place, never both.
 
 ## README.md Files
 
