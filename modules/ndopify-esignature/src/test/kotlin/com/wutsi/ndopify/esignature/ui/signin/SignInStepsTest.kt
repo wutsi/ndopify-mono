@@ -218,6 +218,50 @@ class SignInStepsTest {
         assertTrue(session.isInvalid)
     }
 
+    @Test
+    fun `the signed-out notice's session attribute`() {
+        assertEquals("nes.signed-out-notice", SignedOutNotice.SESSION_ATTRIBUTE)
+    }
+
+    @Test
+    fun `completing an answer clears the session and leaves a short-lived notice`() {
+        val request = MockHttpServletRequest()
+        val old = request.getSession(true)!! as MockHttpSession
+
+        steps.complete(request, old, linkKey, SignedOutNotice.REFUSED, owner = true)
+
+        verify(accessTokenService).remove()
+        assertTrue(old.isInvalid)
+        val newSession = request.getSession(false)!!
+        assertEquals(
+            SignedOutNotice(linkKey, SignedOutNotice.REFUSED, owner = true, expiresAt = now.toEpochMilli() + 300_000),
+            newSession.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE),
+        )
+    }
+
+    @Test
+    fun `the notice is consumed by its own link only`() {
+        val notice = SignedOutNotice(linkKey, SignedOutNotice.SIGNED, false, now.toEpochMilli() + 300_000)
+        session.setAttribute(SignedOutNotice.SESSION_ATTRIBUTE, notice)
+
+        assertNull(steps.notice(session, "cp-other"))
+        assertEquals(notice, session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+        assertEquals(notice, steps.notice(session, linkKey))
+        assertNull(session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+        assertNull(steps.notice(session, linkKey))
+    }
+
+    @Test
+    fun `an expired notice is none and is removed`() {
+        session.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice(linkKey, SignedOutNotice.SIGNED, false, now.toEpochMilli() - 1),
+        )
+
+        assertNull(steps.notice(session, linkKey))
+        assertNull(session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+    }
+
     private fun assertVerifyError(code: String?, message: String, data: Map<String, Any>? = null) {
         session.setAttribute(PendingSignIn.SESSION_ATTRIBUTE, pending)
         doThrow(error(HttpStatus.CONFLICT, code, data)).whenever(authClient).authenticate(any())
