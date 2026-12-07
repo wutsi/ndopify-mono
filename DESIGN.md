@@ -166,3 +166,37 @@ Logo and icon assets checked into this repo, under `src/main/html/assets/images/
   background — that's expected, the wordmark is white. Matches the source doc's "Logo (Dark variant)" Canva design.
 - `icon.png` — mark only (no wordmark), dark/black-on-transparent, for use on light surfaces. Matches the source
   doc's "Icon (Light variant)".
+
+## Index
+
+A rule's prose lives in exactly one fragment. A citation of the form `DESIGN.md › <heading>` — in a PRD, a
+prototype or a stylesheet — resolves to that heading's row below.
+
+| Rule | Home |
+| --- | --- |
+| [Colors](docs/references/design/foundations.md#colors) | `foundations.md` |
+| [Tokens in CSS](docs/references/design/foundations.md#tokens-in-css) | `foundations.md` |
+| [Typography](docs/references/design/foundations.md#typography) | `foundations.md` |
+| [Layout](docs/references/design/foundations.md#layout) | `foundations.md` |
+| [Elevation & Depth](docs/references/design/foundations.md#elevation--depth) | `foundations.md` |
+| [Shapes](docs/references/design/foundations.md#shapes) | `foundations.md` |
+| [Buttons](docs/references/design/components.md#buttons) | `components.md` |
+| [Status badges](docs/references/design/components.md#status-badges) | `components.md` |
+| [Tables](docs/references/design/components.md#tables) | `components.md` |
+| [Info lists (review)](docs/references/design/components.md#info-lists-review) | `components.md` |
+| [Signature block](docs/references/design/components.md#signature-block) | `components.md` |
+| [Cards](docs/references/design/components.md#cards) | `components.md` |
+| [Navigation](docs/references/design/components.md#navigation) | `components.md` |
+| [Not yet specified](docs/references/design/components.md#not-yet-specified) | `components.md` |
+| [Destructive actions](docs/references/design/patterns.md#destructive-actions) | `patterns.md` |
+| [Danger zone (placement)](docs/references/design/patterns.md#danger-zone-placement) | `patterns.md` |
+| [Alerts and outcome flashes](docs/references/design/patterns.md#alerts-and-outcome-flashes) | `patterns.md` |
+| [Message length (mobile first)](docs/references/design/patterns.md#message-length-mobile-first) | `patterns.md` |
+| [State actions](docs/references/design/patterns.md#state-actions) | `patterns.md` |
+| [Live regions](docs/references/design/patterns.md#live-regions) | `patterns.md` |
+| [Empty states](docs/references/design/patterns.md#empty-states) | `patterns.md` |
+| [Form fields](docs/references/design/forms.md#form-fields) | `forms.md` |
+| [Field hints](docs/references/design/forms.md#field-hints) | `forms.md` |
+| [Multi-step forms (wizards)](docs/references/design/forms.md#multi-step-forms-wizards) | `forms.md` |
+| [Displaying values](docs/references/design/values.md#displaying-values) | `values.md` |
+| [Do's and Don'ts](docs/references/design/do-and-donts.md#dos-and-donts) | `do-and-donts.md` |
