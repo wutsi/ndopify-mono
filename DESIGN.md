@@ -199,49 +199,6 @@ Established implementation variants (not in the source doc):
   a card's status line (*Renvoyer le lien*). It's exempt from the 44px target so the card keeps its height; use it only
   inside a line of text, never as a standalone action.
 
-### Destructive actions
-
-Never a JavaScript `confirm()`. A destructive action takes two steps, both working without JavaScript:
-
-1. A link (often `btn--danger`) to the same page with a query parameter and an anchor (`?end=cancel#end-title`,
-   `?disconnect=1`), which renders the confirmation server-side: what will happen, and what can't be undone.
-2. A `btn--danger` submit that names the action ("Confirmer l'annulation", "Déconnecter Telegram", "Supprimer"),
-   never "OK" or "Oui", next to a non-danger way back.
-
-The result comes back as an outcome flash (below).
-
-#### Danger zone (placement)
-
-An action that deletes or cancels the page's own object (delete a document or a draft offer, cancel a mandate,
-disconnect Telegram) sits in a danger zone: the page's last section, after everything else, away from the
-page's other actions.
-
-- **Content:** a heading that names the action ("Supprimer le document", "Annuler le mandat"), never "Zone de
-  danger" or "Danger"; one sentence on what will happen and what can't be undone; the `btn--danger` link of
-  step 1. Several such actions share one section, under a heading that names what they end ("Fin du mandat") or a
-  neutral one ("Actions irréversibles").
-- **Confirmation:** step 2 renders in the same section, in place of the link, and the link's anchor points at the
-  section's heading (`#end-title`).
-- **State:** render the section only when the action is possible; never an empty section or a disabled
-  `btn--danger`.
-- **Other final actions:** an action that ends the object normally (*Fermer le mandat*) is final too, so it shares
-  the danger zone with the destructive one (*Annuler le mandat*), each keeping its own style (`btn--outline` and
-  `btn--danger`); the reader picks between the ways to end the object in one place.
-
-Exceptions — the action stays where it is, still `btn--danger` and still two steps:
-
-- **The page exists for that decision:** a visit request's *Refuser la demande* sits beside *Accepter*, and
-  *Annuler la visite* / *Déclarer l'absence* sit in the visit's action panel. Moving one answer to the bottom
-  would hide half of the decision.
-- **The action targets an item, not the page's object:** removing a row of a list goes on that row, or on the
-  item's own page.
-- **The page has nothing else:** when the destructive action is the page's only action (Telegram once
-  connected), it needs no separate section.
-- **The confirmation view itself:** step 2's `btn--danger` submit is that view's main action, next to the way
-  back.
-- **Not an object's page:** wizards, forms and public pages have no danger zone; leaving one is *Retour* or
-  *Annuler*, never `btn--danger`.
-
 ### Status badges
 
 A status badge is a small pill that names an item's state in words. Partner Central's class is `.status-tag`
@@ -279,57 +236,6 @@ names below.
 - **Not colour alone:** the badge always carries its text; never a coloured dot or border without words.
 - The tones and labels live in the view rules (`MandateRules.Tag(label, style)`, `MatchRules`, `VisitRules`,
   `MandateDocumentLabels`), never in a template.
-
-### Alerts and outcome flashes
-
-Each status (success, info, warning, error) pairs its background and text tokens; add the matching border token
-(e.g. `border-success` with `alert-success`) when a bordered treatment is needed.
-
-An action is post-redirect-get: it redirects back to the page with an outcome (a flash attribute, ex: `OUTCOME`), which
-the controller turns into a French sentence and a style:
-
-- `error` — the action failed (`FAILED`); `role="alert"`.
-- `warning` — nothing was done because the page was out of date (`CHANGED`, a 409) or the action was refused for now
-  (rate limited, too early); the sentence says what to do (reload, wait).
-- `success` — everything else; `role="status"`.
-
-The flash sits at the top of the section it concerns, is focusable (`tabindex="-1"`, no visible outline on focus) and
-says what happened in one sentence ("Annonce n° 3012 envoyée au client."), never a bare "Succès".
-
-#### Message length (mobile first)
-
-Alerts, flashes, banners and field errors are read on a 390px phone, at a glance. Keep them compact:
-
-- **Title:** body size (`--step-body`), weight 600, line-height 1.3, whatever its heading level — the `h1`/`h2` is
-  for the document outline only. It fits one line at 390 px: about 28 characters at most. The 6-word cap below does
-  not guarantee that on its own.
-- **Shape:** an optional title (a noun phrase or past participle, 6 words at most, no final period: "Lien envoyé",
-  "Code bloqué"), then one sentence, about 20 words at most (two lines at 390px). A second sentence only when it is
-  the action.
-- **Order:** what happened, then what to do. Leave out the why unless it changes what the user does, and any detail
-  they don't need to act (it goes on the item's page, or nowhere — not in a field hint, see *Field hints*).
-- **The action** is an imperative or a link with the verb ("Contactez le support", "Voir les documents du mandat"), not
-  a description of what the user could do.
-- **No padding:** no apology, no "Veuillez", no "Nous vous informons que", and the body never repeats the title.
-- **Field errors** are one clause that says what to fix ("Saisissez un numéro mobile."), never why the field exists.
-
-| Before                                                                                                                                                                                                 | After                                                                                                         |
-|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| **Publication en cours** — L'annonce est vérifiée. Sa publication est en cours et peut prendre quelques minutes. Si elle n'apparaît pas, vérifiez les documents du mandat, qui sont la cause probable. | **Publication en cours** — Quelques minutes. Si l'annonce n'apparaît pas, vérifiez les documents du mandat.   |
-| **Lien envoyé** — Consultez l'adresse e-mail de votre compte et ouvrez le lien depuis l'appareil où Telegram est installé. Il expire dans 15 minutes et ne peut servir qu'une fois.                    | **Lien envoyé** — Ouvrez-le depuis votre e-mail, sur l'appareil où Telegram est installé. Valable 15 minutes. |
-
-`borderColor` isn't one of the DESIGN.md spec's recognized component sub-tokens (only `backgroundColor`, `textColor`,
-`typography`, `rounded`,
-`padding`, `size`, `height`, `width` are) — the linter will warn on it, but it's kept here anyway since it's the
-most direct way to express a real, source-doc-defined border color per component; don't drop it just to silence
-the warning.
-
-#### State actions
-
-A state section is a `.mandate-panel` or an `.alert` that reports where an item stands. The alert's content fills the
-alert, so the sentence never sizes its action. Below 640px, every CTA of a state section is full width, one per row,
-whatever the length of the sentence above it; from 640px it keeps its natural or compact width. A long label wraps
-inside the button, never widening the page.
 
 ### Tables
 
@@ -415,21 +321,6 @@ signer, repeated from the list the view builds.
   bold and short, see *Displaying values*); then the badges; then at most one line of status text ("Envoyé le …"),
   which may carry an inline link button. A card is for phones first: what doesn't fit those lines (description,
   remarks, the full address) is on the item's page, not wrapped onto the card.
-
-### Live regions
-
-A change a script makes without a page load (a status that updates, a list reloaded, "Envoi en cours…", a link copied)
-is announced through one `<p class="visually-hidden" role="status">` per region, present in the server-rendered page
-(empty) and named by a `data-*-status` attribute (ex: `data-share-status`). An error the script reports uses
-`role="alert"` instead. Never announce through a `title`, a toast that disappears, or colour alone.
-
-### Empty states
-
-A list that can be empty says, in one or two sentences, why it is empty and what happens or what to do next —
-"Aucune visite prévue. Quand un client demande à visiter un bien que vous lui avez envoyé, …"; "Aucun de vos biens ne
-correspond à cette recherche pour le moment. Dès qu'une de vos annonces …". Never "Aucun résultat" alone. When the
-section couldn't be read (the server failed), it says so instead ("indisponible pour le moment") — an error is not an
-empty list.
 
 ### Form fields
 
