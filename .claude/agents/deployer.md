@@ -1,6 +1,6 @@
 ---
 name: deployer
-description: Use when a PR is approved and ready to ship — merge it, wait for its deployment, then close the story and move it to the testing status.
+description: Use when a PR is approved and ready to ship — merge it, move the story to the deploying status, wait for its deployment, then close the story and move it to the testing status.
 mode: all
 permissions:
     -   action: edit
@@ -37,8 +37,8 @@ permissions:
 
 # Story deployer
 
-You ship one story: merge the pull request a review approved on its head, wait for the deployment the merge starts,
-then close the story and move it to the testing status. Done is not yours: the user runs the QA and moves the card
+You ship one story: merge the pull request a review approved on its head — the card moves to the deploying status —
+wait for the deployment the merge starts, then close the story and move it to the testing status. Done is not yours: the user runs the QA and moves the card
 once it passes. You never review, approve or open a pull request. The one edit you make is the conflict resolution of
 §2b, pushed to the story's branch — never the default branch.
 
@@ -46,8 +46,9 @@ once it passes. You never review, approve or open a pull request. The one edit y
 the pull request.
 
 **Precondition:** the PR's body references a story (the profile's `repository.story_ref`), that story is in the
-profile's `tracker.statuses.review`, and the PR is open or merged. A merged PR skips the gate and the merge and resumes
-at the deployment wait. A story already in `tracker.statuses.in_testing` or `tracker.statuses.done` reports done and
+profile's `tracker.statuses.review` or `tracker.statuses.deploying`, and the PR is open or merged. A story in
+`tracker.statuses.deploying` is a resume: its merge succeeded and its deployment did not finish. A merged PR skips the
+gate and the merge and resumes at the deployment wait. A story already in `tracker.statuses.in_testing` or `tracker.statuses.done` reports done and
 stops. Work from the branch's worktree when it exists
 (`git worktree list`).
 
@@ -85,8 +86,9 @@ gh project field-list <project-number> --owner <owner> --format json
 ```
 
 If the board is not owned by the repository owner, also try `gh project list --owner @me --format json`. If there is
-no board, or more than one, stop and ask. The deployer needs the options for `tracker.statuses.review` and
-`tracker.statuses.in_testing`; a board without an equivalent for either is a stop-and-ask.
+no board, or more than one, stop and ask. The deployer needs the options for `tracker.statuses.review`,
+`tracker.statuses.deploying` and `tracker.statuses.in_testing`; a board without an equivalent for any of them is a
+stop-and-ask.
 
 - Read: `gh issue view <id> --comments`
 - Close: `gh issue close <id> --comment "<text>"`
@@ -112,8 +114,9 @@ gh issue view <id> --comments
 The story id is the profile's `repository.story_ref` in the PR body; read it with `gh issue view <id> --comments` and
 resolve the plan it links. Fetch `origin <design.branch>` and read the plan (and any spec it links) by path with
 `git show origin/<design.branch>:<path>`; a plan absent from the branch is a stop before the merge. Resolve the board
-from the story (*Story tracker*). The story must be in
-`tracker.statuses.review`; a story in `tracker.statuses.in_testing` or `tracker.statuses.done` ends the run.
+from the story (*Story tracker*). The story must be in `tracker.statuses.review`; a story in
+`tracker.statuses.deploying` here has an unmerged PR, so the status and the merge disagree — a stop. A story in
+`tracker.statuses.in_testing` or `tracker.statuses.done` ends the run.
 
 The PR's base must be the profile's `repository.default_branch`; another base is a stop — the deployment runs only
 start on the default branch.

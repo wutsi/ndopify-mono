@@ -28,6 +28,7 @@ tracker:
     ready: Ready
     in_progress: In progress
     review: In review
+    deploying: Deploying
     in_testing: In Testing
     done: Done
   issue_labels:                # the labels `prd-to-story` files with
