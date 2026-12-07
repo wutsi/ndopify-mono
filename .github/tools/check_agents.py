@@ -221,12 +221,15 @@ def _profile_statuses(root: Path) -> set[str]:
     return values
 
 
-def _docs_board(root: Path) -> list[tuple[str, int]]:
+def _docs_board(root: Path) -> tuple[list[tuple[str, int]], int]:
     rows: list[tuple[str, int]] = []
+    header = 0
     in_section = False
     for number, line in enumerate(_read(root / "docs/agentic-workflow.md"), 1):
         if line.startswith("## "):
             in_section = line.strip() == "## The board"
+            if in_section:
+                header = number
             continue
         if not in_section or not line.startswith("|"):
             continue
@@ -234,17 +237,51 @@ def _docs_board(root: Path) -> list[tuple[str, int]]:
         if not cells or cells[0] in {"Status", ""} or set(cells[0]) <= set("-: "):
             continue
         rows.append((cells[0], number))
-    return rows
+    return rows, header
 
 
 def check_board_labels(root: Path) -> list[str]:
     values = _profile_statuses(root)
     if not values:
         return []
-    return [
+    rows, header = _docs_board(root)
+    present = {label for label, _ in rows}
+    findings = [
         f"docs/agentic-workflow.md:{number}: board label {label!r} is not a tracker.statuses value {sorted(values)!r}"
-        for label, number in _docs_board(root)
+        for label, number in rows
         if label not in values
+    ]
+    findings.extend(
+        f"docs/agentic-workflow.md:{header}: tracker.statuses value {value!r} has no row in the board table"
+        for value in sorted(values - present)
+    )
+    return findings
+
+
+NEXT_MODES = {"implement", "review", "merge"}
+NEXT_TARGET = re.compile(r"NEXT:\s*(implement|review|merge)\b")
+NEXT_HANDLER = ("→", "dispatch", "record it")
+
+
+def _next_handled(root: Path, mode: str) -> bool:
+    for path in (root / ".claude/skills/story/SKILL.md", root / ".claude/skills/ship-sprint/SKILL.md"):
+        for line in _read(path):
+            if f"NEXT: {mode}" in line and any(marker in line for marker in NEXT_HANDLER):
+                return True
+    return False
+
+
+def check_next_targets(root: Path) -> list[str]:
+    """Every routed NEXT mode must reach an agent; free-form next actions are allowed by the report template.
+
+    `groom` and `ship` are entry modes, never NEXT targets, so a `NEXT: ship` is not routable either — but the
+    producer would have to mean it, and the report template lets a human-facing action be free-form.
+    """
+    return [
+        f"{_rel(path, root)}:{number}: NEXT {match.group(1)!r} is not handled by story or ship-sprint"
+        for path, number, line in _scan(root)
+        for match in NEXT_TARGET.finditer(line)
+        if not _next_handled(root, match.group(1))
     ]
 
 
@@ -343,6 +380,7 @@ def main(root: Path) -> list[str]:
         check_profile_keys,
         check_board_labels,
         check_skill_outcomes,
+        check_next_targets,
         check_models,
         check_no_model_in_agents,
         check_no_force_push,
