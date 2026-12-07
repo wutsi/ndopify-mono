@@ -18,9 +18,13 @@ import com.wutsi.ndopify.npc.ui.match.MatchFixtures.MATCH_A
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures.MATCH_B
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures.MATCH_C
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures.TODAY
+import com.wutsi.ndopify.npc.ui.offer.MatchOfferCardView
+import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.VisitStatus
@@ -36,7 +40,11 @@ class MatchViewsTest {
         visits: Map<Long, VisitCardView> = emptyMap(),
         agents: Map<Long, Agent> = emptyMap(),
         coBrokerage: Map<Long, CoBrokerage> = emptyMap(),
-    ) = MatchViews.section(MANDATE, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage)
+        offers: Map<Long, MatchOfferCardView> = emptyMap(),
+    ) = MatchViews.section(MANDATE, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage, offers)
+
+    private fun offerCard(status: OfferStatus) =
+        MatchOfferViews.byMatch(listOf(OfferFixtures.RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
 
     private val listingAgent = ProfileFixtures.AGENT.copy(
         party = ProfileFixtures.AGENT.party.copy(firstName = "Clarisse", lastName = "Mbarga"),
@@ -78,7 +86,8 @@ class MatchViewsTest {
         assertFalse(section.visitsUnavailable)
         assertEquals(0, section.dismissed)
         assertEquals(listOf(9001L, 9002L, 9003L), section.matches.map { it.id })
-        assertEquals(listOf("Nouveaux"), section.groups.map { it.label })
+        assertEquals(listOf("Nouveaux · Retenus"), section.groups.map { it.label })
+        assertEquals("Nouveaux · Retenus (3)", section.summary)
         assertFalse(section.hasPendingVisit)
         assertNull(section.outcomes)
 
@@ -288,7 +297,7 @@ class MatchViewsTest {
     }
 
     @Test
-    fun `requested visit leads the groups`() {
+    fun `a requested visit sits in À confirmer, after the new matches`() {
         val visit = visitCard(expiresAt = 1_000L)
         val section = section(
             matches = listOf(
@@ -298,17 +307,17 @@ class MatchViewsTest {
             visits = mapOf(9001L to visit),
         )
 
-        val first = section.matches.first()
-        assertEquals(9001L, first.id)
-        assertEquals(MatchGroup.REQUESTED, first.group)
-        assertEquals(visit, first.visit)
-        assertEquals("Envoyé le 01 nov. 2026", first.sent)
-        assertEquals(listOf("À confirmer", "Nouveaux"), section.groups.map { it.label })
+        val requested = section.matches.first { it.id == 9001L }
+        assertEquals(MatchGroup.REQUESTED, requested.group)
+        assertEquals(visit, requested.visit)
+        assertEquals("Envoyé le 01 nov. 2026", requested.sent)
+        assertEquals(listOf("Nouveaux · Retenus", "À confirmer"), section.groups.map { it.label })
+        assertEquals("Nouveaux · Retenus (1) · À confirmer (1)", section.summary)
         assertTrue(section.hasPendingVisit)
     }
 
     @Test
-    fun `upcoming visits come after the requests, soonest first`() {
+    fun `confirmed visits wait in En attente, soonest first`() {
         val sooner = visitCard(matchId = 9001, status = VisitStatus.CONFIRMED, expiresAt = null, at = 1_000L)
         val later = visitCard(matchId = 9003, status = VisitStatus.CHECKED_IN, expiresAt = null, at = 2_000L)
         val section = section(
@@ -320,8 +329,63 @@ class MatchViewsTest {
         )
 
         assertEquals(listOf(9001L, 9003L), section.matches.map { it.id })
-        assertEquals(listOf("Visites à venir"), section.groups.map { it.label })
+        assertEquals(listOf("En attente"), section.groups.map { it.label })
         assertFalse(section.hasPendingVisit)
+    }
+
+    @Test
+    fun `new and kept share the first group`() {
+        val section = section(listOf(MATCH_A, MATCH_A.copy(id = 9004, status = MatchStatus.SHORTLISTED)))
+
+        assertEquals(listOf("Nouveaux · Retenus"), section.groups.map { it.label })
+        assertEquals(listOf(9001L, 9004L), section.matches.map { it.id })
+        assertEquals(MatchGroup.NEW, section.matches.last().group)
+        assertEquals(MandateRules.Tag("Retenu", "success"), section.matches.last().tag)
+        assertTrue(section.matches.last().actionable)
+    }
+
+    @Test
+    fun `a requested visit leads a waiting offer`() {
+        val section = section(
+            listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED)),
+            visits = mapOf(9001L to visitCard(status = VisitStatus.REQUESTED)),
+            offers = mapOf(9001L to offerCard(OfferStatus.WITH_OWNER)),
+        )
+
+        assertEquals(MatchGroup.REQUESTED, section.matches.single().group)
+        assertEquals(listOf("À confirmer"), section.groups.map { it.label })
+    }
+
+    @Test
+    fun `the groups follow whose turn it is`() {
+        val accepted = MATCH_A.copy(status = MatchStatus.ACCEPTED)
+        val cards = listOf(
+            accepted to offerCard(OfferStatus.DRAFT),
+            accepted.copy(id = 9002) to offerCard(OfferStatus.AWAITING_BUYER),
+            accepted.copy(id = 9003) to offerCard(OfferStatus.OWNER_APPROVED),
+            accepted.copy(id = 9004) to null,
+            accepted.copy(id = 9005) to offerCard(OfferStatus.BUYER_REFUSED),
+            accepted.copy(id = 9006) to offerCard(OfferStatus.CLOSED_BY_ACCEPTANCE),
+        )
+        val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
+
+        assertEquals(listOf("À faire", "En attente", "Sous offre"), section.groups.map { it.label })
+        assertEquals("À faire (3) · En attente (2) · Sous offre (1)", section.summary)
+    }
+
+    @Test
+    fun `a confirmed visit with no offer waits`() {
+        val section = section(
+            listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED)),
+            visits = mapOf(9001L to visitCard(status = VisitStatus.CONFIRMED)),
+        )
+
+        assertEquals(MatchGroup.WAITING, section.matches.single().group)
+    }
+
+    @Test
+    fun `a proposed match waits`() {
+        assertEquals(MatchGroup.WAITING, section(listOf(MATCH_A.copy(status = MatchStatus.PROPOSED))).matches.single().group)
     }
 
     @Test
@@ -484,7 +548,7 @@ class MatchViewsTest {
         val section = section(matches)
 
         assertEquals(listOf(9003L, 9001L), section.matches.map { it.id })
-        assertEquals(listOf(MatchGroup.INTERESTED, MatchGroup.WAITING), section.matches.map { it.group })
+        assertEquals(listOf(MatchGroup.TO_DO, MatchGroup.WAITING), section.matches.map { it.group })
         assertFalse(section.matches.any { it.actionable })
         assertEquals("Envoyé", section.matches[1].answer)
         assertNull(section.matches[1].sent)
@@ -497,7 +561,7 @@ class MatchViewsTest {
         val section = section(matches)
 
         assertEquals(listOf(9001L), section.matches.map { it.id })
-        assertEquals(MatchGroup.EXPIRED, section.matches[0].group)
+        assertEquals(MatchGroup.TO_DO, section.matches[0].group)
         assertTrue(section.matches[0].actionable)
         assertEquals("Expirée", section.matches[0].tag.label)
         assertEquals("Envoyé, sans réponse", section.matches[0].answer)

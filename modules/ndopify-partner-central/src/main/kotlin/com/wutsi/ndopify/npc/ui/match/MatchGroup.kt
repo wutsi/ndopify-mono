@@ -1,14 +1,13 @@
 package com.wutsi.ndopify.npc.ui.match
 
-/** The card groups of *Biens correspondants*, in the order the agent acts on them (the prototype's groups). */
+/** The card groups of *Suivi des biens*, in the order of whose turn it is (the prototype's groups). */
 enum class MatchGroup(val label: String) {
+    NEW("Nouveaux · Retenus"),
     REQUESTED("À confirmer"),
-    UPCOMING("Visites à venir"),
-    INTERESTED("Intéressés"),
-    NEW("Nouveaux"),
-    WAITING("Envoyés, en attente"),
-    EXPIRED("Sans réponse"),
+    TO_DO("À faire"),
+    WAITING("En attente"),
+    UNDER_OFFER("Sous offre"),
 }
 
-/** A group of cards under its visible heading: "À confirmer (1)". */
+/** A group of cards under its visible heading: the label alone, its count is in the section's summary line. */
 data class MatchGroupView(val label: String, val matches: List<MatchView>)

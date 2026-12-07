@@ -1,5 +1,6 @@
 package com.wutsi.ndopify.npc.ui.offer
 
+import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_SUMMARY
@@ -15,7 +16,7 @@ import kotlin.test.assertTrue
 class MatchOfferViewsTest {
     @Test
     fun `an offer maps by its match to its linked number and badge`() {
-        val cards = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY, SALE_SUMMARY))
+        val cards = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY, SALE_SUMMARY), FORMATTER)
 
         assertEquals(
             MatchOfferCardView(
@@ -23,6 +24,9 @@ class MatchOfferViewsTest {
                 number = "OFF-2026-000042",
                 href = "/offers/8002",
                 tag = MandateRules.Tag("Brouillon", "neutral"),
+                status = OfferStatus.DRAFT,
+                price = "235K\u00A0FCFA / mois",
+                date = "modifiée le 09 déc. 2026",
                 open = true,
             ),
             cards[9008L],
@@ -32,7 +36,7 @@ class MatchOfferViewsTest {
 
     @Test
     fun `a match with no offer is absent`() {
-        val cards = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY))
+        val cards = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY), FORMATTER)
 
         assertNull(cards[9007L])
         assertEquals(setOf(9008L), cards.keys)
@@ -40,7 +44,7 @@ class MatchOfferViewsTest {
 
     @Test
     fun `no offer is an empty map`() {
-        assertEquals(emptyMap(), MatchOfferViews.byMatch(emptyList()))
+        assertEquals(emptyMap(), MatchOfferViews.byMatch(emptyList(), FORMATTER))
     }
 
     @Test
@@ -54,7 +58,7 @@ class MatchOfferViewsTest {
         val awaiting = RENTAL_SUMMARY.copy(status = OfferStatus.AWAITING_BUYER)
 
         listOf(listOf(refused, awaiting), listOf(awaiting, refused)).forEach { offers ->
-            val card = MatchOfferViews.byMatch(offers)[9008L]!!
+            val card = MatchOfferViews.byMatch(offers, FORMATTER)[9008L]!!
             assertEquals("OFF-2026-000042", card.number)
             assertEquals(MandateRules.Tag("Attente client", "neutral"), card.tag)
             assertTrue(card.open)
@@ -64,7 +68,7 @@ class MatchOfferViewsTest {
     @Test
     fun `a closed offer keeps its number and badge and reopens the action`() {
         listOf(OfferStatus.BUYER_REFUSED, OfferStatus.WITHDRAWN, OfferStatus.EXPIRED).forEach { status ->
-            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!
+            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
             assertEquals("OFF-2026-000042", card.number, status.name)
             assertEquals(OfferRules.tag(status), card.tag, status.name)
             assertFalse(card.open, status.name)
@@ -74,7 +78,7 @@ class MatchOfferViewsTest {
     @Test
     fun `an awaiting or signed offer stays open`() {
         listOf(OfferStatus.AWAITING_BUYER, OfferStatus.BUYER_SIGNED).forEach { status ->
-            assertTrue(MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!.open)
+            assertTrue(MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!.open)
         }
     }
 
@@ -82,13 +86,16 @@ class MatchOfferViewsTest {
 
     @Test
     fun `only the owner's refusal reopens Faire une offre`() {
-        val refused = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_REFUSED)))[9008L]!!
+        val refused = MatchOfferViews.byMatch(
+            listOf(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_REFUSED)),
+            FORMATTER,
+        )[9008L]!!
         assertEquals(MandateRules.Tag("Refusée", "warning"), refused.tag)
         assertFalse(refused.open)
         assertTrue(refused.reofferable)
 
         listOf(OfferStatus.OWNER_APPROVED, OfferStatus.CLOSED_BY_ACCEPTANCE).forEach { status ->
-            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)))[9008L]!!
+            val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
             assertFalse(card.open, status.name)
             assertFalse(card.reofferable, status.name)
         }
@@ -106,6 +113,7 @@ class MatchOfferViewsTest {
                     closeReason = OfferCloseReason.FALL_THROUGH,
                 ),
             ),
+            FORMATTER,
         )[9008L]!!
 
         assertEquals(MandateRules.Tag("Sans suite", "warning"), card.tag)
@@ -115,7 +123,7 @@ class MatchOfferViewsTest {
 
     @Test
     fun `an open offer still holds the property`() {
-        val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = OfferStatus.WITH_OWNER)))[9008L]!!
+        val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = OfferStatus.WITH_OWNER)), FORMATTER)[9008L]!!
 
         assertTrue(card.open)
         assertFalse(card.reofferable)
@@ -125,9 +133,41 @@ class MatchOfferViewsTest {
     fun `a mandate under offer offers nothing again`() {
         val card = MatchOfferViews.byMatch(
             listOf(RENTAL_SUMMARY.copy(status = OfferStatus.OWNER_REFUSED)),
+            FORMATTER,
             reoffer = false,
         )[9008L]!!
 
         assertFalse(card.reofferable)
+    }
+
+    // #557: the card's one line — the offer's number, compact price, relevant date and badge.
+
+    @Test
+    fun `the card carries the number, compact price, relevant date and badge`() {
+        val card = MatchOfferViews.byMatch(
+            listOf(
+                OfferFixtures.RENTAL_SUMMARY.copy(
+                    status = OfferStatus.OWNER_APPROVED,
+                    ownerDecidedAt = OfferFixtures.DECIDED,
+                ),
+            ),
+            FORMATTER,
+        )[9008L]!!
+
+        assertEquals("OFF-2026-000042", card.number)
+        assertEquals("/offers/8002", card.href)
+        assertEquals("235K\u00A0FCFA / mois", card.price)
+        assertEquals("accord du propriétaire le 10 déc. 2026", card.date)
+        assertEquals(OfferStatus.OWNER_APPROVED, card.status)
+        assertFalse(card.open)
+        assertFalse(card.reofferable)
+    }
+
+    @Test
+    fun `a sale's price has no monthly suffix`() {
+        assertEquals(
+            "240M\u00A0FCFA",
+            MatchOfferViews.byMatch(listOf(OfferFixtures.SALE_SUMMARY), FORMATTER)[9007L]!!.price,
+        )
     }
 }

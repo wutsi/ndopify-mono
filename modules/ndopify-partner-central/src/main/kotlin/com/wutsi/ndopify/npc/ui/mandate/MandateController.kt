@@ -488,7 +488,7 @@ class MandateController(
         )
         model.addAttribute(
             "matchOffers",
-            MatchOfferViews.byMatch(offers.orEmpty(), reoffer = mandate.status == MandateStatus.APPROVED),
+            MatchOfferViews.byMatch(offers.orEmpty(), formatter(), reoffer = mandate.status == MandateStatus.APPROVED),
         )
         model.addAttribute(
             "searchStats",
