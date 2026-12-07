@@ -150,12 +150,13 @@ and a revised split revises the table.
 
 ## 4. File
 
-Read the board and its ids from the profile and `gh`; never carry an id from an earlier run or a document:
+Read the board once, through the shared snapshot (GHB-1), and the repository over REST; never carry an id from an
+earlier run or a document:
 
 ```bash
-gh project list --owner <owner> --format json                       # title matches tracker.project exactly
-gh project field-list <number> --owner <owner> --format json        # Status, and the backlog option
-gh repo view --json nameWithOwner,defaultBranchRef                  # for the PRD links
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
+gh repo view --json nameWithOwner,defaultBranchRef            # for the PRD links
 ```
 
 1. Create the epic with `gh issue create --title … --body-file … --label <tracker.issue_labels.epic>`, add it to the
@@ -168,8 +169,9 @@ gh repo view --json nameWithOwner,defaultBranchRef                  # for the PR
    `HEAD:<repository.default_branch>`, with the repository's attribution trailers naming the session's agent (never the
    skill's name) and model. Remove the worktree and its branch afterwards; a worktree that will not remove cleanly is a
    stop.
-5. Verify: `gh issue view <epic> --json subIssues` counts the slices, `gh issue view <slice> --json blockedBy --jq
-   '[.blockedBy.nodes[].number]'` matches the plan, and every item reads Backlog.
+5. Verify over REST (GHB-2): `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq 'length'` counts the slices,
+   `gh api repos/<owner>/<repo>/issues/<slice>/dependencies/blocked_by --jq '[.[].number]'` matches the plan, and every
+   item reads Backlog in a refreshed snapshot (`bash .claude/scripts/gh-board.sh snapshot <tracker.project> --refresh`).
 6. Report the table with the numbers, and that grooming is next (`story groom <id>`).
 
 ## Re-run

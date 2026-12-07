@@ -69,33 +69,27 @@ report — never force-, reset or recreate it.
 
 ## Resolve the story and its board
 
-Read the repository and the issue with its project items:
+Read the repository and the issue over REST (GHB-2):
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh issue view <id> --json number,title,body,projectItems
+gh api repos/<owner>/<repo>/issues/<id>
 ```
 
-`projectItems` names the project board and its current status. If the issue has no project item, stop and ask which
-project it belongs to. If it has more than one, ask which one to update.
-
-Match that project title against the owner's projects to get the project id and number:
+The issue does not carry its project item over REST. Resolve the board once, through the shared snapshot (GHB-1).
+`gh-board.sh` is the only board reader — never run `gh project list`, `item-list` or `field-list` yourself:
 
 ```bash
-gh project list --owner <owner> --format json
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
+bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
 ```
 
-If the board is not owned by the repository owner, also try `gh project list --owner @me --format json`. If exactly
-one project matches, use it; otherwise stop and ask. Then read the item and the board's Status field:
-
-```bash
-gh project item-list <project-number> --owner <owner> --limit 1000 --format json \
-  --jq '.items[] | select(.content.number==<id>) | {id, status}'
-gh project field-list <project-number> --owner <owner> --format json
-```
-
-Keep the project id, item id, Status field id, and the option ids for `tracker.statuses.backlog`,
-`tracker.statuses.triaged` and `tracker.statuses.ready` from these reads. Never hardcode them.
+The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
+after that is one `snapshot <tracker.project> --refresh`, then a stop and ask which project it belongs to. Keep the
+project id, item id, Status field id, and the option ids for `tracker.statuses.backlog`, `tracker.statuses.triaged` and
+`tracker.statuses.ready` from these reads. Never hardcode them. On a rate-limit error follow GHB-3: one wait for the
+reset, one retry, then stop and report.
 
 The story must be in the profile's `tracker.statuses.backlog` or `tracker.statuses.triaged` state (ask when the board
 has no such option); otherwise stop and report its status. If the story already links a plan, stop and ask whether to
@@ -163,8 +157,9 @@ runs collapsed to one `-`, at most that many characters. For example, issue `123
 `123-add-csv-export.md`. The filename is part of the contract: if the skill proposes its dated filename, use this name
 instead.
 
-Resolve `<plan-dir>` from the story's design home: read the story's parent (`gh issue view <id> --json parent`, or its
-`Part of #N` line when the sub-issue link is absent), then the epic body's `**PRD:**` link. An epic citing a PRD files
+Resolve `<plan-dir>` from the story's design home: read the story's parent (`gh issue view <id> --json parent` — the
+one GraphQL read left, GHB-2 — or its `Part of #N` line when the sub-issue link is absent), then the epic body's
+`**PRD:**` link. An epic citing a PRD files
 the plan at `<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>`; a story with no PRD, or an epic citing none, files it at
 `<plans.dir>`. An epic citing several PRDs, and a PRD link that does not resolve to a folder committed on the default
 branch, are a stop and ask — never guess the location.
@@ -253,6 +248,7 @@ gh issue comment <id> --body "Plan: https://github.com/<owner>/<repo>/blob/<desi
 Prototype: <prototype-paths>"
 gh project item-edit --project-id <project-id> --id <item-id> \
   --field-id <status-field-id> --single-select-option-id <ready-option-id>
+bash .claude/scripts/gh-board.sh clear
 ```
 
 If the board has no `tracker.statuses.ready` option, ask which status follows the backlog and triaged states. Never
