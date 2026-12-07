@@ -140,7 +140,7 @@ object MatchRules {
     /** A published listing's card: "2 personnes intéressées", the clients who [accepted] it, or "Aucune …". */
     fun interest(accepted: Int): String =
         when (accepted) {
-            0 -> "Aucune personne intéressée pour l'instant"
+            0 -> "Aucune personne intéressée"
             else -> "$accepted\u00A0" + plural(accepted, "personne intéressée", "personnes intéressées")
         }
 

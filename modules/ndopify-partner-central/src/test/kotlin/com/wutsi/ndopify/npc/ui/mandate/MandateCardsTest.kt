@@ -186,7 +186,7 @@ class MandateCardsTest {
 
         assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres", listed(published, mapOf(501L to ListingStats(501, 2, 1, 2, 3))).stats)
         assertEquals(
-            "Aucune personne intéressée pour l'instant · Aucune visite",
+            "Aucune personne intéressée · Aucune visite",
             listed(published, mapOf(501L to ListingStats(501, 0, 0, 0))).stats,
         )
         assertNull(listed(published, mapOf(502L to ListingStats(502, 2, 0, 0))).stats) // No row for 501
@@ -278,7 +278,7 @@ class MandateCardsTest {
             mandateStats = mapOf(201L to MandateStats(201)),
         )
 
-        assertEquals("Aucun bien correspondant pour l'instant", card.searchStats?.label)
+        assertEquals("Aucun bien correspondant", card.searchStats?.label)
     }
 
     @Test

@@ -507,7 +507,7 @@ class MandateTemplateTest {
         assertNull(box.selectFirst("[data-listing-text]"))
         assertNull(box.selectFirst(".mandate-panel__actions"))
         assertEquals(
-            "Aucune personne intéressée pour l'instant · Aucune visite",
+            "Aucune personne intéressée · Aucune visite",
             box.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
         assertNull(page.selectFirst("[data-mandate-visit-stats]")) // no duplicate visits line

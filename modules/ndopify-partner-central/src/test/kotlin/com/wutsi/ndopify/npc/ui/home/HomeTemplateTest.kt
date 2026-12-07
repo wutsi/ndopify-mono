@@ -615,7 +615,7 @@ class HomeTemplateTest {
 
         val link = render(get("/")).selectFirst("[data-mandate-card] [data-search-stats-link]")!!
 
-        assertEquals("Aucun bien correspondant pour l'instant", link.text())
+        assertEquals("Aucun bien correspondant", link.text())
     }
 
     @Test

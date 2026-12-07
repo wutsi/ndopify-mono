@@ -43,7 +43,7 @@ class SearchStatsViewTest {
     @Test
     fun `label - empty`() {
         val stats = SearchStatsView.of(mandate, MandateStats(201))!!
-        assertEquals("Aucun bien correspondant pour l'instant", stats.label)
+        assertEquals("Aucun bien correspondant", stats.label)
         assertFalse(stats.shown)
     }
 
@@ -71,7 +71,7 @@ class SearchStatsViewTest {
     fun `mandate page - visits unavailable`() {
         val stats = SearchStatsView.of(mandate, emptyList(), null, null)
 
-        assertEquals("Aucun bien correspondant pour l'instant", stats.label)
+        assertEquals("Aucun bien correspondant", stats.label)
         assertNull(stats.visits)
     }
 
