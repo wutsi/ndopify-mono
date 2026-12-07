@@ -1,0 +1,39 @@
+name: agents
+
+on:
+    pull_request:
+        paths:
+            - '.claude/**'
+            - '.github/tools/**'
+            - '.github/workflows/agents.yml'
+            - 'docs/agentic-workflow.md'
+            - 'opencode.jsonc'
+            - 'AGENTS.md'
+            - 'CLAUDE.md'
+            - 'MEMORY.md'
+    push:
+        branches:
+            - main
+        paths:
+            - '.claude/**'
+            - '.github/tools/**'
+            - '.github/workflows/agents.yml'
+            - 'docs/agentic-workflow.md'
+            - 'opencode.jsonc'
+            - 'AGENTS.md'
+            - 'CLAUDE.md'
+            - 'MEMORY.md'
+
+jobs:
+    check:
+
+        runs-on: ubuntu-latest
+
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: Test the checker
+                run: python3 -m unittest discover -s .github/tools -p 'test_*.py' -v
+
+            -   name: Check the agent prompts
+                run: python3 .github/tools/check_agents.py
