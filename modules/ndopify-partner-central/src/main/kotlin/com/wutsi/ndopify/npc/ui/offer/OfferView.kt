@@ -104,8 +104,8 @@ data class OfferView(
  */
 data class OfferSignatureView(
     /**
-     * The signer's side: *Votre client* for the buyer, *Le propriétaire* (*Le vendeur* on a sale) for the owner,
-     * *Signataire* for a role the page doesn't know yet.
+     * The signer's side as the page's reader sees it, built by the view: A reads *Votre client* / *Le propriétaire*
+     * (*Le vendeur* on a sale), B *L'acheteur* / *Votre propriétaire*; *Signataire* for an unknown role.
      */
     val roleLabel: String,
     val legalName: String,
