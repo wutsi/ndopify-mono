@@ -10767,8 +10767,9 @@
             link.appendChild(a);
             stateBody.appendChild(link);
         }
+        // #590: the panel keeps only its own action, the transmission; the refusal is the page's last section.
         stateActions.textContent = "";
-        stateActions.hidden = !(key === "to-send" || key === "with-owner" || key === "expired");
+        stateActions.hidden = key !== "to-send";
         if (key === "to-send") {
             var transmit = document.createElement("button");
             transmit.type = "button";
@@ -10777,30 +10778,6 @@
             transmit.textContent = "Transmettre au " + ownerWord;
             transmit.addEventListener("click", onTransmit);
             stateActions.appendChild(transmit);
-        }
-        if (key === "with-owner" || key === "to-send") {
-            var relay = document.createElement("button");
-            relay.type = "button";
-            relay.className = "btn btn--danger";
-            relay.setAttribute("aria-expanded", "false");
-            relay.setAttribute("aria-controls", "received-relay");
-            relay.setAttribute("data-received-relay-open", "");
-            relay.textContent = "Mon client refuse";
-            relay.addEventListener("click", function () {
-                showRelay(true);
-            });
-            stateActions.appendChild(relay);
-        }
-        // #518: after the expiry B can still declare the refusal the owner gave him, never transmit the offer.
-        if (key === "expired") {
-            var lateRelay = document.createElement("button");
-            lateRelay.type = "button";
-            lateRelay.className = "btn btn--danger";
-            lateRelay.textContent = "Déclarer le refus de mon client";
-            lateRelay.addEventListener("click", function () {
-                showRelay(true);
-            });
-            stateActions.appendChild(lateRelay);
         }
 
         // The frozen sheet, in full amounts: this is the offer B transmits, not a card.
@@ -10854,6 +10831,11 @@
         var sheet = $(".offer-sheet");
         sheet.hidden = key === "closed";
 
+        // #590: the danger zone, the page's last section, rendered only when the relay is possible.
+        var relayZone = $("[data-received-danger]");
+        var relayStep = $("[data-received-relay-step]");
+        $("[data-received-owner-word]", relayZone).textContent = ownerWord;
+        relayZone.hidden = !(key === "to-send" || key === "with-owner" || key === "expired");
         var relayBox = $("[data-received-relay]");
         var relayForm = $("[data-received-relay] form");
         var reasonError = $("#received-relay-reason-error", relayForm);
@@ -10865,10 +10847,14 @@
             });
         });
         function showRelay(show) {
+            relayStep.hidden = show;
             relayBox.hidden = !show;
-            stateActions.hidden = show || !(key === "to-send" || key === "with-owner" || key === "expired");
+            $("[data-received-relay-open]", relayZone).setAttribute("aria-expanded", show);
             if (show) reasons[0].focus();
         }
+        $("[data-received-relay-open]", relayZone).addEventListener("click", function () {
+            showRelay(true);
+        });
         $("[data-received-relay-cancel]", relayForm).addEventListener("click", function () {
             showRelay(false);
         });
@@ -10905,7 +10891,7 @@
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
                 "&state=with-owner&flash=forwarded";
         }
-        if (relayOpen && (key === "to-send" || key === "with-owner")) showRelay(true);
+        if (relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) showRelay(true);
     }
 
     /* ---------- Boot ---------- */
