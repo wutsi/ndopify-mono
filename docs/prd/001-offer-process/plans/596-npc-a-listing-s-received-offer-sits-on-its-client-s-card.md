@@ -64,9 +64,9 @@ Start from `main` with both merged; if `templates/mandate.html` has no `[data-li
   agent's mandate is never linked nor read for a name; the fixtures and the prototype stay synthetic.
 - **BIND-1, OPS-1:** no mechanism or network call the page does not already make — the same `searchByListingMandate`
   read, now also feeding the cards.
-- **Invariants:** the offer line always carries **both** the offer's compact price and its date, on the search page and
-  the listing page — no state and no host page drops either; the thread's heading on a closed mandate is *Offres
-  reçues*; no offer is accepted from this page.
+- **Invariants:** the offer line is **two rows — the linked number with its status badge, then the compact price with
+  its date** — on the search page and the listing page; no state and no host page drops the price or the date; the
+  thread's heading on a closed mandate is *Offres reçues*; no offer is accepted from this page.
 
 ## Review Focus
 
@@ -74,9 +74,10 @@ Start from `main` with both merged; if `templates/mandate.html` has no `[data-li
    attente*, and a requested visit leads *À confirmer* even with an offer; the first-match order is requested visit →
    offer with the agent → offer with the buyer/owner → running accepted offer → upcoming or hosted visit → accepted
    client → waiting. Pinned by Task 4's precedence tests and Task 5's under-offer/fall-through renders.
-2. **Two offer lines drift.** A second copy in the listing template or a conditional date is the likely regression;
-   the one fragment is shared and the date is never conditional (`OfferLabels.date` always resolves). Pinned by Task
-   2's search tests and Task 5's listing test, which assert price and date in the same node.
+2. **Two offer lines drift.** A second copy in the listing template, a conditional date, or a row that migrates into
+   the other is the likely regression; the one fragment is shared, its rows are pinned (number + badge, then price +
+   date), and the date is never conditional (`OfferLabels.date` always resolves). Pinned by Task 2's search tests and
+   Task 5's listing test, which assert the two rows' contents on both pages.
 3. **A co-brokered client is named from the wrong source.** Only the received offer's `customerName` may name him; a
    customer read or a mandate link for another agent's client is a privacy break. Pinned by Task 4's naming tests.
 4. **The closed list keeps the published thread's furniture.** The intro paragraph, the *Une offre attend votre
@@ -112,14 +113,16 @@ nothing tests it): port the approved PRD delta first; the production tasks then 
 
 - [ ] **Step 1: Port the section.** In `v2/mandate.html`, replace the proposals section (the four groups) with the
   approved six-group structure À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre, the
-  offer line in the shipped `.match__offer` box on each card (the same markup as the search page's line: icon, linked
-  number, compact price, date, badge) and the *Ouvrir et transmettre* link in *À faire* only. Remove the thread from a
-  published or under-offer mandate (the page's *Offres reçues* section and its next panel); keep a slim *Offres
-  reçues* list, without cards or intro, for a closed mandate. Delete nothing else in `src/main/html/v2/`.
+  offer line in the shipped `.match__offer` box on each card — the same two-row line as the search page's: row 1 the
+  decorative icon, the linked number and the badge, row 2 the compact price and the date — and the *Ouvrir et
+  transmettre* link in *À faire* only. Remove the thread from a published or under-offer mandate (the page's *Offres
+  reçues* section and its next panel); keep a slim *Offres reçues* list, without cards or intro, for a closed mandate.
+  Delete nothing else in `src/main/html/v2/`.
 
 - [ ] **Step 2: Mirror it in the script.** In `renderListingProposals`, group by the view model's order and render the
-  offer line (number, price, date, badge) per card and the *Ouvrir et transmettre* action for a `WITH_AGENT` offer;
-  `renderOffers` renders only the closed mandate's slim list. Keep the samples' names and amounts.
+  two-row offer line (row 1 the linked number and the badge; row 2 the price and the date) per card and the *Ouvrir et
+  transmettre* action for a `WITH_AGENT` offer; `renderOffers` renders only the closed mandate's slim list. Keep the
+  samples' names and amounts.
 
 - [ ] **Step 3: Render check.** Open `v2/mandate.html?id=203&listing=published` (published listing) and `?id=314`
   (closed listing) at 390, 768 and 1440 px, and with JavaScript off: six groups, the offer on each card, the action
@@ -140,49 +143,75 @@ git commit -m "docs(npc): port the listing offer cards into the standing prototy
 
 ### Task 2: One offer line for both mandate pages
 
-The search page's offer line becomes a fragment both pages include; the date is always rendered (it always resolves —
-`OfferLabels.date`), so no host state can drop the price or the date.
+The search page's offer line becomes a fragment both pages include, laid out in **exactly two rows**: row 1 the linked
+offer number followed by its status badge, row 2 the compact price followed by the event date. The date is always
+rendered (it always resolves — `OfferLabels.date`), so no host state can drop the price or the date.
 
 **Files:**
 - Create: `modules/ndopify-partner-central/src/main/resources/templates/fragments/match-offer-line.html`
 - Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html` (the search card's
   `[data-match-offer]` box)
+- Modify: `modules/ndopify-partner-central/src/main/assets/css/offers.css` (the line's two rows)
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt`
 
 **Interfaces:**
 - Consumes: `MatchOfferCardView` (`ui/offer/MatchOfferCardView.kt`: `number`, `href`, `price`, `date`, `tag`).
-- Produces: `fragments/match-offer-line.html` with the fragment `line(offer)` rendering the icon, the linked number,
-  the compact price, the date and the badge, in that order, reading only `offer.number`, `offer.href`, `offer.price`,
-  `offer.date`, `offer.tag`; any view with those five properties can call it.
+- Produces: `fragments/match-offer-line.html` with the fragment `line(offer)` rendering
+  `<div class="match__offer-line" data-match-offer-line>` holding two rows: `div[data-match-offer-head]` with the
+  decorative icon, the linked number (`[data-match-offer-link]`) and the badge (`[data-match-offer-tag]`), then
+  `p[data-match-offer-facts]` with the price (`[data-match-offer-price]`) and the date (`[data-match-offer-date]`). It
+  reads only `offer.number`, `offer.href`, `offer.price`, `offer.date`, `offer.tag`; any view with those five
+  properties can call it. Production CSS (`offers.css`): `.match__offer-line` is a column of the two rows,
+  `.match__offer-head` a wrapping flex row (icon, number, badge), `.match__offer-facts` at the hint size;
+  `.match__offer-none` (the search card's empty box) stays one row.
 
-- [ ] **Step 1: Write the guard test.** In `MandateTemplateTest`, add the case below. It passes on today's code (the
-  offer's date always resolves); it is the guard the extraction must keep green — never weaken its assertions.
+- [ ] **Step 1: Write the guard test.** In `MandateTemplateTest`, add the case below. It passes on today's markup only
+  after the two rows exist; keep its assertions exact — they pin the layout on the search page.
 
 ```kotlin
 @Test
-fun `a search's offer line always carries the price and the date`() {
+fun `a search's offer line has the number and badge above, the price and date below`() {
     withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
     doReturn(listOf(offerSummary(OfferStatus.DRAFT))).whenever(offerClient).search(201L)
 
     val line = render(APPROVED).selectFirst("[data-match-offer] [data-match-offer-line]")!!
+    val head = line.selectFirst("[data-match-offer-head]")!!
+    val facts = line.selectFirst("[data-match-offer-facts]")!!
 
-    assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
-    assertEquals("· modifiée le 09 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
-    assertEquals("/offers/8002", line.selectFirst("[data-match-offer-link]")?.attr("href"))
-    assertEquals("Brouillon", plain(line.selectFirst("[data-match-offer-tag]")))
+    assertEquals("Offre n° OFF-2026-000042", plain(head.selectFirst("[data-match-offer-link]")))
+    assertEquals("/offers/8002", head.selectFirst("[data-match-offer-link]")?.attr("href"))
+    assertEquals("Brouillon", plain(head.selectFirst("[data-match-offer-tag]")))
+    assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
+    assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
+    assertNull(head.selectFirst("[data-match-offer-price]"))
+    assertNull(facts.selectFirst("[data-match-offer-tag]"))
 }
 ```
 
 - [ ] **Step 2: Run it.** `cd modules/ndopify-partner-central && mvn test -Dtest=MandateTemplateTest#a*search*s*offer*line*`
-  Expected: PASS (the guard).
+  Expected: FAIL (no `[data-match-offer-head]` / `[data-match-offer-facts]` on today's one-row line).
 
-- [ ] **Step 3: Extract the fragment.** Move the `.match__offer-line` block from `mandate.html` into
-  `fragments/match-offer-line.html` (`<p th:fragment="line(offer)" class="match__offer-line" data-match-offer-line>`),
-  with the existing `data-match-offer-link` / `data-match-offer-price` / `data-match-offer-date` /
-  `data-match-offer-tag` hooks; render the date unconditionally (drop `th:if="${!#strings.isEmpty(offer.date)}"`) and
-  the badge as today (`status-tag status-tag--${offer.tag.style}`, label `offer.tag.label`). Replace the block in the
-  search card with `<p th:replace="~{fragments/match-offer-line :: line(${offer})}"></p>`; the card's
-  `th:if="${offer != null}"` guard and the empty *Aucune offre* branch stay in `mandate.html`.
+- [ ] **Step 3: Extract the fragment and lay it out.** Create `fragments/match-offer-line.html` with
+  `th:fragment="line(offer)"` and the two rows below; render the date unconditionally (drop
+  `th:if="${!#strings.isEmpty(offer.date)}"`) and the badge as today (`status-tag status-tag--${offer.tag.style}`,
+  label `offer.tag.label`). Replace the block in the search card with
+  `<div th:replace="~{fragments/match-offer-line :: line(${offer})}"></div>`; the card's `th:if="${offer != null}"`
+  guard and the empty *Aucune offre* branch stay in `mandate.html`. Add the layout rules to `offers.css`.
+
+```html
+<div th:fragment="line(offer)" class="match__offer-line" data-match-offer-line>
+    <div class="match__offer-head" data-match-offer-head>
+        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
+        <a class="match__offer-link" data-match-offer-link th:href="@{${offer.href}}"
+           th:text="|Offre n° ${offer.number}|">Offre n° OFF-2026-000042</a>
+        <span th:class="|status-tag status-tag--${offer.tag.style}|" th:text="${offer.tag.label}"
+              data-match-offer-tag>Brouillon</span>
+    </div>
+    <p class="match__offer-facts" data-match-offer-facts><strong data-match-offer-price
+            th:text="${offer.price}">235K FCFA / mois</strong> <span data-match-offer-date
+            th:text="|· ${offer.date}|">· modifiée le 09 déc. 2026</span></p>
+</div>
+```
 
 - [ ] **Step 4: Run the page tests.** `mvn test -Dtest=MandateTemplateTest,MandateControllerTest,match/MatchTemplateTest`
   Expected: PASS, every existing search-card case included.
@@ -192,8 +221,9 @@ fun `a search's offer line always carries the price and the date`() {
 ```bash
 git add modules/ndopify-partner-central/src/main/resources/templates/fragments/match-offer-line.html \
   modules/ndopify-partner-central/src/main/resources/templates/mandate.html \
+  modules/ndopify-partner-central/src/main/assets/css/offers.css \
   modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt
-git commit -m "refactor(npc): one offer line for the search and listing mandate pages" -m "Refs #596"
+git commit -m "refactor(npc): one two-row offer line for the search and listing mandate pages" -m "Refs #596"
 ```
 
 ---
@@ -507,10 +537,13 @@ fun `a published listing's card carries its client's offer line, not a thread`()
     assertNull(page.selectFirst("[data-offers-received-section]"))
     val card = page.selectFirst("#proposal-9002")!!
     val line = card.selectFirst("[data-proposal-offer] [data-match-offer-line]")!!
-    assertEquals("/mandates/201/offers-received/8010", line.selectFirst("[data-match-offer-link]")?.attr("href"))
-    assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
-    assertEquals("· modifiée le 09 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
-    assertEquals("Attente du propriétaire", plain(line.selectFirst("[data-match-offer-tag]")))
+    val head = line.selectFirst("[data-match-offer-head]")!!
+    val facts = line.selectFirst("[data-match-offer-facts]")!!
+    assertEquals("/mandates/201/offers-received/8010", head.selectFirst("[data-match-offer-link]")?.attr("href"))
+    assertEquals("Attente du propriétaire", plain(head.selectFirst("[data-match-offer-tag]")))
+    assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
+    assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
+    assertNull(head.selectFirst("[data-match-offer-price]"))
 }
 
 @Test
@@ -622,7 +655,7 @@ fun `a closed listing mandate keeps the Offres recues list and no cards`() {
 ```html
 <div class="match__offer" th:if="${row.offer != null}" data-proposal-offer>
     <div class="match__offer-box">
-        <p th:replace="~{fragments/match-offer-line :: line(${row.offer})}"></p>
+        <div th:replace="~{fragments/match-offer-line :: line(${row.offer})}"></div>
         <a class="btn btn--secondary btn--compact match__offer-new" th:if="${row.offer.transmittable}"
            data-proposal-offer-send th:href="@{${row.offer.href}}"
            th:attr="aria-label=|Ouvrir et transmettre l'offre n° ${row.offer.number}|">Ouvrir et transmettre</a>
