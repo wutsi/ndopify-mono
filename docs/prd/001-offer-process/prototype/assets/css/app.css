@@ -1281,7 +1281,7 @@ a:hover {
     padding: var(--space-3);
 }
 
-/* ---------- Match cards (Suivi des biens, the offer's only entry point) ---------- */
+/* ---------- Match cards (Suivi des correspondances, the offer's only entry point) ---------- */
 /* Page-level composition: the shipped .card box, the offer-row's title/facts/context lines and the existing
    buttons. These rules only lay them out; no new colour, size, radius or spacing value. */
 .match-list {

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Propositions et visites — Annonce de Bonapriso — Ndopify Partner Central</title>
+    <title>Suivi des correspondances — Annonce de Bonapriso — Ndopify Partner Central</title>
     <meta name="description" content="Les clients de l'annonce, groupés par ce que l'agent doit faire : à confirmer, visites à venir, à faire, intéressés, en attente, sous offre. Chaque carte porte la visite et l'offre reçue de son client ; états vide, visites ou offres indisponibles et mandat fermé.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
@@ -15,7 +15,7 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 5 — the listing mandate's Propositions et visites (PRD-001 §5.10 and §6; story #596). One section, grouped by
+    Screen 5 — the listing mandate's Suivi des correspondances (PRD-001 §5.10 and §6; story #596, renamed by #597). One section, grouped by
     whose turn it is: À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre, each heading
     carrying its count. Each card carries the client's whole deal: the proposal (its sent/interest line), the visit it
     asked for, and the newest received offer (number linked to its page, compact price, relevant date, B's badge). An
@@ -50,7 +50,7 @@
 
             <!-- #596: the composite sample of the six groups (a real active listing has no Sous offre card; the
                  under-offer page is its real state, as in #557's tracking sample). -->
-            <div data-screen-state="published" data-default data-title="Propositions et visites — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Propositions et visites">
+            <div data-screen-state="published" data-default data-title="Suivi des correspondances — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Suivi des correspondances">
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
@@ -65,8 +65,8 @@
                     </p>
                 </div>
 
-                <section class="home-section" aria-labelledby="proposals-title">
-                    <h2 id="proposals-title">Propositions et visites</h2>
+                <section class="home-section" aria-labelledby="proposals-title" data-listing-proposals>
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
 
                     <div class="home-offers">
                         <h3 class="home-offers__title">À confirmer (1)</h3>
@@ -285,10 +285,10 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="proposals-empty-title">
-                    <h2 id="proposals-empty-title">Propositions et visites</h2>
+                    <h2 id="proposals-empty-title">Suivi des correspondances</h2>
                     <div class="empty-state">
                         <p>Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
-                            signées, il apparaît dans son <em>Suivi des biens</em>, d'où vous l'envoyez au client.</p>
+                            signées, il apparaît dans son <em>Suivi des correspondances</em>, d'où vous l'envoyez au client.</p>
                     </div>
                 </section>
             </div>
@@ -312,7 +312,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="proposals-offers-unavailable-title">
-                    <h2 id="proposals-offers-unavailable-title">Propositions et visites</h2>
+                    <h2 id="proposals-offers-unavailable-title">Suivi des correspondances</h2>
                     <div class="alert alert--warning">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
@@ -461,7 +461,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="proposals-visits-unavailable-title">
-                    <h2 id="proposals-visits-unavailable-title">Propositions et visites</h2>
+                    <h2 id="proposals-visits-unavailable-title">Suivi des correspondances</h2>
                     <div class="alert alert--warning" role="status">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
@@ -664,7 +664,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="proposals-under-offer-title">
-                    <h2 id="proposals-under-offer-title">Propositions et visites</h2>
+                    <h2 id="proposals-under-offer-title">Suivi des correspondances</h2>
 
                     <div class="home-offers">
                         <h3 class="home-offers__title">Sous offre (1)</h3>
@@ -747,7 +747,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="proposals-fall-through-title">
-                    <h2 id="proposals-fall-through-title">Propositions et visites</h2>
+                    <h2 id="proposals-fall-through-title">Suivi des correspondances</h2>
 
                     <div class="home-offers">
                         <h3 class="home-offers__title">Intéressés (2)</h3>
@@ -1049,7 +1049,7 @@
 
     <footer class="proto-footer">
         <div class="proto-footer__inner">
-            <span>Prototype PRD-001 · écran 5/8 · <span data-state-name>Propositions et visites</span> · données synthétiques</span>
+            <span>Prototype PRD-001 · écran 5/8 · <span data-state-name>Suivi des correspondances</span> · données synthétiques</span>
             <a href="index.html">Tous les écrans</a>
         </div>
     </footer>

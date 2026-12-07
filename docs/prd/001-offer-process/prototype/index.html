@@ -124,7 +124,7 @@
                         affiche l'alerte, jamais une liste vide. Les états marqués <strong>#555</strong> sont les
                         siens.</p>
                     <p><strong>Histoire #557 :</strong> la recherche signée n'a plus de fil <em>Offres</em> séparé :
-                        la section <em>Suivi des biens</em> groupe les biens par ce que l'agent doit faire —
+                        la section <em>Suivi des correspondances</em> groupe les biens par ce que l'agent doit faire —
                         <em>Nouveaux · Retenus</em>, <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>,
                         <em>Sous offre</em> —, avec une ligne de synthèse des comptes. Chaque bien accepté garde sa
                         visite et son offre (numéro lié, prix court, date utile, étiquette) ; sous 640 px de carte,
@@ -146,7 +146,7 @@
                         prix porte un écart signé (- / +) en montant court. Les états marqués
                         <strong>#591</strong> sont les siens.</p>
                     <p><strong>Histoire #596 :</strong> le mandat d'annonce n'a plus de fil <em>Offres reçues</em> :
-                        <em>Propositions et visites</em> groupe les clients par ce que l'agent doit faire —
+                        <em>Suivi des correspondances</em> groupe les clients par ce que l'agent doit faire —
                         <em>À confirmer</em>, <em>Visites à venir</em>, <em>À faire</em>, <em>Intéressés</em>,
                         <em>En attente</em>, <em>Sous offre</em> —, chaque titre portant son compte. Chaque carte porte
                         la visite du client et sa dernière offre reçue (numéro lié, prix court, date utile, étiquette) ;
@@ -165,13 +165,13 @@
                 <h2 id="a-title">Partner Central — agent A (l'acheteur)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>1. Recherche — Suivi des biens</h3>
+                        <h3>1. Recherche — Suivi des correspondances</h3>
                         <p class="hub-note">Une seule section pour suivre la recherche signée : les biens
                             correspondants groupés par ce que l'agent doit faire — <em>Nouveaux · Retenus</em>,
                             <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>, <em>Sous offre</em> —, avec une
                             ligne de synthèse des comptes. Le fil <em>Offres</em> séparé n'existe plus sur la
                             recherche ; un mandat d'annonce porte les offres reçues sur ses cartes de
-                            <em>Propositions et visites</em> (#596).</p>
+                            <em>Suivi des correspondances</em> (#596).</p>
                         <p class="hub-note"><strong>#557 :</strong> chaque bien accepté garde sa visite et son offre
                             (numéro lié, prix court, date utile, étiquette). Sans offre, <em>Aucune offre</em> et
                             <em>Faire une offre</em> ; une offre ouverte masque l'action ; une offre close réoffrable
@@ -179,7 +179,7 @@
                             carte, <em>Faire une offre</em> passe sous la ligne d'offre, aligné à droite. Aucun bouton
                             <em>Retenir</em> ni envoi groupé.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#557</strong> <a href="mandate-search.html?state=tracking">Suivi des biens <code>tracking</code></a></li>
+                            <li><strong>#557 · #597</strong> <a href="mandate-search.html?state=tracking">Suivi des correspondances <code>tracking</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=empty">Aucun bien <code>empty</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=unavailable">Biens indisponibles <code>unavailable</code></a></li>
@@ -352,7 +352,7 @@
                 <h2 id="b-title">Partner Central — agent B (le bien)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>5. Mandat d'annonce — Propositions et visites</h3>
+                        <h3>5. Mandat d'annonce — Suivi des correspondances</h3>
                         <p class="hub-note"><strong>#596 :</strong> une seule section, groupée par ce que l'agent doit
                             faire — <em>À confirmer</em>, <em>Visites à venir</em>, <em>À faire</em>,
                             <em>Intéressés</em>, <em>En attente</em>, <em>Sous offre</em> —, chaque titre portant son
@@ -374,8 +374,8 @@
                             l'offre concurrente fermée par l'acceptation vivent maintenant sur leurs cartes. B ne peut
                             toujours rien accepter.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#596</strong> <a href="mandate-listing.html?state=published">Propositions et visites, six groupes <code>published</code></a></li>
-                            <li><strong>#596</strong> <a href="mandate-listing.html?state=empty">Aucun client <code>empty</code></a></li>
+                            <li><strong>#596 · #597</strong> <a href="mandate-listing.html?state=published">Suivi des correspondances, six groupes <code>published</code></a></li>
+                            <li><strong>#596 · #597</strong> <a href="mandate-listing.html?state=empty">Aucun client <code>empty</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=offers-unavailable">Offres indisponibles <code>offers-unavailable</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=visits-unavailable">Visites indisponibles <code>visits-unavailable</code></a></li>
                             <li><strong>#516 · #596</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
@@ -458,7 +458,7 @@
                         <h3>12. Annonce — page de l'annonce — #556</h3>
                         <p class="hub-note">La page d'une annonce publiée, dans les deux regards : l'agent qui la
                             publie (blocs du propriétaire : lien public, activité, position exacte) et un autre agent
-                            qui l'ouvre depuis <em>Biens correspondants</em> (bien d'un autre agent, co-courtage, carte
+                            qui l'ouvre depuis le <em>Suivi des correspondances</em> (bien d'un autre agent, co-courtage, carte
                             de l'agent, jamais le mandat ni le client). L'état vient de la même lecture : le mandat du
                             bien est sous offre.</p>
                         <p class="hub-note"><strong>#556 :</strong> une annonce publiée dont le mandat est sous offre
@@ -610,7 +610,7 @@
                                     (délai dépassé le 18 décembre 2026).</dd>
                             </div>
                             <div class="review__item">
-                                <dt class="review__term">Biens correspondants</dt>
+                                <dt class="review__term">Suivi des correspondances</dt>
                                 <dd class="review__value">Bien 9008 · annonce 3012 · brouillon OFF-2026-000042 ;
                                     bien 9011 · annonce 3021 · accepté, aucune offre ; bien 2975 · annonce 2975 ·
                                     accepté, offre OFF-2026-000040 expirée (délai dépassé le 8 décembre 2026), l'action

@@ -5,8 +5,9 @@ decision 13 (2026-12-05) applied. Twelve screens across Partner Central, the e-s
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592** and **#596** (the current slices); #514's, #515's, #516's,
-  #517's, #518's, #519's, #520's, #527's, #534's, #535's and #543's are the approved baseline.
+  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596** and **#597** (the current
+  slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and #543's are the approved
+  baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`, and hides the page's back link on a denied or unknown offer; production renders
@@ -1538,6 +1539,72 @@ the group's rule is the generic AC-3 rule, not a sample. (10) A hosted visit (an
 a visit under way) is the template's branch, not sampled: it keeps the shipped hosted block, read-only, and puts the
 card under *Visites à venir*.
 
+**This slice — story #597** (both mandates read *Suivi des correspondances*; PRD-001 §5, §6 *Follow*, 2026-12-07).
+The delta is a name, not a behaviour: the search mandate's *Suivi des biens* and the listing mandate's *Propositions
+et visites* become one title, **« Suivi des correspondances »**. The search page's grouped cards, the listing page's
+#596 section — its six groups, its cards, its offer lines and its states — the visits, the offers and #594's
+one-sentence empty states keep their behaviour. In particular, this slice does **not** re-add the earlier no-offer
+section and does **not** move an offer line: #596 is the listing section's record, and #597 only renames it. The
+delta:
+
+- **Both headings.** `mandate-search.html` reads *Suivi des correspondances* in every pre-rendered state (the section
+  heading, `<title>`, meta description, `data-title` / `data-state-label` and footer name); `#matches-title` and
+  `data-matches-section` stay. `mandate-listing.html` reads it in every section heading (`#proposals-title` on the
+  default, the other state ids unchanged), in its `<title>`, its default `data-title` / `data-state-label`, its footer
+  state name and its page comment; `data-listing-proposals` sits on the default section, as production carries it.
+- **The empty sentence.** The listing's empty state is #596's copy with the section renamed: « … il apparaît dans son
+  *Suivi des correspondances*, d'où vous l'envoyez au client. » The rest of the sentence is unchanged.
+- **The return links.** The offer form's back link and its locked views' returns, and the listing page opened from a
+  match, read « ← Retour au suivi des correspondances » (the secondary returns without the arrow, sentence case).
+- **The record.** The hub card 1, the #557 paragraph, card 5, the #596 paragraph, the listing-page note, the
+  sample-data term, the §2 screen table and the file tree name the section the same. The #596 and earlier slice
+  records keep the names they shipped under; this record is the rename.
+
+**#597 states.** `mandate-search.html`: `tracking` (default), `under-offer`, `empty`, `unavailable`,
+`visits-unavailable`, `offers-unavailable`, `unsigned` (the locked view, the renamed sentence), and the #520
+`closed*` states — every heading and title reads the new name. `mandate-listing.html`: `published` (default; the six
+groups and the offer lines are #596's, unchanged, with the section heading, page title and footer renamed), `empty`
+(the heading and the *Suivi des correspondances* reference renamed), `offers-unavailable`, `visits-unavailable`,
+`under-offer`, `fall-through`, `closed`, `closed-sale`, `closed-empty` and `closed-offers-unavailable`. The states
+that render the section have its heading renamed; the closed states have no client cards and keep their offers list.
+No state is added or removed; all are linked from `index.html`, and the `published` and `empty` links are marked
+**#596 · #597**.
+
+**#597 journey and risk (UX-1, UX-2).** The flow is the agent reading either mandate: A follows the properties his
+client accepted; B follows the clients his listing reached. The two sections are the same object seen from one side, so
+the agent should recognise one name from either page. The audience and voice are the journey maps' field agents on a
+phone; the maps cover the contract journey, not the offer flow (PRD-001 §6 is the source; §1 records this). The risk
+point is a second name: a listing-side sentence that points at *Suivi des biens* sends B looking for a page label that
+does not exist, and a return link with the old name undoes the rename at the exact moment the agent leaves. The states
+the flow implies are the default, empty, failed reads, under-offer, closed, narrow card and the no-JavaScript render;
+the page is server-rendered and has no loading state.
+
+**#597 reuse (DS-1, DS-2).** No new component, variant, token or CSS rule. The listing section is #596's, and its
+`.home-section`, `.home-offers` / `.home-offers__title`, `.card` / `.match-list` / `.match-card` / `.offer-row__*`,
+`.visit-detail--match`, `.match__offer*`, `.co-brokerage-highlight`, `.agent-card`, `.offer-list` and `.alert--warning`
+rules already carry it. `app.css` keeps #596's rules; the only change there is the match-card comment, which now names
+*Suivi des correspondances*. The search page's rename needs no CSS either. No colour, size, radius or spacing value is
+added; no `DESIGN.md` change.
+
+**#597 critique (UX-4).** `impeccable detect` ran on `mandate-listing.html`, `index.html` and `assets/css/app.css`: only
+the standing findings — *cramped padding* on `.review__item` (DESIGN.md's `md` block padding on the closed panels and
+the hub), *overused font* (Montserrat is DESIGN.md's body face), the monospace `.hash` and the 13 px `.search-stats`
+line. No new finding from this delta. The 390/768/1440 px pass used Chromium through Playwright: full-page renders of
+`mandate-listing` `published` at 390, 768 and 1440 px, `empty` at 390 px, and `index` at 390 and 1440 px, plus the
+`offers-unavailable`, `visits-unavailable`, `under-offer` and `closed` states for the heading. No horizontal scroll at
+320, 390, 768 or 1440 px on the hub or those states. At 390 px *Suivi des correspondances* still fits its line above
+the six groups, the cards, offer lines and actions are #596's unchanged, and the empty sentence wraps inside its box;
+at 768 and 1440 px the same column widens. The page titles and footer state names are the new name on `published`, and
+the section heading is the new name in every state that renders one. Without JavaScript the default `published` is the
+complete page, with the new heading, title and footer state; the switcher only reveals another state.
+
+**#597 assumptions.** (1) #596's listing section is the record: this slice renames it and never re-adds the earlier
+no-offer section, moves an offer line or adds a state. (2) The empty sentence is #596's two-sentence copy with only
+the section name changed. (3) The default section keeps `#proposals-title` and `data-listing-proposals`; the other
+pre-rendered states keep their unique heading ids, as #557 did for `matches-title`. (4) The earlier slice records keep
+the names they shipped under; the rename is this record, the hub, the screen table and the file tree above. (5) No
+production template, test or `ndopify-server` file is touched by this prototype delta.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1608,11 +1675,8 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 
 | # | Screen | File | States (`?state=`) | Story |
 |---|---|---|---|---|
-| 1 | Search mandate — Offres (A) | `mandate-search.html` | `offers` (default, with the draft), `offers-deleted`, `empty`, `unavailable`, `unsigned` | **#514** |
-|   |   |   | `offers-sent`, `offers-signed` (open; #552: the row reads *Chez l'agent du bien*), `offers-client-refused`, `offers-expired`, `offers-withdrawn` (closed) | **#515 · #552** |
-|   |   |   | `offers` (default) also carries the owner-expired OFF-2026-000040 and its match 2975 | **#518** |
-|   |   |   | `under-offer` (with the buyer's other offer closed by the acceptance) | **#516** |
-|   |   |   | `fall-through` (active again; the ended offer *Sans suite* in the thread, its card back to *Faire une offre*) | **#519** |
+| 1 | Search mandate — Suivi des correspondances (A) | `mandate-search.html` | `tracking` (default; the five groups *Nouveaux · Retenus · À confirmer · À faire · En attente · Sous offre*, the summary line, the visit and offer lines), `under-offer`, `empty`, `unavailable`, `visits-unavailable`, `offers-unavailable`, `unsigned` | **#557 · #597** |
+|   |   |   | `under-offer` (the accepted offer's card in *Sous offre*, the other offers closed by the acceptance, no *Faire une offre*) | **#516 · #557** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale`, `closed-legacy` (no offer line), `closed-offer-unavailable` (offer read failed) | **#520** |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
 |   |   |   | open offer, number + badge, no action (`#match-9008-sent`, `#match-9008-signed`); closed offer, number + badge + *Faire une offre* (`#match-9008-client-refused`, `-expired`, `-withdrawn`) | **#515** |
@@ -1626,7 +1690,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `sans-suite` (the result, with its *Précisions*), `sans-suite-form`, `sans-suite-form-sale` (the confirmation), `sans-suite-form-error`, `sans-suite-form-too-long` (validation), `sans-suite-busy`, `sans-suite-busy-sale` (busy POST); the *Déclarer Sans suite* action on `accepted` / `accepted-sale` | **#519** |
 |   |   |   | `withdraw-form-own`, `empty`, `denied` | later |
 |   |   |   | `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`, `closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on `accepted` / `accepted-sale` | **#520** |
-| 5 | Listing mandate — Propositions et visites (B) | `mandate-listing.html` | `published` (default; the six groups *À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre*, each heading with its count; every card carries its newest offer, and an offer waiting for B sits in *À faire* with *Ouvrir et transmettre*, the own-inventory card too), `empty` (sent to no client yet), `offers-unavailable` (cards without offer lines, never *Aucune offre*), `visits-unavailable` (cards without visit blocks) | **#596** |
+| 5 | Listing mandate — Suivi des correspondances (B) | `mandate-listing.html` | `published` (default; the six groups *À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre*, each heading with its count; every card carries its newest offer, and an offer waiting for B sits in *À faire* with *Ouvrir et transmettre*, the own-inventory card too), `empty` (sent to no client yet), `offers-unavailable` (cards without offer lines, never *Aucune offre*), `visits-unavailable` (cards without visit blocks) | **#596 · #597** |
 |   |   |   | `under-offer` (the accepted offer's card in *Sous offre*, the competing offer closed by the acceptance in *Intéressés*), `fall-through` (active again; the ended offer on its card) | **#516 · #519 · #596** |
 |   |   |   | `closed` (the panel names and links the deal's offer, then the slim list of the mandate's offers, newest first), `closed-sale`, `closed-empty` (a legacy close, no offer), `closed-offers-unavailable` (the list unavailable, the panel kept) | **#520 · #596** |
 | 6 | Offer page — B | `offer-b.html` | `with-owner` (default; #592: the signature transmitted it, no *Transmettre*), `approved`, `refused`, `closed-by-acceptance`, `forward-error`; `to-send`, `to-send-sale`, `to-send-own` (the fallback, one transmission, no owner deadline; own inventory on `to-send-own`); `denied` (a buyer-signed offer A has not sent, 403), `unknown`, `unavailable` | **#516 · #552 · #592** |
@@ -1761,7 +1825,7 @@ comparison and the static ask/delta; the switcher only reveals another state.
 **No *Offres* without an approved search.** A search mandate that the customer has not signed (`unsigned`) has no
 *Offres* section, no match cards and no *Faire une offre*: it says the offers open at signature. A LISTING mandate
 (screen 5) has no *Faire une offre* and no A-side *Offres* thread: its received offers sit on its client cards in
-*Propositions et visites* (#596), and a listing mandate can never draft an offer.
+*Suivi des correspondances* (#596, renamed by #597), and a listing mandate can never draft an offer.
 
 **A failed read is not an empty list.** `unavailable` shows the Offres section's *Offres indisponibles* alert; the match
 cards are not shown in that state, because their *Offre* box comes from the same offer read — claiming *Aucune offre*
@@ -2379,12 +2443,12 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557/#590/#592/#596 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557/#590/#592/#596/#597 marked
   agent-home.html               screen 11 — Espace agent, Offres section (#555: received and sent live offers, count, empty, unavailable)
-  mandate-search.html           screens 1–2 — search mandate, Suivi des biens (#557: one grouped section, summary line, visit and offer lines, narrow action wrap; tracking, under-offer, empty, unavailable, visits-unavailable, offers-unavailable; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
+  mandate-search.html           screens 1–2 — search mandate, Suivi des correspondances (#557: one grouped section, summary line, visit and offer lines, narrow action wrap; #597: the section renamed in every state; tracking, under-offer, empty, unavailable, visits-unavailable, offers-unavailable; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, listing-under-offer (#556), saving)
   offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b; #592 with-owner/with-owner-own are the normal post-signature states, with-b and with-b-own the fallback chain)
-  mandate-listing.html          screen 5 — listing mandate, Propositions et visites (#596: one grouped section, each card with its newest offer, Ouvrir et transmettre in À faire, co-brokered cards, the closed offers list; empty, offers-unavailable, visits-unavailable, closed-empty, closed-offers-unavailable; #516: under-offer; #519: fall-through; #520: closed, closed-sale)
+  mandate-listing.html          screen 5 — listing mandate, Suivi des correspondances (#596: one grouped section, each card with its newest offer, Ouvrir et transmettre in À faire, co-brokered cards, the closed offers list; #597: the section renamed, no content moved; empty, offers-unavailable, visits-unavailable, closed-empty, closed-offers-unavailable; #516: under-offer; #519: fall-through; #520: closed, closed-sale)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
   offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale; #552: to-send-own; #590: the refusal danger zone in every relayable state; #592: with-owner default, to-send fallback, denied, unknown, unavailable)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view)
