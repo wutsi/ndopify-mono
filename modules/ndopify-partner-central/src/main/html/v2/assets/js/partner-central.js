@@ -4705,8 +4705,8 @@
                     : " L'offre acceptée garde sa trace, sans suite.";
             }
             empty.textContent = listingSide
-                ? "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
-                    "prête à être transmise à votre propriétaire."
+                ? "Aucune offre reçue. Quand l'agent de l'acheteur transmet une offre signée par son client, elle " +
+                    "apparaît ici, prête à être transmise à votre propriétaire."
                 : "Aucune offre à suivre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle " +
                     "apparaîtra ici.";
             error.textContent = listingSide
@@ -10339,6 +10339,12 @@
         var stateName = params.get("state") in STATES ? params.get("state") : null;
         var status = params.get("status") || alias.status;
         if (status) record.status = status;
+        // #552: B sees an offer only once the buyer's agent forwarded it; a buyer-signed offer is A's alone.
+        if (record.status === "BUYER_SIGNED") {
+            $("[data-received-locked]").hidden = false;
+            page.hidden = true;
+            return;
+        }
         // The sample's dates, as the approved offer-b.html shows them. Nothing is saved: a review leaves the session
         // where it was.
         var now = Date.now();

@@ -138,7 +138,7 @@ object ReceivedOfferViews {
         val signed = offer.buyerSignedAt?.let { "accord de l'acheteur le " + formatter.date(it) }
         val changed = formatter.date(offer.modifiedAt)
         return when (offer.status) {
-            OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT -> signed ?: "signée le $changed"
+            OfferStatus.WITH_AGENT -> signed ?: "signée le $changed"
             OfferStatus.WITH_OWNER -> offer.ownerDeadline?.let { "réponse attendue avant le " + formatter.date(it) }
                 ?: "transmise au propriétaire le $changed · réponse attendue"
             // #518: the owner let his deadline pass (a buyer-stage expiry is never B's to read)
@@ -196,7 +196,6 @@ object ReceivedOfferViews {
         ).joinToString(", ").ifEmpty { null }
 
     private val STATES: Map<OfferStatus, String> = mapOf(
-        OfferStatus.BUYER_SIGNED to "buyer-signed",
         OfferStatus.WITH_AGENT to "to-send",
         OfferStatus.WITH_OWNER to "with-owner",
         OfferStatus.EXPIRED to "expired",

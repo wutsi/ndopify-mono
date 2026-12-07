@@ -15,7 +15,6 @@ import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
-import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -68,16 +67,6 @@ class ReceivedOfferController(
         private const val ERROR_TEXT = "Action impossible pour le moment. Réessayez dans quelques instants."
         private const val GENERIC_ERROR = ERROR_TEXT
 
-        /** The statuses B may read: from the buyer's signature on, as ndopify-server's received thread. */
-        private val RECEIVED = setOf(
-            OfferStatus.BUYER_SIGNED,
-            OfferStatus.WITH_AGENT,
-            OfferStatus.WITH_OWNER,
-            OfferStatus.OWNER_APPROVED,
-            OfferStatus.OWNER_REFUSED,
-            OfferStatus.CLOSED_BY_ACCEPTANCE,
-        )
-
         /** A listing mandate whose listing exists and may have received offers. */
         private val LISTING = setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER, MandateStatus.CLOSED)
     }
@@ -115,7 +104,8 @@ class ReceivedOfferController(
             OfferRead.Unavailable -> return unavailable(model)
         }
         val listing = loadListing(offer.listingId) ?: return denied(model)
-        if (listing.mandateId != mandate.id || !received(offer)) {
+        // ndopify-server's 403 is the only received gate: an offer B has not been forwarded is not readable.
+        if (listing.mandateId != mandate.id) {
             return denied(model)
         }
 
@@ -234,10 +224,6 @@ class ReceivedOfferController(
             LOGGER.warn("Offer $offerId not read: ${ex.message}")
             OfferRead.Unavailable
         }
-
-    /** As ndopify-server's received thread: [RECEIVED], or an expiry that reached the owner (never a buyer's). */
-    private fun received(offer: Offer): Boolean =
-        offer.status in RECEIVED || (offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)
 
     private fun back(mandateId: Long, offerId: Long, outcome: String? = null): String =
         "redirect:/mandates/$mandateId/offers-received/$offerId" + (outcome?.let { "?outcome=$it" } ?: "")

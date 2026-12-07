@@ -29,7 +29,8 @@
     répondu à temps., Délai dépassé le, the transmission date, Déclarer le refus de mon client, no Transmettre).
     #519 adds sans-suite: the agent of the buyer ended the project, both mandates are active again, the offer
     keeps its accepted terms, and B reads the declaration date, the reason and the Précisions (neutral, no action).
-    ?id= opens another offer, ?status= its sample status.
+    ?id= opens another offer, ?status= its sample status. #552: a buyer-signed offer is locked, never a pre-forward
+    state; B receives an offer only once the buyer's agent forwarded it.
     The buyer's name and the frozen terms are shown in full amounts (TenantFormatter's full form, non-breaking
     groups); never the buyer's contact, an identity document or a PDF promise (#521).
 -->
@@ -71,7 +72,8 @@
                 <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                 <div>
                     <h1 class="alert__title">Cette offre n'est pas disponible</h1>
-                    <p>Elle concerne une autre annonce, ou elle n'a pas encore été signée par l'acheteur.</p>
+                    <p>Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore
+                        transmise.</p>
                 </div>
             </div>
 
