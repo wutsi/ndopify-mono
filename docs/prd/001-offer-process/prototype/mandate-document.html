@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carte nationale d'identité — Ndopify Partner Central</title>
+    <meta name="description" content="Un document du mandat : les données lues sur la pièce, avec le numéro d'identité masqué (histoire #601).">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="assets/images/logo.svg" sizes="any">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script src="assets/js/prototype.js" defer></script>
+</head>
+<!--
+    Screen 13 (#601) — a mandate document's page (Partner Central's mandate/document.html), after the story that
+    always masks an identity document's number. The page is the standing prototype's: its header (the type as the
+    title, the status tag, the format it was created from, one upload date and the mandate line) and the Données
+    lues section (the expiry notice, the reading hint, one instruction per problem code, then the field rows). The
+    delta is the value only: a national ID's or a passport's structured Numéro reads "•••• " followed by the last
+    four characters of the number with every whitespace removed. The sample stores no full number: the markup renders
+    the masked value directly, so no full identity number appears anywhere on this page.
+    Other types keep every value as today (land-title's Numéro du titre is untouched, #601 AC-3); an identity number
+    with fewer than four non-whitespace characters renders no Numéro row at all (AC-4, the `short-number` sample).
+    States (?state=): cni (default), passport, extracting, uploaded, failed, expired, no-fields, short-number,
+    land-title, closed. All are pre-rendered; prototype.js only reveals the one named by ?state=. The data are
+    synthetic (PRIV-19): no real person, no real identity document, no full number.
+-->
+<body data-page="mandate-document">
+    <a class="skip-link" href="#main">Aller au contenu</a>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="site-header__brand" href="index.html">
+                <img src="assets/images/logo.svg" alt="Ndopify, accueil" width="120" height="34">
+            </a>
+            <div class="site-header__side">
+                <a class="proto-link" href="index.html">Tous les écrans</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="page">
+        <div class="column">
+            <!-- National ID, extracted and valid: the default. The Numéro row is the masked value only. -->
+            <div data-screen-state="cni" data-default data-title="Carte nationale d'identité — Ndopify Partner Central" data-state-label="CNI, analysée — #601">
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-listing.html?state=published">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 23/11/2026</p>
+                        <p class="offer-meta">Mandat n° 301 · Vendeur : Rodrigue Essomba</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-cni-title">
+                        <h2 id="reading-cni-title" class="mandate-panel__title">Données lues</h2>
+                        <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
+                            l'original.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Numéro</dt>
+                                <dd class="review__value">•••• 6789</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Prénom(s)</dt>
+                                <dd class="review__value">Rodrigue</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Nom</dt>
+                                <dd class="review__value">Essomba</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de naissance</dt>
+                                <dd class="review__value">08/03/1979</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de délivrance</dt>
+                                <dd class="review__value">20/05/2022</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date d'expiration</dt>
+                                <dd class="review__value">20/05/2032</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Pays</dt>
+                                <dd class="review__value">CM</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Passport, extracted and valid: the same mask on another identity type. -->
+            <div data-screen-state="passport" data-title="Passeport — Ndopify Partner Central" data-state-label="Passeport, analysé — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-listing.html?state=published">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Passeport</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 05/11/2026</p>
+                        <p class="offer-meta">Mandat n° 302 · Vendeur : Carine Mbarga</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-passport-title">
+                        <h2 id="reading-passport-title" class="mandate-panel__title">Données lues</h2>
+                        <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
+                            l'original.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Numéro</dt>
+                                <dd class="review__value">•••• 4471</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Prénom(s)</dt>
+                                <dd class="review__value">Carine</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Nom</dt>
+                                <dd class="review__value">Mbarga</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de naissance</dt>
+                                <dd class="review__value">19/07/1975</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de délivrance</dt>
+                                <dd class="review__value">03/09/2021</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date d'expiration</dt>
+                                <dd class="review__value">03/09/2031</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Pays</dt>
+                                <dd class="review__value">CM</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <!-- EXTRACTING: the reading runs on its own; no field row, so no Numéro. -->
+            <div data-screen-state="extracting" data-title="Carte nationale d'identité, lecture en cours — Ndopify Partner Central" data-state-label="Lecture en cours — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=tracking">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--info"><span class="visually-hidden">Statut : </span>En cours d'analyse</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 24/11/2026</p>
+                        <p class="offer-meta">Mandat n° 303 · Acheteur : Mireille Tchoumi</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-extracting-title">
+                        <h2 id="reading-extracting-title" class="mandate-panel__title">Données lues</h2>
+                        <div class="hint">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <p>Lecture en cours&nbsp;: ses données s'afficheront ici.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- UPLOADED: the file is in, the reading starts on its own. -->
+            <div data-screen-state="uploaded" data-title="Carte nationale d'identité, reçue — Ndopify Partner Central" data-state-label="Document reçu — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=tracking">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag"><span class="visually-hidden">Statut : </span>Reçu</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 24/11/2026</p>
+                        <p class="offer-meta">Mandat n° 303 · Acheteur : Mireille Tchoumi</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-uploaded-title">
+                        <h2 id="reading-uploaded-title" class="mandate-panel__title">Données lues</h2>
+                        <div class="hint">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <p>Document reçu. Sa lecture démarre d'elle-même&nbsp;; ses données s'afficheront ici.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- FAILED: one instruction per problem code; no field row, so no Numéro. -->
+            <div data-screen-state="failed" data-title="Carte nationale d'identité, à corriger — Ndopify Partner Central" data-state-label="À corriger — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=tracking">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--warning"><span class="visually-hidden">Statut : </span>À corriger</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 24/11/2026</p>
+                        <p class="offer-meta">Mandat n° 303 · Acheteur : Mireille Tchoumi</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-failed-title">
+                        <h2 id="reading-failed-title" class="mandate-panel__title">Données lues</h2>
+                        <div class="alert alert--warning">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <p class="alert__title">Ce document n'a pas pu être vérifié</p>
+                                <p>Corrigez ce qui suit&nbsp;: la lecture repart d'elle-même.</p>
+                                <ul class="doc-problems">
+                                    <li>Il manque une page du document, son verso par exemple. Remplacez la page manquante
+                                        par une photo, ou supprimez le document et ajoutez-le avec toutes ses pages.</li>
+                                    <li>Un champ obligatoire n'a pas pu être lu avec certitude. Vérifiez-le sur la pièce :
+                                        si la photo est floue, remplacez la page ; sinon, supprimez le document et
+                                        ajoutez-le de nouveau.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Expired identity piece: the warning, then the fields it did read — the Numéro stays masked. -->
+            <div data-screen-state="expired" data-title="Carte nationale d'identité, pièce expirée — Ndopify Partner Central" data-state-label="Pièce expirée — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=tracking">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 24/11/2026</p>
+                        <p class="offer-meta">Mandat n° 303 · Acheteur : Mireille Tchoumi</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-expired-title">
+                        <h2 id="reading-expired-title" class="mandate-panel__title">Données lues</h2>
+                        <div class="alert alert--warning">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <p class="alert__title">Pièce expirée le 15/08/2022</p>
+                                <p>Remplacez ses pages par celles d'une pièce valide, ou supprimez-la.</p>
+                            </div>
+                        </div>
+                        <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
+                            l'original.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Numéro</dt>
+                                <dd class="review__value">•••• 8215</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Prénom(s)</dt>
+                                <dd class="review__value">Mireille</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Nom</dt>
+                                <dd class="review__value">Tchoumi</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de naissance</dt>
+                                <dd class="review__value">02/11/1991</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de délivrance</dt>
+                                <dd class="review__value">15/08/2012</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date d'expiration</dt>
+                                <dd class="review__value">15/08/2022</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Pays</dt>
+                                <dd class="review__value">CM</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <!-- EXTRACTED without fields (an older payload): no empty list, no Numéro. -->
+            <div data-screen-state="no-fields" data-title="Carte nationale d'identité, aucune donnée — Ndopify Partner Central" data-state-label="Aucune donnée lue — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=tracking">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 24/11/2026</p>
+                        <p class="offer-meta">Mandat n° 303 · Acheteur : Mireille Tchoumi</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-no-fields-title">
+                        <h2 id="reading-no-fields-title" class="mandate-panel__title">Données lues</h2>
+                        <div class="hint">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                            <p>Aucune donnée lue&nbsp;: vérifiez la pièce, qui reste consultable.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- AC-4: the sample identity number has fewer than four non-whitespace characters, so no Numéro row
+                 renders. The number itself is never written in the prototype. -->
+            <div data-screen-state="short-number" data-title="Carte nationale d'identité, numéro masqué — Ndopify Partner Central" data-state-label="Numéro trop court — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=tracking">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 24/11/2026</p>
+                        <p class="offer-meta">Mandat n° 303 · Acheteur : Mireille Tchoumi</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-short-number-title">
+                        <h2 id="reading-short-number-title" class="mandate-panel__title">Données lues</h2>
+                        <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
+                            l'original.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Prénom(s)</dt>
+                                <dd class="review__value">Mireille</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Nom</dt>
+                                <dd class="review__value">Tchoumi</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de naissance</dt>
+                                <dd class="review__value">02/11/1991</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de délivrance</dt>
+                                <dd class="review__value">20/05/2022</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date d'expiration</dt>
+                                <dd class="review__value">20/05/2032</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Pays</dt>
+                                <dd class="review__value">CM</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <!-- AC-3: another type keeps every value as today; the land title's Numéro du titre is not an identity
+                 number and is shown as read. This is the standing page's own default sample. -->
+            <div data-screen-state="land-title" data-title="Titre foncier n° 4521 — Bonapriso — Ndopify Partner Central" data-state-label="Titre foncier, inchangé — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-listing.html?state=published">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Titre foncier n° 4521 — Bonapriso</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>PDF</span>
+                        </div>
+                        <p class="offer-meta">Titre foncier · Ajouté le 25/11/2026</p>
+                        <p class="offer-meta">Mandat n° 301 · Vendeur : Rodrigue Essomba</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-land-title-title">
+                        <h2 id="reading-land-title-title" class="mandate-panel__title">Données lues</h2>
+                        <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
+                            l'original.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Numéro du titre</dt>
+                                <dd class="review__value">4521</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Propriétaires</dt>
+                                <dd class="review__value">Rodrigue Essomba, Carine Mbarga</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Département</dt>
+                                <dd class="review__value">Wouri</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Arrondissement</dt>
+                                <dd class="review__value">Douala 5e</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Localité</dt>
+                                <dd class="review__value">Bonapriso</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Surface</dt>
+                                <dd class="review__value">500&nbsp;m²</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de délivrance</dt>
+                                <dd class="review__value">14/06/2019</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+
+            <!-- A cancelled mandate keeps the document readable, with no action; the fields stay, the Numéro masked. -->
+            <div data-screen-state="closed" data-title="Carte nationale d'identité, mandat annulé — Ndopify Partner Central" data-state-label="Lecture seule — #601" hidden>
+                <div class="page-toolbar">
+                    <p class="back-link"><a href="mandate-search.html?state=closed">← Retour au mandat</a></p>
+                </div>
+
+                <div class="stack">
+                    <div class="doc-intro">
+                        <div class="doc-intro__head">
+                            <h1>Carte nationale d'identité</h1>
+                            <span class="status-tag status-tag--success"><span class="visually-hidden">Statut : </span>Analysé</span>
+                            <span class="status-tag status-tag--neutral"><span class="visually-hidden">Créé à partir de : </span>Photos</span>
+                        </div>
+                        <p class="offer-meta">Ajouté le 12/11/2026</p>
+                        <p class="offer-meta">Mandat n° 311 · Acheteur : Blaise Nkoulou</p>
+                    </div>
+
+                    <div class="hint">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                        <p>Mandat annulé&nbsp;: ce document reste consultable, sans modification.</p>
+                    </div>
+
+                    <section class="doc-reading" aria-labelledby="reading-closed-title">
+                        <h2 id="reading-closed-title" class="mandate-panel__title">Données lues</h2>
+                        <p class="doc-reading__intro">Lues automatiquement sur la pièce&nbsp;: vérifiez-les sur
+                            l'original.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Numéro</dt>
+                                <dd class="review__value">•••• 9021</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Prénom(s)</dt>
+                                <dd class="review__value">Blaise</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Nom</dt>
+                                <dd class="review__value">Nkoulou</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de naissance</dt>
+                                <dd class="review__value">05/10/1983</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date de délivrance</dt>
+                                <dd class="review__value">14/02/2020</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Date d'expiration</dt>
+                                <dd class="review__value">14/02/2030</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Pays</dt>
+                                <dd class="review__value">CM</dd>
+                            </div>
+                        </dl>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="proto-footer">
+        <div class="proto-footer__inner">
+            <span>Prototype PRD-001 · écran 13 · <span data-state-name>CNI, analysée</span> · données synthétiques</span>
+            <a href="index.html">Tous les écrans</a>
+        </div>
+    </footer>
+</body>
+</html>

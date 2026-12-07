@@ -1,19 +1,21 @@
 # PRD-001 — Offres sur un mandat · prototype
 
 Static prototype for **PRD-001, Offres sur un mandat** (`docs/prd/001-offer-process/README.md`, §5–§7 and §11), with
-decision 13 (2026-12-05) applied. Twelve screens across Partner Central, the e-signature portal and the public site,
+decision 13 (2026-12-05) applied. Thirteen screens across Partner Central, the e-signature portal and the public site,
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596**, **#597** and **#600**
-  (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and #543's are
-  the approved baseline.
+  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596**, **#597**, **#600** and
+  **#601** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
+  #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`, and hides the page's back link on a denied or unknown offer; production renders
   those on the server.
 - **Data:** synthetic (PRIV-19); no real person, no contact detail, no identity document image. The final PDF shows
-  only a synthetic masked identity (`CNI •••• 6789` / `Passeport •••• 1234`), never a full number.
+  only a synthetic masked identity (`CNI •••• 6789` / `Passeport •••• 1234`), never a full number. The #601 document
+  page shows a synthetic national ID's and passport's extracted fields; their `Numéro` is masked and no full number is
+  written anywhere.
 - **Surface:** French UI, code and comments in English. Amounts are short on lists, cards, rows, summaries and
   budgets (`235K FCFA / mois`) and in full on the offer sheet, the customer pages, the close/legal statements and the
   document figures (`235 000 FCFA / mois`), as DESIGN.md's *Displaying values* requires. **An offer line is two rows —
@@ -1753,6 +1755,79 @@ repeats the type. (6) A refusal has no QR and no fingerprint; the owner's answer
 buyer's block keeps its date and time. (7) The annex is a document, not a responsive product page; the production
 PDF is A4 and embeds its fonts.
 
+**This slice — story #601** (a mandate document's identity number is always masked; epic #513, PRD-001; 2026-12-07).
+The standing document page is the baseline and is not redesigned: its header, its *Données lues* section, its status
+tag, its alerts, its hint and its info list stay exactly as shipped. The delta is one value and two template branches:
+
+- **The value.** Wherever a mandate document's fields are shown, an identity document's (`NATIONAL_ID`, `PASSPORT`)
+  `number` key renders `•••• ` followed by the last four characters of the number with every whitespace removed —
+  AC-2's `•••• 6789`. The production server sends that masked string; the existing template prints it unchanged, so
+  this page is the visual record of the value, not a new screen. The sample stores no full number: every masked value
+  in the HTML is the only form of the number that exists there. No full number appears anywhere in the page (AC-2).
+- **The short number (AC-4).** An identity number with fewer than four non-whitespace characters renders **no**
+  `Numéro` row at all: no partial number, no placeholder. The `short-number` sample is that render.
+- **The other types (AC-3).** Only the identity `number` is masked. A land title keeps its `Numéro du titre` (4521),
+  and every other field of every type is unchanged; the `land-title` sample is the standing page's own default.
+- **The reading states.** The mask does not depend on the document's state: the extracted default (national ID and
+  passport), the reading hint (`UPLOADED` / `EXTRACTING`, no field row), the failed instructions (no field row), the
+  expired warning (the fields are still read and the `Numéro` is masked; the copy and the way out are #433's) and the
+  extracted-without-fields hint. A cancelled mandate keeps the page readable, fields and mask included, with the
+  read-only notice and no action.
+- **Privacy (PRIV-19).** The sample identity data is synthetic: invented holders on invented mandates, no real
+  person, no document image, no full number. The masked value is the only identity `number` the page carries.
+
+**#601 states.** `mandate-document.html`: `cni` (default; national ID, extracted, valid, all seven rows),
+`passport` (passport, extracted, all seven rows), `extracting`, `uploaded` (the two reading hints, no row),
+`failed` (two problem instructions, one per code, no row), `expired` (the warning, then the rows with the masked
+number), `no-fields` (the older payload's hint), `short-number` (AC-4: every other row, no `Numéro`), `land-title`
+(AC-3: the other type, `Numéro du titre` unchanged) and `closed` (cancelled mandate, read-only, fields and mask
+kept). All are linked from `index.html`, marked **#601**. The page is server-rendered and has no loading, error or
+denied state of its own beyond the document's existing ones; the states above are the whole delta.
+
+**#601 journey and risk (UX-1, UX-2).** The flow is an agent opens one of a mandate's documents from the mandate page
+to check what the platform read on the customer's identity piece, and decides whether it is usable. The audience and
+voice are the journey maps' field agents on a phone (`modules/ndopify-partner-central/ux/journeys/
+partner-central-journeys.md`): the core fear is being bypassed, and the second is handing a CNI to an unknown
+platform; the map covers sign-up/KYC and contract signing, not the mandate-documents page — the standing document
+page (#329/#331) and this story are the source, and the map owners can lift this note. The risk points: an identity
+number readable at a glance in full (now masked to its last four characters, like an account, so the agent can still
+recognise the piece without the number being usable), a number so short that the mask would leak it (no row at all),
+and the mask spreading to a land title's own number (it does not). The states the flow implies are the extracted
+default, the two identity types, the reading, failed, expired and no-field renders, the read-only closed page, the
+390 px one-column view and the no-JavaScript render.
+
+**#601 reuse (DS-1, DS-2).** No new component, variant, token or colour. The page reuses the standing page's
+`doc-intro` / `doc-intro__head` and `doc-reading` / `doc-reading__intro` / `doc-problems` classes, ported into
+`app.css` with their `documents.css` rules and the existing tokens (`--space-1`…`--space-4`, `--step-h2`,
+`--step-h4`, `--step-hint`); the shipped `.review review--reference` info list (`review__item`, `review__term`,
+`review__value`), `.status-tag` with `--success` / `--info` / `--warning` / `--neutral`, `.alert--warning`, `.hint`,
+`.icon`, `.page-toolbar` / `.back-link`, `.stack` and `.offer-meta`; `mandate-panel__title` for the section heading.
+The only CSS is the ported document anatomy, no new value. No `DESIGN.md` change.
+
+**#601 critique (UX-4).** `impeccable detect` ran on `mandate-document.html`, `index.html` and `assets/css/app.css`:
+62 findings, all the standing ones — *cramped padding* on `.status-tag` (the shipped badge's `0.125rem` vertical
+inset, DESIGN.md's badge component) and on `.review__item` (the shipped info list's `md` block padding, DESIGN.md's
+own), *overused font* (Montserrat is DESIGN.md's body face), the monospace `.hash` (`design-system-font`), the 13 px
+`.search-stats` line (`design-system-font-size`) and the hub's *em-dash* advisory (house style). No new finding and no
+new rule from this delta; none comes from the masked value. `impeccable shot` found no system Chrome or Chromium to
+drive, so the 390/768/1440 px pass pointed it at the cached Playwright Chromium headless shell: full-page renders of
+`cni` at 320, 390, 768 and 1440 px, and of `passport`, `extracting`, `uploaded`, `failed`, `expired`, `no-fields`,
+`short-number`, `land-title` and `closed` at 390 px, plus `expired`, `failed` and `closed` at 768 and 1440 px. At
+390 px the title and its two tags stack, the info list puts each term above its value, the warning alert and its
+instruction list wrap, and the masked number stays on one line; at 768 px the two-column info list starts and the
+alert keeps its inset; at 1440 px the narrow column is centred with the same anatomy. No horizontal scroll at 320,
+390, 768 or 1440 px; the long land-title heading wraps inside its column; the read-only notice and the fields keep
+their order; without JavaScript the default `cni` is the complete page and the switcher only reveals another state.
+
+**#601 assumptions.** (1) The prototype writes the masked string directly, as the brief says; production computes it
+on the server for every client that reads the document, so no client ever receives the full number. (2) The samples'
+holders and dates are synthetic, and the masked values (`•••• 6789`, `•••• 4471`, `•••• 8215`, `•••• 9021`) stand in
+for the real last four; no full number is stored in the prototype. (3) The document page's Pages, Renommer and
+Supprimer sections are outside this delta and are not redrawn; the page renders the header and the *Données lues*
+section, which is where the mask lives. (4) `short-number` and `land-title` are review samples of the two template
+branches (AC-4, AC-3), not new screens. (5) The page's back link points to the mandate sample the document belongs
+to; production derives it from the document's mandate. (6) The page has no new read, endpoint, DTO or migration.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1856,6 +1931,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `under-offer` (the *Sous offre* search and listing after every *Actif* card) | **#550** |
 | 11 | Espace agent — Offres | `agent-home.html` | `default` (both groups), `received` (Reçues only), `sent` (Envoyées only), `empty` (the section is not rendered), `unavailable` (the error alert, no group) | **#555** |
 | 12 | Listing page (Partner Central) | `listing.html` | `under-offer` (default, another agent's read-only lens: *Sous offre* + the one info sentence), `owner` (the owner's lens: *Sous offre*, verbatim page), `published` (*Publiée le …*, unchanged), `closed` (*Fermée*, unchanged), `locked`, `unavailable` | **#556** |
+| 13 | Mandate document — Données lues | `mandate-document.html` | `cni` (default; national ID, extracted, all rows, `Numéro` **•••• 6789**), `passport` (passport, extracted, `Numéro` **•••• 4471**), `extracting`, `uploaded` (the two reading hints, no row), `failed` (one instruction per code, no row), `expired` (warning, fields kept, mask kept), `no-fields` (older payload hint), `short-number` (AC-4: no `Numéro` row), `land-title` (AC-3: another type, `Numéro du titre` unchanged), `closed` (cancelled mandate, read-only, mask kept) | **#601** |
 | — | Annex — final PDF | `offer-pdf.html` | `approved` (default, rental), `refused` (the owner's own refusal), `relayed` (a refusal the listing's agent declared for the owner), `sale` (the same layout, sale terms) | **#600** |
 
 **#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
@@ -2019,6 +2095,7 @@ when the read failed would be false.
 | **Fall through (#519)** | `offer-a.html?state=accepted` → the « Fin de l'offre » zone's *Déclarer Sans suite* → `sans-suite-form#sans-suite-title` (four reasons required, *Précisions* optional and ≤ 1 000, a server-rendered POST) → *Déclarer Sans suite* → `sans-suite&flash=sans-suite`; no reason: `sans-suite-form-error#sans-suite-error-title`; *Précisions* over 1 000: `sans-suite-form-too-long#sans-suite-long-title` (answers kept); slow submit: `sans-suite-busy` / `sans-suite-busy-sale`. Sale: `accepted-sale` → `sans-suite-form-sale#sans-suite-sale-title`. A's search mandate: `mandate-search.html?state=fall-through` (*Actif*, the thread row *Sans suite*, the card *Faire une offre*); B: `mandate-listing.html?state=fall-through` and `offer-b.html?state=sans-suite` (no action); public: `listing-public.html?state=published` (unchanged). |
 | **Listing under offer (#556)** | `listing.html` (default: another agent's read-only lens, *Sous offre* + the one info sentence), `listing.html?state=owner` (the owner's lens), the unchanged `published` and `closed`; from an accepted match, `offer-form.html?state=listing-under-offer` is the locked view the `GET` and a refused `POST` render, with *Retour aux biens correspondants*. |
 | **The listing's deals, by whose turn (#596)** | `mandate-listing.html?state=published` (the six groups; a card in *À faire* → *Ouvrir et transmettre* → `offer-b.html?state=to-send`, a card in *En attente* → the offer's page, a card in *Sous offre* → `offer-b.html?state=approved`) → `under-offer` (the accepted offer's card and the competing one closed by the acceptance) → `closed` (the panel and the offers list → `offer-b.html?state=closed`); `closed-empty` and `closed-offers-unavailable` are the list's empty and failed reads; `offers-unavailable` and `visits-unavailable` are the cards' failed reads; `empty` is a listing sent to no client. |
+| **A mandate document's identity number (#601)** | `mandate-document.html?state=cni` (default, national ID) · `passport` (the other identity type) · `extracting` / `uploaded` (the reading hints) · `failed` (the instructions) · `expired` (the warning, then the masked fields) · `no-fields` (the older payload) · `short-number` (AC-4: no `Numéro` row) · `land-title` (AC-3: the other type, unchanged) · `closed` (read-only). |
 
 The prototype's transitions are links (the state switcher) so the chain can be walked in one browser; each link stands
 for an action that production posts. The offer form's *Enregistrer le brouillon* is the no-JavaScript form post's
@@ -2599,7 +2676,7 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557/#590/#592/#596/#597 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557/#590/#592/#596/#597/#601 marked
   agent-home.html               screen 11 — Espace agent, Offres section (#555: received and sent live offers, count, empty, unavailable)
   mandate-search.html           screens 1–2 — search mandate, Suivi des correspondances (#557: one grouped section, summary line, visit and offer lines, narrow action wrap; #597: the section renamed in every state; tracking, under-offer, empty, unavailable, visits-unavailable, offers-unavailable; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, listing-under-offer (#556), saving)
@@ -2611,9 +2688,10 @@ prototype/
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   listing.html                  screen 12 — Partner Central listing page (#556: under-offer read-only lens and owner's lens; published and closed unchanged; locked, unavailable)
+  mandate-document.html         screen 13 — a mandate document's page (#601: the header and Données lues; the identity Numéro always masked; cni, passport, extracting, uploaded, failed, expired, no-fields, short-number, land-title, closed)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query + #596 co-brokerage line + #599 signature card and the buyer sections' top gap
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query + #596 co-brokerage line + #599 signature card and the buyer sections' top gap + #601 document head and reading
   assets/js/prototype.js        state switcher (review only; default works without it; hides the back link on a denied/unknown state)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)

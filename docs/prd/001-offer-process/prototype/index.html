@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres sur un mandat — prototype PRD-001</title>
-    <meta name="description" content="Prototype statique des douze écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent, la page de l'annonce.">
+    <meta name="description" content="Prototype statique des treize écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent, la page de l'annonce, le document du mandat.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -30,9 +30,9 @@
         <div class="column column--wide">
             <div class="page-intro">
                 <h1>Offres sur un mandat</h1>
-                <p class="section-intro">Prototype statique de PRD-001. Douze écrans, de la recherche du client à la
-                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent, page de l'annonce),
-                    le portail de signature (acheteur et propriétaire) et le site public.</p>
+                <p class="section-intro">Prototype statique de PRD-001. Treize écrans, de la recherche du client à la
+                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent, page de l'annonce,
+                    document du mandat), le portail de signature (acheteur et propriétaire) et le site public.</p>
             </div>
 
             <div class="hint">
@@ -41,8 +41,10 @@
                     <p>Chaque écran s'ouvre sur son état par défaut, entièrement lisible sans JavaScript. Le lien
                         <code>?state=…</code> montre un autre état, pré-rendu dans la même page ; le script ne fait que
                         l'afficher.</p>
-                    <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact, aucune
-                        pièce d'identité réelle ; le PDF final n'affiche qu'une identité masquée synthétique.</p>
+                    <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact réel,
+                        aucune pièce d'identité réelle, aucun document réel ; le PDF final n'affiche qu'une identité
+                        masquée synthétique, et le document du mandat montre une pièce synthétique, son numéro masqué
+                        (#601).</p>
                     <p><strong>Histoire #514 (livrée) :</strong> le fil des offres de la recherche, la carte du
                         bien accepté avec son action <em>Faire une offre</em>, le formulaire du brouillon, la page du
                         brouillon et sa suppression. Une offre ne part que d'un bien accepté (décision 13) : il n'y a
@@ -168,6 +170,12 @@
                         date, puis le motif et le commentaire ; un refus relayé garde la déclaration de l'agent, sans
                         nom d'agent, et un refus laisse une cellule QR vide pour aligner les colonnes. Les états
                         marqués <strong>#600</strong> sont les siens.</p>
+                    <p><strong>Histoire #601 :</strong> la page d'un document du mandat ne montre jamais le numéro complet
+                        d'une pièce d'identité. La ligne <em>Numéro</em> lit <code>•••• 6789</code> : le marqueur, une
+                        espace et les quatre derniers caractères du numéro, espaces retirés. Un numéro de moins de
+                        quatre caractères n'a pas de ligne ; un titre foncier garde son <em>Numéro du titre</em>. Les
+                        autres lignes et la mise en page ne changent pas. Les états marqués <strong>#601</strong> sont
+                        les siens.</p>
                 </div>
             </div>
 
@@ -484,6 +492,34 @@
                             <li><strong>#556</strong> <a href="listing.html?state=closed">Fermée — inchangée <code>closed</code></a></li>
                             <li><a href="listing.html?state=locked">Annonce inaccessible <code>locked</code></a></li>
                             <li><a href="listing.html?state=unavailable">Annonce indisponible <code>unavailable</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="home-section" aria-labelledby="document-title">
+                <h2 id="document-title">Partner Central — le document du mandat</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>13. Document du mandat — Données lues — #601</h3>
+                        <p class="hub-note">La page d'un document du mandat : son en-tête (le type, le statut, le format
+                            d'origine, la date d'ajout, le mandat) et la section <em>Données lues</em>, avec ses
+                            alertes, son attente et sa liste d'informations. Le numéro d'une pièce d'identité (CNI,
+                            passeport) n'est jamais affiché : il lit <code>•••• 6789</code>, le marqueur, une espace et
+                            les quatre derniers caractères du numéro, espaces retirés. Les autres lignes et la mise en
+                            page sont celles d'aujourd'hui ; un titre foncier garde son <em>Numéro du titre</em>
+                            (AC-3) et un numéro trop court n'a pas de ligne <em>Numéro</em> (AC-4).</p>
+                        <ul class="hub-card__states">
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=cni">Carte nationale d'identité, analysée <code>cni</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=passport">Passeport, analysé <code>passport</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=extracting">Lecture en cours <code>extracting</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=uploaded">Document reçu <code>uploaded</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=failed">À corriger <code>failed</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=expired">Pièce expirée <code>expired</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=no-fields">Aucune donnée lue <code>no-fields</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=short-number">Numéro trop court, pas de ligne (AC-4) <code>short-number</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=land-title">Titre foncier, inchangé (AC-3) <code>land-title</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=closed">Mandat annulé, lecture seule <code>closed</code></a></li>
                         </ul>
                     </article>
                 </div>
