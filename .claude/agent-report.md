@@ -31,6 +31,8 @@ NOTES: <one or two lines; for GATE: question, one question per line>
 - `OUTCOME: gate` — a human decision is needed; `GATE` names it and `NOTES` carries the question(s) or the prototype
   paths.
 - `OUTCOME: blocked` — the agent stopped on an error or an unresolvable conflict; `NOTES` says why.
+- `staged` is not an agent outcome: the `story` skill reports it under `--to-review`, and a skill's own child contract
+  may define others — they never appear in an agent's `OUTCOME`.
 - `NEXT` — the exact next action, e.g. `review 42`, `merge 42`, `answer the questions`, `approve the prototype`.
 - `LESSON` — a correction you received this run that outlives the story, in `MEMORY.md`'s format; repeated lines are
   fine; `-` when there is none. The fixer of the pass appends it and commits it on its own; the orchestrator never edits
