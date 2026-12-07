@@ -23,6 +23,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNATURE_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
+import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyType
@@ -51,6 +52,14 @@ class OfferSignViewsTest {
     fun `signed out shows nothing of the offer`() {
         assertEquals(OfferSignView(step = OfferSignView.STEP_INTRO), views.intro())
         assertEquals(OfferSignView(step = OfferSignView.STEP_NOT_YOURS), views.notYours())
+    }
+
+    @Test
+    fun `signed out after an answer carries only the outcome and the side`() {
+        assertEquals(
+            OfferSignView(step = OfferSignView.STEP_SIGNED_OUT, outcome = SignedOutNotice.REFUSED, owner = true),
+            views.signedOut(SignedOutNotice.REFUSED, owner = true),
+        )
     }
 
     @Test

@@ -7,7 +7,8 @@
                           'owner-refuse-form': 'Refuser l''offre', 'owner-approved': 'Offre approuvée',
                           'owner-refused': 'Offre refusée', 'owner-closed': 'Offre fermée',
                           'owner-expired': 'Offre expirée',
-                          'buyer-approved': 'Offre acceptée', 'buyer-refused-owner': 'Offre refusée', 'buyer-closed': 'Offre fermée'} }">
+                          'buyer-approved': 'Offre acceptée', 'buyer-refused-owner': 'Offre refusée', 'buyer-closed': 'Offre fermée',
+                          'signed-out': 'Offre enregistrée'} }">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${view.step == 'sign'} ? |Offre n° ${view.number} à signer — Ndopify| : (${view.step == 'owner-review'} ? |Offre n° ${view.number} à décider — Ndopify| : |${titles[view.step]} — Ndopify|)">Votre offre à signer — Ndopify</title>
@@ -60,27 +61,6 @@
                     <p class="alert__title">Offre mise à jour</p>
                     <p th:if="${view.owner}">Rien n'a été enregistré. Relisez-la avant de répondre.</p>
                     <p th:unless="${view.owner}">Rien n'a été signé. Relisez-la avant de signer.</p>
-                </div>
-            </div>
-
-            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'signed' and view.step == 'signed'}" data-flash="signed">
-                <th:block th:replace="~{::success-icon}"></th:block>
-                <div>
-                    <p>Offre signée.</p>
-                </div>
-            </div>
-
-            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'approved' and view.step == 'owner-approved'}" data-flash="approved">
-                <th:block th:replace="~{::success-icon}"></th:block>
-                <div>
-                    <p>Offre approuvée.</p>
-                </div>
-            </div>
-
-            <div class="alert alert--success" role="status" tabindex="-1" th:if="${outcome == 'refused' and (view.step == 'refused' or view.step == 'owner-refused')}" data-flash="refused">
-                <th:block th:replace="~{::success-icon}"></th:block>
-                <div>
-                    <p>Offre refusée.</p>
                 </div>
             </div>
 
@@ -489,6 +469,30 @@
                     </div>
                 </form>
             </th:block>
+
+            <!-- The accepted answer cleared the session: the terminal page carries nothing of the offer. -->
+            <section class="confirmation stack" th:if="${view.step == 'signed-out'}" aria-labelledby="signed-out-title" data-step="signed-out">
+                <span class="confirmation__mark" th:classappend="${view.outcome == 'refused'} ? 'confirmation__mark--refused'" aria-hidden="true">
+                    <svg th:if="${view.outcome != 'refused'}" class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <svg th:if="${view.outcome == 'refused'}" class="confirmation__icon" viewBox="0 0 20 20" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                </span>
+                <h2 id="signed-out-title" th:switch="${view.outcome}">
+                    <th:block th:case="'signed'">Votre signature est enregistrée.</th:block>
+                    <th:block th:case="'approved'">Vous avez approuvé cette offre.</th:block>
+                    <th:block th:case="*">Vous avez refusé cette offre.</th:block>
+                </h2>
+                <p>
+                    <th:block th:switch="${view.outcome}">
+                        <th:block th:case="'signed'">Votre agent en est prévenu et vous tient informé de la suite.</th:block>
+                        <th:block th:case="'approved'">Votre décision est enregistrée : les deux mandats sont sous offre.</th:block>
+                        <th:block th:case="*">
+                            <th:block th:if="${view.owner}">Votre refus est enregistré : l'agent de l'acheteur en est prévenu.</th:block>
+                            <th:block th:unless="${view.owner}">Votre agent en est prévenu et peut vous proposer une nouvelle offre.</th:block>
+                        </th:block>
+                    </th:block>
+                    Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page.
+                </p>
+            </section>
 
             <!-- ===== Closed: nothing of the offer ===== -->
             <div class="alert alert--info" th:if="${view.step == 'refused'}">
