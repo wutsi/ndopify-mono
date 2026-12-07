@@ -1,0 +1,7 @@
+{{#link_url}}
+<!-- The button opens a new window, which Outlook on the web may block: the address stays readable and copyable. -->
+<mj-text css-class="link-fallback" font-size="13px" color="#64748b" align="center">
+    Le bouton ne s'ouvre pas&#160;? Copiez ce lien dans votre navigateur&#160;:
+    <a class="link-fallback-url" href="{{link_url}}">{{link_url}}</a>
+</mj-text>
+{{/link_url}}
