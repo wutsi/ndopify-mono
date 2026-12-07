@@ -86,17 +86,22 @@ local default branch that GitHub does not have.
 
 ```bash
 git fetch origin
-git branch --show-current   # must be repository.default_branch; else git switch it (dirty tree: stop)
-git status --porcelain      # the primary checkout must print nothing
+git branch --show-current   # must be repository.default_branch; else git switch it
+git status --porcelain      # anything here is the user's: park it (below), never commit it
 git rev-parse origin/<repository.default_branch>   # the branch point, quoted in the report
 git rev-list --count HEAD..origin/<repository.default_branch>   # > 0: behind, fast-forward below
 git rev-list --count origin/<repository.default_branch>..HEAD   # > 0: ahead, stop and report
 ```
 
 Switch to the default branch first when the checkout is on another one: the counts and the branch point come from
-`HEAD`. Bring a behind-only default branch level with `git merge --ff-only origin/<repository.default_branch>`; a local
-default branch that is ahead of GitHub or diverged from it belongs to the user: stop and report it — never `rebase`,
-`reset`, `stash`, `--autostash`, `clean` or force anything in the primary checkout.
+`HEAD`. Bring a behind-only default branch level with `git merge --ff-only origin/<repository.default_branch>`.
+
+An uncommitted change in the primary checkout is the user's: park it and carry on, never commit it or copy it into the
+story. `git stash push --include-untracked -m "parked by developer before #<id> (<date>)"` moves staged, unstaged and
+untracked changes aside; the second `git status --porcelain` must then print nothing. Quote the stash label and the
+`git stash list` head in the report, and never `git stash pop` it yourself — the user restores it. A stash that fails
+is a stop and report. A local default branch that is ahead of GitHub or diverged from it still belongs to the user:
+stop and report it — never `rebase`, `reset`, `--autostash`, `clean` or force anything in the primary checkout.
 
 Create one worktree with `superpowers:using-git-worktrees` on one branch, using the profile's `branch.pattern` (its
 `branch.example` shows the shape), for the whole story — shared-module changes included. With git, branch from
