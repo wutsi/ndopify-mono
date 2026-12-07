@@ -227,6 +227,23 @@ class ListingRulesTest {
     }
 
     @Test
+    fun `an under-offer published listing reads Sous offre, page only`() {
+        assertEquals(
+            ListingRules.Tag("Sous offre", "success"),
+            ListingRules.tag(Listing(status = ListingStatus.PUBLISHED, underOffer = true), underOffer = true),
+        )
+        // Every other caller keeps its wording: the mandate line, Mes mandats, Suivi des biens.
+        assertEquals(
+            ListingRules.Tag("Publiée", "success"),
+            ListingRules.tag(Listing(status = ListingStatus.PUBLISHED, underOffer = true)),
+        )
+        assertEquals(
+            ListingRules.Tag("Fermée", "neutral"),
+            ListingRules.tag(Listing(status = ListingStatus.SOLD, underOffer = true), underOffer = true),
+        )
+    }
+
+    @Test
     fun editable() {
         assertTrue(ListingRules.editable(Listing(status = ListingStatus.DRAFT)))
         assertFalse(ListingRules.editable(Listing(status = ListingStatus.UNDER_VERIFICATION)))

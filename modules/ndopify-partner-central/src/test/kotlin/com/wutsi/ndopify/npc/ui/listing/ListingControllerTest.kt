@@ -159,6 +159,17 @@ class ListingControllerTest {
     }
 
     @Test
+    fun `an under-offer listing reaches the page`() {
+        doReturn(LISTING.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT, underOffer = true))
+            .whenever(listingClient).get(501)
+
+        val view = model(mvc.perform(get("/listings/501")).andReturn())["listing"] as ListingView
+
+        assertTrue(view.underOffer)
+        assertEquals(ListingRules.Tag("Sous offre", "success"), view.tag)
+    }
+
+    @Test
     fun `another agent's listing page reads no ownership verdict`() {
         doReturn(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT))
             .whenever(listingClient).get(501)

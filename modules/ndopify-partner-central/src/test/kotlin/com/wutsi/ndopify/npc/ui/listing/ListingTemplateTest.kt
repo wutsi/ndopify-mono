@@ -299,6 +299,40 @@ class ListingTemplateTest {
     }
 
     @Test
+    fun `an under-offer published listing reads Sous offre, owner lens`() {
+        val page = render(COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT, underOffer = true))
+
+        val tag = page.selectFirst("[data-listing-tag]")!!
+        assertEquals("Sous offre", tag.text())
+        assertEquals("status-tag status-tag--success", tag.className())
+        assertNull(page.selectFirst("[data-listing-under-offer]"))
+    }
+
+    @Test
+    fun `another agent's under-offer listing adds the sentence`() {
+        doReturn(ProfileFixtures.AGENT.copy(id = 999)).whenever(agentClient).get(999)
+
+        val page = render(COMPLETE.copy(status = ListingStatus.PUBLISHED, agentId = 999, publishedAt = SENT, underOffer = true))
+
+        assertEquals("Sous offre", page.selectFirst("[data-listing-tag]")?.text())
+        assertEquals(
+            "L'annonce reste visible et visitable, mais n'accepte plus d'offres.",
+            page.selectFirst("[data-listing-under-offer]")?.text(),
+        )
+        assertFalse(page.selectFirst("[data-listing-under-offer]")!!.text().contains("Mandat n°"))
+    }
+
+    @Test
+    fun `a closed listing under offer keeps Fermée`() {
+        for (status in listOf(ListingStatus.SOLD, ListingStatus.RENTED)) {
+            val page = render(COMPLETE.copy(status = status, publishedAt = SENT, underOffer = true))
+
+            assertEquals("Fermée", page.selectFirst("[data-listing-tag]")?.text())
+            assertNull(page.selectFirst("[data-listing-under-offer]"))
+        }
+    }
+
+    @Test
     fun `published - gallery, about and sheet`() {
         val page = render(
             COMPLETE.copy(

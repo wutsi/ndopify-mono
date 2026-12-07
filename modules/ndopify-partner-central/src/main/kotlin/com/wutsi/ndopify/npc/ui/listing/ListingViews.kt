@@ -91,6 +91,8 @@ object ListingViews {
         val done = required.count { ListingRules.done(listing, it) }
         val left = required.filter { !ListingRules.done(listing, it) }.map { missing(listing, it, images) }
         val published = listing.status == ListingStatus.PUBLISHED
+        // #556: the tag and the read-only lens's sentence are the listing page's own; a closed listing never reads it.
+        val underOffer = listing.underOffer && published
         // #375: the agent's own VERIFIED listing isn't published yet. The page says so neutrally, without reading
         // whether the publication gate is on or off: another status is before or past that point.
         val publicationHold = !readOnly && listing.status == ListingStatus.VERIFIED
@@ -104,8 +106,9 @@ object ListingViews {
             mandateId = listing.mandateId,
             title = if (readOnly) title.removePrefix(TITLE_PREFIX) else title,
             sale = listing.listingType == ListingType.SALE,
-            tag = ListingRules.tag(listing, publicationHold),
+            tag = ListingRules.tag(listing, publicationHold, underOffer),
             status = listing.status,
+            underOffer = underOffer,
             createdAt = formatter.date(listing.createdAt),
             panel = when {
                 readOnly -> null
