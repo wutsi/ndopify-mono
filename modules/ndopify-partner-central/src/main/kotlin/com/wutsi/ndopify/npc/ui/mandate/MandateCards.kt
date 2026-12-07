@@ -22,11 +22,13 @@ object MandateCards {
 
     private const val FACTS = 3
 
-    // What the agent must act on first: Assigné (to send), En approbation (waiting for the client), then Actif.
+    // What the agent must act on first: Assigné (to send), En approbation (waiting for the client), then Actif, then
+    // Sous offre (parked; nothing to act on).
     private val STATUS_RANK = mapOf(
         MandateStatus.ASSIGNED to 0,
         MandateStatus.PENDING_APPROVAL to 1,
         MandateStatus.APPROVED to 2,
+        MandateStatus.UNDER_OFFER to 3,
     )
 
     /** The home page's triage order: by status rank, newest first within each rank. */
