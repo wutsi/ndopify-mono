@@ -274,12 +274,12 @@ Ship the fixes the way the developer agent's release procedure does:
    is green. The release is automatic once those checks and the push gate pass — no user OK — so push to the default
    branch and wait for its `release_workflow` run to be green. A cherry-pick that does not apply cleanly, a commit
    touching anything outside its module, or a red release run: stop and ask the user.
-3. **Branch** — revert the local snapshot edit, rebase on the updated default branch: the released commits drop out,
-   being already upstream (if git keeps one, as a conflict or a non-empty commit, stop and ask). A branch that carries
-   a `Conflict-Pass` merge commit is not rebased — it already contains the default branch, and a rebase would drop the
-   resolution and the pass count with it: commit the version bump and push without force. Otherwise commit the version
-   bump for the released shared modules, then push gate → `git push -u origin <branch>`; once the PR is already open,
-   `--force-with-lease` after a rebase.
+3. **Branch** — revert the local snapshot edit, `git fetch origin`, then merge the default branch:
+   `git merge origin/<repository.default_branch>`. The released commits are already upstream, so the merge is theirs
+   and they do not appear in the PR's three-dot diff. A merge that conflicts is not yours to resolve: `git merge
+   --abort`, edit the review body to `(author)`, and hand off with the conflicting paths. Commit the version bump for
+   the released shared modules, push gate → `git push origin <branch>`. Never rebase, never force: the branch's history
+   is the story's.
 
 Comment the pushed commits' links and the released versions on the story when a shared module was released. Fetch the
 inline comments (`gh api repos/<owner>/<repo>/pulls/<pr>/comments --jq '.[] | {id, path, body}'`) and reply to each one
@@ -316,8 +316,7 @@ Stop instead of guessing when: a requirement is ambiguous; the story conflicts w
 or a shared-module release does not fit these checks; a build fails twice for the same reason; or a step would be
 irreversible and is not listed here.
 When you run as a subagent and cannot ask, end with `OUTCOME: gate`, `GATE: question`, and the question in `NOTES`.
-Never merge, never open or close an issue, never force-push except `--force-with-lease` after a rebase, and never put
-unrelated changes in a commit.
+Never merge, never open or close an issue, never force-push, and never put unrelated changes in a commit.
 
 ## Done when
 

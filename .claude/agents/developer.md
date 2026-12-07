@@ -44,8 +44,10 @@ read the branch's commits, `git cherry -v origin/<repository.default_branch> <br
 story's comments, the plan and any open PR, which resumes at the checks). When the last review starts with
 `Round n — Changes requested (author)` or `Final — Changes requested`, the resume first addresses the review
 (*Address the review*). A `Round n — Changes requested (reviewer)` pass is not yours: stop and point at `review <pr>`
-or `ship` — the reviewer owns it. Otherwise stop. On any resume, `git fetch origin` first and read the branch against
-the fetched `origin/<repository.default_branch>`, never a stale local `main`.
+or `ship` — the reviewer owns it. Otherwise stop — unless the deployer's latest handoff comment on the PR says
+`NEXT: implement <id>`: then the resume first addresses the conflict handoff (*Address a conflict handoff*). On any
+resume, `git fetch origin` first and read the branch against the fetched `origin/<repository.default_branch>`, never a
+stale local `main`.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
 `AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
@@ -172,13 +174,13 @@ A red release run: report it and stop.
 
 ### Branch
 
-Revert the local `-SNAPSHOT` edit (`git checkout -- <version_file>`: `git rebase` refuses a dirty tree), `git fetch
-origin`, then rebase on `origin/<repository.default_branch>`: the library commits drop out, being already upstream (if
-git keeps one, as a conflict or a non-empty commit, stop and ask). Commit `fix dependencies: <module> <version>, …`
-with the released versions not yet on the default branch. Push gate → `git push -u origin <branch>`. Force only as
-`--force-with-lease`, after a rebase.
+Revert the local `-SNAPSHOT` edit (`git checkout -- <version_file>`), `git fetch origin`, then merge the default branch:
+`git merge origin/<repository.default_branch>`. The library commits stay in the history as already-upstream merges and
+do not appear in the PR's three-dot diff. A conflict is yours: resolve it against the plan, build and test, and carry
+the resolution in the merge commit. Commit `fix dependencies: <module> <version>, …` with the released versions not yet
+on the default branch. Push gate → `git push -u origin <branch>`. Never rebase, never force.
 
-Library-only story (nothing left on the branch after the rebase): push the `fix dependencies` commit to the default
+Library-only story (nothing but the `fix dependencies` commit after the merge): push it to the default
 branch instead (push gate), wait for every release workflow it started to be green (red: report it and stop), close
 the story (`gh issue close <id> --comment "<commit links>"`), move it to the profile's `tracker.statuses.done` (a
 library has no deployment to test, so the testing status does not apply), remove the worktree and the branch, and
@@ -218,6 +220,20 @@ do not open a new PR.
 
 You never review, approve or merge. A `Final — Changes requested` is addressed the same way only when a human runs this
 mode explicitly: `ship` never dispatches past a `Final`, and the reviewer starts a new count when it re-reviews.
+
+## Address a conflict handoff
+
+Reached on the resume when the latest review is `<Round n|Final> — Approved` on the head and the deployer's handoff
+comment is newer than it. The deployer resolved what it could and left you the rest; nothing is pushed. The story stays
+in `tracker.statuses.review`.
+
+1. Work in the story's worktree: `git fetch origin`, then `git merge origin/<repository.default_branch>`.
+2. Resolve every conflict under §2's rules — the plan is the authority for what each side meant; a semantic choice the
+   plan does not settle is your judgment, recorded in the merge commit's body. Build and test the resolution; never
+   trust a textual merge.
+3. Commit `chore: merge <default_branch> into <branch>` (attribution trailers), run the push gate and the shared-module
+   release procedure of §4 exactly as for any push, push, and wait for the checks green.
+4. Report `NEXT: review <pr-number>`.
 
 ## Lessons
 
@@ -276,7 +292,7 @@ checkout cannot be brought to a clean default branch level with GitHub, the appr
 build fails twice for the same reason, a cherry-pick does not apply cleanly or touches anything outside its module, a
 release run is red, PR checks are still red after a fix, or a step would be irreversible and isn't listed here. When
 you can ask the user, ask; when you run as a subagent and cannot, end with `OUTCOME: gate`, `GATE: question`, and the
-questions in `NOTES`. Never merge, never force-push beyond `--force-with-lease` after a rebase, and never put unrelated
+questions in `NOTES`. Never merge, never force-push, and never put unrelated
 changes in a commit.
 
 ## Done when
