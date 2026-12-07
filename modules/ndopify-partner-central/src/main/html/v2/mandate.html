@@ -533,8 +533,8 @@
                     <ul class="assignments" data-proposals-list></ul>
                     <p class="match__outcomes" hidden data-proposal-outcomes></p>
                     <p class="assignments__empty" hidden data-proposals-empty>
-                        Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
-                        signées, il apparaît dans ses <em>Biens correspondants</em>, d'où vous l'envoyez au client.
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la
+                        recherche correspond.
                     </p>
                     <template data-proposals-template>
                         <li class="assignment proposal-card" data-proposal>
@@ -636,8 +636,8 @@
                     <p class="offers__intro" data-offers-intro>Les offres faites à votre client, de la plus récente à la
                         plus ancienne.</p>
                     <ul class="offer-list" data-offer-list></ul>
-                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre à suivre pour ce mandat. Quand
-                        votre client accepte un bien, faites-lui une offre : elle apparaîtra ici.</p>
+                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre à suivre : faites une offre à
+                        votre client, elle apparaîtra ici.</p>
                     <p class="assignments__empty" hidden data-offers-error>Les offres de ce mandat sont indisponibles
                         pour le moment. Rechargez la page.</p>
                     <template data-offers-template>
@@ -676,8 +676,8 @@
                     <p class="match__outcomes" hidden data-match-outcomes></p>
 
                     <p class="assignments__empty" hidden data-match-empty>
-                        Aucun de vos biens ne correspond à cette recherche pour le moment. Dès qu'une de vos annonces
-                        publiées correspond, elle apparaît ici et vous êtes prévenu par e-mail.
+                        Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous
+                        recevrez un e-mail.
                     </p>
                     <p class="matches__dismissed" hidden data-match-dismissed></p>
 
@@ -1192,7 +1192,7 @@
                     </ul>
 
                     <div class="assignments__empty" hidden data-documents-empty>
-                        <p>Aucun document pour ce mandat.</p>
+                        <p data-documents-empty-state>Aucun document pour ce mandat.</p>
                         <p data-documents-empty-hint>Ajoutez la pièce d'identité du vendeur et ses documents de
                             propriété : titre foncier, certificat de propriété ou plan de bornage.</p>
                     </div>

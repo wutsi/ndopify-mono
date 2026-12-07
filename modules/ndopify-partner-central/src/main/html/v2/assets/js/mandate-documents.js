@@ -687,6 +687,7 @@
             list.hidden = unavailable || documents.length === 0;
             var empty = $("[data-documents-empty]", section);
             empty.hidden = unavailable || documents.length > 0;
+            $("[data-documents-empty-state]", empty).hidden = !readOnly;
             $("[data-documents-empty-hint]", empty).textContent = readOnly ? "" : emptyHint(id);
             $("[data-documents-empty-hint]", empty).hidden = readOnly;
 

@@ -144,7 +144,8 @@
                         FIELD_LABELS (an unknown key: "Autre donnée") and its value by kind (dates in the tenant's
                         dateFormat with the year, a pay month as "Octobre 2026", amounts short with the document's
                         currency, "•••• 0123", "500 m²", "Solde" / "Attesté"). No confidence, no JSON, no page path.
-                      - EXTRACTED without fields (an older payload): "Aucune donnée n'a été lue…", status unchanged.
+                      - EXTRACTED without fields (an older payload): "Aucune donnée lue : vérifiez la pièce, qui reste
+                        consultable.", status unchanged.
                       - UPLOADED / EXTRACTING: a hint that the reading happens on its own; no field row.
                       - FAILED: one instruction per problem code, in the server's order (DOCUMENT_TYPE_MISMATCH,
                         DOCUMENT_UNREADABLE, DOCUMENT_INVALID (#402), DOCUMENT_PAGE_MISSING,
@@ -180,8 +181,7 @@
                     <!-- EXTRACTED without fields (an older payload): no empty list. -->
                     <div class="hint" data-reading-empty hidden>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                        <p>Aucune donnée n'a été lue sur ce document. Vérifiez la pièce elle-même&nbsp;: elle reste
-                            consultable.</p>
+                        <p>Aucune donnée lue&nbsp;: vérifiez la pièce, qui reste consultable.</p>
                     </div>
 
                     <!-- FAILED: one instruction per problem code, in the server's order (#402: DOCUMENT_INVALID too). -->

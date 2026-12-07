@@ -3701,7 +3701,7 @@
             properties: properties,
             visits: visits,
             offers: offers,
-            label: parts.length ? parts.join(" · ") : "Aucun bien correspondant pour l'instant"
+            label: parts.length ? parts.join(" · ") : "Aucun bien correspondant"
         };
     }
 
@@ -4784,10 +4784,9 @@
                     : " L'offre acceptée garde sa trace, sans suite.";
             }
             empty.textContent = listingSide
-                ? "Aucune offre reçue. Quand l'agent de l'acheteur transmet une offre signée par son client, elle " +
-                    "apparaît ici, prête à être transmise à votre propriétaire."
-                : "Aucune offre à suivre pour ce mandat. Quand votre client accepte un bien, faites-lui une offre : elle " +
-                    "apparaîtra ici.";
+                ? "Aucune offre reçue : l'offre signée transmise par un acheteur apparaîtra ici, prête à transmettre " +
+                    "au propriétaire."
+                : "Aucune offre à suivre : faites une offre à votre client, elle apparaîtra ici.";
             error.textContent = listingSide
                 ? "Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page."
                 : "Les offres de ce mandat sont indisponibles pour le moment. Rechargez la page.";
