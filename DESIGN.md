@@ -383,6 +383,13 @@ Alerts, flashes, banners and field errors are read on a 390px phone, at a glance
 most direct way to express a real, source-doc-defined border color per component; don't drop it just to silence
 the warning.
 
+#### State actions
+
+A state section is a `.mandate-panel` or an `.alert` that reports where an item stands. The alert's content fills the
+alert, so the sentence never sizes its action. Below 640px, every CTA of a state section is full width, one per row,
+whatever the length of the sentence above it; from 640px it keeps its natural or compact width. A long label wraps
+inside the button, never widening the page.
+
 ### Tables
 
 - **Header (`table-header`):** `surface-high` (`#1d7edf`) background, white text.
@@ -688,6 +695,8 @@ source doc is updated.
 - Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
 - Do keep a message to a short title and one sentence (what happened, then what to do); don't explain the cause or
   add details the user doesn't need to act — see *Message length*.
+- Do give a state section's CTA the panel's full width below 640px; don't size it by the sentence above it, and don't
+  add a page-level width or flex rule — see *Alerts and outcome flashes › State actions*.
 - Do give a field a hint only for a format, unit or limit the user would otherwise get wrong, in one clause; don't
   explain how the feature works — see *Field hints*.
 - Don't show a date without its year, except as "Aujourd'hui" / "Demain".

@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc
 
 import org.junit.jupiter.api.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -14,6 +15,15 @@ class BundledAssetsTest {
         assertTrue(css.contains(".connect-steps")) // telegram.css, last
         assertTrue(css.indexOf(".site-header") < css.indexOf(".connect-steps"))
         assertTrue(css.contains(".co-brokerage")) // home.css: the mandate page's co-brokerage section
+    }
+
+    @Test
+    fun stateSectionsGiveTheirActionsTheFullWidthOnAPhone() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(css.contains(".alert>div{flex:1;min-width:0}"), "the alert content fills the alert")
+        assertTrue(css.contains(".alert .btn{width:100%}"), "the mobile rule makes an alert CTA full width")
+        assertFalse(css.contains(".doc-manage .alert>div"), "no doc-manage alert-content one-off")
+        assertFalse(css.contains(".assignment__confirm>div"), "no assignment-confirm alert-content one-off")
     }
 
     @Test
