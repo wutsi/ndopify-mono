@@ -19,9 +19,12 @@ object OfferStatuses {
         OfferStatus.WITH_OWNER,
     )
 
-    /** The offers a listing received, whatever their outcome: B's received thread and its page. */
+    /**
+     * The offers a listing received, whatever their outcome: B's received thread, read access and the listing's count.
+     * An offer enters B's world at the handoff, not at the buyer's signature: a buyer-signed offer is A's alone until
+     * it is forwarded.
+     */
     val RECEIVED = setOf(
-        OfferStatus.BUYER_SIGNED,
         OfferStatus.WITH_AGENT,
         OfferStatus.WITH_OWNER,
         OfferStatus.OWNER_APPROVED,

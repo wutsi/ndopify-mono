@@ -35,6 +35,11 @@ import kotlin.test.assertTrue
             "'2026-01-13 10:00:00', '2026-01-06 00:00:00', '2026-01-06 00:00:00'), " +
             "(5007, 1, 1, 7, 107, 'OFF-2026-000105', 'EXPIRED', 150000, 'XAF', 'MONTHLY', NULL, " +
             "'2026-01-07 00:00:00', '2026-01-07 00:00:00')",
+        // 5008: forwarded to B, and so received; 5001 is still buyer-signed, which B never sees
+        "INSERT INTO T_OFFER(id, tenant_id, mandate_id, match_id, listing_id, number, status, price, currency_code, " +
+            "price_periodicity_type, forwarded_at, created_at, modified_at) VALUES " +
+            "(5008, 1, 1, 7, 107, 'OFF-2026-000106', 'WITH_AGENT', 150000, 'XAF', 'MONTHLY', " +
+            "'2026-01-12 10:00:00', '2026-01-08 00:00:00', '2026-01-08 00:00:00')",
         "INSERT INTO T_OFFER_SIGNATURE(id, tenant_id, offer_id, role, decision, party_id, legal_name, legal_email, " +
             "decided_at) VALUES " +
             "(5102, 1, 5001, 'BUYER', 'SIGNED', 100, 'Synthetic Customer', 'customer@example.com', " +
@@ -69,9 +74,9 @@ class OfferRepositoryTest : TenantAwareEndpointIntegrationTest() {
             page = PageRequest.of(0, 10),
         )
 
-        // 5001 (BUYER_SIGNED), 5005 (OWNER_APPROVED) and 5006 (expired after reaching the owner); 5002 is on another
-        // listing and withdrawn, 5007 expired at the buyer stage, which B never sees
-        assertEquals(listOf(5006L, 5005L, 5001L), offers.map { it.id })
+        // 5008 (WITH_AGENT), 5006 (expired after reaching the owner) and 5005 (OWNER_APPROVED); 5001 (BUYER_SIGNED) was
+        // never forwarded, 5002 is on another listing and withdrawn, 5007 expired at the buyer stage
+        assertEquals(listOf(5008L, 5006L, 5005L), offers.map { it.id })
     }
 
     @Test

@@ -341,6 +341,17 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `B is refused a buyer-signed offer`() {
+        userId = 12L // The listing mandate's agent, before A forwarded it
+
+        val response = rest.getForEntity("/v1/offers/7001", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
+        assertNoOfferData(rest.getForEntity("/v1/offers/7001", String::class.java).body!!)
+    }
+
+    @Test
     fun `B is refused a draft`() {
         userId = 12L // The listing mandate's agent, before the offer reached him
 

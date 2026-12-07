@@ -48,7 +48,8 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
     ): List<OfferEntity>
 
     /**
-     * The offers a listing received, newest first: B's thread. [statuses] ([OfferStatuses.RECEIVED]) and the
+     * The offers a listing received, newest first: B's thread — from the handoff on, never a buyer-signed offer.
+     * [statuses] ([OfferStatuses.RECEIVED]) and the
      * [expired] offers that reached the owner (`transmittedAt`), never a buyer-stage expiry.
      */
     @Query(

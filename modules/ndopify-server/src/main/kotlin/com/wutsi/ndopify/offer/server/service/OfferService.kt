@@ -248,7 +248,7 @@ class OfferService(
      * The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND] when unknown or of another tenant, 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone but its search agent, its listing agent or an admin
      * ([OfferAccessService.ensureCanRead]). The search agent and an admin read every status; the listing agent reads
-     * only the offers it received ([OfferStatuses.isReceived]: from the buyer's signature on, and an expiry that
+     * only the offers it received ([OfferStatuses.isReceived]: once the buyer's agent forwarded it, and an expiry that
      * reached the owner), else the same 403 — a DRAFT is the search agent's alone. A DRAFT's documents resolve the mandate's current figures in the mandate's
      * order, a deleted one left out; a sent offer (any other status) shows the ones frozen at sending ([OfferSnapshot]).
      * Only the search agent receives their ids; the listing agent and an admin read the figures alone. The buyer's
