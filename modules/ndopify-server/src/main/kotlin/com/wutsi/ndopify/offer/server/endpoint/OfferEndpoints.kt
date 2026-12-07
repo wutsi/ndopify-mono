@@ -175,7 +175,8 @@ class OfferEndpoints(
     /**
      * The listing's agent relays the refusal the owner gave on the phone; answers 200 with no body. Errors, in order:
      * 404 [ErrorCode.OFFER_NOT_FOUND], 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the listing's agent only, never an
-     * admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless `WITH_AGENT` or `WITH_OWNER`, 409
+     * admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless `WITH_AGENT`, `WITH_OWNER`, or `EXPIRED` after
+     * reaching the owner, 409
      * [ErrorCode.OFFER_VERSION_CONFLICT], 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `reason` and on `comment` (see
      * [OfferHandoffService.relayRefusal]). Nothing is written on a refusal.
      */
@@ -234,7 +235,8 @@ class OfferEndpoints(
      * with no body. Errors, in order: 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress`, `userAgent`, `contentHash`;
      * 404 [ErrorCode.OFFER_NOT_FOUND]; 401; 403 [ErrorCode.OFFER_ACCESS_DENIED] (the listing mandate's customer from the
      * e-signature portal only, no admin bypass); 409 [ErrorCode.OFFER_NOT_WITH_OWNER], 409
-     * [ErrorCode.OFFER_CONTENT_MISMATCH], 409 [ErrorCode.MANDATE_NOT_APPROVED] (see [OfferAnswerService.approve]).
+     * [ErrorCode.OFFER_CONTENT_MISMATCH], under the locks 409 [ErrorCode.MANDATE_NOT_APPROVED] and 409
+     * [ErrorCode.OFFER_EXPIRED] (past the owner's deadline; see [OfferAnswerService.approve]).
      * Nothing is written on a refusal.
      */
     @PostMapping("/links/{linkId}/approve")
@@ -247,8 +249,8 @@ class OfferEndpoints(
      * `/refuse` (the buyer's own): the two answers carry different bodies. Errors, in order: 400
      * [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress`, `userAgent`, `contentHash`, `reason` and `comment` (over 1 000);
      * 404 [ErrorCode.OFFER_NOT_FOUND]; 401; 403 [ErrorCode.OFFER_ACCESS_DENIED] (the listing mandate's customer from the
-     * e-signature portal only); 409 [ErrorCode.OFFER_NOT_WITH_OWNER], 409 [ErrorCode.OFFER_CONTENT_MISMATCH] (see
-     * [OfferAnswerService.refuseByOwner]).
+     * e-signature portal only); 409 [ErrorCode.OFFER_NOT_WITH_OWNER], 409 [ErrorCode.OFFER_EXPIRED] (past the
+     * owner's deadline), 409 [ErrorCode.OFFER_CONTENT_MISMATCH] (see [OfferAnswerService.refuseByOwner]).
      */
     @PostMapping("/links/{linkId}/refuse-owner")
     fun refuseByOwner(@PathVariable linkId: String, @RequestBody request: OwnerRefuseOfferRequest) {

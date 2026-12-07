@@ -3,8 +3,12 @@ package com.wutsi.ndopify.offer.server.service
 import com.wutsi.ndopify.offer.server.endpoint.AbstractAnswerOfferEndpointTest
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
+import com.wutsi.ndopify.platform.tenant.TenantContext
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.Date
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -114,6 +118,21 @@ class ExpireOfferTest : AbstractAnswerOfferEndpointTest() {
     }
 
     @Test
+    fun `two runs racing one owner-stage offer end in one outcome`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'WITH_OWNER', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 5003",
+        )
+
+        // Two transactions lock the same offer: the loser re-reads it EXPIRED and writes nothing
+        val outcomes = race({ service.expire(5003) }, { service.expire(5003) })
+
+        assertEquals(1, outcomes.count { it })
+        assertEquals(1, recorder.events.count { it.offerId == 5003L })
+        assertEquals("EXPIRED", status(5003))
+    }
+
+    @Test
     fun `an offer before its deadline is not expired`() {
         assertFalse(service.expire(5001))
         assertFalse(service.expire(9999))
@@ -124,4 +143,30 @@ class ExpireOfferTest : AbstractAnswerOfferEndpointTest() {
 
     private fun expiredAt(id: Long): Date? =
         jdbc.queryForObject("SELECT expired_at FROM T_OFFER WHERE id = ?", Date::class.java, id)
+
+    private fun <T> race(first: () -> T, second: () -> T): List<T> {
+        val ready = CountDownLatch(2)
+        val go = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val futures = listOf(first, second).map { call ->
+                executor.submit<T> {
+                    // As the job does: a fresh thread inherits no tenant, and the filter fails closed
+                    TenantContext.set(TENANT_ID)
+                    try {
+                        ready.countDown()
+                        go.await()
+                        call()
+                    } finally {
+                        TenantContext.remove()
+                    }
+                }
+            }
+            assertTrue(ready.await(10, TimeUnit.SECONDS))
+            go.countDown()
+            return futures.map { future -> future.get(60, TimeUnit.SECONDS) }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
 }

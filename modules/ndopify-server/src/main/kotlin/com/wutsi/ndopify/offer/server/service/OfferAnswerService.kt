@@ -197,9 +197,9 @@ class OfferAnswerService(
      * `userAgent` and `contentHash` (as [sign]); 404 [ErrorCode.OFFER_NOT_FOUND]; 401 without a token; 403
      * [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the listing mandate's customer from the e-signature portal); 409
      * [ErrorCode.OFFER_NOT_WITH_OWNER] (not transmitted, already answered, or relayed meanwhile); 409
-     * [ErrorCode.OFFER_CONTENT_MISMATCH]; under the locks 409 [ErrorCode.OFFER_EXPIRED] (past his deadline: nothing is
-     * written) and 409 [ErrorCode.MANDATE_NOT_APPROVED] (either mandate left `APPROVED`: nothing is written then, the
-     * signature row included). A second approve is a 409.
+     * [ErrorCode.OFFER_CONTENT_MISMATCH]; under the locks 409 [ErrorCode.MANDATE_NOT_APPROVED] (either mandate left
+     * `APPROVED`: nothing is written then, the signature row included) and 409 [ErrorCode.OFFER_EXPIRED] (past his
+     * deadline: nothing is written). A second approve is a 409.
      */
     @Transactional
     fun approve(linkId: String, request: SignOfferRequest) {

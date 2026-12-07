@@ -269,13 +269,9 @@ class ReceivedOfferTemplateTest {
         assertTrue(state.hasClass("alert--warning"))
         assertEquals("Délai dépassé", plain(state.selectFirst("h2.alert__title")))
         assertTrue(plain(state)!!.contains("Votre propriétaire n'a pas répondu à temps."))
+        // The transmission date is in the page's dates section, once, not repeated in the alert
         assertEquals(
-            listOf(
-                "Transmise au propriétaire" to
-                    "${TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED)} à " +
-                    TenantFixtures.FORMATTER.time(OfferFixtures.DECIDED),
-                "Délai dépassé le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE),
-            ),
+            listOf("Délai dépassé le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
             rows(state),
         )
         assertEquals(

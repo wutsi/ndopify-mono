@@ -5,9 +5,9 @@ package com.wutsi.ndopify.esignature.ui.offer
  * terms and documents are carried by the steps that show or prove the frozen offer: the buyer's `sign`, `refuse`,
  * `signed`, `buyer-approved` and `buyer-refused-owner`, and the owner's `owner-review`, `owner-approve-confirm`,
  * `owner-refuse-form`, `owner-approved` and `owner-refused`. The sign-in steps, `not-yours` and the closed states
- * (`refused`, `withdrawn`, `expired`, `buyer-closed`, `owner-closed`) carry nothing of it. [owner] says which side is
- * reading, so the page words
- * its errors and flashes for that side. Never a contact detail nor the identity of the other party.
+ * (`refused`, `withdrawn`, `expired`, `owner-expired`, `buyer-closed`, `owner-closed`) carry nothing of it. [owner]
+ * says which side is reading, so the page words its errors and flashes for that side. Never a contact detail nor the
+ * identity of the other party.
  */
 data class OfferSignView(
     val step: String,
@@ -26,7 +26,7 @@ data class OfferSignView(
     val documents: List<OfferDocumentView> = emptyList(),
     val signerName: String? = null,
     val signDate: String? = null,
-    /** The date the buyer answers by: a date only. Never set for the owner, who has no deadline in this slice. */
+    /** The date the buyer answers by: a date only; null on the owner's steps, which have [ownerDeadline]. */
     val deadline: String? = null,
 
     /** The owner's answer deadline, a date only; set on his review, never on the buyer's steps. */

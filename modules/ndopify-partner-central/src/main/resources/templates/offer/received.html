@@ -5,8 +5,9 @@
     Agent B's page of the offer received on a listing's mandate (ReceivedOfferController, #516). The buyer's frozen
     offer in full amounts, his signature, and the next step: Transmettre au propriétaire (POST, the version it was read
     at), or Mon client refuse (?relay=1, then the reason and optional Précisions, 1 000 characters at most). Never
-    Accepter, never an edit, never the buyer's contact nor an owner deadline. A closure by another offer hides the
-    sheet, which belongs to the accepted offer.
+    Accepter, never an edit, never the buyer's contact; the owner's deadline is a date, shown while it is his to
+    answer, and the expiry state keeps his relay. A closure by another offer hides the sheet, which belongs to the
+    accepted offer.
     "received" is the ReceivedOfferView (null on denied / unknown / unavailable); "relaying" opens the form,
     "relayForm" / "relayErrors" / "relayError" its answers and errors, "offerVersion" the version it posts,
     "outcomeTitle" / "outcomeText" / "outcomeStyle" the last action's flash.
@@ -142,10 +143,6 @@
                                 le refus de mon client</a>
                         </div>
                         <dl class="review review--reference signature-list">
-                            <div class="review__item" th:if="${received.transmittedAt}">
-                                <dt class="review__term">Transmise au propriétaire</dt>
-                                <dd class="review__value" th:text="${received.transmittedAt}">11 déc. 2026</dd>
-                            </div>
                             <div class="review__item" th:if="${received.ownerDeadline}">
                                 <dt class="review__term">Délai dépassé le</dt>
                                 <dd class="review__value" th:text="${received.ownerDeadline}">18 déc. 2026</dd>
