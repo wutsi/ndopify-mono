@@ -15,7 +15,8 @@ review, merge, push or edit the board yourself.
 Ready. An id that is not in Ready is not added.
 
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
-`MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
+`MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference documents it lists under
+`references` — notably the GitHub API budget (`GHB-*`). Their rules win. The profile
 supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`, `plans.dir`,
 `plans.prd_subdir`, `prd.dir`, `design.branch`, `version_file`, `shared_modules` and, optionally, `sprint.lanes` (four
 when absent). If the profile is missing or its `platform` is not `github`, stop and ask.
@@ -39,24 +40,24 @@ when absent). If the profile is missing or its `platform` is not `github`, stop 
 
 ## Snapshot
 
-Resolve the board from the profile, not from a story — a run without arguments has no story to start from:
+Before the first board read, check `bash .claude/scripts/gh-board.sh rate`; below 500 GraphQL points left, wait for the
+reset (GHB-4). Then take the board snapshot once — the board is GraphQL (Projects v2 has no REST API) and every agent
+of the run reuses it (GHB-1). Resolve it from the profile, not from a story: a run without arguments has no story to
+start from.
 
 ```bash
-OWNER=$(gh repo view --json owner --jq .owner.login)
-gh project list --owner "$OWNER" --format json \
-  --jq '.projects[] | select(.title=="<tracker.project>") | .number'
+CACHE=$(bash .claude/scripts/gh-board.sh snapshot <tracker.project>)   # writes the cache, prints its path
+jq -r --arg status "<tracker.statuses.ready>" \
+  '.items[] | select(.content.type=="Issue" and .status==$status) | "\(.content.number)\t\(.title)"' "$CACHE"
 ```
 
-If nothing matches, try `--owner @me`. If still nothing, or several projects match, stop and ask.
+The script stops when no project, or several, match that title (it tries `--owner @me` once). It is the only board
+reader — never run `gh project list`, `item-list` or `field-list` here or in a lane.
 
-Read the Ready items, then enrich each with one GraphQL call — `gh project item-list` returns neither dependencies,
-hierarchy nor the Priority field:
+Read the Ready items, then enrich each with one GraphQL call — the snapshot returns neither dependencies, hierarchy
+nor the Priority field. On a rate-limit error make one wait and one retry, never a loop (GHB-3):
 
 ```bash
-gh project item-list <project> --owner "$OWNER" --limit 1000 --format json \
-  --jq '.items[] | select(.content.type=="Issue" and .status=="<tracker.statuses.ready>")
-        | {number: .content.number, title}'
-
 gh api graphql -f query='
 query($owner:String!, $repo:String!, $n:Int!) {
   repository(owner:$owner, name:$repo) {
@@ -221,13 +222,16 @@ NOTES: <one or more lines>
 
 ## Before each dispatch
 
-- Re-read the story's status; already shipped (`tracker.statuses.in_testing` or `tracker.statuses.done`) → skip it and
-  update the run file.
+- Re-read the story's status from the snapshot (`bash .claude/scripts/gh-board.sh status <id>`, one
+  `snapshot <tracker.project> --refresh` when it is missing — a lane clears the cache after a board write, GHB-5);
+  already shipped (`tracker.statuses.in_testing` or `tracker.statuses.done`) → skip it and update the run file.
 - Re-read its `blockedBy`; a blocker still open is a wait when it is in the queue — skip the story and try the next
   one — and a stop when it is not, with the blocker's id, its state and `ship <blocker>`.
 - An item that gained open sub-issues since the snapshot → skip it and report it as an epic.
 - A lane dispatch: re-read every other in-flight story's paths — running or gated — and check that the locks this
   story needs are still free.
+- A board write is one `item-edit` followed by `bash .claude/scripts/gh-board.sh clear`, never a retry loop across
+  lanes (GHB-3, GHB-6).
 
 ## Reports
 
