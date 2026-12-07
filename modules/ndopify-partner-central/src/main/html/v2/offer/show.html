@@ -54,6 +54,16 @@
     link to the closed mandate, with no action. The refused closes are the close-changed, close-not-accepted and
     close-not-under-offer warning flashes. The close is never a JavaScript confirm().
 
+    #519 (approved 2026-12-06, PRD-001's offer-a.html): a fall-through ends the deal without a close. On an accepted
+    offer, Fin de l'offre offers Déclarer Sans suite beside Clôturer; the confirmation (?state=sans-suite-form /
+    sans-suite-form-sale) is a server-rendered POST: a required reason (the four choices) and optional Précisions
+    (1 000 at most, with their counter). The two validation failures re-render it with the answers kept
+    (sans-suite-form-error for the reason, sans-suite-form-too-long for the comment), the busy submit is
+    sans-suite-busy / sans-suite-busy-sale, and the result (sans-suite, ?flash=sans-suite) reads Sans suite (warning:
+    A may offer again), the declaration date, the reason and the Précisions, with Faire une nouvelle offre only. The
+    offer keeps its accepted status: closedAt and closeReason FALL_THROUGH record the end, both mandates are approved
+    again and the listing takes offers. B's page is offer/received.html.
+
     No "Accepter" anywhere: an acceptance is the customer's, never the agent's. The property never changes: to offer
     on another property, the draft is deleted and a new offer is made from the other accepted match.
 
@@ -337,7 +347,8 @@
                     #520: the accepted offer's normal end, in the Fin de l'offre zone at the price of the offer.
                     Server-rendered in production: the close action, its confirmation (?close=1#close-title, a
                     .mandate-close__form with the full non-editable price) and the submit's busy render. Never a
-                    JavaScript confirm(). Sans suite (#519) is not part of this port.
+                    JavaScript confirm(). #519 adds the fall-through beside it: Déclarer Sans suite, its
+                    confirmation, its two validation failures and its busy render, all in this same zone.
                 -->
                 <section class="home-section mandate-close" aria-labelledby="offer-close-title" hidden data-offer-close>
                     <h2 class="mandate-panel__title" id="offer-close-title">Fin de l'offre</h2>
@@ -346,6 +357,9 @@
                     <div class="mandate-panel__actions mandate-close__buttons" data-offer-close-buttons>
                         <button type="button" class="btn btn--outline" aria-expanded="false"
                                 aria-controls="offer-close-form" data-offer-close-open>Clôturer la location</button>
+                        <button type="button" class="btn btn--danger" aria-expanded="false"
+                                aria-controls="offer-sans-suite-form" data-offer-sans-suite-open>Déclarer Sans
+                            suite</button>
                     </div>
                     <form class="form mandate-close__form" id="offer-close-form" method="post" data-offer-close-form
                           hidden novalidate aria-labelledby="offer-close-title">
@@ -372,6 +386,56 @@
                                 clôture</button>
                         </div>
                     </form>
+                    <!--
+                        #519: the fall-through's confirmation, the same in-place step as the close. A server-rendered
+                        POST in production (?state=sans-suite-form#sans-suite-title): one required reason among four
+                        and optional Précisions (1 000 at most). The two validation failures re-render this form with
+                        the answers kept, its summary first in focus order and the message beside the field.
+                    -->
+                    <form class="form mandate-close__form" id="offer-sans-suite-form" method="post"
+                          data-offer-sans-suite-form hidden novalidate aria-labelledby="offer-close-title">
+                        <div class="alert alert--error" role="alert" tabindex="-1" hidden
+                             data-offer-sans-suite-summary>
+                            <div>
+                                <p class="alert__title">Corrigez ces champs</p>
+                                <ul data-offer-sans-suite-summary-list></ul>
+                            </div>
+                        </div>
+                        <p>Déclarer Sans suite&nbsp;? Les deux mandats redeviendront actifs et l'annonce retirera la
+                            mention <em>Sous offre</em>. Définitif.</p>
+                        <fieldset class="choices" id="sansSuiteReason" data-offer-sans-suite-reason-group>
+                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                            <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED">
+                                Le financement de l'acheteur est refusé</label>
+                            <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS">
+                                Le client renonce</label>
+                            <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE">
+                                Le bien n'est plus disponible</label>
+                            <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                            <p class="field__error" id="sansSuiteReason-error" hidden>
+                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </fieldset>
+                        <div class="field">
+                            <label class="field__label" for="sansSuiteComment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="sansSuiteComment" name="comment" rows="3"
+                                      maxlength="1000"
+                                      aria-describedby="sansSuiteComment-counter sansSuiteComment-hint"
+                                      data-offer-sans-suite-comment></textarea>
+                            <p class="field__hint" id="sansSuiteComment-hint">Ce qui a mis fin au projet, en une
+                                phrase.</p>
+                            <p class="field__counter" id="sansSuiteComment-counter"
+                               data-offer-sans-suite-counter>0 / 1 000</p>
+                            <p class="field__error" id="sansSuiteComment-error" hidden>
+                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </div>
+                        <div class="form__actions">
+                            <button type="button" class="btn btn--outline"
+                                    data-offer-sans-suite-cancel>Retour</button>
+                            <button type="submit" class="btn btn--danger"
+                                    data-offer-sans-suite-submit>Déclarer Sans suite</button>
+                        </div>
+                    </form>
                 </section>
 
                 <!-- #520: the close submit's busy render, the shipped pattern (aria-busy, a visually-hidden status). -->
@@ -380,6 +444,14 @@
                     <h2 class="mandate-panel__title" id="offer-close-busy-title">Clôture en cours…</h2>
                     <p>Quelques secondes. Ne fermez pas la page.</p>
                     <p class="visually-hidden" role="status">Clôture de la location en cours.</p>
+                </section>
+
+                <!-- #519: the Sans suite submit's busy render, the same shipped pattern. -->
+                <section class="home-section mandate-close" aria-labelledby="offer-sans-suite-busy-title" hidden
+                         data-offer-sans-suite-busy aria-busy="true">
+                    <h2 class="mandate-panel__title" id="offer-sans-suite-busy-title">Sans suite en cours…</h2>
+                    <p>Quelques secondes. Ne fermez pas la page.</p>
+                    <p class="visually-hidden" role="status">Déclaration Sans suite en cours.</p>
                 </section>
             </div>
         </div>

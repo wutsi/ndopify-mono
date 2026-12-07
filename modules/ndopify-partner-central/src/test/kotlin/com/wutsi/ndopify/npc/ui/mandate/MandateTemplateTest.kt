@@ -3062,4 +3062,26 @@ class MandateTemplateTest {
         assertFalse(page.text().contains("Faire une offre"))
         assertFalse(page.text().contains("Faire une nouvelle offre"))
     }
+
+    // #519: a fall-through returns both mandates to approved, so the search is active again.
+    @Test
+    fun `a search reopened after a fall-through has no Sous offre banner and its match cards are back`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+        doReturn(
+            listOf(
+                receivedSummary(
+                    OfferStatus.OWNER_APPROVED,
+                    closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.FALL_THROUGH,
+                ).copy(closedAt = date("2026-12-20T10:00:00Z")),
+            ),
+        ).whenever(offerClient).search(201L)
+
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-under-offer]"))
+        assertFalse(page.selectFirst(".mandate-intro__tags")!!.text().contains("Sous offre"))
+        assertNotNull(page.selectFirst("[data-matches-section]"))
+        assertTrue(page.text().contains("Faire une offre"))
+    }
 }

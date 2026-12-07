@@ -3,9 +3,11 @@ package com.wutsi.ndopify.npc.client.ndopify
 import com.wutsi.ndopify.offer.dto.CloseOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferResponse
+import com.wutsi.ndopify.offer.dto.FallThroughOfferRequest
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
@@ -130,6 +132,20 @@ class NdOfferClient(
         rest.post()
             .uri("/v1/offers/{id}/close", id)
             .body(CloseOfferRequest(version = version))
+            .retrieve()
+            .toBodilessEntity()
+    }
+
+    /**
+     * A declares the accepted deal *Sans suite*: both mandates return to approved and the listing takes offers again.
+     * [version] is the one the confirmation was rendered with; ndopify-server answers 409
+     * `OFFER_NOT_OWNER_APPROVED`, `OFFER_VERSION_CONFLICT` or `MANDATE_NOT_UNDER_OFFER`, and 400 on the reason or the
+     * comment, when it can't.
+     */
+    fun fallThrough(id: Long, version: Long, reason: OfferFallThroughReason, comment: String?) {
+        rest.post()
+            .uri("/v1/offers/{id}/fall-through", id)
+            .body(FallThroughOfferRequest(version = version, reason = reason, comment = comment))
             .retrieve()
             .toBodilessEntity()
     }

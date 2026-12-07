@@ -7,8 +7,9 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
  * buyer's frozen terms in full, his signature and the owner's answer. [state] picks the panel: `to-send` (with the
  * agent), `with-owner`, `expired` (the owner's missed deadline, still relayable), `owner-approved`, `owner-refused`,
- * `closed-by-acceptance`, `closed` (an accepted offer whose deal closed at its price), or `other`. B transmits and
- * relays; he never accepts, edits nor closes, and an admin ([transmittable] and [relayable] false) only reads.
+ * `closed-by-acceptance`, `closed` (an accepted offer whose deal closed at its price), `sans-suite` (an accepted offer
+ * whose deal fell through), or `other`. B transmits and relays; he never accepts, edits, closes nor declares a
+ * fall-through, and an admin ([transmittable] and [relayable] false) only reads.
  */
 data class ReceivedOfferView(
     val id: Long,
@@ -45,10 +46,13 @@ data class ReceivedOfferView(
     val ownerApprovedAt: String? = null,
     /** The owner's refusal, relayed or not; null unless he refused. */
     val ownerRefusal: OfferRefusalView?,
-    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed or the deal was closed at this offer's price. */
+    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed or the accepted deal ended. */
     val closedAt: String?,
     /** A competing offer closed by an acceptance: the sentence naming the owner's other acceptance. */
     val closeReasonLabel: String?,
+    /** #519: the fall-through's reason label and A's précisions; null unless the deal fell through. */
+    val fallThroughReasonLabel: String? = null,
+    val fallThroughComment: String? = null,
     /** The offer is with the listing's agent: *Transmettre au propriétaire*. */
     val transmittable: Boolean,
     /** With the agent or the owner: *Mon client refuse*. */

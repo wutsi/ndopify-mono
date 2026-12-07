@@ -33,7 +33,7 @@ object MandateOfferViews {
                     id = offer.id,
                     number = offer.number,
                     price = MandateLabels.price(offer.price, formatter),
-                    tag = OfferRules.tag(offer.status),
+                    tag = OfferRules.tag(offer.status, fallThrough = fellThrough(offer)),
                     dateLine = dateLine(offer, formatter),
                     title = listing?.let {
                         ListingViews.label(it.propertyType, it.rooms, it.units, it.levels, it.listingType)
@@ -52,6 +52,9 @@ object MandateOfferViews {
         val deadline = offer.deadline?.let { formatter.date(it) }
         val decided = offer.ownerDecidedAt?.let { formatter.date(it) } ?: changed
         val closed = offer.closedAt?.let { formatter.date(it) } ?: changed
+        if (fellThrough(offer)) {
+            return "Sans suite le $closed · ${OfferRules.fallThroughLabel(offer.fallThroughReason)}"
+        }
         return when (offer.status) {
             OfferStatus.DRAFT -> "Créée le ${formatter.date(offer.createdAt)} · à finir ou à supprimer"
             OfferStatus.AWAITING_BUYER ->
@@ -77,6 +80,9 @@ object MandateOfferViews {
             else -> "Créée le ${formatter.date(offer.createdAt)}"
         }
     }
+
+    private fun fellThrough(offer: OfferSummary): Boolean =
+        OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
 
     private fun place(listing: ListingSummary, locations: Map<Long, Location>): String? =
         listOfNotNull(

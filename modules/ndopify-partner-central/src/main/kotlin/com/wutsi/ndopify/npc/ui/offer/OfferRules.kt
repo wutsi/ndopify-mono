@@ -12,12 +12,15 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
+import java.util.Date
 
 /**
  * The offer form's pure rules: the prefill from a listing or an existing offer, the local validation, and the
@@ -145,11 +148,18 @@ object OfferRules {
      * `Attente client`, `Retirée` and the owner's answer or a competing closure on the listing side are `neutral`
      * (nothing for that side to do); `À transmettre`, `Refusée par votre client` and `Expirée` are `warning` (A's next
      * move). The owner's refusal is `warning` on A's side, which may offer again, and `neutral` on B's
-     * ([forListing]). An accepted offer whose deal [closed] reads *Clôturée* `neutral` on A's page; B's page reads
-     * the offer's own status, *Acceptée* `success`, since the owner's acceptance is still what he answered. An unknown
-     * status reads as a draft.
+     * ([forListing]). An accepted offer whose deal [closed] reads *Clôturée* `neutral` on A's page; one whose deal
+     * [fellThrough] reads *Sans suite* `warning` on A's (A may offer again) and `neutral` on B's; B's page otherwise
+     * reads the offer's own status, *Acceptée* `success`, since the owner's acceptance is still what he answered. An
+     * unknown status reads as a draft.
      */
-    fun tag(status: OfferStatus, forListing: Boolean = false, closed: Boolean = false): MandateRules.Tag = when {
+    fun tag(
+        status: OfferStatus,
+        forListing: Boolean = false,
+        closed: Boolean = false,
+        fallThrough: Boolean = false,
+    ): MandateRules.Tag = when {
+        fallThrough -> MandateRules.Tag("Sans suite", if (forListing) "neutral" else "warning")
         closed -> MandateRules.Tag("Clôturée", "neutral")
         status == OfferStatus.OWNER_REFUSED -> if (forListing) {
             MandateRules.Tag("Refusée", "neutral")
@@ -157,6 +167,17 @@ object OfferRules {
             MandateRules.Tag("Refusée", "warning")
         }
         else -> TAGS[status] ?: TAGS.getValue(OfferStatus.DRAFT)
+    }
+
+    /**
+     * A fall-through's reason as the page shows it: the approved prototype's short label. An unknown one reads
+     * *Autre*, the declaration's *Précisions* saying which.
+     */
+    fun fallThroughLabel(reason: OfferFallThroughReason?): String = when (reason) {
+        OfferFallThroughReason.FINANCING_DECLINED -> "Financement de l'acheteur refusé"
+        OfferFallThroughReason.BUYER_WITHDRAWS -> "Le client renonce"
+        OfferFallThroughReason.PROPERTY_UNAVAILABLE -> "Le bien n'est plus disponible"
+        else -> "Autre"
     }
 
     /** A refusal's reason as the approved prototype words it; an unknown one reads *Autre*. */
@@ -172,6 +193,17 @@ object OfferRules {
      * its property: the match card offers no new offer. A closed one frees it, except when an acceptance closed it.
      */
     fun open(status: OfferStatus): Boolean = status in OPEN
+
+    /**
+     * Whether an accepted offer's deal ended (closed at its price, or fallen through): the offer keeps
+     * [OfferStatus.OWNER_APPROVED], so its close date is the end's record, never its status.
+     */
+    fun ended(status: OfferStatus, closedAt: Date?): Boolean =
+        status == OfferStatus.OWNER_APPROVED && closedAt != null
+
+    /** Whether the accepted deal ended by a fall-through: the same end, told apart by its [closeReason]. */
+    fun fellThrough(status: OfferStatus, closedAt: Date?, closeReason: OfferCloseReason): Boolean =
+        ended(status, closedAt) && closeReason == OfferCloseReason.FALL_THROUGH
 
     /** "Location" or "Vente". */
     fun typeLabel(listingType: ListingType): String = when (listingType) {

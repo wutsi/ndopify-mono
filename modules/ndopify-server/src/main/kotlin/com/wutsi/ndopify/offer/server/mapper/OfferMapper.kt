@@ -5,6 +5,7 @@ import com.wutsi.ndopify.mandate.server.mapper.MandateDocumentMapper
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureCheck
@@ -78,6 +79,8 @@ class OfferMapper(
             transmittedAt = entity.transmittedAt,
             closedAt = entity.closedAt,
             closeReason = entity.closeReason ?: OfferCloseReason.UNKNOWN,
+            fallThroughReason = entity.fallThroughReason ?: OfferFallThroughReason.UNKNOWN,
+            fallThroughComment = entity.fallThroughComment,
             callerRole = callerRole,
         )
     }
@@ -114,6 +117,7 @@ class OfferMapper(
             ownerDecidedAt = owner?.decidedAt,
             closedAt = entity.closedAt,
             closeReason = entity.closeReason ?: OfferCloseReason.UNKNOWN,
+            fallThroughReason = entity.fallThroughReason ?: OfferFallThroughReason.UNKNOWN,
         )
     }
 

@@ -26,6 +26,7 @@ import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchRejectionReason
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -157,6 +158,11 @@ class OfferCloseReasonConverter : EnumConverter<OfferCloseReason>(OfferCloseReas
 
 @Converter(autoApply = true)
 class OfferRefusalReasonConverter : EnumConverter<OfferRefusalReason>(OfferRefusalReason::class.java, null)
+
+// The fall-through reason is optional too: null on an offer that never fell through
+@Converter(autoApply = true)
+class OfferFallThroughReasonConverter :
+    EnumConverter<OfferFallThroughReason>(OfferFallThroughReason::class.java, null)
 
 @Converter(autoApply = true)
 class OfferSignatureRoleConverter :

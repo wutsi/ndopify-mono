@@ -37,6 +37,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateViewsTest.Companion.CUSTOMER
 import com.wutsi.ndopify.npc.ui.match.MatchFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.web.core.service.TenantContext
 import org.junit.jupiter.api.BeforeEach
@@ -1232,5 +1233,141 @@ class OfferControllerTest {
             mvc.perform(post("/offers/8002/close").param("version", "4")).andReturn().modelAndView?.viewName,
         )
         verify(offerClient, never()).close(any(), any())
+    }
+
+    // #519: A declares the accepted deal sans suite.
+
+    // The accepted deal with the listing held by another agent, as in production: A is only the search's agent
+    private fun withAcceptedAsSearchAgent() {
+        withAccepted()
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 9999)).whenever(listingClient).get(3012)
+    }
+
+    @Test
+    fun `fall-through=1 opens the confirmation only for a fall-throughable offer`() {
+        withAcceptedAsSearchAgent()
+        val page = mvc.perform(get("/offers/8002").param("fall-through", "1")).andReturn()
+        assertEquals(true, (model(page)["offer"] as OfferView).declaring)
+        assertEquals(4L, model(page)["offerVersion"])
+
+        doReturn(mandate).whenever(mandateClient).get(204)
+        val notUnderOffer = mvc.perform(get("/offers/8002").param("fall-through", "1")).andReturn()
+        assertEquals(false, (model(notUnderOffer)["offer"] as OfferView).declaring)
+
+        withAccepted()
+        withOffer(OfferFixtures.FALLEN_THROUGH_OFFER)
+        val ended = mvc.perform(get("/offers/8002").param("fall-through", "1")).andReturn()
+        assertEquals(false, (model(ended)["offer"] as OfferView).declaring)
+    }
+
+    @Test
+    fun `declares and redirects with sans-suite`() {
+        val result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4")
+                .param("reason", "BUYER_WITHDRAWS")
+                .param("comment", "  Le client a trouvé ailleurs.  "),
+        ).andReturn()
+
+        verify(offerClient).fallThrough(
+            8002L,
+            4L,
+            OfferFallThroughReason.BUYER_WITHDRAWS,
+            "Le client a trouvé ailleurs.",
+        )
+        assertEquals("redirect:/offers/8002?outcome=sans-suite", result.modelAndView?.viewName)
+    }
+
+    @Test
+    fun `keeps the answers on a missing reason`() {
+        withAcceptedAsSearchAgent()
+
+        val result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4")
+                .param("reason", "")
+                .param("comment", "Le client hésite."),
+        ).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(mapOf("reason" to OfferController.FALL_THROUGH_REASON_REQUIRED), model(result)["fallThroughErrors"])
+        assertEquals("Le client hésite.", (model(result)["fallThroughForm"] as FallThroughForm).comment)
+        verify(offerClient, never()).fallThrough(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `keeps them on a comment over 1 000`() {
+        withAcceptedAsSearchAgent()
+
+        val result = mvc.perform(
+            post("/offers/8002/fall-through")
+                .param("version", "4")
+                .param("reason", "OTHER")
+                .param("comment", "x".repeat(1001)),
+        ).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(mapOf("comment" to OfferController.COMMENT_TOO_LONG), model(result)["fallThroughErrors"])
+        verify(offerClient, never()).fallThrough(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `the server's 400 is re-rendered as the form words it`() {
+        withAcceptedAsSearchAgent()
+        doThrow(badRequest("comment"))
+            .whenever(offerClient).fallThrough(8002L, 4L, OfferFallThroughReason.OTHER, null)
+
+        val result = mvc.perform(
+            post("/offers/8002/fall-through").param("version", "4").param("reason", "OTHER"),
+        ).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals(mapOf("comment" to OfferController.COMMENT_TOO_LONG), model(result)["fallThroughErrors"])
+    }
+
+    @Test
+    fun `a refused declaration is changed, an access refusal goes back, a failure is an error`() {
+        listOf(ErrorCode.OFFER_VERSION_CONFLICT, ErrorCode.MANDATE_NOT_UNDER_OFFER).forEach { code ->
+            doThrow(conflict(code))
+                .whenever(offerClient).fallThrough(8002L, 4L, OfferFallThroughReason.OTHER, null)
+
+            assertEquals(
+                "redirect:/offers/8002?outcome=changed",
+                mvc.perform(post("/offers/8002/fall-through").param("version", "4").param("reason", "OTHER"))
+                    .andReturn().modelAndView?.viewName,
+                code,
+            )
+        }
+
+        listOf(HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND).forEach { status ->
+            doThrow(HttpClientErrorException(status))
+                .whenever(offerClient).fallThrough(8002L, 4L, OfferFallThroughReason.OTHER, null)
+            assertEquals(
+                "redirect:/offers/8002",
+                mvc.perform(post("/offers/8002/fall-through").param("version", "4").param("reason", "OTHER"))
+                    .andReturn().modelAndView?.viewName,
+                status.name,
+            )
+        }
+
+        doThrow(ResourceAccessException("down"))
+            .whenever(offerClient).fallThrough(8002L, 4L, OfferFallThroughReason.OTHER, null)
+        assertEquals(
+            "redirect:/offers/8002?outcome=error",
+            mvc.perform(post("/offers/8002/fall-through").param("version", "4").param("reason", "OTHER"))
+                .andReturn().modelAndView?.viewName,
+        )
+    }
+
+    @Test
+    fun `fall-through needs a signed-in agent`() {
+        doReturn(null).whenever(currentAgent).get()
+
+        assertEquals(
+            "redirect:/login",
+            mvc.perform(post("/offers/8002/fall-through").param("version", "4").param("reason", "OTHER"))
+                .andReturn().modelAndView?.viewName,
+        )
+        verify(offerClient, never()).fallThrough(any(), any(), any(), any())
     }
 }

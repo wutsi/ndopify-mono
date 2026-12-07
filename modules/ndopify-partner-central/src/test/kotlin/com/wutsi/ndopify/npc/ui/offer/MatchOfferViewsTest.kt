@@ -3,6 +3,7 @@ package com.wutsi.ndopify.npc.ui.offer
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_SUMMARY
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import org.junit.jupiter.api.Test
 import java.util.Date
@@ -91,6 +92,33 @@ class MatchOfferViewsTest {
             assertFalse(card.open, status.name)
             assertFalse(card.reofferable, status.name)
         }
+    }
+
+    // #519: an accepted deal that fell through frees the match again.
+
+    @Test
+    fun `the fallen-through card reads Sans suite and offers a new offer`() {
+        val card = MatchOfferViews.byMatch(
+            listOf(
+                RENTAL_SUMMARY.copy(
+                    status = OfferStatus.OWNER_APPROVED,
+                    closedAt = Date(),
+                    closeReason = OfferCloseReason.FALL_THROUGH,
+                ),
+            ),
+        )[9008L]!!
+
+        assertEquals(MandateRules.Tag("Sans suite", "warning"), card.tag)
+        assertFalse(card.open)
+        assertTrue(card.reofferable)
+    }
+
+    @Test
+    fun `an open offer still holds the property`() {
+        val card = MatchOfferViews.byMatch(listOf(RENTAL_SUMMARY.copy(status = OfferStatus.WITH_OWNER)))[9008L]!!
+
+        assertTrue(card.open)
+        assertFalse(card.reofferable)
     }
 
     @Test

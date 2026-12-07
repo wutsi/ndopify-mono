@@ -20,6 +20,7 @@ import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
@@ -402,6 +403,45 @@ class ReceivedOfferTemplateTest {
             state.select("dl.review .review__item").map {
                 plain(it.selectFirst(".review__term")) to plain(it.selectFirst(".review__value"))
             },
+        )
+        assertNull(page.selectFirst("form[data-received-transmit]"))
+        assertNull(page.selectFirst("a[data-received-relay-open]"))
+        assertNull(page.selectFirst("form[data-received-relay-form]"))
+    }
+
+    // #519: the accepted deal fell through.
+
+    @Test
+    fun `a fall-through says the deal ended with its reason and Precisions and no action`() {
+        doReturn(
+            withAgent.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                transmittedAt = OfferFixtures.DECIDED,
+                closedAt = OfferFixtures.CLOSED,
+                closeReason = OfferCloseReason.FALL_THROUGH,
+                fallThroughReason = OfferFallThroughReason.FINANCING_DECLINED,
+                fallThroughComment = "La banque a refusé le prêt.",
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-received-tag]")!!
+        assertEquals("Sans suite", tag.text())
+        assertTrue(tag.hasClass("status-tag--neutral"))
+        val state = page.selectFirst("[data-received-state]")!!
+        assertTrue(state.hasClass("alert--info"))
+        assertEquals("Sans suite", state.selectFirst("h2.alert__title")?.text())
+        assertTrue(plain(state)!!.contains("Aucune action n'est attendue de votre part."))
+        assertEquals(
+            listOf(
+                "Déclarée le" to
+                    "${TenantFixtures.FORMATTER.date(OfferFixtures.CLOSED)} à " +
+                    TenantFixtures.FORMATTER.time(OfferFixtures.CLOSED),
+                "Motif" to "Financement de l'acheteur refusé",
+                "Précisions" to "« La banque a refusé le prêt. »",
+            ),
+            rows(state),
         )
         assertNull(page.selectFirst("form[data-received-transmit]"))
         assertNull(page.selectFirst("a[data-received-relay-open]"))

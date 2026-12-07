@@ -162,6 +162,36 @@
                 </div>
 
                 <!--/*
+                    #519: A declared the accepted deal sans suite. The offer keeps its accepted terms and both
+                    signatures; B reads the reason and the précisions, and has no action.
+                */-->
+                <div class="alert alert--info" th:if="${received.state == 'sans-suite'}" data-received-state>
+                    <svg th:replace="~{fragments/icon :: info}"></svg>
+                    <div>
+                        <h2 class="alert__title">Sans suite</h2>
+                        <p>L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et
+                            l'annonce a retiré la mention <em>Sous offre</em>. Aucune action n'est attendue de votre
+                            part.</p>
+                        <dl class="review review--reference signature-list">
+                            <div class="review__item">
+                                <dt class="review__term">Déclarée le</dt>
+                                <dd class="review__value" th:text="${received.closedAt}">20 déc. 2026</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.fallThroughReasonLabel}">
+                                <dt class="review__term">Motif</dt>
+                                <dd class="review__value" th:text="${received.fallThroughReasonLabel}">Financement de
+                                    l'acheteur refusé</dd>
+                            </div>
+                            <div class="review__item" th:if="${received.fallThroughComment}">
+                                <dt class="review__term">Précisions</dt>
+                                <dd class="review__value review__multiline"
+                                    th:text="|« ${received.fallThroughComment} »|">« La banque a refusé le prêt. »</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <!--/*
                     #520: the deal closed at this offer's price. The offer stays accepted (the owner's answer) but the
                     mandate and the listing carry the close, so B's page says it and takes no action.
                 */-->
@@ -308,7 +338,8 @@
                                 th:text="|« ${refusal.comment} »|">« Je veux un bail de 2 ans minimum. »</dd>
                         </div>
                     </th:block>
-                    <div class="review__item" th:if="${received.closedAt != null and received.state != 'closed'}">
+                    <div class="review__item"
+                         th:if="${received.closedAt != null and received.state != 'closed' and received.state != 'sans-suite'}">
                         <dt class="review__term">Fermée le</dt>
                         <dd class="review__value" th:text="${received.closedAt}">2 déc. 2026 à 10:00</dd>
                     </div>

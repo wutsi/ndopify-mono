@@ -8,6 +8,7 @@ import com.wutsi.ndopify.error.server.exception.BadRequestException
 import com.wutsi.ndopify.offer.dto.CloseOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferRequest
 import com.wutsi.ndopify.offer.dto.CreateOfferResponse
+import com.wutsi.ndopify.offer.dto.FallThroughOfferRequest
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferSignatureResponse
@@ -22,6 +23,7 @@ import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
 import com.wutsi.ndopify.offer.server.service.OfferAnswerService
 import com.wutsi.ndopify.offer.server.service.OfferCloseService
+import com.wutsi.ndopify.offer.server.service.OfferFallThroughService
 import com.wutsi.ndopify.offer.server.service.OfferHandoffService
 import com.wutsi.ndopify.offer.server.service.OfferSendService
 import com.wutsi.ndopify.offer.server.service.OfferService
@@ -52,6 +54,7 @@ class OfferEndpoints(
     private val answerService: OfferAnswerService,
     private val handoffService: OfferHandoffService,
     private val closeService: OfferCloseService,
+    private val fallThroughService: OfferFallThroughService,
 ) {
     /**
      * Creates the DRAFT offer. Errors, in order: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
@@ -196,6 +199,19 @@ class OfferEndpoints(
     @PostMapping("/{id}/close")
     fun close(@PathVariable id: Long, @RequestBody request: CloseOfferRequest) {
         closeService.close(id, request)
+    }
+
+    /**
+     * A declares the accepted offer's deal *Sans suite*: both mandates return to approved and the listing takes offers
+     * again; answers 200 with no body. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND], 403
+     * [ErrorCode.MANDATE_ACCESS_DENIED] (the search mandate's agent only, never an admin), 409
+     * [ErrorCode.OFFER_NOT_OWNER_APPROVED], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `reason` and `comment`, then 404 [ErrorCode.MANDATE_NOT_FOUND] / 409
+     * [ErrorCode.MANDATE_NOT_UNDER_OFFER] (see [OfferFallThroughService.fallThrough]). Nothing is written on a refusal.
+     */
+    @PostMapping("/{id}/fall-through")
+    fun fallThrough(@PathVariable id: Long, @RequestBody request: FallThroughOfferRequest) {
+        fallThroughService.fallThrough(id, request)
     }
 
     /**

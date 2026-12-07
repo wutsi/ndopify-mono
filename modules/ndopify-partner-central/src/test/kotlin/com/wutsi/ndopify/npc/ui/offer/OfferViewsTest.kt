@@ -11,9 +11,11 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CREATED
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.DEADLINE
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.DECIDED
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.EXPIRED_OFFER
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.FALLEN_THROUGH_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.HASH
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.LOCATIONS
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.NOW
+import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.OWNER_APPROVED_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.REFUSED_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_OFFER
@@ -330,7 +332,7 @@ class OfferViewsTest {
         now = NOW,
         listingAgent = listingAgent,
         searchActive = searchActive,
-        underOffer = underOffer,
+        searchUnderOffer = underOffer,
     )
 
     @Test
@@ -512,5 +514,45 @@ class OfferViewsTest {
         assertEquals(FORMATTER.date(DECIDED), view.ownerApprovedAt)
         assertFalse(view.closeable)
         assertNull(view.reofferUrl)
+    }
+
+    // #519: the accepted deal fell through.
+
+    @Test
+    fun `sans-suite when the deal fell through`() {
+        val view = handoff(FALLEN_THROUGH_OFFER)
+
+        assertEquals("sans-suite", view.state)
+        assertEquals(MandateRules.Tag("Sans suite", "warning"), view.tag)
+        assertEquals(dateTime(CLOSED), view.closedAt)
+        assertEquals("Le bien n'est plus disponible", view.fallThroughReasonLabel)
+        assertEquals("Le bien a été vendu", view.fallThroughComment)
+        assertFalse(view.closeable)
+        assertFalse(view.fallThroughable)
+    }
+
+    @Test
+    fun `fallThroughable only for the search agent on an accepted open offer`() {
+        assertTrue(handoff(OWNER_APPROVED_OFFER, underOffer = true).fallThroughable)
+        // Own inventory: the search's agent is the listing's agent too, and ndopify-server accepts her declaration.
+        assertTrue(handoff(OWNER_APPROVED_OFFER, underOffer = true, listingAgent = true).fallThroughable)
+
+        assertFalse(handoff(OWNER_APPROVED_OFFER).fallThroughable) // the search mandate is not under offer
+        assertFalse(handoff(OWNER_APPROVED_OFFER, underOffer = true, actor = false).fallThroughable)
+        assertFalse(handoff(OWNER_APPROVED_OFFER, underOffer = true, actor = false, listingAgent = true).fallThroughable)
+        assertFalse(handoff(CLOSED_OFFER, underOffer = true).fallThroughable)
+        assertFalse(handoff(FALLEN_THROUGH_OFFER, underOffer = true).fallThroughable)
+    }
+
+    @Test
+    fun `a fall-through reoffers from the same match`() {
+        val view = handoff(FALLEN_THROUGH_OFFER)
+
+        assertEquals("/mandates/204/offers/new?match=9008", view.reofferUrl)
+    }
+
+    @Test
+    fun `a closed accepted offer does not reoffer`() {
+        assertNull(handoff(CLOSED_OFFER, searchActive = true).reofferUrl)
     }
 }

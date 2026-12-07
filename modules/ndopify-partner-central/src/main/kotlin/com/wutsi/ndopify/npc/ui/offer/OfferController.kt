@@ -24,6 +24,7 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Location
@@ -87,6 +88,11 @@ import java.util.Date
  * back with `closed`, or `close-changed` (`OFFER_VERSION_CONFLICT`, or any other 409), `close-not-accepted`
  * (`OFFER_NOT_OWNER_APPROVED`) or `close-not-under-offer` (`MANDATE_NOT_UNDER_OFFER`). A closed offer reads its
  * closed state with no action.
+ *
+ * #519: an accepted offer whose search mandate is under offer also offers the fall-through (`GET
+ * /offers/{id}?fall-through=1` opens its server-rendered confirmation: four reasons, optional *Précisions*, the
+ * version); `POST /offers/{id}/fall-through` comes back with `sans-suite`, or `changed` on any 409. The result reads
+ * *Sans suite* with its declaration date, reason and précisions, both mandates active again.
  *
  * Every page works without JavaScript; the scripts only count the comment and prevent a double submit.
  */
@@ -157,6 +163,7 @@ class OfferController(
 
         const val REASON_REQUIRED = "Choisissez la raison du refus."
         const val COMMENT_TOO_LONG = "Les précisions dépassent 1 000 caractères."
+        const val FALL_THROUGH_REASON_REQUIRED = "Indiquez la raison de la fin de l'offre."
     }
 
     private val sector = SectorValidator(locationClient, tenantContext)
@@ -256,11 +263,12 @@ class OfferController(
         @RequestParam(required = false) transmit: String?,
         @RequestParam(required = false) relay: String?,
         @RequestParam(required = false) close: String?,
+        @RequestParam(name = "fall-through", required = false) fallThrough: String?,
         @RequestParam(required = false) outcome: String?,
         model: Model,
     ): String = showPage(
         id, delete, send, withdraw, forward, transmit, relay, outcome, model,
-        OfferRelayForm(), emptyMap(), null, close,
+        OfferRelayForm(), emptyMap(), null, close, fallThrough,
     )
 
     private fun showPage(
@@ -277,6 +285,9 @@ class OfferController(
         relayErrors: Map<String, String>,
         relayError: String?,
         close: String? = null,
+        fallThrough: String? = null,
+        fallThroughForm: FallThroughForm = FallThroughForm(),
+        fallThroughErrors: Map<String, String> = emptyMap(),
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
@@ -311,10 +322,15 @@ class OfferController(
             now,
             listingAgent = listingAgent,
             searchActive = mandate?.status == MandateStatus.APPROVED,
-            underOffer = mandate?.status == MandateStatus.UNDER_OFFER,
+            searchUnderOffer = mandate?.status == MandateStatus.UNDER_OFFER,
         )
         val closing = close == "1" && page.closeable
-        val view = if (closing) page.copy(closing = true) else page
+        val declaring = (fallThrough == "1" || fallThroughErrors.isNotEmpty()) && page.fallThroughable
+        val view = when {
+            closing -> page.copy(closing = true)
+            declaring -> page.copy(declaring = true)
+            else -> page
+        }
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
@@ -330,8 +346,12 @@ class OfferController(
         model.addAttribute("transmitting", transmitting)
         model.addAttribute("relaying", relaying)
         model.addAttribute("blocked", blocked)
-        if (sending || forwarding || transmitting || relaying || closing) {
+        if (sending || forwarding || transmitting || relaying || closing || declaring) {
             model.addAttribute("offerVersion", offer.version)
+        }
+        if (declaring) {
+            model.addAttribute("fallThroughForm", fallThroughForm)
+            model.addAttribute("fallThroughErrors", fallThroughErrors)
         }
         if (sending) {
             model.addAttribute(
@@ -530,6 +550,61 @@ class OfferController(
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offerId not closed", ex)
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+        }
+    }
+
+    /**
+     * #519: declares the accepted deal *Sans suite*, both mandates returning to approved. [form]'s version is the one
+     * the confirmation was rendered with. A missing reason or too long *Précisions* re-renders the confirmation with
+     * the answers kept and the error next to its field; ndopify-server's own 400 is worded the same, any 409 is
+     * `changed`, a 403 / 404 goes back to the page and anything else is `error`.
+     */
+    @PostMapping("/offers/{id}/fall-through")
+    fun fallThrough(
+        @PathVariable id: String,
+        @ModelAttribute form: FallThroughForm,
+        model: Model,
+    ): String {
+        currentAgent.get() ?: throw SignInRequiredException()
+        val offerId = id.toLongOrNull() ?: return "redirect:/"
+        val reason = OfferFallThroughReason.entries.firstOrNull {
+            it != OfferFallThroughReason.UNKNOWN && it.name == form.reason.trim()
+        }
+        val errors = linkedMapOf<String, String>()
+        if (reason == null) errors["reason"] = FALL_THROUGH_REASON_REQUIRED
+        if (form.comment.length > OfferRules.MAX_COMMENT) errors["comment"] = COMMENT_TOO_LONG
+        if (errors.isNotEmpty()) {
+            return showPage(
+                id, null, null, null, null, null, null, null, model,
+                OfferRelayForm(), emptyMap(), null, fallThrough = "1", fallThroughForm = form,
+                fallThroughErrors = errors,
+            )
+        }
+        return try {
+            offerClient.fallThrough(offerId, form.version, reason!!, form.comment.trim().ifEmpty { null })
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.FALLEN_THROUGH}"
+        } catch (ex: HttpClientErrorException) {
+            LOGGER.warn("Offer $offerId not declared sans suite: ${ex.statusCode} ${errorCode(ex)}")
+            when (ex.statusCode.value()) {
+                400 -> {
+                    val fieldErrors = when (errorParameter(ex)) {
+                        "reason" -> mapOf("reason" to FALL_THROUGH_REASON_REQUIRED)
+                        "comment" -> mapOf("comment" to COMMENT_TOO_LONG)
+                        else -> emptyMap()
+                    }
+                    showPage(
+                        id, null, null, null, null, null, null, null, model,
+                        OfferRelayForm(), emptyMap(), null, fallThrough = "1", fallThroughForm = form,
+                        fallThroughErrors = fieldErrors,
+                    )
+                }
+                403, 404 -> "redirect:/offers/$offerId"
+                409 -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.CHANGED}"
+                else -> "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
+            }
+        } catch (ex: RestClientException) {
+            LOGGER.error("Offer $offerId not declared sans suite", ex)
             "redirect:/offers/$offerId?outcome=${OfferOutcomes.ERROR}"
         }
     }

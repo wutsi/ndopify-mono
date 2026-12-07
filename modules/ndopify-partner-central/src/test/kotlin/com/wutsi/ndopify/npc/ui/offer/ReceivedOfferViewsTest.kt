@@ -12,6 +12,7 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SIGNATURE
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SIGNED_OFFER
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
@@ -196,6 +197,51 @@ class ReceivedOfferViewsTest {
         assertEquals(FORMATTER.date(OfferFixtures.DECIDED), view.ownerApprovedAt)
         assertFalse(view.transmittable)
         assertFalse(view.relayable)
+    }
+
+    // #519: A declared the accepted deal sans suite.
+
+    @Test
+    fun `B reads the fall-through with the reason and Precisions and no action`() {
+        val fallenThrough = ownerApproved.copy(
+            closedAt = OfferFixtures.CLOSED,
+            closeReason = OfferCloseReason.FALL_THROUGH,
+            fallThroughReason = OfferFallThroughReason.BUYER_WITHDRAWS,
+            fallThroughComment = "Le client a trouvé ailleurs.",
+        )
+
+        val view = view(fallenThrough)
+
+        assertEquals("sans-suite", view.state)
+        assertEquals(MandateRules.Tag("Sans suite", "neutral"), view.tag)
+        assertEquals("Le client renonce", view.fallThroughReasonLabel)
+        assertEquals("Le client a trouvé ailleurs.", view.fallThroughComment)
+        assertEquals(OfferViews.dateTime(OfferFixtures.CLOSED, FORMATTER), view.closedAt)
+        assertFalse(view.transmittable)
+        assertFalse(view.relayable)
+    }
+
+    @Test
+    fun `the thread row dates the fall-through with its reason`() {
+        val row = ReceivedOfferViews.section(
+            listOf(
+                summary(OfferStatus.OWNER_APPROVED).copy(
+                    closedAt = OfferFixtures.CLOSED,
+                    closeReason = OfferCloseReason.FALL_THROUGH,
+                    fallThroughReason = OfferFallThroughReason.FINANCING_DECLINED,
+                ),
+            ),
+            mandate,
+            listing,
+            FORMATTER,
+        ).rows.single()
+
+        assertEquals(MandateRules.Tag("Sans suite", "neutral"), row.tag)
+        assertEquals(
+            "sans suite le ${FORMATTER.date(OfferFixtures.CLOSED)} · Financement de l'acheteur refusé",
+            row.dateLine,
+        )
+        assertNull(row.answer)
     }
 
     @Test

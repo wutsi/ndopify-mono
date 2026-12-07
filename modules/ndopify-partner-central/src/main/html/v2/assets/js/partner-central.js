@@ -3343,6 +3343,21 @@
     var OFFER_REJECTION_REASONS = {
         PRICE: "Prix", TERMS: "Conditions", PROPERTY_UNAVAILABLE: "Bien indisponible", OTHER: "Autre"
     };
+    // #519: the reasons A gives when a deal falls through (OfferCloseReason), as the approved page words them. A
+    // thread row shortens the one it samples; the offer pages keep the full sentence.
+    var OFFER_FALL_THROUGH_REASONS = {
+        FINANCING_DECLINED: "Le financement de l'acheteur est refusé",
+        BUYER_WITHDRAWS: "Le client renonce",
+        PROPERTY_UNAVAILABLE: "Le bien n'est plus disponible",
+        OTHER: "Autre"
+    };
+    var OFFER_FALL_THROUGH_SHORT = { FINANCING_DECLINED: "Financement de l'acheteur refusé" };
+
+    function fallThroughReason(offer, short) {
+        var code = offer.fallThroughReason || "OTHER";
+        return (short && OFFER_FALL_THROUGH_SHORT[code]) || OFFER_FALL_THROUGH_REASONS[code] ||
+            OFFER_FALL_THROUGH_REASONS.OTHER;
+    }
     // The types an offer can announce (the search mandate's `DocumentType` values the buyer's pieces use).
     var OFFER_DOCUMENT_TYPES = {
         NATIONAL_ID: "Carte nationale d'identité",
@@ -3498,6 +3513,11 @@
     function offerTag(offer, reader) {
         if (offer.status === "SUBMITTED" && reader.b) return ["À transmettre", "warning"];
         if (offer.status === "PENDING_OWNER" && reader.b && !reader.a) return ["Attente du propriétaire", "info"];
+        // #519: a fall-through keeps the offer accepted but reopens both mandates: A may offer again (warning), B
+        // has nothing left to do (neutral).
+        if (offer.status === "OWNER_APPROVED" && offer.closeReason === "FALL_THROUGH") {
+            return reader.a ? ["Sans suite", "warning"] : ["Sans suite", "neutral"];
+        }
         // #520: the deal is closed; the offer keeps its accepted status but nothing is left to do (neutral).
         if (offer.status === "OWNER_APPROVED" && offer.closedAt) return ["Clôturée", "neutral"];
         // #516: B reads a refusal as neutral, A as the warning that lets it offer again; a closure is neutral.
@@ -4166,6 +4186,11 @@
         };
         var closedSample = CLOSED_SAMPLES[params.get("state")];
         if (!id && closedSample) id = closedSample.id;
+        // #519: the fall-through sample. Both mandates are active again (nothing is closed): ?state=fall-through
+        // opens the search (204), ?id=203 reads the listing. The ended offer is a display copy, never saved, so
+        // the ordinary threads are unchanged.
+        var fallThrough = params.get("state") === "fall-through";
+        if (fallThrough && !id) id = "204";
         // Production's redirect after an accepted offer lands here with the "accepted" flash: the mandate is the
         // agent's, so the page's own access check must see it that way (a cold URL included).
         if (params.get("outcome") === "accepted") acceptOffer(id);
@@ -4187,6 +4212,28 @@
         var mandate = MANDATES[id];
         var p = partyWords(mandate);
         var c = contactOf(id);
+        // #519: the accepted offer ended without a deal. A display copy of the deal sample 8002 (both sides,
+        // search 204 and listing 203), its accepted terms kept and its end recorded; never saved.
+        var fallThroughOffer = null;
+        if (fallThrough) {
+            var today = Date.now();
+            fallThroughOffer = initialOfferRecord(OFFERS["8002"]);
+            fallThroughOffer.id = "8002";
+            fallThroughOffer.status = "OWNER_APPROVED";
+            fallThroughOffer.createdAt = today - 12 * DAY_MS;
+            fallThroughOffer.submittedAt = today - 11 * DAY_MS;
+            fallThroughOffer.decidedAt = today - 10 * DAY_MS;
+            fallThroughOffer.buyerApprovedAt = fallThroughOffer.decidedAt;
+            fallThroughOffer.forwardedAt = today - 9 * DAY_MS;
+            fallThroughOffer.transmittedAt = fallThroughOffer.forwardedAt;
+            fallThroughOffer.ownerApprovedAt = today - 2 * DAY_MS;
+            fallThroughOffer.answeredAt = fallThroughOffer.ownerApprovedAt;
+            fallThroughOffer.answeredBy = "OWNER";
+            fallThroughOffer.closedAt = today - DAY_MS;
+            fallThroughOffer.closeReason = "FALL_THROUGH";
+            fallThroughOffer.fallThroughReason = "FINANCING_DECLINED";
+            fallThroughOffer.fallThroughComment = "La banque a refusé le prêt le 19 décembre.";
+        }
         document.title = titleOf(id) + " — Ndopify Partner Central";
         $("[data-mandate-title]").textContent = titleOf(id);
         setKindIcon($("[data-mandate-kind]"), id);
@@ -4497,6 +4544,8 @@
             if (offer.status === "PENDING_OWNER") {
                 return ["Chez " + (offer.listingType === "SALE" ? "le vendeur" : "le bailleur"), "info"];
             }
+            // #519: the fell-through offer keeps its accepted terms; the deal is over, A may offer again.
+            if (offer.closeReason === "FALL_THROUGH") return ["Sans suite", "warning"];
             return offerTag(offer, { a: true, b: !!offer.selfB });
         }
 
@@ -4517,24 +4566,30 @@
             var tag = $("[data-match-offer-tag]", item);
             var none = $("[data-match-offer-none]", item);
             var again = $("[data-match-offer-new]", item);
+            var dateEl = $("[data-match-offer-date]", item);
             box.hidden = false;
             again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
-            var shown = open || history[0] || null;
+            // #519: the fall-through's ended offer takes the box; the match can take a new offer again.
+            var fellThrough = !!fallThroughOffer && String(match.id) === String(fallThroughOffer.matchId);
+            var shown = fellThrough ? fallThroughOffer : open || history[0] || null;
             if (shown) {
                 fillOfferLink(link, shown);
+                if (fellThrough) link.href += "&state=sans-suite";
                 var shownTag = matchOfferTag(shown);
                 tag.hidden = false;
                 tag.textContent = shownTag[0];
                 tag.className = "status-tag status-tag--" + shownTag[1];
                 line.hidden = false;
                 none.hidden = true;
-                again.hidden = !!open;
+                again.hidden = !!open && !fellThrough;
             } else {
                 line.hidden = true;
                 tag.hidden = true;
                 none.hidden = false;
                 again.hidden = false;
             }
+            dateEl.hidden = !fellThrough;
+            if (fellThrough) dateEl.textContent = "Sans suite le " + formatShortDate(fallThroughOffer.closedAt);
         }
 
         // #486 / #487: the mandate's one **Offres** section. A search mandate rolls up every offer of its matches
@@ -4633,6 +4688,12 @@
                 ? "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne. Transmettez au " +
                     "propriétaire celles qui attendent sa réponse : il répond depuis le lien reçu par e-mail."
                 : "Les offres faites à votre client, de la plus récente à la plus ancienne.";
+            // #519: the fall-through reads in the thread: nothing to do on the listing side, a kept trace on the search's.
+            if (fallThrough) {
+                $("[data-offers-intro]", section).textContent += listingSide
+                    ? " L'agent de l'acheteur a mis fin au projet : aucune action n'est attendue de votre part."
+                    : " L'offre acceptée garde sa trace, sans suite.";
+            }
             empty.textContent = listingSide
                 ? "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
                     "prête à être transmise à votre propriétaire."
@@ -4684,17 +4745,30 @@
                     return copy;
                 });
             }
+            // #519: the fall-through thread keeps the ended offer first: the mandate is active again and the offer
+            // reads Sans suite with its declaration date and reason. A display copy, never saved.
+            if (fallThroughOffer) {
+                offers = [fallThroughOffer].concat(offers.filter(function (offer) {
+                    return offer.id !== fallThroughOffer.id;
+                }));
+            }
             var template = $("[data-offers-template]", section);
             list.textContent = "";
             offers.forEach(function (offer) {
                 var item = template.content.firstElementChild.cloneNode(true);
+                var ended = !!fallThroughOffer && offer.id === fallThroughOffer.id;
                 var link = $("[data-offer-link]", item);
                 // #516: B opens an offer received on the listing from the *Offres reçues* thread; A's own thread
                 // keeps the offer page.
                 link.href = listingSide ? "offer/received.html?id=" + encodeURIComponent(offer.id)
                     : "offer/show.html?id=" + encodeURIComponent(offer.id);
-                // #518: the owner-expired row opens B's expired page.
-                if (listingSide && offer.status === "EXPIRED") link.href += "&state=expired";
+                // #519: the ended offer opens the Sans suite state of its page.
+                if (ended) {
+                    link.href += "&state=sans-suite";
+                } else if (listingSide && offer.status === "EXPIRED") {
+                    // #518: the owner-expired row opens B's expired page.
+                    link.href += "&state=expired";
+                }
                 // #516: the under-offer thread shows display copies of the accepted, closed and refused offers; each
                 // row opens the page in that sampled state, not in the stored offer's ordinary state.
                 if (mode === "under-offer") {
@@ -4706,22 +4780,27 @@
                     if (rowState) link.href += "&state=" + rowState;
                 }
                 link.textContent = "Offre n° " + offer.id + " · " + offerAmount(offer, true);
-                var tag = listingSide ? offerTag(offer, { a: false, b: true })
-                    : offerTag(offer, { a: true, b: !!offer.selfB });
+                var tag = ended
+                    ? (listingSide ? ["Sans suite", "neutral"] : ["Sans suite", "warning"])
+                    : (listingSide ? offerTag(offer, { a: false, b: true })
+                        : offerTag(offer, { a: true, b: !!offer.selfB }));
                 var pill = $("[data-offer-tag]", item);
                 pill.textContent = tag[0];
                 pill.className = "status-tag status-tag--" + tag[1];
-                $("[data-offer-date]", item).textContent = offerDateText(offer, listingSide);
+                $("[data-offer-date]", item).textContent = ended
+                    ? (listingSide ? "sans suite le " : "Sans suite le ") +
+                        tightDate(formatShortDate(offer.closedAt)) + " · " + fallThroughReason(offer, true)
+                    : offerDateText(offer, listingSide);
                 $("[data-offer-context]", item).textContent = listingSide
                     ? (offer.buyerName || "un client")
                     : offerPropertyLine(offer);
                 var answer = $("[data-offer-answer]", item);
-                if (listingSide && offer.status === "ACCEPTED") {
+                if (!ended && listingSide && offer.status === "ACCEPTED") {
                     answer.hidden = false;
                     answer.textContent = "Le propriétaire a accepté : le mandat est clôturé et l'annonce retirée.";
                 }
                 // #516: an acceptance parks the mandates under offer; the listing stays visible.
-                if (listingSide && offer.status === "OWNER_APPROVED") {
+                if (!ended && listingSide && offer.status === "OWNER_APPROVED") {
                     answer.hidden = false;
                     answer.textContent = "Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste " +
                         "visible et visitable.";
@@ -5659,7 +5738,18 @@
             "close-busy": { id: "8002", status: "OWNER_APPROVED", busy: "1" },
             "close-busy-sale": { id: "8020", status: "OWNER_APPROVED", busy: "1" },
             "closed": { id: "8002", status: "OWNER_APPROVED", closed: "1" },
-            "closed-sale": { id: "8020", status: "OWNER_APPROVED", closed: "1" }
+            "closed-sale": { id: "8020", status: "OWNER_APPROVED", closed: "1" },
+            // #519: a fall-through, its confirmation, its two validation failures and its busy submit (the sale
+            // reuses the rental result, as the approved matrix does). ?flash=sans-suite is its success flash.
+            "sans-suite": { id: "8002", status: "OWNER_APPROVED", fallThrough: "1" },
+            "sans-suite-form": { id: "8002", status: "OWNER_APPROVED", sansSuite: "1" },
+            "sans-suite-form-sale": { id: "8020", status: "OWNER_APPROVED", sansSuite: "1" },
+            "sans-suite-form-error": { id: "8002", status: "OWNER_APPROVED", sansSuite: "1",
+                sansSuiteError: "reason" },
+            "sans-suite-form-too-long": { id: "8002", status: "OWNER_APPROVED", sansSuite: "1",
+                sansSuiteError: "comment" },
+            "sans-suite-busy": { id: "8002", status: "OWNER_APPROVED", sansSuiteBusy: "1" },
+            "sans-suite-busy-sale": { id: "8020", status: "OWNER_APPROVED", sansSuiteBusy: "1" }
         };
         var alias = STATE_ALIASES[params.get("state")] || {};
         // A bare ?status=EXPIRED opens 8003's sample (#515's review URL); other statuses need an ?id=.
@@ -5738,6 +5828,18 @@
         var closeRequested = alias.close === "1" || params.get("close") === "1";
         var closeBusy = alias.busy === "1";
         if (alias.closed === "1") record.closedAt = record.closedAt || Date.now() - DAY_MS;
+        // #519: the fall-through. The offer keeps its accepted status; the declaration records its end (closedAt,
+        // closeReason FALL_THROUGH, the reason and the optional comment) and both mandates stay approved. The
+        // confirmation, its failures and its busy render are the close's in-place pattern, in the same zone.
+        var sansSuiteRequested = alias.sansSuite === "1";
+        var sansSuiteError = alias.sansSuiteError || null;
+        var sansSuiteBusy = alias.sansSuiteBusy === "1";
+        if (alias.fallThrough === "1") {
+            record.closedAt = record.closedAt || Date.now() - DAY_MS;
+            record.closeReason = "FALL_THROUGH";
+            record.fallThroughReason = record.fallThroughReason || "FINANCING_DECLINED";
+            record.fallThroughComment = record.fallThroughComment || "La banque a refusé le prêt le 19 décembre.";
+        }
         var reader = offerReader(record, override);
         if (!reader.a && !reader.b) {
             lock(reader.locked === "stage"
@@ -5816,6 +5918,8 @@
             // page keeps its way forward. The approved prototype's links point at the page or the mandates.
             closed: ["success", "Location clôturée."],
             "sale-closed": ["success", "Vente clôturée."],
+            // #519: the fall-through declared; both mandates are active again.
+            "sans-suite": ["success", "Sans suite enregistré."],
             "close-changed": ["warning", "L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau.",
                 "Clôture non enregistrée"],
             "close-not-accepted": ["warning", "L'offre n'est plus acceptée : elle ne peut pas être clôturée.",
@@ -5961,6 +6065,31 @@
             return list;
         }
 
+        // #519: the fall-through's facts, as the approved offer-a.html lists them: the declaration, its reason and
+        // the optional Précisions (omitted when empty, never an empty row).
+        function fallThroughFacts() {
+            var list = document.createElement("dl");
+            list.className = "review review--reference";
+            function item(label, value) {
+                if (!value) return;
+                var row = document.createElement("div");
+                row.className = "review__item";
+                var dt = document.createElement("dt");
+                dt.className = "review__term";
+                dt.textContent = label;
+                var dd = document.createElement("dd");
+                dd.className = "review__value";
+                dd.textContent = value;
+                row.appendChild(dt);
+                row.appendChild(dd);
+                list.appendChild(row);
+            }
+            item("Déclarée le", formatDate(record.closedAt));
+            item("Motif", fallThroughReason(record));
+            item("Précisions", record.fallThroughComment ? "« " + record.fallThroughComment + " »" : "");
+            return list;
+        }
+
         // The state's words. A reads the buyer's side, B the owner's; an own-inventory page carries both.
         function stateContent() {
             var title = "";
@@ -6023,6 +6152,16 @@
                 // #520: the deal then closed at the offer's price; the offer keeps its accepted status and is over.
                 case "OWNER_APPROVED":
                     tone = "success";
+                    // #519: a fall-through ends the deal without a close. The offer keeps its accepted terms;
+                    // both mandates are active again and the listing takes offers. A may offer again.
+                    if (record.closeReason === "FALL_THROUGH") {
+                        tone = "warning";
+                        title = "Sans suite";
+                        body.push("Les deux mandats sont de nouveau actifs et l'annonce accepte les offres.");
+                        body.push(fallThroughFacts());
+                        newOffer = reader.a && searchActive();
+                        break;
+                    }
                     if (record.closedAt) {
                         title = sale ? "Vente conclue" : "Location conclue";
                         body.push("Les deux mandats ont été fermés le " + formatDate(record.closedAt) +
@@ -6375,8 +6514,9 @@
                 again.textContent = "Faire une nouvelle offre";
                 stateActions.appendChild(again);
             }
-            // #520: a closed offer has no action left but the closed mandate's record.
-            if (record.status === "OWNER_APPROVED" && record.closedAt) {
+            // #520: a closed offer has no action left but the closed mandate's record. A fall-through (#519) is not
+            // a close: both mandates are active again, so it keeps only its new-offer action.
+            if (record.status === "OWNER_APPROVED" && record.closedAt && record.closeReason !== "FALL_THROUGH") {
                 var closedMandate = document.createElement("a");
                 closedMandate.className = "btn btn--outline";
                 closedMandate.href = closedMandateHref();
@@ -6467,6 +6607,23 @@
         var closeLead = $("[data-offer-close-lead]", closeSection);
         var closeForm = $("[data-offer-close-form]", closeSection);
         var closeSubmit = $("[data-offer-close-submit]", closeForm);
+        // #519: the fall-through's confirmation, in the same Fin de l'offre zone, and its busy render. The approved
+        // over-1 000 sample keeps its crafted Précisions (the server checks a crafted post too).
+        var SANS_SUITE_LONG_COMMENT = "Le dossier de prêt a été refusé par la banque le 19 décembre 2026. Le client avait pourtant fourni tous ses bulletins de paie et son accord de principe, mais l'établissement a demandé un apport supplémentaire que le client ne peut pas réunir avant la fin du mois. Nous avons cherché une autre banque pendant plusieurs jours, sans succès : les délais de traitement dépassent la date de disponibilité du bien et le propriétaire ne souhaite pas attendre davantage. Le client renonce donc à l'appartement et préfère reporter sa recherche au mois de janvier, le temps de reconstituer son apport. Il a visité deux autres biens avec le même budget et souhaite que nous le recontactions à ce moment-là. Le propriétaire a été informé par l'agent du bien et confirme qu'il remettra l'appartement en location dès aujourd'hui. Aucun autre engagement n'a été pris entre les parties, et le client ne demande pas de remboursement puisque aucun versement n'a été effectué. Il souhaite garder le lien avec notre agence et remercie le propriétaire pour sa compréhension. Nous restons disponibles pour une nouvelle offre dès que sa situation financière sera stabilisée.";
+        var sansSuiteSection = $("[data-offer-sans-suite-form]", closeSection);
+        var sansSuiteOpenButton = $("[data-offer-sans-suite-open]", closeSection);
+        var sansSuiteSummary = $("[data-offer-sans-suite-summary]", sansSuiteSection);
+        var sansSuiteSummaryList = $("[data-offer-sans-suite-summary-list]", sansSuiteSection);
+        var sansSuiteReasonGroup = $("[data-offer-sans-suite-reason-group]", sansSuiteSection);
+        var sansSuiteReasons = $all('input[name="reason"]', sansSuiteSection);
+        var sansSuiteReasonError = $("#sansSuiteReason-error", sansSuiteSection);
+        var sansSuiteComment = $("[data-offer-sans-suite-comment]", sansSuiteSection);
+        var sansSuiteCommentError = $("#sansSuiteComment-error", sansSuiteSection);
+        var sansSuiteCounter = $("[data-offer-sans-suite-counter]", sansSuiteSection);
+        var sansSuiteSubmit = $("[data-offer-sans-suite-submit]", sansSuiteSection);
+        var sansSuiteBusySection = $("[data-offer-sans-suite-busy]");
+        var closeFormOpen = false;
+        var sansSuiteFormOpen = sansSuiteRequested || !!sansSuiteError;
 
         function canClose() {
             return reader.a && record.status === "OWNER_APPROVED" && !record.closedAt;
@@ -6481,18 +6638,37 @@
             return reader.a ? "../mandate.html?id=313&state=closed" : "../mandate.html?id=314&state=closed";
         }
 
+        // The two in-place confirmations share the zone: at most one is open, and the action row makes way for it.
+        function syncCloseForms() {
+            sansSuiteSection.hidden = !sansSuiteFormOpen;
+            closeForm.hidden = !closeFormOpen;
+            var chosen = closeFormOpen || sansSuiteFormOpen;
+            closeButtons.hidden = chosen;
+            closeLead.hidden = chosen;
+            closeOpen.setAttribute("aria-expanded", closeFormOpen ? "true" : "false");
+            sansSuiteOpenButton.setAttribute("aria-expanded", sansSuiteFormOpen ? "true" : "false");
+        }
+
         function openCloseForm() {
-            closeButtons.hidden = true;
-            closeLead.hidden = true;
-            closeOpen.setAttribute("aria-expanded", "true");
-            closeForm.hidden = false;
+            closeFormOpen = true;
+            sansSuiteFormOpen = false;
+            syncCloseForms();
             closeSubmit.focus();
+        }
+
+        function openSansSuiteForm() {
+            closeFormOpen = false;
+            sansSuiteFormOpen = true;
+            syncCloseForms();
+            sansSuiteReasons[0].focus();
         }
 
         function syncClose() {
             var possible = canClose();
-            closeSection.hidden = !possible || closeBusy;
+            var busy = closeBusy || sansSuiteBusy;
+            closeSection.hidden = !possible || busy;
             closeBusySection.hidden = !possible || !closeBusy;
+            sansSuiteBusySection.hidden = !possible || !sansSuiteBusy;
             if (!possible) return;
             var price = offerAmount(record, false);
             var word = sale ? "vente" : "location";
@@ -6509,20 +6685,25 @@
                 "se fermeront au " + priceWord + " de " + price + ", l'annonce n°\u00A0" + record.listingId +
                 " sera retirée du marché et ses visites en cours annulées.";
             $("[role=status]", closeBusySection).textContent = "Clôture de la " + word + " en cours.";
+            $("[role=status]", sansSuiteBusySection).textContent = "Déclaration Sans suite" +
+                (sale ? " de la vente" : "") + " en cours.";
             closeForm.action = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
                 (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed");
             if (closeRequested) {
                 closeRequested = false;
                 openCloseForm();
+            } else if (sansSuiteRequested) {
+                sansSuiteRequested = false;
+                openSansSuiteForm();
+            } else {
+                syncCloseForms();
             }
         }
 
         closeOpen.addEventListener("click", openCloseForm);
         $("[data-offer-close-cancel]", closeForm).addEventListener("click", function () {
-            closeForm.hidden = true;
-            closeButtons.hidden = false;
-            closeLead.hidden = false;
-            closeOpen.setAttribute("aria-expanded", "false");
+            closeFormOpen = false;
+            syncCloseForms();
             closeOpen.focus();
         });
         closeForm.addEventListener("submit", function (event) {
@@ -6538,6 +6719,77 @@
                 record.ownerApprovedAt = record.ownerApprovedAt || record.closedAt;
                 window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&state=" +
                     (sale ? "closed-sale" : "closed") + "&flash=" + (sale ? "sale-closed" : "closed");
+            }, 600);
+        });
+
+        function counterText(n) {
+            return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0") + " / 1\u00A0000";
+        }
+
+        function updateSansSuiteCounter() {
+            sansSuiteCounter.textContent = counterText(sansSuiteComment.value.length);
+        }
+
+        function showSansSuiteErrors(errors) {
+            sansSuiteSummaryList.textContent = "";
+            errors.forEach(function (item) {
+                setFieldError(item.input, item.error, item.message);
+                var li = document.createElement("li");
+                var link = document.createElement("a");
+                link.href = "#" + item.id;
+                link.textContent = item.summary;
+                li.appendChild(link);
+                sansSuiteSummaryList.appendChild(li);
+            });
+            sansSuiteSummary.hidden = false;
+            sansSuiteSummary.focus();
+        }
+
+        // The confirmation's checks, as the server's: a reason is required, the Précisions are 1 000 at most.
+        function sansSuiteErrors() {
+            var errors = [];
+            if (!$('input[name="reason"]:checked', sansSuiteSection)) {
+                errors.push({ id: "sansSuiteReason", input: sansSuiteReasonGroup, error: sansSuiteReasonError,
+                    summary: "La raison", message: "Indiquez la raison de la fin de l'offre." });
+            }
+            if (sansSuiteComment.value.length > 1000) {
+                errors.push({ id: "sansSuiteComment", input: sansSuiteComment, error: sansSuiteCommentError,
+                    summary: "Les précisions", message: "Les précisions dépassent 1 000 caractères." });
+            }
+            return errors;
+        }
+
+        sansSuiteOpenButton.addEventListener("click", openSansSuiteForm);
+        sansSuiteComment.addEventListener("input", updateSansSuiteCounter);
+        $("[data-offer-sans-suite-cancel]", sansSuiteSection).addEventListener("click", function () {
+            sansSuiteFormOpen = false;
+            sansSuiteSummary.hidden = true;
+            setFieldError(sansSuiteReasonGroup, sansSuiteReasonError, null);
+            setFieldError(sansSuiteComment, sansSuiteCommentError, null);
+            syncCloseForms();
+            sansSuiteOpenButton.focus();
+        });
+        sansSuiteSection.addEventListener("submit", function (event) {
+            event.preventDefault();
+            if (sansSuiteSubmit.getAttribute("aria-disabled") === "true") return;
+            var errors = sansSuiteErrors();
+            if (errors.length) {
+                showSansSuiteErrors(errors);
+                return;
+            }
+            sansSuiteSubmit.setAttribute("aria-disabled", "true");
+            closeSection.hidden = true;
+            sansSuiteBusySection.hidden = false;
+            window.setTimeout(function () {
+                // The fall-through: the offer keeps its accepted status and records its end; both mandates are
+                // approved again (nothing is closed), so the result page only reads the declaration.
+                record.closedAt = Date.now();
+                record.closeReason = "FALL_THROUGH";
+                record.fallThroughReason = $('input[name="reason"]:checked', sansSuiteSection).value;
+                record.fallThroughComment = sansSuiteComment.value.trim();
+                saveOfferRecord(record);
+                window.location.href = "show.html?id=" + encodeURIComponent(record.id) +
+                    "&state=sans-suite&flash=sans-suite";
             }, 600);
         });
 
@@ -6786,6 +7038,19 @@
         var sheetSection = $(".offer-sheet");
         if (sheetSection) sheetSection.hidden = record.status === "CLOSED_BY_ACCEPTANCE";
         renderState();
+        // #519: the validation samples re-render the confirmation with the answers kept (the server's own
+        // re-render, pre-rendered here): the reason missing, or the crafted Précisions over 1 000.
+        updateSansSuiteCounter();
+        if (sansSuiteError === "reason") {
+            sansSuiteComment.value = "Le client attend encore la réponse de sa banque.";
+            updateSansSuiteCounter();
+            showSansSuiteErrors(sansSuiteErrors());
+        } else if (sansSuiteError === "comment") {
+            sansSuiteComment.value = SANS_SUITE_LONG_COMMENT;
+            $('input[name="reason"][value="FINANCING_DECLINED"]', sansSuiteSection).checked = true;
+            updateSansSuiteCounter();
+            showSansSuiteErrors(sansSuiteErrors());
+        }
         if ((params.get("decline") === "1" || alias.decline === "1") && reader.b && canRelay()) showDecline(true);
         // #515: ?withdraw=1#withdraw-title opens the withdrawal's confirmation in the danger zone.
         if (params.get("withdraw") === "1" && !ending.hidden && record.status !== "DRAFT") {
@@ -10004,7 +10269,9 @@
             "expired": { id: "8011", status: "EXPIRED" },
             // #520: the deal closed; the offer keeps its accepted status and B has nothing left to do.
             "closed": { id: "8010", status: "OWNER_APPROVED", closed: "1" },
-            "closed-sale": { id: "8021", status: "OWNER_APPROVED", closed: "1" }
+            "closed-sale": { id: "8021", status: "OWNER_APPROVED", closed: "1" },
+            // #519: the deal fell through; both mandates are active again and the offer keeps its accepted terms.
+            "sans-suite": { id: "8010", status: "OWNER_APPROVED", fallThrough: "1" }
         };
         var alias = STATES[params.get("state")] || {};
         var id = params.get("id") || alias.id || "8010";
@@ -10043,6 +10310,14 @@
         if (record.status === "OWNER_APPROVED") record.ownerApprovedAt = record.ownerApprovedAt || now - DAY_MS;
         // #520: the deal closed after the owner's approval.
         if (alias.closed === "1") record.closedAt = record.closedAt || now - DAY_MS;
+        // #519: the fall-through records the end (the reason and the optional Précisions) while the offer keeps
+        // its accepted terms; nothing is closed on either mandate.
+        if (alias.fallThrough === "1") {
+            record.closedAt = record.closedAt || now - DAY_MS;
+            record.closeReason = "FALL_THROUGH";
+            record.fallThroughReason = record.fallThroughReason || "FINANCING_DECLINED";
+            record.fallThroughComment = record.fallThroughComment || "La banque a refusé le prêt le 19 décembre.";
+        }
         if (record.status === "OWNER_REFUSED") {
             record.answeredAt = record.answeredAt || now - DAY_MS;
             // The approved `refused` sample is the owner's own refusal; a relayed one keeps the agent's mark.
@@ -10063,7 +10338,10 @@
         function receivedKey() {
             switch (record.status) {
                 // #520: the deal closed on the accepted offer; the offer keeps its accepted status.
-                case "OWNER_APPROVED": return record.closedAt ? "deal-closed" : "approved";
+                // #519: the fall-through keeps it too, with both mandates active again.
+                case "OWNER_APPROVED":
+                    return record.closeReason === "FALL_THROUGH" ? "fall-through"
+                        : record.closedAt ? "deal-closed" : "approved";
                 case "ACCEPTED": return "approved";
                 case "OWNER_REFUSED":
                 case "REJECTED": return "refused";
@@ -10080,7 +10358,7 @@
             "to-send": "to-send", "with-owner": "with-owner", "approved": "approved", "refused": "refused",
             "closed-by-acceptance": "closed", "relay-form": "with-owner", "forward-error": "to-send",
             "to-send-sale": "to-send", "with-owner-sale": "with-owner", "relay-form-sale": "with-owner",
-            "closed": "deal-closed", "closed-sale": "deal-closed", "expired": "expired"
+            "closed": "deal-closed", "closed-sale": "deal-closed", "expired": "expired", "sans-suite": "fall-through"
         };
         var key = stateName ? KEY_OF_STATE[stateName] : receivedKey();
         var relayOpen = params.get("state") === "relay-form" || params.get("state") === "relay-form-sale" ||
@@ -10099,7 +10377,9 @@
             // #520: the offer is still accepted (OWNER_APPROVED); the deal's close is the mandates' and the listing's.
             "deal-closed": ["Acceptée", "success"],
             // #518: the owner did not answer in time; the property can be offered again.
-            "expired": ["Expirée", "warning"]
+            "expired": ["Expirée", "warning"],
+            // #519: the deal fell through; the offer keeps its accepted terms and B has nothing to do.
+            "fall-through": ["Sans suite", "neutral"]
         };
         var tag = TAGS[key];
         var tagEl = $("[data-received-tag]");
@@ -10221,6 +10501,12 @@
             row("Accord du propriétaire", formatDate(record.ownerApprovedAt));
             row("Clôturée le", formatDate(record.closedAt));
         }
+        // #519: the fall-through's declaration, its reason and the optional Précisions (no empty row).
+        if (key === "fall-through") {
+            row("Déclarée le", formatDate(record.closedAt));
+            row("Motif", fallThroughReason(record));
+            if (record.fallThroughComment) row("Précisions", "« " + record.fallThroughComment + " »");
+        }
         dates.hidden = !dates.children.length;
 
         // The state panel: one sentence and the actions left to B. No Accepter, no edit.
@@ -10251,7 +10537,11 @@
             // #520: the deal closed. The offer is still accepted; the mandates and the listing carry the close.
             "deal-closed": ["success", sale ? "Vente conclue" : "Location conclue",
                 "Le mandat d'annonce a été clôturé le " + closedAtText +
-                " et l'annonce retirée du marché."]
+                " et l'annonce retirée du marché."],
+            // #519: the buyer's agent ended the project. Both mandates are active again; B does nothing.
+            "fall-through": ["info", "Sans suite",
+                "L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et l'annonce a " +
+                "retiré la mention Sous offre. Aucune action n'est attendue de votre part."]
         };
         var content = tones[key];
         var isAlert = content[0] !== "in-progress";

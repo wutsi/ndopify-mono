@@ -14,6 +14,7 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_LISTING_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_SUMMARY
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SENT
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import org.junit.jupiter.api.Test
@@ -165,6 +166,26 @@ class MandateOfferViewsTest {
                     modifiedAt = SENT,
                 ),
             ).dateLine,
+        )
+    }
+
+    // #519: the accepted deal fell through.
+    @Test
+    fun `the thread reads Sans suite with its date and reason`() {
+        val row = summaryRow(
+            RENTAL_SUMMARY.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                closedAt = DECIDED,
+                closeReason = OfferCloseReason.FALL_THROUGH,
+                fallThroughReason = OfferFallThroughReason.FINANCING_DECLINED,
+                modifiedAt = SENT,
+            ),
+        )
+
+        assertEquals(MandateRules.Tag("Sans suite", "warning"), row.tag)
+        assertEquals(
+            "Sans suite le ${FORMATTER.date(DECIDED)} · Financement de l'acheteur refusé",
+            row.dateLine,
         )
     }
 
