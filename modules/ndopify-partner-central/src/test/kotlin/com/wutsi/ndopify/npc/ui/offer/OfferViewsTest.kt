@@ -584,4 +584,39 @@ class OfferViewsTest {
     fun `a closed accepted offer does not reoffer`() {
         assertNull(handoff(CLOSED_OFFER, searchActive = true).reofferUrl)
     }
+
+    // #591: the offer page compares the frozen offer with the listing as read now.
+
+    @Test
+    fun `the offer page carries the listing's facts and asks`() {
+        val view = OfferViews.of(RENTAL_OFFER, RENTAL, LOCATIONS, "Sandrine Eboa", FORMATTER)
+
+        val listing = view.listing!!
+        assertEquals(listOf("2 chambres", "Meublé"), listing.facts.map { it.value })
+        assertEquals(
+            listOf("Loyer demandé", "Avance demandée", "Caution demandée", "Durée du bail demandée"),
+            listing.asks.map { it.label },
+        )
+        assertEquals(FORMATTER.money(300_000) + " / mois", listing.asks.first().value)
+        assertEquals("3 mois", listing.asks[1].value)
+        assertEquals("2 mois", listing.asks[2].value)
+        assertEquals("12 mois", listing.asks[3].value)
+        assertEquals("/listings/3012", listing.url)
+    }
+
+    @Test
+    fun `a sale's asks are its price only`() {
+        val view = OfferViews.of(SALE_OFFER, SALE, LOCATIONS, "Patrice Owona", FORMATTER)
+
+        assertEquals(listOf("Prix demandé"), view.listing!!.asks.map { it.label })
+        assertEquals(FORMATTER.money(250_000_000), view.listing!!.asks.single().value)
+    }
+
+    @Test
+    fun `an unreadable listing leaves no listing view`() {
+        val view = OfferViews.of(RENTAL_OFFER, null, emptyMap(), null, FORMATTER)
+
+        assertNull(view.listing)
+        assertEquals("Annonce n° 3012", view.listingTitle)
+    }
 }

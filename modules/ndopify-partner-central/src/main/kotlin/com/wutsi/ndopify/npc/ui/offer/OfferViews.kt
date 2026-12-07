@@ -4,6 +4,8 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
+import com.wutsi.ndopify.npc.ui.listing.PublishedListingViews
+import com.wutsi.ndopify.npc.ui.listing.SpecView
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
@@ -91,6 +93,13 @@ object OfferViews {
             listingId = offer.listingId,
             terms = terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
+            listing = listing?.let {
+                OfferListingView(
+                    facts = PublishedListingViews.facts(it, formatter),
+                    asks = listingAsks(it, formatter),
+                    url = "/listings/${it.id}",
+                )
+            },
             price = OfferRules.price(offer.price, formatter),
             createdAt = formatter.date(offer.createdAt),
             customerName = customerName,
@@ -286,6 +295,29 @@ object OfferViews {
             listingId = listing.id,
             linked = true,
             askedPrice = price,
+        )
+    }
+
+    /**
+     * The listing's asking figures as the offer page compares them (#591): the price every time, then a rental's
+     * advance, caution and lease term — each omitted when the listing doesn't state it, a sale's never invented.
+     * These are the listing's current figures; the offer's frozen terms stay authoritative.
+     */
+    internal fun listingAsks(listing: Listing, formatter: TenantFormatter): List<SpecView> {
+        fun asked(label: String, amount: Long): SpecView = SpecView(
+            label,
+            OfferRules.price(Money(amount, listing.currencyCode, listing.pricePeriodicityType), formatter),
+        )
+        if (FindPropertyRules.isSale(listing.listingType)) {
+            return listOfNotNull(listing.price.takeIf { it > 0 }?.let { asked("Prix demandé", it) })
+        }
+        return listOfNotNull(
+            listing.price.takeIf { it > 0 }?.let { asked("Loyer demandé", it) },
+            listing.advanceRent?.let { SpecView("Avance demandée", if (it > 0) "$it mois" else "Pas d'avance") },
+            listing.securityDeposit?.let {
+                SpecView("Caution demandée", if (it > 0) "$it mois" else "Pas de caution")
+            },
+            listing.leaseTerm?.let { SpecView("Durée du bail demandée", "$it mois") },
         )
     }
 
