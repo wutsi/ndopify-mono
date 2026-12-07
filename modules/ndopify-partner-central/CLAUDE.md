@@ -197,8 +197,8 @@ One line per area; the behaviour is in the controller's KDoc, its tests and the 
 | `/mandates/{id}/visits` | `MandateVisitController` | Schedule a visit of an accepted match |
 | `/mandates/{id}/documents/**` | `MandateDocumentController` | Mandate documents, their pages and preview |
 | `/mandates/{id}/matches/{matchId}/*` | `MatchController` | Propose, resend or dismiss a match |
-| `/mandates/{id}/offers/**`, `/offers/{id}` | `OfferController` | Draft, send, forward, transmit, relay, withdraw, close or delete an offer |
-| `/mandates/{id}/offers-received/{offerId}` | `ReceivedOfferController` | A listing mandate's received offer: transmit to the owner, relay his refusal |
+| `/mandates/{id}/offers/**`, `/offers/{id}` | `OfferController` | Draft, send, forward, transmit, relay, withdraw, close, declare sans suite or delete an offer |
+| `/mandates/{id}/offers-received/{offerId}` | `ReceivedOfferController` | A listing mandate's received offer: transmit to the owner, relay his refusal, read a fall-through |
 | `POST /mandates/{id}/listing`, `/listings/{id}` | `ListingController` | Create a listing; its checklist and verification |
 | `/listings/{id}/{section}` | `ListingSectionController` | One checklist section (`location`, `gps`, `property`, `amenities`, `terms`, `remarks`) |
 | `/listings/{id}/photos` | `ListingPhotoController` | Listing photos |
