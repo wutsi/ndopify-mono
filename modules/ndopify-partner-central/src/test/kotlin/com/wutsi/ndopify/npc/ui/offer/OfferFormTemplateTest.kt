@@ -200,10 +200,9 @@ class OfferFormTemplateTest {
         assertEquals("12", page.selectFirst("select#leaseTerm option[selected]")?.attr("value"))
         assertEquals("FCFA / mois", plain(page.selectFirst(".input-unit__suffix")))
 
-        val reference = plain(page.selectFirst("[data-offer-reference]"))!!
-        assertTrue(reference.contains("Appartement · 2 chambres"))
-        assertTrue(reference.contains("Loyer demandé"))
-        assertTrue(reference.contains(norm(MandateLabels.formatNumber(300_000))))
+        assertEquals("Le bien", page.selectFirst("h2.offer-form__section-title")?.text())
+        assertTrue(plain(page.selectFirst(".offer-form__section-value"))!!.contains("Appartement · 2 chambres"))
+        assertNull(page.selectFirst("[data-offer-reference]"))
         assertNull(page.selectFirst("[data-offer-fixed]"))
         assertNull(page.selectFirst("select#matchId"))
     }
@@ -224,7 +223,38 @@ class OfferFormTemplateTest {
         assertEquals(MandateLabels.formatNumber(250_000_000), page.selectFirst("input#price")?.attr("value"))
         assertNull(page.selectFirst("#rent"))
         assertEquals("FCFA", plain(page.selectFirst("input#price + .input-unit__suffix")))
-        assertTrue(plain(page.selectFirst("[data-offer-reference]"))!!.contains("Prix demandé"))
+        assertEquals("Demandé : 250 000 000 FCFA", plain(page.selectFirst("#priceSale-ask")))
+        assertNull(page.selectFirst("#advanceRent-ask"))
+        assertNull(page.selectFirst("#rent-ask"))
+        assertTrue(page.selectFirst("#priceSale-delta")!!.hasAttr("hidden"))
+    }
+
+    @Test
+    fun `the form titles its sections and shows each ask`() {
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        assertEquals("Le bien", page.selectFirst("h2.offer-form__section-title")?.text())
+        assertEquals("Conditions de la location", page.selectFirst("fieldset legend")?.text())
+        assertEquals("Documents", page.selectFirst("#offer-documents legend")?.text())
+        assertEquals("Demandé : 300 000 FCFA / mois", plain(page.selectFirst("#rent-ask")))
+        assertEquals("Demandé : 3 mois", plain(page.selectFirst("#advanceRent-ask")))
+        assertEquals("Demandé : 2 mois", plain(page.selectFirst("#securityDeposit-ask")))
+        assertEquals("Demandé : 12 mois", plain(page.selectFirst("#leaseTerm-ask")))
+        assertNull(page.selectFirst("[data-offer-reference]"))
+        assertFalse(page.text().contains("Un brouillon garde ces conditions"))
+        assertEquals("300000", page.selectFirst("input#rent")?.attr("data-price-ask"))
+        assertEquals(" / mois", page.selectFirst("input#rent")?.attr("data-price-period"))
+        assertTrue(page.selectFirst("#rent-delta")!!.hasAttr("hidden"))
+    }
+
+    @Test
+    fun `the form's delta is below the asking rent on an edit`() {
+        val page = render(get("/mandates/204/offers/8002/edit"))
+
+        val delta = page.selectFirst("#rent-delta")!!
+        assertFalse(delta.hasAttr("hidden"))
+        assertEquals("-65K FCFA / mois", plain(delta))
+        assertTrue(delta.hasClass("field__delta--below"))
     }
 
     @Test
@@ -369,7 +399,7 @@ class OfferFormTemplateTest {
         assertEquals("Modifier l'offre n° OFF-2026-000042 — Ndopify Partner Central", page.title())
         assertEquals("Modifier l'offre n° OFF-2026-000042", page.selectFirst("h1")?.text())
         assertEquals("4", page.selectFirst("input[name=version]")?.attr("value"))
-        assertNotNull(page.selectFirst("[data-offer-reference]"))
+        assertNull(page.selectFirst("[data-offer-reference]"))
         assertNull(page.selectFirst("[data-offer-fixed]"))
         assertNull(page.selectFirst("select#matchId"))
         assertEquals(MandateLabels.formatNumber(235_000), page.selectFirst("input#rent")?.attr("value"))
@@ -424,7 +454,7 @@ class OfferFormTemplateTest {
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))
 
         assertEquals("EUR / mois", plain(page.selectFirst(".input-unit__suffix")))
-        assertTrue(plain(page.selectFirst("[data-offer-reference]"))!!.contains(norm(formatterEur.money(300_000) + " / mois")))
+        assertTrue(plain(page.selectFirst("#rent-ask"))!!.contains(norm(formatterEur.money(300_000) + " / mois")))
         assertFalse(page.text().contains("FCFA"))
     }
 
