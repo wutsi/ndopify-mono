@@ -151,6 +151,26 @@ class OfferViewsTest {
     }
 
     @Test
+    fun `a listing that states no advance, deposit or lease term asks none of them`() {
+        val listing = RENTAL.copy(advanceRent = null, securityDeposit = null, leaseTerm = null)
+        val property = OfferViews.property(listing, LOCATIONS, FORMATTER)
+        val view = OfferViews.of(RENTAL_OFFER, listing, LOCATIONS, null, FORMATTER)
+
+        assertNull(property.askedAdvance)
+        assertNull(property.askedDeposit)
+        assertNull(property.askedLeaseTerm)
+        assertEquals(listOf("Loyer demandé"), view.listing!!.asks.map { it.label })
+    }
+
+    @Test
+    fun `a zero advance or caution asks for none`() {
+        val property = OfferViews.property(RENTAL.copy(advanceRent = 0, securityDeposit = 0), LOCATIONS, FORMATTER)
+
+        assertEquals("Pas d'avance", property.askedAdvance)
+        assertEquals("Pas de caution", property.askedDeposit)
+    }
+
+    @Test
     fun `the delta is signed, compact and tenant-formatted`() {
         assertEquals(
             OfferPriceDeltaView("-65K FCFA / mois", "below"),
