@@ -10,7 +10,7 @@
 
 **Spec:** https://github.com/wutsi/ndopify-mono/issues/253
 
-**Design record (epic roadmap):** [`docs/superpowers/plans/2026-11-22-v2-property-sales.md`](https://github.com/wutsi/ndopify-mono/blob/main/docs/superpowers/plans/2026-11-22-v2-property-sales.md) — *Story 1*. Where this plan and the epic's open questions differ, the story's grooming decisions (2026-11-22) win: *Just looking* dropped, one purchase floor, `MovingPeriod` reused, financing not a dispatch input, land documents optional and land-only, no tenant feature flag.
+**Design record (epic roadmap):** [`docs/superpowers/plans/2026-11-22-v2-property-sales.md`](https://github.com/wutsi/ndopify-mono/blob/design/docs/superpowers/plans/2026-11-22-v2-property-sales.md) — *Story 1*. Where this plan and the epic's open questions differ, the story's grooming decisions (2026-11-22) win: *Just looking* dropped, one purchase floor, `MovingPeriod` reused, financing not a dispatch input, land documents optional and land-only, no tenant feature flag.
 
 **Approved prototype (the baseline to port, not to design again):**
 - `modules/ndopify-partner-central/src/main/html/v2/find-property.html`

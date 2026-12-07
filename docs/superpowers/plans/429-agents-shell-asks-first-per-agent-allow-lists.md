@@ -1145,7 +1145,7 @@ Insert after the paragraph that ends "…governed by the prototype process (`UX-
 ## What each agent may run
 
 OpenCode asks before every shell command unless an allow rule grants it. Every agent gets one shared read-only list,
-defined once in [`opencode.jsonc`](../opencode.jsonc) — inspection verbs such as `grep`, `head`, `cat`, `sed`, `find`
+defined once in [`opencode.jsonc`](https://github.com/wutsi/ndopify-mono/blob/main/opencode.jsonc) — inspection verbs such as `grep`, `head`, `cat`, `sed`, `find`
 and `jq`. The agent-specific allow-list lives in the agent's frontmatter for the five named agents; the primary
 orchestrator and its `general` child get their read-only rules in `opencode.jsonc`. A compound command is checked one
 subcommand at a time, so a chain runs only when every part is allowed; `cd` is allowed because it only sets the next

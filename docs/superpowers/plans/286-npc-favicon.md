@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - `modules/ndopify-partner-central` only: no `ndopify-dto`, `ndopify-web-core`, `ndopify-server`, `ndopify-web` or `ndopify-esignature` change; no database, `application*.yml`, new dependency or new Maven plugin.
-- **The approved prototype is the baseline.** This plan ports it; it does not design anything. The three head lines are exactly the sheet's `<pre>` ([`favicon.html`](../../../modules/ndopify-partner-central/src/main/html/favicon.html), *Les fichiers livrés et les lignes du head*). Do not edit `src/main/html/`: it is the approved prototype, already committed with this plan.
+- **The approved prototype is the baseline.** This plan ports it; it does not design anything. The three head lines are exactly the sheet's `<pre>` ([`favicon.html`](https://github.com/wutsi/ndopify-mono/blob/main/modules/ndopify-partner-central/src/main/html/favicon.html), *Les fichiers livrés et les lignes du head*). Do not edit `src/main/html/`: it is the approved prototype, already committed with this plan.
 - The supplied source is the story attachment, 500×500 PNG: opaque white square, `#1d7edf` disc with a ~7 px white margin (visual radius 243 px), black chevron with bounds x 71–428, y 121–279. Its SHA-256:
   `97b45e25e493ef84beb3291fcf4024795870cc1dccff8e7ccb2a9ac11a5b3994`.
 - **Transparent, no background.** Every delivered file keeps the disc and the chevron and has alpha 0 outside the disc — no opaque white square, no full-bleed tile, no halo. The cut is at radius **236 px** of the 500 px source (~97 % of the disc's 243 px visual radius), which falls inside the disc's antialiased edge so no white fringe survives on a dark tab. The disc is not resized, recoloured or redrawn.

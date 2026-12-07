@@ -204,7 +204,7 @@ and the critique findings of UX-4`.
 
 - [x] **Step 4: Add the rulebook line to the workflow page**
 
-After the sentence ending `[CONTRIBUTING.md](../CONTRIBUTING.md) lists them.`, add:
+After the sentence ending `[CONTRIBUTING.md](https://github.com/wutsi/ndopify-mono/blob/main/CONTRIBUTING.md) lists them.`, add:
 
 ```markdown
 Their output is governed by the prototype process (`UX-1`–`UX-5`) in

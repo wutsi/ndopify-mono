@@ -10,7 +10,7 @@
 
 **Spec:** https://github.com/wutsi/ndopify-mono/issues/256
 
-**Design record (epic roadmap):** [`docs/superpowers/plans/2026-11-22-v2-property-sales.md`](https://github.com/wutsi/ndopify-mono/blob/main/docs/superpowers/plans/2026-11-22-v2-property-sales.md) — *Story 8*.
+**Design record (epic roadmap):** [`docs/superpowers/plans/2026-11-22-v2-property-sales.md`](https://github.com/wutsi/ndopify-mono/blob/design/docs/superpowers/plans/2026-11-22-v2-property-sales.md) — *Story 8*.
 
 **Approved prototype (the baseline to port in Task 3, not to design again):**
 - `modules/ndopify-partner-central/src/main/html/v2/mandate.html`
