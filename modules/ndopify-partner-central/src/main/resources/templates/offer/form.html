@@ -336,8 +336,8 @@
                         </div>
                         <div class="assignments__empty" th:if="${#lists.isEmpty(documents)}"
                              data-offer-no-documents>
-                            <p>Aucun document dans ce mandat. Vous pouvez enregistrer l'offre sans document : votre
-                                client présentera ses justificatifs au propriétaire.</p>
+                            <p>Aucun document dans ce mandat : vous pouvez enregistrer l'offre, votre client présentera ses justificatifs
+                                au propriétaire.</p>
                         </div>
                         <p class="field__hint" id="offer-documents-cap" th:unless="${#lists.isEmpty(documents)}">Cinq
                             documents au plus peuvent être annoncés.</p>

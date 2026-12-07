@@ -637,9 +637,9 @@ class MandateDocumentTemplateTest {
         val page = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID"))
         val reading = page.selectFirst("[data-document-reading]")!!
 
-        assertTrue(
-            reading.selectFirst("[data-reading-empty]")!!.text().replace('\u00A0', ' ')
-                .startsWith("Aucune donnée n'a été lue sur ce document. Vérifiez la pièce elle-même : elle reste consultable."),
+        assertEquals(
+            "Aucune donnée lue : vérifiez la pièce, qui reste consultable.",
+            reading.selectFirst("[data-reading-empty]")!!.text().replace('\u00A0', ' '),
         )
         assertNull(reading.selectFirst(".doc-data"))
         assertEquals("Analysé", page.selectFirst("[data-document-status]")?.text()?.replace("Statut : ", ""))

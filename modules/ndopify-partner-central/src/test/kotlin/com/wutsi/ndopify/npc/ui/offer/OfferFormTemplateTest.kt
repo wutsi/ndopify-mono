@@ -253,8 +253,7 @@ class OfferFormTemplateTest {
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))
 
         assertEquals(
-            "Aucun document dans ce mandat. Vous pouvez enregistrer l'offre sans document : votre client " +
-                "présentera ses justificatifs au propriétaire.",
+            "Aucun document dans ce mandat : vous pouvez enregistrer l'offre, votre client présentera ses justificatifs au propriétaire.",
             plain(page.selectFirst("[data-offer-no-documents]")),
         )
         assertEquals(0, page.select("input[name=documentIds]").size)
