@@ -170,6 +170,26 @@ class CheckAgentsTest(unittest.TestCase):
         )
         self.assertEqual([], self.findings())
 
+    def test_root_doc_one_byte_over_budget(self):
+        self.write("CLAUDE.md", "x" * 12_001)
+        self.assertTrue(any("CLAUDE.md" in f and "12,000 B" in f for f in self.findings()))
+
+    def test_root_doc_at_budget(self):
+        self.write("CLAUDE.md", "x" * 12_000)
+        self.assertEqual([], self.findings())
+
+    def test_module_doc_over_budget(self):
+        self.write("modules/ndopify-server/CLAUDE.md", "x" * 16_001)
+        self.assertTrue(any("ndopify-server/CLAUDE.md" in f and "16,000 B" in f for f in self.findings()))
+
+    def test_module_doc_at_budget(self):
+        self.write("modules/ndopify-server/CLAUDE.md", "x" * 16_000)
+        self.assertEqual([], self.findings())
+
+    def test_small_module_doc_over_its_budget(self):
+        self.write("modules/ndopify-web-core/CLAUDE.md", "x" * 4_001)
+        self.assertTrue(any("ndopify-web-core/CLAUDE.md" in f and "4,000 B" in f for f in self.findings()))
+
     def test_repository_is_clean(self):
         self.assertEqual([], check_agents.main(REPO))
 

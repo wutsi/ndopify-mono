@@ -23,6 +23,10 @@ ROUND = re.compile(r"Round\s+([^—\n]+?)\s+—\s+(Approved|Changes requested)")
 ROUND_ASCII = re.compile(r"Round\s+[^—\n]+\s+-\s+(?:Approved|Changes requested)")
 FIXER = re.compile(r"\s*\((?:author|reviewer)(?:\|(?:author|reviewer))?\)")
 CONFLICT_PASS = re.compile(r"Conflict-Pass:\s*(\S+)")
+DOC_BUDGET = 12_000
+MODULE_BUDGET = 16_000
+SMALL_MODULE_BUDGET = 4_000
+SMALL_MODULES = {"ndopify-web-core", "ndopify-dto"}
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -370,6 +374,28 @@ def check_no_force_push(root: Path) -> list[str]:
     return findings
 
 
+def check_doc_sizes(root: Path) -> list[str]:
+    """Every instruction file stays within its byte budget (DOC-7): bytes are what a session pays for it.
+
+    `AGENTS.md` is a symlink to the root file and is never measured on its own. A file that does not exist is not a
+    finding; a module under `SMALL_MODULES` has the smaller budget.
+    """
+    findings = []
+    for path in [root / "CLAUDE.md"] + sorted(root.glob("modules/*/CLAUDE.md")):
+        if not path.exists():
+            continue
+        size = path.stat().st_size
+        if path == root / "CLAUDE.md":
+            budget = DOC_BUDGET
+        elif path.parent.name in SMALL_MODULES:
+            budget = SMALL_MODULE_BUDGET
+        else:
+            budget = MODULE_BUDGET
+        if size > budget:
+            findings.append(f"{_rel(path, root)}: {size:,} B exceeds its {budget:,} B budget (DOC-7)")
+    return findings
+
+
 def main(root: Path) -> list[str]:
     root = Path(root)
     findings: list[str] = []
@@ -384,6 +410,7 @@ def main(root: Path) -> list[str]:
         check_models,
         check_no_model_in_agents,
         check_no_force_push,
+        check_doc_sizes,
     ):
         findings.extend(check(root))
     return findings
