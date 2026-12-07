@@ -743,6 +743,9 @@ and `ndopify-web-core` release to GitHub Packages, and each module has its own `
 tracking-server exists yet; do not scaffold one.
 ```
 
+Also, in the file's *Repository Layout* section, change `- modules/<module>/ — the six modules above.` to
+`- modules/<module>/ — the seven modules above.` The two changes together leave the file at 11,991 bytes.
+
 - [ ] **Step 5: Update the project profile**
 
 Under `tracker.story_title.prefixes`, add:
