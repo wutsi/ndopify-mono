@@ -73,30 +73,32 @@ Every comment you write says that you wrote it and with which model. Use the mod
 
 ## Story tracker
 
-A story is an issue of the current repository on its GitHub project board. Resolve the board and its ids — never
-hardcode them:
+A story is an issue of the current repository on its GitHub project board. Read the issue over REST and the board once,
+through the shared snapshot (GHB-1, GHB-2). `gh-board.sh` is the only board reader — never run `gh project list`,
+`item-list` or `field-list` yourself:
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh issue view <id> --json number,title,body,projectItems
-gh project list --owner <owner> --format json
-gh project item-list <project-number> --owner <owner> --limit 1000 --format json \
-  --jq '.items[] | select(.content.number==<id>) | {id, status}'
-gh project field-list <project-number> --owner <owner> --format json
+gh api repos/<owner>/<repo>/issues/<id>
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
+bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
 ```
 
-If the board is not owned by the repository owner, also try `gh project list --owner @me --format json`. If there is
-no board, or more than one, stop and ask. The deployer needs the options for `tracker.statuses.review`,
-`tracker.statuses.deploying` and `tracker.statuses.in_testing`; a board without an equivalent for any of them is a
-stop-and-ask.
+The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
+after that is one `snapshot <tracker.project> --refresh`, then a stop and ask. Keep the project id, item id, Status
+field id, and the option ids for `tracker.statuses.review`, `tracker.statuses.deploying` and
+`tracker.statuses.in_testing`; a board without an equivalent for any of them is a stop-and-ask. On a rate-limit error
+follow GHB-3: one wait for the reset, one retry, then stop and report.
 
-- Read: `gh issue view <id> --comments`
+- Read: `gh api repos/<owner>/<repo>/issues/<id>/comments --paginate`
 - Close: `gh issue close <id> --comment "<text>"`
 - Set a status:
 
   ```bash
   gh project item-edit --project-id <project-id> --id <item-id> \
     --field-id <status-field-id> --single-select-option-id <option-id>
+  bash .claude/scripts/gh-board.sh clear
   ```
 
 ## 1. Gate
@@ -107,12 +109,14 @@ Resolve the PR, its story and the board:
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh pr view <pr> --json number,title,body,state,headRefName,baseRefName,mergeCommit,files,reviews,mergeable,mergeStateStatus
-gh issue view <id> --comments
+gh api repos/<owner>/<repo>/pulls/<pr>
+gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate
+gh api repos/<owner>/<repo>/pulls/<pr>/reviews --paginate
+gh api repos/<owner>/<repo>/issues/<pr>/comments --paginate
 ```
 
-The story id is the profile's `repository.story_ref` in the PR body; read it with `gh issue view <id> --comments` and
-resolve the plan it links. Fetch `origin <design.branch>` and read the plan (and any spec it links) by path with
+The story id is the profile's `repository.story_ref` in the PR body; read it with
+`gh api repos/<owner>/<repo>/issues/<id>/comments --paginate` and resolve the plan it links. Fetch `origin <design.branch>` and read the plan (and any spec it links) by path with
 `git show origin/<design.branch>:<path>`; a plan absent from the branch is a stop before the merge. Resolve the board
 from the story (*Story tracker*). The story must be in `tracker.statuses.review`; a story in
 `tracker.statuses.deploying` here has an unmerged PR, so the status and the merge disagree — a stop. A story in
@@ -155,7 +159,7 @@ moved, so the approval stays exact even after the gate's re-read.
 Then read the merge commit:
 
 ```bash
-gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid
+gh api repos/<owner>/<repo>/pulls/<pr> --jq .merge_commit_sha
 ```
 
 A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops — except
@@ -274,7 +278,7 @@ Only once every selected run is green. Resolve the story's branch first — a me
 there:
 
 ```bash
-gh pr view <pr> --json headRefName --jq .headRefName
+gh api repos/<owner>/<repo>/pulls/<pr> --jq .head.ref
 ```
 
 1. Close the issue with the PR link and the deployment runs:

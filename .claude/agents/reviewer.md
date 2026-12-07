@@ -68,24 +68,28 @@ plan.
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh pr view <pr> --json number,title,body,state,headRefName,headRepository,baseRefName,reviews,comments,files
+gh api repos/<owner>/<repo>/pulls/<pr>
+gh api repos/<owner>/<repo>/pulls/<pr>/reviews --paginate
+gh api repos/<owner>/<repo>/pulls/<pr>/comments --paginate
+gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate
 gh pr diff <pr>
 ```
 
-The story id is the profile's `repository.story_ref` in the PR body; read it with `gh issue view <id> --comments` and
-resolve the plan it links. Fetch `origin <design.branch>` and read the plan — and any spec its `Spec:` line names — by
-path with `git show origin/<design.branch>:<path>`. Resolve the board from the story, never hardcode ids:
+The story id is the profile's `repository.story_ref` in the PR body; read it with
+`gh api repos/<owner>/<repo>/issues/<id>/comments --paginate` and resolve the plan it links. Fetch
+`origin <design.branch>` and read the plan — and any spec its `Spec:` line names — by path with
+`git show origin/<design.branch>:<path>`. Resolve the board once, through the shared snapshot (GHB-1). `gh-board.sh`
+is the only board reader — never run `gh project list`, `item-list` or `field-list` yourself:
 
 ```bash
-gh project list --owner <owner> --format json
-gh project item-list <project-number> --owner <owner> --limit 1000 --format json \
-  --jq '.items[] | select(.content.number==<id>) | {id, status}'
-gh project field-list <project-number> --owner <owner> --format json
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
 ```
 
-If the board is not owned by the repository owner, also try `gh project list --owner @me --format json`. If there is
-no board, or more than one, stop and ask. The reviewer only reads the status to check the precondition; it never
-moves the story: the story stays in `tracker.statuses.review` until the merge step moves it.
+The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
+after that is one `snapshot <tracker.project> --refresh`, then a stop and ask. On a rate-limit error follow GHB-3: one
+wait for the reset, one retry, then stop and report. The reviewer only reads the status to check the precondition; it
+never moves the story: the story stays in `tracker.statuses.review` until the merge step moves it.
 
 ## Attribution
 
@@ -116,7 +120,8 @@ A **round** is one review pass. The review body starts with `Round <n>` (1–3) 
 for findings (followed by the fixer, `(author)` or `(reviewer)`) or `— Approved`. Keep that prefix exact: the merge
 step reads it.
 
-On a re-run, resume from the PR's reviews (`gh pr view <pr> --json reviews`): the last round, its fixer, whether its
+On a re-run, resume from the PR's reviews (`gh api repos/<owner>/<repo>/pulls/<pr>/reviews`): the last round, its
+fixer, whether its
 findings were addressed (commits after it, replies in its comment threads, a PR comment quoting their anchors), and
 whether it approved the current head. An approval of the head, with its checks green, means the work is done. A
 `Round n — Changes requested (reviewer)` on the head with nothing pushed since resumes the resolve, not a new review.

@@ -15,7 +15,8 @@ git yourself.
 the pull request.
 
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
-`MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
+`MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference documents it lists under
+`references` — notably the GitHub API budget (`GHB-*`). Their rules win. The profile
 supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_branch`. If the profile is missing or its
 `platform` is not `github`, stop and ask. Never hardcode a board, a field id, a status label or a branch.
 
@@ -100,16 +101,18 @@ instead and report `OUTCOME: staged` with `PR` and `STATUS: <tracker.statuses.re
 routing, the review rounds and the gates are the same. A pull request already merged under `--to-review` is reported
 the same way, staged, without dispatching anyone.
 
-Read the story's status and its pull request:
+Read the story's status once, through the shared board snapshot (GHB-1), and the issue and pull request over REST
+(GHB-2):
 
 ```bash
-gh issue view <id> --json projectItems --jq '.projectItems[].status.name'
-gh pr list --state all --search "<repository.story_ref with the id> in:body" \
-  --json number,state,mergedAt
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh status <id>
+gh api -X GET search/issues -f q='repo:<owner>/<repo> is:pr "<repository.story_ref with the id>" in:body' \
+  --jq '.items[] | {number, state, merged_at}'
 gh api repos/<owner>/<repo>/pulls/<pr>/reviews --jq '.[-1] | {body, commit_id, submitted_at}'
-gh pr view <pr> --json headRefOid,comments \
-  --jq '{head: .headRefOid,
-         handoff: ([.comments[] | select(.body | contains("ai-agent: deployer"))] | last | {body, createdAt})}'
+gh api repos/<owner>/<repo>/pulls/<pr> --jq .head.sha
+gh api repos/<owner>/<repo>/issues/<pr>/comments --paginate \
+  --jq '[.[] | select(.body | contains("ai-agent: deployer"))] | last | {body, createdAt: .created_at}'
 ```
 
 A deployer handoff is the newest PR comment carrying the deployer's footer. It wins over a review only when its
@@ -122,7 +125,7 @@ several pull requests, stop and ask.
 Route on the latest review's body and `commit_id`: `<Round n|Final> — Approved` on the head → deployer; `Final —
 Changes requested` → stop, the cap is reached; `Round n — Changes requested (reviewer)` on the head → reviewer;
 `Round n — Changes requested (author)` on the head → developer; any other review whose head has moved since → reviewer.
-The head is `gh pr view <pr> --json headRefOid --jq .headRefOid`.
+The head is `gh api repos/<owner>/<repo>/pulls/<pr> --jq .head.sha`.
 
 Resolve the start point in this order; the first row that matches wins:
 

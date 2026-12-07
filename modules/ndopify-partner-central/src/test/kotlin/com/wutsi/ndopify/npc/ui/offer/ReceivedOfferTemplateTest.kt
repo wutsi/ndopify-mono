@@ -159,10 +159,9 @@ class ReceivedOfferTemplateTest {
         assertEquals("post", transmit.attr("method"))
         assertEquals("/mandates/203/offers-received/8002/transmit", transmit.attr("action"))
         assertEquals("4", transmit.selectFirst("input[type=hidden][name=version]")?.attr("value"))
-        assertEquals(
-            "/mandates/203/offers-received/8002?relay=1#relay-title",
-            panel.selectFirst("a[data-received-relay-open]")?.attr("href"),
-        )
+        assertNull(panel.selectFirst("a[data-received-relay-open]"))
+        assertNull(panel.selectFirst(".btn--danger"))
+        assertEquals(listOf("Transmettre au propriétaire"), panel.select(".mandate-panel__actions .btn").map { it.text() })
         assertFalse(page.text().contains("Accepter"))
         assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
 
@@ -171,6 +170,52 @@ class ReceivedOfferTemplateTest {
         assertTrue(plain(sheet)!!.contains("Ariane Tchouta"))
         assertTrue(plain(page)!!.contains(TenantFixtures.FORMATTER.money(235_000).replace('\u00a0', ' ') + " / mois"))
         assertTrue(plain(sheet)!!.contains("L'original est présenté en main propre."))
+    }
+
+    @Test
+    fun `the refusal is the page's last section, in the danger zone`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val zone = page.selectFirst("section[data-received-danger]")!!
+        assertTrue(zone.hasClass("mandate-close"))
+        assertEquals("relay-title", zone.attr("aria-labelledby"))
+        assertEquals("Déclarer le refus de mon client", zone.selectFirst("h2#relay-title")?.text())
+        assertEquals(
+            "Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.",
+            plain(zone.selectFirst("p")),
+        )
+        val link = zone.selectFirst(".mandate-close__buttons a[data-received-relay-open]")!!
+        assertEquals("/mandates/203/offers-received/8002?relay=1#relay-title", link.attr("href"))
+        assertEquals("Mon client refuse", link.text())
+        assertTrue(link.hasClass("btn--danger"))
+        assertNull(zone.selectFirst("form"))
+        assertNull(zone.nextElementSibling())
+        assertEquals(1, page.select("#relay-title").size)
+    }
+
+    @Test
+    fun `the relay form opens in the danger zone under the kept heading`() {
+        val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
+
+        val zone = page.selectFirst("section[data-received-danger]")!!
+        assertEquals("relay-title", zone.attr("aria-labelledby"))
+        assertEquals("Déclarer le refus de mon client", zone.selectFirst("h2#relay-title")?.text())
+        assertNull(zone.selectFirst("a[data-received-relay-open]"))
+        val form = zone.selectFirst("form[data-received-relay-form]")!!
+        assertEquals("/mandates/203/offers-received/8002/relay-refusal", form.attr("action"))
+        assertEquals(1, page.select("#relay-title").size)
+    }
+
+    @Test
+    fun `an offer B may not relay has no danger zone, even with relay=1`() {
+        doReturn(withAgent.copy(status = OfferStatus.OWNER_APPROVED, transmittedAt = OfferFixtures.DECIDED))
+            .whenever(offerClient).get(8002)
+
+        val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
+
+        assertNull(page.selectFirst("section[data-received-danger]"))
+        assertNull(page.selectFirst("form[data-received-relay-form]"))
+        assertNull(page.selectFirst("a[data-received-relay-open]"))
     }
 
     @Test
@@ -184,6 +229,7 @@ class ReceivedOfferTemplateTest {
         assertNull(toSend.selectFirst("form[data-received-transmit]"))
         assertNull(toSend.selectFirst("a[data-received-relay-open]"))
         assertNull(toSend.selectFirst("form[data-received-relay-form]"))
+        assertNull(toSend.selectFirst("section[data-received-danger]"))
 
         doReturn(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
             .whenever(offerClient).get(8002)
@@ -191,6 +237,7 @@ class ReceivedOfferTemplateTest {
         assertEquals("Chez votre propriétaire", withOwner.selectFirst("[data-received-state] h2")?.text())
         assertNull(withOwner.selectFirst("form[data-received-transmit]"))
         assertNull(withOwner.selectFirst("a[data-received-relay-open]"))
+        assertNull(withOwner.selectFirst("section[data-received-danger]"))
     }
 
     @Test
@@ -320,7 +367,8 @@ class ReceivedOfferTemplateTest {
     @Test
     fun `the relay form has the four reasons and 1 000 characters`() {
         val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
-        val form = page.selectFirst("form[data-received-relay-form]")!!
+        val zone = page.selectFirst("section[data-received-danger]")!!
+        val form = zone.selectFirst("form[data-received-relay-form]")!!
 
         assertEquals("/mandates/203/offers-received/8002/relay-refusal", form.attr("action"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
@@ -360,17 +408,19 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `with the owner only the refusal is offered`() {
+    fun `with the owner the alert keeps no action and the danger zone holds the refusal`() {
         doReturn(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
             .whenever(offerClient).get(8002)
 
         val page = render(get("/mandates/203/offers-received/8002"))
 
-        assertEquals("Chez votre propriétaire", page.selectFirst("[data-received-state] h2")?.text())
-        assertNull(page.selectFirst("form[data-received-transmit]"))
+        val state = page.selectFirst("[data-received-state]")!!
+        assertEquals("Chez votre propriétaire", state.selectFirst("h2")?.text())
+        assertNull(state.selectFirst("a[data-received-relay-open]"))
+        assertNull(state.selectFirst(".btn--danger"))
         assertEquals(
             "/mandates/203/offers-received/8002?relay=1#relay-title",
-            page.selectFirst("a[data-received-relay-open]")?.attr("href"),
+            page.selectFirst("section[data-received-danger] a[data-received-relay-open]")?.attr("href"),
         )
     }
 
@@ -414,9 +464,11 @@ class ReceivedOfferTemplateTest {
             listOf("Délai dépassé le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
             rows(state),
         )
+        assertNull(state.selectFirst("a[data-received-relay-open]"))
+        assertNull(state.selectFirst(".btn--danger"))
         assertEquals(
             "/mandates/203/offers-received/8002?relay=1#relay-title",
-            state.selectFirst("a[data-received-relay-open]")?.attr("href"),
+            page.selectFirst("section[data-received-danger] a[data-received-relay-open]")?.attr("href"),
         )
         assertNull(page.selectFirst("form[data-received-transmit]"))
     }
@@ -485,6 +537,7 @@ class ReceivedOfferTemplateTest {
             page.select("[data-received-signatures] article.signature h3").map { it.text() },
         )
         assertNull(page.selectFirst("form[data-received-transmit]"))
+        assertNull(page.selectFirst("section[data-received-danger]"))
     }
 
     @Test
@@ -516,6 +569,7 @@ class ReceivedOfferTemplateTest {
             ),
             rows(page.selectFirst("[data-received-dates]")!!),
         )
+        assertNull(page.selectFirst("section[data-received-danger]"))
     }
 
     // #520: the accepted offer closed at its price.
@@ -564,6 +618,7 @@ class ReceivedOfferTemplateTest {
         assertNull(page.selectFirst("form[data-received-transmit]"))
         assertNull(page.selectFirst("a[data-received-relay-open]"))
         assertNull(page.selectFirst("form[data-received-relay-form]"))
+        assertNull(page.selectFirst("section[data-received-danger]"))
     }
 
     // #519: the accepted deal fell through.
@@ -603,6 +658,7 @@ class ReceivedOfferTemplateTest {
         assertNull(page.selectFirst("form[data-received-transmit]"))
         assertNull(page.selectFirst("a[data-received-relay-open]"))
         assertNull(page.selectFirst("form[data-received-relay-form]"))
+        assertNull(page.selectFirst("section[data-received-danger]"))
     }
 
     @Test
