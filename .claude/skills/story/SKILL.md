@@ -82,8 +82,8 @@ handoff (`OUTCOME: handoff`, `NEXT: implement <id>`) reports the findings and th
 ### `merge <pr-number>`
 
 Dispatch `deployer <pr-number>`. Report the deployment outcome, `STATUS`, and the story's removed worktree and local
-branch. The story ends in `tracker.statuses.in_testing`, not Done: the QA and the move to Done are the user's. A red
-deployment leaves the story in `tracker.statuses.review` and the issue open; report the failing run. A branch the
+branch. The story ends in `tracker.statuses.in_testing`, not Done: the QA and the move to Done are the user's. A deployment still red after its restarts leaves the story in `tracker.statuses.review` and the issue open; report
+the failing run and every attempt. A branch the
 deployer could not delete is a block, reported with the branch name — never a done.
 
 A deployer handoff is not a deployment: report `NEXT: review <pr>` (a mechanical conflict resolved — the head moved and

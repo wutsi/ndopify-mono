@@ -135,7 +135,7 @@ and the input of the resource locks.
   lines are kept.
 - **One merge child at most.** A staged pull request is merged by its own `merge <pr-number>` child, dispatched only
   when no other merge child is running. It is not a lane and does not count against the lane cap; a merge child builds
-  nothing locally — the deployer only merges and watches CI. The lanes keep running while a merge does. Merges go in
+  nothing locally — the deployer only merges, watches CI and restarts a failed run (up to twice). The lanes keep running while a merge does. Merges go in
   approval order: a story is dispatched only once its blockers are closed, so its branch already carries them and
   approval order never inverts the queue.
 - **A lane is free again when its child reports `staged`, `done`, `gate` or `blocked`**; a staged story does not
@@ -178,7 +178,7 @@ Lanes: <n> of <cap> — merges: 1 at a time
 Update it after each report **and before stopping on a gate or a block**, including the `Resume:` line: every running
 lane's story and phase, one clause per lane, and the merge queue in order. A re-run reads it first: skip the stories
 already shipped, finish or drop the merge queue, re-check the blockers and the resource locks, and continue from the
-resume point. A queue head left blocked — a red deployment, a refused merge — is re-dispatched as `merge <pr-number>`
+resume point. A queue head left blocked — a deployment still red after its restarts, a refused merge — is re-dispatched as `merge <pr-number>`
 once its cause is fixed. Without a file, start from a fresh snapshot.
 
 ## Dispatch
@@ -239,7 +239,7 @@ NOTES: <one or more lines>
 | merge `done`, `STATUS` is `tracker.statuses.in_testing` | record it, drop it from the merge queue, dispatch the next merge or story |
 | merge `handoff`, `NEXT: review <pr>` — a mechanical conflict resolved, new head | record it, drop the PR from the merge queue, dispatch a lane (`ship <id> --to-review`) for that story when its locks are free: the new head needs a review before it merges |
 | merge `handoff`, `NEXT: implement <id>` — a semantic conflict or the exhausted cap, nothing pushed | record it, drop the PR from the merge queue, dispatch a lane that runs `implement <id>` then `ship <id> --to-review` for that story when its locks are free — the approved head is unchanged, so never dispatch `ship --to-review` alone: it would stage the same PR straight back into the merge queue |
-| merge `blocked` — red deployment, refused merge, surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
+| merge `blocked` — a deployment still red after its restarts, a refused merge, a surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
 | missing, unreadable or no contract block | stop; never guess |
 
 If the harness cannot resume the child session, stop and ask. Never dispatch a new child to answer a gate: the
