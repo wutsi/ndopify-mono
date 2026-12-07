@@ -49,7 +49,8 @@
     are submits (action=sign|refuse|approve) of one POST form carrying the consent box and the frozen offer's hash;
     the links here stand for them and land on the terminal confirmation (#593). esignature.js keeps them aria-disabled
     until the box is ticked (data-consent-scope, data-consent, data-consent-submit); without it, the server answers
-    the role's error. Synthetic data.
+    the role's error. #599: the four buyer-signing sections are plain `form` sections on the page, not `.sign-block`
+    cards; the owner's decision and the signed proof keep their cards. Synthetic data.
 -->
 <body data-page="offer">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -163,13 +164,13 @@
             </section>
 
             <div data-screen-state="buyer-sign" data-default data-title="Offre n° OFF-2026-000042 à signer — Ndopify" data-state-label="Acheteur — à signer — #515">
-                <section class="sign-block" aria-labelledby="buyer-sign-title" data-consent-scope>
+                <section class="form" aria-labelledby="buyer-sign-title" data-consent-scope>
                     <div class="section-head">
                         <h2 class="sign-block__title" id="buyer-sign-title">Votre signature</h2>
                         <span class="status-tag status-tag--warning">À signer</span>
                     </div>
                     <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
-                    <dl class="review review--reference">
+                    <dl class="review signature" aria-label="Votre signature">
                         <div class="review__item">
                             <dt class="review__term">Signataire</dt>
                             <dd class="review__value">Sandrine Eboa</dd>
@@ -203,13 +204,13 @@
             </div>
 
             <div data-screen-state="buyer-sign-sale" data-deal="sale" data-title="Offre n° OFF-2026-000041 à signer — Ndopify" data-state-label="Acheteur — vente, à signer — #515" hidden>
-                <section class="sign-block" aria-labelledby="buyer-sign-sale-title" data-consent-scope>
+                <section class="form" aria-labelledby="buyer-sign-sale-title" data-consent-scope>
                     <div class="section-head">
                         <h2 class="sign-block__title" id="buyer-sign-sale-title">Votre signature</h2>
                         <span class="status-tag status-tag--warning">À signer</span>
                     </div>
                     <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
-                    <dl class="review review--reference">
+                    <dl class="review signature" aria-label="Votre signature">
                         <div class="review__item">
                             <dt class="review__term">Signataire</dt>
                             <dd class="review__value">Patrice Owona</dd>
@@ -315,7 +316,7 @@
             </div>
 
             <div data-screen-state="buyer-sign-error" data-title="Offre non signée — Ndopify" data-state-label="Acheteur — consentement manquant — #515" hidden>
-                <section class="sign-block" aria-labelledby="buyer-sign-error-title" data-consent-scope>
+                <section class="form" aria-labelledby="buyer-sign-error-title" data-consent-scope>
                     <div class="section-head">
                         <h2 class="sign-block__title" id="buyer-sign-error-title">Votre signature</h2>
                         <span class="status-tag status-tag--warning">À signer</span>
@@ -330,7 +331,7 @@
                         </div>
                     </div>
                     <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
-                    <dl class="review review--reference">
+                    <dl class="review signature" aria-label="Votre signature">
                         <div class="review__item">
                             <dt class="review__term">Signataire</dt>
                             <dd class="review__value">Sandrine Eboa</dd>
@@ -362,7 +363,7 @@
             </div>
 
             <div data-screen-state="buyer-refuse-error" data-title="Offre non refusée — Ndopify" data-state-label="Acheteur — refus sans consentement — #515" hidden>
-                <section class="sign-block" aria-labelledby="buyer-refuse-error-title" data-consent-scope>
+                <section class="form" aria-labelledby="buyer-refuse-error-title" data-consent-scope>
                     <div class="section-head">
                         <h2 class="sign-block__title" id="buyer-refuse-error-title">Votre signature</h2>
                         <span class="status-tag status-tag--warning">À signer</span>
@@ -377,7 +378,7 @@
                         </div>
                     </div>
                     <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
-                    <dl class="review review--reference">
+                    <dl class="review signature" aria-label="Votre signature">
                         <div class="review__item">
                             <dt class="review__term">Signataire</dt>
                             <dd class="review__value">Sandrine Eboa</dd>
