@@ -14,6 +14,7 @@ import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
 import com.wutsi.ndopify.offer.server.mapper.OfferMapper
+import com.wutsi.ndopify.platform.qrcode.QrCodes
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.refdata.server.domain.LocationEntity
 import com.wutsi.ndopify.refdata.server.domain.TenantEntity
@@ -21,6 +22,7 @@ import com.wutsi.ndopify.refdata.server.service.LocationService
 import com.wutsi.ndopify.refdata.server.service.TenantFormatter
 import java.time.Clock
 import java.time.LocalDate
+import java.util.Base64
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -105,6 +107,9 @@ class OfferFinalPdfLabelsTest {
         owner: OfferSignatureEntity = this.owner,
         documents: List<OfferDocument> = emptyList(),
     ) = labels.view(offer, listing, buyer, owner, tenant, documents)
+
+    private fun qrDataUri(hash: String): String = "data:image/png;base64," +
+        Base64.getEncoder().encodeToString(QrCodes.png("https://esign.test/verify/offers/12/$hash"))
 
     @Test
     fun `a rental's terms`() {
@@ -259,10 +264,24 @@ class OfferFinalPdfLabelsTest {
     }
 
     @Test
+    fun `a sale's property prints the asking price and the availability, not the rental conditions`() {
+        val saleListing = listing.copy(listingType = ListingType.SALE, pricePeriodicityType = PeriodicityType.UNKNOWN)
+        val saleOffer = offer.copy(listing = saleListing, pricePeriodicityType = PeriodicityType.UNKNOWN)
+
+        val rows = view(offer = saleOffer, listing = saleListing).property.associate { it.label to it.value }
+
+        assertEquals("250 000 FCFA", rows["Prix demandé"])
+        assertTrue(rows.containsKey("Disponible le"))
+        listOf("Loyer demandé", "Avance", "Caution", "Durée du bail").forEach {
+            assertFalse(rows.containsKey(it), "a sale prints no rental condition: $it")
+        }
+    }
+
+    @Test
     fun `the buyer's and the owner's approvals carry a QR code`() {
         val view = view()
-        assertTrue(view.buyerSignature.qrCodeDataUri!!.startsWith("data:image/png;base64,"))
-        assertTrue(view.ownerSignature.qrCodeDataUri!!.startsWith("data:image/png;base64,"))
+        assertEquals(qrDataUri("b".repeat(64)), view.buyerSignature.qrCodeDataUri)
+        assertEquals(qrDataUri("a".repeat(64)), view.ownerSignature.qrCodeDataUri)
     }
 
     @Test

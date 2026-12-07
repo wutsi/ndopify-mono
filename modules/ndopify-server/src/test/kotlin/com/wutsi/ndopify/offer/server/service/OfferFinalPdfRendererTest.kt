@@ -143,6 +143,14 @@ class OfferFinalPdfRendererTest {
         assertTrue(text.contains("235 000 FCFA / mois"))
         assertTrue(text.contains("Signatures"))
         assertFalse(text.contains("Signatures et preuves"))
+        assertTrue(text.contains("Ndopify"))
+        assertTrue(text.contains("Offre n° OFF-2026-000042"))
+        assertTrue(text.contains("Location"))
+        assertTrue(text.contains("Bulletin de paie"))
+        assertTrue(text.contains("Salaire net : 450 000 FCFA"))
+        assertTrue(text.contains(buyerHash))
+        assertTrue(text.contains(ownerHash))
+        assertTrue(text.contains("ni un contrat de vente"))
         assertEquals(2, images(pdf))
     }
 
