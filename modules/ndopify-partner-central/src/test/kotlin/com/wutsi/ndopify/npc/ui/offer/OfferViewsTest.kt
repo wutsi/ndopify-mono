@@ -531,12 +531,13 @@ class OfferViewsTest {
     }
 
     @Test
-    fun `a closed accepted offer reads closed with both approval dates and no action`() {
+    fun `a closed accepted offer reads closed with its date and no action`() {
         val view = handoff(CLOSED_OFFER, underOffer = true)
 
         assertEquals("closed", view.state)
         assertEquals(MandateRules.Tag("Clôturée", "neutral"), view.tag)
         assertEquals(dateTime(CLOSED), view.closedAt)
+        assertEquals(FORMATTER.date(CLOSED), view.closedOn)
         assertEquals(FORMATTER.date(DECIDED), view.buyerApprovedAt)
         assertEquals(FORMATTER.date(DECIDED), view.ownerApprovedAt)
         assertFalse(view.closeable)

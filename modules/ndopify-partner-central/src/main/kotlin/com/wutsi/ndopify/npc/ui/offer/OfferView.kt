@@ -69,6 +69,8 @@ data class OfferView(
     val closeReasonLabel: String? = null,
     /** "2 déc. 2026 à 10:00"; the closure's date, or the fall-through's declaration date. */
     val closedAt: String? = null,
+    /** "22 déc. 2026"; the deal's close date, a date only; null unless the accepted offer's deal closed. */
+    val closedOn: String? = null,
     /** #519: the accepted deal fell through; the reason's label and A's précisions, null otherwise. */
     val fallThroughReasonLabel: String? = null,
     val fallThroughComment: String? = null,
