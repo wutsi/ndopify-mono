@@ -4623,6 +4623,8 @@
             var dateEl = $("[data-match-offer-date]", item);
             box.hidden = false;
             again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
+            // #557: under offer, no card offers a new one (production's `matched` is APPROVED only).
+            var underOffer = stateOf(id).status === "UNDER_OFFER";
             // #519: the fall-through's ended offer takes the box; the match can take a new offer again.
             var fellThrough = !!fallThroughOffer && String(match.id) === String(fallThroughOffer.matchId);
             var shown = fellThrough ? fallThroughOffer : open || history[0] || null;
@@ -4639,12 +4641,12 @@
                 tag.className = "status-tag status-tag--" + shownTag[1];
                 line.hidden = false;
                 none.hidden = true;
-                again.hidden = !!open && !fellThrough;
+                again.hidden = underOffer || (!!open && !fellThrough);
             } else {
                 line.hidden = true;
                 tag.hidden = true;
                 none.hidden = false;
-                again.hidden = false;
+                again.hidden = underOffer;
             }
             if (!shown) dateEl.hidden = true;
         }

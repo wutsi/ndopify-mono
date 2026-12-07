@@ -615,6 +615,8 @@
                                                 (refused, expired, withdrawn) keeps its number and badge and offers
                                                 "Faire une offre" again. A non-accepted match has no box, and none
                                                 shows while the offers can't be read: an error is not "Aucune offre".
+                                                Under offer, no card offers it: an offerless accepted match keeps
+                                                "Aucune offre" alone (the mandate gate is `matched`, APPROVED only).
                                                 #541: the empty box leads with the same decorative offer icon as the
                                                 filled line, "Aucune offre" and "Faire une offre" unchanged.
                                             -->
@@ -638,7 +640,7 @@
                                                         Aucune offre
                                                     </p>
                                                     <a class="btn btn--secondary btn--compact match__offer-new"
-                                                       th:if="${offer == null or offer.reofferable}" data-match-offer-new
+                                                       th:if="${offer != null ? offer.reofferable : m.status.name() == 'APPROVED'}" data-match-offer-new
                                                        th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>
                                                 </div>
                                             </div>

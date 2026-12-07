@@ -3024,6 +3024,19 @@ class MandateTemplateTest {
         assertFalse(page.text().contains("Faire une nouvelle offre"))
     }
 
+    @Test
+    fun `an under-offer search's accepted match with no offer shows no Faire une offre`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(emptyList<OfferSummary>()).whenever(offerClient).search(201L)
+
+        val page = render(get("/mandates/201"))
+
+        val section = page.selectFirst("[data-matches-section]")!!
+        assertTrue(section.text().contains("Aucune offre"))
+        assertNull(section.selectFirst("[data-match-offer-new]"))
+    }
+
     // #519: a fall-through returns both mandates to approved, so the search is active again.
     @Test
     fun `a search reopened after a fall-through has no Sous offre banner and its match cards are back`() {
