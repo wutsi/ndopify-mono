@@ -16,7 +16,7 @@ repository path. `product-manager` is the exception: invoke it directly for a fe
 | --- | --- | --- |
 | Backlog | you | the story is filed |
 | Triaged | you | the story is worth grooming |
-| Ready | `analyst` | enriched, prototype approved for a UI story, plan on the default branch |
+| Ready | `analyst` | enriched, prototype approved for a UI story, plan on the `design` branch |
 | In progress | `developer` | the story branch is being worked |
 | In review | `developer` | the pull request is open and references the story |
 | In Testing | `deployer` | merged, deployed and the issue closed — waiting for your QA |
@@ -43,7 +43,7 @@ filed in Backlog for you to triage.
 | Agent | Role | Model | May / may not |
 | --- | --- | --- | --- |
 | `product-manager` | Writes the PRD, and has the UI prototype built for a UI feature | `deepseek/deepseek-flash#high` | may edit only `docs/prd/`, run shell commands, and launch only `designer`; never files the story, writes production code or a plan |
-| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the default branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
+| `analyst` | Enriches the story, has the UI prototype built, writes the plan, publishes it to the `design` branch | `deepseek/deepseek-flash#high` | may edit, run shell commands, and launch only the `designer`; never implements the story |
 | `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under `prototype.dir` or a PRD's `prototype/`; no production code, no git, no issue edits; launched by the analyst or the product-manager, never by you |
 | `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash#high` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, never force-pushes — it merges the default branch instead of rebasing |
@@ -65,7 +65,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 | Command | Agent | What it does |
 | --- | --- | --- |
 | `Run the product-manager for <feature>` | `product-manager` (with `designer` for UI) | PRD in `docs/prd/<NNN>-<slug>/` with its approved prototype; then file the story citing `PRD-NNN` |
-| `story groom <story-id>` | `analyst` (with `designer` for UI) | Backlog/Triaged → Ready: enriched story, approved prototype, plan on the default branch |
+| `story groom <story-id>` | `analyst` (with `designer` for UI) | Backlog/Triaged → Ready: enriched story, approved prototype, plan on the `design` branch |
 | `story implement <story-id>` | `developer` | Ready → In review: branch, code, tests, pull request (`story push` is an alias) |
 | `story review <pr-number>` | `reviewer` | the review loop on the pull request |
 | `story merge <pr-number>` | `deployer` | merge, wait for deployment (restarting a failed run up to twice), close the story, In Testing — or hand it back: a mechanical conflict resolved (`NEXT: review`) or a semantic one left to the author (`NEXT: implement`) |

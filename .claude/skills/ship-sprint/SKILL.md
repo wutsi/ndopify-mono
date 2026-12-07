@@ -17,8 +17,8 @@ Ready. An id that is not in Ready is not added.
 **Read first:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`),
 `MEMORY.md`, and the project profile (`.claude/project-profile.md`). Their rules win. The profile
 supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`, `plans.dir`,
-`plans.prd_subdir`, `prd.dir`, `version_file`, `shared_modules` and, optionally, `sprint.lanes` (four when absent). If
-the profile is missing or its `platform` is not `github`, stop and ask.
+`plans.prd_subdir`, `prd.dir`, `design.branch`, `version_file`, `shared_modules` and, optionally, `sprint.lanes` (four
+when absent). If the profile is missing or its `platform` is not `github`, stop and ask.
 
 ## Preconditions
 
@@ -106,8 +106,10 @@ prose such as "Part of #294" or "after #297" is ignored.
 
 ### Plan modules
 
-For every queued story, read its plan like the analyst files it: under `<plans.dir>/<id>-*.md`, or, when the story's
-epic cites a PRD, under `<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>/<id>-*.md`. Collect every `modules/<name>` path it
+Fetch `origin <design.branch>` once, then read each queued story's plan from the design branch, not the checkout:
+under `origin/<design.branch>:<plans.dir>/<id>-*.md`, or, when the story's epic cites a PRD, under
+`origin/<design.branch>:<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>/<id>-*.md` (`git ls-tree --name-only
+origin/<design.branch> -- <dir>`, then `git show origin/<design.branch>:<path>`). Collect every `modules/<name>` path it
 names in *Global Constraints* and *File Structure*, and note whether it names the profile's `version_file` or
 `.github/workflows/`. A story whose plan is missing, whose epic's PRD link does not resolve, or whose modules cannot be
 read there, is a stop and ask — never guess them from the title. These paths are the *Modules* column of the run file

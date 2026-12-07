@@ -110,7 +110,9 @@ gh issue view <id> --comments
 ```
 
 The story id is the profile's `repository.story_ref` in the PR body; read it with `gh issue view <id> --comments` and
-resolve the plan it links. Resolve the board from the story (*Story tracker*). The story must be in
+resolve the plan it links. Fetch `origin <design.branch>` and read the plan (and any spec it links) by path with
+`git show origin/<design.branch>:<path>`; a plan absent from the branch is a stop before the merge. Resolve the board
+from the story (*Story tracker*). The story must be in
 `tracker.statuses.review`; a story in `tracker.statuses.in_testing` or `tracker.statuses.done` ends the run.
 
 The PR's base must be the profile's `repository.default_branch`; another base is a stop — the deployment runs only

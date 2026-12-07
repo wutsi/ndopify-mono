@@ -46,6 +46,11 @@ sprint:
   # multiplier. The locks still serialize the server and shared-module stories (see the skill).
   lanes: 4
 
+design:
+  # Long-lived branch holding the process records: story plans (plans.dir and every PRD's plans/) and design specs
+  # (docs/superpowers/specs). Never merged into repository.default_branch.
+  branch: design
+
 plans:
   # A story whose epic cites a PRD files its plan under that PRD: <prd.dir>/<NNN>-<slug>/<prd_subdir>/.
   # Every other story files it under dir.
@@ -55,7 +60,7 @@ plans:
     pattern: "<id>-<title>.md"
     title: "lowercase; accents removed; non-alphanumeric runs collapsed to '-'"
     max_title_length: 60
-  publish: push
+  publish: push        # push the plan to design.branch — never the default branch
 
 prd:
   # One folder per PRD: <NNN>-<slug>/ with README.md, prototype/ and images/.

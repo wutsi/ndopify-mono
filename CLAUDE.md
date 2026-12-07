@@ -47,14 +47,15 @@ in the same PR.
 - `.github/workflows/` — per module, `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml`
   (build, coverage badge, deploy on `main`), triggered by changes under the module's path; `_pr.yml` / `_main.yml`
   build everything when the root POM or settings change. `.github/badges/` holds the generated JaCoCo badges.
-- `docs/prd/<NNN>-<slug>/` — a PRD's home: `README.md` (the PRD), `prototype/` (the HTML the designer builds),
-  `images/` (screenshots and diagrams the PRD embeds), and `plans/` (the plans of the stories under its epic);
-  `docs/prd/README.md` indexes them as `PRD-NNN`.
-- `docs/superpowers/plans/` — implementation plans, kept after the work as the design record: a story with no PRD
-  files `<id>-<title>.md` (its contract, see `.claude/project-profile.md`), a story whose epic cites a PRD files under
-  that PRD's `plans/` (`plans.prd_subdir`), and a change with no story — an agent or workflow change — files
-  `<YYYY-MM-DD>-<topic>.md`. `docs/superpowers/specs/` holds the design documents, and
-  `docs/reviews/YYYY-MM-DD-code-review.md` the code reviews.
+- `docs/prd/<NNN>-<slug>/` — a PRD's home on `main`: `README.md` (the PRD), `prototype/` (the HTML the designer
+  builds) and `images/` (screenshots and diagrams the PRD embeds); its `plans/` (the plans of the stories under its
+  epic) lives on the `design` branch. `docs/prd/README.md` indexes them as `PRD-NNN`.
+- `docs/superpowers/` — on `main`, only the pointer `README.md`; story plans (`plans/`) and design specs (`specs/`) live
+  on the `design` branch at the same paths, never on `main`, kept after the work as the design record: a story with no
+  PRD files `<id>-<title>.md` (its contract, see `.claude/project-profile.md`), a story whose epic cites a PRD files
+  under that PRD's `plans/` (`plans.prd_subdir`), a change with no story — an agent or workflow change — files
+  `<YYYY-MM-DD>-<topic>.md`, and the brainstorming flow commits a spec there. `docs/reviews/YYYY-MM-DD-code-review.md`
+  holds the code reviews (gitignored, local only).
 - `.claude/agents/`, `.claude/skills/` — the workflow's agents and skills; `.claude/references/engineering/` — the
   project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);
   `docs/agentic-workflow.md` is the human-facing page for the board, the agents and the review loop.
