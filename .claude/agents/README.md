@@ -31,7 +31,7 @@ it mid-story. Installation (the plugin, the three repositories, the keys) is in
 | `analyst` | `superpowers:brainstorming`, `superpowers:writing-plans` |
 | `developer` | `superpowers:using-git-worktrees`, `superpowers:subagent-driven-development` (or `superpowers:executing-plans` when subagents are unavailable), `superpowers:test-driven-development`, `superpowers:verification-before-completion` |
 | `reviewer` | `superpowers:receiving-code-review`, `superpowers:verification-before-completion` |
-| `deployer` | none — it merges, waits and reports |
+| `deployer` | none — it merges, waits, restarts a failed run and reports |
 
 ### The design skills
 
