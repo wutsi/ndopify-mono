@@ -2654,7 +2654,7 @@ class MandateTemplateTest {
         assertTrue(missingBlock.hasClass("alert--warning"))
         assertFalse(missingBlock.hasClass("alert--info"))
         assertTrue(missingBlock.text().contains("Pièces manquantes"))
-        assertFalse(missingBlock.text().contains("Vérification du propriétaire en cours"))
+        assertFalse(missingBlock.text().contains("Vérification en cours"))
         assertTrue(missingBlock.text().contains("Pièce d'identité : carte nationale d'identité"))
         assertNull(missingBlock.selectFirst(".ownership__actions"))
         assertEquals("#documents-title", missing.selectFirst("a[href='#documents-title']")!!.attr("href"))
@@ -2667,7 +2667,7 @@ class MandateTemplateTest {
         val readingBlock = reading.selectFirst("[data-ownership-pending]")!!
         assertTrue(readingBlock.hasClass("alert--info"))
         assertFalse(readingBlock.hasClass("alert--warning"))
-        assertTrue(readingBlock.text().contains("Vérification du propriétaire en cours"))
+        assertTrue(readingBlock.text().contains("Vérification en cours"))
         assertFalse(readingBlock.text().contains("Pièces manquantes"))
         assertTrue(readingBlock.text().contains("La lecture des pièces est en cours"))
         assertEquals("Voir les documents", readingBlock.selectFirst(".ownership__actions a")!!.text())

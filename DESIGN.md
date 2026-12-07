@@ -362,6 +362,9 @@ says what happened in one sentence ("Annonce n° 3012 envoyée au client."), nev
 
 Alerts, flashes, banners and field errors are read on a 390px phone, at a glance. Keep them compact:
 
+- **Title:** body size (`--step-body`), weight 600, line-height 1.3, whatever its heading level — the `h1`/`h2` is
+  for the document outline only. It fits one line at 390 px: about 28 characters at most. The 6-word cap below does
+  not guarantee that on its own.
 - **Shape:** an optional title (a noun phrase or past participle, 6 words at most, no final period: "Lien envoyé",
   "Code bloqué"), then one sentence, about 20 words at most (two lines at 390px). A second sentence only when it is
   the action.
@@ -695,6 +698,8 @@ source doc is updated.
 - Do answer every action with an outcome flash (`error` / `warning` / `success`); don't redirect silently.
 - Do keep a message to a short title and one sentence (what happened, then what to do); don't explain the cause or
   add details the user doesn't need to act — see *Message length*.
+- Do keep an alert title at body size and one line at 390 px, whatever its heading level; don't let the heading tag
+  set its size — see *Alerts and outcome flashes › Message length*.
 - Do give a state section's CTA the panel's full width below 640px; don't size it by the sentence above it, and don't
   add a page-level width or flex rule — see *Alerts and outcome flashes › State actions*.
 - Do give a field a hint only for a format, unit or limit the user would otherwise get wrong, in one clause; don't

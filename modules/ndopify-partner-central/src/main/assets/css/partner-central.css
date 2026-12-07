@@ -690,8 +690,9 @@ button.user-menu__item:hover {
     margin-top: var(--space-1);
 }
 
+/* The heading level is for the document outline only: the visible title is body copy (#547). */
 .alert__title {
-    font-weight: 600;
+    font: 600 var(--step-body) / 1.3 var(--font-body);
 }
 
 .alert--info {

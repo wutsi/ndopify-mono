@@ -11,7 +11,7 @@
   document's id, type, title, page, path, storage URL or extracted value. PENDING with a piece missing is
   warning-styled (`data-ownership-missing`, title *Pièces manquantes*, one line per missing piece, no action of its
   own — the intro's Documents link and the Documents section's *Ajouter un document* are the way to fix it); PENDING
-  with no reason is info-styled (`data-ownership-pending`, title *Vérification du propriétaire en cours*, the
+  with no reason is info-styled (`data-ownership-pending`, title *Vérification en cours*, the
   reading-in-progress sentence and *Voir les documents* to `#documents-title`); its status pill is absent in both (the
   block already says what is happening); VERIFIED is success-styled,
   says a verified owner is what allows publication (#299), and links the mandate's listing when it has one (never a
@@ -67,7 +67,7 @@
          data-ownership-pending>
         <svg th:replace="~{fragments/icon :: info}"></svg>
         <div>
-            <p class="alert__title">Vérification du propriétaire en cours</p>
+            <p class="alert__title">Vérification en cours</p>
             <p th:if="${section.waiting}" th:text="${section.waiting}">La lecture des pièces est en cours.</p>
             <p class="ownership__actions" th:if="${section.documentsLabel}">
                 <a class="btn btn--outline btn--compact" href="#documents-title"
