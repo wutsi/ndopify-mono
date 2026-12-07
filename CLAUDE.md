@@ -50,9 +50,10 @@ in the same PR.
 - `docs/prd/<NNN>-<slug>/` — a PRD's home: `README.md` (the PRD), `prototype/` (the HTML the designer builds),
   `images/` (screenshots and diagrams the PRD embeds), and `plans/` (the plans of the stories under its epic);
   `docs/prd/README.md` indexes them as `PRD-NNN`.
-- `docs/superpowers/plans/` — implementation plans, kept after the work as the design record: a story files
-  `<id>-<title>.md` (its contract, see `.claude/project-profile.md`), a change with no story — an agent or workflow
-  change — files `<YYYY-MM-DD>-<topic>.md`. `docs/superpowers/specs/` holds the design documents, and
+- `docs/superpowers/plans/` — implementation plans, kept after the work as the design record: a story with no PRD
+  files `<id>-<title>.md` (its contract, see `.claude/project-profile.md`), a story whose epic cites a PRD files under
+  that PRD's `plans/` (`plans.prd_subdir`), and a change with no story — an agent or workflow change — files
+  `<YYYY-MM-DD>-<topic>.md`. `docs/superpowers/specs/` holds the design documents, and
   `docs/reviews/YYYY-MM-DD-code-review.md` the code reviews.
 - `.claude/agents/`, `.claude/skills/` — the workflow's agents and skills; `.claude/references/engineering/` — the
   project-agnostic rule sets they read (coding, security & tenancy, API & data, web & UX, operations, privacy);

@@ -68,6 +68,18 @@ class CheckAgentsTest(unittest.TestCase):
         self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 9 — Approved\n")
         self.assertTrue(any("Round 9" in f for f in self.findings()))
 
+    def test_ascii_hyphen_round_label(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 1 - Approved\n")
+        self.assertTrue(any("ASCII hyphen" in f for f in self.findings()))
+
+    def test_changes_requested_names_a_fixer(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 1 — Changes requested\n")
+        self.assertTrue(any("without (author) or (reviewer)" in f for f in self.findings()))
+
+    def test_changes_requested_with_fixer(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 1 — Changes requested (author)\n")
+        self.assertEqual([], self.findings())
+
     def test_conflict_pass_denominator(self):
         self.write(".claude/agents/x.md", AGENT + "\nConflict-Pass: 1/3\n")
         self.assertTrue(any("Conflict-Pass" in f for f in self.findings()))
@@ -87,6 +99,26 @@ class CheckAgentsTest(unittest.TestCase):
     def test_force_push_instruction(self):
         self.write(".claude/agents/x.md", AGENT + "\nRun `git push --force origin main`.\n")
         self.assertTrue(any("force" in f for f in self.findings()))
+
+    def test_force_push_short_flag(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push -f origin main`.\n")
+        self.assertTrue(any("force" in f for f in self.findings()))
+
+    def test_force_with_lease_is_a_finding(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push --force-with-lease origin main`.\n")
+        self.assertTrue(any("--force-with-lease" in f for f in self.findings()))
+
+    def test_never_force_prohibition_is_allowed(self):
+        self.write(".claude/agents/x.md", AGENT + "\nNever `git push --force`.\n")
+        self.assertEqual([], self.findings())
+
+    def test_never_elsewhere_does_not_excuse_a_force_instruction(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push --force origin main`; never skip this step.\n")
+        self.assertTrue(any("force" in f for f in self.findings()))
+
+    def test_agent_without_model(self):
+        self.write("opencode.jsonc", '{"agents": {"x": {"model": "m/1"}, "y": {"description": "d"}}}')
+        self.assertTrue(any("agent 'y' has no model" in f for f in self.findings()))
 
     def test_force_deny_rule_is_allowed(self):
         self.write(

@@ -106,7 +106,12 @@ gh issue view <id> --json projectItems --jq '.projectItems[].status.name'
 gh pr list --state all --search "<repository.story_ref with the id> in:body" \
   --json number,state,mergedAt
 gh api repos/<owner>/<repo>/pulls/<pr>/reviews --jq '.[-1] | {body, commit_id}'
+gh pr view <pr> --json headRefOid,comments \
+  --jq '{head: .headRefOid, handoff: ([.comments[] | select(.body | contains("ai-agent: deployer"))] | last)}'
 ```
+
+A deployer handoff is the newest PR comment carrying the deployer's footer. It wins over a review only when it is newer
+than that review and the head has not moved since; otherwise the review rows below decide.
 
 Replace the id in `repository.story_ref`. If the issue has no project item or more than one, or the search returns
 several pull requests, stop and ask.
@@ -127,8 +132,8 @@ Resolve the start point in this order; the first row that matches wins:
 | `tracker.statuses.backlog` or `tracker.statuses.triaged` | stop; ask the user to run `groom <id>` |
 | a closed pull request that is not merged | stop and ask |
 | an open pull request whose latest review is `Final — Changes requested` | stop; the three rounds are spent, the user fixes and reruns `review <pr>` |
-| an open pull request whose latest deployer handoff is `NEXT: review <pr>` | `reviewer` (the new head) |
-| an open pull request whose latest deployer handoff is `NEXT: implement <id>` | `developer` (the conflict handoff) |
+| an open pull request whose latest deployer handoff is newer than the latest review with no commit since, `NEXT: review <pr>` | `reviewer` (the new head) |
+| an open pull request whose latest deployer handoff is newer than the latest review with no commit since, `NEXT: implement <id>` | `developer` (the conflict handoff) |
 | an open pull request whose latest review is `Round n — Changes requested (author)` on its head | `developer` (address the review) |
 | an open pull request whose latest review is `Round n — Changes requested (reviewer)` on its head | `reviewer` (resume its resolve) |
 | an open pull request whose latest review is `<Round n|Final> — Approved` on its head | `deployer` |

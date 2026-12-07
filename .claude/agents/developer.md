@@ -44,8 +44,9 @@ read the branch's commits, `git cherry -v origin/<repository.default_branch> <br
 story's comments, the plan and any open PR, which resumes at the checks). When the last review starts with
 `Round n — Changes requested (author)` or `Final — Changes requested`, the resume first addresses the review
 (*Address the review*). A `Round n — Changes requested (reviewer)` pass is not yours: stop and point at `review <pr>`
-or `ship` — the reviewer owns it. Otherwise stop — unless the deployer's latest handoff comment on the PR says
-`NEXT: implement <id>`: then the resume first addresses the conflict handoff (*Address a conflict handoff*). On any
+or `ship` — the reviewer owns it. Otherwise stop — unless the deployer's handoff comment (its footer names the
+deployer, and it carries `NEXT: implement <id>`) is newer than the latest review: then the resume first addresses the
+conflict handoff (*Address a conflict handoff*). On any
 resume, `git fetch origin` first and read the branch against the fetched `origin/<repository.default_branch>`, never a
 stale local `main`.
 
@@ -175,10 +176,11 @@ A red release run: report it and stop.
 ### Branch
 
 Revert the local `-SNAPSHOT` edit (`git checkout -- <version_file>`), `git fetch origin`, then merge the default branch:
-`git merge origin/<repository.default_branch>`. The library commits stay in the history as already-upstream merges and
-do not appear in the PR's three-dot diff. A conflict is yours: resolve it against the plan, build and test, and carry
-the resolution in the merge commit. Commit `fix dependencies: <module> <version>, …` with the released versions not yet
-on the default branch. Push gate → `git push -u origin <branch>`. Never rebase, never force.
+`git merge --no-commit origin/<repository.default_branch>`. The library commits stay in the history as already-upstream
+merges and do not appear in the PR's three-dot diff. A conflict is yours: resolve it against the plan, build and test,
+and carry the resolution in the merge commit. Commit the merge as `chore: merge <repository.default_branch> into
+<branch>`, then `fix dependencies: <module> <version>, …` with the released versions not yet on the default branch.
+Push gate → `git push -u origin <branch>`. Never rebase, never force.
 
 Library-only story (nothing but the `fix dependencies` commit after the merge): push it to the default
 branch instead (push gate), wait for every release workflow it started to be green (red: report it and stop), close
@@ -282,8 +284,8 @@ three statuses this agent uses — `tracker.statuses.in_progress`, `tracker.stat
 Your final message is the report itself, in the shape of `.claude/agent-report.md` — that file is a template; never
 edit or overwrite it. A successful run is `OUTCOME: done`, with `BRANCH`, `WORKTREE`, `PR`,
 `PLAN`, `STATUS`, `RELEASES` and `NEXT: review <pr-number>` filled. A review addressed is `OUTCOME: done` with `PR`,
-`STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>`. A library-only story ends `OUTCOME: done`,
-`STATUS: <tracker.statuses.done>`, `NEXT: none`.
+`STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>`; a conflict handoff addressed has the same shape. A
+library-only story ends `OUTCOME: done`, `STATUS: <tracker.statuses.done>`, `NEXT: none`.
 
 ## Stop and ask
 
@@ -292,8 +294,8 @@ checkout cannot be brought to a clean default branch level with GitHub, the appr
 build fails twice for the same reason, a cherry-pick does not apply cleanly or touches anything outside its module, a
 release run is red, PR checks are still red after a fix, or a step would be irreversible and isn't listed here. When
 you can ask the user, ask; when you run as a subagent and cannot, end with `OUTCOME: gate`, `GATE: question`, and the
-questions in `NOTES`. Never merge, never force-push, and never put unrelated
-changes in a commit.
+questions in `NOTES`. Never merge a pull request (merging the default branch into the story branch is §4's branch step),
+never force-push, and never put unrelated changes in a commit.
 
 ## Done when
 
@@ -301,4 +303,5 @@ Every plan step is done and committed on the branch, the local `-SNAPSHOT` is re
 profile's `verification.command` is green in each touched module, the story's library changes are released (if any),
 the PR is open with green checks and linked from the story, the story is in `tracker.statuses.review` — or
 `tracker.statuses.done` for a library-only story — and the report says `OUTCOME: done`, `NEXT: review <pr-number>`.
-Resuming a review, the same holds with every finding fixed or answered on the branch.
+Resuming a review, the same holds with every finding fixed or answered on the branch. A conflict handoff adds the
+resolution commit: built and tested, pushed, its checks green.

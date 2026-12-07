@@ -68,7 +68,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 | `story groom <story-id>` | `analyst` (with `designer` for UI) | Backlog/Triaged → Ready: enriched story, approved prototype, plan on the default branch |
 | `story implement <story-id>` | `developer` | Ready → In review: branch, code, tests, pull request (`story push` is an alias) |
 | `story review <pr-number>` | `reviewer` | the review loop on the pull request |
-| `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, In Testing — or resolve a mechanical conflict and hand the head back to review |
+| `story merge <pr-number>` | `deployer` | merge, wait for deployment, close the story, In Testing — or hand it back: a mechanical conflict resolved (`NEXT: review`) or a semantic one left to the author (`NEXT: implement`) |
 | `story ship <story-id>` | developer → reviewer → deployer | the whole chain |
 | `story ship <story-id> --to-review` | developer → reviewer | stops at the approved pull request |
 | `ship-sprint` | — | every story in Ready (or the ids you pass), up to the profile's `sprint.lanes` in parallel under the story locks (one server story, one shared-module story), one merge at a time; the queue lives in `docs/superpowers/sprints/` (OpenCode only: it needs the `general` subagent, `subagent_depth` and background subagents) |

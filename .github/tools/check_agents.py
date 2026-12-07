@@ -20,6 +20,8 @@ PROFILE_ROOTS = (
 )
 PROFILE_KEY = re.compile(rf"\b((?:{PROFILE_ROOTS})(?:\[\])?(?:\.[a-z_]+){{1,2}})\b")
 ROUND = re.compile(r"Round\s+([^—\n]+?)\s+—\s+(Approved|Changes requested)")
+ROUND_ASCII = re.compile(r"Round\s+[^—\n]+\s+-\s+(?:Approved|Changes requested)")
+FIXER = re.compile(r"\s*\((?:author|reviewer)(?:\|(?:author|reviewer))?\)")
 CONFLICT_PASS = re.compile(r"Conflict-Pass:\s*(\S+)")
 
 
@@ -56,7 +58,7 @@ def check_outcomes(root: Path) -> list[str]:
     for path in _agent_files(root) + _skill_files(root):
         allowed = AGENT_OUTCOMES if ".claude/agents/" in path.as_posix() else SKILL_OUTCOMES
         for number, line in enumerate(_read(path), 1):
-            for match in re.finditer(r"OUTCOME:\s*([a-z]+(?:\|[a-z]+)*)", line):
+            for match in re.finditer(r"OUTCOME:\s*([A-Za-z]+(?:\|[A-Za-z]+)*)", line):
                 for token in match.group(1).split("|"):
                     if token not in allowed:
                         allowed_list = ", ".join(sorted(allowed))
@@ -69,6 +71,10 @@ def check_outcomes(root: Path) -> list[str]:
 def check_rounds(root: Path) -> list[str]:
     findings = []
     for path, number, line in _scan(root):
+        if "Round" in line and ROUND_ASCII.search(line):
+            findings.append(
+                f"{_rel(path, root)}:{number}: ASCII hyphen in a round label (use an em dash: Round <n> — …)"
+            )
         for match in ROUND.finditer(line):
             for token in re.split(r"[|,]\s*", match.group(1)):
                 label = token.strip().strip("<>`")
@@ -77,6 +83,11 @@ def check_rounds(root: Path) -> list[str]:
                         f"{_rel(path, root)}:{number}: malformed round label {match.group(0)!r} "
                         f"(use Round <n> or Final)"
                     )
+            if match.group(2) == "Changes requested" and not FIXER.match(line[match.end() :]):
+                findings.append(
+                    f"{_rel(path, root)}:{number}: Changes requested without (author) or (reviewer) — "
+                    f"one fixer per pass"
+                )
     return findings
 
 
@@ -93,6 +104,9 @@ def check_conflict_passes(root: Path) -> list[str]:
         path = root / required
         if path.exists() and "Conflict-Pass: " not in path.read_text():
             findings.append(f"{required}: missing the Conflict-Pass trailer")
+    deployer = root / ".claude/agents/deployer.md"
+    if deployer.exists() and r"[0-9]\+/2" not in deployer.read_text():
+        findings.append(".claude/agents/deployer.md: missing the Conflict-Pass counter regex")
     return findings
 
 
@@ -139,18 +153,37 @@ def check_profile_keys(root: Path) -> list[str]:
     return findings
 
 
-def _config_models(root: Path) -> dict[str, str]:
-    text = (root / "opencode.jsonc").read_text() if (root / "opencode.jsonc").exists() else ""
-    return {
-        match.group(1): match.group(2)
-        for match in re.finditer(r'"([a-z-]+)"\s*:\s*\{\s*"model"\s*:\s*"([^"]+)"', text)
-    }
+def _config_models(root: Path) -> dict[str, str | None]:
+    """Agent id -> model, or None when the entry has no model key."""
+    path = root / "opencode.jsonc"
+    if not path.exists():
+        return {}
+    text = path.read_text()
+    start = text.find('"agents"')
+    brace = text.find("{", start) if start >= 0 else -1
+    if brace < 0:
+        return {}
+    depth = 0
+    end = len(text)
+    for index in range(brace, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                end = index
+                break
+    models: dict[str, str | None] = {}
+    for match in re.finditer(r'"([a-z-]+)"\s*:\s*\{([^{}]*)\}', text[brace + 1 : end]):
+        model = re.search(r'"model"\s*:\s*"([^"]+)"', match.group(2))
+        models[match.group(1)] = model.group(1) if model else None
+    return models
 
 
-def _docs_models(root: Path) -> dict[str, str]:
-    rows: dict[str, str] = {}
+def _docs_models(root: Path) -> dict[str, tuple[str, int]]:
+    rows: dict[str, tuple[str, int]] = {}
     in_section = False
-    for line in _read(root / "docs/agentic-workflow.md"):
+    for number, line in enumerate(_read(root / "docs/agentic-workflow.md"), 1):
         if line.startswith("## "):
             in_section = line.strip() == "## The agents"
             continue
@@ -158,7 +191,7 @@ def _docs_models(root: Path) -> dict[str, str]:
             continue
         match = re.match(r"\|\s*`([a-z-]+)`\s*\|.*?\|\s*`([^`]+)`\s*\|", line)
         if match:
-            rows[match.group(1)] = match.group(2)
+            rows[match.group(1)] = (match.group(2), number)
     return rows
 
 
@@ -167,16 +200,22 @@ def check_models(root: Path) -> list[str]:
     configured = _config_models(root)
     documented = _docs_models(root)
     for agent, model in sorted(configured.items()):
+        if model is None:
+            findings.append(f"opencode.jsonc: agent {agent!r} has no model")
+            continue
         if agent not in documented:
             findings.append(f"docs/agentic-workflow.md: agent {agent!r} missing from the agents table")
-        elif documented[agent] != model:
-            findings.append(
-                f"docs/agentic-workflow.md: agent {agent!r} model {documented[agent]!r} != opencode.jsonc {model!r}"
-            )
+        else:
+            shown, line = documented[agent]
+            if shown != model:
+                findings.append(
+                    f"docs/agentic-workflow.md:{line}: agent {agent!r} model {shown!r} != opencode.jsonc {model!r}"
+                )
         if not (root / f".claude/agents/{agent}.md").exists():
             findings.append(f"opencode.jsonc: agent {agent!r} has no .claude/agents/{agent}.md")
     for agent in sorted(set(documented) - set(configured)):
-        findings.append(f"docs/agentic-workflow.md: agent {agent!r} has no model in opencode.jsonc")
+        _, line = documented[agent]
+        findings.append(f"docs/agentic-workflow.md:{line}: agent {agent!r} has no model in opencode.jsonc")
     return findings
 
 
@@ -196,6 +235,9 @@ def check_no_model_in_agents(root: Path) -> list[str]:
     return findings
 
 
+NEVER_PROHIBITION = re.compile(r"\bnever\b[^.;]{0,60}\b(?:force|rebase)\b", re.IGNORECASE)
+
+
 def check_no_force_push(root: Path) -> list[str]:
     findings = []
     for path, number, line in _scan(root):
@@ -204,14 +246,14 @@ def check_no_force_push(root: Path) -> list[str]:
                 f"{_rel(path, root)}:{number}: --force-with-lease: the workflow never force-pushes, it merges"
             )
             continue
-        if "--force" not in line:
-            continue
-        if "never" in line:
-            continue
         following = _read(path)[number : number + 2]
         if "resource:" in line and any("effect: deny" in item or "effect: ask" in item for item in following):
             continue
-        findings.append(f"{_rel(path, root)}:{number}: force-push instruction: {line.strip()}")
+        if NEVER_PROHIBITION.search(line):
+            continue
+        short_flag = re.search(r"git push\b[^\n]*\s-[A-Za-z]*f", line)
+        if "--force" in line or short_flag:
+            findings.append(f"{_rel(path, root)}:{number}: force-push instruction: {line.strip()}")
     return findings
 
 
