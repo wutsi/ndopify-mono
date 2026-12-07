@@ -23,6 +23,12 @@ Part of the [Ndopify design system](../../../DESIGN.md).
   triad (e.g. success = `#f0fdf4` background / `#155724` text / `#dcfce7` border) used together for alerts, badges,
   and form validation — never mixed across statuses. The source doc lists a single value per status/text/border
   row (no distinct dark-theme values), i.e. there is no separate dark-theme palette defined yet.
+- **Note:** white text on `background-disabled` (`#808080`) measures 3.95:1, also below AA's 4.5:1. WCAG exempts
+  disabled controls from the contrast requirement, so this is acceptable for `button-disabled` only — don't reuse
+  the pair for anything users must read.
+- **Note:** white text on `primary` (`#1d7edf`) measures 4.12:1 contrast, below WCAG AA's 4.5:1 minimum for normal
+  text. This comes directly from the source doc's brand color and hover state — don't silently "fix" it by darkening
+  `primary` or lightening the button text; flag it to design instead if AA compliance is required.
 
 ### Tokens in CSS
 
