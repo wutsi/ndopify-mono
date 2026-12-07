@@ -222,11 +222,17 @@ When the story is `UI: no` and the plan produced no lesson, skip step 1. When on
   `origin/<design.branch>`, retries once, then stops; a failed plan push after the default-branch push is a gate (the
   story never reaches Ready); a revised plan is a new commit on `design.branch` at the same path; the plan is never on
   the story branch or in the PR.
+- §4's `plans.publish` sentence says the analyst publishes the plan to `design.branch` and the prototype/`MEMORY.md`
+  to the default branch; the old "For `UI: no`, omit the prototype add and commit only the plan" paragraph is
+  replaced by the variants above.
+- Worktree removal: switch back to `<groom-branch>`, then remove the worktree and both local branches
+  (`<groom-branch>` and `plan-publish-<id>`).
 - §5 link: `blob/<design.branch>/<plan-dir>/<id>-<title>.md`.
 - *Lessons*: the lesson still goes in the default-branch commit.
 - *Stop and ask*: add "a push to the design branch" beside the default-branch push.
 - *Done when*: "the plan is on `<design.branch>` at `<plan-dir>/<id>-<title>.md` (verify with
-  `git fetch origin <design.branch> && git cat-file -e origin/<design.branch>:<plan-dir>/<id>-<title>.md`)".
+  `git fetch origin <design.branch> && git cat-file -e origin/<design.branch>:<plan-dir>/<id>-<title>.md`)" and the
+  grooming worktree and both local branches are removed.
 
 - [ ] **Step 3: Verify**
 
