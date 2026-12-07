@@ -1,0 +1,153 @@
+"""Tests for check_agents: one failing fixture per rule, plus the repository itself."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+import check_agents
+
+REPO = Path(__file__).resolve().parents[2]
+
+AGENT = "# a\n\nOUTCOME: done\n"
+SKILL = "# s\n\nOUTCOME: staged\n\nReport `staged` when the chain stops at the review.\n"
+PROFILE = """# profile
+
+```yaml
+repository:
+  default_branch: main
+
+tracker:
+  statuses:
+    ready: Ready
+```
+"""
+CONFIG = '{"agents": {"x": {"model": "m/1"}}}'
+DOCS = """## The agents
+
+| Agent | Role | Model | May |
+| --- | --- | --- | --- |
+| `x` | role | `m/1` | may |
+
+## Running it
+"""
+
+
+class CheckAgentsTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.write(".claude/agents/x.md", AGENT)
+        self.write(".claude/skills/s/SKILL.md", SKILL)
+        self.write(".claude/project-profile.md", PROFILE)
+        self.write("opencode.jsonc", CONFIG)
+        self.write("docs/agentic-workflow.md", DOCS)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def write(self, path, text):
+        file = self.root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(text)
+
+    def findings(self, text=""):
+        return check_agents.main(self.root)
+
+    def test_clean_tree(self):
+        self.assertEqual([], self.findings())
+
+    def test_unknown_outcome(self):
+        self.write(".claude/agents/x.md", AGENT + "\nOUTCOME: shipped\n")
+        self.assertTrue(any("unknown OUTCOME 'shipped'" in f for f in self.findings()))
+
+    def test_staged_is_not_an_agent_outcome(self):
+        self.write(".claude/agents/x.md", AGENT + "\nOUTCOME: staged\n")
+        self.assertTrue(any("staged" in f for f in self.findings()))
+
+    def test_round_label(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 9 — Approved\n")
+        self.assertTrue(any("Round 9" in f for f in self.findings()))
+
+    def test_ascii_hyphen_round_label(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 1 - Approved\n")
+        self.assertTrue(any("ASCII hyphen" in f for f in self.findings()))
+
+    def test_changes_requested_names_a_fixer(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 1 — Changes requested\n")
+        self.assertTrue(any("without (author) or (reviewer)" in f for f in self.findings()))
+
+    def test_changes_requested_with_fixer(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nRound 1 — Changes requested (author)\n")
+        self.assertEqual([], self.findings())
+
+    def test_conflict_pass_denominator(self):
+        self.write(".claude/agents/x.md", AGENT + "\nConflict-Pass: 1/3\n")
+        self.assertTrue(any("Conflict-Pass" in f for f in self.findings()))
+
+    def test_undefined_profile_key(self):
+        self.write(".claude/skills/s/SKILL.md", SKILL + "\nUse `tracker.statuses.nope`.\n")
+        self.assertTrue(any("tracker.statuses.nope" in f for f in self.findings()))
+
+    def test_model_mismatch(self):
+        self.write("docs/agentic-workflow.md", DOCS.replace("m/1", "m/2"))
+        self.assertTrue(any("m/2" in f and "m/1" in f for f in self.findings()))
+
+    def test_model_in_agent_frontmatter(self):
+        self.write(".claude/agents/x.md", "---\nname: x\nmodel: m/1\n---\n\nOUTCOME: done\n")
+        self.assertTrue(any("model:" in f for f in self.findings()))
+
+    def test_force_push_instruction(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push --force origin main`.\n")
+        self.assertTrue(any("force" in f for f in self.findings()))
+
+    def test_force_push_short_flag(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push -f origin main`.\n")
+        self.assertTrue(any("force" in f for f in self.findings()))
+
+    def test_force_with_lease_is_a_finding(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push --force-with-lease origin main`.\n")
+        self.assertTrue(any("--force-with-lease" in f for f in self.findings()))
+
+    def test_never_force_prohibition_is_allowed(self):
+        self.write(".claude/agents/x.md", AGENT + "\nNever `git push --force`.\n")
+        self.assertEqual([], self.findings())
+
+    def test_never_elsewhere_does_not_excuse_a_force_instruction(self):
+        self.write(".claude/agents/x.md", AGENT + "\nRun `git push --force origin main`; never skip this step.\n")
+        self.assertTrue(any("force" in f for f in self.findings()))
+
+    def test_agent_without_model(self):
+        self.write("opencode.jsonc", '{"agents": {"x": {"model": "m/1"}, "y": {"description": "d"}}}')
+        self.assertTrue(any("agent 'y' has no model" in f for f in self.findings()))
+
+    def test_board_label_not_in_the_profile(self):
+        self.write(
+            "docs/agentic-workflow.md",
+            DOCS + "\n## The board\n\n| Status | Who | What |\n| --- | --- | --- |\n| In revieww | developer | open |\n",
+        )
+        self.assertTrue(any("In revieww" in f for f in self.findings()))
+
+    def test_board_label_in_the_profile(self):
+        self.write(
+            "docs/agentic-workflow.md",
+            DOCS + "\n## The board\n\n| Status | Who | What |\n| --- | --- | --- |\n| Ready | analyst | enriched |\n",
+        )
+        self.assertEqual([], self.findings())
+
+    def test_skill_outcome_without_handling(self):
+        self.write(".claude/skills/s/SKILL.md", "# s\n\nOUTCOME: staged|paused\n")
+        self.assertTrue(any("'paused'" in f and "never handled" in f for f in self.findings()))
+
+    def test_force_deny_rule_is_allowed(self):
+        self.write(
+            ".claude/agents/x.md",
+            AGENT + '\npermissions:\n  - action: shell\n    resource: "git push*--force"\n    effect: deny\n',
+        )
+        self.assertEqual([], self.findings())
+
+    def test_repository_is_clean(self):
+        self.assertEqual([], check_agents.main(REPO))
+
+
+if __name__ == "__main__":
+    unittest.main()

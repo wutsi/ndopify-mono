@@ -26,7 +26,7 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
 | `groom <story-id>` | `analyst` | `STATUS: <tracker.statuses.ready>`, `NEXT: implement <id>` |
 | `implement <story-id>`, `push <story-id>` | `developer` | `NEXT: review <pr>`, or `STATUS: <tracker.statuses.done>` for a library-only story |
 | `review <pr-number>` | `reviewer` | `APPROVAL: yes`, `NEXT: merge <pr>` — or `OUTCOME: handoff`, `NEXT: implement <id>` |
-| `merge <pr-number>` | `deployer` | `STATUS: <tracker.statuses.in_testing>`, `NEXT: none` |
+| `merge <pr-number>` | `deployer` | `STATUS: <tracker.statuses.in_testing>`, `NEXT: none` — or a handoff: `NEXT: review <pr>` (new head) or `NEXT: implement <id>` (semantic) |
 | `ship <story-id>` | `developer` → `reviewer` → `deployer` | the chain in *Ship* |
 | `ship <story-id> --to-review` | `developer` → `reviewer` | `OUTCOME: staged`, `STATUS: <tracker.statuses.review>` |
 
@@ -86,6 +86,10 @@ branch. The story ends in `tracker.statuses.in_testing`, not Done: the QA and th
 deployment leaves the story in `tracker.statuses.review` and the issue open; report the failing run. A branch the
 deployer could not delete is a block, reported with the branch name — never a done.
 
+A deployer handoff is not a deployment: report `NEXT: review <pr>` (a mechanical conflict resolved — the head moved and
+needs a review) or `NEXT: implement <id>` (a semantic conflict, nothing pushed — the author resolves it). The story
+stays in `tracker.statuses.review`; no deployment run exists to report.
+
 ## Ship
 
 `ship <story-id>` runs the phases in sequence, each in a fresh agent session. Resolve the start point first.
@@ -102,7 +106,12 @@ gh issue view <id> --json projectItems --jq '.projectItems[].status.name'
 gh pr list --state all --search "<repository.story_ref with the id> in:body" \
   --json number,state,mergedAt
 gh api repos/<owner>/<repo>/pulls/<pr>/reviews --jq '.[-1] | {body, commit_id}'
+gh pr view <pr> --json headRefOid,comments \
+  --jq '{head: .headRefOid, handoff: ([.comments[] | select(.body | contains("ai-agent: deployer"))] | last)}'
 ```
+
+A deployer handoff is the newest PR comment carrying the deployer's footer. It wins over a review only when it is newer
+than that review and the head has not moved since; otherwise the review rows below decide.
 
 Replace the id in `repository.story_ref`. If the issue has no project item or more than one, or the search returns
 several pull requests, stop and ask.
@@ -123,6 +132,8 @@ Resolve the start point in this order; the first row that matches wins:
 | `tracker.statuses.backlog` or `tracker.statuses.triaged` | stop; ask the user to run `groom <id>` |
 | a closed pull request that is not merged | stop and ask |
 | an open pull request whose latest review is `Final — Changes requested` | stop; the three rounds are spent, the user fixes and reruns `review <pr>` |
+| an open pull request whose latest deployer handoff is newer than the latest review with no commit since, `NEXT: review <pr>` | `reviewer` (the new head) |
+| an open pull request whose latest deployer handoff is newer than the latest review with no commit since, `NEXT: implement <id>` | `developer` (the conflict handoff) |
 | an open pull request whose latest review is `Round n — Changes requested (author)` on its head | `developer` (address the review) |
 | an open pull request whose latest review is `Round n — Changes requested (reviewer)` on its head | `reviewer` (resume its resolve) |
 | an open pull request whose latest review is `<Round n|Final> — Approved` on its head | `deployer` |
@@ -133,7 +144,8 @@ Resolve the start point in this order; the first row that matches wins:
 | anything else | stop and ask |
 
 Then follow each report's `NEXT`: developer `NEXT: review <pr>` → reviewer; reviewer `NEXT: implement <id>` →
-developer; reviewer `NEXT: merge <pr>` → deployer; deployer `NEXT: none` → the chain ends with the story in
+developer; reviewer `NEXT: merge <pr>` → deployer; deployer `NEXT: review <pr>` → reviewer; deployer
+`NEXT: implement <id>` → developer (the conflict handoff); deployer `NEXT: none` → the chain ends with the story in
 `tracker.statuses.in_testing` and the QA left to the user, provided its report shows the story's worktree and local
 branch removed. A developer `STATUS: <tracker.statuses.done>` with `NEXT: none` is a library-only story: the chain
 ends there. A gate is relayed and the same session resumed; `blocked` stops the chain.

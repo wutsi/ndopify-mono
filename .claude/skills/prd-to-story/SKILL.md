@@ -27,6 +27,20 @@ You dispatch no agent.
   developer to a file its checkout lacks); the PRD has its index row; §9 has no blocking open question. A PRD still
   marked `draft` is fileable: the split's approval is the gate.
 
+## Worktree
+
+Work in a throwaway worktree cut from GitHub's default branch, like the product-manager, so the primary checkout's
+branch, dirtiness and lag are never touched. Run every command inside it, and remove it and its branch after the push in
+§4.
+
+```bash
+git fetch origin
+git worktree add .worktrees/prd-<NNN>-stories -b stories/<NNN> origin/<repository.default_branch>
+```
+
+Reuse an existing one only when `git -C <worktree> status --porcelain` prints nothing and it is based on the default
+branch; otherwise stop and report. A worktree that will not remove cleanly is a stop, never `--force`.
+
 ## 1. Cut the slices
 
 **Seeds are the PRD §6 flows.** A flow already ends in something a persona does or sees, which is what makes it
@@ -149,8 +163,11 @@ gh repo view --json nameWithOwner,defaultBranchRef                  # for the PR
 2. Create the slices in dependency order, each `gh issue create --parent <epic>` and `--blocked-by` its existing
    blockers, labelled `<tracker.issue_labels.story>`; add each to the board; Backlog.
 3. Edit the epic body once, with the numbers.
-4. Update the PRD index's *Story* column and the PRD's §11 *Story* line with the epic; commit and push to the default
-   branch, with the repository's attribution trailers naming the session's agent (never the skill's name) and model.
+4. Update the PRD index's *Story* column and the PRD's §11 *Story* line with the epic, then commit them in the worktree
+   (push gate: `git diff --cached --name-only` touches only those two files) and push
+   `HEAD:<repository.default_branch>`, with the repository's attribution trailers naming the session's agent (never the
+   skill's name) and model. Remove the worktree and its branch afterwards; a worktree that will not remove cleanly is a
+   stop.
 5. Verify: `gh issue view <epic> --json subIssues` counts the slices, `gh issue view <slice> --json blockedBy --jq
    '[.blockedBy.nodes[].number]'` matches the plan, and every item reads Backlog.
 6. Report the table with the numbers, and that grooming is next (`story groom <id>`).
