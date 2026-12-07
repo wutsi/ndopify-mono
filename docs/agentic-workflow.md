@@ -89,6 +89,12 @@ whole pass — the reviewer changes nothing on it. One fixer per pass, so two se
 reviews, and a handed-off pass costs a round. Approval is on the head with every check green; the reviewer never
 merges — that is the deployer's step.
 
+A fix pass never rebases: it merges the default branch into the story branch and pushes plainly, so a released commit
+stays upstream without a force-push, and a conflicting merge is the author's to resolve. A head moved by a
+conflict-resolution merge — the deployer's `Conflict-Pass` commit or the author's `chore: merge` — is re-reviewed under
+the same round label, not a new round. A conflict the deployer cannot resolve mechanically comes back to the author;
+one it can resolve goes straight back to review.
+
 ## Attribution
 
 Every commit, pull request, review and comment an agent writes is attributable: a commit ends with the

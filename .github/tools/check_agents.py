@@ -195,6 +195,82 @@ def _docs_models(root: Path) -> dict[str, tuple[str, int]]:
     return rows
 
 
+def _profile_statuses(root: Path) -> set[str]:
+    lines = _read(root / ".claude/project-profile.md")
+    try:
+        start = next(i for i, line in enumerate(lines) if line.strip() == "```yaml")
+        end = next(i for i, line in enumerate(lines[start + 1 :], start + 1) if line.strip() == "```")
+    except StopIteration:
+        return set()
+
+    values: set[str] = set()
+    stack: list[str] = []
+    for line in lines[start + 1 : end]:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or stripped.startswith("-") or ":" not in stripped:
+            continue
+        key, _, value = stripped.partition(":")
+        key = key.strip()
+        if not re.fullmatch(r"[a-z_]+", key):
+            continue
+        depth = (len(line) - len(line.lstrip())) // 2
+        stack = stack[:depth] + [key]
+        value = value.split("#", 1)[0].strip().strip("'\"")
+        if stack[:2] == ["tracker", "statuses"] and len(stack) == 3 and value:
+            values.add(value)
+    return values
+
+
+def _docs_board(root: Path) -> list[tuple[str, int]]:
+    rows: list[tuple[str, int]] = []
+    in_section = False
+    for number, line in enumerate(_read(root / "docs/agentic-workflow.md"), 1):
+        if line.startswith("## "):
+            in_section = line.strip() == "## The board"
+            continue
+        if not in_section or not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not cells or cells[0] in {"Status", ""} or set(cells[0]) <= set("-: "):
+            continue
+        rows.append((cells[0], number))
+    return rows
+
+
+def check_board_labels(root: Path) -> list[str]:
+    values = _profile_statuses(root)
+    if not values:
+        return []
+    return [
+        f"docs/agentic-workflow.md:{number}: board label {label!r} is not a tracker.statuses value {sorted(values)!r}"
+        for label, number in _docs_board(root)
+        if label not in values
+    ]
+
+
+def check_skill_outcomes(root: Path) -> list[str]:
+    findings = []
+    for path in _skill_files(root):
+        lines = _read(path)
+        enums = {number for number, line in enumerate(lines, 1) if re.search(r"OUTCOME:\s*[a-z]+\|", line)}
+        for number in sorted(enums):
+            match = re.search(r"OUTCOME:\s*([a-z]+(?:\|[a-z]+)*)", lines[number - 1])
+            if not match:
+                continue
+            for token in match.group(1).split("|"):
+                handled = any(
+                    f"`{token}`" in other or f"OUTCOME: {token}" in other
+                    for index, other in enumerate(lines, 1)
+                    if index not in enums
+                )
+                if not handled:
+                    findings.append(
+                        f"{_rel(path, root)}:{number}: OUTCOME {token!r} is enumerated but never handled "
+                        f"in this skill"
+                    )
+    return findings
+
+
 def check_models(root: Path) -> list[str]:
     findings = []
     configured = _config_models(root)
@@ -265,6 +341,8 @@ def main(root: Path) -> list[str]:
         check_rounds,
         check_conflict_passes,
         check_profile_keys,
+        check_board_labels,
+        check_skill_outcomes,
         check_models,
         check_no_model_in_agents,
         check_no_force_push,

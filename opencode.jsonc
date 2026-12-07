@@ -23,7 +23,8 @@
     { "action": "shell", "resource": "rm --recursive --force *", "effect": "ask" },
     { "action": "shell", "resource": "sudo rm *", "effect": "ask" },
 
-    // Force pushes still need an explicit approval.
+    // Force pushes still need an explicit approval. No agent or skill force-pushes (a fix pass merges the default
+    // branch instead); this stays as a guard for a human shell.
     { "action": "shell", "resource": "git push --force*", "effect": "ask" }
   ],
 

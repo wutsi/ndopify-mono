@@ -9,7 +9,7 @@ import check_agents
 REPO = Path(__file__).resolve().parents[2]
 
 AGENT = "# a\n\nOUTCOME: done\n"
-SKILL = "# s\n\nOUTCOME: staged\n"
+SKILL = "# s\n\nOUTCOME: staged\n\nReport `staged` when the chain stops at the review.\n"
 PROFILE = """# profile
 
 ```yaml
@@ -119,6 +119,24 @@ class CheckAgentsTest(unittest.TestCase):
     def test_agent_without_model(self):
         self.write("opencode.jsonc", '{"agents": {"x": {"model": "m/1"}, "y": {"description": "d"}}}')
         self.assertTrue(any("agent 'y' has no model" in f for f in self.findings()))
+
+    def test_board_label_not_in_the_profile(self):
+        self.write(
+            "docs/agentic-workflow.md",
+            DOCS + "\n## The board\n\n| Status | Who | What |\n| --- | --- | --- |\n| In revieww | developer | open |\n",
+        )
+        self.assertTrue(any("In revieww" in f for f in self.findings()))
+
+    def test_board_label_in_the_profile(self):
+        self.write(
+            "docs/agentic-workflow.md",
+            DOCS + "\n## The board\n\n| Status | Who | What |\n| --- | --- | --- |\n| Ready | analyst | enriched |\n",
+        )
+        self.assertEqual([], self.findings())
+
+    def test_skill_outcome_without_handling(self):
+        self.write(".claude/skills/s/SKILL.md", "# s\n\nOUTCOME: staged|paused\n")
+        self.assertTrue(any("'paused'" in f and "never handled" in f for f in self.findings()))
 
     def test_force_deny_rule_is_allowed(self):
         self.write(
