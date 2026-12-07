@@ -7130,6 +7130,12 @@
                 "Retour aux biens correspondants", mandateHref);
             return;
         }
+        // #556: the sample's listing is under offer (the server refuses a new offer with LISTING_UNDER_OFFER).
+        if (params.get("listing") === "under-offer") {
+            lock("Ce bien est sous offre", "L'annonce reste visible et visitable, mais n'accepte plus d'offres.",
+                "Retour aux biens correspondants", mandateHref);
+            return;
+        }
         if (listingUnpublished(match)) {
             lock("Ce bien n'est plus publié",
                 "L'annonce n° " + match.listingId + " a été retirée du marché : aucune offre ne peut être faite sur ce " +

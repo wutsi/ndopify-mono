@@ -8,14 +8,14 @@
     lists only the mandate's eligible documents (extracted, never identity); the identity piece is never offered.
 
     States: rental (default), sale, errors, no documents, edit, stale version, conflict (an offer already exists),
-    locked-match, locked-mandate, listing-unpublished. Every one is server-rendered and the form posts without any
-    script; "mandate.js" only counts the comment and prevents a double submit.
+    locked-match, locked-mandate, listing-unpublished, listing-under-offer. Every one is server-rendered and the form
+    posts without any script; "mandate.js" only counts the comment and prevents a double submit.
 
     "mandate", "match" (null on an edit), "listing", "property" (OfferPropertyView: the fixed property), "sale",
     "currency", "documents" (OfferDocumentChoiceView), "selectedIds", "form" (OfferForm), "errors" per field,
     "error" the generic failure, "back" the way back, "editing" / "offerId" / "offerNumber" on an edit, "changed"
     the stale-version warning, "conflictOfferId" / "conflictNumber" the existing draft, and "locked" one of
-    "match" / "mandate" / "listing".
+    "match" / "mandate" / "listing" / "under-offer".
 */-->
 <body data-page="offer-form" th:attr="data-currency=${currency}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -76,6 +76,23 @@
                             <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
                             <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${mandate.id})}">Voir le
                                 mandat</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--/* #556: the listing's mandate is under offer — no draft can be created; the state is said in words. */-->
+            <div th:if="${locked == 'under-offer'}" data-offer-locked-under-offer>
+                <div class="page-intro">
+                    <h1>Faire une offre</h1>
+                </div>
+                <div class="alert alert--warning">
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                    <div>
+                        <h2 class="alert__title">Ce bien est sous offre</h2>
+                        <p>L'annonce reste visible et visitable, mais n'accepte plus d'offres.</p>
+                        <div class="mandate-panel__actions">
+                            <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
                         </div>
                     </div>
                 </div>
