@@ -167,68 +167,6 @@ Logo and icon assets checked into this repo, under `src/main/html/assets/images/
 - `icon.png` — mark only (no wordmark), dark/black-on-transparent, for use on light surfaces. Matches the source
   doc's "Icon (Light variant)".
 
-## Colors
-
-- **Primary (`#1d7edf`):** the sole accent color — used for the primary button and other core interactive elements.
-- **Background (`#ffffff` default, `#e4edf7` secondary):** white is the base surface; the soft blue-tinted
-  secondary is used for secondary buttons.
-- **Surface (`#ffffff` lowest, `#f8f8f8` low, `#dbeafe` default, `#1d7edf` high):** a separate palette the source
-  doc defines specifically for layered/elevated content — currently only consumed by the Tables component
-  (`surface-lowest`/`surface-low` alternating rows, `surface-high` header). `surface-high` and `surface-low`
-  happen to share hex values with `primary` and the table's old literal gray respectively, but they're distinct
-  named tokens in the source doc — don't collapse them into `primary`/`background-*`. `surface-default`
-  (`#dbeafe`, incidentally identical to `background-info`) isn't consumed by any component yet.
-- **Text (`#040404` default, `#ffffff` disabled):** near-black for readable body/heading text; white for text on a
-  disabled control. `text-disabled` was `#808080` (gray) before the source doc moved that gray to
-  `background-disabled` — it's now the *fill* of a disabled control, not a text color. Don't use `text-disabled`
-  on a light background: white on white is invisible.
-- **Disabled (`#808080` background, `#ffffff` text):** the pair for a disabled button (`button-disabled`). The
-  source doc defines them as color tokens; their use for buttons is the design owner's direction.
-- **Status colors (success / info / warning / error):** each status has a matching background, text, and border
-  triad (e.g. success = `#f0fdf4` background / `#155724` text / `#dcfce7` border) used together for alerts, badges,
-  and form validation — never mixed across statuses. The source doc lists a single value per status/text/border
-  row (no distinct dark-theme values), i.e. there is no separate dark-theme palette defined yet.
-
-### Tokens in CSS
-
-The token names above are canonical: a stylesheet declares each value once, as `--<token>` (`--background-info:
-#dbeafe`, `--spacing-lg`, `--rounded-full`). A module may give a token a semantic alias that points at it
-(Partner Central's `--color-info-bg: var(--background-info)`), and its rules may use either name — but an alias never
-re-declares a hex, and no module adds a new set of names. A value missing from the table is added to the table first
-(see *Do's and Don'ts*), never to one stylesheet.
-
-## Typography
-
-- **Headings:** `Lora`, weight 700 (bold) — sizes H1 `3.2rem`, H2 `2.4rem`, H3 `1.6rem`, H4 `1.2rem`.
-- **Body:** `Montserrat`, weight 400, base size `1rem`.
-- **Buttons:** `Montserrat`, weight 600 (semi-bold), size `1rem`, normal case (no uppercase transform).
-- **Font source:** the source doc now explicitly tags both `Lora` and `Montserrat` as Google Fonts. Load them via
-  the Google Fonts stylesheet/`@import` (or self-host the same families) rather than assuming a system font
-  fallback is acceptable — this isn't a `typography.*` sub-token the DESIGN.md spec models (there's no
-  `fontProvider`/`fontUrl` field), so it's documented here as implementation guidance instead.
-- The source doc doesn't specify a distinct typeface/size for table or card text — both default to body typography
-  (`Montserrat`, `1rem`, weight 400) until the source doc says otherwise.
-
-## Layout
-
-Spacing follows a small, fixed scale rather than a grid system: `sm` (`0.25rem`), `md` (`0.50rem`), `lg`
-(`0.75rem`), and `xl` (`1.5rem`). Buttons use `lg` for vertical padding and `xl` for horizontal padding; apply the
-same scale for consistent rhythm between other UI elements until a grid/breakpoint system is defined.
-
-## Elevation & Depth
-
-The design is otherwise flat — the only elevation cue is a soft blue glow under the primary button
-(`0px 4px 12px rgba(29, 126, 223, 0.25)`), signaling it as the page's main call to action. Secondary and outline
-buttons, tables, cards, and all other surfaces stay shadow-free — the source doc defines no elevation beyond the
-primary button glow.
-
-## Shapes
-
-Every interactive control is fully rounded ("pill", `30px` radius) — there are no sharp-cornered buttons. The
-outline button variant additionally uses a `1px solid` border in `border-default` (`#dfdfdf`) since it has no
-fill to define its edge. Cards are square (`rounded/none`, see *Cards*). The source doc defines no radius for
-tables — leave their corners unstyled (square) until specified.
-
 ## Components
 
 ### Buttons
@@ -477,29 +415,6 @@ signer, repeated from the list the view builds.
   bold and short, see *Displaying values*); then the badges; then at most one line of status text ("Envoyé le …"),
   which may carry an inline link button. A card is for phones first: what doesn't fit those lines (description,
   remarks, the full address) is on the item's page, not wrapped onto the card.
-
-### Displaying values
-
-Every value shown to a user goes through the module's `TenantFormatter` (tenant's locale, time zone, formats and
-currency) — never a hard-coded pattern, separator or "FCFA". Which method depends on what the value is:
-
-- **Amounts, displayed: short.** `compactMoney` — "80K FCFA", "152,5K FCFA", "1,25M FCFA", "1,5G FCFA": K with one
-  decimal at most, M and G with two, rounded half-up, trailing zeros dropped, the tenant's decimal separator; the unit
-  is the smallest that reads under 1000 (999 950 → "1M", never "1000K"); under 1 000 the amount is exact ("750 FCFA").
-  A page script that shows an amount (ex: a live price preview) formats it the same way, reading the separator from
-  `data-decimal-separator`, never re-deriving it. A period follows with " / mois".
-- **Amounts, edited: in full.** An amount input shows and accepts the whole number ("10 000 FCFA", see *Form fields ›
-  Amount*), pre-filled with `#numbers.formatInteger(value, 1, 'WHITESPACE')` — never the short form.
-- **Amounts in a contract, an offer to sign or any legal text: in full**, never short.
-- **Counts and areas:** `count` — the tenant's `numberFormat`, no decimals, a non-breaking thousands space ("1 200
-  m²"). Never the K/M/G form, which is for money only.
-- **Dates:** the tenant's `dateFormat`, always with the year, never shortened to fit a phone. Within a few days of the
-  tenant's today (`formatter.today(clock)`, its time zone, never the server's), a relative label may replace the date:
-  "Aujourd'hui", "Demain", "Aujourd'hui · 10:30". A date with its weekday uses `date(date, pattern)` in the tenant's
-  locale ("sam. 7 novembre 2026 à 10:30").
-- **Phone numbers:** shown in the international format (see *Form fields › Phone number › Display*) as a `tel:` link,
-  with a WhatsApp button beside it (`btn--compact`, `https://wa.me/<digits>`, the E.164 digits without the `+`). The
-  customer replies to the agent on WhatsApp, so a contact block leads with it; no `mailto:` reply path.
 
 ### Live regions
 
