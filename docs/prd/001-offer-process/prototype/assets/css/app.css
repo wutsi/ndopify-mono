@@ -1464,6 +1464,25 @@ a:hover {
     font-size: var(--step-hint);
 }
 
+/* ---------- #596 — a proposal card's co-brokerage line ----------
+   Ported from Partner Central's src/main/assets/css/home.css (#427, plain since 2026-12-01), same class names and
+   tokens: another agent's client card shows the listing agent's share, no box and no tint, the figure in bold. */
+.co-brokerage-highlight {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-1);
+    margin-top: var(--space-3);
+    font-size: var(--step-hint);
+    line-height: 1.4;
+}
+
+.co-brokerage-highlight__value {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 /* The offer form's document rows: the mandate's documents, one checkbox per row. */
 .offer-document-choice {
     align-items: flex-start;

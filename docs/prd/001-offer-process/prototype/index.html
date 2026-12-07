@@ -145,6 +145,19 @@
                         transmis</em>. Le formulaire porte la demande de l'annonce sous chaque champ, et le loyer ou le
                         prix porte un écart signé (- / +) en montant court. Les états marqués
                         <strong>#591</strong> sont les siens.</p>
+                    <p><strong>Histoire #596 :</strong> le mandat d'annonce n'a plus de fil <em>Offres reçues</em> :
+                        <em>Propositions et visites</em> groupe les clients par ce que l'agent doit faire —
+                        <em>À confirmer</em>, <em>Visites à venir</em>, <em>À faire</em>, <em>Intéressés</em>,
+                        <em>En attente</em>, <em>Sous offre</em> —, chaque titre portant son compte. Chaque carte porte
+                        la visite du client et sa dernière offre reçue (numéro lié, prix court, date utile, étiquette) ;
+                        une offre qui attend B (<em>À transmettre</em>) est en <em>À faire</em> avec
+                        <em>Ouvrir et transmettre</em> sur sa ligne, et aucune carte n'a d'autre action d'offre. Un
+                        client d'un autre agent garde sa carte d'agent et le bloc de co-courtage, et n'est nommé que
+                        lorsqu'il a une offre ; sinon il lit <em>Client d'un autre agent</em>. Un mandat fermé n'a plus
+                        de cartes : son panneau nomme l'offre du deal, puis une liste courte de toutes ses offres les
+                        reprend, la plus récente d'abord. Les états marqués <strong>#596</strong> sont les siens ; ils
+                        remplacent les états <code>offers</code>, <code>to-send</code>, <code>unavailable</code> et
+                        <code>stats*</code> de cet écran.</p>
                 </div>
             </div>
 
@@ -157,7 +170,8 @@
                             correspondants groupés par ce que l'agent doit faire — <em>Nouveaux · Retenus</em>,
                             <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>, <em>Sous offre</em> —, avec une
                             ligne de synthèse des comptes. Le fil <em>Offres</em> séparé n'existe plus sur la
-                            recherche ; un mandat d'annonce garde ses <em>Offres reçues</em>.</p>
+                            recherche ; un mandat d'annonce porte les offres reçues sur ses cartes de
+                            <em>Propositions et visites</em> (#596).</p>
                         <p class="hub-note"><strong>#557 :</strong> chaque bien accepté garde sa visite et son offre
                             (numéro lié, prix court, date utile, étiquette). Sans offre, <em>Aucune offre</em> et
                             <em>Faire une offre</em> ; une offre ouverte masque l'action ; une offre close réoffrable
@@ -338,33 +352,38 @@
                 <h2 id="b-title">Partner Central — agent B (le bien)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>5. Mandat d'annonce — Offres reçues</h3>
-                        <p class="hub-note"><strong>#516 :</strong> les offres à relayer, l'état vide et l'échec de
-                            lecture, l'annonce <em>Sous offre</em> (l'offre acceptée et l'offre concurrente fermée par
-                            l'acceptation). Un mandat d'annonce ne permet jamais de créer une offre côté A.</p>
-                        <p class="hub-note"><strong>#592 :</strong> le fil montre l'offre dès que son acheteur l'a signée
-                            et qu'elle est chez le propriétaire (<em>Attente du propriétaire</em>) ; B suit la réponse et
-                            peut relayer un refus. Une offre retirée avant la transmission quitte le fil, et l'état vide
-                            dit qu'une offre apparaît à la signature, pas à l'envoi de l'agent de l'acheteur.
-                            <em>À transmettre</em> est le repli : l'état <code>to-send</code> garde <em>Ouvrir et
-                            transmettre</em>, une seule fois.</p>
-                        <p class="hub-note"><strong>#518 :</strong> le fil par défaut porte la ligne
-                            <em>Attente du propriétaire</em> avec <em>réponse attendue avant le</em> la date, et la ligne
-                            <em>Expirée</em> (warning) avec le nom de l'acheteur et <em>délai dépassé le</em> la date,
-                            qui ouvre la page expirée de B.</p>
+                        <h3>5. Mandat d'annonce — Propositions et visites</h3>
+                        <p class="hub-note"><strong>#596 :</strong> une seule section, groupée par ce que l'agent doit
+                            faire — <em>À confirmer</em>, <em>Visites à venir</em>, <em>À faire</em>,
+                            <em>Intéressés</em>, <em>En attente</em>, <em>Sous offre</em> —, chaque titre portant son
+                            compte. Chaque carte porte la visite du client et sa dernière offre reçue (numéro lié, prix
+                            court, date utile, étiquette). Le fil <em>Offres reçues</em> et les deux panneaux de page
+                            (<em>Une offre attend votre transmission</em>, <em>Une offre attend la réponse du
+                            propriétaire</em>) ont disparu ; <em>Ouvrir et transmettre</em> est sur la ligne d'offre de
+                            la carte en <em>À faire</em>, et sur celle du client propre à l'agent (A est aussi B).</p>
+                        <p class="hub-note"><strong>#596, client d'un autre agent :</strong> sa carte garde la carte
+                            standard de son agent et le bloc <em>Votre co-courtage</em> ; elle le nomme quand il a une
+                            offre reçue (le nom que l'offre porte) et lit <em>Client d'un autre agent</em> sinon. Aucun
+                            lien vers son mandat.</p>
+                        <p class="hub-note"><strong>#596, mandat fermé :</strong> plus de cartes ; le panneau nomme
+                            l'offre du deal, puis une liste courte reprend toutes les offres de l'annonce, la plus
+                            récente d'abord, avec leur étiquette et leur date ; ses états vide (clôture sans offre) et
+                            indisponible disent lequel.</p>
+                        <p class="hub-note"><strong>#516 · #518 · #519 · #520 · #592 :</strong> l'en-tête du mandat,
+                            l'alerte <em>Sous offre</em> et le panneau fermé gardent leur contenu ; l'offre acceptée et
+                            l'offre concurrente fermée par l'acceptation vivent maintenant sur leurs cartes. B ne peut
+                            toujours rien accepter.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#516 · #518 · #592</strong> <a href="mandate-listing.html?state=offers">Offres reçues <code>offers</code></a></li>
-                            <li><strong>#592</strong> <a href="mandate-listing.html?state=to-send">Offres reçues — repli, à transmettre <code>to-send</code></a></li>
-                            <li><strong>#516</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
-                            <li><strong>#519</strong> <a href="mandate-listing.html?state=fall-through">Sans suite, mandats rouverts <code>fall-through</code></a></li>
-                            <li><strong>#520</strong> <a href="mandate-listing.html?state=closed">Fermé, nomme l'offre et ses deux dates <code>closed</code></a></li>
-                            <li><strong>#520</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
-                            <li><a href="mandate-listing.html?state=empty">Aucune offre <code>empty</code></a></li>
-                            <li><a href="mandate-listing.html?state=unavailable">Indisponible <code>unavailable</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats">Activité, 3 offres <code>stats</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats-one">Activité, 1 offre <code>stats-one</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats-zero">Activité, aucune offre reçue <code>stats-zero</code></a></li>
-                            <li><strong>#534</strong> <a href="mandate-listing.html?state=stats-unavailable">Activité indisponible, pas de ligne <code>stats-unavailable</code></a></li>
+                            <li><strong>#596</strong> <a href="mandate-listing.html?state=published">Propositions et visites, six groupes <code>published</code></a></li>
+                            <li><strong>#596</strong> <a href="mandate-listing.html?state=empty">Aucun client <code>empty</code></a></li>
+                            <li><strong>#596</strong> <a href="mandate-listing.html?state=offers-unavailable">Offres indisponibles <code>offers-unavailable</code></a></li>
+                            <li><strong>#596</strong> <a href="mandate-listing.html?state=visits-unavailable">Visites indisponibles <code>visits-unavailable</code></a></li>
+                            <li><strong>#516 · #596</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
+                            <li><strong>#519 · #596</strong> <a href="mandate-listing.html?state=fall-through">Sans suite <code>fall-through</code></a></li>
+                            <li><strong>#520 · #596</strong> <a href="mandate-listing.html?state=closed">Fermé, la liste des offres <code>closed</code></a></li>
+                            <li><strong>#520 · #596</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
+                            <li><strong>#596</strong> <a href="mandate-listing.html?state=closed-empty">Fermé, aucune offre <code>closed-empty</code></a></li>
+                            <li><strong>#596</strong> <a href="mandate-listing.html?state=closed-offers-unavailable">Fermé, offres indisponibles <code>closed-offers-unavailable</code></a></li>
                         </ul>
                     </article>
 

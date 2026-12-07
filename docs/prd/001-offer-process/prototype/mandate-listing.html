@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Offres reçues — Annonce de Bonapriso — Ndopify Partner Central</title>
-    <meta name="description" content="Les offres reçues sur une annonce publiée : suivre la réponse du propriétaire, relayer un refus.">
+    <title>Propositions et visites — Annonce de Bonapriso — Ndopify Partner Central</title>
+    <meta name="description" content="Les clients de l'annonce, groupés par ce que l'agent doit faire : à confirmer, visites à venir, à faire, intéressés, en attente, sous offre. Chaque carte porte la visite et l'offre reçue de son client ; états vide, visites ou offres indisponibles et mandat fermé.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,15 +15,19 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 5 — the listing mandate's Offres reçues thread (PRD-001 §6). #592: an offer appears as soon as the buyer
-    signs it and the signature transmits it to the owner (WITH_OWNER, Attente du propriétaire); B follows the answer and
-    relays a refusal. WITH_AGENT (À transmettre) is the fallback only: a handoff check failed, A sent the offer on, and
-    B transmits it once (state to-send). A withdrawn offer leaves the thread. States: offers (default), to-send (the
-    fallback thread), under-offer, fall-through (#519), closed, closed-sale (#520), empty, unavailable. No Accepter: the
-    owner answers on the e-signature portal.
-    #518: the offers thread shows the owner deadline on the with-owner row (réponse attendue avant le ...) and the
-    owner-expired row (Expirée, warning, délai dépassé le ...), which opens B's expired page.
-    #534: stats, stats-one, stats-zero, stats-unavailable — the listing's activity line counts its received offers.
+    Screen 5 — the listing mandate's Propositions et visites (PRD-001 §5.10 and §6; story #596). One section, grouped by
+    whose turn it is: À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre, each heading
+    carrying its count. Each card carries the client's whole deal: the proposal (its sent/interest line), the visit it
+    asked for, and the newest received offer (number linked to its page, compact price, relevant date, B's badge). An
+    offer waiting for B (WITH_AGENT) sits in À faire and carries Ouvrir et transmettre on its offer line; the page-level
+    "Une offre attend votre transmission" / "Une offre attend la réponse du propriétaire" panels and the separate
+    Offres reçues thread are gone. The own-inventory card (A is also B) carries the same action. A co-brokered client
+    keeps the other agent's standard card and the listing agent's co-brokerage block; it is named only when it has a
+    received offer, otherwise it reads Client d'un autre agent. A CLOSED mandate has no client cards: its panel still
+    names the deal's offer, and a slim list of the mandate's offers (newest first) follows.
+    States: published (default), empty, offers-unavailable, visits-unavailable, under-offer, fall-through, closed,
+    closed-sale, closed-empty, closed-offers-unavailable. No Accepter: the owner answers on the e-signature portal.
+    Without JavaScript the default (published) shows; ?state= reveals another pre-rendered state.
 -->
 <body data-page="mandate-listing">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -44,7 +48,223 @@
                 <p class="back-link"><a href="index.html">← Retour à l'espace agent</a></p>
             </div>
 
-            <div data-screen-state="offers" data-default data-title="Offres reçues — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Offres reçues">
+            <!-- #596: the composite sample of the six groups (a real active listing has no Sous offre card; the
+                 under-offer page is its real state, as in #557's tracking sample). -->
+            <div data-screen-state="published" data-default data-title="Propositions et visites — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Propositions et visites">
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>8&nbsp;personnes intéressées&nbsp;· 2&nbsp;visites&nbsp;· 5&nbsp;offres</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="proposals-title">
+                    <h2 id="proposals-title">Propositions et visites</h2>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9107">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Ariane Tchouta</a></h4>
+                                </div>
+                                <div class="visit-detail visit-detail--match">
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                        </span>
+                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
+                                    </p>
+                                    <p class="visit-detail__timer">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                        <span>Il reste <strong>5 jours</strong> pour confirmer</span>
+                                    </p>
+                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Ariane Tchouta — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                </div>
+                                <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Visites à venir (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9108">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Patrice Owona</a></h4>
+                                </div>
+                                <div class="visit-detail visit-detail--match">
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                        </span>
+                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
+                                    </p>
+                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Patrice Owona — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
+                                </div>
+                                <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">À faire (2)</h3>
+                        <ul class="match-list">
+                            <!-- Own inventory (A is also B): the client's name links to its search; the fallback
+                                 transmission is the same action as on any received offer. -->
+                            <li class="card match-card" id="proposal-9008">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Sandrine Eboa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=to-send">Offre n° OFF-2026-000042</a>
+                                            <span><strong>235K FCFA / mois</strong> · signée le 10 déc. 2026</span>
+                                            <span class="status-tag status-tag--warning">À transmettre</span>
+                                        </p>
+                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000042">Ouvrir et transmettre</a>
+                                    </div>
+                                </div>
+                            </li>
+                            <!-- Another agent's client, named as the offer carries him; the listing agent's co-brokerage
+                                 block and the other agent's standard card stay. -->
+                            <li class="card match-card" id="proposal-9102">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title">Georges Nkoulou</h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=to-send">Offre n° OFF-2026-000048</a>
+                                            <span><strong>300K FCFA / mois</strong> · signée le 10 déc. 2026</span>
+                                            <span class="status-tag status-tag--warning">À transmettre</span>
+                                        </p>
+                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000048">Ouvrir et transmettre</a>
+                                    </div>
+                                </div>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">SK</span>
+                                    <span class="agent-card__name">Serge Kamdem</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123457" target="_blank" rel="noopener" aria-label="WhatsApp — Serge Kamdem">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Intéressés (2)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9103">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Léa Mballa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=refused">Offre n° OFF-2026-000049</a>
+                                            <span><strong>290K FCFA / mois</strong> · refusée le 9 déc. 2026</span>
+                                            <span class="status-tag status-tag--neutral">Refusée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9104">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><span>Client d'un autre agent</span></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">CM</span>
+                                    <span class="agent-card__name">Clarisse Mbarga</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123458" target="_blank" rel="noopener" aria-label="WhatsApp — Clarisse Mbarga">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9105">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Nadège Atangana</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=with-owner">Offre n° OFF-2026-000052</a>
+                                            <span><strong>260K FCFA / mois</strong> · réponse attendue avant le 18 déc. 2026</span>
+                                            <span class="status-tag status-tag--info">Attente du propriétaire</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9106">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Carine Ndongo</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=approved">Offre n° OFF-2026-000053</a>
+                                            <span><strong>245K FCFA / mois</strong> · accord du propriétaire le 13 déc. 2026</span>
+                                            <span class="status-tag status-tag--success">Acceptée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <p class="match__outcomes">1 refusé · 1 sans réponse</p>
+                </section>
+            </div>
+
+            <div data-screen-state="empty" data-title="Aucun client — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Aucun client" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
@@ -54,67 +274,19 @@
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
                 </div>
 
-                <section class="mandate-panel" aria-labelledby="next-title">
-                    <h2 class="mandate-panel__title" id="next-title">Une offre attend la réponse du propriétaire</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
-                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
+                <section class="home-section" aria-labelledby="proposals-empty-title">
+                    <h2 id="proposals-empty-title">Propositions et visites</h2>
+                    <div class="empty-state">
+                        <p>Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
+                            signées, il apparaît dans son <em>Suivi des biens</em>, d'où vous l'envoyez au client.</p>
                     </div>
-                </section>
-
-                <section class="home-section" aria-labelledby="received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="received-title">Offres reçues</h2></div>
-                    </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
-                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
-                        le lien reçu par e-mail.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
-                                    300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
-                                    290K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=expired">Offre n° OFF-2026-000050 ·
-                                    285K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--warning">Expirée</span>
-                            </div>
-                            <p class="offer-row__facts">Ariane Tchouta · délai dépassé le 15 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
                 </section>
             </div>
 
-            <!-- #592: the fallback thread. A handoff check failed, the offer stayed BUYER_SIGNED and A sent it on; B
-                 transmits it once. Ouvrir et transmettre lives only here. -->
-            <div data-screen-state="to-send" data-title="Une offre à transmettre — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="À transmettre — repli — #592" hidden>
+            <!-- #596 (AC-8): the offers read failed. The cards still show, without offer lines; the section says the
+                 offers are unavailable, never "Aucune offre". The cards regroup by what can still be read: the visits
+                 and the accepted clients. -->
+            <div data-screen-state="offers-unavailable" data-title="Offres indisponibles — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Offres indisponibles" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
@@ -122,58 +294,331 @@
                         <span class="status-tag status-tag--success">Actif</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <!-- #534: the offers can't be read, so the line keeps its other segments and drops the offers one. -->
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>8&nbsp;personnes intéressées&nbsp;· 2&nbsp;visites</span></span>
+                    </p>
                 </div>
 
-                <section class="mandate-panel" aria-labelledby="to-send-title">
-                    <h2 class="mandate-panel__title" id="to-send-title">Une offre attend d'être transmise</h2>
-                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. Sandrine Eboa a signé l'offre
-                        n° OFF-2026-000042 et son agent vous l'a envoyée le 10 déc. 2026 : transmettez-la à votre
-                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                <section class="home-section" aria-labelledby="proposals-offers-unavailable-title">
+                    <h2 id="proposals-offers-unavailable-title">Propositions et visites</h2>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate-listing.html?state=published">Recharger</a></p>
+                        </div>
                     </div>
-                </section>
 
-                <section class="home-section" aria-labelledby="to-send-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="to-send-received-title">Offres reçues</h2></div>
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9107-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Ariane Tchouta</a></h4>
+                                </div>
+                                <div class="visit-detail visit-detail--match">
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                        </span>
+                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
+                                    </p>
+                                    <p class="visit-detail__timer">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                        <span>Il reste <strong>5 jours</strong> pour confirmer</span>
+                                    </p>
+                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Ariane Tchouta — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                </div>
+                                <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                            </li>
+                        </ul>
                     </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
-                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
-                        le lien reçu par e-mail.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--warning">À transmettre</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · signée le 10 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
-                                    300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
-                                    290K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Visites à venir (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9108-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Patrice Owona</a></h4>
+                                </div>
+                                <div class="visit-detail visit-detail--match">
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                        </span>
+                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
+                                    </p>
+                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Patrice Owona — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
+                                </div>
+                                <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Intéressés (6)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9008-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Sandrine Eboa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                            </li>
+                            <li class="card match-card" id="proposal-9102-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title">Georges Nkoulou</h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">SK</span>
+                                    <span class="agent-card__name">Serge Kamdem</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123457" target="_blank" rel="noopener" aria-label="WhatsApp — Serge Kamdem">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9103-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Léa Mballa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                            </li>
+                            <li class="card match-card" id="proposal-9104-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><span>Client d'un autre agent</span></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">CM</span>
+                                    <span class="agent-card__name">Clarisse Mbarga</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123458" target="_blank" rel="noopener" aria-label="WhatsApp — Clarisse Mbarga">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9105-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Nadège Atangana</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                            </li>
+                            <li class="card match-card" id="proposal-9106-offers-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Carine Ndongo</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                 </section>
             </div>
 
+            <!-- #596: the visits read failed. The cards keep their offer lines and lose their visit blocks; the visit
+                 groups disappear and those cards fall to their other rule. -->
+            <div data-screen-state="visits-unavailable" data-title="Visites indisponibles — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Visites indisponibles" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>8&nbsp;personnes intéressées&nbsp;· 5&nbsp;offres</span></span>
+                    </p>
+                </div>
+
+                <section class="home-section" aria-labelledby="proposals-visits-unavailable-title">
+                    <h2 id="proposals-visits-unavailable-title">Propositions et visites</h2>
+                    <div class="alert alert--warning" role="status">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">À faire (2)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9008-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Sandrine Eboa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=to-send">Offre n° OFF-2026-000042</a>
+                                            <span><strong>235K FCFA / mois</strong> · signée le 10 déc. 2026</span>
+                                            <span class="status-tag status-tag--warning">À transmettre</span>
+                                        </p>
+                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000042">Ouvrir et transmettre</a>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9102-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title">Georges Nkoulou</h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=to-send">Offre n° OFF-2026-000048</a>
+                                            <span><strong>300K FCFA / mois</strong> · signée le 10 déc. 2026</span>
+                                            <span class="status-tag status-tag--warning">À transmettre</span>
+                                        </p>
+                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000048">Ouvrir et transmettre</a>
+                                    </div>
+                                </div>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">SK</span>
+                                    <span class="agent-card__name">Serge Kamdem</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123457" target="_blank" rel="noopener" aria-label="WhatsApp — Serge Kamdem">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Intéressés (4)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9103-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Léa Mballa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=refused">Offre n° OFF-2026-000049</a>
+                                            <span><strong>290K FCFA / mois</strong> · refusée le 9 déc. 2026</span>
+                                            <span class="status-tag status-tag--neutral">Refusée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9104-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><span>Client d'un autre agent</span></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">CM</span>
+                                    <span class="agent-card__name">Clarisse Mbarga</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123458" target="_blank" rel="noopener" aria-label="WhatsApp — Clarisse Mbarga">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9107-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Ariane Tchouta</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                            </li>
+                            <li class="card match-card" id="proposal-9108-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Patrice Owona</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9105-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Nadège Atangana</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=with-owner">Offre n° OFF-2026-000052</a>
+                                            <span><strong>260K FCFA / mois</strong> · réponse attendue avant le 18 déc. 2026</span>
+                                            <span class="status-tag status-tag--info">Attente du propriétaire</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9106-visits-unavailable">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Carine Ndongo</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=approved">Offre n° OFF-2026-000053</a>
+                                            <span><strong>245K FCFA / mois</strong> · accord du propriétaire le 13 déc. 2026</span>
+                                            <span class="status-tag status-tag--success">Acceptée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <p class="match__outcomes">1 refusé · 1 sans réponse</p>
+                </section>
+            </div>
+
+            <!-- #516 / #596: the listing stays published under offer. The accepted offer sits on its client's card in
+                 Sous offre (no action); a competing offer closed by the acceptance sits on its own card in Intéressés. -->
             <div data-screen-state="under-offer" data-title="Sous offre — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Sous offre" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
@@ -182,6 +627,10 @@
                         <span class="status-tag status-tag--success">Sous offre</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=under-offer">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· Aucune&nbsp;visite&nbsp;· 2&nbsp;offres</span></span>
+                    </p>
                 </div>
 
                 <div class="alert alert--success">
@@ -194,47 +643,72 @@
                     </div>
                 </div>
 
-                <section class="home-section" aria-labelledby="under-offer-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="under-offer-received-title">Offres reçues</h2></div>
+                <section class="home-section" aria-labelledby="proposals-under-offer-title">
+                    <h2 id="proposals-under-offer-title">Propositions et visites</h2>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9008-under-offer">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Sandrine Eboa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=approved">Offre n° OFF-2026-000042</a>
+                                            <span><strong>235K FCFA / mois</strong> · accord du propriétaire le 13 déc. 2026</span>
+                                            <span class="status-tag status-tag--success">Acceptée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
                     </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=approved">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--success">Acceptée</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · accord du propriétaire le 13 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048 ·
-                                    300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Georges Nkoulou · fermée par l'acceptation de l'offre n° OFF-2026-000042</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
-                                    290K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=under-offer">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Intéressés (1)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9102-under-offer">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title">Georges Nkoulou</h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048</a>
+                                            <span><strong>300K FCFA / mois</strong> · fermée le 13 déc. 2026</span>
+                                            <span class="status-tag status-tag--neutral">Refusée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">SK</span>
+                                    <span class="agent-card__name">Serge Kamdem</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123457" target="_blank" rel="noopener" aria-label="WhatsApp — Serge Kamdem">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
                 </section>
             </div>
 
-            <!-- #519: the listing mandate after a fall-through. It is active again: no Sous offre banner, no action.
-                 The received-offer row keeps the ended offer as Sans suite with the declaration date and reason. -->
-            <div data-screen-state="fall-through" data-title="Sans suite — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
+            <!-- #519 / #596: the deal fell through, the mandate is active again. The ended offer stays on its card;
+                 no page-level action. -->
+            <div data-screen-state="fall-through" data-title="Sans suite — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Sans suite — #596" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
@@ -242,49 +716,72 @@
                         <span class="status-tag status-tag--success">Actif</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· Aucune&nbsp;visite&nbsp;· 2&nbsp;offres</span></span>
+                    </p>
                 </div>
 
-                <section class="home-section" aria-labelledby="fall-through-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="fall-through-received-title">Offres reçues</h2></div>
+                <section class="home-section" aria-labelledby="proposals-fall-through-title">
+                    <h2 id="proposals-fall-through-title">Propositions et visites</h2>
+
+                    <div class="home-offers">
+                        <h3 class="home-offers__title">Intéressés (2)</h3>
+                        <ul class="match-list">
+                            <li class="card match-card" id="proposal-9008-fall-through">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Sandrine Eboa</a></h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=sans-suite">Offre n° OFF-2026-000042</a>
+                                            <span><strong>235K FCFA / mois</strong> · sans suite le 20 déc. 2026</span>
+                                            <span class="status-tag status-tag--neutral">Sans suite</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="card match-card" id="proposal-9102-fall-through">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title">Georges Nkoulou</h4>
+                                    <span class="status-tag status-tag--success">Intéressé</span>
+                                </div>
+                                <div class="co-brokerage-highlight">
+                                    <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
+                                    <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
+                                </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer">
+                                    <div class="match__offer-box">
+                                        <p class="match__offer-line">
+                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match__offer-link" href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048</a>
+                                            <span><strong>300K FCFA / mois</strong> · fermée le 13 déc. 2026</span>
+                                            <span class="status-tag status-tag--neutral">Refusée</span>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="agent-card">
+                                    <span class="agent-card__avatar" aria-hidden="true">SK</span>
+                                    <span class="agent-card__name">Serge Kamdem</span>
+                                    <a class="agent-card__whatsapp" href="https://wa.me/237677123457" target="_blank" rel="noopener" aria-label="WhatsApp — Serge Kamdem">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </li>
+                        </ul>
                     </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. L'agent de l'acheteur a mis fin au projet : aucune action n'est attendue de votre
-                        part.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=sans-suite">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Sans suite</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · sans suite le 20 déc. 2026 · Financement de
-                                l'acheteur refusé</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048 ·
-                                    300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Georges Nkoulou · fermée par l'acceptation de l'offre n° OFF-2026-000042</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
-                                    290K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
+
+                    <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                 </section>
             </div>
 
-            <div data-screen-state="closed" data-title="Location conclue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Fermé — #520" hidden>
+            <div data-screen-state="closed" data-title="Location conclue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Fermé — #520 · #596" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
@@ -323,9 +820,49 @@
                         </dl>
                     </div>
                 </div>
+
+                <!-- #596 (AC-7): a closed mandate has no client cards; its offers stay on it, newest first, each with
+                     its badge and relevant date. -->
+                <section class="home-section" aria-labelledby="closed-offers-title">
+                    <h2 id="closed-offers-title">Offres reçues</h2>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Clôturée</span>
+                            </div>
+                            <p class="offer-row__facts">Sandrine Eboa · clôturée le 22 déc. 2026</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048 ·
+                                    300K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Georges Nkoulou · fermée le 13 déc. 2026</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
+                                    290K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Léa Mballa · refusée le 9 déc. 2026</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=expired">Offre n° OFF-2026-000050 ·
+                                    285K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">Expirée</span>
+                            </div>
+                            <p class="offer-row__facts">Ariane Tchouta · délai dépassé le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
             </div>
 
-            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Fermé — vente — #520" hidden>
+            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Fermé — vente — #520 · #596" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Vente — villa Bonapriso</h1>
@@ -364,250 +901,119 @@
                         </dl>
                     </div>
                 </div>
+
+                <section class="home-section" aria-labelledby="closed-sale-offers-title">
+                    <h2 id="closed-sale-offers-title">Offres reçues</h2>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed-sale">Offre n° 8021 ·
+                                    240M FCFA</a></h3>
+                                <span class="status-tag status-tag--neutral">Clôturée</span>
+                            </div>
+                            <p class="offer-row__facts">Georges Nkoulou · clôturée le 21 déc. 2026</p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=closed-by-acceptance">Offre n° 8024 ·
+                                    230M FCFA</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Ariane Tchouta · fermée le 8 déc. 2026</p>
+                        </li>
+                    </ul>
+                </section>
             </div>
 
-            <div data-screen-state="empty" data-title="Aucune offre reçue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Aucune offre" hidden>
+            <!-- #596 (AC-7): the offers list's empty variant is a legacy close (a mandate closed without an offer): its
+                 panel keeps its price and date and no offer line, and the list says so. -->
+            <div data-screen-state="closed-empty" data-title="Location conclue, aucune offre — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Fermé, aucune offre — #596" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
                         <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Actif</span>
+                        <span class="status-tag status-tag--neutral">Clôturé le 18 nov. 2026</span>
                     </div>
-                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=closed">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
                 </div>
 
-                <section class="home-section" aria-labelledby="empty-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="empty-received-title">Offres reçues</h2></div>
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Location conclue</h2>
+                        <p>Le mandat a été clôturé le 18 nov. 2026, au loyer de 210&nbsp;000&nbsp;FCFA / mois. L'annonce est
+                            retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">210&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturé le</dt>
+                                <dd class="review__value">18 nov. 2026</dd>
+                            </div>
+                        </dl>
                     </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="closed-empty-offers-title">
+                    <h2 id="closed-empty-offers-title">Offres reçues</h2>
                     <div class="empty-state">
-                        <p>Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand
-                            l'agent de l'acheteur la transmet.</p>
+                        <p>Aucune offre reçue : ce mandat a été clôturé sans offre.</p>
                     </div>
                 </section>
             </div>
 
-            <div data-screen-state="unavailable" data-title="Offres indisponibles — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Indisponible" hidden>
+            <div data-screen-state="closed-offers-unavailable" data-title="Location conclue, offres indisponibles — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Fermé, offres indisponibles — #596" hidden>
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Location — appartement Bonapriso</h1>
                         <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Actif</span>
+                        <span class="status-tag status-tag--neutral">Clôturé le 22 déc. 2026</span>
                     </div>
-                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=closed">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
                 </div>
 
-                <section class="home-section" aria-labelledby="unavailable-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="unavailable-received-title">Offres reçues</h2></div>
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Location conclue</h2>
+                        <p>L'offre n° OFF-2026-000042 a été clôturée le 22 déc. 2026. L'annonce est retirée du marché.</p>
+                        <dl class="review review--reference">
+                            <div class="review__item">
+                                <dt class="review__term">Offre</dt>
+                                <dd class="review__value"><a href="offer-b.html?state=closed">OFF-2026-000042</a></dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Loyer de clôture</dt>
+                                <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord de l'acquéreur</dt>
+                                <dd class="review__value">10 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Accord du propriétaire</dt>
+                                <dd class="review__value">13 déc. 2026</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Clôturé le</dt>
+                                <dd class="review__value">22 déc. 2026</dd>
+                            </div>
+                        </dl>
                     </div>
+                </div>
+
+                <section class="home-section" aria-labelledby="closed-unavailable-offers-title">
+                    <h2 id="closed-unavailable-offers-title">Offres reçues</h2>
                     <div class="alert alert--warning">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
                             <p class="alert__title">Offres indisponibles</p>
                             <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
-                            <p><a href="mandate-listing.html?state=offers">Recharger</a></p>
+                            <p><a href="mandate-listing.html?state=closed">Recharger</a></p>
                         </div>
                     </div>
-                </section>
-            </div>
-            <!-- #534: the listing's activity line counts the offers it has received (#516's Offres reçues, the same
-                 set as the thread below): stats (3), stats-one (1, singular), stats-zero (no segment),
-                 stats-unavailable (ListingStats can't be read: the whole line is left out, never "0 offre";
-                 the offer count travels inside ListingStats, so there is no partial line). -->
-            <div data-screen-state="stats" data-title="Activité — 3 offres — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité, 3 offres — #534" hidden>
-                <div class="page-intro">
-                    <div class="offer-head">
-                        <h1>Location — appartement Bonapriso</h1>
-                        <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Actif</span>
-                    </div>
-                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
-                    <p class="listing-stats" data-listing-stats>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 3&nbsp;offres</span></span>
-                    </p>
-                </div>
-
-                <section class="mandate-panel" aria-labelledby="next-stats-title">
-                    <h2 class="mandate-panel__title" id="next-stats-title">Une offre attend la réponse du propriétaire</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
-                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
-                    </div>
-                </section>
-
-                <section class="home-section" aria-labelledby="stats-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="stats-received-title">Offres reçues</h2></div>
-                    </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
-                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
-                        le lien reçu par e-mail.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
-                                    300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
-                                    290K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
-                </section>
-            </div>
-
-            <div data-screen-state="stats-one" data-title="Activité — 1 offre — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité, 1 offre — #534" hidden>
-                <div class="page-intro">
-                    <div class="offer-head">
-                        <h1>Location — appartement Bonapriso</h1>
-                        <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Actif</span>
-                    </div>
-                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
-                    <p class="listing-stats" data-listing-stats>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites&nbsp;· 1&nbsp;offre</span></span>
-                    </p>
-                </div>
-
-                <section class="mandate-panel" aria-labelledby="next-stats-one-title">
-                    <h2 class="mandate-panel__title" id="next-stats-one-title">Une offre attend la réponse du propriétaire</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
-                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
-                    </div>
-                </section>
-
-                <section class="home-section" aria-labelledby="stats-one-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="stats-one-received-title">Offres reçues</h2></div>
-                    </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
-                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
-                        le lien reçu par e-mail.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
-                </section>
-            </div>
-
-            <div data-screen-state="stats-zero" data-title="Activité — aucune offre reçue — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité, aucune offre reçue — #534" hidden>
-                <div class="page-intro">
-                    <div class="offer-head">
-                        <h1>Location — appartement Bonapriso</h1>
-                        <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Actif</span>
-                    </div>
-                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
-                    <p class="listing-stats" data-listing-stats>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· 3&nbsp;visites</span></span>
-                    </p>
-                </div>
-
-                <section class="home-section" aria-labelledby="stats-zero-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="stats-zero-received-title">Offres reçues</h2></div>
-                    </div>
-                    <div class="empty-state">
-                        <p>Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand
-                            l'agent de l'acheteur la transmet.</p>
-                    </div>
-                </section>
-            </div>
-
-            <div data-screen-state="stats-unavailable" data-title="Activité indisponible — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Activité indisponible — #534" hidden>
-                <div class="page-intro">
-                    <div class="offer-head">
-                        <h1>Location — appartement Bonapriso</h1>
-                        <span class="status-tag status-tag--type">Location</span>
-                        <span class="status-tag status-tag--success">Actif</span>
-                    </div>
-                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <!-- #534: ListingStats can't be read: the whole activity line is left out, as today and as on the card. -->
-                </div>
-
-                <section class="mandate-panel" aria-labelledby="next-stats-unavailable-title">
-                    <h2 class="mandate-panel__title" id="next-stats-unavailable-title">Une offre attend la réponse du propriétaire</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
-                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
-                    </div>
-                </section>
-
-                <section class="home-section" aria-labelledby="stats-unavailable-received-title">
-                    <div class="section-head">
-                        <div class="section-head__title"><h2 id="stats-unavailable-received-title">Offres reçues</h2></div>
-                    </div>
-                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
-                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
-                        le lien reçu par e-mail.</p>
-                    <ul class="offer-list">
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
-                                    235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
-                                    300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
-                            </div>
-                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                        <li class="offer-row">
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
-                                    290K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--neutral">Refusée</span>
-                            </div>
-                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
-                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
-                        </li>
-                    </ul>
                 </section>
             </div>
         </div>
@@ -615,7 +1021,7 @@
 
     <footer class="proto-footer">
         <div class="proto-footer__inner">
-            <span>Prototype PRD-001 · écran 5/8 · <span data-state-name>Offres reçues</span> · données synthétiques</span>
+            <span>Prototype PRD-001 · écran 5/8 · <span data-state-name>Propositions et visites</span> · données synthétiques</span>
             <a href="index.html">Tous les écrans</a>
         </div>
     </footer>
