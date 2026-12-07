@@ -4005,8 +4005,8 @@
         }
 
         // The triage order: what the agent must act on first (Assigné), then what waits for the client's signature,
-        // then the active mandates; newest first within each group.
-        var RANK = { ASSIGNED: 0, PENDING_APPROVAL: 1, APPROVED: 2 };
+        // then the active mandates, then those parked under offer; newest first within each group.
+        var RANK = { ASSIGNED: 0, PENDING_APPROVAL: 1, APPROVED: 2, UNDER_OFFER: 3 };
 
         function rankOf(id) {
             var rank = RANK[stateOf(id).status];
@@ -4071,9 +4071,10 @@
                 $("[data-listing-stats-text]", stats).textContent = statsSummary(id);
             }
             // A signed search: its pool, the client's interest and its visits, linking to Biens correspondants.
+            // A search parked under offer keeps no activity line (MatchRules.matched is APPROVED only, #550).
             var searchStatsBox = $("[data-search-stats]", item);
             if (searchStatsBox) {
-                var search = hasMatches(id);
+                var search = hasMatches(id) && state.status !== "UNDER_OFFER";
                 searchStatsBox.hidden = !search;
                 if (search) {
                     var summary = searchStatsOf(id);
@@ -4108,6 +4109,13 @@
         if (new URLSearchParams(window.location.search).get("mandates") === "empty") {
             $all("[data-mandate-card]", list).forEach(function (item) {
                 item.remove();
+            });
+        } else if (new URLSearchParams(window.location.search).get("mandates") === "under-offer") {
+            // PROTOTYPE: ?mandates=under-offer parks the search and listing samples (204, 203) under offer.
+            ["203", "204"].forEach(function (id) {
+                var state = stateOf(id);
+                state.status = "UNDER_OFFER";
+                saveState(id, state);
             });
         } else {
             acceptedMandates().forEach(add);
@@ -8278,10 +8286,11 @@
     // Set by initListingSection: the section page's listing is a sale (ownerText, LISTING_APPLIES).
     var currentListingSale = false;
 
-    // Only an approved LISTING mandate (a landlord's) gets a listing.
+    // Only a signed LISTING mandate (a landlord's) gets a listing; under offer it keeps it (MandateRules.listed).
     function canList(mandateId) {
+        var status = stateOf(mandateId).status;
         return ownsMandate(mandateId) && MANDATES[mandateId].party === "bailleur" &&
-            stateOf(mandateId).status === "APPROVED";
+            (status === "APPROVED" || status === "UNDER_OFFER");
     }
 
     // The listing's status as a tag. #375: the hold variant is opt-in — only the listing page passes [hold], for the

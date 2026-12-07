@@ -255,7 +255,7 @@ class HomeController(
                 }
         }
 
-    /** The agent's mandates in progress, in the search's order; null when they can't be had. */
+    /** The agent's mandates in progress ([MandateRules.ACTIVE]), in the search's order; null when they can't be had. */
     private fun mandates(agent: Agent): List<Mandate>? =
         try {
             mandateClient.active(agent.id).map { summary -> MandateSummaries.toMandate(summary) }

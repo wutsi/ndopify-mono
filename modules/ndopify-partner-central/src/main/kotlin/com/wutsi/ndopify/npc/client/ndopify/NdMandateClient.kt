@@ -9,7 +9,6 @@ import com.wutsi.ndopify.mandate.dto.GetMandateResponse
 import com.wutsi.ndopify.mandate.dto.GetOwnershipVerificationResponse
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStats
-import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateSummary
 import com.wutsi.ndopify.mandate.dto.OwnershipVerification
 import com.wutsi.ndopify.mandate.dto.RequestMandateApprovalRequest
@@ -17,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.SearchMandateResponse
 import com.wutsi.ndopify.mandate.dto.SearchMandateStatsResponse
 import com.wutsi.ndopify.mandate.dto.UpdateMandateCoBrokerageRequest
 import com.wutsi.ndopify.mandate.dto.UpdateMandateRequest
+import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.web.client.RestClient
@@ -70,17 +70,17 @@ class NdMandateClient(
             ?.verification
             ?: OwnershipVerification()
 
-    /** The agent's mandates in progress: assigned, waiting for the customer's signature, or signed. */
+    /**
+     * The agent's mandates in progress ([MandateRules.ACTIVE]: assigned, waiting for the customer's signature, signed,
+     * or parked under offer), one `status` parameter each.
+     */
     fun active(agentId: Long): List<MandateSummary> =
         rest.get()
-            .uri(
-                "/v1/mandates?agent-id={agentId}&status={assigned}&status={pending}&status={approved}&limit={limit}",
-                agentId,
-                MandateStatus.ASSIGNED,
-                MandateStatus.PENDING_APPROVAL,
-                MandateStatus.APPROVED,
-                ACTIVE_LIMIT,
-            )
+            .uri { uri ->
+                uri.path("/v1/mandates").queryParam("agent-id", agentId)
+                MandateRules.ACTIVE.forEach { uri.queryParam("status", it) }
+                uri.queryParam("limit", ACTIVE_LIMIT).build()
+            }
             .retrieve()
             .body<SearchMandateResponse>()
             ?.mandates

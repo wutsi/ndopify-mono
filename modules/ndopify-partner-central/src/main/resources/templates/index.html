@@ -12,9 +12,9 @@
   "assignmentsUnavailable" when they couldn't be loaded; "declining" the id of the offer whose decline confirmation
   is open without JS (GET /?decline={id}); "assignment" the flash attribute AssignmentController leaves ("declined",
   "closed" or "error"; any other value, such as a stale "accepted", renders nothing).
-  "mandates" are the agent's mandates in progress (MandateCardView: Assigné, En approbation, Actif), each opening its
-  page (MandateController), null for an agent who isn't verified (no section); "mandatesUnavailable" when they
-  couldn't be loaded. A landlord's signed mandate has its listing's line (m.listing: "Annonce" and its status, "À créer"
+  "mandates" are the agent's mandates in progress (MandateCardView: Assigné, En approbation, Actif, Sous offre), each
+  opening its page (MandateController), null for an agent who isn't verified (no section); "mandatesUnavailable" when
+  they couldn't be loaded. A landlord's signed mandate has its listing's line (m.listing: "Annonce" and its status, "À créer"
   before it exists; no number, to fit one line on a phone), none when the listings couldn't be loaded, and once
   published its activity line (m.stats: interested clients, visits and received offers). A signed search has its
   activity line (m.searchStats: its matching pool, the client's interest, its visits and its offers, wrapping on a
