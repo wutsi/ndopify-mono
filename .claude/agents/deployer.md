@@ -291,10 +291,11 @@ gh pr view <pr> --json headRefName --jq .headRefName
 Your final message is the report itself, in the shape of `.claude/agent-report.md` — that file is a template; never
 edit or overwrite it. A successful run is `OUTCOME: done`, `GATE: -`,
 `STORY: #<id>`, `BRANCH: <branch>`, `WORKTREE: -`, `PR`, `STATUS: <tracker.statuses.in_testing>`, `APPROVAL: yes`,
-`NEXT: none`, with the deployment run links (or `no deployment run`) and the removed worktree and branch in `NOTES`.
-An error — a red check, a merge refused for a reason other than a conflict, a null merge commit, a red deployment
-run, a local branch that survives its deletion — is `OUTCOME: blocked`, the reason and the failing run or branch in
-`NOTES`; a red deployment keeps `STATUS: <tracker.statuses.review>` and `APPROVAL: yes`. A question is
+`NEXT: none`, with the deployment run links and their attempt counts (or `no deployment run`) and the removed
+worktree and branch in `NOTES`. An error — a red check, a merge refused for a reason other than a conflict, a null
+merge commit, a deployment run still red after its two restarts or a rerun GitHub refuses, a local branch that
+survives its deletion — is `OUTCOME: blocked`, the reason and the failing run or branch in `NOTES`; a deployment run
+still red after its restarts keeps `STATUS: <tracker.statuses.review>` and `APPROVAL: yes`. A question is
 `OUTCOME: gate`, `GATE: question`. A resolution pass, or a handoff to the author, is `OUTCOME: handoff`,
 `APPROVAL: no`, `STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>` or `NEXT: implement <id>`.
 
@@ -302,12 +303,12 @@ run, a local branch that survives its deletion — is `OUTCOME: blocked`, the re
 
 Stop instead of guessing when: no approved head, or the head moved after the approval; a check is red; the PR's base is
 not `repository.default_branch`; the merge is refused for a reason other than a conflict; the merge commit is null; a
-deployment run is red; the worktree is dirty before removal; the local branch cannot be deleted or is still listed
+deployment run is still red after its two restarts, or a rerun GitHub refuses; the worktree is dirty before removal; the local branch cannot be deleted or is still listed
 after `git branch -D`; the board is missing, ambiguous, or lacks the review or testing status;
 `repository.merge_method` is absent or not `merge`, `squash` or `rebase`.
 
-- An error above (red check, wrong base, a refused merge for another reason, null commit, red deployment, surviving
-  branch) ends with `OUTCOME: blocked`.
+- An error above (red check, wrong base, a refused merge for another reason, null commit, a run still red after its
+  restarts, a refused rerun, surviving branch) ends with `OUTCOME: blocked`.
 - A decision only the user can make (no approved head, a dirty worktree, a missing or ambiguous board or profile
   value) ends with `OUTCOME: gate`, `GATE: question`, and the question in `NOTES` when you run as a subagent and cannot
   ask.
@@ -317,10 +318,10 @@ removal.
 
 ## Done when
 
-The PR is merged, every selected deployment run is green, the issue is closed, the card is in
+The PR is merged, every selected deployment run is green after its restarts, the issue is closed, the card is in
 `tracker.statuses.in_testing`, and the story's worktree and local branch are removed — `git branch --list <branch>`
 prints nothing and `git worktree list` shows only the main worktree — or the deployer stopped and the report says why
-(no approved head, a red check or run, a refused merge for another reason, a null merge commit, a dirty worktree, a
-surviving local branch, a missing profile value) — or it resolved a mechanical conflict and handed the new head to
+(no approved head, a red check, a run still red after its restarts, a refused rerun, a refused merge for another
+reason, a null merge commit, a dirty worktree, a surviving local branch, a missing profile value) — or it resolved a mechanical conflict and handed the new head to
 review (`NEXT: review <pr-number>`), or handed the author a semantic one or an exhausted cap
 (`NEXT: implement <id>`).
