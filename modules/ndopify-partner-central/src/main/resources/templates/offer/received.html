@@ -240,7 +240,7 @@
 
                 <!--/*
                     #516: the relayed refusal, the decision this page exists for: two steps, the four reasons and the
-                    optional Précisions (1 000 at most), never an Accepter.
+                    optional Précisions (1 000 at most), never an Accepter. #589: it leads with what cannot be undone.
                 */-->
                 <section class="offer-ending" th:if="${relaying}" data-received-relay>
                     <form class="form offer-ending__form" method="post" novalidate data-received-relay-form
@@ -248,8 +248,15 @@
                           aria-labelledby="relay-title">
                         <input type="hidden" name="version" th:value="${offerVersion}">
                         <h2 class="mandate-panel__title" id="relay-title">Mon client refuse</h2>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
-                            prévenu et l'offre s'arrête là.</p>
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
+                            prévenu.</p>
+                        <div class="alert alert--warning">
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p class="alert__title">Sans retour possible</p>
+                                <p>L'offre s'arrêtera là.</p>
+                            </div>
+                        </div>
                         <fieldset class="choices" aria-describedby="received-relay-reason-error">
                             <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                             <div class="choices__grid">
