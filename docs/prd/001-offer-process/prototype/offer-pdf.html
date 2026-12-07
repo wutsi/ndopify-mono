@@ -4,21 +4,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PDF final — Offre n° OFF-2026-000042 — Ndopify</title>
-    <meta name="description" content="Le document final d'une offre répondue : conditions, documents extraits et les deux signatures.">
+    <meta name="description" content="Le document final d'une offre répondue : en-tête, parties, propriété, conditions, documents extraits et les deux signatures.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="referrer" content="no-referrer">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600&amp;display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&amp;family=Montserrat:wght@400;600;700&amp;display=swap">
     <link rel="stylesheet" href="assets/css/app.css">
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
     Supporting artefact — the one final PDF e-mailed to both customers once the owner has answered (PRD-001 §6,
-    decision 10). It carries the same content as the offer page, plus both signatures and their evidence; it never
-    carries an identity document or a contact detail. States: approved (default), refused.
+    decision 10). It prints the offer answered: header, parties, property, terms, documents and the two signatures
+    with their proof; it never carries an identity document image or a full identity number. States: approved
+    (default), refused, relayed (a refusal declared by the listing's agent for the owner's account) and sale.
+    Story #600: the offer title leads, the answer is bold and centred after Parties, each party line carries its
+    masked identity when the mandate holds one, and the signature blocks name no party and print no method line.
 -->
 <body data-page="offer-pdf">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -42,34 +45,66 @@
         <div data-screen-state="approved" data-default data-title="PDF final — Offre n° OFF-2026-000042 approuvée — Ndopify" data-state-label="Approuvée">
             <article class="pdf-sheet" aria-labelledby="pdf-approved-title">
                 <header class="pdf-sheet__head">
-                    <p class="pdf-sheet__brand"><img src="assets/images/logo.svg" alt="" width="96" height="27">Ndopify</p>
-                    <div class="pdf-sheet__meta">
-                        <p><strong>Offre n° OFF-2026-000042</strong> · Location</p>
-                        <p>Document final · 15 décembre 2026</p>
-                    </div>
+                    <h1 class="pdf-sheet__title" id="pdf-approved-title">Offre de location</h1>
+                    <p class="pdf-sheet__meta">Offre n° <span class="nowrap">OFF-2026-000042</span> · <span class="nowrap">13 décembre 2026</span></p>
                 </header>
 
-                <div>
-                    <h1 id="pdf-approved-title">Offre de location — décision du propriétaire</h1>
-                    <p class="field__hint">Appartement meublé 2 chambres · Bonapriso, Douala · annonce n° 3012</p>
-                </div>
-
-                <section aria-labelledby="pdf-parties-title">
-                    <h2 id="pdf-parties-title">Parties</h2>
+                <section aria-labelledby="pdf-approved-parties-title">
+                    <h2 id="pdf-approved-parties-title">Parties</h2>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Acheteur</dt>
-                            <dd class="review__value">Sandrine Eboa</dd>
+                            <dd class="review__value">Sandrine Eboa<br>sandrine.eboa@example.com<br>CNI •••• 6789</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Propriétaire</dt>
-                            <dd class="review__value">Le propriétaire du bien (identité non reproduite)</dd>
+                            <dd class="review__value">Mme Ngo Bassong<br>ngo.bassong@example.com<br>Passeport •••• 1234</dd>
                         </div>
                     </dl>
                 </section>
 
-                <section aria-labelledby="pdf-terms-title">
-                    <h2 id="pdf-terms-title">Conditions de l'offre</h2>
+                <p class="pdf-answer pdf-answer--title pdf-answer--approved">Approuvée</p>
+
+                <section aria-labelledby="pdf-approved-property-title">
+                    <h2 id="pdf-approved-property-title">Propriété</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Annonce</dt>
+                            <dd class="review__value">n° 3012</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Titre</dt>
+                            <dd class="review__value">Appartement meublé 2 chambres</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Adresse</dt>
+                            <dd class="review__value">Bonapriso, Douala — près du marché</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">250 000 FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">4 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">24 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Disponible le</dt>
+                            <dd class="review__value">15 janvier 2027</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section aria-labelledby="pdf-approved-terms-title">
+                    <h2 id="pdf-approved-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Loyer mensuel</dt>
@@ -95,80 +130,126 @@
                     </dl>
                 </section>
 
-                <section aria-labelledby="pdf-documents-title">
-                    <h2 id="pdf-documents-title">Documents</h2>
+                <section aria-labelledby="pdf-approved-documents-title">
+                    <h2 id="pdf-approved-documents-title">Documents</h2>
                     <p class="field__hint">Données extraites des documents du mandat. L'original a été présenté en
                         main propre ; aucune pièce d'identité n'est incluse.</p>
                     <ul class="offer-documents">
                         <li>
                             <span class="offer-documents__type">Bulletin de paie</span>
-                            <span class="offer-documents__title">Octobre 2026 · revenu net 450 000 FCFA</span>
+                            <ul class="offer-documents__figures">
+                                <li>Mois de paie : Octobre 2026</li>
+                                <li>Salaire brut : 500 000 FCFA</li>
+                                <li>Salaire net : 450 000 FCFA</li>
+                            </ul>
                         </li>
                         <li>
-                            <span class="offer-documents__type">Accord de principe bancaire</span>
-                            <span class="offer-documents__title">18 novembre 2026 · montant garanti
-                                45 000 000 FCFA</span>
+                            <span class="offer-documents__type">Justificatif de fonds</span>
+                            <ul class="offer-documents__figures">
+                                <li>Compte : •••• 1234</li>
+                                <li>Nature du montant : Solde</li>
+                                <li>Date du relevé : 18 novembre 2026</li>
+                                <li>Montant : 45 000 000 FCFA</li>
+                            </ul>
                         </li>
                     </ul>
                 </section>
 
-                <section aria-labelledby="pdf-signatures-title">
-                    <h2 id="pdf-signatures-title">Signatures et preuves</h2>
+                <section aria-labelledby="pdf-approved-signatures-title">
+                    <h2 id="pdf-approved-signatures-title">Signatures</h2>
                     <div class="pdf-sheet__signatures">
                         <div class="pdf-signature">
-                            <strong>Accord de l'acheteur</strong>
-                            <p>Sandrine Eboa</p>
-                            <p>10 décembre 2026 à 14 h 32 (Afrique/Douala)</p>
-                            <p>Signé électroniquement depuis le lien reçu par e-mail, après vérification par code.</p>
-                            <p>Empreinte du document : <span class="nowrap">3f9c8a21…</span></p>
+                            <div class="pdf-signature__qr">
+                                <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="QR code de vérification de la signature de l'acheteur"></a>
+                            </div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Accord de l'acheteur</p>
+                                <p>Signée le <span class="nowrap">10 décembre 2026</span> <span class="nowrap">à 14 h 32</span></p>
+                                <p>Empreinte du document : <span class="hash">3f9c8a21d4b7e6f0a1c2b3d4e5f60718293a4b5c6d7e8f9012345678abcdef01</span></p>
+                            </div>
                         </div>
                         <div class="pdf-signature">
-                            <strong>Décision du propriétaire</strong>
-                            <p>Approuvée</p>
-                            <p>13 décembre 2026 à 09 h 18 (Afrique/Douala)</p>
-                            <p>Signée électroniquement depuis le lien reçu par e-mail, après vérification par code.</p>
-                            <p>Empreinte du document : <span class="nowrap">8a1e4c07…</span></p>
+                            <div class="pdf-signature__qr">
+                                <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="QR code de vérification de la décision du propriétaire"></a>
+                            </div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Décision du propriétaire</p>
+                                <p class="pdf-answer pdf-answer--approved">Approuvée · <span class="nowrap">13 décembre 2026</span></p>
+                                <p>Empreinte du document : <span class="hash">8a1e4c07b2d3f5a6c8e9d0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5</span></p>
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                <p class="field__hint">Document généré par Ndopify. Une copie est envoyée à chaque client. Les deux
-                    parties restent libres de faire établir le bail par leurs propres moyens ; ce document est le
-                    relevé de leur accord, pas le bail.</p>
+                <p class="field__hint">Document généré par Ndopify. Une copie est envoyée à chaque client. Ce document
+                    est le relevé de l'accord des parties ; il ne constitue ni un contrat de location ni un contrat
+                    de vente.</p>
             </article>
         </div>
 
         <div data-screen-state="refused" data-title="PDF final — Offre n° OFF-2026-000042 refusée — Ndopify" data-state-label="Refusée" hidden>
             <article class="pdf-sheet" aria-labelledby="pdf-refused-title">
                 <header class="pdf-sheet__head">
-                    <p class="pdf-sheet__brand"><img src="assets/images/logo.svg" alt="" width="96" height="27">Ndopify</p>
-                    <div class="pdf-sheet__meta">
-                        <p><strong>Offre n° OFF-2026-000042</strong> · Location</p>
-                        <p>Document final · 15 décembre 2026</p>
-                    </div>
+                    <h1 class="pdf-sheet__title" id="pdf-refused-title">Offre de location</h1>
+                    <p class="pdf-sheet__meta">Offre n° <span class="nowrap">OFF-2026-000042</span> · <span class="nowrap">13 décembre 2026</span></p>
                 </header>
-
-                <div>
-                    <h1 id="pdf-refused-title">Offre de location — refus du propriétaire</h1>
-                    <p class="field__hint">Appartement meublé 2 chambres · Bonapriso, Douala · annonce n° 3012</p>
-                </div>
 
                 <section aria-labelledby="pdf-refused-parties-title">
                     <h2 id="pdf-refused-parties-title">Parties</h2>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Acheteur</dt>
-                            <dd class="review__value">Sandrine Eboa</dd>
+                            <dd class="review__value">Sandrine Eboa<br>sandrine.eboa@example.com<br>CNI •••• 6789</dd>
                         </div>
                         <div class="review__item">
                             <dt class="review__term">Propriétaire</dt>
-                            <dd class="review__value">Le propriétaire du bien (identité non reproduite)</dd>
+                            <dd class="review__value">Mme Ngo Bassong<br>ngo.bassong@example.com<br>Passeport •••• 1234</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <p class="pdf-answer pdf-answer--title pdf-answer--refused">Refusée</p>
+
+                <section aria-labelledby="pdf-refused-property-title">
+                    <h2 id="pdf-refused-property-title">Propriété</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Annonce</dt>
+                            <dd class="review__value">n° 3012</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Titre</dt>
+                            <dd class="review__value">Appartement meublé 2 chambres</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Adresse</dt>
+                            <dd class="review__value">Bonapriso, Douala — près du marché</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">250 000 FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">4 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">24 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Disponible le</dt>
+                            <dd class="review__value">15 janvier 2027</dd>
                         </div>
                     </dl>
                 </section>
 
                 <section aria-labelledby="pdf-refused-terms-title">
-                    <h2 id="pdf-refused-terms-title">Conditions refusées</h2>
+                    <h2 id="pdf-refused-terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference">
                         <div class="review__item">
                             <dt class="review__term">Loyer mensuel</dt>
@@ -186,31 +267,340 @@
                             <dt class="review__term">Durée du bail</dt>
                             <dd class="review__value">12 mois</dd>
                         </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">L'acheteur propose 235 000 FCFA par mois, avec
+                                3 mois d'avance et 2 mois de caution.</dd>
+                        </div>
                     </dl>
                 </section>
 
+                <section aria-labelledby="pdf-refused-documents-title">
+                    <h2 id="pdf-refused-documents-title">Documents</h2>
+                    <p class="field__hint">Données extraites des documents du mandat. L'original a été présenté en
+                        main propre ; aucune pièce d'identité n'est incluse.</p>
+                    <ul class="offer-documents">
+                        <li>
+                            <span class="offer-documents__type">Bulletin de paie</span>
+                            <ul class="offer-documents__figures">
+                                <li>Mois de paie : Octobre 2026</li>
+                                <li>Salaire brut : 500 000 FCFA</li>
+                                <li>Salaire net : 450 000 FCFA</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <span class="offer-documents__type">Justificatif de fonds</span>
+                            <ul class="offer-documents__figures">
+                                <li>Compte : •••• 1234</li>
+                                <li>Nature du montant : Solde</li>
+                                <li>Date du relevé : 18 novembre 2026</li>
+                                <li>Montant : 45 000 000 FCFA</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </section>
+
                 <section aria-labelledby="pdf-refused-signatures-title">
-                    <h2 id="pdf-refused-signatures-title">Signatures et preuves</h2>
+                    <h2 id="pdf-refused-signatures-title">Signatures</h2>
                     <div class="pdf-sheet__signatures">
                         <div class="pdf-signature">
-                            <strong>Accord de l'acheteur</strong>
-                            <p>Sandrine Eboa</p>
-                            <p>10 décembre 2026 à 14 h 32 (Afrique/Douala)</p>
-                            <p>Signé électroniquement depuis le lien reçu par e-mail, après vérification par code.</p>
-                            <p>Empreinte du document : <span class="nowrap">3f9c8a21…</span></p>
+                            <div class="pdf-signature__qr">
+                                <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="QR code de vérification de la signature de l'acheteur"></a>
+                            </div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Accord de l'acheteur</p>
+                                <p>Signée le <span class="nowrap">10 décembre 2026</span> <span class="nowrap">à 14 h 32</span></p>
+                                <p>Empreinte du document : <span class="hash">3f9c8a21d4b7e6f0a1c2b3d4e5f60718293a4b5c6d7e8f9012345678abcdef01</span></p>
+                            </div>
                         </div>
                         <div class="pdf-signature">
-                            <strong>Décision du propriétaire</strong>
-                            <p>Refusée — Conditions. « Je veux un bail de 2 ans minimum. »</p>
-                            <p>13 décembre 2026 à 09 h 18 (Afrique/Douala)</p>
-                            <p>Signée électroniquement depuis le lien reçu par e-mail, après vérification par code.</p>
-                            <p>Empreinte du document : <span class="nowrap">8a1e4c07…</span></p>
+                            <div class="pdf-signature__qr" aria-hidden="true"></div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Décision du propriétaire</p>
+                                <p class="pdf-answer pdf-answer--refused">Refusée · <span class="nowrap">13 décembre 2026</span></p>
+                                <p>Motif : Conditions.</p>
+                                <p>« Je veux un bail de 2 ans minimum. »</p>
+                            </div>
                         </div>
                     </div>
                 </section>
 
                 <p class="field__hint">Document généré par Ndopify. Une copie est envoyée à chaque client. Le refus met
-                    fin à cette offre ; l'agent de l'acheteur peut en proposer une nouvelle.</p>
+                    fin à cette offre ; l'agent de l'acheteur peut en proposer une nouvelle. Ce document est le
+                    relevé de l'accord des parties ; il ne constitue ni un contrat de location ni un contrat de
+                    vente.</p>
+            </article>
+        </div>
+
+        <div data-screen-state="relayed" data-title="PDF final — Offre n° OFF-2026-000042 refusée, déclarée par l'agent — Ndopify" data-state-label="Refusée (déclarée par l'agent)" hidden>
+            <article class="pdf-sheet" aria-labelledby="pdf-relayed-title">
+                <header class="pdf-sheet__head">
+                    <h1 class="pdf-sheet__title" id="pdf-relayed-title">Offre de location</h1>
+                    <p class="pdf-sheet__meta">Offre n° <span class="nowrap">OFF-2026-000042</span> · <span class="nowrap">13 décembre 2026</span></p>
+                </header>
+
+                <section aria-labelledby="pdf-relayed-parties-title">
+                    <h2 id="pdf-relayed-parties-title">Parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Acheteur</dt>
+                            <dd class="review__value">Sandrine Eboa<br>sandrine.eboa@example.com<br>CNI •••• 6789</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Mme Ngo Bassong<br>ngo.bassong@example.com<br>Passeport •••• 1234</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <p class="pdf-answer pdf-answer--title pdf-answer--refused">Refusée</p>
+
+                <section aria-labelledby="pdf-relayed-property-title">
+                    <h2 id="pdf-relayed-property-title">Propriété</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Annonce</dt>
+                            <dd class="review__value">n° 3012</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Titre</dt>
+                            <dd class="review__value">Appartement meublé 2 chambres</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Adresse</dt>
+                            <dd class="review__value">Bonapriso, Douala — près du marché</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">250 000 FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">4 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">24 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Disponible le</dt>
+                            <dd class="review__value">15 janvier 2027</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section aria-labelledby="pdf-relayed-terms-title">
+                    <h2 id="pdf-relayed-terms-title">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">235 000 FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">L'acheteur propose 235 000 FCFA par mois, avec
+                                3 mois d'avance et 2 mois de caution.</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section aria-labelledby="pdf-relayed-documents-title">
+                    <h2 id="pdf-relayed-documents-title">Documents</h2>
+                    <p class="field__hint">Données extraites des documents du mandat. L'original a été présenté en
+                        main propre ; aucune pièce d'identité n'est incluse.</p>
+                    <ul class="offer-documents">
+                        <li>
+                            <span class="offer-documents__type">Bulletin de paie</span>
+                            <ul class="offer-documents__figures">
+                                <li>Mois de paie : Octobre 2026</li>
+                                <li>Salaire brut : 500 000 FCFA</li>
+                                <li>Salaire net : 450 000 FCFA</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <span class="offer-documents__type">Justificatif de fonds</span>
+                            <ul class="offer-documents__figures">
+                                <li>Compte : •••• 1234</li>
+                                <li>Nature du montant : Solde</li>
+                                <li>Date du relevé : 18 novembre 2026</li>
+                                <li>Montant : 45 000 000 FCFA</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </section>
+
+                <section aria-labelledby="pdf-relayed-signatures-title">
+                    <h2 id="pdf-relayed-signatures-title">Signatures</h2>
+                    <div class="pdf-sheet__signatures">
+                        <div class="pdf-signature">
+                            <div class="pdf-signature__qr">
+                                <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="QR code de vérification de la signature de l'acheteur"></a>
+                            </div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Accord de l'acheteur</p>
+                                <p>Signée le <span class="nowrap">10 décembre 2026</span> <span class="nowrap">à 14 h 32</span></p>
+                                <p>Empreinte du document : <span class="hash">3f9c8a21d4b7e6f0a1c2b3d4e5f60718293a4b5c6d7e8f9012345678abcdef01</span></p>
+                            </div>
+                        </div>
+                        <div class="pdf-signature">
+                            <div class="pdf-signature__qr" aria-hidden="true"></div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Décision du propriétaire</p>
+                                <p class="pdf-answer pdf-answer--refused">Refusée · <span class="nowrap">13 décembre 2026</span></p>
+                                <p class="pdf-signature__declaration">Refus déclaré par l'agent du bien, pour le compte
+                                    du propriétaire.</p>
+                                <p>Motif : Prix.</p>
+                                <p>« Trop cher. »</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <p class="field__hint">Document généré par Ndopify. Une copie est envoyée à chaque client. Le refus met
+                    fin à cette offre ; l'agent de l'acheteur peut en proposer une nouvelle. Ce document est le
+                    relevé de l'accord des parties ; il ne constitue ni un contrat de location ni un contrat de
+                    vente.</p>
+            </article>
+        </div>
+
+        <div data-screen-state="sale" data-title="PDF final — Offre n° OFF-2026-000041 approuvée — Ndopify" data-state-label="Vente — approuvée" hidden>
+            <article class="pdf-sheet" aria-labelledby="pdf-sale-title">
+                <header class="pdf-sheet__head">
+                    <h1 class="pdf-sheet__title" id="pdf-sale-title">Offre de vente</h1>
+                    <p class="pdf-sheet__meta">Offre n° <span class="nowrap">OFF-2026-000041</span> · <span class="nowrap">12 décembre 2026</span></p>
+                </header>
+
+                <section aria-labelledby="pdf-sale-parties-title">
+                    <h2 id="pdf-sale-parties-title">Parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Acheteur</dt>
+                            <dd class="review__value">Georges Nkoulou<br>georges.nkoulou@example.com<br>CNI •••• 4321</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">M. Paul Etoundi<br>paul.etoundi@example.com</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <p class="pdf-answer pdf-answer--title pdf-answer--approved">Approuvée</p>
+
+                <section aria-labelledby="pdf-sale-property-title">
+                    <h2 id="pdf-sale-property-title">Propriété</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Annonce</dt>
+                            <dd class="review__value">n° 601</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Titre</dt>
+                            <dd class="review__value">Villa 4 chambres</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Adresse</dt>
+                            <dd class="review__value">Bonapriso, Douala — près du carrefour</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Prix demandé</dt>
+                            <dd class="review__value">185 000 000 FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Disponible le</dt>
+                            <dd class="review__value">20 janvier 2027</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section aria-labelledby="pdf-sale-terms-title">
+                    <h2 id="pdf-sale-terms-title">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Prix</dt>
+                            <dd class="review__value">175 000 000 FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Arrhes</dt>
+                            <dd class="review__value">17 500 000 FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">L'acheteur propose 175 000 000 FCFA, avec
+                                17 500 000 FCFA d'arrhes.</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section aria-labelledby="pdf-sale-documents-title">
+                    <h2 id="pdf-sale-documents-title">Documents</h2>
+                    <p class="field__hint">Données extraites des documents du mandat. L'original a été présenté en
+                        main propre ; aucune pièce d'identité n'est incluse.</p>
+                    <ul class="offer-documents">
+                        <li>
+                            <span class="offer-documents__type">Justificatif de fonds</span>
+                            <ul class="offer-documents__figures">
+                                <li>Compte : •••• 1234</li>
+                                <li>Nature du montant : Solde</li>
+                                <li>Date du relevé : 18 novembre 2026</li>
+                                <li>Montant : 45 000 000 FCFA</li>
+                            </ul>
+                        </li>
+                        <li>
+                            <span class="offer-documents__type">Accord de principe bancaire</span>
+                            <ul class="offer-documents__figures">
+                                <li>Banque : Afriland First Bank</li>
+                                <li>Montant : 150 000 000 FCFA</li>
+                                <li>Valable jusqu'au : 18 février 2027</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </section>
+
+                <section aria-labelledby="pdf-sale-signatures-title">
+                    <h2 id="pdf-sale-signatures-title">Signatures</h2>
+                    <div class="pdf-sheet__signatures">
+                        <div class="pdf-signature">
+                            <div class="pdf-signature__qr">
+                                <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="QR code de vérification de la signature de l'acheteur"></a>
+                            </div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Accord de l'acheteur</p>
+                                <p>Signée le <span class="nowrap">9 décembre 2026</span> <span class="nowrap">à 10 h 05</span></p>
+                                <p>Empreinte du document : <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                            </div>
+                        </div>
+                        <div class="pdf-signature">
+                            <div class="pdf-signature__qr">
+                                <a class="signature-qr__code" href="verify-offer.html?state=valid"><img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="QR code de vérification de la décision du propriétaire"></a>
+                            </div>
+                            <div class="pdf-signature__body">
+                                <p class="pdf-signature__title">Décision du propriétaire</p>
+                                <p class="pdf-answer pdf-answer--approved">Approuvée · <span class="nowrap">12 décembre 2026</span></p>
+                                <p>Empreinte du document : <span class="hash">b4e2d1c09a8f7e6d5c4b3a291807f6e5d4c3b2a1908f7e6d5c4b3a291807f6e5</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <p class="field__hint">Document généré par Ndopify. Une copie est envoyée à chaque client. Ce document
+                    est le relevé de l'accord des parties ; il ne constitue ni un contrat de location ni un contrat
+                    de vente.</p>
             </article>
         </div>
     </main>

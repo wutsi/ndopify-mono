@@ -983,6 +983,15 @@ a:hover {
     }
 }
 
+/* #599: the signer and the date as the contract sign page shows them — the shipped .signature box (esignature.css:
+   the subtle fill, a hairline, the md/xl inset) drawn around the review list. Scoped to the <dl> itself: this
+   stylesheet also uses .signature.card for #543's proof block, and a bare .signature rule would repaint it. */
+dl.review.signature {
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-subtle);
+}
+
 /* ---------- Panels, cards, empty states ---------- */
 .mandate-panel {
     margin-top: var(--space-4);
@@ -1109,6 +1118,18 @@ a:hover {
 
 .offer-documents__title {
     font-size: var(--step-hint);
+}
+
+/* #600: the final PDF prints each announced document with its extracted figures, one line each, as the
+   shipped document does. */
+.offer-documents__figures {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-4);
+    list-style: disc;
+}
+
+.offer-documents__figures li {
+    padding-block: 0;
 }
 
 .offer-actions {
@@ -1281,7 +1302,7 @@ a:hover {
     padding: var(--space-3);
 }
 
-/* ---------- Match cards (Suivi des biens, the offer's only entry point) ---------- */
+/* ---------- Match cards (Suivi des correspondances, the offer's only entry point) ---------- */
 /* Page-level composition: the shipped .card box, the offer-row's title/facts/context lines and the existing
    buttons. These rules only lay them out; no new colour, size, radius or spacing value. */
 .match-list {
@@ -1560,16 +1581,18 @@ a:hover {
    hairline); each signer is the shipped .card box around the shipped .signature-qr block. The section and the block
    are new page-level compositions (their DESIGN.md record is the plan's), laid out with the existing roles and
    spacing tokens only. The block is deliberately denser than the card default: DESIGN.md's Cards allows a card that
-   declares its own smaller inset, and the signature record is short, so --space-3 rather than --space-4. */
+   declares its own smaller inset, and the signature record is short, so --space-3 rather than --space-4. The box,
+   its sibling margin and its row spacing are scoped to .signature.card: #599's signature card is a bare
+   dl.review.signature (above) and must not inherit them. */
 .signature.card {
     padding: var(--space-3);
 }
 
-.signature + .signature {
+.signature.card + .signature.card {
     margin-top: var(--space-3);
 }
 
-.signature > * + * {
+.signature.card > * + * {
     margin-top: var(--space-3);
 }
 
@@ -1614,6 +1637,13 @@ a:hover {
     font-size: var(--step-h3);
 }
 
+/* #599: the buyer-signing sections are not a card (product-owner correction, 2026-12-07) — they are the contract sign
+   page's plain form, so their top gap no longer comes from .sign-block's own margin-top; --space-4 is the page's
+   section rhythm. The consent-gated .form is exactly those four sections; every other .form keeps its own spacing. */
+.form[data-consent-scope] {
+    margin-top: var(--space-4);
+}
+
 .sign-actions {
     display: flex;
     flex-direction: column;
@@ -1646,7 +1676,8 @@ a:hover {
     color: var(--color-success-fg);
 }
 
-/* The final PDF: a paper sheet, print-friendly. */
+/* The final PDF: a paper sheet, print-friendly. The document keeps its own type scale (title, section, answer)
+   rather than the page's hero scale, and uses the design tokens only. */
 .pdf-sheet {
     max-width: 46rem;
     margin-inline: auto;
@@ -1660,55 +1691,78 @@ a:hover {
     margin-top: var(--space-4);
 }
 
-.pdf-sheet__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
+.pdf-sheet h1 {
+    font-size: var(--step-h3);
 }
 
-.pdf-sheet__brand {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-family: var(--font-heading);
+.pdf-sheet h2 {
     font-size: var(--step-h4);
-    font-weight: 700;
 }
 
-.pdf-sheet__brand img {
-    width: auto;
-    height: 2rem;
+/* #600: the offer title leads; the number and the answer date follow, under a blue rule. */
+.pdf-sheet__head {
+    padding-bottom: var(--space-3);
+    border-bottom: 2px solid var(--color-accent);
+}
+
+.pdf-sheet__title {
+    margin: 0;
 }
 
 .pdf-sheet__meta {
+    margin-top: var(--space-1);
     font-size: var(--step-hint);
 }
 
-.pdf-sheet__signatures {
-    display: grid;
-    gap: var(--space-3);
+/* #600: the answer status right after Parties. The word, not colour alone, carries it; dark green approved,
+   dark red refused. */
+.pdf-answer {
+    font-weight: 700;
 }
 
-@media (min-width: 640px) {
-    .pdf-sheet__signatures {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+.pdf-answer--title {
+    max-width: none;
+    font-size: var(--step-h3);
+    text-align: center;
+}
+
+.pdf-answer--approved {
+    color: var(--color-success-fg);
+}
+
+.pdf-answer--refused {
+    color: var(--color-error-fg);
+}
+
+/* #600: the signatures are two stacked rows, as the printed document: the QR cell left, the details right. A
+   refusal keeps the empty cell so the buyer's and the owner's detail columns align. */
+.pdf-sheet__signatures {
+    display: grid;
+    gap: 0;
+    margin-top: var(--space-2);
 }
 
 .pdf-signature {
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    background: var(--color-bg-subtle);
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
     font-size: var(--step-hint);
 }
 
-.pdf-signature strong {
-    display: block;
+.pdf-signature__qr {
+    width: 7rem;
+}
+
+.pdf-signature__body > * + * {
+    margin-top: var(--space-1);
+}
+
+.pdf-signature__title {
     font-size: var(--step-body);
+    font-weight: 700;
 }
 
 @media print {
@@ -2646,6 +2700,43 @@ a:hover {
     .review--specs .review__value {
         text-align: end;
     }
+}
+
+/* ---------- #601 — a mandate document's page (the standing document page's own classes) ----------
+   The header and the reading are ported from documents.css with the same class names and tokens, so the approved
+   page keeps its anatomy here. The delta is the value only: an identity document's Numéro is the masked form. */
+.doc-intro > * + * {
+    margin-top: var(--space-2);
+}
+
+.doc-intro__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.doc-intro h1 {
+    font-size: var(--step-h2);
+    overflow-wrap: anywhere;
+}
+
+/* The reading block: the notice, the hint, the instructions, then the field rows (.review--reference). */
+.doc-reading > * + * {
+    margin-top: var(--space-3);
+}
+
+.doc-reading__intro {
+    font-size: var(--step-hint);
+}
+
+.doc-reading .doc-problems {
+    margin: var(--space-2) 0 0;
+    padding-left: var(--space-4);
+}
+
+.doc-reading .doc-problems > li + li {
+    margin-top: var(--space-2);
 }
 
 /* ---------- Reduced motion ---------- */

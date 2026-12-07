@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Suivi des biens — Recherche de Sandrine Eboa — Ndopify Partner Central</title>
-    <meta name="description" content="Le suivi des biens d'une recherche signée, groupés par ce que l'agent doit faire : nouveaux et retenus, à confirmer, à faire, en attente, sous offre. Chaque bien accepté porte sa visite et son offre ; états vide, indisponible, visites ou offres indisponibles et mandat fermé.">
+    <title>Suivi des correspondances — Recherche de Sandrine Eboa — Ndopify Partner Central</title>
+    <meta name="description" content="Le suivi des correspondances d'une recherche signée, groupé par ce que l'agent doit faire : nouveaux et retenus, à confirmer, à faire, en attente, sous offre. Chaque bien accepté porte sa visite et son offre ; états vide, indisponible, visites ou offres indisponibles et mandat fermé.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,7 +15,7 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 1 — the search mandate's Suivi des biens (PRD-001 §5.10 and §6, story #557). The page has one section:
+    Screen 1 — the search mandate's Suivi des correspondances (PRD-001 §5.10 and §6; story #557, renamed by #597). The page has one section:
     the match cards grouped by what the agent does next, in this order: Nouveaux · Retenus, À confirmer, À faire,
     En attente, Sous offre. The summary line gives each non-empty group's count in that order; the group headings
     carry only the label. Each accepted match keeps one primary state, its visit line and its offer line: the offer
@@ -46,7 +46,7 @@
                 <p class="back-link"><a href="index.html">← Retour à l'espace agent</a></p>
             </div>
 
-            <div data-screen-state="tracking" data-default data-title="Suivi des biens — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Suivi des biens">
+            <div data-screen-state="tracking" data-default data-title="Suivi des correspondances — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Suivi des correspondances">
                 <div class="page-intro">
                     <div class="offer-head">
                         <h1>Recherche de Sandrine Eboa</h1>
@@ -62,8 +62,8 @@
                     </p>
                 </div>
 
-                <section class="home-section" aria-labelledby="matches-title">
-                    <h2 id="matches-title">Suivi des biens</h2>
+                <section class="home-section" aria-labelledby="matches-title" data-matches-section>
+                    <h2 id="matches-title">Suivi des correspondances</h2>
 
                     <!-- AC-11: the draft-deletion flash now lives in the section the Offres thread left. -->
                     <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="draft-deleted" hidden>
@@ -317,7 +317,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="matches-under-offer-title">
-                    <h2 id="matches-under-offer-title">Suivi des biens</h2>
+                    <h2 id="matches-under-offer-title">Suivi des correspondances</h2>
                     <p class="section-intro" data-match-summary>Nouveaux&nbsp;·&nbsp;Retenus&nbsp;(2) · À&nbsp;confirmer&nbsp;(1) · À&nbsp;faire&nbsp;(3) · En&nbsp;attente&nbsp;(1) · Sous&nbsp;offre&nbsp;(1)</p>
 
                     <div class="home-offers">
@@ -556,7 +556,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="matches-empty-title">
-                    <h2 id="matches-empty-title">Suivi des biens</h2>
+                    <h2 id="matches-empty-title">Suivi des correspondances</h2>
                     <div class="empty-state">
                         <p>Aucun de vos biens ne correspond à cette recherche pour le moment. Dès qu'une de vos annonces
                             publiées correspond, elle apparaît ici et vous êtes prévenu par e-mail.</p>
@@ -576,7 +576,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="matches-unavailable-title">
-                    <h2 id="matches-unavailable-title">Suivi des biens</h2>
+                    <h2 id="matches-unavailable-title">Suivi des correspondances</h2>
                     <div class="alert alert--warning">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
@@ -604,7 +604,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="matches-visits-unavailable-title">
-                    <h2 id="matches-visits-unavailable-title">Suivi des biens</h2>
+                    <h2 id="matches-visits-unavailable-title">Suivi des correspondances</h2>
                     <div class="alert alert--warning" role="status">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
@@ -792,7 +792,7 @@
                 </div>
 
                 <section class="home-section" aria-labelledby="matches-offers-unavailable-title">
-                    <h2 id="matches-offers-unavailable-title">Suivi des biens</h2>
+                    <h2 id="matches-offers-unavailable-title">Suivi des correspondances</h2>
                     <div class="alert alert--warning" role="status">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                         <div>
@@ -968,7 +968,7 @@
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Le mandat attend la signature de votre client</h2>
-                        <p>Le suivi des biens s'ouvre quand votre client a signé son mandat. Envoyez-lui le contrat,
+                        <p>Le suivi des correspondances s'ouvre quand votre client a signé son mandat. Envoyez-lui le contrat,
                             puis revenez ici pour faire une offre depuis le bien qu'il aura accepté.</p>
                         <p><a href="index.html">Retour à l'espace agent</a></p>
                     </div>
@@ -1135,7 +1135,7 @@
 
     <footer class="proto-footer">
         <div class="proto-footer__inner">
-            <span>Prototype PRD-001 · écran 1/8 · <span data-state-name>Suivi des biens</span> · données synthétiques</span>
+            <span>Prototype PRD-001 · écran 1/8 · <span data-state-name>Suivi des correspondances</span> · données synthétiques</span>
             <a href="index.html">Tous les écrans</a>
         </div>
     </footer>

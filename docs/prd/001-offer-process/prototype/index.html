@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres sur un mandat — prototype PRD-001</title>
-    <meta name="description" content="Prototype statique des douze écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent, la page de l'annonce.">
+    <meta name="description" content="Prototype statique des treize écrans de PRD-001, Offres sur un mandat : le fil des offres, la carte du bien accepté, le brouillon, la signature, le relais, la clôture, l'espace agent, la page de l'annonce, le document du mandat.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -30,9 +30,9 @@
         <div class="column column--wide">
             <div class="page-intro">
                 <h1>Offres sur un mandat</h1>
-                <p class="section-intro">Prototype statique de PRD-001. Douze écrans, de la recherche du client à la
-                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent, page de l'annonce),
-                    le portail de signature (acheteur et propriétaire) et le site public.</p>
+                <p class="section-intro">Prototype statique de PRD-001. Treize écrans, de la recherche du client à la
+                    clôture, sur les trois surfaces : Partner Central (agents A et B, espace agent, page de l'annonce,
+                    document du mandat), le portail de signature (acheteur et propriétaire) et le site public.</p>
             </div>
 
             <div class="hint">
@@ -41,8 +41,10 @@
                     <p>Chaque écran s'ouvre sur son état par défaut, entièrement lisible sans JavaScript. Le lien
                         <code>?state=…</code> montre un autre état, pré-rendu dans la même page ; le script ne fait que
                         l'afficher.</p>
-                    <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact, aucune
-                        pièce d'identité, aucun document réel.</p>
+                    <p>À vérifier à 390, 768 et 1440 px. Les données sont synthétiques : aucun nom de contact réel,
+                        aucune pièce d'identité réelle, aucun document réel ; le PDF final n'affiche qu'une identité
+                        masquée synthétique, et le document du mandat montre une pièce synthétique, son numéro masqué
+                        (#601).</p>
                     <p><strong>Histoire #514 (livrée) :</strong> le fil des offres de la recherche, la carte du
                         bien accepté avec son action <em>Faire une offre</em>, le formulaire du brouillon, la page du
                         brouillon et sa suppression. Une offre ne part que d'un bien accepté (décision 13) : il n'y a
@@ -124,7 +126,7 @@
                         affiche l'alerte, jamais une liste vide. Les états marqués <strong>#555</strong> sont les
                         siens.</p>
                     <p><strong>Histoire #557 :</strong> la recherche signée n'a plus de fil <em>Offres</em> séparé :
-                        la section <em>Suivi des biens</em> groupe les biens par ce que l'agent doit faire —
+                        la section <em>Suivi des correspondances</em> groupe les biens par ce que l'agent doit faire —
                         <em>Nouveaux · Retenus</em>, <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>,
                         <em>Sous offre</em> —, avec une ligne de synthèse des comptes. Chaque bien accepté garde sa
                         visite et son offre (numéro lié, prix court, date utile, étiquette) ; sous 640 px de carte,
@@ -146,7 +148,7 @@
                         prix porte un écart signé (- / +) en montant court. Les états marqués
                         <strong>#591</strong> sont les siens.</p>
                     <p><strong>Histoire #596 :</strong> le mandat d'annonce n'a plus de fil <em>Offres reçues</em> :
-                        <em>Propositions et visites</em> groupe les clients par ce que l'agent doit faire —
+                        <em>Suivi des correspondances</em> groupe les clients par ce que l'agent doit faire —
                         <em>À confirmer</em>, <em>Visites à venir</em>, <em>À faire</em>, <em>Intéressés</em>,
                         <em>En attente</em>, <em>Sous offre</em> —, chaque titre portant son compte. Chaque carte porte
                         la visite du client et sa dernière offre reçue (numéro lié, prix court, date utile, étiquette) ;
@@ -158,6 +160,22 @@
                         reprend, la plus récente d'abord. Les états marqués <strong>#596</strong> sont les siens ; ils
                         remplacent les états <code>offers</code>, <code>to-send</code>, <code>unavailable</code> et
                         <code>stats*</code> de cet écran.</p>
+                    <p><strong>Histoire #600 :</strong> le PDF final d'une offre répondue s'ouvre sur le titre de
+                        l'offre (<em>Offre de location</em> / <em>Offre de vente</em>), puis le numéro et la date de
+                        la réponse sous un filet bleu ; le nom du tenant reste imprimé en pied de document. Après
+                        <em>Parties</em>, le statut <em>Approuvée</em> (vert foncé) ou <em>Refusée</em> (rouge foncé)
+                        est en gras et centré. Chaque partie porte son rôle, son nom légal, son e-mail et, quand le
+                        mandat en détient une, son identité masquée (<em>CNI •••• 6789</em>). Les blocs de signature
+                        ne répètent aucun nom ni la phrase de vérification : la décision du propriétaire porte sa
+                        date, puis le motif et le commentaire ; un refus relayé garde la déclaration de l'agent, sans
+                        nom d'agent, et un refus laisse une cellule QR vide pour aligner les colonnes. Les états
+                        marqués <strong>#600</strong> sont les siens.</p>
+                    <p><strong>Histoire #601 :</strong> la page d'un document du mandat ne montre jamais le numéro complet
+                        d'une pièce d'identité. La ligne <em>Numéro</em> lit <code>•••• 6789</code> : le marqueur, une
+                        espace et les quatre derniers caractères du numéro, espaces retirés. Un numéro de moins de
+                        quatre caractères n'a pas de ligne ; un titre foncier garde son <em>Numéro du titre</em>. Les
+                        autres lignes et la mise en page ne changent pas. Les états marqués <strong>#601</strong> sont
+                        les siens.</p>
                 </div>
             </div>
 
@@ -165,13 +183,13 @@
                 <h2 id="a-title">Partner Central — agent A (l'acheteur)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>1. Recherche — Suivi des biens</h3>
+                        <h3>1. Recherche — Suivi des correspondances</h3>
                         <p class="hub-note">Une seule section pour suivre la recherche signée : les biens
                             correspondants groupés par ce que l'agent doit faire — <em>Nouveaux · Retenus</em>,
                             <em>À confirmer</em>, <em>À faire</em>, <em>En attente</em>, <em>Sous offre</em> —, avec une
                             ligne de synthèse des comptes. Le fil <em>Offres</em> séparé n'existe plus sur la
                             recherche ; un mandat d'annonce porte les offres reçues sur ses cartes de
-                            <em>Propositions et visites</em> (#596).</p>
+                            <em>Suivi des correspondances</em> (#596).</p>
                         <p class="hub-note"><strong>#557 :</strong> chaque bien accepté garde sa visite et son offre
                             (numéro lié, prix court, date utile, étiquette). Sans offre, <em>Aucune offre</em> et
                             <em>Faire une offre</em> ; une offre ouverte masque l'action ; une offre close réoffrable
@@ -179,7 +197,7 @@
                             carte, <em>Faire une offre</em> passe sous la ligne d'offre, aligné à droite. Aucun bouton
                             <em>Retenir</em> ni envoi groupé.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#557</strong> <a href="mandate-search.html?state=tracking">Suivi des biens <code>tracking</code></a></li>
+                            <li><strong>#557 · #597</strong> <a href="mandate-search.html?state=tracking">Suivi des correspondances <code>tracking</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=empty">Aucun bien <code>empty</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=unavailable">Biens indisponibles <code>unavailable</code></a></li>
@@ -352,7 +370,7 @@
                 <h2 id="b-title">Partner Central — agent B (le bien)</h2>
                 <div class="hub-grid">
                     <article class="card hub-card">
-                        <h3>5. Mandat d'annonce — Propositions et visites</h3>
+                        <h3>5. Mandat d'annonce — Suivi des correspondances</h3>
                         <p class="hub-note"><strong>#596 :</strong> une seule section, groupée par ce que l'agent doit
                             faire — <em>À confirmer</em>, <em>Visites à venir</em>, <em>À faire</em>,
                             <em>Intéressés</em>, <em>En attente</em>, <em>Sous offre</em> —, chaque titre portant son
@@ -374,8 +392,8 @@
                             l'offre concurrente fermée par l'acceptation vivent maintenant sur leurs cartes. B ne peut
                             toujours rien accepter.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#596</strong> <a href="mandate-listing.html?state=published">Propositions et visites, six groupes <code>published</code></a></li>
-                            <li><strong>#596</strong> <a href="mandate-listing.html?state=empty">Aucun client <code>empty</code></a></li>
+                            <li><strong>#596 · #597</strong> <a href="mandate-listing.html?state=published">Suivi des correspondances, six groupes <code>published</code></a></li>
+                            <li><strong>#596 · #597</strong> <a href="mandate-listing.html?state=empty">Aucun client <code>empty</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=offers-unavailable">Offres indisponibles <code>offers-unavailable</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=visits-unavailable">Visites indisponibles <code>visits-unavailable</code></a></li>
                             <li><strong>#516 · #596</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
@@ -458,7 +476,7 @@
                         <h3>12. Annonce — page de l'annonce — #556</h3>
                         <p class="hub-note">La page d'une annonce publiée, dans les deux regards : l'agent qui la
                             publie (blocs du propriétaire : lien public, activité, position exacte) et un autre agent
-                            qui l'ouvre depuis <em>Biens correspondants</em> (bien d'un autre agent, co-courtage, carte
+                            qui l'ouvre depuis le <em>Suivi des correspondances</em> (bien d'un autre agent, co-courtage, carte
                             de l'agent, jamais le mandat ni le client). L'état vient de la même lecture : le mandat du
                             bien est sous offre.</p>
                         <p class="hub-note"><strong>#556 :</strong> une annonce publiée dont le mandat est sous offre
@@ -474,6 +492,34 @@
                             <li><strong>#556</strong> <a href="listing.html?state=closed">Fermée — inchangée <code>closed</code></a></li>
                             <li><a href="listing.html?state=locked">Annonce inaccessible <code>locked</code></a></li>
                             <li><a href="listing.html?state=unavailable">Annonce indisponible <code>unavailable</code></a></li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="home-section" aria-labelledby="document-title">
+                <h2 id="document-title">Partner Central — le document du mandat</h2>
+                <div class="hub-grid">
+                    <article class="card hub-card">
+                        <h3>13. Document du mandat — Données lues — #601</h3>
+                        <p class="hub-note">La page d'un document du mandat : son en-tête (le type, le statut, le format
+                            d'origine, la date d'ajout, le mandat) et la section <em>Données lues</em>, avec ses
+                            alertes, son attente et sa liste d'informations. Le numéro d'une pièce d'identité (CNI,
+                            passeport) n'est jamais affiché : il lit <code>•••• 6789</code>, le marqueur, une espace et
+                            les quatre derniers caractères du numéro, espaces retirés. Les autres lignes et la mise en
+                            page sont celles d'aujourd'hui ; un titre foncier garde son <em>Numéro du titre</em>
+                            (AC-3) et un numéro trop court n'a pas de ligne <em>Numéro</em> (AC-4).</p>
+                        <ul class="hub-card__states">
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=cni">Carte nationale d'identité, analysée <code>cni</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=passport">Passeport, analysé <code>passport</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=extracting">Lecture en cours <code>extracting</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=uploaded">Document reçu <code>uploaded</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=failed">À corriger <code>failed</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=expired">Pièce expirée <code>expired</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=no-fields">Aucune donnée lue <code>no-fields</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=short-number">Numéro trop court, pas de ligne (AC-4) <code>short-number</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=land-title">Titre foncier, inchangé (AC-3) <code>land-title</code></a></li>
+                            <li><strong>#601</strong> <a href="mandate-document.html?state=closed">Mandat annulé, lecture seule <code>closed</code></a></li>
                         </ul>
                     </article>
                 </div>
@@ -570,10 +616,13 @@
                     <article class="card hub-card">
                         <h3>Annexe. PDF final</h3>
                         <p class="hub-note">Le document unique envoyé aux deux clients une fois le propriétaire ayant
-                            répondu. Même contenu que la page de l'offre, avec les deux signatures et leurs preuves.</p>
+                            répondu : en-tête, parties, propriété, conditions, documents extraits et les deux
+                            signatures avec leurs preuves.</p>
                         <ul class="hub-card__states">
-                            <li><a href="offer-pdf.html?state=approved">Offre approuvée <code>approved</code></a></li>
-                            <li><a href="offer-pdf.html?state=refused">Offre refusée <code>refused</code></a></li>
+                            <li><strong>#600</strong> <a href="offer-pdf.html?state=approved">Offre approuvée <code>approved</code></a></li>
+                            <li><strong>#600</strong> <a href="offer-pdf.html?state=refused">Offre refusée <code>refused</code></a></li>
+                            <li><strong>#600</strong> <a href="offer-pdf.html?state=relayed">Refus déclaré par l'agent <code>relayed</code></a></li>
+                            <li><strong>#600</strong> <a href="offer-pdf.html?state=sale">Offre de vente approuvée <code>sale</code></a></li>
                         </ul>
                     </article>
                 </div>
@@ -610,7 +659,7 @@
                                     (délai dépassé le 18 décembre 2026).</dd>
                             </div>
                             <div class="review__item">
-                                <dt class="review__term">Biens correspondants</dt>
+                                <dt class="review__term">Suivi des correspondances</dt>
                                 <dd class="review__value">Bien 9008 · annonce 3012 · brouillon OFF-2026-000042 ;
                                     bien 9011 · annonce 3021 · accepté, aucune offre ; bien 2975 · annonce 2975 ·
                                     accepté, offre OFF-2026-000040 expirée (délai dépassé le 8 décembre 2026), l'action
