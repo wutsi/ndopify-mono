@@ -26,11 +26,13 @@
     send-changed, withdrawn);
     with-b, with-b-own, with-owner, with-owner-own, relay-form-own, refused-own,
     accepted, accepted-sale, refused, closed-by-acceptance (#516);
-    #552: the buyer's signature forwards the offer automatically, so A lands on with-b (or with-b-own on his own
-    listing). signed is the only remaining buyer-signed state: the fallback when the automatic forward failed, in
-    four reasons — signed (search mandate no longer active), signed-listing, signed-unpublished, signed-generic (a
-    pre-existing BUYER_SIGNED offer whose checks now pass) — each keeping Envoyer à l'agent du bien and Retirer
-    l'offre. with-b and with-b-own are withdrawable (withdraw-form-with-b, withdraw-form-own); signed-own is gone.
+    #592: the buyer's signature transmits the offer to the owner, so A lands on with-owner (or with-owner-own on his
+    own listing); neither offers a withdrawal. signed is the only remaining buyer-signed state: the fallback when a
+    handoff check failed, in four reasons — signed (search mandate no longer active), signed-listing,
+    signed-unpublished, signed-generic (a pre-existing BUYER_SIGNED offer whose checks now pass) — each titled
+    Signée par votre client, keeping Envoyer à l'agent du bien and Retirer l'offre. with-b and with-b-own are the
+    fallback chain only (A has sent the offer on to B, or to himself as the listing's agent), withdrawable
+    (withdraw-form-with-b, withdraw-form-own).
     with-owner, with-owner-own, relay-form-own and expired (#518: the owner's seven-day deadline, a date only; the
     expired state keeps the owner's sentence, the deadline and Faire une nouvelle offre), sans-suite, sans-suite-form,
     sans-suite-form-sale, sans-suite-form-error, sans-suite-form-too-long, sans-suite-busy, sans-suite-busy-sale
@@ -538,7 +540,7 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="signed-title">
-                    <h2 class="mandate-panel__title" id="signed-title">Offre approuvée par votre client</h2>
+                    <h2 class="mandate-panel__title" id="signed-title">Signée par votre client</h2>
                     <p>L'envoi automatique n'a pas eu lieu : le mandat de recherche n'est plus actif. Envoyez l'offre à
                         l'agent du bien, qui la transmettra au propriétaire.</p>
                     <div class="mandate-panel__actions">
@@ -560,7 +562,7 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="signed-listing-title">
-                    <h2 class="mandate-panel__title" id="signed-listing-title">Offre approuvée par votre client</h2>
+                    <h2 class="mandate-panel__title" id="signed-listing-title">Signée par votre client</h2>
                     <p>L'envoi automatique n'a pas eu lieu : le mandat de l'annonce n'est plus actif. Envoyez l'offre à
                         l'agent du bien, qui la transmettra au propriétaire.</p>
                     <div class="mandate-panel__actions">
@@ -582,7 +584,7 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="signed-unpublished-title">
-                    <h2 class="mandate-panel__title" id="signed-unpublished-title">Offre approuvée par votre client</h2>
+                    <h2 class="mandate-panel__title" id="signed-unpublished-title">Signée par votre client</h2>
                     <p>L'envoi automatique n'a pas eu lieu : l'annonce n° 3012 n'est plus publiée. Envoyez l'offre à
                         l'agent du bien, qui la transmettra au propriétaire.</p>
                     <div class="mandate-panel__actions">
@@ -604,7 +606,7 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="signed-generic-title">
-                    <h2 class="mandate-panel__title" id="signed-generic-title">Offre approuvée par votre client</h2>
+                    <h2 class="mandate-panel__title" id="signed-generic-title">Signée par votre client</h2>
                     <p>L'envoi automatique n'a pas eu lieu. Envoyez l'offre à l'agent du bien, qui la transmettra au
                         propriétaire.</p>
                     <div class="mandate-panel__actions">
@@ -617,7 +619,7 @@
                     <a href="offer-a.html?state=signed-unpublished">annonce retirée</a></p>
             </div>
 
-            <div data-screen-state="with-b" data-title="Offre n° OFF-2026-000042, chez l'agent du bien — Ndopify Partner Central" data-state-label="Chez l'agent du bien — #552" hidden>
+            <div data-screen-state="with-b" data-title="Offre n° OFF-2026-000042, chez l'agent du bien — Ndopify Partner Central" data-state-label="Chez l'agent du bien — repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -642,9 +644,10 @@
                     annonce</a></p>
             </div>
 
-            <!-- #552: own inventory is no longer a pre-transmit special case. The signature leaves the offer WITH_AGENT;
-                 A opens the listing mandate's received offer page and transmits to the owner from there. -->
-            <div data-screen-state="with-b-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez l'agent du bien, votre annonce — Ndopify Partner Central" data-state-label="Chez l'agent du bien — votre annonce — #552" hidden>
+            <!-- #592: own inventory is no longer a special case: the signature transmits the offer to the owner
+                 (with-owner-own). Only a failed handoff leaves it with the agent; A opens his own received page and
+                 transmits from there, as B would. -->
+            <div data-screen-state="with-b-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez l'agent du bien, votre annonce — Ndopify Partner Central" data-state-label="Chez l'agent du bien — votre annonce, repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -654,8 +657,8 @@
 
                 <section class="mandate-panel" aria-labelledby="with-b-own-title">
                     <h2 class="mandate-panel__title" id="with-b-own-title">Chez l'agent du bien</h2>
-                    <p>Vous êtes aussi l'agent de l'annonce n° 4025. L'offre reçue attend d'être transmise à votre
-                        propriétaire.</p>
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. Vous êtes aussi l'agent de l'annonce
+                        n° 4025 : ouvrez l'offre reçue pour la transmettre à votre propriétaire.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=to-send-own">Ouvrir l'offre reçue</a>
                     </div>
@@ -668,7 +671,7 @@
                 </section>
             </div>
 
-            <div data-screen-state="with-owner" data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire" hidden>
+            <div data-screen-state="with-owner" data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -695,7 +698,7 @@
                     propriétaire</a> · <a href="offer-a.html?state=refused">simuler son refus</a></p>
             </div>
 
-            <div data-screen-state="with-owner-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez votre propriétaire — Ndopify Partner Central" data-state-label="Chez votre propriétaire — votre annonce" hidden>
+            <div data-screen-state="with-owner-own" data-deal="own" data-title="Offre n° OFF-2026-000045, chez votre propriétaire — Ndopify Partner Central" data-state-label="Chez votre propriétaire — votre annonce — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -1207,7 +1210,7 @@
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
                 <section class="mandate-panel" aria-labelledby="withdraw-signed-panel-title">
-                    <h2 class="mandate-panel__title" id="withdraw-signed-panel-title">Offre approuvée par votre client</h2>
+                    <h2 class="mandate-panel__title" id="withdraw-signed-panel-title">Signée par votre client</h2>
                     <p>L'envoi automatique n'a pas eu lieu.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
@@ -1249,8 +1252,8 @@
 
                 <section class="mandate-panel" aria-labelledby="withdraw-own-panel-title">
                     <h2 class="mandate-panel__title" id="withdraw-own-panel-title">Chez l'agent du bien</h2>
-                    <p>Vous êtes aussi l'agent de l'annonce n° 4025. L'offre reçue attend d'être transmise à votre
-                        propriétaire.</p>
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. Vous êtes aussi l'agent de l'annonce
+                        n° 4025 : ouvrez l'offre reçue pour la transmettre à votre propriétaire.</p>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Transmise à l'agent du bien</dt>

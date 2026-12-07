@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Offre n° OFF-2026-000042 — Ndopify Partner Central</title>
-    <meta name="description" content="Une offre reçue sur une annonce : la transmettre au propriétaire, suivre sa réponse, déclarer son refus.">
+    <title>Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central</title>
+    <meta name="description" content="Une offre reçue sur une annonce : suivre la réponse du propriétaire, déclarer son refus.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,25 +15,24 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 6 — the offer page, agent B (PRD-001 §6). B receives the offer only once its buyer's agent has forwarded the
-    buyer-signed offer; there is no pre-forward buyer-signed state on this page (#552). B forwards it to the owner and
-    records the owner's refusal on the phone (never an acceptance). The buyer's name and the announced documents are
-    shown; no contact detail, no identity document. States: to-send (default), with-owner, approved, refused,
-    closed-by-acceptance, expired (#518), relay-form, forward-error, to-send-sale, with-owner-sale, relay-form-sale
-    (#516; no PDF promise; a competing offer closed by the acceptance shows its reason and no action); with-owner,
-    with-owner-sale, relay-form, relay-form-sale and expired add the owner's seven-day deadline (#518, a date only; the
-    expired state keeps Délai dépassé, Votre propriétaire n'a pas répondu à temps and, since #590, the danger zone's
-    Mon client refuse);
-    sans-suite (#519: the fall-through, reason and précisions, no action);
-    closed, closed-sale (#520: the accepted offer's deal is closed, no action). #552 adds to-send-own, the same
-    received page on A's own listing (offer 000045), and confirms there is no pre-forward buyer-signed state.
+    Screen 6 — the offer page, agent B (PRD-001 §6). #592: the buyer's signature transmits the offer to the owner, so
+    B's normal state is with-owner — he follows the owner's answer, and the danger zone lets him relay a refusal; he has
+    no Transmettre. The fallback is to-send: when a handoff check failed, the offer stayed BUYER_SIGNED, A sent it on,
+    and B transmits it once, with no owner deadline before that. to-send-own is the same fallback on A's own listing.
+    The buyer's name and the announced documents are shown; no contact detail, no identity document.
+    States: with-owner (default), with-owner-sale, approved, refused, closed-by-acceptance, expired (#518), relay-form,
+    relay-form-sale, forward-error, sans-suite (#519), closed, closed-sale (#520), to-send, to-send-own, to-send-sale
+    (fallback); denied (a BUYER_SIGNED offer A has not sent yet, the server's 403), unknown and unavailable (the failed
+    reads). #518 adds the owner's seven-day deadline to the open owner states and the expired one; the fallback to-send
+    has no owner deadline. A competing offer closed by the acceptance shows its reason and no action; no PDF promise.
     #590 (supersedes the #527 exception for B's page): in every state where B may relay (to-send, forward-error,
     with-owner, expired and their sale variants), "Mon client refuse" appears once, as the page's last section, the
     danger zone, after the Signature section (DESIGN.md, Danger zone (placement)): a heading naming the action, one
     sentence on what it ends and that it cannot be undone, and one btn--danger link that opens the reason form in that
-    same section under the kept heading. The state panel keeps only its own sentence and "Transmettre au
-    propriétaire"; the "Chez votre propriétaire" and "Délai dépassé" alerts keep no action. A's own-listing relay
-    (offer-a.html) keeps the #527 in-panel exception.
+    same section under the kept heading. #592 keeps #590's zones unchanged; its default is now with-owner, so that
+    state's zone is the one shown first. The state panel keeps only its own sentence and "Transmettre au propriétaire";
+    the "Chez votre propriétaire" and "Délai dépassé" alerts keep no action. A's own-listing relay (offer-a.html) keeps
+    the #527 in-panel exception, as does B's to-send-own (#590 left it out of scope).
     #543: the buyer's (and, on the owner's approval, the owner's) signature proof is a Signature section after the
     offer sheet, before the danger zone.
 -->
@@ -53,7 +52,7 @@
     <main id="main" class="page">
         <div class="column">
             <div class="page-toolbar">
-                <p class="back-link"><a href="mandate-listing.html?state=offers">← Retour à l'annonce</a></p>
+                <p class="back-link" data-state-back><a href="mandate-listing.html?state=offers">← Retour à l'annonce</a></p>
             </div>
 
             <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="forwarded" hidden>
@@ -70,7 +69,9 @@
                 </div>
             </div>
 
-            <div data-screen-state="to-send" data-default data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre">
+            <!-- #592: the fallback. A handoff check failed, so the signature left the offer BUYER_SIGNED; A sent it on and
+                 B transmits it once. No owner deadline before the transmission. #590's refusal danger zone is unchanged. -->
+            <div data-screen-state="to-send" data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre — repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -80,8 +81,9 @@
 
                 <section class="mandate-panel" aria-labelledby="to-send-title">
                     <h2 class="mandate-panel__title" id="to-send-title">Offre à transmettre</h2>
-                    <p>L'agent de l'acheteur vous l'a transmise après la signature de Sandrine Eboa. Transmettez-la à
-                        votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. L'agent de l'acheteur vous a envoyé l'offre
+                        signée par Sandrine Eboa : transmettez-la à votre propriétaire, qui répond depuis le lien reçu
+                        par e-mail.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
@@ -92,10 +94,10 @@
                     refusée</a></p>
             </div>
 
-            <!-- #552: own inventory. A is also the listing's agent and opens this received offer from A's with-b-own
-                 page; the transmission step is the same as B's. The in-panel refusal stays the #527 exception here
-                 (#590 is B's page only). -->
-            <div data-screen-state="to-send-own" data-deal="own" data-title="Offre n° OFF-2026-000045, à transmettre, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce — #552" hidden>
+            <!-- #552/#592: own inventory. A is also the listing's agent and opens this received offer from A's with-b-own
+                 page; only a failed automatic handoff brings the offer here. The transmission step is the same as B's.
+                 The in-panel refusal stays the #527 exception here (#590 is B's page only, and leaves this one out). -->
+            <div data-screen-state="to-send-own" data-deal="own" data-title="Offre n° OFF-2026-000045, à transmettre, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce, repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000045</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -105,7 +107,8 @@
 
                 <section class="mandate-panel" aria-labelledby="to-send-own-title">
                     <h2 class="mandate-panel__title" id="to-send-own-title">Offre à transmettre</h2>
-                    <p>Sandrine Eboa a signé l'offre. Transmettez-la à votre propriétaire, qui répond depuis le lien reçu
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. En tant qu'agent de l'annonce n° 4025,
+                        transmettez l'offre signée par Sandrine Eboa à votre propriétaire, qui répond depuis le lien reçu
                         par e-mail.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-a.html?state=with-owner-own&amp;flash=forwarded">Transmettre au
@@ -117,7 +120,9 @@
                 <p class="hub-note">Prototype : <a href="offer-b.html?state=to-send">voir l'offre reçue d'un confrère</a></p>
             </div>
 
-            <div data-screen-state="with-owner" data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire" hidden>
+            <!-- #592: the normal path. The signature transmitted the offer to the owner; B follows the answer, and
+                 #590's danger zone below carries the one refusal action. -->
+            <div data-screen-state="with-owner" data-default data-title="Offre n° OFF-2026-000042, chez le propriétaire — Ndopify Partner Central" data-state-label="Chez le propriétaire — #592">
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
@@ -379,7 +384,44 @@
 
             </div>
 
-            <div data-screen-state="to-send-sale" data-deal="sale" data-title="Offre n° 8021, à transmettre — Ndopify Partner Central" data-state-label="À transmettre — vente" hidden>
+            <!-- #592: the server's 403 on a BUYER_SIGNED offer A has not sent yet, and the app's two failed reads. B
+                 never sees a buyer-signed offer before the fallback reaches him. -->
+            <div data-screen-state="denied" data-nosheet data-no-back data-title="Offre non disponible — Ndopify Partner Central" data-state-label="Refus d'accès — #592" hidden>
+                <div class="alert alert--warning">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Cette offre n'est pas disponible</h1>
+                        <p>Elle concerne une autre annonce, ou l'agent de l'acheteur ne vous l'a pas encore
+                            transmise.</p>
+                        <p><a href="index.html">Retour à l'espace agent</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="unknown" data-nosheet data-no-back data-title="Offre introuvable — Ndopify Partner Central" data-state-label="Offre introuvable — #592" hidden>
+                <div class="alert alert--info">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Offre introuvable</h1>
+                        <p><a href="index.html">Retour à l'espace agent</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <div data-screen-state="unavailable" data-nosheet data-no-back data-title="Offre indisponible — Ndopify Partner Central" data-state-label="Offre indisponible — #592" hidden>
+                <div class="alert alert--warning">
+                    <svg class="icon viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Offre indisponible</h1>
+                        <p>Réessayez dans quelques instants.</p>
+                        <p><a href="index.html">Retour à l'espace agent</a></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- #592: the fallback on a sale; the same one transmission step, no owner deadline before it. #590's
+                 refusal danger zone is unchanged. -->
+            <div data-screen-state="to-send-sale" data-deal="sale" data-title="Offre n° 8021, à transmettre — Ndopify Partner Central" data-state-label="À transmettre — vente, repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° 8021</h1>
                     <span class="status-tag status-tag--type">Vente</span>
@@ -389,7 +431,9 @@
 
                 <section class="mandate-panel" aria-labelledby="to-send-sale-title">
                     <h2 class="mandate-panel__title" id="to-send-sale-title">Offre à transmettre</h2>
-                    <p>Transmettez-la à votre vendeur, qui répond depuis le lien reçu par e-mail.</p>
+                    <p>L'envoi automatique au vendeur n'a pas eu lieu. L'agent de l'acheteur vous a envoyé l'offre
+                        signée par Georges Nkoulou : transmettez-la à votre vendeur, qui répond depuis le lien reçu par
+                        e-mail.</p>
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-b.html?state=with-owner-sale&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
@@ -597,7 +641,7 @@
             <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions. One
                  .signature card per signer, the shipped .signature-qr block inside; since #590, the relay danger
                  zone is the page's last section after it. The owner's sample is #516's. -->
-            <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-title" data-screen-bar="to-send">
+            <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-title" data-screen-bar="to-send" hidden>
                 <h2 id="signatures-to-send-title">Signature</h2>
                 <article class="signature card">
                     <h3 class="signature__title">L'acheteur</h3>
@@ -631,7 +675,7 @@
                 </article>
             </section>
 
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-owner-title" data-screen-bar="with-owner" hidden>
+            <section class="home-section offer-signatures" aria-labelledby="signatures-with-owner-title" data-screen-bar="with-owner">
                 <h2 id="signatures-with-owner-title">Signature</h2>
                 <article class="signature card">
                     <h3 class="signature__title">L'acheteur</h3>
@@ -896,7 +940,7 @@
                 so the pre-rendered states never share an id; the anchor the links target is the open form's heading
                 (relay-title / relay-sale-title).
             -->
-            <section class="home-section mandate-close" aria-labelledby="relay-end-title" data-screen-bar="to-send">
+            <section class="home-section mandate-close" aria-labelledby="relay-end-title" data-screen-bar="to-send" hidden>
                 <h2 class="mandate-panel__title" id="relay-end-title">Déclarer le refus de mon client</h2>
                 <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
                 <div class="mandate-panel__actions mandate-close__buttons">
@@ -912,7 +956,7 @@
                 </div>
             </section>
 
-            <section class="home-section mandate-close" aria-labelledby="relay-end-with-owner-title" data-screen-bar="with-owner" hidden>
+            <section class="home-section mandate-close" aria-labelledby="relay-end-with-owner-title" data-screen-bar="with-owner">
                 <h2 class="mandate-panel__title" id="relay-end-with-owner-title">Déclarer le refus de mon client</h2>
                 <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
                 <div class="mandate-panel__actions mandate-close__buttons">
@@ -1019,7 +1063,7 @@
 
     <footer class="proto-footer">
         <div class="proto-footer__inner">
-            <span>Prototype PRD-001 · écran 6/8 · <span data-state-name>À transmettre</span> · données synthétiques</span>
+            <span>Prototype PRD-001 · écran 6/8 · <span data-state-name>Chez le propriétaire</span> · données synthétiques</span>
             <a href="index.html">Tous les écrans</a>
         </div>
     </footer>

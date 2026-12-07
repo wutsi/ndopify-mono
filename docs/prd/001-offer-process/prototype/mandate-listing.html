@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Offres reçues — Annonce de Bonapriso — Ndopify Partner Central</title>
-    <meta name="description" content="Les offres reçues sur une annonce publiée, à transmettre au propriétaire.">
+    <meta name="description" content="Les offres reçues sur une annonce publiée : suivre la réponse du propriétaire, relayer un refus.">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" href="assets/images/logo.svg" sizes="any">
@@ -15,11 +15,12 @@
     <script src="assets/js/prototype.js" defer></script>
 </head>
 <!--
-    Screen 5 — the listing mandate's Offres reçues thread (PRD-001 §6). B sees an offer only once the buyer's agent has
-    forwarded the buyer-signed offer (#552: the set starts at WITH_AGENT; no buyer-signed row), opens one to forward it
-    to the owner, and follows the answer. A withdrawn offer leaves the thread. States: offers (default), under-offer,
-    fall-through (#519), closed, closed-sale (#520), empty, unavailable. No Accepter: the owner answers on the
-    e-signature portal.
+    Screen 5 — the listing mandate's Offres reçues thread (PRD-001 §6). #592: an offer appears as soon as the buyer
+    signs it and the signature transmits it to the owner (WITH_OWNER, Attente du propriétaire); B follows the answer and
+    relays a refusal. WITH_AGENT (À transmettre) is the fallback only: a handoff check failed, A sent the offer on, and
+    B transmits it once (state to-send). A withdrawn offer leaves the thread. States: offers (default), to-send (the
+    fallback thread), under-offer, fall-through (#519), closed, closed-sale (#520), empty, unavailable. No Accepter: the
+    owner answers on the e-signature portal.
     #518: the offers thread shows the owner deadline on the with-owner row (réponse attendue avant le ...) and the
     owner-expired row (Expirée, warning, délai dépassé le ...), which opens B's expired page.
     #534: stats, stats-one, stats-zero, stats-unavailable — the listing's activity line counts its received offers.
@@ -54,11 +55,11 @@
                 </div>
 
                 <section class="mandate-panel" aria-labelledby="next-title">
-                    <h2 class="mandate-panel__title" id="next-title">Une offre attend d'être transmise</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 et son agent vous l'a transmise le 10 déc. 2026 :
-                        transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <h2 class="mandate-panel__title" id="next-title">Une offre attend la réponse du propriétaire</h2>
+                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
+                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
                     </div>
                 </section>
 
@@ -67,23 +68,24 @@
                         <div class="section-head__title"><h2 id="received-title">Offres reçues</h2></div>
                     </div>
                     <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre retirée avant sa transmission au propriétaire quitte ce fil. Aucune ne
-                        s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
+                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
+                        le lien reçu par e-mail.</p>
                     <ul class="offer-list">
                         <li class="offer-row">
                             <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
                                     235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--warning">À transmettre</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
-                            <p class="offer-row__facts">Sandrine Eboa · transmise par son agent le 10 déc. 2026</p>
+                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                         </li>
                         <li class="offer-row">
                             <div class="offer-row__head">
                                 <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
                                     300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
                             <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
@@ -104,6 +106,68 @@
                                 <span class="status-tag status-tag--warning">Expirée</span>
                             </div>
                             <p class="offer-row__facts">Ariane Tchouta · délai dépassé le 15 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- #592: the fallback thread. A handoff check failed, the offer stayed BUYER_SIGNED and A sent it on; B
+                 transmits it once. Ouvrir et transmettre lives only here. -->
+            <div data-screen-state="to-send" data-title="Une offre à transmettre — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="À transmettre — repli — #592" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="mandate-panel" aria-labelledby="to-send-title">
+                    <h2 class="mandate-panel__title" id="to-send-title">Une offre attend d'être transmise</h2>
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. Sandrine Eboa a signé l'offre
+                        n° OFF-2026-000042 et son agent vous l'a envoyée le 10 déc. 2026 : transmettez-la à votre
+                        propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <div class="mandate-panel__actions">
+                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="to-send-received-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="to-send-received-title">Offres reçues</h2></div>
+                    </div>
+                    <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
+                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
+                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
+                        le lien reçu par e-mail.</p>
+                    <ul class="offer-list">
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                    235K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--warning">À transmettre</span>
+                            </div>
+                            <p class="offer-row__facts">Sandrine Eboa · signée le 10 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
+                                    300K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
+                            </div>
+                            <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
+                            <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
+                        </li>
+                        <li class="offer-row">
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=refused">Offre n° OFF-2026-000049 ·
+                                    290K FCFA / mois</a></h3>
+                                <span class="status-tag status-tag--neutral">Refusée</span>
+                            </div>
+                            <p class="offer-row__facts">Léa Mballa · refus déclaré le 9 déc. 2026 · Prix</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                         </li>
                     </ul>
@@ -317,8 +381,8 @@
                         <div class="section-head__title"><h2 id="empty-received-title">Offres reçues</h2></div>
                     </div>
                     <div class="empty-state">
-                        <p>Aucune offre reçue. Quand l'agent de l'acheteur transmet une offre signée par son client,
-                            elle apparaît ici, prête à être transmise à votre propriétaire.</p>
+                        <p>Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand
+                            l'agent de l'acheteur la transmet.</p>
                     </div>
                 </section>
             </div>
@@ -367,11 +431,11 @@
                 </div>
 
                 <section class="mandate-panel" aria-labelledby="next-stats-title">
-                    <h2 class="mandate-panel__title" id="next-stats-title">Une offre attend d'être transmise</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 et son agent vous l'a transmise le 10 déc. 2026 :
-                        transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <h2 class="mandate-panel__title" id="next-stats-title">Une offre attend la réponse du propriétaire</h2>
+                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
+                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
                     </div>
                 </section>
 
@@ -380,23 +444,24 @@
                         <div class="section-head__title"><h2 id="stats-received-title">Offres reçues</h2></div>
                     </div>
                     <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre retirée avant sa transmission au propriétaire quitte ce fil. Aucune ne
-                        s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
+                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
+                        le lien reçu par e-mail.</p>
                     <ul class="offer-list">
                         <li class="offer-row">
                             <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
                                     235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--warning">À transmettre</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
-                            <p class="offer-row__facts">Sandrine Eboa · transmise par son agent le 10 déc. 2026</p>
+                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                         </li>
                         <li class="offer-row">
                             <div class="offer-row__head">
                                 <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
                                     300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
                             <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
@@ -430,11 +495,11 @@
                 </div>
 
                 <section class="mandate-panel" aria-labelledby="next-stats-one-title">
-                    <h2 class="mandate-panel__title" id="next-stats-one-title">Une offre attend d'être transmise</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 et son agent vous l'a transmise le 10 déc. 2026 :
-                        transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <h2 class="mandate-panel__title" id="next-stats-one-title">Une offre attend la réponse du propriétaire</h2>
+                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
+                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
                     </div>
                 </section>
 
@@ -443,16 +508,17 @@
                         <div class="section-head__title"><h2 id="stats-one-received-title">Offres reçues</h2></div>
                     </div>
                     <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre retirée avant sa transmission au propriétaire quitte ce fil. Aucune ne
-                        s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
+                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
+                        le lien reçu par e-mail.</p>
                     <ul class="offer-list">
                         <li class="offer-row">
                             <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
                                     235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--warning">À transmettre</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
-                            <p class="offer-row__facts">Sandrine Eboa · transmise par son agent le 10 déc. 2026</p>
+                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                         </li>
                     </ul>
@@ -479,8 +545,8 @@
                         <div class="section-head__title"><h2 id="stats-zero-received-title">Offres reçues</h2></div>
                     </div>
                     <div class="empty-state">
-                        <p>Aucune offre reçue. Quand l'agent de l'acheteur transmet une offre signée par son client,
-                            elle apparaît ici, prête à être transmise à votre propriétaire.</p>
+                        <p>Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand
+                            l'agent de l'acheteur la transmet.</p>
                     </div>
                 </section>
             </div>
@@ -497,11 +563,11 @@
                 </div>
 
                 <section class="mandate-panel" aria-labelledby="next-stats-unavailable-title">
-                    <h2 class="mandate-panel__title" id="next-stats-unavailable-title">Une offre attend d'être transmise</h2>
-                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 et son agent vous l'a transmise le 10 déc. 2026 :
-                        transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <h2 class="mandate-panel__title" id="next-stats-unavailable-title">Une offre attend la réponse du propriétaire</h2>
+                    <p>Sandrine Eboa a signé l'offre n° OFF-2026-000042 le 10 déc. 2026 ; elle est chez votre
+                        propriétaire, dont la réponse est attendue avant le 18 déc. 2026.</p>
                     <div class="mandate-panel__actions">
-                        <a class="btn btn--primary" href="offer-b.html?state=to-send">Ouvrir et transmettre</a>
+                        <a class="btn btn--primary" href="offer-b.html?state=with-owner">Ouvrir l'offre</a>
                     </div>
                 </section>
 
@@ -510,23 +576,24 @@
                         <div class="section-head__title"><h2 id="stats-unavailable-received-title">Offres reçues</h2></div>
                     </div>
                     <p class="section-intro">Les offres reçues sur votre annonce, de la plus récente à la plus
-                        ancienne. Une offre retirée avant sa transmission au propriétaire quitte ce fil. Aucune ne
-                        s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
+                        ancienne. Une offre apparaît dès que son acheteur la signe ; une offre retirée avant d'être
+                        transmise au propriétaire quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis
+                        le lien reçu par e-mail.</p>
                     <ul class="offer-list">
                         <li class="offer-row">
                             <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a href="offer-b.html?state=to-send">Offre n° OFF-2026-000042 ·
+                                <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000042 ·
                                     235K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--warning">À transmettre</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
-                            <p class="offer-row__facts">Sandrine Eboa · transmise par son agent le 10 déc. 2026</p>
+                            <p class="offer-row__facts">Sandrine Eboa · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
                         </li>
                         <li class="offer-row">
                             <div class="offer-row__head">
                                 <h3 class="offer-row__title"><a href="offer-b.html?state=with-owner">Offre n° OFF-2026-000048 ·
                                     300K FCFA / mois</a></h3>
-                                <span class="status-tag status-tag--info">Chez le propriétaire</span>
+                                <span class="status-tag status-tag--info">Attente du propriétaire</span>
                             </div>
                             <p class="offer-row__facts">Georges Nkoulou · réponse attendue avant le 18 déc. 2026</p>
                             <p class="offer-row__context">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>

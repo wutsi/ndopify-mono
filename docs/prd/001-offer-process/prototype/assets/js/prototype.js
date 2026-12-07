@@ -2,8 +2,9 @@
  * PRD-001 prototype — state switcher.
  *
  * Prototype-only: every state is already server-rendered in the page; this script shows the one named by ?state=
- * (or the page's default) and selects the matching offer sheet (rental / sale). With JavaScript off, the default
- * state — the page's real, no-script render — stays visible. The product pages themselves never depend on it.
+ * (or the page's default), selects the matching offer sheet (rental / sale) and hides the back link on a state that
+ * flags itself as having no page to return to. With JavaScript off, the default state — the page's real, no-script
+ * render — stays visible. The product pages themselves never depend on it.
  */
 (function () {
     "use strict";
@@ -80,6 +81,11 @@
 
     Array.prototype.slice.call(document.querySelectorAll("[data-screen-bar]")).forEach(function (bar) {
         bar.hidden = bar.getAttribute("data-screen-bar") !== chosen.getAttribute("data-screen-state");
+    });
+
+    // A denied or unknown offer has no page to go back to; the shipped view hides the back link too.
+    Array.prototype.slice.call(document.querySelectorAll("[data-state-back]")).forEach(function (back) {
+        back.hidden = chosen.hasAttribute("data-no-back");
     });
 
     var title = chosen.getAttribute("data-title");
