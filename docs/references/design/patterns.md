@@ -105,8 +105,10 @@ is announced through one `<p class="visually-hidden" role="status">` per region,
 
 ## Empty states
 
-A list that can be empty says, in one or two sentences, why it is empty and what happens or what to do next —
-"Aucune visite prévue. Quand un client demande à visiter un bien que vous lui avez envoyé, …"; "Aucun de vos biens ne
-correspond à cette recherche pour le moment. Dès qu'une de vos annonces …". Never "Aucun résultat" alone. When the
-section couldn't be read (the server failed), it says so instead ("indisponible pour le moment") — an error is not an
-empty list.
+A list that can be empty says it in one short sentence: the state, then what happens or what to do next after a
+colon — "Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail."; "Aucun bien
+correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail." No second
+explanatory sentence and no filler. Where the section's own action already names the next step, the bare state is
+enough ("Aucune offre", "Aucune visite planifiée"); a placeholder label stays a label ("Aucune photo"). Never
+"Aucun résultat" alone. When the section couldn't be read (the server failed), it says so instead ("indisponible
+pour le moment") — an error is not an empty list.
