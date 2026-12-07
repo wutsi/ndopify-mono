@@ -59,9 +59,12 @@ object MandateOfferViews {
             OfferStatus.BUYER_SIGNED -> "Signée le $changed"
             OfferStatus.BUYER_REFUSED -> "Refusée le $changed"
             OfferStatus.WITHDRAWN -> "Retirée le $changed"
-            OfferStatus.EXPIRED -> deadline?.let { "Non signée avant le $it" } ?: "Expirée le $changed"
+            OfferStatus.EXPIRED -> offer.ownerDeadline?.let { "Délai dépassé le " + formatter.date(it) }
+                ?: deadline?.let { "Non signée avant le $it" } ?: "Expirée le $changed"
             OfferStatus.WITH_AGENT -> "Envoyée à l'agent du bien le $changed"
-            OfferStatus.WITH_OWNER -> "Transmise au propriétaire le $changed · réponse attendue"
+            OfferStatus.WITH_OWNER -> "Transmise au propriétaire le $changed" +
+                (offer.ownerDeadline?.let { " · réponse attendue avant le " + formatter.date(it) }
+                    ?: " · réponse attendue")
             OfferStatus.OWNER_APPROVED -> "Accord du propriétaire le $decided"
             OfferStatus.OWNER_REFUSED -> "Refusée le $decided"
             OfferStatus.CLOSED_BY_ACCEPTANCE -> when (offer.closeReason) {

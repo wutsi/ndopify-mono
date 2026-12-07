@@ -29,9 +29,11 @@ import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferTransmittedEvent
 import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
 import jakarta.transaction.Transactional
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import java.time.Clock
+import java.time.Duration
 import java.util.Date
 
 /**
@@ -55,6 +57,7 @@ class OfferHandoffService(
     private val mailet: OfferTransmittedMailet,
     private val eventPublisher: ApplicationEventPublisher,
     private val clock: Clock,
+    @param:Value("\${ndopify.offer.owner.ttl-days}") private val ownerTtlDays: Long,
 ) {
     companion object {
         const val MAX_COMMENT_LENGTH = 1000
@@ -65,8 +68,8 @@ class OfferHandoffService(
 
     /**
      * A forwards the buyer-signed offer to B. When A is also the listing's agent, the offer goes straight to the owner
-     * instead ([WITH_OWNER], `transmittedAt`, the owner's `e-signature` access, [OfferTransmittedEvent]), with no B
-     * notification. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
+     * instead ([WITH_OWNER], `transmittedAt`, his deadline (`ndopify.offer.owner.ttl-days`), the owner's `e-signature`
+     * access, [OfferTransmittedEvent]), with no B notification. Errors, in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] (the search agent only, never an admin), 409
      * [ErrorCode.OFFER_NOT_BUYER_SIGNED], 409 [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), 409
      * [ErrorCode.MANDATE_NOT_APPROVED] (the search or the listing mandate), 409 [ErrorCode.LISTING_NOT_PUBLISHED].
@@ -95,7 +98,14 @@ class OfferHandoffService(
         if (offer.listing.agent.id == offer.mandate.agentId) {
             val owner = customerService.findById(listingMandate.customerId)
             signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
-            val saved = dao.save(offer.copy(status = OfferStatus.WITH_OWNER, transmittedAt = now, modifiedAt = now))
+            val saved = dao.save(
+                offer.copy(
+                    status = OfferStatus.WITH_OWNER,
+                    transmittedAt = now,
+                    ownerDeadline = ownerDeadline(now),
+                    modifiedAt = now,
+                )
+            )
             eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
         } else {
             val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
@@ -104,8 +114,9 @@ class OfferHandoffService(
     }
 
     /**
-     * B transmits the offer he received to the owner: [WITH_OWNER], `transmittedAt`, the owner gets `e-signature`
-     * access and is e-mailed once committed ([OfferTransmittedEvent]). Errors, in order: 404
+     * B transmits the offer he received to the owner: [WITH_OWNER], `transmittedAt`, his deadline
+     * (`ndopify.offer.owner.ttl-days`), the owner's `e-signature` access and his e-mail once committed
+     * ([OfferTransmittedEvent]). Errors, in order: 404
      * [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the listing's
      * agent only, never an admin), 409 [ErrorCode.OFFER_NOT_WITH_AGENT], 409 [ErrorCode.OFFER_VERSION_CONFLICT], 409
      * [ErrorCode.MANDATE_NOT_APPROVED] (the listing mandate), 409 [ErrorCode.LISTING_NOT_PUBLISHED].
@@ -129,24 +140,36 @@ class OfferHandoffService(
         val owner = customerService.findById(listingMandate.customerId)
         signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
         val now = Date(clock.millis())
-        val saved = dao.save(offer.copy(status = OfferStatus.WITH_OWNER, transmittedAt = now, modifiedAt = now))
+        val saved = dao.save(
+            offer.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = now,
+                ownerDeadline = ownerDeadline(now),
+                modifiedAt = now,
+            )
+        )
         eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
     }
+
+    /** The owner's answer deadline: [ownerTtlDays] after the transmission. */
+    private fun ownerDeadline(now: Date): Date = Date(now.time + Duration.ofDays(ownerTtlDays).toMillis())
 
     /**
      * B relays the refusal the owner gave on the phone: one [OfferSignatureEntity] as the owner's refusal, marked
      * [OfferSignatureEntity.relayed] with B's id and name (no hash, salt, QR code, IP nor user agent), the offer
      * [OWNER_REFUSED] with `closedAt`, and [OfferAnsweredEvent] ([OfferOwnerOutcome.OWNER_REFUSED]). Errors, in order:
      * 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403 [ErrorCode.MANDATE_ACCESS_DENIED] (the
-     * listing's agent only, never an admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless the offer is `WITH_AGENT` or
-     * `WITH_OWNER`, 409 [ErrorCode.OFFER_VERSION_CONFLICT], then 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `reason`
+     * listing's agent only, never an admin), 409 [ErrorCode.OFFER_NOT_RELAYABLE] unless the offer is `WITH_AGENT`,
+     * `WITH_OWNER`, or `EXPIRED` after reaching the owner, 409 [ErrorCode.OFFER_VERSION_CONFLICT], then 400
+     * [ErrorCode.HTTP_INVALID_PARAMETER] on `reason`
      * ([OfferRefusalReason.UNKNOWN]) and on `comment` (over 1 000 characters). Nothing is written on a refusal.
      */
     @Transactional
     fun relayRefusal(id: Long, request: RelayOfferRefusalRequest) {
         val offer = lock(id)
         access.ensureIsListingAgent(offer)
-        if (offer.status !in RELAYABLE) {
+        // An owner-stage expiry is still relayable: B may have heard the refusal before the deadline passed
+        if (offer.status !in RELAYABLE && !(offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)) {
             throw conflict(ErrorCode.OFFER_NOT_RELAYABLE)
         }
         checkVersion(offer, request.version)

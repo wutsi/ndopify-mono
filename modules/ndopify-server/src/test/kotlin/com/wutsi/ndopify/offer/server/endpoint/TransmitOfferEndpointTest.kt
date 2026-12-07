@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,6 +68,9 @@ class TransmitOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val offer = offerDao.findById(6003).orElseThrow()
         assertEquals(OfferStatus.WITH_OWNER, offer.status)
         assertNotNull(offer.transmittedAt)
+
+        // #518: the owner has seven days from the transmission to answer
+        assertEquals(offer.transmittedAt!!.time + Duration.ofDays(7).toMillis(), offer.ownerDeadline!!.time)
 
         // The listing mandate's customer (customer 12 / party 102), not the search mandate's buyer, may sign in
         assertOwnerMaySignIn("owner@example.com", 102L)

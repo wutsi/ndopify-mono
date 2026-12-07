@@ -24,9 +24,10 @@ class OfferJobs(
     }
 
     /**
-     * Closes as `EXPIRED` the offers still awaiting their buyer past their deadline ([OfferAnswerService.expireDue]:
-     * each one locked and re-checked in its own transaction, so a signature, a refusal or a withdrawal racing the job
-     * wins and is left alone), and tells their agents. `ndopify.offer.expire.cron`.
+     * Closes as `EXPIRED` the offers still awaiting their buyer past their deadline, or their owner past his
+     * ([OfferAnswerService.expireDue]: each one locked and re-checked in its own transaction, so a signature, a
+     * refusal, a relay or a withdrawal racing the job wins and is left alone), and tells their agents.
+     * `ndopify.offer.expire.cron`.
      */
     @Scheduled(cron = "\${ndopify.offer.expire.cron}")
     fun expire() {

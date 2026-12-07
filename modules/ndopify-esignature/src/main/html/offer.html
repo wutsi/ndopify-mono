@@ -28,9 +28,11 @@
     buyer-sign-sale, buyer-sign-error, buyer-refuse-error, buyer-refuse-form, buyer-signed (QR, no final-PDF promise:
     #521), buyer-refused, buyer-withdrawn, buyer-expired. #516 (the owner decides, the buyer reads the answer):
     owner-review, owner-review-sale, owner-approve-confirm, owner-approved, owner-refused, owner-refuse-form,
-    buyer-approved, buyer-refused-owner. Flashes signed, refused, approved, content-changed.
-    Neither page names or contacts the other side, and no page says the buyer is verified. No owner deadline (#518) and
-    no final-PDF promise (#521). Amounts on the sheet and the documents are in full, TenantFormatter's form with
+    buyer-approved, buyer-refused-owner. #518 (the owner's deadline): owner-review and owner-review-sale add
+    *Réponse attendue avant le* the deadline; expired is the shared buyer/owner view (*Cette offre a expiré*, no action).
+    Flashes signed, refused, approved, content-changed.
+    Neither page names or contacts the other side, and no page says the buyer is verified. No final-PDF promise (#521).
+    Amounts on the sheet and the documents are in full, TenantFormatter's form with
     non-breaking groups; a free-text comment keeps its own wording.
     Served: the buyer's "Signer l'offre" / "Refuser l'offre" and the owner's "Approuver l'offre" / "Refuser l'offre"
     are submits (action=sign|refuse|approve) of one POST form carrying the consent box and the frozen offer's hash;
@@ -417,8 +419,21 @@
                 </div>
             </div>
 
+            <!-- #518: the shared buyer/owner view once the owner's deadline passed: the delay, nothing recorded and
+                 the way back to the agent, no action. It shows no offer header or sheet, so no identity crosses sides. -->
+            <div data-screen-state="expired" data-nosheet data-title="Offre expirée — Ndopify" data-state-label="Expirée — propriétaire et acheteur — #518" hidden>
+                <div class="alert alert--info">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h1 class="alert__title">Cette offre a expiré</h1>
+                        <p>Le délai est dépassé. Aucune réponse n'a été enregistrée.</p>
+                        <p>Contactez votre agent si vous souhaitez reprendre l'offre.</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- #516: the owner decides from the same link, on the frozen sheet above. The consent box is the one
-                 gate; no owner deadline (#518) and no PDF promise (#521). -->
+                 gate; #518 adds the deadline; no PDF promise (#521). -->
             <div data-screen-state="owner-review" data-title="Offre n° OFF-2026-000042 à décider — Ndopify" data-state-label="Propriétaire — à décider — #516" hidden>
                 <section class="sign-block" aria-labelledby="owner-review-title" data-consent-scope>
                     <div class="section-head">
@@ -430,6 +445,10 @@
                         <div class="review__item">
                             <dt class="review__term">Acheteur</dt>
                             <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">18 décembre 2026</dd>
                         </div>
                     </dl>
                     <div class="field">
@@ -461,6 +480,10 @@
                         <div class="review__item">
                             <dt class="review__term">Acheteur</dt>
                             <dd class="review__value">Patrice Owona</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dd class="review__value">13 décembre 2026</dd>
                         </div>
                     </dl>
                     <div class="field">

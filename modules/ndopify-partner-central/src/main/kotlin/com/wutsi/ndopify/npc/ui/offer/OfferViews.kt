@@ -88,6 +88,8 @@ object OfferViews {
             customerName = customerName,
             sentAt = offer.sentAt?.let { dateTime(it, formatter) },
             deadline = offer.deadline?.let { formatter.date(it) },
+            ownerDeadline = offer.ownerDeadline?.let { formatter.date(it) },
+            expiredByOwner = offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null,
             withdrawnAt = offer.withdrawnAt?.let { dateTime(it, formatter) },
             signatures = offer.signatures
                 .filter { it.decision == OfferSignatureDecision.SIGNED }
@@ -109,7 +111,7 @@ object OfferViews {
             withdrawable = actor && withdrawable(offer, now),
             forwardable = actor && !listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
             transmittable = actor && listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
-            relayable = listingAgent && offer.status in RELAYABLE,
+            relayable = listingAgent && relayable(offer),
             closeable = actor && underOffer && !closed && offer.status == OfferStatus.OWNER_APPROVED,
             selfListing = actor && listingAgent,
             reofferUrl = reofferUrl(offer, actor, searchActive),
@@ -195,6 +197,13 @@ object OfferViews {
 
     /** The statuses B may relay the owner's refusal from: the handoff and the owner's wait. */
     val RELAYABLE: Set<OfferStatus> = setOf(OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER)
+
+    /**
+     * Whether B may relay the owner's refusal: [RELAYABLE], or an expiry after the offer reached the owner (a
+     * buyer-stage expiry never did, and is A's alone). Mirrors ndopify-server's relay gate.
+     */
+    fun relayable(offer: Offer): Boolean =
+        offer.status in RELAYABLE || (offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)
 
     /** A's new offer is possible after a refusal only; an acceptance and a competing closure never free the match. */
     private val REOFFERABLE: Set<OfferStatus> = setOf(

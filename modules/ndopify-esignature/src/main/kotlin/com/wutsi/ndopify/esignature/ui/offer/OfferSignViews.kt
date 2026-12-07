@@ -10,6 +10,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_NOT_YO
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_APPROVE_CONFIRM
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_CLOSED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_EXPIRED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REFUSE_FORM
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_OWNER_REVIEW
@@ -44,13 +45,15 @@ import java.util.Date
  * `WITHDRAWN` and `EXPIRED` their closed states. A status this page doesn't know yet reads the buyer's own answer,
  * else withdrawn: there is nothing left to sign.
  *
- * The owner: `WITH_OWNER` is the review (or the refusal form, when asked), `OWNER_APPROVED` his own signature proof,
- * `OWNER_REFUSED` his refusal or the agent's relayed one, and `CLOSED_BY_ACCEPTANCE` a closed competitor with no
- * action. An owner status this page doesn't know reads as that closed page too: the server only gives him the offer
- * once it was transmitted, or after the relayed refusal that closed it.
+ * The owner: `WITH_OWNER` is the review (or the refusal form, when asked), past his deadline the shared expired state,
+ * `OWNER_APPROVED` his own signature proof, `OWNER_REFUSED` his refusal or the agent's relayed one, and
+ * `CLOSED_BY_ACCEPTANCE` a closed competitor with no action. An owner status this page doesn't know reads as that
+ * closed page too: the server only gives him the offer once it was transmitted, or after the relayed refusal that
+ * closed it. An `EXPIRED` offer reads the shared expired state on both sides: the buyer's own missed deadline has no
+ * `transmittedAt`, the owner's has one.
  *
- * Every amount and date goes through the tenant's [TenantFormatter]; the owner never gets a deadline and the buyer
- * never gets the owner's signature, identity or words (the server's link read filters them out).
+ * Every amount and date goes through the tenant's [TenantFormatter]; the owner's deadline is a date only, and the
+ * buyer never gets the owner's signature, identity or words (the server's link read filters them out).
  */
 @Service
 class OfferSignViews(
@@ -104,7 +107,8 @@ class OfferSignViews(
             OfferStatus.BUYER_SIGNED, OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER -> STEP_SIGNED
             OfferStatus.BUYER_REFUSED -> STEP_REFUSED
             OfferStatus.WITHDRAWN -> STEP_WITHDRAWN
-            OfferStatus.EXPIRED -> STEP_EXPIRED
+            // #518: an expiry after the offer reached the owner is his missed deadline; the buyer's own is #515's
+            OfferStatus.EXPIRED -> if (offer.transmittedAt != null) STEP_OWNER_EXPIRED else STEP_EXPIRED
             OfferStatus.OWNER_APPROVED -> STEP_BUYER_APPROVED
             OfferStatus.OWNER_REFUSED -> STEP_BUYER_REFUSED_OWNER
             OfferStatus.CLOSED_BY_ACCEPTANCE -> STEP_BUYER_CLOSED
@@ -135,17 +139,27 @@ class OfferSignViews(
     ): OfferSignView {
         val ownerAnswer = offer.signatures.lastOrNull { it.role == OfferSignatureRole.OWNER }
         val step = when (offer.status) {
-            OfferStatus.WITH_OWNER -> when (requestedStep) {
-                STEP_OWNER_APPROVE_CONFIRM -> STEP_OWNER_APPROVE_CONFIRM
-                STEP_OWNER_REFUSE_FORM -> STEP_OWNER_REFUSE_FORM
+            OfferStatus.WITH_OWNER -> when {
+                offer.ownerDeadline?.before(Date(clock.millis())) == true -> STEP_OWNER_EXPIRED
+                requestedStep == STEP_OWNER_APPROVE_CONFIRM -> STEP_OWNER_APPROVE_CONFIRM
+                requestedStep == STEP_OWNER_REFUSE_FORM -> STEP_OWNER_REFUSE_FORM
                 else -> STEP_OWNER_REVIEW
             }
             OfferStatus.OWNER_APPROVED -> STEP_OWNER_APPROVED
             OfferStatus.OWNER_REFUSED -> STEP_OWNER_REFUSED
+            OfferStatus.EXPIRED -> STEP_OWNER_EXPIRED
             else -> STEP_OWNER_CLOSED
         }
         return when (step) {
-            STEP_OWNER_REVIEW, STEP_OWNER_APPROVE_CONFIRM, STEP_OWNER_REFUSE_FORM ->
+            STEP_OWNER_REVIEW -> offerView(step, offer, listing, locations).copy(
+                owner = true,
+                deadline = null,
+                ownerDeadline = offer.ownerDeadline?.let { formatter().date(it) },
+                contentHash = offer.contentHash,
+                buyerDecidedDate = offer.signatures.lastOrNull { it.role == OfferSignatureRole.BUYER }
+                    ?.let { formatter().date(it.decidedAt) },
+            )
+            STEP_OWNER_APPROVE_CONFIRM, STEP_OWNER_REFUSE_FORM ->
                 offerView(step, offer, listing, locations).copy(
                     owner = true,
                     deadline = null,

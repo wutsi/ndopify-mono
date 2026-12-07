@@ -19,10 +19,14 @@ enum class OfferAnswerOutcome : OfferAnsweredOutcome {
         get() = OfferSignatureRole.BUYER
 }
 
-/** How the owner answered the offer transmitted to him: he accepted it, or refused it (himself or through his agent). */
+/**
+ * How the owner's side of the offer transmitted to him ended: he accepted it, refused it (himself or through his
+ * agent), or let his deadline pass.
+ */
 enum class OfferOwnerOutcome : OfferAnsweredOutcome {
     OWNER_APPROVED,
     OWNER_REFUSED,
+    OWNER_EXPIRED,
     ;
 
     override val role: OfferSignatureRole

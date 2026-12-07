@@ -131,8 +131,8 @@ a template test asserting it isn't rendered.
   never "vérifié", never a final-PDF promise (#521). `esignature.js` keeps *Signer l'offre* and *Refuser l'offre*
   `aria-disabled` until the box is ticked (`data-consent-scope` / `data-consent` / `data-consent-submit`); without it,
   the server's consent error is the fallback. A 401 on `/offers/{linkId}/…` signs out back to the link's intro. The
-  owner's steps (#516, picked from `offer.callerRole`) and the buyer's read of the owner's answer are in
-  `OfferSignView` / `OfferSignViews`; no owner deadline (#518) and no PDF promise (#521) reach the page.
+  owner's steps (#516, picked from `offer.callerRole`), his deadline and the shared expired state (#518), and the
+  buyer's read of the owner's answer are in `OfferSignView` / `OfferSignViews`; no PDF promise (#521) reaches the page.
 - The offer verify page is `VerifyOfferController` (`templates/verify-offer.html`, `VerifyOfferView`),
   `GET /verify/offers/{offerId}/{signatureHash}`: the page the QR code beside an offer signature opens. The contract
   verify page's rules, for an offer: public, no session, no `<script>`, `noindex`, `no-referrer`, HTTP 200 for both

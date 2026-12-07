@@ -74,6 +74,9 @@ data class OfferEntity(
     val linkId: String? = null,
     val sentAt: Date? = null,
     val deadline: Date? = null,
+
+    /** The owner's answer deadline, set when the offer is transmitted to him; null until then. */
+    val ownerDeadline: Date? = null,
     val withdrawnAt: Date? = null,
     val expiredAt: Date? = null,
 

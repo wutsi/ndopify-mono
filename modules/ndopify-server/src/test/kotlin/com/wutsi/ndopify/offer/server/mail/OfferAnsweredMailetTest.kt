@@ -191,6 +191,25 @@ class OfferAnsweredMailetTest {
     }
 
     @Test
+    fun `an owner expiry to the search agent`() {
+        val body = send(OfferOwnerOutcome.OWNER_EXPIRED).body
+
+        assertTrue(body.contains("Le propriétaire n'a pas répondu à temps"))
+        assertTrue(body.contains("L'offre a expiré"))
+        assertTrue(body.contains("OFF-2026-000100"))
+        assertTrue(body.contains("Synthetic apartment"))
+        assertHidden(body)
+    }
+
+    @Test
+    fun `an owner expiry to the listing agent`() {
+        val body = send(OfferOwnerOutcome.OWNER_EXPIRED, side = OfferAnswerSide.LISTING, recipient = listingAgent).body
+
+        assertTrue(body.contains("Votre propriétaire n'a pas répondu à temps"))
+        assertHidden(body)
+    }
+
+    @Test
     fun `an owner approval to the listing agent links his received offers`() {
         val email = send(OfferOwnerOutcome.OWNER_APPROVED, side = OfferAnswerSide.LISTING, recipient = listingAgent)
 

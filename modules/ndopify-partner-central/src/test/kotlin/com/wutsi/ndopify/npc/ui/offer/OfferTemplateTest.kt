@@ -549,6 +549,54 @@ class OfferTemplateTest {
     }
 
     @Test
+    fun `the owner's expired offer says the owner did not answer, with his deadline`() {
+        withOffer(
+            OfferFixtures.EXPIRED_OFFER.copy(
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        )
+
+        val page = render(get("/offers/8002"))
+
+        val closed = page.selectFirst("[data-offer-closed]")!!
+        assertTrue(closed.hasClass("alert--warning"))
+        assertEquals("Le propriétaire n'a pas répondu à temps.", plain(closed.selectFirst("h2 + p")))
+        assertEquals(
+            listOf(
+                "Envoyée au client" to dateTime(OfferFixtures.SENT),
+                "Transmise au propriétaire" to dateTime(OfferFixtures.DECIDED),
+                "Délai dépassé le" to norm(TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            ),
+            rows(closed),
+        )
+        assertNotNull(closed.selectFirst("a[data-offer-reoffer]"))
+    }
+
+    @Test
+    fun `the owner's panel shows the answer deadline`() {
+        withOffer(
+            OfferFixtures.RENTAL_OFFER.copy(
+                status = OfferStatus.WITH_OWNER,
+                forwardedAt = OfferFixtures.DECIDED,
+                transmittedAt = OfferFixtures.DECIDED,
+                ownerDeadline = OfferFixtures.DEADLINE,
+            ),
+        )
+
+        val page = render(get("/offers/8002"))
+
+        val panel = page.selectFirst("[data-offer-panel]")!!
+        assertEquals(
+            listOf(
+                "Transmise au propriétaire" to dateTime(OfferFixtures.DECIDED),
+                "Réponse attendue avant le" to norm(TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            ),
+            rows(panel),
+        )
+    }
+
+    @Test
     fun `a withdrawn offer says so with its date`() {
         withOffer(OfferFixtures.WITHDRAWN_OFFER)
 

@@ -27,6 +27,7 @@ import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -294,6 +295,38 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals("Synthetic Owner", owner.legalName)
         assertTrue(owner.relayed)
         assertEquals("John Doe", owner.relayedBy)
+    }
+
+    @Test
+    fun `a late owner offer reads expired for A`() {
+        jdbc.update(
+            "UPDATE T_OFFER SET status = 'WITH_OWNER', transmitted_at = '2026-01-13 10:00:00', " +
+                "owner_deadline = '2026-01-20 10:00:00' WHERE id = 7001",
+        )
+
+        val offer = get(7001)
+
+        assertEquals(OfferStatus.EXPIRED, offer.status)
+    }
+
+    @Test
+    fun `B reads the owner-stage expired offer`() {
+        userId = 12L // The listing mandate's agent
+
+        val offer = get(7005)
+
+        assertEquals(OfferStatus.EXPIRED, offer.status)
+        assertNotNull(offer.transmittedAt)
+    }
+
+    @Test
+    fun `B does not read the buyer-stage expired offer`() {
+        userId = 12L // The listing mandate's agent
+
+        val response = rest.getForEntity("/v1/offers/7006", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.MANDATE_ACCESS_DENIED, response.body?.error?.code)
     }
 
     @Test

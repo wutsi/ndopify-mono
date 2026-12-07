@@ -44,6 +44,11 @@
                     {{#relayed}}<br/>Le refus a été relayé par l'agent du bien.{{/relayed}}
                 </mj-text>
                 {{/owner_refused}}
+                {{#owner_expired}}
+                <mj-text>
+                    {{#listing_side}}Votre propriétaire{{/listing_side}}{{^listing_side}}Le propriétaire{{/listing_side}} n'a pas répondu à temps à l'offre n° <strong>{{offer_number}}</strong> pour le bien <strong>{{listing_title}}</strong>. L'offre a expiré.
+                </mj-text>
+                {{/owner_expired}}
 
                 <mj-text>
                     Retrouvez l'offre pour la suite.

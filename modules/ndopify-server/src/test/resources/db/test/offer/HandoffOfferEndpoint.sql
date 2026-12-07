@@ -67,3 +67,15 @@ INSERT INTO T_OFFER(
      'Offre synthetique', '2026-01-12 10:00:00', '2026-01-13 10:00:00', '2026-01-14 10:00:00',
      '00000000-0000-4000-8000-000000006007', '2026-01-10 10:00:00', '2099-01-17 10:00:00', 0,
      '2026-01-02 00:00:00', '2026-01-02 00:00:00');
+
+-- 6008: expired after reaching the owner (B may still relay)   6009: expired at the buyer stage (never relayable)
+INSERT INTO T_OFFER(
+    id, tenant_id, mandate_id, match_id, listing_id, number, status, price, currency_code, price_periodicity_type,
+    forwarded_at, transmitted_at, owner_deadline, expired_at, version, created_at, modified_at
+) VALUES
+    (6008, 1, 1, 20, 120, 'OFF-2026-000220', 'EXPIRED', 150000, 'XAF', 'MONTHLY',
+     '2026-01-12 10:00:00', '2026-01-13 10:00:00', '2026-01-20 10:00:00', '2026-01-21 10:00:00', 0,
+     '2026-01-02 00:00:00', '2026-01-02 00:00:00'),
+    (6009, 1, 1, 20, 120, 'OFF-2026-000221', 'EXPIRED', 150000, 'XAF', 'MONTHLY',
+     NULL, NULL, NULL, '2026-01-18 10:00:00', 0,
+     '2026-01-02 00:00:00', '2026-01-02 00:00:00');

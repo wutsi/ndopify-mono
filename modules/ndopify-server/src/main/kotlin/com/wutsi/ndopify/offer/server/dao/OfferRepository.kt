@@ -47,15 +47,31 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
         statuses: Collection<OfferStatus>,
     ): List<OfferEntity>
 
-    /** The offers a listing received ([statuses], ex: `OfferStatuses.RECEIVED`), newest first: B's thread. */
-    fun findByListingIdAndStatusInOrderByIdDesc(
+    /**
+     * The offers a listing received, newest first: B's thread. [statuses] ([OfferStatuses.RECEIVED]) and the
+     * [expired] offers that reached the owner (`transmittedAt`), never a buyer-stage expiry.
+     */
+    @Query(
+        "SELECT o FROM OfferEntity o WHERE o.listing.id = :listingId AND " +
+            "(o.status IN :statuses OR (o.status = :expired AND o.transmittedAt IS NOT NULL)) ORDER BY o.id DESC"
+    )
+    fun findReceivedByListingId(
         listingId: Long,
         statuses: Collection<OfferStatus>,
+        expired: OfferStatus,
         page: Pageable,
     ): List<OfferEntity>
 
-    /** The whole received set of a listing, for the thread's total. */
-    fun countByListingIdAndStatusIn(listingId: Long, statuses: Collection<OfferStatus>): Long
+    /** The whole received set of a listing, for the thread's total: as [findReceivedByListingId]. */
+    @Query(
+        "SELECT COUNT(o) FROM OfferEntity o WHERE o.listing.id = :listingId AND " +
+            "(o.status IN :statuses OR (o.status = :expired AND o.transmittedAt IS NOT NULL))"
+    )
+    fun countReceivedByListingId(
+        listingId: Long,
+        statuses: Collection<OfferStatus>,
+        expired: OfferStatus,
+    ): Long
 
     /** The offers each listing received ([statuses], `OfferStatuses.RECEIVED`): the listing mandates' activity line. */
     @Query(
@@ -96,4 +112,11 @@ interface OfferRepository : CrudRepository<OfferEntity, Long> {
         "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.deadline < :now ORDER BY o.deadline ASC, o.id ASC"
     )
     fun findIdsByStatusAndDeadlineBefore(status: OfferStatus, now: Date, page: Pageable): List<Long>
+
+    /** As [findIdsByStatusAndDeadlineBefore], on the owner's deadline: the expiry job's owner-stage batch. */
+    @Query(
+        "SELECT o.id FROM OfferEntity o WHERE o.status = :status AND o.ownerDeadline < :now " +
+            "ORDER BY o.ownerDeadline ASC, o.id ASC"
+    )
+    fun findIdsByStatusAndOwnerDeadlineBefore(status: OfferStatus, now: Date, page: Pageable): List<Long>
 }

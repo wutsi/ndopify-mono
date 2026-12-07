@@ -79,6 +79,27 @@ class RefuseOfferByOwnerEndpointTest : AbstractOwnerAnswerEndpointTest() {
     }
 
     @Test
+    fun `a late owner answer is 409 OFFER_EXPIRED and writes nothing`() {
+        userId = OWNER_USER
+        jdbc.update("UPDATE T_OFFER SET owner_deadline = '2026-01-20 10:00:00' WHERE id = 6006")
+
+        val response = refuseByOwner(
+            LINK_WITH_OWNER,
+            OwnerRefuseOfferRequest(
+                contentHash = CONTENT_HASH_WITH_OWNER,
+                ipAddress = "192.168.1.10",
+                userAgent = "Mozilla/5.0 (Owner)",
+                reason = OfferRefusalReason.PRICE,
+            ),
+        )
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.OFFER_EXPIRED, response.body?.error?.code)
+        assertEquals(OfferStatus.WITH_OWNER, offerDao.findById(6006).orElseThrow().status)
+        assertEquals(0, ownerSignatureCount(6006))
+    }
+
+    @Test
     fun `a missing reason`() {
         userId = OWNER_USER
 

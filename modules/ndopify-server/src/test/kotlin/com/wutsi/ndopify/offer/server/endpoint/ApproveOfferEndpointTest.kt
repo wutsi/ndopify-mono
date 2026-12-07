@@ -128,6 +128,20 @@ class ApproveOfferEndpointTest : AbstractOwnerAnswerEndpointTest() {
     }
 
     @Test
+    fun `a late owner answer is 409 OFFER_EXPIRED and writes nothing`() {
+        userId = OWNER_USER
+        jdbc.update("UPDATE T_OFFER SET owner_deadline = '2026-01-20 10:00:00' WHERE id = 6006")
+
+        val response = approve(LINK_WITH_OWNER)
+
+        assertEquals(HttpStatus.CONFLICT, response.statusCode)
+        assertEquals(ErrorCode.OFFER_EXPIRED, response.body?.error?.code)
+        assertEquals(OfferStatus.WITH_OWNER, offerDao.findById(6006).orElseThrow().status)
+        assertEquals(0, ownerSignatureCount(6006))
+        assertTrue(recorder.events.none { it.offerId == 6006L })
+    }
+
+    @Test
     fun `a second approve`() {
         userId = OWNER_USER
         assertEquals(HttpStatus.OK, approve(LINK_WITH_OWNER).statusCode)

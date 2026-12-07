@@ -141,18 +141,19 @@ class SearchOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val offers = response.body!!.offers
-        // Only the received statuses, newest first (7003 is a DRAFT, 7004 awaits its buyer)
-        assertEquals(listOf(7002L, 7001L), offers.map { it.id })
-        assertEquals(listOf("OFF-2026-000301", "OFF-2026-000300"), offers.map { it.number })
+        // Only the received statuses, newest first (7003 is a DRAFT, 7004 awaits its buyer, 7006 expired before
+        // reaching the owner); 7005 expired after it reached the owner
+        assertEquals(listOf(7005L, 7002L, 7001L), offers.map { it.id })
+        assertEquals(listOf("OFF-2026-000304", "OFF-2026-000301", "OFF-2026-000300"), offers.map { it.number })
         // Each row names its own buyer, never the listing mandate's customer (Synthetic Owner)
-        assertEquals(listOf("Other Customer", "Synthetic Customer"), offers.map { it.customerName })
-        assertNotNull(offers[0].buyerSignedAt)
-        assertEquals(OfferSignatureDecision.REFUSED, offers[0].ownerDecision)
-        assertNotNull(offers[0].ownerDecidedAt)
+        assertEquals(listOf("Other Customer", "Other Customer", "Synthetic Customer"), offers.map { it.customerName })
         assertNotNull(offers[1].buyerSignedAt)
-        assertEquals(OfferSignatureDecision.UNKNOWN, offers[1].ownerDecision)
-        assertNull(offers[1].ownerDecidedAt)
-        assertEquals(2L, response.body!!.total)
+        assertEquals(OfferSignatureDecision.REFUSED, offers[1].ownerDecision)
+        assertNotNull(offers[1].ownerDecidedAt)
+        assertNotNull(offers[2].buyerSignedAt)
+        assertEquals(OfferSignatureDecision.UNKNOWN, offers[2].ownerDecision)
+        assertNull(offers[2].ownerDecidedAt)
+        assertEquals(3L, response.body!!.total)
     }
 
     @Test
@@ -181,7 +182,7 @@ class SearchOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val response = rest.getForEntity("/v1/offers?listing-mandate-id=30", SearchOfferResponse::class.java)
 
         assertEquals(HttpStatus.OK, response.statusCode)
-        assertEquals(listOf(7002L, 7001L), response.body!!.offers.map { it.id })
+        assertEquals(listOf(7005L, 7002L, 7001L), response.body!!.offers.map { it.id })
     }
 
     @Test

@@ -248,8 +248,8 @@ class OfferService(
      * The offer's page: 404 [ErrorCode.OFFER_NOT_FOUND] when unknown or of another tenant, 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone but its search agent, its listing agent or an admin
      * ([OfferAccessService.ensureCanRead]). The search agent and an admin read every status; the listing agent reads
-     * only the offers it received ([OfferStatuses.RECEIVED], from the buyer's signature on), else the same 403 — a
-     * DRAFT is the search agent's alone. A DRAFT's documents resolve the mandate's current figures in the mandate's
+     * only the offers it received ([OfferStatuses.isReceived]: from the buyer's signature on, and an expiry that
+     * reached the owner), else the same 403 — a DRAFT is the search agent's alone. A DRAFT's documents resolve the mandate's current figures in the mandate's
      * order, a deleted one left out; a sent offer (any other status) shows the ones frozen at sending ([OfferSnapshot]).
      * Only the search agent receives their ids; the listing agent and an admin read the figures alone. The buyer's
      * answers come with their public proof (see [signatures]), never the content hash.
@@ -259,9 +259,7 @@ class OfferService(
         val offer = findOrNull(id)
         val mandate = mandateService.findById(offer.mandate.id ?: -1)
         val reader = offerAccess.ensureCanRead(offer)
-        if (reader == OfferReadRole.LISTING_AGENT &&
-            OfferStatuses.status(offer, Date(clock.millis())) !in OfferStatuses.RECEIVED
-        ) {
+        if (reader == OfferReadRole.LISTING_AGENT && !OfferStatuses.isReceived(offer)) {
             throw ForbiddenException(Error(code = ErrorCode.MANDATE_ACCESS_DENIED))
         }
         return mapper.toOffer(
@@ -316,16 +314,17 @@ class OfferService(
     /**
      * The offers a listing received, newest first, summaries only: 404 [ErrorCode.MANDATE_NOT_FOUND], 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] for anyone but the listing mandate's agent or an admin, 400
-     * [ErrorCode.MANDATE_NOT_LISTING] for a SEARCH mandate. Only the received statuses ([OfferStatuses.RECEIVED]); each
+     * [ErrorCode.MANDATE_NOT_LISTING] for a SEARCH mandate. Only the received offers ([OfferStatuses.isReceived]); each
      * row names its own buyer (the offer's search-mandate customer), the buyer's signature and the owner's answer, the
      * page's signatures loaded in one query.
      */
     @Transactional
     fun searchByListingMandate(mandateId: Long, limit: Int, offset: Int): List<OfferSummary> {
         val listingId = receivedListingId(mandateId) ?: return emptyList()
-        val offers = dao.findByListingIdAndStatusInOrderByIdDesc(
+        val offers = dao.findReceivedByListingId(
             listingId = listingId,
             statuses = OfferStatuses.RECEIVED,
+            expired = OfferStatus.EXPIRED,
             page = OffsetLimitPageRequest(offset, limit),
         )
         if (offers.isEmpty()) {
@@ -347,7 +346,7 @@ class OfferService(
     /** The whole received set of a listing mandate, for the search response's total. */
     fun countByListingMandate(mandateId: Long): Long {
         val listingId = receivedListingId(mandateId) ?: return 0
-        return dao.countByListingIdAndStatusIn(listingId, OfferStatuses.RECEIVED)
+        return dao.countReceivedByListingId(listingId, OfferStatuses.RECEIVED, OfferStatus.EXPIRED)
     }
 
     /**

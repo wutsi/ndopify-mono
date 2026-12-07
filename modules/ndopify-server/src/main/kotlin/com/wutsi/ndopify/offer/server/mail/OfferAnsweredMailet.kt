@@ -71,6 +71,7 @@ class OfferAnsweredMailet(
                         "expired" to (outcome == OfferAnswerOutcome.EXPIRED),
                         "owner_approved" to (outcome == OfferOwnerOutcome.OWNER_APPROVED),
                         "owner_refused" to (outcome == OfferOwnerOutcome.OWNER_REFUSED),
+                        "owner_expired" to (outcome == OfferOwnerOutcome.OWNER_EXPIRED),
                         "relayed" to relayed,
                         "listing_side" to listingSide,
                         "offer_url" to offerUrl(tenant.partnerCentralUrl, offer, side),

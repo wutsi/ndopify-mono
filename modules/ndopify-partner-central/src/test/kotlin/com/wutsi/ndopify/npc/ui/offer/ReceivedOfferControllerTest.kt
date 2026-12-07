@@ -172,6 +172,31 @@ class ReceivedOfferControllerTest {
     }
 
     @Test
+    fun `an owner-stage expired offer is read, a buyer-stage one is denied`() {
+        doReturn(offer.copy(status = OfferStatus.EXPIRED, transmittedAt = OfferFixtures.DECIDED))
+            .whenever(offerClient).get(8002)
+        assertNull(model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["denied"])
+
+        doReturn(offer.copy(status = OfferStatus.EXPIRED)).whenever(offerClient).get(8002)
+        assertEquals(true, model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["denied"])
+    }
+
+    @Test
+    fun `a relay on an owner-stage expired offer posts`() {
+        doReturn(offer.copy(status = OfferStatus.EXPIRED, transmittedAt = OfferFixtures.DECIDED))
+            .whenever(offerClient).get(8002)
+
+        val result = mvc.perform(
+            post("/mandates/203/offers-received/8002/relay-refusal")
+                .param("version", "4")
+                .param("reason", "PRICE"),
+        ).andReturn()
+
+        verify(offerClient).relayRefusal(8002L, 4L, OfferRefusalReason.PRICE, null)
+        assertEquals("redirect:/mandates/203/offers-received/8002?outcome=relayed", result.modelAndView?.viewName)
+    }
+
+    @Test
     fun `an admin reads without any action`() {
         doReturn(listingMandate.copy(agentId = 99)).whenever(mandateClient).get(203)
         doReturn(listing.copy(agentId = 99)).whenever(listingClient).get(3012)

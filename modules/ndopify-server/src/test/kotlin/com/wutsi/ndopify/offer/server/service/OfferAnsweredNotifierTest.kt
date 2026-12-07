@@ -125,6 +125,31 @@ class OfferAnsweredNotifierTest {
     }
 
     @Test
+    fun `the owner's expiry goes to both agents`() {
+        doReturn(null).whenever(telegramService).chatId(20L)
+        doReturn(null).whenever(telegramService).chatId(30L)
+
+        assertTrue(notifier.send(offer, OfferOwnerOutcome.OWNER_EXPIRED))
+
+        verify(mailet).send(
+            offer,
+            OfferOwnerOutcome.OWNER_EXPIRED,
+            customer,
+            searchAgent,
+            OfferAnswerSide.SEARCH,
+            false,
+        )
+        verify(mailet).send(
+            offer,
+            OfferOwnerOutcome.OWNER_EXPIRED,
+            customer,
+            listingAgent,
+            OfferAnswerSide.LISTING,
+            false,
+        )
+    }
+
+    @Test
     fun `an owner refusal goes to both agents`() {
         doReturn(null).whenever(telegramService).chatId(20L)
         doReturn(null).whenever(telegramService).chatId(30L)

@@ -42,6 +42,10 @@ data class OfferView(
     val sentAt: String?,
     /** The date the buyer must answer by, a date only; null for a draft. */
     val deadline: String?,
+    /** The date the owner must answer by, a date only; null until the offer reaches him. */
+    val ownerDeadline: String? = null,
+    /** The expiry was the owner's missed deadline: the page says so instead of the buyer's sentence. */
+    val expiredByOwner: Boolean = false,
     /** "11 déc. 2026 à 08:40"; null unless withdrawn. */
     val withdrawnAt: String?,
     /** One block per signed signature, in the order ndopify-server returns them: the buyer's and the owner's. */

@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.jdbc.Sql
+import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -86,6 +87,9 @@ class ForwardOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(OfferStatus.WITH_OWNER, offer.status)
         assertNotNull(offer.transmittedAt)
         assertNull(offer.forwardedAt)
+
+        // #518: the own-inventory collapse transmits straight to the owner, who gets the same deadline
+        assertEquals(offer.transmittedAt!!.time + Duration.ofDays(7).toMillis(), offer.ownerDeadline!!.time)
 
         // The listing mandate's customer, not the buyer (customer 10 / party 100), may sign in on the portal
         assertOwnerMaySignIn("owner@example.com", 102L)
