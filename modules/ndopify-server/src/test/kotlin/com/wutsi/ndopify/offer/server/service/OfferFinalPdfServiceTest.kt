@@ -11,8 +11,10 @@ import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.offer.dto.OfferDocument
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -85,6 +87,7 @@ class OfferFinalPdfServiceTest {
     private val recordService = mock<OfferFinalPdfRecordService>()
     private val tenantService = mock<TenantService>()
     private val labels = mock<OfferFinalPdfLabels>()
+    private val identityService = mock<OfferPartyIdentityService>()
     private val renderer = mock<OfferFinalPdfRenderer>()
     private val mailet = mock<OfferFinalMailet>()
     private val storageProvider = mock<StorageServiceProvider>()
@@ -93,7 +96,7 @@ class OfferFinalPdfServiceTest {
     private val storage = FakeStorage()
 
     private val service = OfferFinalPdfService(
-        offerDao, signatureDao, recordService, tenantService, labels, renderer, mailet,
+        offerDao, signatureDao, recordService, tenantService, labels, identityService, renderer, mailet,
         storageProvider, json, clock, delayMinutes = 10, windowDays = 7,
     )
 
@@ -109,7 +112,13 @@ class OfferFinalPdfServiceTest {
         id = 2L, offerId = 12L, role = OfferSignatureRole.OWNER, decision = OfferSignatureDecision.SIGNED,
         legalName = "Proprietaire Secret", legalEmail = "owner@example.com", signatureHash = "a".repeat(64),
     )
-    private val offer = OfferEntity(id = 12L, tenantId = 1L, number = "OFF-2026-000042")
+    private val offer = OfferEntity(
+        id = 12L,
+        tenantId = 1L,
+        number = "OFF-2026-000042",
+        mandate = MandateEntity(id = 10L),
+        listing = ListingEntity(id = 101L, mandate = MandateEntity(id = 20L)),
+    )
 
     private val view = mock<OfferFinalPdfView>()
 
@@ -121,7 +130,9 @@ class OfferFinalPdfServiceTest {
         doReturn(Optional.of(offer)).whenever(offerDao).findById(offer.id!!)
         doReturn(signatures).whenever(signatureDao).findByOfferIdOrderByDecidedAtAsc(offer.id!!)
         doReturn(tenant).whenever(tenantService).findById(1L)
-        doReturn(view).whenever(labels).view(any(), any(), any(), any(), any(), any())
+        doReturn("CNI •••• 6789").whenever(identityService).identity(10L)
+        doReturn("Passeport •••• 1234").whenever(identityService).identity(20L)
+        doReturn(view).whenever(labels).view(any(), any(), any(), any(), any(), any(), any(), any())
         doReturn(pdf).whenever(renderer).render(any())
         doReturn(storage).whenever(storageProvider).get()
         doReturn(true).whenever(recordService).record(any(), any(), any(), any())
@@ -153,6 +164,20 @@ class OfferFinalPdfServiceTest {
     }
 
     @Test
+    fun `reads each party's identity from its own mandate`() {
+        stubAnswered()
+
+        service.generate(12L)
+
+        verify(identityService).identity(10L)
+        verify(identityService).identity(20L)
+        verify(labels).view(
+            any(), any(), any(), any(), any(), any(),
+            eq("CNI •••• 6789"), eq("Passeport •••• 1234"),
+        )
+    }
+
+    @Test
     fun `the same PDF for both`() {
         stubAnswered()
 
@@ -177,7 +202,7 @@ class OfferFinalPdfServiceTest {
         service.generate(12L)
 
         val captured = argumentCaptor<List<OfferDocument>>()
-        verify(labels).view(any(), any(), any(), any(), any(), captured.capture())
+        verify(labels).view(any(), any(), any(), any(), any(), captured.capture(), any(), any())
         assertEquals(documents, captured.firstValue)
     }
 
