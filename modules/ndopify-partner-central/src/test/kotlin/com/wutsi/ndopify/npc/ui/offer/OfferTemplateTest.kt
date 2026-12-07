@@ -1007,7 +1007,7 @@ class OfferTemplateTest {
     }
 
     @Test
-    fun `a closed accepted offer has no action and both approval dates`() {
+    fun `a closed accepted offer states only its closure date`() {
         doReturn(mandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(204)
         withOffer(OfferFixtures.CLOSED_OFFER)
 
@@ -1019,23 +1019,42 @@ class OfferTemplateTest {
         val closed = page.selectFirst("[data-offer-closed-deal]")!!
         assertTrue(closed.hasClass("alert--success"))
         assertEquals("Location conclue", closed.selectFirst("h2.alert__title")?.text())
-        val text = plain(closed)!!
-        assertTrue(text.contains("Les deux mandats ont été fermés le ${dateTime(OfferFixtures.CLOSED)}"))
-        assertTrue(text.contains("l'annonce n° 3012 retirée du marché"))
         assertEquals(
-            listOf(
-                "Offre" to "N° OFF-2026-000042",
-                "Loyer de clôture" to norm(TenantFixtures.FORMATTER.money(235_000) + " / mois"),
-                "Accord de votre client" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
-                "Accord du propriétaire" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
-                "Clôturée le" to dateTime(OfferFixtures.CLOSED),
-            ),
-            closeRows(closed),
+            "Clôturée le ${TenantFixtures.FORMATTER.date(OfferFixtures.CLOSED)}.",
+            plain(closed.selectFirst("h2 + p")),
         )
-        assertEquals("/mandates/204", closed.selectFirst("a[data-offer-closed-mandate]")?.attr("href"))
+        assertNull(closed.selectFirst("dl"))
+        val actions = closed.select(".mandate-panel__actions .btn")
+        assertEquals(listOf("Voir le mandat fermé"), actions.map { it.text() })
+        assertEquals("/mandates/204", actions.single().attr("href"))
+        assertTrue(actions.single().hasClass("btn--outline"))
+        assertNotNull(page.selectFirst("[data-offer-sheet]"))
+        assertNotNull(page.selectFirst("[data-offer-signatures]"))
         assertNull(page.selectFirst("[data-offer-close]"))
         assertNull(page.selectFirst("[data-offer-danger]"))
         assertNull(page.selectFirst("form[data-offer-close-form]"))
+    }
+
+    @Test
+    fun `a closed accepted sale offer reads Vente conclue`() {
+        doReturn(mandate.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(204)
+        withOffer(
+            OfferFixtures.SALE_OFFER.copy(
+                status = OfferStatus.OWNER_APPROVED,
+                signatures = listOf(OfferFixtures.SIGNATURE, OfferFixtures.OWNER_SIGNATURE),
+                closedAt = OfferFixtures.CLOSED,
+            ),
+        )
+
+        val page = render(get("/offers/8002"))
+
+        assertEquals("Vente", page.selectFirst(".offer-head .status-tag--type")?.text())
+        val closed = page.selectFirst("[data-offer-closed-deal]")!!
+        assertEquals("Vente conclue", closed.selectFirst("h2.alert__title")?.text())
+        assertEquals(
+            "Clôturée le ${TenantFixtures.FORMATTER.date(OfferFixtures.CLOSED)}.",
+            plain(closed.selectFirst("h2 + p")),
+        )
     }
 
     @Test
