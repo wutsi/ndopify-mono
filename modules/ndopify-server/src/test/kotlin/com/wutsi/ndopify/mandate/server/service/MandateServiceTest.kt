@@ -784,4 +784,38 @@ class MandateServiceTest {
 
         assertEquals(ErrorCode.MANDATE_NOT_FOUND, ex.error.code)
     }
+
+    @Test
+    fun `returnToApproved reopens an under-offer mandate`() {
+        val approved = Date(now - day)
+        doReturn(mandate(MandateStatus.UNDER_OFFER, approvedAt = approved)).whenever(dao).findByIdForUpdate(1L)
+
+        val updated = service.returnToApproved(1L, Date(now))
+
+        assertEquals(MandateStatus.APPROVED, updated.status)
+        assertEquals(Date(now), updated.modifiedAt)
+        assertEquals(approved, updated.approvedAt)
+        verify(dao).save(any())
+    }
+
+    @Test
+    fun `returnToApproved refuses a mandate not under offer and writes nothing`() {
+        listOf(MandateStatus.APPROVED, MandateStatus.CLOSED, MandateStatus.CANCELLED).forEach { status ->
+            doReturn(mandate(status)).whenever(dao).findByIdForUpdate(1L)
+
+            val ex = assertFailsWith<ConflictException> { service.returnToApproved(1L, Date(now)) }
+
+            assertEquals(ErrorCode.MANDATE_NOT_UNDER_OFFER, ex.error.code)
+        }
+        verify(dao, never()).save(any())
+    }
+
+    @Test
+    fun `returnToApproved - an unknown mandate is not found`() {
+        doReturn(null).whenever(dao).findByIdForUpdate(9L)
+
+        val ex = assertFailsWith<NotFoundException> { service.returnToApproved(9L, Date(now)) }
+
+        assertEquals(ErrorCode.MANDATE_NOT_FOUND, ex.error.code)
+    }
 }

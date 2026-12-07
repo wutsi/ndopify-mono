@@ -676,6 +676,23 @@ class MandateService(
     }
 
     /**
+     * Reopens a mandate parked by an accepted offer whose deal fell through: it is APPROVED again, back in the
+     * dispatch and match flows. Locks the mandate first, so a concurrent closing or cancellation ends in one outcome:
+     * 404 [ErrorCode.MANDATE_NOT_FOUND], 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER] unless it is still UNDER_OFFER.
+     * Keeps [MandateEntity.approvedAt] (the mandate was approved once) and sets [modifiedAt] to [now]. Publishes no
+     * event. Callers that already hold the mandate in their session must lock it before loading it (the lock does not
+     * refresh a loaded copy).
+     */
+    @Transactional
+    fun returnToApproved(id: Long, now: Date): MandateEntity {
+        val mandate = findByIdForUpdate(id)
+        if (mandate.status != MandateStatus.UNDER_OFFER) {
+            throw ConflictException(Error(ErrorCode.MANDATE_NOT_UNDER_OFFER))
+        }
+        return dao.save(mandate.copy(status = MandateStatus.APPROVED, modifiedAt = now))
+    }
+
+    /**
      * Cancels a mandate that isn't closed yet, whatever its status. Its PENDING offer, if any, is expired so the agent
      * can no longer accept it (not re-dispatched: no AssignmentClosedEvent), and its contract, if any, is cancelled so
      * the customer can no longer sign it. Locked, so it can't be closed meanwhile. The contract is locked (and
