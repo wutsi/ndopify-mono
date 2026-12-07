@@ -241,7 +241,7 @@ NOTES: <one or more lines>
 | merge `done`, `STATUS` is `tracker.statuses.in_testing` | record it, drop it from the merge queue, dispatch the next merge or story |
 | merge `handoff`, `NEXT: review <pr>` — a mechanical conflict resolved, new head | record it, drop the PR from the merge queue, dispatch a lane (`ship <id> --to-review`) for that story when its locks are free: the new head needs a review before it merges |
 | merge `handoff`, `NEXT: implement <id>` — a semantic conflict or the exhausted cap, nothing pushed | record it, drop the PR from the merge queue, dispatch a lane that runs `implement <id>` then `ship <id> --to-review` for that story when its locks are free — the approved head is unchanged, so never dispatch `ship --to-review` alone: it would stage the same PR straight back into the merge queue |
-| merge `blocked` — a deployment still red after its restarts, a refused merge, a surviving worktree or branch | record the reason, stop the run; the story stays in `tracker.statuses.review` |
+| merge `blocked` — a deployment still red after its restarts, a refused merge, a surviving worktree or branch | record the reason, stop the run; a story whose merge succeeded stays in `tracker.statuses.deploying` (a refused merge, before any deployment, leaves it in `tracker.statuses.review`) |
 | missing, unreadable or no contract block | stop; never guess |
 
 If the harness cannot resume the child session, stop and ask. Never dispatch a new child to answer a gate: the
