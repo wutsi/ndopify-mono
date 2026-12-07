@@ -159,7 +159,7 @@ key is an acceptable long-lived credential.
 
 ## 11. Handoff to design
 
-- **Story:** not filed yet · PRD-002
+- **Story:** #609 · PRD-002
 - **Module(s):** a new CLI module in this repository, under `modules/` like the others (its name, packaging and
   dependencies are the plan's); `ndopify-server` for key exchange, read-only enforcement and the access log;
   `ndopify-dto` if the key contracts are shared
