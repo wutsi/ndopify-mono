@@ -16,7 +16,8 @@
     The danger zone is the page's last section (DESIGN.md, Destructive actions, Danger zone (placement); the mandate
     page's .mandate-close, reused), headed by its action: "Supprimer le brouillon" ("?delete=1") or "Retirer l'offre"
     ("?withdraw=1"), each a server-rendered two-step confirmation that opens in that section under its kept heading,
-    never a GET link nor a JavaScript confirm(). An admin reads every state without any action. An unknown offer and
+    never a GET link nor a JavaScript confirm(). The send and relay confirmations lead with their irreversible
+    consequence in a warning alert. An admin reads every state without any action. An unknown offer and
     another agent's offer are their own server-rendered views.
 
     "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" / "sending" /
@@ -129,8 +130,14 @@
                         <input type="hidden" name="version" th:value="${offerVersion}">
                         <h3 class="mandate-panel__title" id="send-title">Envoyer au client&nbsp;?</h3>
                         <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la recevra par
-                            e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>. Ses
-                            conditions ne pourront plus être modifiées.</p>
+                            e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>.</p>
+                        <div class="alert alert--warning">
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p class="alert__title">Conditions figées</p>
+                                <p>Une fois envoyée, l'offre ne pourra plus être modifiée.</p>
+                            </div>
+                        </div>
                         <div class="form__actions">
                             <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
                             <button type="submit" class="btn btn--primary">Envoyer au client</button>
@@ -496,8 +503,14 @@
                           aria-labelledby="relay-title">
                         <input type="hidden" name="version" th:value="${offerVersion}">
                         <h2 class="mandate-panel__title" id="relay-title">Mon client refuse</h2>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
-                            prévenu et l'offre s'arrête là.</p>
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte.</p>
+                        <div class="alert alert--warning">
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p class="alert__title">Sans retour possible</p>
+                                <p>L'offre s'arrêtera là.</p>
+                            </div>
+                        </div>
                         <fieldset class="choices" aria-describedby="relay-reason-error">
                             <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                             <div class="choices__grid">
