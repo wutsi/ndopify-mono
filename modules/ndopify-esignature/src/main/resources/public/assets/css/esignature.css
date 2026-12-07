@@ -628,16 +628,8 @@ a:hover {
 }
 
 .confirmation p {
-    text-wrap: pretty;
-}
-
-/* #593 page-level exception: a recorded refusal is marked in the error tone; signed/approved keep the success tone. */
-.confirmation__mark--refused {
-    color: var(--color-error-fg);
-}
-
-.confirmation p {
     margin-inline: auto;
+    text-wrap: pretty;
 }
 
 .confirmation__mark {
@@ -645,6 +637,11 @@ a:hover {
     width: 4rem;
     height: 4rem;
     color: var(--color-success-fg);
+}
+
+/* #593 page-level exception: a recorded refusal is marked in the error tone; signed/approved keep the success tone. */
+.confirmation__mark--refused {
+    color: var(--color-error-fg);
 }
 
 @media (prefers-reduced-motion: reduce) {
