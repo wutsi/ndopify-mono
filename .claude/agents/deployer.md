@@ -222,7 +222,7 @@ The deployment is the set of GitHub Actions runs the merge commit started on the
 
 ```bash
 gh api "repos/<owner>/<repo>/actions/runs?head_sha=<sha>&per_page=100" \
-  --jq '.workflow_runs[] | {databaseId: .id, path, name, status, conclusion, url: .html_url}'
+  --jq '.workflow_runs[] | {databaseId: .id, path, name, status, conclusion, attempt: .run_attempt, url: .html_url}'
 ```
 
 - When the profile's `deployment.workflows` is non-empty, keep only the runs whose `path` is in that list. When it is
@@ -232,9 +232,30 @@ gh api "repos/<owner>/<repo>/actions/runs?head_sha=<sha>&per_page=100" \
   has appeared. A failed listing is a retry, not an empty result. A set still changing after the last try is a stop.
 - No selected run after that polling means nothing was deployed (a merge that starts no workflow); record it and go to
   the close.
-- Wait for each selected run: `gh run watch <run-id> --exit-status`.
-- Only `success` counts as deployed. Any other conclusion (`failure`, `cancelled`, `timed_out`, `startup_failure`, …)
-  stops the run: report the run's URL, and leave the story in `tracker.statuses.review` and the issue open.
+- Wait for each selected run to finish: a run the listing already reports as `completed` is classified at once;
+  otherwise poll `gh run view <run-id> --json status,conclusion,attempt` about every 30 seconds until `status` is
+  `completed`, or use `gh run watch <run-id>`, whose non-zero exit on a red run is classified below, never an
+  immediate stop.
+- A run whose conclusion is `success` is deployed. A run whose conclusion is `failure` or `timed_out` is restarted
+  while its `attempt` is below 3 — the cap is the run's own `run_attempt`, so attempt 1 is the original and the
+  deployer starts at most two restarts; a human's earlier rerun counts, it is not fresh budget:
+  1. Wait about 30 seconds (`sleep 30`).
+  2. Rerun the whole run: `gh run rerun <run-id>`, never `--failed` — the artifact upload and the deploy belong to
+     the same attempt. A non-zero exit (GitHub refuses: the run is too old, another rerun is running, the workflow is
+     disabled) consumes no attempt: block with the run URL and the refusal reason.
+  3. Comment the PR once with the attribution footer and the run link, stating `attempt <n>/3`, where `<n>` is the
+     attempt the rerun starts (2 or 3) and the comment also names the previous conclusion. It carries no `NEXT:` line,
+     so the orchestrator cannot mistake it for a handoff. If the comment cannot be posted, report `OUTCOME: blocked`
+     with the reason.
+  4. Poll `gh run view <run-id> --json status,conclusion,attempt` about every 30 seconds until the run's `attempt`
+     is `<n>` and its `status` is `completed` — a poll still showing the old attempt is a retry, not a result — and
+     classify that attempt's conclusion, back at this list. A new `failure`/`timed_out` below 3 restarts again.
+- A run at `attempt` 3 that is still `failure` or `timed_out`, a run whose conclusion is any other value
+  (`cancelled`, `startup_failure`, `action_required`, `skipped`, `neutral`, `stale`, …), or a refused rerun is a
+  block: report the run URL, the conclusion, the attempt and how many restarts were made, and leave the story in
+  `tracker.statuses.review` and the issue open.
+- A merged resume (§1 skipped) reaches this section with no gate and applies the same loop: a failed run still
+  inside the cap is restarted, not blocked.
 
 ## 4. Close
 
