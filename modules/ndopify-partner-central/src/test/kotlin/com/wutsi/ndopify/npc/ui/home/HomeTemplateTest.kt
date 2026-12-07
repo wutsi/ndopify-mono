@@ -13,6 +13,7 @@ import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
+import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.MandateStats
 import com.wutsi.ndopify.mandate.dto.MandateStatus
@@ -25,8 +26,10 @@ import com.wutsi.ndopify.npc.client.ndopify.NdKycClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
+import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.assignment.AssignmentController
 import com.wutsi.ndopify.npc.ui.home.AssignmentViewsTest.Companion.ASSIGNMENT
@@ -40,8 +43,13 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.visit.VisitController
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.Party
+import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
 import com.wutsi.ndopify.visit.dto.VisitStatus
 import com.wutsi.ndopify.visit.dto.VisitSummary
@@ -85,6 +93,7 @@ class HomeTemplateTest {
     private val visitClient = mock<NdVisitClient>()
     private val customerClient = mock<NdCustomerClient>()
     private val agentClient = mock<NdAgentClient>()
+    private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
@@ -109,6 +118,7 @@ class HomeTemplateTest {
         ).whenever(mandateClient).active(AGENT.id)
         doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
+        doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -134,6 +144,7 @@ class HomeTemplateTest {
                     visitClient,
                     customerClient,
                     agentClient,
+                    offerClient,
                     locationClient,
                     tenantContext,
                     clock,
@@ -1008,6 +1019,146 @@ class HomeTemplateTest {
             "Date, adresse et code envoyés au client.",
             page.selectFirst("[data-visit-outcome] p:not(.alert__title)")?.text(),
         )
+    }
+
+    // Offres (live offers)
+
+    private fun liveOffer(id: Long, status: OfferStatus, listingId: Long, buyer: String): OfferSummary =
+        OfferSummary(
+            id = id,
+            number = "OFF-2026-%06d".format(id),
+            listingType = ListingType.RENTAL,
+            price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
+            mandateId = 204,
+            listingId = listingId,
+            status = status,
+            customerName = buyer,
+            modifiedAt = Date(AssignmentViewsTest.NOW),
+            buyerSignedAt = Date(AssignmentViewsTest.NOW),
+            ownerDecidedAt = Date(AssignmentViewsTest.NOW),
+            ownerDeadline = Date(AssignmentViewsTest.NOW + 7 * 86_400_000L),
+        )
+
+    private fun offerListing(id: Long, mandateId: Long): ListingSummary = ListingSummary(
+        id = id,
+        mandateId = mandateId,
+        agentId = 30,
+        propertyType = PropertyType.APARTMENT,
+        cityId = ProfileFixtures.DOUALA,
+        neighborhoodId = ProfileFixtures.BONAPRISO,
+    )
+
+    private fun stubHomeOffers(response: SearchAgentOffersResponse) {
+        doReturn(response).whenever(offerClient).home(any())
+        doReturn(listOf(offerListing(3012, 301), offerListing(3013, 302)))
+            .whenever(listingClient).searchByIds(any())
+    }
+
+    @Test
+    fun `the live offers section`() {
+        stubHomeOffers(
+            SearchAgentOffersResponse(
+                received = listOf(
+                    liveOffer(8100, OfferStatus.WITH_AGENT, 3012, "Léa Mballa"),
+                    liveOffer(8102, OfferStatus.WITH_OWNER, 3012, "Georges Nkoulou"),
+                ),
+                sent = listOf(liveOffer(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa")),
+            ),
+        )
+
+        val page = render(get("/"))
+        val html = page.html()
+        val section = page.selectFirst("[data-home-offers-section]")!!
+
+        // After Mandats proposés, before Visites
+        assertTrue(html.indexOf("data-assignments-section") < html.indexOf("data-home-offers-section"))
+        assertTrue(html.indexOf("data-home-offers-section") < html.indexOf("data-visits-section"))
+        assertEquals("Offres", section.selectFirst("h2")!!.text())
+        assertTrue(
+            section.text().contains(
+                "Les négociations en cours, reçues et envoyées. " +
+                    "Les offres terminées restent sur la fiche de leur mandat.",
+            ),
+        )
+        assertEquals(
+            listOf("Reçues", "Envoyées"),
+            section.select(".home-offers__title").map { it.text() },
+        )
+
+        val cards = section.select(".offer-row")
+        assertEquals(3, cards.size)
+        val first = cards[0]
+        assertEquals(
+            "Offre n° OFF-2026-008100 · 235K FCFA / mois",
+            first.selectFirst(".offer-row__title a")!!.text().replace(' ', ' '),
+        )
+        assertEquals("/mandates/301/offers-received/8100", first.selectFirst(".offer-row__title a")!!.attr("href"))
+        assertEquals("À transmettre", first.selectFirst(".status-tag")!!.text())
+        assertEquals("status-tag status-tag--warning", first.selectFirst(".status-tag")!!.className())
+        assertEquals(
+            "accord de l'acheteur le " + TenantFixtures.FORMATTER.date(Date(AssignmentViewsTest.NOW)),
+            first.selectFirst(".offer-row__facts")!!.text(),
+        )
+        assertEquals("Léa Mballa · Appartement · Bonapriso", first.selectFirst(".offer-row__context")!!.text())
+
+        val sent = cards[2]
+        assertEquals("/offers/8101", sent.selectFirst(".offer-row__title a")!!.attr("href"))
+        assertEquals("Sandrine Eboa · Appartement · Bonapriso", sent.selectFirst(".offer-row__context")!!.text())
+
+        val count = page.selectFirst("a[href*='home-offers-title']")!!
+        assertEquals("3", count.selectFirst("strong")!!.text())
+        assertEquals("offres à suivre", count.selectFirst("span")!!.text())
+    }
+
+    @Test
+    fun `one live offer`() {
+        stubHomeOffers(SearchAgentOffersResponse(sent = listOf(liveOffer(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa"))))
+
+        val page = render(get("/"))
+        val count = page.selectFirst("a[href*='home-offers-title']")!!
+
+        assertEquals("1", count.selectFirst("strong")!!.text())
+        assertEquals("offre à suivre", count.selectFirst("span")!!.text())
+        assertEquals(1, page.select("[data-home-offers-group=sent]").size)
+        assertEquals(0, page.select("[data-home-offers-group=received]").size)
+    }
+
+    @Test
+    fun `no live offer`() {
+        val page = render(get("/"))
+
+        assertNull(page.selectFirst("[data-home-offers-section]"))
+        assertNull(page.selectFirst("a[href*='home-offers-title']"))
+    }
+
+    @Test
+    fun `home offers unavailable`() {
+        whenever(offerClient.home(any())).thenThrow(ResourceAccessException("timeout"))
+
+        val page = render(get("/"))
+        val section = page.selectFirst("[data-home-offers-section]")!!
+
+        assertEquals(
+            "Les offres sont indisponibles pour le moment. Rechargez la page.",
+            section.selectFirst("[data-home-offers-unavailable]")!!.text(),
+        )
+        assertEquals(0, page.select("[data-home-offers-group]").size)
+        assertNull(page.selectFirst("a[href*='home-offers-title']"))
+    }
+
+    @Test
+    fun `received only`() {
+        stubHomeOffers(
+            SearchAgentOffersResponse(
+                received = listOf(liveOffer(8100, OfferStatus.WITH_AGENT, 3012, "Léa Mballa")),
+            ),
+        )
+
+        val page = render(get("/"))
+
+        assertEquals(1, page.select("[data-home-offers-group=received]").size)
+        assertEquals(0, page.select("[data-home-offers-group=sent]").size)
+        assertTrue(page.selectFirst("[data-home-offers-section]")!!.text().contains("Reçues"))
     }
 
     @Test

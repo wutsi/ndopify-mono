@@ -1257,6 +1257,11 @@
         var visits = window.NpcVisits && window.NpcVisits.homeCounts
             ? window.NpcVisits.homeCounts() : { requested: 0, today: 0, todayOwn: 0 };
         setHomeCount("offers", offers.length, "mandat à traiter", "mandats à traiter", urgent);
+        // #555: the live offers of the home section; 0 when the section is hidden or its read failed.
+        var dealSection = $("[data-home-offers-section]");
+        var deals = dealSection && !dealSection.hidden
+            ? $all(".offer-row", dealSection).length : 0;
+        setHomeCount("deals", deals, "offre à suivre", "offres à suivre", 0);
         setHomeCount("requested", visits.requested, "visite à confirmer", "visites à confirmer", 0);
         setHomeCount("today", visits.today, "visite aujourd'hui", "visites aujourd'hui", 0);
         // An agent whose only visit today is hosted lands on the hosted block, not on an empty Visites one.
@@ -1266,7 +1271,7 @@
             todayLink.setAttribute("href",
                 visits.todayOwn > 0 ? "#visits-title" : "#co-brokerage-visits-title");
         }
-        $("[data-home-counts]").hidden = offers.length + visits.requested + visits.today === 0;
+        $("[data-home-counts]").hidden = offers.length + deals + visits.requested + visits.today === 0;
     }
 
     function setHomeCount(name, count, one, many, urgent) {
@@ -1284,10 +1289,28 @@
 
     window.NpcHome = { updateIntro: updateHomeIntro };
 
+    // #555: ?offers=empty hides the section and its count (nothing runs); ?offers=unavailable shows the error
+    // alert with no group and no count. The default renders the full section without JavaScript.
+    function initHomeOffers() {
+        var section = $("[data-home-offers-section]");
+        if (!section) return;
+        var state = new URLSearchParams(window.location.search).get("offers");
+        if (state === "empty") {
+            section.hidden = true;
+        } else if (state === "unavailable") {
+            $all("[data-home-offers-group]", section).forEach(function (group) {
+                group.hidden = true;
+            });
+            var error = $("[data-home-offers-error]", section);
+            if (error) error.hidden = false;
+        }
+    }
+
     function initAgentHome() {
         initProfile();
         initMandates();
         initAssignments();
+        initHomeOffers();
         updateHomeIntro();
     }
 

@@ -12,6 +12,7 @@ import com.wutsi.ndopify.customer.dto.CustomerSummary
 import com.wutsi.ndopify.listing.dto.ListingStats
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
+import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.AssignmentSummary
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStats
@@ -25,6 +26,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdKycClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -36,11 +38,15 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateCardView
 import com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.mandate.MandateSummariesTest
+import com.wutsi.ndopify.npc.ui.offer.HomeOffersView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.visit.VisitCardsView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.party.dto.KycCase
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.Party
@@ -78,6 +84,7 @@ class HomeControllerTest {
     private val visitClient = mock<NdVisitClient>()
     private val customerClient = mock<NdCustomerClient>()
     private val agentClient = mock<NdAgentClient>()
+    private val offerClient = mock<NdOfferClient>()
     private val clock = mock<Clock>()
     private val parallel = Parallel()
     private lateinit var mvc: MockMvc
@@ -92,6 +99,7 @@ class HomeControllerTest {
         doReturn(emptyList<MandateSummary>()).whenever(mandateClient).active(any())
         doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(any(), any(), any(), anyOrNull())
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
+        doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
         controller = HomeController(
             currentAgent,
@@ -102,6 +110,7 @@ class HomeControllerTest {
             visitClient,
             customerClient,
             agentClient,
+            offerClient,
             locationClient,
             tenantContext,
             clock,
@@ -206,6 +215,94 @@ class HomeControllerTest {
         val result = mvc.perform(get("/")).andReturn()
 
         assertEquals("redirect:/login", result.modelAndView?.viewName)
+    }
+
+    // Offres (live offers)
+
+    private fun offerSummary(id: Long, status: OfferStatus, listingId: Long, buyer: String) = OfferSummary(
+        id = id,
+        number = "OFF-2026-0000$id",
+        mandateId = 204,
+        listingId = listingId,
+        status = status,
+        customerName = buyer,
+        modifiedAt = Date(AssignmentViewsTest.NOW),
+    )
+
+    private fun listingSummary(id: Long, mandateId: Long) = ListingSummary(
+        id = id,
+        mandateId = mandateId,
+        agentId = 30,
+        propertyType = PropertyType.APARTMENT,
+        cityId = ProfileFixtures.DOUALA,
+        neighborhoodId = ProfileFixtures.BONAPRISO,
+    )
+
+    private fun homeOffers(): SearchAgentOffersResponse = SearchAgentOffersResponse(
+        received = listOf(offerSummary(8100, OfferStatus.WITH_AGENT, 3012, "Léa Mballa")),
+        sent = listOf(offerSummary(8101, OfferStatus.DRAFT, 3013, "Sandrine Eboa")),
+    )
+
+    @Test
+    fun `live offers`() {
+        doReturn(homeOffers()).whenever(offerClient).home(AGENT.id)
+        doReturn(listOf(listingSummary(3012, 301), listingSummary(3013, 302)))
+            .whenever(listingClient).searchByIds(any())
+
+        val result = mvc.perform(get("/")).andReturn()
+        val offers = model(result)["offers"] as HomeOffersView
+
+        assertEquals("index", result.modelAndView?.viewName)
+        assertEquals(2, model(result)["liveOfferCount"])
+        assertEquals(listOf(8100L), offers.received.map { it.id })
+        assertEquals(listOf(8101L), offers.sent.map { it.id })
+        assertEquals("Léa Mballa · Appartement · Bonapriso", offers.received.single().context)
+        verify(offerClient).home(AGENT.id)
+        verify(listingClient).searchByIds(listOf(3012L, 3013L))
+    }
+
+    @Test
+    fun `no live offers`() {
+        val result = mvc.perform(get("/")).andReturn()
+        val offers = model(result)["offers"] as HomeOffersView
+
+        assertTrue(offers.empty)
+        assertEquals(0, model(result)["liveOfferCount"])
+    }
+
+    @Test
+    fun `offers unavailable`() {
+        whenever(offerClient.home(any())).thenThrow(ResourceAccessException("timeout"))
+
+        val result = mvc.perform(get("/")).andReturn()
+        val offers = model(result)["offers"] as HomeOffersView
+
+        assertEquals("index", result.modelAndView?.viewName)
+        assertTrue(offers.unavailable)
+        assertEquals(0, model(result)["liveOfferCount"])
+    }
+
+    @Test
+    fun `listings unavailable`() {
+        doReturn(homeOffers()).whenever(offerClient).home(AGENT.id)
+        whenever(listingClient.searchByIds(any())).thenThrow(ResourceAccessException("timeout"))
+
+        val result = mvc.perform(get("/")).andReturn()
+        val offers = model(result)["offers"] as HomeOffersView
+
+        assertEquals(2, offers.count)
+        assertEquals("Léa Mballa", offers.received.single().context)
+        assertEquals("Sandrine Eboa", offers.sent.single().context)
+    }
+
+    @Test
+    fun `not verified - the home offers are never read`() {
+        val result = notVerified(null)
+        val offers = model(result)["offers"]
+
+        assertEquals(null, offers)
+        assertEquals(0, model(result)["liveOfferCount"])
+        verify(offerClient, never()).home(any())
     }
 
     // Mandats proposés

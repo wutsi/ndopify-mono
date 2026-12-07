@@ -172,6 +172,17 @@ object OfferRules {
     }
 
     /**
+     * B's badge on the Espace agent and its received thread: a forwarded offer is B's next move (*À transmettre*,
+     * warning), one with the owner is his answer to wait for (*Attente du propriétaire*, info); every other status
+     * keeps the shared label ([tag] with [forListing]).
+     */
+    fun receivedTag(status: OfferStatus): MandateRules.Tag = when (status) {
+        OfferStatus.WITH_AGENT -> MandateRules.Tag("À transmettre", "warning")
+        OfferStatus.WITH_OWNER -> MandateRules.Tag("Attente du propriétaire", "info")
+        else -> tag(status, forListing = true)
+    }
+
+    /**
      * The first handoff check a buyer-signed offer fails, in the server's order: the search mandate, the listing
      * mandate, the listing. `"unknown"` when a read failed or when no check fails — a pre-existing buyer-signed offer —
      * and the page then says only that the automatic forward did not happen.

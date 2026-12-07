@@ -173,17 +173,15 @@ object ReceivedOfferViews {
     }
 
     /**
-     * B's badge: an offer with the listing's agent is B's next move (*À transmettre*, warning), where A's thread
-     * reads *Chez l'agent du bien* (info); every other status keeps the shared label.
+     * B's badge ([OfferRules.receivedTag]): an offer with the listing's agent is B's next move (*À transmettre*,
+     * warning), where A's thread reads *Chez l'agent du bien* (info); a fall-through keeps its own label.
      */
     private fun tag(
         status: OfferStatus,
         fallThrough: Boolean = false,
     ): com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag = when {
         fallThrough -> OfferRules.tag(status, forListing = true, fallThrough = true)
-        status == OfferStatus.WITH_AGENT ->
-            com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag("À transmettre", "warning")
-        else -> OfferRules.tag(status, forListing = true)
+        else -> OfferRules.receivedTag(status)
     }
 
     private fun closeReasonText(reason: OfferCloseReason): String = when (reason) {

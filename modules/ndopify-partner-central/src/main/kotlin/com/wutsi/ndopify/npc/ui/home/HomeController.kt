@@ -15,6 +15,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdKycClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -26,11 +27,14 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateCards
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.mandate.MandateSummaries
 import com.wutsi.ndopify.npc.ui.match.MatchRules
+import com.wutsi.ndopify.npc.ui.offer.HomeOfferViews
+import com.wutsi.ndopify.npc.ui.offer.HomeOffersView
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitSlots
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
@@ -50,7 +54,8 @@ import java.util.Date
  * The Espace agent (`index.html`), where every agent lands: an invitation to add the photo or the biography while
  * one is missing (the agent doesn't need to see its own profile on each visit), the mandates offered to it
  * ([offers], no section without any), each to accept or decline (see `AssignmentController`), and its mandates in
- * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), a landlord's signed one with
+ * progress (*Mes mandats*, [mandates]), each opening its page (see `MandateController`), its live offers received and
+ * sent (*Offres*, [offers]), a landlord's signed one with
  * its listing's status ([listings]) and, once published, its activity ([listingStats]), a signed search with its
  * one-line activity ([mandateStats]). An agent who isn't verified yet gets neither, but a banner leading to the KYC page,
  * worded after its case ([kyc]).
@@ -65,6 +70,7 @@ class HomeController(
     private val visitClient: NdVisitClient,
     private val customerClient: NdCustomerClient,
     private val agentClient: NdAgentClient,
+    private val offerClient: NdOfferClient,
     locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
     private val clock: Clock,
@@ -95,6 +101,7 @@ class HomeController(
         // The triage header has no counts until the sections are loaded (or for an agent who isn't verified).
         model.addAttribute("offerCount", 0)
         model.addAttribute("urgentOfferCount", 0)
+        model.addAttribute("liveOfferCount", 0)
         model.addAttribute("requestedCount", 0)
         model.addAttribute("todayCount", 0)
         if (agent.party.kycStatus == KycStatus.VERIFIED) {
@@ -109,10 +116,12 @@ class HomeController(
             val mandatesCall = parallel.async { mandates(agent) }
             val visitsCall = parallel.async { loadVisits(agent) }
             val coBrokerageCall = parallel.async { loadCoBrokerage() }
+            val homeOffersCall = parallel.async { loadHomeOffers(agent) }
             val open = openCall.join()
             val mandates = mandatesCall.join()
             val visits = visitsCall.join()
             val coBrokerage = coBrokerageCall.join()
+            val homeOffers = homeOffersCall.join()
 
             // Wave 2: what the first wave unlocks.
             val offersCall = parallel.async { offers(agent, open) }
@@ -122,6 +131,7 @@ class HomeController(
             val visitListingsCall = parallel.async { visits?.let { loadVisitListings(it) } }
             val visitCustomersCall = parallel.async { visits?.let { loadVisitCustomers(it) } ?: emptyMap() }
             val coBrokerageListingsCall = parallel.async { coBrokerage?.let { loadCoBrokerageListings(agent, it) } }
+            val offerListingsCall = parallel.async { homeOffers?.let { loadOfferListings(it) } }
             val offers = offersCall.join()
             val mandateStats = mandateStatsCall.join()
             val listings = listingsCall.join()
@@ -129,6 +139,7 @@ class HomeController(
             val visitListings = visitListingsCall.join()
             val visitCustomers = visitCustomersCall.join()
             val coBrokerageListings = coBrokerageListingsCall.join()
+            val offerListings = offerListingsCall.join()
 
             // Wave 3: the two reads that join the rest.
             val namesCall = parallel.async {
@@ -137,6 +148,9 @@ class HomeController(
                         .flatMap { mandate -> listOf(mandate.cityId) + mandate.neighborhoodIds } +
                         visitListings.orEmpty().values.flatMap { list -> listOfNotNull(list.cityId, list.neighborhoodId) } +
                         coBrokerageListings.orEmpty().values.flatMap { list ->
+                            listOfNotNull(list.cityId, list.neighborhoodId)
+                        } +
+                        offerListings.orEmpty().values.flatMap { list ->
                             listOfNotNull(list.cityId, list.neighborhoodId)
                         },
                 )
@@ -155,6 +169,16 @@ class HomeController(
             }
             model.addAttribute("assignments", assignments ?: emptyList<AssignmentView>())
             model.addAttribute("assignmentsUnavailable", assignments == null)
+
+            // The live offers: a failed offers read is the section's error, a failed listings read only drops the
+            // property line of each card (loadOfferListings' empty map).
+            val offersView = if (homeOffers == null) {
+                HomeOffersView(received = emptyList(), sent = emptyList(), unavailable = true)
+            } else {
+                HomeOfferViews.of(homeOffers, offerListings.orEmpty(), names, agent.id, formatter)
+            }
+            model.addAttribute("offers", offersView)
+            model.addAttribute("liveOfferCount", offersView.count)
             // GET /?decline={id}: the decline confirmation without JS, for one of the listed offers only. A String,
             // so that a hand-edited id is ignored instead of failing the page.
             val declineId = decline?.toLongOrNull()
@@ -303,6 +327,27 @@ class HomeController(
         } catch (ex: RestClientException) {
             LOGGER.warn("No stats for the listings ${ids.joinToString()}: ${ex.message}")
             null
+        }
+    }
+
+    /** The agent's live offers, received and sent; null when they can't be had (the section then says so). */
+    private fun loadHomeOffers(agent: Agent): SearchAgentOffersResponse? =
+        try {
+            offerClient.home(agent.id)
+        } catch (ex: RestClientException) {
+            LOGGER.warn("No home offers for agent ${agent.id}: ${ex.message}")
+            null
+        }
+
+    /** The home offers' listings by id, in one search; empty when they can't be had (the cards keep their buyer only). */
+    private fun loadOfferListings(response: SearchAgentOffersResponse): Map<Long, ListingSummary> {
+        val ids = (response.received + response.sent).map { it.listingId }.filter { it > 0 }.distinct()
+        if (ids.isEmpty()) return emptyMap()
+        return try {
+            listingClient.searchByIds(ids).associateBy { it.id }
+        } catch (ex: RestClientException) {
+            LOGGER.warn("No listings for the home offers: ${ex.message}")
+            emptyMap()
         }
     }
 

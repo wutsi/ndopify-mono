@@ -185,7 +185,7 @@ One line per area; the behaviour is in the controller's KDoc, its tests and the 
 | `/offer-property` | `OfferPropertyController` | *Proposer un bien*: a LISTING mandate (public) |
 | `/locations` | `LocationController` | Public JSON proxy to `/v1/locations` (cities/neighbourhoods, tenant's country, ≤ 50) |
 | `/kyc` | `KycController` | KYC wizard (front, back, selfie) and its status |
-| `/` | `HomeController` | *Espace agent*: KYC banner, offered mandates, *Mes mandats*, visits, co-brokerage visits |
+| `/` | `HomeController` | *Espace agent*: KYC banner, offered mandates, live offers, *Mes mandats*, visits, co-brokerage visits |
 | `/assignments/{id}/accept\|decline` | `AssignmentController` | Answer an offered mandate |
 | `/profile`, `/profile/photo` | `ProfileController` | Edit the agent's profile and photo |
 | `/agent?id=` | `AgentProfileController` | Another agent's profile and listings |

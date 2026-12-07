@@ -1492,3 +1492,18 @@
     font-size: var(--step-hint);
     color: var(--color-fg-disabled);
 }
+
+/* ---------- Home offers (#555): the group rhythm and the card inset, in the shipped tokens ---------- */
+.home-offers__title {
+    font: 600 var(--step-h4) / 1.4 var(--font-body);
+}
+
+[data-page="agent-home"] .home-offers > * + * {
+    margin-top: var(--space-3);
+}
+
+/* Each offer is the shipped bordered card (.offer-row: surface, border, square corners); the home card keeps the
+   visit card's compact inset. */
+[data-page="agent-home"] .home-offers .offer-row {
+    padding: var(--space-3);
+}

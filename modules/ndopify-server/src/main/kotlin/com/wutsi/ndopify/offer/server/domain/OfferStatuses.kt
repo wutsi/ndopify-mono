@@ -32,6 +32,33 @@ object OfferStatuses {
         OfferStatus.CLOSED_BY_ACCEPTANCE,
     )
 
+    /**
+     * The search side's live offers on the agent home: its own, from the draft to the accepted deal. A late
+     * `AWAITING_BUYER` is left out by [isLate], an accepted deal that [ended] by the close or the fall-through.
+     */
+    val LIVE_SENT = setOf(
+        OfferStatus.DRAFT,
+        OfferStatus.AWAITING_BUYER,
+        OfferStatus.BUYER_SIGNED,
+        OfferStatus.WITH_AGENT,
+        OfferStatus.WITH_OWNER,
+        OfferStatus.OWNER_APPROVED,
+    )
+
+    /**
+     * The listing side's live received offers on the agent home: another agent's buyer on the agent's listings, from
+     * the handoff to the accepted deal. [LIVE_SENT]'s late and [ended] rules apply the same way.
+     */
+    val LIVE_RECEIVED = setOf(
+        OfferStatus.WITH_AGENT,
+        OfferStatus.WITH_OWNER,
+        OfferStatus.OWNER_APPROVED,
+    )
+
+    /** Whether an accepted deal has ended (closed at its price or fallen through): [OfferEntity.closedAt] says so. */
+    fun ended(offer: OfferEntity): Boolean =
+        offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
+
     /** Still awaiting its buyer or its owner past the side's deadline: the expiry job has not closed it yet. */
     fun isLate(offer: OfferEntity, now: Date): Boolean =
         (offer.status == OfferStatus.AWAITING_BUYER && offer.deadline?.before(now) == true) ||

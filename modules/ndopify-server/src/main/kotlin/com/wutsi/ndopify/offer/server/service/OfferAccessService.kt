@@ -136,6 +136,17 @@ class OfferAccessService(
         }
     }
 
+    /**
+     * For the agent home's own read: 401 without a token, 403 [ErrorCode.MANDATE_ACCESS_DENIED] for another agent's
+     * id (without confirming that agent exists). An admin may read any agent's home; the read never writes.
+     */
+    fun ensureIsHomeAgent(agentId: Long) {
+        val principal = callerService.getPrincipal()
+        if (callerService.isAdmin(principal)) return
+        val callerAgentId = findAgentId(principal) ?: throw mandateAccessDenied()
+        if (callerAgentId != agentId) throw mandateAccessDenied()
+    }
+
     private fun buyer(offer: OfferEntity, partyId: Long): CustomerEntity? =
         customerService.findByIdOrNull(offer.mandate.customerId)?.takeIf { it.party.id == partyId }
 

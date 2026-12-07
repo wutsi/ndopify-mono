@@ -11,6 +11,7 @@ import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.RelayOfferRefusalRequest
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
 import com.wutsi.ndopify.offer.dto.SendOfferRequest
 import com.wutsi.ndopify.offer.dto.TransmitOfferRequest
@@ -24,7 +25,8 @@ import org.springframework.web.client.body
  * Client for the ndopify-server offer endpoints (`/v1/offers`). Offers are tenant-scoped (`X-Tenant-ID`, see
  * `RestConfiguration`); ndopify-server lets the search mandate's agent create, update, delete, send, forward and
  * withdraw an offer, the listing's agent transmit it to the owner and relay the owner's refusal, and its agents or an
- * admin read it. [search] reads a search mandate's thread, [searchByListingMandate] the offers a listing received.
+ * admin read it. [search] reads a search mandate's thread, [searchByListingMandate] the offers a listing received,
+ * and [home] the signed-in agent's own triage read (not a mandate thread).
  */
 @Service
 class NdOfferClient(
@@ -84,6 +86,14 @@ class NdOfferClient(
             .body<SearchOfferResponse>()
             ?.offers
             ?: emptyList()
+
+    /** The signed-in agent's live offers, received and sent, each newest first; 403 for another agent's id. */
+    fun home(agentId: Long): SearchAgentOffersResponse =
+        rest.get()
+            .uri { uri -> uri.path("/v1/offers/home").queryParam("agent-id", agentId).build() }
+            .retrieve()
+            .body<SearchAgentOffersResponse>()
+            ?: SearchAgentOffersResponse()
 
     /** Updates the draft in place; [UpdateOfferRequest.version] is the one the agent read. */
     fun update(id: Long, request: UpdateOfferRequest) {
