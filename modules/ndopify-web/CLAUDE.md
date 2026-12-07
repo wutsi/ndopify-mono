@@ -1,10 +1,10 @@
 # ndopify-web
 
 The public marketing site (port 8082, French UI): a Spring Boot + Thymeleaf app with no database, deployed to Heroku
-(`Procfile`, `ndopify-web-main.yml`). It reads the tenant (`GET /v1/tenants`), a PUBLISHED, SOLD or RENTED listing with its images and `/v1/locations`,
-all without a token, and its calls to action link to Partner Central's public wizards. Its infrastructure
-(`TenantContext`, `TenantFormatter`, logging and `X-Tenant-ID` interceptors, `NdTenantClient`) comes from
-`ndopify-web-core`, minus sign-in, except one: a `public-portal` token (`?token=`, see `MatchController` and
+(`Procfile`, `ndopify-web-main.yml`). It reads the tenant (`GET /v1/tenants`), a PUBLISHED, SOLD or RENTED listing with
+its images and `/v1/locations`, all without a token, and its calls to action link to Partner Central's public wizards.
+Its infrastructure (`TenantContext`, `TenantFormatter`, logging and `X-Tenant-ID` interceptors, `NdTenantClient`) comes
+from `ndopify-web-core`, minus sign-in, except one: a `public-portal` token (`?token=`, see `MatchController` and
 `VisitController`) is kept in the `__nweb_access_token` cookie and sent as the bearer token to read and answer the
 match or to request or cancel the visit; any other token is signed out. A 401 clears it
 (`HttpClientErrorHandler`), and `AccessTokenRenewalFilter` renews it. A `nonRenewable` customer link lives 30 days:
@@ -68,8 +68,8 @@ Package `com.wutsi.ndopify.web`:
   (the body is `ListingPages`'s, never `agentRemarks`). "Pourquoi ce logement ?" lists the criteria fully met (a
   rental's lease term last, only when the listing's own term is the searched one) and the missing amenities; a
   building sale words its unités and étages instead and summarizes the search. One answer block per `AnswerState`:
-  PENDING → accept / reject; ACCEPTED / REJECTED → the answer, no
-  form (answers are final); EXPIRED → the listing, "Cette proposition a expiré", no form, the agent's contact;
+  PENDING → accept / reject; ACCEPTED / REJECTED → the answer, no form (answers are final); EXPIRED → the listing,
+  "Cette proposition a expiré", no form, the agent's contact;
   UNAVAILABLE → no listing, no form, the agent's WhatsApp. An answer redirects to `/match/{id}?answer=accepted|rejected`
   (the flash, shown only in that state); a second answer (409 `MATCH_NOT_PROPOSED`) to `/match/{id}`. Once ACCEPTED,
   the open visit (REQUESTED / CONFIRMED / CHECKED_IN) with its slot and "Voir ma visite" (`/visits/{id}`); without
@@ -80,8 +80,8 @@ Package `com.wutsi.ndopify.web`:
   per-visit fee is stated in the conditions note and, once ACCEPTED with no open visit, in the price card's hint and
   the popup.
 - A visit link's `?token=` takes the match link's handling, in `visit-link.html`. Signed in → `visit.html`, the
-  `VisitPage` built from the visit: the
-  listing (linked to `/match/{id}`), the agent, the customer's contact when readable, and one block for its status
+  `VisitPage` built from the visit: the listing (linked to `/match/{id}`), the agent, the customer's contact when
+  readable, and one block for its status
   (REQUESTED, CONFIRMED, CHECKED_IN, COMPLETED, CANCELLED, EXPIRED, NO_SHOW). The customer's check-in code shows only
   on a CONFIRMED visit; the exact address and map never do, only the city, neighbourhood and landmark; a changed slot
   is called out on a CONFIRMED visit. The visit fee is stated only while REQUESTED, CONFIRMED or CHECKED_IN, never
