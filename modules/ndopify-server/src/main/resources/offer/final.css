@@ -1,10 +1,13 @@
 .offer-final { font-size: 11pt; color: #1a1a1a; }
-.offer-final__head { overflow: hidden; border-bottom: 2px solid #1d7edf; padding-bottom: 8px; margin-bottom: 16px; }
-.offer-final__brand { font-size: 16pt; font-weight: bold; float: left; margin: 0; }
-.offer-final__meta { float: right; text-align: right; margin: 0; }
-.offer-final__meta p { margin: 0; }
-.offer-final h1 { font-size: 18pt; margin: 0 0 4px; }
+.offer-final__head { border-bottom: 2px solid #1d7edf; padding-bottom: 8px; margin-bottom: 16px; }
+.offer-final h1 { font-size: 18pt; margin: 0; }
+.offer-final__title { font-size: 18pt; font-weight: bold; margin: 0; }
+.offer-final__meta { margin: 4px 0 0; }
 .offer-final h2 { font-size: 13pt; margin: 16px 0 8px; }
+.offer-final__answer { font-size: 13pt; font-weight: bold; text-align: center; margin: 16px 0; }
+.signature__answer { font-weight: bold; }
+.offer-final__answer--approved, .signature__answer--approved { color: #155724; }
+.offer-final__answer--refused, .signature__answer--refused { color: #8b0000; }
 .offer-final__terms { width: 100%; border-collapse: collapse; }
 .offer-final__terms th { width: 30%; text-align: left; font-weight: normal; color: #555555; padding: 4px 8px 4px 0; vertical-align: top; }
 .offer-final__terms td { padding: 4px 0; }

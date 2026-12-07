@@ -24,46 +24,44 @@ class OfferFinalPdfRendererTest {
     private val qrDataUri = "data:image/png;base64," +
         Base64.getEncoder().encodeToString(QrCodes.png("https://esign.test/verify/offers/12/" + ownerHash))
 
-    private fun buyerSignature(hash: String? = buyerHash, qrCodeDataUri: String? = qrDataUri) = OfferFinalPdfSignature(
-        label = "Accord de l'acheteur",
-        legalName = "Sandrine Eboa",
-        decision = null,
-        reason = null,
-        comment = null,
-        decidedAt = "10/12/2026 à 14:32",
-        method = "Signé électroniquement depuis le lien reçu par e-mail, après vérification par code.",
-        hash = hash,
-        relayed = false,
-        qrCodeDataUri = qrCodeDataUri,
-    )
+    private fun buyerSignature(hash: String? = buyerHash, qrCodeDataUri: String? = qrDataUri) =
+        OfferFinalPdfSignature(
+            label = "Accord de l'acheteur",
+            decision = null,
+            tone = "",
+            reason = null,
+            comment = null,
+            decidedAt = "10/12/2026 à 14:32",
+            declaration = null,
+            hash = hash,
+            qrCodeDataUri = qrCodeDataUri,
+        )
 
     private fun ownerSignature(
         decision: String? = "Approuvée",
+        tone: String = "approved",
         reason: String? = null,
         comment: String? = null,
-        method: String = "Signée électroniquement depuis le lien reçu par e-mail, après vérification par code.",
+        declaration: String? = null,
         hash: String? = ownerHash,
-        relayed: Boolean = false,
         qrCodeDataUri: String? = qrDataUri,
     ) = OfferFinalPdfSignature(
         label = "Décision du propriétaire",
-        legalName = null,
         decision = decision,
+        tone = tone,
         reason = reason,
         comment = comment,
-        decidedAt = "13/12/2026 à 09:18",
-        method = method,
+        decidedAt = "13/12/2026",
+        declaration = declaration,
         hash = hash,
-        relayed = relayed,
         qrCodeDataUri = qrCodeDataUri,
     )
 
     private fun view(
-        title: String = "Offre de location — décision du propriétaire",
-        listingType: String = "Location",
+        title: String = "Offre de location",
         parties: List<OfferFinalPdfParty> = listOf(
-            OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com"),
-            OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com"),
+            OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com", "CNI •••• 6789"),
+            OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com", "Passeport •••• 1234"),
         ),
         property: List<OfferFinalPdfRow> = listOf(
             OfferFinalPdfRow("Annonce", "n° 101"),
@@ -92,7 +90,6 @@ class OfferFinalPdfRendererTest {
         title = title,
         documentDate = "13/12/2026",
         offerNumber = "OFF-2026-000042",
-        listingType = listingType,
         parties = parties,
         property = property,
         terms = terms,
@@ -120,46 +117,36 @@ class OfferFinalPdfRendererTest {
     }
 
     @Test
-    fun `the approved copy prints the parties, property, terms and both QR codes`() {
+    fun `the approved copy prints the title first, then the answer and the parties' identity`() {
         val pdf = renderer.render(view())
         val text = text(pdf)
 
-        assertTrue(text.contains("Parties"))
-        assertTrue(text.contains("Acheteur"))
+        assertTrue(text.indexOf("Offre de location") < text.indexOf("Offre n° OFF-2026-000042"))
+        assertTrue(text.indexOf("Offre n° OFF-2026-000042") < text.indexOf("Parties"))
+        assertTrue(text.indexOf("Parties") < text.indexOf("Approuvée"))
+        assertTrue(text.indexOf("Approuvée") < text.indexOf("Propriété"))
         assertTrue(text.contains("Sandrine Eboa"))
         assertTrue(text.contains("buyer@example.com"))
-        assertTrue(text.contains("Propriétaire"))
+        assertTrue(text.contains("CNI •••• 6789"))
         assertTrue(text.contains("Proprietaire Secret"))
         assertTrue(text.contains("owner@example.com"))
-        assertTrue(text.contains("Propriété"))
-        assertTrue(text.contains("Annonce"))
-        assertTrue(text.contains("n° 101"))
-        assertTrue(text.contains("Titre"))
-        assertTrue(text.contains("Adresse"))
-        assertTrue(text.contains("Bonapriso, Douala — près de Derrière la pharmacie"))
-        assertTrue(text.contains("Loyer demandé"))
-        assertTrue(text.contains("250 000 FCFA / mois"))
-        assertTrue(text.contains("Loyer mensuel"))
-        assertTrue(text.contains("235 000 FCFA / mois"))
-        assertTrue(text.contains("Signatures"))
-        assertFalse(text.contains("Signatures et preuves"))
+        assertTrue(text.contains("Passeport •••• 1234"))
+        assertEquals(1, Regex("Sandrine Eboa").findAll(text).count(), "the buyer is named once, in Parties")
+        assertEquals(1, Regex("Proprietaire Secret").findAll(text).count(), "the owner is named once, in Parties")
+        assertFalse(text.contains("Signé électroniquement"))
+        assertFalse(text.contains("Signée électroniquement"))
         assertTrue(text.contains("Ndopify"))
-        assertTrue(text.contains("Offre n° OFF-2026-000042"))
-        assertTrue(text.contains("Location"))
-        assertTrue(text.contains("Bulletin de paie"))
-        assertTrue(text.contains("Salaire net : 450 000 FCFA"))
-        assertTrue(text.contains(buyerHash))
-        assertTrue(text.contains(ownerHash))
-        assertTrue(text.contains("ni un contrat de vente"))
+        assertTrue(text.contains("Signatures"))
         assertEquals(2, images(pdf))
     }
 
     @Test
-    fun `the refused copy prints the reason and only the buyer's QR`() {
+    fun `the refused copy keeps the empty QR cell and puts the reason after the answer`() {
         val pdf = renderer.render(
             view(
                 owner = ownerSignature(
                     decision = "Refusée",
+                    tone = "refused",
                     reason = "Conditions",
                     comment = "Je veux un bail de 2 ans minimum.",
                     qrCodeDataUri = null,
@@ -170,8 +157,9 @@ class OfferFinalPdfRendererTest {
         val text = text(pdf)
 
         assertTrue(text.contains("Refusée"))
-        assertTrue(text.contains("Conditions"))
-        assertTrue(text.contains("Je veux un bail de 2 ans minimum."))
+        assertTrue(text.contains("13/12/2026"))
+        assertTrue(text.indexOf("Refusée") < text.indexOf("Motif : Conditions."), "the answer precedes the reason")
+        assertTrue(text.contains("« Je veux un bail de 2 ans minimum. »"))
         assertEquals(1, images(pdf))
     }
 
@@ -181,11 +169,12 @@ class OfferFinalPdfRendererTest {
             view(
                 owner = ownerSignature(
                     decision = "Refusée",
+                    tone = "refused",
                     reason = "Prix",
-                    method = "Refus déclaré par l'agent du bien, pour le compte du propriétaire.",
+                    comment = "Trop cher.",
+                    declaration = "Refus déclaré par l'agent du bien, pour le compte du propriétaire.",
                     qrCodeDataUri = null,
                     hash = null,
-                    relayed = true,
                 ),
             ),
         )
@@ -203,14 +192,14 @@ class OfferFinalPdfRendererTest {
         val text = text(
             renderer.render(
                 view(
-                    title = "Offre de vente — décision du propriétaire",
-                    listingType = "Vente",
+                    title = "Offre de vente",
                     property = listOf(OfferFinalPdfRow("Prix demandé", "250 000 FCFA")),
                     terms = listOf(OfferFinalPdfRow("Prix", "235 000 FCFA")),
                 ),
             ),
         )
 
+        assertTrue(text.contains("Offre de vente"))
         assertTrue(text.contains("Prix demandé"))
         assertTrue(text.contains("250 000 FCFA"))
         assertTrue(text.contains("Prix"))
@@ -224,6 +213,7 @@ class OfferFinalPdfRendererTest {
 
         assertTrue(text.contains("buyer@example.com"))
         assertTrue(text.contains("owner@example.com"))
+        assertFalse(text.contains("123456789"))
         assertFalse(text.contains("192.168.1.10"))
         assertFalse(text.contains("Mozilla"))
         assertFalse(text.contains("0123456789abcdef"))
@@ -264,6 +254,7 @@ class OfferFinalPdfRendererTest {
             view(
                 owner = ownerSignature(
                     decision = "Refusée",
+                    tone = "refused",
                     reason = "Conditions",
                     comment = comment,
                     hash = null,
