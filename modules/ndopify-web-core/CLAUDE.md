@@ -4,6 +4,9 @@ A library (jar, no `Application`, not deployed) holding the infrastructure the w
 `ndopify-esignature` and `ndopify-web`. It depends only on `ndopify-dto`, never on `ndopify-server` nor on a web app.
 All three use it: each declares the beans in its `config/WebCoreConfiguration`.
 
+> **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
+> enforces (`DOC-3`). Budget: 4,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+
 ## Code Organization
 
 Package `com.wutsi.ndopify.web.core`:

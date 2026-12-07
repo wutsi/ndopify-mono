@@ -10,6 +10,7 @@ on:
             - 'opencode.jsonc'
             - 'AGENTS.md'
             - 'CLAUDE.md'
+            - 'modules/*/CLAUDE.md'
             - 'MEMORY.md'
     push:
         branches:
@@ -22,6 +23,7 @@ on:
             - 'opencode.jsonc'
             - 'AGENTS.md'
             - 'CLAUDE.md'
+            - 'modules/*/CLAUDE.md'
             - 'MEMORY.md'
 
 jobs:
