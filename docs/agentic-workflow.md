@@ -120,7 +120,9 @@ Below all of them: [`MEMORY.md`](../MEMORY.md) — the lessons with no other hom
 ## What you still do yourself
 
 - file and triage stories, and keep the board honest;
-- run the QA on a story in In Testing and move it to Done once it passes;
+- run the QA on a story in In Testing and move it to Done once it passes. When it fails, reopen the issue, move the
+  card back to In progress, and run `story implement <story-id>` — the developer resumes on the branch — then review
+  and merge again;
 - prune `MEMORY.md` at `Done`: promote an entry that generalises, delete the one that went stale;
 - answer `GATE: question` (a product or plan decision), approve the PRD, and approve `GATE: prototype` after reviewing
   the changed paths;

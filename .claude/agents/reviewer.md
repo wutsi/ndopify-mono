@@ -145,6 +145,9 @@ would reasonably expect where the story is silent: the story's silence is not pe
 
 Check, in this order:
 
+- **Plan soundness** — the plan is the spec the code is held to: does it deliver the story's acceptance criteria, and
+  does it mandate anything the repository rules forbid or a reasonable user would reject? A plan defect is a finding
+  for the user (you cannot edit the plan, and the code must not be bent to it) — never a reason to pass the code.
 - **Plan alignment** — is every planned behavior present, are deviations justified improvements?
 - **Code quality** — separation of concerns, error handling, edge cases, no duplication that should be shared.
 - **Architecture** — integration with the surrounding code, security, tenancy/authorization, performance.
@@ -278,9 +281,11 @@ Ship the fixes the way the developer agent's release procedure does:
    `git merge --no-commit origin/<repository.default_branch>`. The released commits are already upstream, so the merge
    is theirs and they do not appear in the PR's three-dot diff. A merge that conflicts is not yours to resolve: `git
    merge --abort`, reset the worktree to the head you reviewed (`git reset --hard <approved-sha>`) so the author starts
-   clean, edit the review body to `(author)`, and hand off with the conflicting paths. Commit the merge as
-   `chore: merge <repository.default_branch> into <branch>` and the version bump for the released shared modules, push
-   gate → `git push origin <branch>`. Never rebase, never force: the branch's history is the story's.
+   clean, edit the review body to `(author)`, and hand off with the conflicting paths — the fixes you committed in this
+   pass are discarded, and the author re-fixes the findings. Commit the merge as
+   `chore: merge <repository.default_branch> into <branch>`, then the version bump for the released shared modules as
+   its own commit, push gate → `git push origin <branch>`. Never rebase, never force: the branch's history is the
+   story's.
 
 Comment the pushed commits' links and the released versions on the story when a shared module was released. Fetch the
 inline comments (`gh api repos/<owner>/<repo>/pulls/<pr>/comments --jq '.[] | {id, path, body}'`) and reply to each one
