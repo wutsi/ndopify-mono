@@ -26,6 +26,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReceivedOfferViewsTest {
+    private companion object {
+        /** Not the buyer's hash: a view reusing the first signature's hash for every block would fail. */
+        const val OWNER_HASH = "3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51"
+    }
+
     private val mandate: Mandate = com.wutsi.ndopify.npc.ui.mandate.MandateCardsTest.Companion.MANDATE.copy(
         id = 203,
         mandateType = MandateType.LISTING,
@@ -40,10 +45,11 @@ class ReceivedOfferViewsTest {
         forwardedAt = OfferFixtures.DECIDED,
         modifiedAt = OfferFixtures.DECIDED,
     )
+    private val ownerSignature = OfferFixtures.OWNER_SIGNATURE.copy(signatureHash = OWNER_HASH)
     private val ownerApproved = withAgent.copy(
         status = OfferStatus.OWNER_APPROVED,
         transmittedAt = OfferFixtures.DECIDED,
-        signatures = listOf(SIGNATURE, OfferFixtures.OWNER_SIGNATURE),
+        signatures = listOf(SIGNATURE, ownerSignature),
     )
     private val ownerRefused = withAgent.copy(
         status = OfferStatus.OWNER_REFUSED,
@@ -125,8 +131,7 @@ class ReceivedOfferViewsTest {
 
         assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
         assertEquals(listOf("Sandrine Eboa", "Rodrigue Essomba"), view.signatures.map { it.legalName })
-        assertEquals(SIGNATURE.signatureHash, view.signatures.first().hash)
-        assertEquals(OfferFixtures.OWNER_SIGNATURE.signatureHash, view.signatures.last().hash)
+        assertEquals(listOf(OfferFixtures.HASH, OWNER_HASH), view.signatures.map { it.hash })
         assertEquals(
             "Vérifier la signature de Rodrigue Essomba (QR code)",
             view.signatures.last().qrAlt,
@@ -134,7 +139,7 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `the buyer's refusal is not an owner signature block`() {
+    fun `the owner's refusal is not a signature block`() {
         val view = view(ownerRefused)
 
         assertEquals(listOf("L'acheteur"), view.signatures.map { it.roleLabel })

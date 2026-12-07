@@ -54,6 +54,11 @@ import kotlin.test.assertTrue
 
 /** Renders `templates/offer/received.html` through [ReceivedOfferController] with a real Thymeleaf engine. */
 class ReceivedOfferTemplateTest {
+    private companion object {
+        /** Not the buyer's hash: a page reusing the first block's hash for every block would fail. */
+        const val OWNER_HASH = "3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51"
+    }
+
     private val currentAgent = mock<CurrentAgent>()
     private val mandateClient = mock<NdMandateClient>()
     private val listingClient = mock<NdListingClient>()
@@ -222,8 +227,9 @@ class ReceivedOfferTemplateTest {
     }
 
     private val ownerSignature = OfferFixtures.OWNER_SIGNATURE.copy(
+        signatureHash = OWNER_HASH,
         qrCodeUrl = "https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-owner.png",
-        verifyUrl = "https://sign.ndopify.com/verify/offers/8002/${OfferFixtures.HASH}",
+        verifyUrl = "https://sign.ndopify.com/verify/offers/8002/$OWNER_HASH",
     )
 
     @Test
@@ -251,7 +257,21 @@ class ReceivedOfferTemplateTest {
             ),
             blocks.map { it.selectFirst("img")?.attr("alt") },
         )
-        assertTrue(plain(page.selectFirst("[data-received-dates]"))!!.contains("Accord du propriétaire"))
+        assertEquals(
+            listOf(OfferFixtures.HASH, OWNER_HASH),
+            blocks.map { plain(it.selectFirst(".hash")) },
+        )
+
+        // AC-7: the dates list holds the offer's own dates only — the owner's row is a date, never a date and time.
+        assertEquals(
+            listOf(
+                "Transmise au propriétaire" to
+                    "${TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED)} à " +
+                    TenantFixtures.FORMATTER.time(OfferFixtures.DECIDED),
+                "Accord du propriétaire" to TenantFixtures.FORMATTER.date(OfferFixtures.DECIDED),
+            ),
+            rows(page.selectFirst("[data-received-dates]")!!),
+        )
     }
 
     @Test
