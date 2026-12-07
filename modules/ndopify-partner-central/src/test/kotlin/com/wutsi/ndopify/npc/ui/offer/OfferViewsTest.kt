@@ -126,6 +126,48 @@ class OfferViewsTest {
         assertFalse(property.linked)
     }
 
+    // #591: the form's per-term asks and signed delta.
+
+    @Test
+    fun `the form's property carries the listing's asks`() {
+        val property = OfferViews.property(RENTAL, LOCATIONS, FORMATTER)
+
+        assertEquals(300_000L, property.askedPriceValue)
+        assertEquals(" / mois", property.askedPricePeriod)
+        assertEquals("3 mois", property.askedAdvance)
+        assertEquals("2 mois", property.askedDeposit)
+        assertEquals("12 mois", property.askedLeaseTerm)
+    }
+
+    @Test
+    fun `a missing listing leaves the asks unknown`() {
+        val property = OfferViews.property(null, 3012, emptyMap(), FORMATTER)
+
+        assertNull(property.askedPriceValue)
+        assertNull(property.askedPricePeriod)
+        assertNull(property.askedAdvance)
+        assertNull(property.askedDeposit)
+        assertNull(property.askedLeaseTerm)
+    }
+
+    @Test
+    fun `the delta is signed, compact and tenant-formatted`() {
+        assertEquals(
+            OfferPriceDeltaView("-65K FCFA / mois", "below"),
+            OfferViews.priceDelta(OfferForm(rent = "235 000"), RENTAL, FORMATTER),
+        )
+        assertEquals(
+            OfferPriceDeltaView("+20K FCFA / mois", "above"),
+            OfferViews.priceDelta(OfferForm(rent = "320 000"), RENTAL, FORMATTER),
+        )
+        assertNull(OfferViews.priceDelta(OfferForm(rent = "300 000"), RENTAL, FORMATTER))
+        assertNull(OfferViews.priceDelta(OfferForm(rent = ""), RENTAL, FORMATTER))
+        assertEquals(
+            OfferPriceDeltaView("-10M FCFA", "below"),
+            OfferViews.priceDelta(OfferForm(price = "240 000 000"), SALE, FORMATTER),
+        )
+    }
+
     // #515: the sent states
 
     private fun dateTime(date: Date): String = "${FORMATTER.date(date)} à ${FORMATTER.time(date)}"
