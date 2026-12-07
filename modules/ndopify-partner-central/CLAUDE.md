@@ -1,6 +1,7 @@
 # ndopify-partner-central
 
-> **Scope:** conventions and cross-cutting rules only — max 300 lines. A feature's behaviour is documented in its KDoc, its tests and its plan, never here (DOC-3).
+> **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
+> enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
 
 The agent-facing web app (port 8081, French UI): a Spring Boot + Thymeleaf BFF with no database, which talks to
 `ndopify-server` over REST (`ndopify.server.api.base-url`). It depends on `ndopify-dto` and `ndopify-web-core` only.
@@ -81,18 +82,18 @@ Package `com.wutsi.ndopify.npc`:
 - Sign-in is e-mail + one-time code (`LoginController`, `/v1/otp` then `/v1/auth` with `AuthType.OTP` and
   `ApplicationCode.PARTNER_CENTRAL`); the code step reads the e-mail from the session's `PendingLogin`, never the
   form. Sign-in changes the session id.
-- The JWT lives in the HTTP-only `__npc_access_token` cookie. `JwtDecoder` reads the claims **without verifying the
-  signature**: it only picks what to ask ndopify-server, which checks the token on every call. A token that doesn't
-  decode is cleared and marked `ACCESS_TOKEN_REJECTED` so the interceptor doesn't forward it.
-  `AccessTokenRenewalFilter` renews it on the first page view of a day; a failed renewal keeps the current token.
+- The JWT lives in the HTTP-only `__npc_access_token` cookie; `JwtDecoder` reads its claims as the root's *Token
+  trust* describes. A token that doesn't decode is cleared and marked `ACCESS_TOKEN_REJECTED` so the interceptor
+  doesn't forward it. `AccessTokenRenewalFilter` renews it on the first page view of a day; a failed renewal keeps the
+  current token.
 - A 401 from ndopify-server, or a `SignInRequiredException` (no `CurrentAgent` / `CurrentParty`), clears the cookie and
   session and goes to sign-in (`HttpClientErrorHandler`).
 - Logout is `POST /logout` from a form in the account menu — **never a link** (a GET could be forced by another site).
 - Public paths are declared in `SecurityConfiguration` (login, join, the public wizards, `/locations`, assets, PWA
   files, `/favicon.ico`, `/error`); everything else requires authentication. Keep `/favicon.ico` out of
   `SignInTarget` so it can never become the post-sign-in redirect.
-- **Agent and party ids always come from the token** (`CurrentAgent` → `GET /v1/agents/me`, `CurrentParty`), never
-  from a form or URL: ndopify-server doesn't check who updates an agent.
+- **Agent and party ids always come from the token** (`CurrentAgent` → `GET /v1/agents/me`, `CurrentParty`);
+  never from a form or URL — ndopify-server doesn't check who updates an agent.
 - Logs carry ndopify-server's status and error code only, **never its response body** (it can name an e-mail or a
   customer). Never log form values with personal data.
 
@@ -169,40 +170,7 @@ on the request thread; each section still degrades on its own.
 
 `src/main/html/` holds the static mockups the templates were derived from: **never serve it, never delete or
 "clean up" anything in it**. A UI story ports its approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or
-`src/main/html/v2/`) into the templates. `mandate/close.html` (and `v2/mandate/close.html`) are historical: the closing
-wizard retired with #520, no route or link reaches them, and they stay as the record.
-
-## Pages
-
-One line per area; the behaviour is in the controller's KDoc, its tests and the story's plan.
-
-| Route | Controller | Purpose |
-|---|---|---|
-| `/login` | `LoginController` | E-mail + one-time code sign-in |
-| `POST /logout` | `LogoutController` | Sign out |
-| `/join` | `JoinController` | *Rejoindre Ndopify* sign-up wizard (public) |
-| `/find-property` | `FindPropertyController` | *Trouver un bien*: a SEARCH mandate (public) |
-| `/offer-property` | `OfferPropertyController` | *Proposer un bien*: a LISTING mandate (public) |
-| `/locations` | `LocationController` | Public JSON proxy to `/v1/locations` (cities/neighbourhoods, tenant's country, ≤ 50) |
-| `/kyc` | `KycController` | KYC wizard (front, back, selfie) and its status |
-| `/` | `HomeController` | *Espace agent*: KYC banner, offered mandates, live offers, *Mes mandats*, visits, co-brokerage visits |
-| `/assignments/{id}/accept\|decline` | `AssignmentController` | Answer an offered mandate |
-| `/profile`, `/profile/photo` | `ProfileController` | Edit the agent's profile and photo |
-| `/agent?id=` | `AgentProfileController` | Another agent's profile and listings |
-| `/telegram` | `TelegramController` | Connect / disconnect the Telegram bot (link e-mailed only) |
-| `/mandates/{id}` | `MandateController` | Mandate page: status, contact, contract terms, co-brokerage, ownership, offers, matches, visits, documents, listing |
-| `/mandates/{id}/edit` | `MandateController` | Edit a mandate (`MandateRules.EDITABLE` only) |
-| `/mandates/{id}/contract` | `MandateContractController` | Send / resend the contract |
-| `/mandates/{id}/co-brokerage` | `MandateCoBrokerageController` | Set a LISTING mandate's co-brokerage share |
-| `/mandates/{id}/visits` | `MandateVisitController` | Schedule a visit of an accepted match |
-| `/mandates/{id}/documents/**` | `MandateDocumentController` | Mandate documents, their pages and preview |
-| `/mandates/{id}/matches/{matchId}/*` | `MatchController` | Propose, resend or dismiss a match |
-| `/mandates/{id}/offers/**`, `/offers/{id}` | `OfferController` | Draft, send, forward the fallback, relay, withdraw, close, declare sans suite or delete an offer |
-| `/mandates/{id}/offers-received/{offerId}` | `ReceivedOfferController` | A listing mandate's received offer: transmit to the owner, relay his refusal, read a fall-through |
-| `POST /mandates/{id}/listing`, `/listings/{id}` | `ListingController` | Create a listing; its checklist and verification |
-| `/listings/{id}/{section}` | `ListingSectionController` | One checklist section (`location`, `gps`, `property`, `amenities`, `terms`, `remarks`) |
-| `/listings/{id}/photos` | `ListingPhotoController` | Listing photos |
-| `/visits/{id}` | `VisitController` | A visit's page and its actions (schedule, cancel, check-in, no-show, check-out) |
+`src/main/html/v2/`) into the templates. Never delete anything in it: a page with no route stays as the record.
 
 ## Testing Patterns
 
