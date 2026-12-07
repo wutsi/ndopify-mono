@@ -7,7 +7,8 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * An offer as its page shows it: its number, its type, the fixed property and its terms, already formatted, then what
  * happened to it since it was sent. [state] picks the page's panel: `draft`, `awaiting`, `signed`, `refused`,
  * `withdrawn`, `expired`, `with-agent`, `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`,
- * `closed` (an accepted offer whose deal was closed at its price), or `other` for a status the page doesn't know.
+ * `closed` (an accepted offer whose deal was closed at its price), `sans-suite` (an accepted offer whose deal fell
+ * through), or `other` for a status the page doesn't know.
  * [signatures] carries each signed answer, one block per signer; the panel keeps the offer's own state and dates.
  *
  * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
@@ -65,8 +66,11 @@ data class OfferView(
     val ownerRefusal: OfferRefusalView? = null,
     /** A competing offer closed by an acceptance: the sentence naming the side that accepted. */
     val closeReasonLabel: String? = null,
-    /** "2 déc. 2026 à 10:00"; null unless a competing offer was closed. */
+    /** "2 déc. 2026 à 10:00"; the closure's date, or the fall-through's declaration date. */
     val closedAt: String? = null,
+    /** #519: the accepted deal fell through; the reason's label and A's précisions, null otherwise. */
+    val fallThroughReasonLabel: String? = null,
+    val fallThroughComment: String? = null,
     val editable: Boolean,
     val deletable: Boolean,
     /** A draft: *Envoyer au client*. */
@@ -83,6 +87,10 @@ data class OfferView(
     val closeable: Boolean = false,
     /** The close confirmation is open on the page. */
     val closing: Boolean = false,
+    /** #519: A may declare the accepted deal sans suite: the same conditions as [closeable]. */
+    val fallThroughable: Boolean = false,
+    /** The *Sans suite* confirmation is open on the page. */
+    val declaring: Boolean = false,
     /** A's own inventory: the search's agent is the listing's agent too. */
     val selfListing: Boolean = false,
     /** A closed offer's *Faire une nouvelle offre*, back to the form of the same accepted match; null otherwise. */

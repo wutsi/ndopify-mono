@@ -33,6 +33,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
 import org.thymeleaf.spring6.SpringTemplateEngine
@@ -1001,5 +1002,98 @@ class OfferTemplateTest {
         assertEquals("Clôture impossible", plain(notUnderOffer.selectFirst(".alert__title")))
         assertTrue(plain(notUnderOffer)!!.contains("Un des deux mandats n'est plus sous offre."))
         assertEquals("/mandates/204", notUnderOffer.selectFirst("a")?.attr("href"))
+    }
+
+    // #519: A declares the accepted deal sans suite.
+
+    @Test
+    fun `an accepted offer offers the fall-through, and fall-through=1 opens the server-rendered confirmation`() {
+        accepted()
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 9999)).whenever(listingClient).get(3012)
+
+        val zone = render(get("/offers/8002")).selectFirst("section[data-offer-close]")!!
+        assertEquals("Fin de l'offre", zone.selectFirst("h2#close-title")?.text())
+        val link = zone.selectFirst("a[data-offer-fall-through-open]")!!
+        assertEquals("Déclarer Sans suite", norm(link.text()))
+        assertEquals("/offers/8002?fall-through=1#fall-through-title", link.attr("href"))
+        assertTrue(link.hasClass("btn--danger"))
+        assertNull(zone.selectFirst("form[data-offer-fall-through-form]"))
+
+        val confirm = render(get("/offers/8002").param("fall-through", "1"))
+            .selectFirst("form[data-offer-fall-through-form]")!!
+        assertEquals("post", confirm.attr("method"))
+        assertEquals("/offers/8002/fall-through", confirm.attr("action"))
+        assertEquals("fall-through-title", confirm.attr("aria-labelledby"))
+        assertEquals("4", confirm.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(
+            listOf("FINANCING_DECLINED", "BUYER_WITHDRAWS", "PROPERTY_UNAVAILABLE", "OTHER"),
+            confirm.select("input[type=radio][name=reason]").map { it.attr("value") },
+        )
+        assertEquals("1000", confirm.selectFirst("textarea[name=comment]")?.attr("maxlength"))
+        assertEquals("/offers/8002", confirm.selectFirst(".form__actions a.btn--outline")?.attr("href"))
+        val submit = confirm.selectFirst("button[type=submit]")!!
+        assertEquals("Déclarer Sans suite", norm(submit.text()))
+        assertTrue(submit.hasClass("btn--danger"))
+    }
+
+    @Test
+    fun `a refused declaration keeps the answers and shows the errors`() {
+        accepted()
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 9999)).whenever(listingClient).get(3012)
+
+        val page = render(
+            post("/offers/8002/fall-through")
+                .param("version", "4")
+                .param("reason", "")
+                .param("comment", "Le client hésite."),
+        )
+
+        val summary = page.selectFirst("form[data-offer-fall-through-form] .alert--error")!!
+        assertEquals("Corrigez ces champs", plain(summary.selectFirst(".alert__title")))
+        assertEquals("#fall-through-reason", summary.selectFirst("a")?.attr("href"))
+        assertEquals("true", page.selectFirst("#fall-through-reason")?.attr("aria-invalid"))
+        assertEquals(
+            "Indiquez la raison de la fin de l'offre.",
+            plain(page.selectFirst("#fall-through-reason-error")),
+        )
+        assertEquals("Le client hésite.", page.selectFirst("textarea[name=comment]")?.text())
+    }
+
+    @Test
+    fun `a fallen-through accepted offer reads Sans suite with its reason and Precisions and offers a new offer`() {
+        withOffer(OfferFixtures.FALLEN_THROUGH_OFFER)
+        doReturn(OfferFixtures.RENTAL.copy(agentId = 9999)).whenever(listingClient).get(3012)
+
+        val page = render(get("/offers/8002"))
+
+        val tag = page.selectFirst(".offer-head [data-offer-status]")!!
+        assertEquals("Sans suite", tag.text())
+        assertTrue(tag.hasClass("status-tag--warning"))
+        val alert = page.selectFirst("[data-offer-sans-suite]")!!
+        assertTrue(alert.hasClass("alert--warning"))
+        assertEquals("Sans suite", alert.selectFirst("h2.alert__title")?.text())
+        assertTrue(plain(alert)!!.contains("Les deux mandats sont de nouveau actifs et l'annonce accepte les offres."))
+        assertEquals(
+            listOf(
+                "Déclarée le" to dateTime(OfferFixtures.CLOSED),
+                "Motif" to "Le bien n'est plus disponible",
+                "Précisions" to "« Le bien a été vendu »",
+            ),
+            rows(alert),
+        )
+        val reoffer = alert.selectFirst("a[data-offer-reoffer]")!!
+        assertEquals("/mandates/204/offers/new?match=9008", reoffer.attr("href"))
+        assertNull(page.selectFirst("[data-offer-close]"))
+        assertNull(page.selectFirst("[data-offer-danger]"))
+    }
+
+    @Test
+    fun `the sans-suite outcome is worded`() {
+        accepted()
+
+        val flash = render(get("/offers/8002").param("outcome", "sans-suite")).selectFirst("[data-offer-flash]")!!
+
+        assertTrue(flash.hasClass("alert--success"))
+        assertTrue(plain(flash)!!.contains("Sans suite enregistré."))
     }
 }

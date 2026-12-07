@@ -15,7 +15,9 @@ import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
 import com.wutsi.ndopify.offer.dto.Offer
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferSignature
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -246,6 +248,15 @@ object OfferFixtures {
 
     /** The accepted offer closed at its price: still OWNER_APPROVED, with its close date. */
     val CLOSED_OFFER: Offer = OWNER_APPROVED_OFFER.copy(closedAt = CLOSED, modifiedAt = CLOSED)
+
+    /** The accepted deal declared sans suite: still OWNER_APPROVED, ended by its close date and reason. */
+    val FALLEN_THROUGH_OFFER: Offer = OWNER_APPROVED_OFFER.copy(
+        closedAt = CLOSED,
+        closeReason = OfferCloseReason.FALL_THROUGH,
+        fallThroughReason = OfferFallThroughReason.PROPERTY_UNAVAILABLE,
+        fallThroughComment = "Le bien a été vendu",
+        modifiedAt = CLOSED,
+    )
 
     val REFUSED_OFFER: Offer = AWAITING_OFFER.copy(
         status = OfferStatus.BUYER_REFUSED,

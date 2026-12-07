@@ -140,4 +140,13 @@ class OfferOutcomesTest {
         )
         assertEquals("warning", OfferOutcomes.style(OfferOutcomes.CLOSE_NOT_UNDER_OFFER))
     }
+
+    // #519: the accepted deal's fall-through.
+
+    @Test
+    fun `the sans-suite outcome is a success with no title`() {
+        assertEquals("Sans suite enregistré.", OfferOutcomes.text(OfferOutcomes.FALLEN_THROUGH))
+        assertNull(OfferOutcomes.title(OfferOutcomes.FALLEN_THROUGH))
+        assertEquals("success", OfferOutcomes.style(OfferOutcomes.FALLEN_THROUGH))
+    }
 }

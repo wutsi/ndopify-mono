@@ -16,3 +16,15 @@ data class OfferForm(
     val documentIds: List<Long> = emptyList(),
     val version: Long = 0,
 )
+
+/**
+ * The *Sans suite* declaration's answers, as A submitted them: [version] the offer's version the confirmation was
+ * rendered with, [reason] the chosen [com.wutsi.ndopify.offer.dto.OfferFallThroughReason]'s name (empty when none was
+ * chosen) and [comment] the optional *Précisions*. Every value stays a String so a hand-edited post is a field error,
+ * never a binding failure.
+ */
+data class FallThroughForm(
+    val version: Long = 0,
+    val reason: String = "",
+    val comment: String = "",
+)

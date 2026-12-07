@@ -12,6 +12,7 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.RENTAL_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.SALE_OFFER
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.UpdateOfferRequest
@@ -350,6 +351,34 @@ class OfferRulesTest {
             MandateRules.Tag("Acceptée", "success"),
             OfferRules.tag(OfferStatus.OWNER_APPROVED),
         )
+    }
+
+    // #519: the accepted deal fell through.
+
+    @Test
+    fun `a fallen-through accepted offer reads Sans suite, warning on A and neutral on B`() {
+        assertEquals(
+            MandateRules.Tag("Sans suite", "warning"),
+            OfferRules.tag(OfferStatus.OWNER_APPROVED, fallThrough = true),
+        )
+        assertEquals(
+            MandateRules.Tag("Sans suite", "neutral"),
+            OfferRules.tag(OfferStatus.OWNER_APPROVED, fallThrough = true, forListing = true),
+        )
+        assertEquals(
+            MandateRules.Tag("Acceptée", "success"),
+            OfferRules.tag(OfferStatus.OWNER_APPROVED),
+        )
+    }
+
+    @Test
+    fun `a fall-through reason reads its approved label, an unknown one Autre`() {
+        assertEquals("Financement de l'acheteur refusé", OfferRules.fallThroughLabel(OfferFallThroughReason.FINANCING_DECLINED))
+        assertEquals("Le client renonce", OfferRules.fallThroughLabel(OfferFallThroughReason.BUYER_WITHDRAWS))
+        assertEquals("Le bien n'est plus disponible", OfferRules.fallThroughLabel(OfferFallThroughReason.PROPERTY_UNAVAILABLE))
+        assertEquals("Autre", OfferRules.fallThroughLabel(OfferFallThroughReason.OTHER))
+        assertEquals("Autre", OfferRules.fallThroughLabel(OfferFallThroughReason.UNKNOWN))
+        assertEquals("Autre", OfferRules.fallThroughLabel(null))
     }
 
     @Test

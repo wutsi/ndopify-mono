@@ -39,6 +39,9 @@ object OfferOutcomes {
     /** #520: the close was refused because a mandate is no longer under offer. */
     const val CLOSE_NOT_UNDER_OFFER = "close-not-under-offer"
 
+    /** #519: the accepted deal was declared sans suite. */
+    const val FALLEN_THROUGH = "sans-suite"
+
     private val BLOCKED = setOf(SEND_UNPUBLISHED, SEND_MATCH, SEND_MANDATE)
 
     /**
@@ -66,6 +69,7 @@ object OfferOutcomes {
         CLOSE_CHANGED -> "L'offre a changé entre-temps. Vérifiez ses conditions, puis confirmez de nouveau."
         CLOSE_NOT_ACCEPTED -> "L'offre n'est plus acceptée : elle ne peut pas être clôturée."
         CLOSE_NOT_UNDER_OFFER -> "Un des deux mandats n'est plus sous offre."
+        FALLEN_THROUGH -> "Sans suite enregistré."
         else -> null
     }
 

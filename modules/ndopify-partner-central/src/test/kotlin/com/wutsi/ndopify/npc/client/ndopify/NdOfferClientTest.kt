@@ -8,6 +8,7 @@ import com.wutsi.ndopify.offer.dto.CreateOfferResponse
 import com.wutsi.ndopify.offer.dto.GetOfferResponse
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferDocument
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
 import com.wutsi.ndopify.offer.dto.SearchOfferResponse
@@ -312,6 +313,28 @@ class NdOfferClientTest {
 
         server.verify()
         assertEquals(listOf(8002L), found.map { it.id })
+    }
+
+    @Test
+    fun `fall through`() {
+        server.expect(requestTo("http://localhost:8080/v1/offers/8002/fall-through"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(
+                content().json(
+                    """
+                    {
+                      "version": 4,
+                      "reason": "BUYER_WITHDRAWS",
+                      "comment": "Le client a trouvé ailleurs."
+                    }
+                    """,
+                ),
+            )
+            .andRespond(withSuccess())
+
+        client.fallThrough(8002, 4, OfferFallThroughReason.BUYER_WITHDRAWS, "Le client a trouvé ailleurs.")
+
+        server.verify()
     }
 
     private fun json(value: Any): String = JsonMapper.builder().build().writeValueAsString(value)

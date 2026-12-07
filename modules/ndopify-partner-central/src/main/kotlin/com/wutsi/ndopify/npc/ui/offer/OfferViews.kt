@@ -56,7 +56,7 @@ object OfferViews {
         now: Date = Date(),
         listingAgent: Boolean = false,
         searchActive: Boolean = true,
-        underOffer: Boolean = false,
+        searchUnderOffer: Boolean = false,
     ): OfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val draft = offer.status == OfferStatus.DRAFT
@@ -66,13 +66,20 @@ object OfferViews {
         val owner = offer.signatures.filter { it.role == OfferSignatureRole.OWNER }
         val ownerSignature = owner.lastOrNull { it.decision == OfferSignatureDecision.SIGNED }
         val ownerRefusal = owner.lastOrNull { it.decision == OfferSignatureDecision.REFUSED }
-        // The accepted offer stays OWNER_APPROVED after the close: closedAt alone tells the deal is over.
-        val closed = offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
+        // The accepted offer stays OWNER_APPROVED after the close or the fall-through: closedAt alone tells the deal
+        // is over, and closeReason tells which end it was.
+        val ended = offer.status == OfferStatus.OWNER_APPROVED && offer.closedAt != null
+        val fallThrough = ended && offer.closeReason == OfferCloseReason.FALL_THROUGH
+        val closed = ended && !fallThrough
         return OfferView(
             id = offer.id,
             number = offer.number,
-            tag = OfferRules.tag(offer.status, forListing = listingAgent, closed = closed),
-            state = if (closed) "closed" else STATES[offer.status] ?: "other",
+            tag = OfferRules.tag(offer.status, forListing = listingAgent, closed = closed, fallThrough = fallThrough),
+            state = when {
+                fallThrough -> "sans-suite"
+                closed -> "closed"
+                else -> STATES[offer.status] ?: "other"
+            },
             typeLabel = OfferRules.typeLabel(offer.listingType),
             sale = sale,
             listingTitle = listing?.let {
@@ -105,6 +112,8 @@ object OfferViews {
             ownerRefusal = ownerRefusal?.let { refusalView(it, formatter) },
             closeReasonLabel = closeReasonLabel(offer, listingAgent),
             closedAt = offer.closedAt?.let { dateTime(it, formatter) },
+            fallThroughReasonLabel = if (fallThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
+            fallThroughComment = if (fallThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
             editable = actor && draft,
             deletable = actor && draft,
             sendable = actor && draft,
@@ -112,9 +121,11 @@ object OfferViews {
             forwardable = actor && !listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
             transmittable = actor && listingAgent && offer.status == OfferStatus.BUYER_SIGNED,
             relayable = listingAgent && relayable(offer),
-            closeable = actor && underOffer && !closed && offer.status == OfferStatus.OWNER_APPROVED,
+            closeable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
+            fallThroughable = actor && !listingAgent && searchUnderOffer && !ended &&
+                offer.status == OfferStatus.OWNER_APPROVED,
             selfListing = actor && listingAgent,
-            reofferUrl = reofferUrl(offer, actor, searchActive),
+            reofferUrl = reofferUrl(offer, actor, searchActive, fallThrough),
             mandateId = offer.mandateId,
         )
     }
@@ -149,11 +160,12 @@ object OfferViews {
         )
 
     /**
-     * A's new offer on the same accepted match: only after a refusal (the buyer's or the owner's), an expiry or a
-     * withdrawal, and only while the search still stands. An acceptance or a competing closure never reopens it.
+     * A's new offer on the same accepted match: only after a refusal (the buyer's or the owner's), an expiry, a
+     * withdrawal or a [fallThrough], and only while the search still stands. An acceptance or a competing closure
+     * never reopens it, and a close by #520 is never reofferable.
      */
-    private fun reofferUrl(offer: Offer, actor: Boolean, searchActive: Boolean): String? =
-        if (actor && searchActive && offer.status in REOFFERABLE) {
+    private fun reofferUrl(offer: Offer, actor: Boolean, searchActive: Boolean, fallThrough: Boolean): String? =
+        if (actor && searchActive && (offer.status in REOFFERABLE || fallThrough)) {
             "/mandates/${offer.mandateId}/offers/new?match=${offer.matchId}"
         } else {
             null
