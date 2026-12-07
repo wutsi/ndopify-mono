@@ -34,7 +34,8 @@ import org.springframework.web.client.RestClientException
  * *Offres reçues* thread and from the handoff notification.
  *
  * `GET /mandates/{id}/offers-received/{offerId}` reads the LISTING mandate, the offer and its listing: another
- * mandate's or listing's offer is the denied view, an unknown one its own, an unreadable one *unavailable*. B
+ * mandate's or listing's offer is the denied view, an unknown one its own, an unreadable one *unavailable*. The offer
+ * read is the only received gate — ndopify-server answers 403 until the buyer's agent forwarded it. B
  * transmits the offer to the owner (`POST .../transmit`, the version it was read at) and relays the owner's refusal
  * (`POST .../relay-refusal`, its reason and optional *Précisions*: a missing reason or over 1 000 characters
  * re-renders the form with its field error; ndopify-server's own 400 is worded the same). A 409 is `changed`, a

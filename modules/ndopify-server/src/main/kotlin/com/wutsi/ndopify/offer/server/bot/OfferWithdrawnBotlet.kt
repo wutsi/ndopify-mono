@@ -19,7 +19,7 @@ class OfferWithdrawnBotlet(
     private val sender: ListingTelegramSender,
 ) {
     fun send(offer: OfferEntity, agent: AgentEntity, chatId: Long) {
-        sender.send(chatId, offer.listing, text(offer), emptyList())
+        sender.send(chatId, offer.listing, text(offer))
     }
 
     private fun text(offer: OfferEntity): String =

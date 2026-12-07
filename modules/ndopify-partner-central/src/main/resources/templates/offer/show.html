@@ -170,6 +170,7 @@
                 <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="signed-title">Signée par votre client</h2>
+                    <th:block th:if="${offer.forwardable}">
                     <p data-offer-forward-blocked th:if="${offer.forwardBlocked == 'search-mandate'}">L'envoi automatique
                         n'a pas eu lieu : le mandat de recherche n'est plus actif. Envoyez l'offre à l'agent du bien,
                         qui la transmettra au propriétaire.</p>
@@ -183,6 +184,7 @@
                         or offer.forwardBlocked == 'listing-mandate' or offer.forwardBlocked == 'listing-unpublished'}">L'envoi
                         automatique n'a pas eu lieu. Envoyez l'offre à l'agent du bien, qui la transmettra au
                         propriétaire.</p>
+                    </th:block>
                     <div class="mandate-panel__actions" th:unless="${forwarding}" th:if="${offer.forwardable}">
                         <a class="btn btn--primary" data-offer-forward th:if="${offer.forwardable}"
                            th:href="@{|/offers/${offer.id}?forward=1#forward-title|}">Envoyer à l'agent du bien</a>
@@ -215,8 +217,9 @@
                             th:text="${offer.listingId}">3012</span>. L'offre reçue attend d'être transmise à votre
                         propriétaire.</p>
                     <p th:unless="${offer.receivedOfferUrl}">Envoyée à l'agent du bien le <span
-                            th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au propriétaire.
-                        Vous pouvez encore la retirer tant qu'elle n'est pas chez le propriétaire.</p>
+                            th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au
+                        propriétaire.<th:block th:if="${offer.withdrawable}"> Vous pouvez encore la retirer tant
+                            qu'elle n'est pas chez le propriétaire.</th:block></p>
                     <div class="mandate-panel__actions" th:if="${offer.receivedOfferUrl}">
                         <a class="btn btn--primary" data-offer-received th:href="@{${offer.receivedOfferUrl}}">Ouvrir
                             l'offre reçue</a>

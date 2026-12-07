@@ -309,15 +309,16 @@ class OfferController(
         val formatter = formatter()
         val mandate = loadMandate(offer.mandateId)
         val listing = loadListing(offer.listingId)
-        val listingMandate = listing?.mandateId?.takeIf { it > 0 }?.let { loadMandate(it) }
         // The search mandate's agent acts as A; the listing's agent as B. Anyone else ndopify-server lets read the
         // offer (an admin) only reads. Both roles come from the server's data, never from the URL.
         val actor = mandate?.agentId != null && mandate.agentId == agent.id
         val listingAgent = listing != null && listing.agentId == agent.id
         val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
         val now = Date.from(clock.instant())
-        // The automatic forward failed: the page names the check the server refused, in the server's order.
+        // The automatic forward failed: the page names the check the server refused, in the server's order. Only the
+        // fallback's page reads the listing mandate.
         val forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED && actor) {
+            val listingMandate = listing?.mandateId?.takeIf { it > 0 }?.let { loadMandate(it) }
             OfferRules.forwardBlocked(mandate?.status, listingMandate?.status, listing?.status)
         } else {
             null
