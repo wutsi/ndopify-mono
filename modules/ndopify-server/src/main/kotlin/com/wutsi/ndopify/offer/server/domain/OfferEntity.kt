@@ -88,9 +88,9 @@ data class OfferEntity(
     val transmittedAt: Date? = null,
 
     /**
-     * The date the offer reached a terminal closure: an owner refusal (relayed by the listing's agent or not) or a
-     * closure by acceptance, with [closeReason] for a closure without an answer. Null while the offer is open, on an
-     * owner approval, and on the buyer's own refusal, the withdrawal and the expiry.
+     * The date the offer reached a terminal closure: an owner refusal (relayed by the listing's agent or not), a
+     * closure by acceptance, or the end of an accepted deal (its close or its fall-through), [closeReason] saying
+     * which. Null until then, and on the buyer's own refusal, the withdrawal and the expiry.
      */
     val closedAt: Date? = null,
     val closeReason: OfferCloseReason? = null,

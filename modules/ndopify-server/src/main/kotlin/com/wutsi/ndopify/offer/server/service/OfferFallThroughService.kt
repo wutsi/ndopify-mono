@@ -50,8 +50,8 @@ class OfferFallThroughService(
      * ([OfferFallThroughReason.UNKNOWN]) and on `comment` (over [MAX_COMMENT]), then [MandateService.returnToApproved]'s
      * 404 [ErrorCode.MANDATE_NOT_FOUND] / 409 [ErrorCode.MANDATE_NOT_UNDER_OFFER].
      *
-     * Locks the offer first, then both mandate ids in ascending order (the order an acceptance and the close take, so
-     * the paths serialize instead of deadlocking), re-reading each mandate under its lock
+     * Locks the offer first, then both mandate ids in ascending order (the order the close takes, so the two endings
+     * serialize instead of deadlocking), re-reading each mandate under its lock
      * ([EntityManager.refresh]: the offer's eager associations loaded them before the lock, and Hibernate does not
      * refresh an entity it already holds). One transaction: a mandate refusal writes neither the offer nor the other
      * mandate.
