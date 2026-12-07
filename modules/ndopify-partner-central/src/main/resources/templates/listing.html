@@ -183,18 +183,7 @@
                 <section class="home-section" aria-labelledby="listing-details-title"
                          th:if="${l.published != null}" data-listing-details>
                     <h2 id="listing-details-title">Détails de la propriété</h2>
-                    <ul class="listing-facts" th:if="${!#lists.isEmpty(l.published.facts)}" data-listing-facts>
-                        <li th:each="fact : ${l.published.facts}">
-                            <th:block th:switch="${fact.icon}">
-                                <svg th:case="'bed'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
-                                <svg th:case="'bath'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
-                                <svg th:case="'area'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
-                                <svg th:case="'furnished'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
-                                <svg th:case="'parking'" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
-                            </th:block>
-                            <strong th:text="${fact.value}">2 chambres</strong>
-                        </li>
-                    </ul>
+                    <th:block th:replace="~{fragments/listing-facts :: facts(${l.published.facts})}"></th:block>
                     <div class="listing-sheet" data-listing-sheet>
                         <section class="listing-sheet__block" th:if="${!#lists.isEmpty(l.published.property)}">
                             <h3>Le bien</h3>

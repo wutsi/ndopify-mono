@@ -74,7 +74,11 @@ object PublishedListingViews {
     private fun furniture(listing: Listing): FurnitureType? =
         listing.furnitureType?.takeUnless { listing.listingType == ListingType.SALE }
 
-    private fun facts(listing: Listing, formatter: TenantFormatter): List<FactView> = listOfNotNull(
+    /**
+     * The property's key facts, as the listing states them (a fact it doesn't carry is omitted). Shared by the
+     * listing page and the offer page's *L'annonce* section (#591), so both read the facts the same way.
+     */
+    internal fun facts(listing: Listing, formatter: TenantFormatter): List<FactView> = listOfNotNull(
         listing.rooms?.let { FactView("bed", plural(it, "chambre", "chambres")) },
         listing.bathrooms?.let { FactView("bath", plural(it, "salle de bains", "salles de bains")) },
         listing.area?.let { FactView("area", "${formatter.count(it.toLong())} m²") },

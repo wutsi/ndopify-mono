@@ -179,6 +179,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* #591: the listing's key facts and asks inside the L'annonce section — a composition of the shipped
+   .listing-facts and .review--specs, no new colour, size, radius or spacing value. */
+.offer-comparison > * + * {
+    margin-top: var(--space-3);
+}
+
 .offer-documents {
     margin: var(--space-3) 0 0;
     padding-left: var(--space-4);
@@ -235,11 +241,6 @@
 /* The status panel stands apart from the property line (#527); the hidden flash and error alerts may sit between. */
 .offer-meta ~ .offer-state {
     margin-top: var(--space-4);
-}
-
-.offer-documents__heading {
-    margin-top: var(--space-4);
-    font-size: var(--step-h4);
 }
 
 /* A step away from the state panel above, not glued to it; B's received page keeps the same rhythm. */

@@ -7283,23 +7283,10 @@
             property: defaults.property, listingId: match.listingId
         });
         if (sale) applyDealWording(true, form);
-        $("[data-offer-property]").textContent = "";
-        [["Le bien", (PROPERTY_TYPE_LABELS[defaults.property.type] || defaults.property.type) + " · " +
-            defaults.property.neighbourhood + " · " + defaults.property.city],
-            [sale ? "Prix demandé" : "Loyer demandé", offerAmount({ price: defaults.price, listingType: sale ? "SALE" : "RENTAL" }, false)]
-        ].forEach(function (row) {
-            var item = document.createElement("div");
-            item.className = "review__item";
-            var dt = document.createElement("dt");
-            dt.className = "review__term";
-            dt.textContent = row[0];
-            var dd = document.createElement("dd");
-            dd.className = "review__value";
-            dd.textContent = row[1];
-            item.appendChild(dt);
-            item.appendChild(dd);
-            $("[data-offer-property]").appendChild(item);
-        });
+        // #591: Le bien is a section title over its value; the asking figures sit beside their fields below.
+        $("[data-offer-property]").textContent =
+            (PROPERTY_TYPE_LABELS[defaults.property.type] || defaults.property.type) + " · " +
+            defaults.property.neighbourhood + " · " + defaults.property.city;
 
         // The month selects: 0 says "none" in words, as the wizards' duration fields do.
         function fillMonths(select, noneLabel) {
@@ -7350,6 +7337,62 @@
             price.value = formatAmount(terms.price);
             depositAmount.value = terms.depositAmount ? formatAmount(terms.depositAmount) : "";
         }
+
+        // #591: each term field carries the listing's asking figure for that term; the rent/price field pairs it
+        // with a signed compact delta that restates as A types (never changing his input).
+        function askText(id, text) {
+            var hint = document.getElementById(id);
+            if (!hint) return;
+            hint.hidden = !text;
+            if (text) hint.textContent = text;
+        }
+
+        function monthsAsk(value, noneLabel) {
+            if (value === null || value === undefined || value === "") return "";
+            return "Demandé : " + (value ? value + " mois" : noneLabel);
+        }
+
+        if (rent) rent.setAttribute("data-price-ask", String(defaults.price || ""));
+        if (price) price.setAttribute("data-price-ask", String(defaults.price || ""));
+        askText("rent-ask", defaults.price ? "Demandé : " + formatAmount(defaults.price) + "\u00A0FCFA / mois" : "");
+        askText("priceSale-ask", defaults.price ? "Demandé : " + formatAmount(defaults.price) + "\u00A0FCFA" : "");
+        askText("advanceRent-ask", monthsAsk(terms.advanceRent, "Pas d'avance"));
+        askText("securityDeposit-ask", monthsAsk(terms.securityDeposit, "Pas de caution"));
+        askText("leaseTerm-ask", monthsAsk(terms.leaseTerm, ""));
+
+        [rent, price].forEach(function (input) {
+            if (!input) return;
+            var field = input.closest(".field");
+            var out = field ? field.querySelector("[data-price-delta]") : null;
+            if (!out) return;
+
+            function renderDelta() {
+                var ask = parseInt(input.getAttribute("data-price-ask"), 10);
+                var raw = String(input.value || "").replace(/\D/g, "");
+                out.classList.remove("field__delta--below", "field__delta--above");
+                if (!raw || !(ask > 0)) {
+                    out.hidden = true;
+                    out.textContent = "";
+                    return;
+                }
+                var value = parseInt(raw, 10);
+                if (value === ask) {
+                    out.hidden = true;
+                    out.textContent = "";
+                    return;
+                }
+                var below = value < ask;
+                var period = input.getAttribute("data-price-period") || "";
+                out.textContent = (below ? "-" : "+") + formatMoney(Math.abs(value - ask)) +
+                    (period ? " " + period : "");
+                out.classList.add(below ? "field__delta--below" : "field__delta--above");
+                out.hidden = false;
+            }
+
+            input.addEventListener("input", renderDelta);
+            renderDelta();
+        });
+
         comment.value = terms.comment || "";
         function syncCounter() {
             counter.textContent = comment.value.length + " / 1 000";

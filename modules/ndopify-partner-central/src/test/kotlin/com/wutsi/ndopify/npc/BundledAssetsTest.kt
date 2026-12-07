@@ -47,6 +47,24 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun theOfferFormDeltaShipsWithItsTonesAndScopedTitles() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(css.contains(".field__reference"), "the ask/delta row ships")
+        assertTrue(
+            Regex("\\.field__delta--below\\{[^}]*--color-error-fg").containsMatchIn(css),
+            "a below-ask delta reads in the error tone",
+        )
+        assertTrue(
+            Regex("\\.field__delta--above\\{[^}]*--color-success-fg").containsMatchIn(css),
+            "an above-ask delta reads in the success tone",
+        )
+        assertTrue(
+            Regex("\\[data-page=[\"']?offer-form[\"']?\\][^{]*\\.offer-form__section-title").containsMatchIn(css),
+            "the section titles stay scoped to the offer form",
+        )
+    }
+
+    @Test
     fun jsBundleHasTheSharedScripts() {
         val js = resource("public/assets/dist/app.min.js")
         assertTrue(js.length > 10_000, "js bundle is ${js.length} bytes")
