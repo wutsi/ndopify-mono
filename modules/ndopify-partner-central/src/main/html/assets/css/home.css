@@ -512,9 +512,11 @@
     color: inherit;
 }
 
+/* The card's link is a target; its icon keeps to the middle of that first line. */
 .mandate-card__search-stats {
     position: relative;
     z-index: 1;
+    align-items: center;
 }
 
 @media (max-width: 360px) {
