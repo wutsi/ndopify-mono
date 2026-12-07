@@ -1,6 +1,8 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+import com.wutsi.ndopify.npc.ui.listing.FactView
+import com.wutsi.ndopify.npc.ui.listing.SpecView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 
 /**
@@ -36,6 +38,12 @@ data class OfferView(
     /** The offer's conditions, in the prototype's order; the comment is multiline. Frozen once sent. */
     val terms: List<ReviewRowView>,
     val documents: List<OfferDocumentView>,
+    /**
+     * The listing as read now, for the page's *L'annonce* comparison (#591): its current facts and asking figures,
+     * never part of the offer's frozen record above. Null when the listing can't be read — the section is then
+     * omitted and the property line keeps the listing number.
+     */
+    val listing: OfferListingView? = null,
     /** The frozen price in full, the tenant's money; a monthly price adds " / mois". */
     val price: String,
     val createdAt: String,
@@ -101,6 +109,17 @@ data class OfferView(
     /** A closed offer's *Faire une nouvelle offre*, back to the form of the same accepted match; null otherwise. */
     val reofferUrl: String?,
     val mandateId: Long,
+)
+
+/**
+ * The listing as the offer page reads it now (#591): the property's key facts, the asking figures beside the
+ * offer's frozen terms (each read as the listing's current figure, never as part of the offer's record), and the
+ * listing page the *Voir l'annonce* link opens.
+ */
+data class OfferListingView(
+    val facts: List<FactView>,
+    val asks: List<SpecView>,
+    val url: String,
 )
 
 /**

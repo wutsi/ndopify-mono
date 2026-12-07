@@ -20,8 +20,9 @@
  * - co-brokerage page: the new estimate previewed as the share is typed, from the saved offer (display only, the
  *   saved line never changes);
  * - closing page: the agreed rent formatted as typed, the same way;
- * - offer form page: the comment counter ("0 / 1 000") and the submit's busy state, so a double click can't save
- *   twice. Every page still posts without this file.
+ * - offer form page: the comment counter ("0 / 1 000"), the rent/price delta against the listing's ask (#591,
+ *   display only) and the submit's busy state, so a double click can't save twice. Every page still posts
+ *   without this file.
  * Ported from the prototype (src/main/html/assets/js/partner-central.js: initMandate, initMandateEdit).
  */
 (function () {
@@ -636,8 +637,48 @@
 
     /* ---------- offer/form.html (#514) ---------- */
 
-    // The comment counter ("0 / 1 000") and the submit's busy state. The form posts without this script: it only
-    // prevents a double submit, which would create two drafts or two updates.
+    // #591: the signed delta of the rent/price against the listing's asking price, restated as A types. It only
+    // rewrites the delta itself: the input's value (and what the form posts) never changes, and without this
+    // script the server-rendered delta stays. The figure is formatted like the server's compactMoney: NdUtil's
+    // compactNumber with the tenant's currency and decimal separator, read from the body's data attributes.
+    // data-price-period already carries its leading space (" / mois", "" on a sale), so it is appended verbatim.
+    function initOfferDelta() {
+        $all("[data-price-input]").forEach(function (input) {
+            var field = input.closest(".field");
+            var out = field && $("[data-price-delta]", field);
+            if (!out) return;
+            var ask = parseInt(input.getAttribute("data-price-ask"), 10);
+            var period = input.getAttribute("data-price-period") || "";
+
+            function render() {
+                out.classList.remove("field__delta--below", "field__delta--above");
+                var raw = String(input.value || "").replace(/\D/g, "");
+                if (!raw || !(ask > 0)) {
+                    out.hidden = true;
+                    out.textContent = "";
+                    return;
+                }
+                var value = parseInt(raw, 10);
+                if (value === ask) {
+                    out.hidden = true;
+                    out.textContent = "";
+                    return;
+                }
+                var below = value < ask;
+                out.textContent = (below ? "-" : "+") +
+                    window.NdUtil.compactNumber(Math.abs(value - ask), decimalSeparator()) +
+                    "\u00a0" + currency() + period;
+                out.classList.add(below ? "field__delta--below" : "field__delta--above");
+                out.hidden = false;
+            }
+
+            input.addEventListener("input", render);
+            render();
+        });
+    }
+
+    // The comment counter ("0 / 1 000"), the live delta (#591) and the submit's busy state. The form posts without
+    // this script: it only prevents a double submit, which would create two drafts or two updates.
     function initOfferForm() {
         var textarea = $("#comment");
         var counter = $("[data-comment-counter]");
@@ -662,6 +703,8 @@
                 submit.disabled = true;
             }
         });
+
+        initOfferDelta();
     }
 
     document.addEventListener("DOMContentLoaded", function () {

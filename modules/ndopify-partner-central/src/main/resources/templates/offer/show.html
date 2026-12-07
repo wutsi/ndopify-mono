@@ -448,7 +448,11 @@
                         </div>
                         <th:block th:replace="~{fragments/review :: items(${offer.terms})}"></th:block>
                     </dl>
-                    <h3>Documents</h3>
+                </section>
+
+                <section class="offer-sheet" aria-labelledby="documents-title" data-offer-documents-section
+                         th:if="${offer.state != 'closed-by-acceptance'}">
+                    <h2 id="documents-title">Documents</h2>
                     <ul class="offer-documents" th:unless="${#lists.isEmpty(offer.documents)}"
                         data-offer-documents>
                         <li th:each="document : ${offer.documents}">
@@ -461,7 +465,25 @@
                         </li>
                     </ul>
                     <p class="field__hint" th:if="${#lists.isEmpty(offer.documents)}" data-offer-no-documents>Aucun
-                        document annoncé.</p>
+                        document transmis.</p>
+                </section>
+
+                <!--/* #591: the listing as read now, beside the offer's frozen terms — its facts and asking figures,
+                     never part of the offer's record. Omitted when the listing can't be read: Conditions and
+                     Documents stay, and the property line keeps the listing number. */-->
+                <section class="offer-sheet" aria-labelledby="listing-title" data-offer-listing
+                         th:if="${offer.state != 'closed-by-acceptance' and offer.listing != null}">
+                    <h2 id="listing-title">L'annonce</h2>
+                    <div class="offer-comparison">
+                        <th:block th:replace="~{fragments/listing-facts :: facts(${offer.listing.facts})}"></th:block>
+                        <dl class="review review--specs">
+                            <div class="review__item" th:each="ask : ${offer.listing.asks}">
+                                <dt class="review__term" th:text="${ask.label}">Loyer demandé</dt>
+                                <dd class="review__value" th:text="${ask.value}">300 000 FCFA / mois</dd>
+                            </div>
+                        </dl>
+                        <p><a th:href="${offer.listing.url}" data-offer-listing-link>Voir l'annonce</a></p>
+                    </div>
                 </section>
 
                 <!--/*

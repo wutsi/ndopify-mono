@@ -369,6 +369,8 @@ class OfferControllerTest {
         assertEquals("OFF-2026-000042", model(result)["offerNumber"])
         assertEquals(OfferRules.forOffer(offer), model(result)["form"])
         assertEquals(OfferFixtures.RENTAL, model(result)["listing"])
+        assertEquals(OfferPriceDeltaView("-65K FCFA / mois", "below"), model(result)["priceDelta"])
+        assertEquals(",", model(result)["decimalSeparator"])
     }
 
     @Test

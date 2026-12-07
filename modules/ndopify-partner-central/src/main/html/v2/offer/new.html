@@ -92,14 +92,6 @@
                 </div>
 
                 <form class="form" novalidate data-offer-form>
-                    <div class="hint">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p>Un brouillon garde ces conditions sans les envoyer&nbsp;: vous pourrez encore les
-                                corriger.</p>
-                        </div>
-                    </div>
-
                     <div class="alert alert--error" role="alert" hidden data-offer-errors-summary tabindex="-1">
                         <div>
                             <p class="alert__title">Corrigez ces champs</p>
@@ -107,16 +99,10 @@
                         </div>
                     </div>
 
-                    <dl class="review review--reference" data-offer-property>
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value">Appartement · Bonapriso · Douala</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Loyer demandé</dt>
-                            <dd class="review__value">300 000 FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value" data-offer-property>Appartement · Bonapriso · Douala</p>
+                    </section>
 
                     <fieldset class="offer-terms" data-rental-only>
                         <legend class="choices__legend">Conditions de la location</legend>
@@ -124,14 +110,20 @@
                             <label class="field__label" for="rent">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" aria-describedby="rent-error" value="300 000">
+                                       autocomplete="off" value="300 000" data-price-input data-price-ask="300000"
+                                       data-price-period="/ mois" aria-describedby="rent-ask rent-delta rent-error">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA / mois</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="rent-ask">Demandé : 300&nbsp;000&nbsp;FCFA / mois</span>
+                                <span class="field__delta" id="rent-delta" data-price-delta hidden></span>
+                            </p>
                             <p class="field__error" id="rent-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="advanceRent">Avance sur loyer</label>
-                            <select class="input select" id="advanceRent" name="advanceRent" data-advance>
+                            <select class="input select" id="advanceRent" name="advanceRent" data-advance
+                                    aria-describedby="advanceRent-ask">
                                 <option value="0">Pas d'avance</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -158,11 +150,12 @@
                                 <option value="23">23 mois</option>
                                 <option value="24">24 mois</option>
                             </select>
+                            <p class="field__hint" id="advanceRent-ask">Demandé : 3 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="securityDeposit">Caution</label>
                             <select class="input select" id="securityDeposit" name="securityDeposit"
-                                    data-deposit>
+                                    data-deposit aria-describedby="securityDeposit-ask">
                                 <option value="0">Pas de caution</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -189,11 +182,12 @@
                                 <option value="23">23 mois</option>
                                 <option value="24">24 mois</option>
                             </select>
+                            <p class="field__hint" id="securityDeposit-ask">Demandé : 2 mois</p>
                         </div>
                         <div class="field">
                             <label class="field__label" for="leaseTerm">Durée du bail</label>
-                            <select class="input select" id="leaseTerm" name="leaseTerm" aria-describedby="leaseTerm-error"
-                                    data-lease-term>
+                            <select class="input select" id="leaseTerm" name="leaseTerm"
+                                    aria-describedby="leaseTerm-ask leaseTerm-error" data-lease-term>
                                 <option value="">Choisissez une durée</option>
                                 <option value="1">1 mois</option>
                                 <option value="2">2 mois</option>
@@ -208,6 +202,7 @@
                                 <option value="11">11 mois</option>
                                 <option value="12" selected>12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTerm-ask">Demandé : 12 mois</p>
                             <p class="field__error" id="leaseTerm-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                         </div>
                     </fieldset>
@@ -218,9 +213,15 @@
                             <label class="field__label" for="price">Prix</label>
                             <div class="input-unit">
                                 <input class="input" id="price" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" aria-describedby="price-error" value="250 000 000">
+                                       autocomplete="off" value="250 000 000" data-price-input
+                                       data-price-ask="250000000" data-price-period=""
+                                       aria-describedby="priceSale-ask priceSale-delta price-error">
                                 <span aria-hidden="true" class="input-unit__suffix">FCFA</span>
                             </div>
+                            <p class="field__reference">
+                                <span class="field__hint" id="priceSale-ask">Demandé : 250&nbsp;000&nbsp;000&nbsp;FCFA</span>
+                                <span class="field__delta" id="priceSale-delta" data-price-delta hidden></span>
+                            </p>
                             <p class="field__error" id="price-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
                         </div>
                         <div class="field">

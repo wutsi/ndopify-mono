@@ -205,6 +205,22 @@ test("offer form: the comment counter follows the typed comment and the submit g
     assert.equal(page.document.querySelector("[data-offer-saving]").hidden, false);
 });
 
+test("offer form: the signed delta follows the typed rent (#591)", async () => {
+    const page = await load("offer-form");
+    assert.deepEqual(page.errors, []);
+    const delta = page.document.querySelector("#rent-delta");
+    assert.equal(delta.hidden, true, "equal, hidden");
+    type(page, "#rent", "235000");
+    assert.equal(delta.hidden, false);
+    assert.equal(delta.textContent.replace(/\u00a0/g, " "), "-65K FCFA / mois");
+    assert.ok(delta.classList.contains("field__delta--below"));
+    type(page, "#rent", "320000");
+    assert.equal(delta.textContent.replace(/\u00a0/g, " "), "+20K FCFA / mois");
+    assert.ok(delta.classList.contains("field__delta--above"));
+    type(page, "#rent", "300000");
+    assert.equal(delta.hidden, true);
+});
+
 test("mandate, co-brokerage: the new estimate is previewed as the share is typed", async () => {
     const { document, errors } = await load("mandate-co-brokerage");
     assert.deepEqual(errors, []);

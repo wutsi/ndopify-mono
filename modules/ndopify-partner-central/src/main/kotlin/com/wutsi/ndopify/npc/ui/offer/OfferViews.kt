@@ -4,6 +4,8 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
+import com.wutsi.ndopify.npc.ui.listing.PublishedListingViews
+import com.wutsi.ndopify.npc.ui.listing.SpecView
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
@@ -11,12 +13,17 @@ import com.wutsi.ndopify.offer.dto.OfferSignatureRole
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
+import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import java.util.Date
 
 /**
  * The offer form's fixed property: its label, its place, the link to the listing and the price the listing asks.
  * When the listing can't be read, [title] keeps its number, [linked] is false and the price is unknown.
+ *
+ * #591: beside [askedPrice]'s full figure, the listing's asks for the live comparison — the raw asked amount and
+ * its period (what the delta script reads), and each rental term's asking figure in words. A term the listing
+ * doesn't state stays null, so its field carries no ask; a sale asks its price only.
  */
 data class OfferPropertyView(
     val title: String,
@@ -26,10 +33,31 @@ data class OfferPropertyView(
     val linked: Boolean,
     /** The listing's asked price in full, with " / mois" for a rental; null when the listing can't be read. */
     val askedPrice: String?,
+    /** The listing's asked amount, raw; null when unknown or not positive. */
+    val askedPriceValue: Long? = null,
+    /** " / mois" for a rental's asked price, "" for a sale's; null when the listing can't be read. */
+    val askedPricePeriod: String? = null,
+    /** The listing's asked advance ("3 mois", "Pas d'avance"); null when it states none, and on a sale. */
+    val askedAdvance: String? = null,
+    /** The listing's asked caution ("2 mois", "Pas de caution"); null when it states none, and on a sale. */
+    val askedDeposit: String? = null,
+    /** The listing's asked lease term ("12 mois"); null when it states none, and on a sale. */
+    val askedLeaseTerm: String? = null,
 ) {
     /** "Appartement meublé 2 chambres · Bonapriso, Douala". */
     val label: String get() = listOfNotNull(title, place).joinToString(" · ")
 }
+
+/**
+ * The form's static signed delta (#591): [amount] is the compact signed figure in the tenant's format ("-65K FCFA /
+ * mois", "+20K FCFA / mois"), [tone] its direction for colour ("below" / "above") — the sign, never the colour
+ * alone, states the direction. The page script restates the same figure as the agent types (WEB-1: without it,
+ * this server-rendered one stays).
+ */
+data class OfferPriceDeltaView(
+    val amount: String,
+    val tone: String,
+)
 
 /**
  * Builds an offer's page from ndopify-server's [Offer]. The property [listing] is secondary: when it can't be read the
@@ -91,6 +119,13 @@ object OfferViews {
             listingId = offer.listingId,
             terms = terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
+            listing = listing?.let {
+                OfferListingView(
+                    facts = PublishedListingViews.facts(it, formatter),
+                    asks = listingAsks(it, formatter),
+                    url = "/listings/${it.id}",
+                )
+            },
             price = OfferRules.price(offer.price, formatter),
             createdAt = formatter.date(offer.createdAt),
             customerName = customerName,
@@ -274,6 +309,7 @@ object OfferViews {
         } else {
             null
         }
+        val sale = FindPropertyRules.isSale(listing.listingType)
         return OfferPropertyView(
             title = ListingViews.label(
                 listing.propertyType,
@@ -286,6 +322,61 @@ object OfferViews {
             listingId = listing.id,
             linked = true,
             askedPrice = price,
+            askedPriceValue = listing.price.takeIf { it > 0 },
+            askedPricePeriod = if (listing.pricePeriodicityType == PeriodicityType.MONTHLY) " / mois" else "",
+            askedAdvance = if (sale) {
+                null
+            } else {
+                listing.advanceRent?.let { if (it > 0) "$it mois" else "Pas d'avance" }
+            },
+            askedDeposit = if (sale) {
+                null
+            } else {
+                listing.securityDeposit?.let { if (it > 0) "$it mois" else "Pas de caution" }
+            },
+            askedLeaseTerm = if (sale) null else listing.leaseTerm?.let { "$it mois" },
+        )
+    }
+
+    /**
+     * The signed compact delta between what the agent is typing ([form]'s rent, or its price on a sale) and the
+     * listing's asking price (#591): null when there's nothing to compare — no readable listing, no positive ask,
+     * an empty or non-numeric figure, or a figure equal to the ask (the delta is then hidden).
+     */
+    fun priceDelta(form: OfferForm, listing: Listing?, formatter: TenantFormatter): OfferPriceDeltaView? {
+        if (listing == null || listing.price <= 0) return null
+        val sale = FindPropertyRules.isSale(listing.listingType)
+        val typed = FindPropertyRules.parseAmount(if (sale) form.price else form.rent) ?: return null
+        val diff = typed - listing.price
+        if (diff == 0L) return null
+        val period = if (listing.pricePeriodicityType == PeriodicityType.MONTHLY) " / mois" else ""
+        return OfferPriceDeltaView(
+            amount = (if (diff < 0) "-" else "+") +
+                formatter.compactMoney(kotlin.math.abs(diff), listing.currencyCode) + period,
+            tone = if (diff < 0) "below" else "above",
+        )
+    }
+
+    /**
+     * The listing's asking figures as the offer page compares them (#591): the price every time, then a rental's
+     * advance, caution and lease term — each omitted when the listing doesn't state it, a sale's never invented.
+     * These are the listing's current figures; the offer's frozen terms stay authoritative.
+     */
+    internal fun listingAsks(listing: Listing, formatter: TenantFormatter): List<SpecView> {
+        fun asked(label: String, amount: Long): SpecView = SpecView(
+            label,
+            OfferRules.price(Money(amount, listing.currencyCode, listing.pricePeriodicityType), formatter),
+        )
+        if (FindPropertyRules.isSale(listing.listingType)) {
+            return listOfNotNull(listing.price.takeIf { it > 0 }?.let { asked("Prix demandé", it) })
+        }
+        return listOfNotNull(
+            listing.price.takeIf { it > 0 }?.let { asked("Loyer demandé", it) },
+            listing.advanceRent?.let { SpecView("Avance demandée", if (it > 0) "$it mois" else "Pas d'avance") },
+            listing.securityDeposit?.let {
+                SpecView("Caution demandée", if (it > 0) "$it mois" else "Pas de caution")
+            },
+            listing.leaseTerm?.let { SpecView("Durée du bail demandée", "$it mois") },
         )
     }
 
