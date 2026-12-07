@@ -18,15 +18,16 @@
   "end" is the cancel form open without JS ("cancel" or null), "form" its values (MandateEndForm)
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
   "outcome", worded by MandateController).
-  "matchSection" is a signed search's Biens correspondants (MatchSectionView), null for any other mandate; its cards
-  are grouped by what the agent does next (small group headings with their count), the visit the client asked for sits
-  inside its match's card, the section's outcomes line counts the refused and unanswered ones; "dismissing" the id of
-  the match whose dismiss confirmation is open without JS; "matchOutcomeText" / "matchOutcomeStyle" the outcome of
-  MatchController's last action (flash attribute "match").
-  "offerSection" is the same signed search's Offres thread (MandateOfferSectionView), before its matches, null for any
-  other mandate and "unavailable" when the offers can't be read (the match cards are then not rendered);
-  "matchOffers" maps an accepted match's id to its newest offer (MatchOfferCardView, "open" or closed); "offerOutcomeText" /
-  "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted").
+  "matchSection" is a tracked signed search's Suivi des biens (MatchSectionView), null for any other mandate; its
+  cards are grouped by whose turn it is (the summary line counts each group, the group headings carry only their
+  label), the visit the client asked for sits inside its match's card, the section's outcomes line counts the refused
+  and unanswered ones; "dismissing" the id of the match whose dismiss confirmation is open without JS;
+  "matchOutcomeText" / "matchOutcomeStyle" the outcome of MatchController's last action (flash attribute "match").
+  There is no separate Offres thread for a search: "matchOffers" maps an accepted match's id to its newest offer
+  (MatchOfferCardView: number, compact price, relevant date, badge, "open" or closed), shown on the card itself, and
+  the section says the offers are unavailable when they can't be read (the cards then render without offer lines);
+  "offerOutcomeText" / "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted") is
+  shown in this section.
   "listingProposals" is a landlord's published listing's Propositions et visites (ProposalsView), null for a search or
   before the listing is published: one card per client, grouped the same way, the visit they asked for inside the card,
   the refused clients only counted by its outcomes line.
@@ -465,16 +466,10 @@
                     <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) && p.outcomes == null}"
                        data-proposals-empty>
                         Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
-                        signées, il apparaît dans ses <em>Biens correspondants</em>, d'où vous l'envoyez au client.
+                        signées, il apparaît dans son <em>Suivi des biens</em>, d'où vous l'envoyez au client.
                     </p>
                 </section>
 
-                <!--
-                    The Offres thread of a signed search (#514), before its Biens correspondants: the offers made to the
-                    client, newest first, each opening its offer. The section has no action of its own (an offer starts
-                    from the accepted match's card); "offerSection" is null on any other mandate, and its "unavailable"
-                    hides the match cards below, since their offer box comes from the same offer read.
-                -->
                 <!--/*
                     #516: a LISTING mandate's *Offres reçues* thread, before its proposals. "receivedOfferSection" is
                     null on any other mandate, unavailable when the offers can't be read (never "Aucune offre").
@@ -484,22 +479,42 @@
                 </th:block>
 
                 <!--
-                    Biens correspondants: a signed search's matches (MatchSectionView), only for an APPROVED SEARCH
-                    mandate. The cards are grouped by what the agent does next, the visit the client asked for sits in
-                    its match's card, and the outcomes line counts the refused and unanswered ones. Each ACTIVE or
+                    Suivi des biens (#557): a tracked signed search's matches (MatchSectionView), APPROVED or
+                    UNDER_OFFER. The cards are grouped by whose turn it is, with one summary line of the group counts;
+                    the visit the client asked for sits in its match's card, each accepted match carries its offer
+                    line, and the outcomes line counts the refused and unanswered ones. Each ACTIVE, SHORTLISTED or
                     EXPIRED one can be sent to the client (POST …/matches/{id}/propose) or set aside, after a
                     confirmation opened without JS by GET /mandates/{id}?dismiss={matchId} ("dismissing"). Envoyer is
-                    secondary while a visit waits for an answer. The prototype's Retenir and "Envoyer les N biens
-                    retenus" have no server support here.
+                    secondary while a visit waits for an answer. The prototype's Retenir action and "Envoyer les N
+                    biens retenus" have no server support here. The section keeps id "matches-title" for existing
+                    links.
                 -->
                 <section class="home-section" aria-labelledby="matches-title"
                          th:if="${matchSection != null}"
                          th:with="ms=${matchSection}" data-matches-section>
                     <div class="matches__head">
-                        <h2 id="matches-title">Biens correspondants</h2>
+                        <h2 id="matches-title">Suivi des biens</h2>
                     </div>
-                    <p class="matches__intro" data-matches-intro>Les biens qui correspondent à la recherche du client, les vôtres comme ceux
-                        publiés par d'autres agents. Envoyez-les-lui ou écartez-les.</p>
+
+                    <div class="alert alert--warning" th:if="${ms.offersUnavailable}" data-offers-unavailable>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
+                        </div>
+                    </div>
+
+                    <p class="matches__intro" data-matches-summary th:if="${!#strings.isEmpty(ms.summary)}"
+                       th:text="${ms.summary}">Nouveaux · Retenus (2) · À confirmer (1) · À faire (3) · En attente (1) · Sous offre (1)</p>
+
+                    <div th:if="${offerOutcomeText}" th:class="|alert alert--${offerOutcomeStyle}|" tabindex="-1"
+                         th:attr="role=${offerOutcomeStyle == 'error'} ? 'alert' : 'status'" data-offer-flash>
+                        <th:block th:if="${offerOutcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
+                        <th:block th:if="${offerOutcomeStyle == 'warning'}"><svg th:replace="~{fragments/icon :: warning}"></svg></th:block>
+                        <th:block th:if="${offerOutcomeStyle == 'error'}"><svg th:replace="~{fragments/icon :: close}"></svg></th:block>
+                        <p th:text="${offerOutcomeText}" data-offer-flash-text>Brouillon supprimé. Le bien peut de nouveau recevoir une offre.</p>
+                    </div>
 
                     <div class="alert alert--warning" th:if="${ms.visitsUnavailable and !ms.unavailable}" data-visits-unavailable>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -526,8 +541,7 @@
                         -->
                         <div data-match-list th:if="${!#lists.isEmpty(ms.matches)}">
                             <th:block th:each="group : ${ms.groups}">
-                                <p class="assignments__group-title"
-                                   th:text="|${group.label} (${#lists.size(group.matches)})|">À confirmer (1)</p>
+                                <h3 class="matches__group-title" th:text="${group.label}">Nouveaux · Retenus</h3>
                                 <ul class="assignments">
                                     <li class="assignment match" th:each="match : ${group.matches}"
                                         th:id="|match-${match.id}|" data-match
@@ -593,17 +607,18 @@
                                                    th:attr="aria-label=|Planifier une visite pour ${match.title} · annonce n° ${match.listingId}|">Planifier une visite</a>
                                             </div>
                                             <!--
-                                                #514: the offer of an accepted match, in the grey box of the approved
-                                                prototype. Its newest offer shows its linked number ("Offre n° OFF-…")
-                                                and its badge; with none, "Aucune offre" and "Faire une offre" open the
+                                                #514, #557: the offer of an accepted match, in the grey box of the approved
+                                                prototype. Its newest offer shows its linked number ("Offre n° OFF-…"), its
+                                                compact price and relevant date, and its badge; with none, "Aucune offre" and "Faire une offre" open the
                                                 form with this match preselected. #515: an open offer (draft, awaiting
                                                 the client, signed) holds the property, no action; a closed one
                                                 (refused, expired, withdrawn) keeps its number and badge and offers
-                                                "Faire une offre" again. A non-accepted match has no box.
+                                                "Faire une offre" again. A non-accepted match has no box, and none
+                                                shows while the offers can't be read: an error is not "Aucune offre".
                                                 #541: the empty box leads with the same decorative offer icon as the
                                                 filled line, "Aucune offre" and "Faire une offre" unchanged.
                                             -->
-                                            <div class="match__offer" th:if="${match.accepted}"
+                                            <div class="match__offer" th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
                                                 <div class="match__offer-box">
                                                     <p class="match__offer-line" th:if="${offer != null}"
@@ -612,6 +627,8 @@
                                                         <a class="match__offer-link" th:href="@{${offer.href}}"
                                                            data-match-offer-link>Offre n° <span
                                                                 th:text="${offer.number}">OFF-2026-000042</span></a>
+                                                         <span><strong data-match-offer-price th:text="${offer.price}">235K FCFA / mois</strong><span
+                                                                 data-match-offer-date th:if="${!#strings.isEmpty(offer.date)}" th:text="| · ${offer.date}|"> · modifiée le 09 déc. 2026</span></span>
                                                         <span th:class="|status-tag status-tag--${offer.tag.style}|"
                                                               th:text="${offer.tag.label}" data-match-offer-tag>Brouillon</span>
                                                     </p>

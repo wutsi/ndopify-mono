@@ -1522,8 +1522,8 @@ class MandateTemplateTest {
         assertEquals("1 visite à confirmer · 47 h — Appartement · 3 chambres · annonce n° 3012", pending.text())
         assertEquals("#match-9001", pending.attr("href"))
 
-        assertEquals("À confirmer (1)", page.selectFirst("[data-matches-section] .assignments__group-title")?.text())
-        assertTrue(page.select("[data-matches-section] .assignments__group-title").all { it.text().contains("(") })
+        assertEquals("À confirmer", page.selectFirst("[data-matches-section] .matches__group-title")?.text())
+        assertTrue(page.select("[data-matches-section] .matches__group-title").all { !it.text().contains("(") })
         assertEquals("1 refusé · 1 sans réponse", page.selectFirst("[data-match-outcomes]")?.text())
         assertNull(page.selectFirst("section[data-mandate-visits]"))
         assertNull(page.selectFirst("[data-match-in-visit]"))
@@ -1548,7 +1548,11 @@ class MandateTemplateTest {
         assertEquals("Voir la visite", card.selectFirst("[data-visit-link]")?.text())
         assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--secondary"))
         assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--compact"))
-        assertEquals("Visites à venir (1)", page.selectFirst("[data-matches-section] .assignments__group-title")?.text())
+        // The confirmed visit waits in En attente (after the expired match's À faire).
+        assertEquals(
+            listOf("À faire", "En attente"),
+            page.select("[data-matches-section] .matches__group-title").map { it.text() },
+        )
         assertNull(page.selectFirst("[data-mandate-pending-visit]"))
     }
 
@@ -1833,16 +1837,19 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `matches intro covers other agents' listings`() {
+    fun `the section is Suivi des biens without an intro paragraph`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
 
         val page = render(APPROVED)
 
+        val section = page.selectFirst("[data-matches-section]")!!
+        assertEquals("Suivi des biens", section.selectFirst("#matches-title")?.text())
+        assertNull(section.selectFirst("[data-matches-intro]"))
         assertEquals(
-            "Les biens qui correspondent à la recherche du client, les vôtres comme ceux publiés par d'autres " +
-                "agents. Envoyez-les-lui ou écartez-les.",
-            page.selectFirst("[data-matches-intro]")?.text(),
+            "Nouveaux · Retenus (1)",
+            section.selectFirst("[data-matches-summary]")?.text()?.replace('\u00a0', ' '),
         )
+        assertTrue(section.select(".matches__group-title").all { !it.text().contains("(") })
     }
 
     @Test
@@ -1863,7 +1870,7 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("section[data-matches-section]")!!
         assertEquals("matches-title", section.attr("aria-labelledby"))
-        assertEquals("Biens correspondants", section.selectFirst("#matches-title")?.text())
+        assertEquals("Suivi des biens", section.selectFirst("#matches-title")?.text())
         val cards = section.select("[data-match]")
         assertEquals(listOf("9001", "9003"), cards.map { it.attr("data-match-id") })
 
@@ -2083,71 +2090,25 @@ class MandateTemplateTest {
     private fun plain(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')
 
     @Test
-    fun `shows the Offres section on an approved search only`() {
-        assertEquals("Offres", render(APPROVED).selectFirst("[data-offers-section] h2")?.text())
+    fun `an approved search has no Offres section, only Suivi des biens`() {
+        val page = render(APPROVED)
+
+        assertNull(page.selectFirst("[data-offers-section]"))
+        assertEquals("Suivi des biens", page.selectFirst("[data-matches-section] #matches-title")?.text())
         assertNull(render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-offers-section]"))
         assertNull(render(MANDATE).selectFirst("[data-offers-section]"))
     }
 
     @Test
-    fun `thread lists the offers newest first`() {
-        withMatches(
-            MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED),
-            MatchFixtures.MATCH_B.copy(mandateId = 201, status = MatchStatus.ACCEPTED),
-        )
-        doReturn(
-            listOf(
-                offerSummary(),
-                offerSummary(
-                    id = 8001,
-                    number = "OFF-2026-000039",
-                    matchId = 9003,
-                    listingId = 3041,
-                    createdAt = date("2026-12-08T09:00:00Z"),
-                ),
-            ),
-        ).whenever(offerClient).search(201L)
-
-        val page = render(APPROVED)
-        val rows = page.select("[data-offers-section] .offer-row")
-
-        assertEquals(2, rows.size)
-        // #535: each row is a plain list item of the offers list, a bordered card.
-        assertEquals(2, page.select("[data-offers-list] > li.offer-row").size)
-        assertTrue(rows.all { it.hasClass("offer-row") })
-        assertEquals("Offre n° OFF-2026-000042 · 235K FCFA / mois", plain(rows[0].selectFirst(".offer-row__title a")))
-        assertEquals("Brouillon", plain(rows[0].selectFirst(".status-tag")))
-        assertTrue(rows[0].selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
-        assertEquals("Créée le 09 déc. 2026 · à finir ou à supprimer", plain(rows[0].selectFirst(".offer-row__facts")))
-        assertEquals("Appartement · 3 chambres · Bonapriso, Douala · annonce n° 3012", plain(rows[0].selectFirst(".offer-row__context")))
-        assertTrue(rows[0].selectFirst(".offer-row__title a")!!.hasAttr("data-offer-link"))
-        assertTrue(rows[0].selectFirst(".offer-row__context a")!!.hasAttr("data-offer-listing"))
-        assertEquals("/listings/3012", rows[0].selectFirst(".offer-row__context a")?.attr("href"))
-        assertEquals("/offers/8002", rows[0].selectFirst(".offer-row__title a")?.attr("href"))
-        assertEquals("Offre n° OFF-2026-000039 · 235K FCFA / mois", plain(rows[1].selectFirst(".offer-row__title a")))
-    }
-
-    @Test
-    fun `the Offres and Biens correspondants intros share the hint-size classes`() {
+    fun `an accepted offer's line carries its number, price, date and badge`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
-        doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
+        doReturn(listOf(offerSummary(status = OfferStatus.WITH_OWNER))).whenever(offerClient).search(201L)
 
-        val page = render(APPROVED)
-
-        val offersIntro = page.selectFirst("[data-offers-intro]")!!
-        assertEquals("offers__intro", offersIntro.className())
-        assertEquals(
-            "Les offres faites à votre client, de la plus récente à la plus ancienne. Un brouillon reste modifiable " +
-                "et supprimable jusqu'à son envoi.",
-            plain(offersIntro),
-        )
-        val matchesIntro = page.selectFirst("[data-matches-intro]")!!
-        assertEquals("matches__intro", matchesIntro.className())
-        assertEquals(
-            "Les biens qui correspondent à la recherche du client, les vôtres comme ceux publiés par d'autres " +
-                "agents. Envoyez-les-lui ou écartez-les.",
-            plain(matchesIntro),
-        )
+        val line = render(APPROVED).selectFirst("[data-match-offer-line]")!!
+        assertEquals("Offre n° OFF-2026-000042", plain(line.selectFirst("[data-match-offer-link]")))
+        assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
+        assertEquals("· modifiée le 09 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
+        assertEquals("Chez le propriétaire", plain(line.selectFirst("[data-match-offer-tag]")))
     }
 
     @Test
@@ -2158,7 +2119,7 @@ class MandateTemplateTest {
         val line = render(APPROVED).selectFirst("[data-match-offer-line]")!!
         val children = line.children()
 
-        assertEquals(3, children.size)
+        assertEquals(4, children.size)
         val icon = children[0]
         assertEquals("span", icon.tagName())
         assertTrue(icon.hasClass("match__offer-icon"))
@@ -2173,8 +2134,10 @@ class MandateTemplateTest {
         assertTrue(link.hasAttr("data-match-offer-link"))
         assertEquals("Offre n° OFF-2026-000042", plain(link))
         assertNull(link.selectFirst("svg"))
-        assertEquals("Brouillon", plain(children[2]))
-        assertTrue(children[2].hasAttr("data-match-offer-tag"))
+        assertEquals("235K FCFA / mois", plain(children[2].selectFirst("[data-match-offer-price]")))
+        assertEquals("· modifiée le 09 déc. 2026", plain(children[2].selectFirst("[data-match-offer-date]")))
+        assertEquals("Brouillon", plain(children[3]))
+        assertTrue(children[3].hasAttr("data-match-offer-tag"))
     }
 
     @Test
@@ -2196,31 +2159,27 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `offers unavailable is not an empty list and renders no match cards`() {
+    fun `an offers read failure keeps the cards and says the offers are unavailable`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
         doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
 
         val page = render(APPROVED)
 
-        val section = page.selectFirst("[data-offers-section]")!!
-        assertEquals("Offres indisponibles", plain(section.selectFirst("[data-offers-unavailable] .alert__title")))
-        assertTrue(section.text().contains("Les offres de ce mandat ne peuvent pas être lues pour le moment."))
-        assertTrue(section.text().contains("Recharger"))
-        assertNull(section.selectFirst("[data-offers-empty]"))
-        assertNull(page.selectFirst("[data-matches-section]"))
-        assertNull(page.selectFirst("[data-match]"))
+        assertNotNull(page.selectFirst("[data-matches-section] [data-match]"))
+        val warning = page.selectFirst("[data-matches-section] [data-offers-unavailable]")!!
+        assertEquals("Offres indisponibles", plain(warning.selectFirst(".alert__title")))
+        assertTrue(warning.text().contains("Les offres de ce mandat ne peuvent pas être lues pour le moment."))
+        assertTrue(warning.text().contains("Recharger"))
+        assertNull(page.selectFirst("[data-match-offer-line]"))
+        assertNull(page.selectFirst("[data-match-offer]"))
     }
 
     @Test
-    fun `empty state shows no Faire une offre`() {
+    fun `no match shows no Faire une offre`() {
         val page = render(APPROVED)
 
-        val section = page.selectFirst("[data-offers-section]")!!
-        assertEquals(
-            "Aucune offre pour ce mandat. Quand votre client s'intéresse à un bien, faites-lui une offre depuis le " +
-                "bien correspondant qu'il a accepté.",
-            plain(section.selectFirst("[data-offers-empty]")),
-        )
+        val section = page.selectFirst("[data-matches-section]")!!
+        assertNotNull(section.selectFirst("[data-match-empty]"))
         assertFalse(section.text().contains("Faire une offre"))
         assertNull(section.selectFirst("a[href*='/offers/new']"))
     }
@@ -2314,27 +2273,27 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `the thread shows each sent state's badge and a date-only deadline`() {
+    fun `an awaiting offer's line carries its badge and a date-only deadline`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
         doReturn(listOf(offerSummary(status = OfferStatus.AWAITING_BUYER))).whenever(offerClient).search(201L)
 
-        val row = render(APPROVED).selectFirst("[data-offers-section] .offer-row")!!
+        val line = render(APPROVED).selectFirst("[data-match-offer-line]")!!
 
-        assertEquals("Attente client", plain(row.selectFirst(".status-tag")))
-        assertTrue(row.selectFirst(".status-tag")!!.hasClass("status-tag--neutral"))
+        assertEquals("Attente client", plain(line.selectFirst("[data-match-offer-tag]")))
+        assertTrue(line.selectFirst("[data-match-offer-tag]")!!.hasClass("status-tag--neutral"))
         assertEquals(
-            "Envoyée le 09 déc. 2026 · à signer avant le 16 déc. 2026",
-            plain(row.selectFirst(".offer-row__facts")),
+            "· à signer avant le 16 déc. 2026",
+            plain(line.selectFirst("[data-match-offer-date]")),
         )
     }
 
     @Test
-    fun `the deleted flash sits in the Offres section`() {
+    fun `the deleted flash sits in the Suivi des biens section`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
 
         val page = render(get("/mandates/201").flashAttr(MandateController.OFFER_DELETED, 8002L))
 
-        val flash = page.selectFirst("[data-offers-section] [data-offer-flash]")!!
+        val flash = page.selectFirst("[data-matches-section] [data-offer-flash]")!!
         assertEquals(
             "Brouillon supprimé. Le bien peut de nouveau recevoir une offre.",
             plain(flash.selectFirst("[data-offer-flash-text]")),
@@ -2965,7 +2924,7 @@ class MandateTemplateTest {
     private fun listingMandate() = APPROVED.copy(mandateType = MandateType.LISTING)
 
     @Test
-    fun `a listing mandate shows Offres recues, a search keeps Offres`() {
+    fun `a listing mandate shows Offres recues, a search has no Offres section`() {
         publishedListing()
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
 
@@ -3058,8 +3017,10 @@ class MandateTemplateTest {
 
         val page = render(get("/mandates/201"))
 
-        assertNull(page.selectFirst("[data-matches-section]"))
-        assertFalse(page.text().contains("Faire une offre"))
+        // #557: the Suivi des biens section is shown, but no card offers a new offer.
+        val section = page.selectFirst("[data-matches-section]")!!
+        assertEquals("À faire", section.select(".matches__group-title").single().text())
+        assertFalse(section.text().contains("Faire une offre"))
         assertFalse(page.text().contains("Faire une nouvelle offre"))
     }
 
