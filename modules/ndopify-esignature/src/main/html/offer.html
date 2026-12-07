@@ -299,7 +299,14 @@
                 </div>
                 <form class="form offer-ending__form" novalidate aria-labelledby="buyer-refuse-title">
                     <h2 class="mandate-panel__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>Votre agent en sera prévenu et l'offre s'arrêtera là, sans retour possible.</p>
+                    <p>Votre agent en sera prévenu.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Sans retour possible</p>
+                            <p>L'offre s'arrêtera là.</p>
+                        </div>
+                    </div>
                     <div class="field">
                         <label class="field__label" for="buyerRefuseComment">Précisions
                             <span class="field__optional">(facultatif)</span></label>
@@ -522,6 +529,13 @@
                     <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
                         n'acceptera plus d'offres.</p>
                     <p>L'agent de l'acheteur en sera prévenu.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Décision définitive</p>
+                            <p>Une fois approuvée, l'offre ne pourra plus être refusée.</p>
+                        </div>
+                    </div>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
                         <a class="btn btn--primary" href="offer.html?state=owner-approved">Approuver
@@ -563,7 +577,14 @@
                 </div>
                 <form class="form offer-ending__form" novalidate aria-labelledby="owner-refuse-title">
                     <h2 class="mandate-panel__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>L'agent de l'acheteur en sera prévenu ; l'offre s'arrête là.</p>
+                    <p>L'agent de l'acheteur en sera prévenu.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Sans retour possible</p>
+                            <p>L'offre s'arrêtera là.</p>
+                        </div>
+                    </div>
                     <fieldset class="choices">
                         <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                         <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
