@@ -229,6 +229,15 @@
     margin-inline-start: auto;
 }
 
+/* #557: on a phone the action drops under the offer line, right-aligned; from 640 px it shares the line. The
+   .match__offer-box already wraps; the line takes the full width and the auto start margin pushes the button right. */
+@media (max-width: 639.98px) {
+    .match__offer-line,
+    .match__offer-none {
+        flex: 1 1 100%;
+    }
+}
+
 /* ---------- The mandate's "Offres" section (search roll-up and listing receipts) ---------- */
 
 /* #535: the Offres and Biens correspondants intros take the Documents intro's hint size. */

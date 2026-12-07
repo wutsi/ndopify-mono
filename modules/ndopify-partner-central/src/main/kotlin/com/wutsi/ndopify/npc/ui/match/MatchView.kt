@@ -9,7 +9,7 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 /** One line of "Pourquoi ce bien ?": a partial score in words, [full] when the listing fully meets that criterion. */
 data class FitLine(val full: Boolean, val text: String)
 
-/** A listing matched to the mandate, as a card of *Biens correspondants*. */
+/** A listing matched to the mandate, as a card of *Suivi des biens*. */
 data class MatchView(
     val id: Long,
     val listingId: Long,
@@ -45,19 +45,25 @@ data class MatchView(
 )
 
 /**
- * The *Biens correspondants* section: the cards grouped by what the agent does next ([groups]), the refused and
- * unanswered ones only counted ([outcomes]), how many were set aside, and [unavailable] when the matches or their
- * listings couldn't be read. [visitsUnavailable] leaves every card without its visit block.
+ * The *Suivi des biens* section: the cards grouped by whose turn it is ([groups]), the refused and unanswered ones
+ * only counted ([outcomes]), how many were set aside, and [unavailable] when the matches or their listings couldn't
+ * be read. [visitsUnavailable] leaves every card without its visit block; [offersUnavailable] leaves them without
+ * their offer lines.
  */
 data class MatchSectionView(
     val matches: List<MatchView> = emptyList(),
     val dismissed: Int = 0,
     val unavailable: Boolean = false,
     val visitsUnavailable: Boolean = false,
+    val offersUnavailable: Boolean = false,
     val outcomes: String? = null,
 ) {
     val groups: List<MatchGroupView>
         get() = matches.groupBy { it.group }.map { MatchGroupView(it.key.label, it.value) }
+
+    /** One line of each non-empty group's count, in group order: "Nouveaux · Retenus (2) · À confirmer (1)". */
+    val summary: String
+        get() = groups.joinToString(" · ") { "${it.label} (${it.matches.size})" }
 
     /** Envoyer is primary only while no visit waits for an answer. */
     val hasPendingVisit: Boolean

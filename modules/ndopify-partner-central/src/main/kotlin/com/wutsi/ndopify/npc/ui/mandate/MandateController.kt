@@ -42,7 +42,6 @@ import com.wutsi.ndopify.npc.ui.match.MatchController
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
-import com.wutsi.ndopify.npc.ui.offer.MandateOfferViews
 import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
 import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferViews
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
@@ -100,18 +99,19 @@ import java.time.ZoneOffset
  * grouped by what the agent does next, the visit they asked for inside that card. The refused clients are only counted
  * by the section's outcomes line. Another agent's client is neither named nor linked.
  *
- * A signed search ([MatchRules.matched]) shows the listings matched to it, *Biens correspondants* ([MatchViews]): its
+ * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des biens* ([MatchViews]): its
  * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"). Their
  * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
  * Each match's client may have asked for a visit: it sits in that match's card and orders the groups, and the one
  * visit to confirm is repeated at the top of the approved panel ([PendingVisit]). The visits are another secondary
  * read: failing, they leave the section's "visits unavailable" and hide no match. Past visits aren't shown.
  *
- * The same signed search shows its *Offres* thread ([MandateOfferViews]) before the matches, and each accepted match's
- * card carries its offer ([MatchOfferViews]). The offers are one secondary read: failing, the thread says it is
- * unavailable and the match cards are not rendered at all, since their offer box comes from the same read. A LISTING
- * mandate shows the *Offres reçues* it received instead ([ReceivedOfferViews], #516), and an UNDER_OFFER mandate names
- * the accepted offer and its two answer dates; a search parked under offer has no match cards, so no new offer.
+ * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
+ * search. The offers are one secondary read: failing, the cards render without their offer lines and the section
+ * says the offers are unavailable ([MatchSectionView.offersUnavailable]), never "Aucune offre". A LISTING mandate
+ * shows the *Offres reçues* it received instead ([ReceivedOfferViews], #516), and an UNDER_OFFER mandate names the
+ * accepted offer and its two answer dates; a search parked under offer keeps its *Suivi des biens* — its accepted
+ * offer's card under *Sous offre* — but offers no new offer anywhere.
  *
  * Out of scope for now (and not checked by ndopify-server either): that the mandate is the signed-in agent's.
  */
@@ -406,18 +406,21 @@ class MandateController(
         } else {
             null
         }
+        // The page follows a signed search while active or under offer (#557); [matched] stays for the activity line
+        // and, in the offer flow, for creating an offer.
         val matched = MatchRules.matched(mandate)
-        val matches = if (matched) matches(mandate) else null
-        val visits = if (matched) mandateVisits(agent, mandate) else null
+        val tracked = MatchRules.tracked(mandate)
+        val matches = if (tracked) matches(mandate) else null
+        val visits = if (tracked) mandateVisits(agent, mandate) else null
         val visitListings = visits
             ?.filter { VisitRules.isOpen(VisitRules.asVisit(it), now) }
             ?.let { loadVisitListings(mandate, it) }
         val visitAgents = VisitAgents.ofVisits(agentClient, parallel, agent, visits, visitListings)
-        val visitStats = if (matched) VisitStats.of(visits, now) else null
+        val visitStats = if (tracked) VisitStats.of(visits, now) else null
         val listings = matches?.let { listings(mandate, it) }
-        // The mandate's Offres thread, in one secondary read. Failing, the section says so and the match cards, whose
-        // offer box comes from the same read, are not rendered: an error is not "Aucune offre". A search parked under
-        // offer keeps its thread (to name the accepted offer), a listing mandate reads the offers it received.
+        // The search's offers, in one secondary read: each accepted match's card carries its newest. Failing, the
+        // cards render without their offer lines and the section says the offers are unavailable: an error is not
+        // "Aucune offre". A listing mandate reads the offers it received instead.
         val searchThread = mandate.mandateType == MandateType.SEARCH &&
             mandate.status in setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER)
         val offers = if (searchThread) {
@@ -463,15 +466,6 @@ class MandateController(
         )
         val view = view(mandate, locations, coBrokerage, listing?.publishedAt != null, acceptedOffer)
         model.addAttribute("mandate", view)
-        // Null on a mandate that isn't a signed search: the template then renders no Offres section at all.
-        model.addAttribute(
-            "offerSection",
-            if (searchThread) {
-                MandateOfferViews.section(mandate, offers, listings.orEmpty(), locations, formatter())
-            } else {
-                null
-            },
-        )
         model.addAttribute(
             "receivedOfferSection",
             if (mandate.mandateType == MandateType.LISTING && mandate.status in RECEIVED_SHOWN) {
@@ -486,16 +480,19 @@ class MandateController(
                 null
             },
         )
-        model.addAttribute(
-            "matchOffers",
-            MatchOfferViews.byMatch(offers.orEmpty(), reoffer = mandate.status == MandateStatus.APPROVED),
+        // Built once: the match cards' offer lines, and (through [MatchViews.section]) whose turn each card is.
+        val matchOffers = MatchOfferViews.byMatch(
+            offers.orEmpty(),
+            formatter(),
+            reoffer = mandate.status == MandateStatus.APPROVED,
         )
+        model.addAttribute("matchOffers", matchOffers)
         model.addAttribute(
             "searchStats",
             if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats, offers?.size) } else null,
         )
         var pendingVisit: PendingVisitView? = null
-        if (matched) {
+        if (tracked) {
             val formatter = formatter()
             val cards = VisitCards.of(
                 visits,
@@ -521,7 +518,8 @@ class MandateController(
                 formatter,
                 matchAgents,
                 coBrokerageOffers,
-            ).copy(visitsUnavailable = cards.unavailable)
+                offers = matchOffers,
+            ).copy(visitsUnavailable = cards.unavailable, offersUnavailable = offers == null)
             model.addAttribute("matchSection", section)
             model.addAttribute("dismissing", dismissing(section, dismiss))
             pendingVisit = PendingVisit.of(

@@ -122,18 +122,20 @@
         the bottom of the page, since they're rare and final. #489: Fermer has left this page — a mandate closes only
         on an accepted offer, when its owner approves it (see the #489 note above); mandate/close.html stays as the
         legacy closure's record. Annuler keeps its one form and its reason.
-      - Biens correspondants (Actif, a client's SEARCH mandate only): the listings of the agent's inventory that the
-        matcher found for the search (GET /v1/matches?mandate-id=), best score first, as compact cards for phones:
-        its title opens the listing's page (listing.html?id=) in a new tab, then one line of facts (score,
-        neighbourhood, rent in thousands and in bold, "245K FCFA / mois", availability). Each one is sent to the client
-        (Envoyer: the listing's link by e-mail), kept to send later (Retenir), or set aside (Écarter, after
-        a confirmation: never proposed again for this mandate). Two kept or more: "Envoyer les N biens retenus".
-        A sent one shows the client's answer on the public portal (ndopify-web's proposition.html): interested,
-        a visit asked (an icon for on site or by video, then day and time), or none yet ("En attente"). The cards are
-        grouped by what the agent must do: "À confirmer", "Visites à venir", "Intéressés", "Nouveaux", "Envoyés,
-        en attente", "Sans réponse". One the client refused isn't shown; the section's small outcomes line counts it
-        and the unanswered ("1 refusé · 1 sans réponse"). The search's activity ("6 biens · 3 intéressés · 3 visites")
-        is in the approved panel, where the agent follows the mandate, not in the section.
+      - Suivi des biens (#557, Actif, a client's SEARCH mandate only): the listings of the agent's inventory that the
+        matcher found for the search (GET /v1/matches?mandate-id=), best score first within each group, as compact
+        cards for phones: its title opens the listing's page (listing.html?id=) in a new tab, then one line of facts
+        (score, neighbourhood, rent in thousands and in bold, "245K FCFA / mois", availability). Each new or kept one
+        is sent to the client (Envoyer: the listing's link by e-mail) or set aside (Écarter, after a confirmation:
+        never proposed again for this mandate); no Retenir action and no group send. A sent one shows the client's
+        answer on the public portal (ndopify-web's proposition.html): interested, a visit asked (an icon for on site
+        or by video, then day and time), or none yet ("En attente"). The cards are grouped by whose turn it is:
+        "Nouveaux · Retenus", "À confirmer", "À faire", "En attente", "Sous offre", with one summary line of the
+        group counts and headings carrying only the label. Each accepted match keeps its visit line and its offer
+        line (linked number, compact price, relevant date, badge). One the client refused isn't shown; the section's
+        small outcomes line counts it and the unanswered ("1 refusé · 1 sans réponse"). The search's activity
+        ("6 biens · 3 intéressés · 3 visites") is in the approved panel, where the agent follows the mandate, not
+        in the section.
         The one urgent visit is repeated at the top of the approved panel ("1 visite à confirmer · 8 h — Sandrine
         Eboa"), a link down to its card; while a visit is pending, Envoyer is secondary and only the visit CTAs are
         primary.
@@ -155,7 +157,7 @@
         e-mailed the date, the address and its code, and the property's card carries the confirmed visit. No message
         to the agent: it booked it. The contact block no longer carries the action.
         PROTOTYPE: 204 has accepted matches without a visit (9008, also 9011); booking one on mandate/visit.html
-        moves that card to "Visites à venir" and the mandate page confirms it. A missing or unknown ?match= falls
+        moves that card's group to "En attente" and the mandate page confirms it. A missing or unknown ?match= falls
         back to the first accepted property.
         PROTOTYPE: visit.js's visits 7001 (match 9001), 7004 (match 9004) and 7019 (match 9006, in video), as changed
         on visit.html.
@@ -622,12 +624,12 @@
                 </section>
 
                 <!--
-                    #486 / #487: one **Offres** section for the mandate, above Biens correspondants. On a search
-                    mandate it is the roll-up of the offers of this page's matches (A's side, shipped by #486); on a
-                    listing mandate it is the offers received on the listing, from SUBMITTED onwards — never a draft, a
-                    pending buyer or a buyer's refusal — absorbed from the old #487 section. Newest first; each row
-                    links the offer number and its price to the offer page. ?offers=none shows the empty state,
-                    ?offers=unavailable the failed read (an error is not an empty list).
+                    #486 / #487, #557: one **Offres** section for a LISTING mandate, above its proposals: the offers
+                    received on the listing, from SUBMITTED onwards — never a draft, a pending buyer or a buyer's
+                    refusal — absorbed from the old #487 section. Newest first; each row links the offer number and
+                    its price to the offer page. ?offers=none shows the empty state, ?offers=unavailable the failed
+                    read (an error is not an empty list). A SEARCH mandate renders no section here (#557): each
+                    accepted match's card in Suivi des biens carries its offer line instead.
                 -->
                 <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
                     <h2 id="offers-title" data-offers-title>Offres</h2>
@@ -653,11 +655,17 @@
 
                 <section class="home-section" aria-labelledby="matches-title" hidden data-matches-section>
                     <div class="matches__head">
-                        <h2 id="matches-title">Biens correspondants</h2>
-                        <button type="button" class="btn btn--primary" hidden data-match-send-kept></button>
+                        <h2 id="matches-title">Suivi des biens</h2>
                     </div>
-                    <p class="matches__intro">Les biens de vos annonces publiées qui correspondent à la recherche du
-                        client.</p>
+                    <div class="alert alert--warning" hidden data-offers-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de ce mandat ne peuvent pas être lues pour le moment.</p>
+                            <p><a href="mandate.html">Recharger</a></p>
+                        </div>
+                    </div>
+                    <p class="matches__intro" data-matches-summary hidden></p>
 
                     <div class="alert alert--success" role="status" hidden data-match-flash>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -770,9 +778,8 @@
                                         <p class="match__offer-line" data-match-offer-line hidden>
                                             <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
                                             <a class="match__offer-link" data-match-offer-link></a>
+                                            <span><strong data-match-offer-price></strong><span data-match-offer-date hidden></span></span>
                                             <span class="status-tag" data-match-offer-tag hidden></span>
-                                            <!-- #519: the fall-through's declaration date, after the Sans suite pill. -->
-                                            <span data-match-offer-date hidden></span>
                                         </p>
                                         <p class="match__offer-none" data-match-offer-none hidden>
                                             <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
@@ -790,7 +797,6 @@
                                 </details>
                                 <div class="assignment__actions match__actions" data-match-actions>
                                     <button type="button" class="btn btn--primary" data-match-send>Envoyer<span class="visually-hidden"> au client</span></button>
-                                    <button type="button" class="btn btn--outline" data-match-keep>Retenir</button>
                                     <button type="button" class="btn btn--outline" data-match-dismiss>Écarter</button>
                                 </div>
                                 <div class="alert alert--warning assignment__confirm" hidden data-match-confirm>

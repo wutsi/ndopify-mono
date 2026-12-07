@@ -83,7 +83,7 @@ import java.util.Date
  * (`OFFER_NOT_WITHDRAWABLE`). A 403 / 404 goes back to the page, which says it; anything else is `error`. `GET /mandates/{id}/offers/{offerId}/edit` pre-fills the form from the offer and keeps the
  * property read-only; `POST /mandates/{id}/offers/{offerId}` updates it, re-rendering the answers on a 409
  * `OFFER_VERSION_CONFLICT`, and going back to the mandate (`changed`) when the offer or its match moved on. `POST
- * /offers/{id}/delete` deletes it and returns to the mandate's *Offres* thread with the `offerDeleted` flash.
+ * /offers/{id}/delete` deletes it and returns to the mandate's *Suivi des biens* section with the `offerDeleted` flash.
  *
  * #520: an accepted offer whose search mandate is under offer offers the close (`GET /offers/{id}?close=1` opens the
  * server-rendered confirmation, never a JavaScript confirm()); `POST /offers/{id}/close` posts the version and comes
