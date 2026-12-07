@@ -129,15 +129,11 @@ class CheckAgentsTest(unittest.TestCase):
     def test_board_label_not_in_the_profile(self):
         self.write(
             "docs/agentic-workflow.md",
-            DOCS + "\n## The board\n\n| Status | Who | What |\n| --- | --- | --- |\n| In revieww | developer | open |\n",
+            DOCS.replace("| Ready | analyst | enriched |", "| In revieww | developer | open |"),
         )
         self.assertTrue(any("In revieww" in f for f in self.findings()))
 
     def test_board_label_in_the_profile(self):
-        self.write(
-            "docs/agentic-workflow.md",
-            DOCS + "\n## The board\n\n| Status | Who | What |\n| --- | --- | --- |\n| Ready | analyst | enriched |\n",
-        )
         self.assertEqual([], self.findings())
 
     def test_board_value_missing_from_the_docs(self):
@@ -150,17 +146,21 @@ class CheckAgentsTest(unittest.TestCase):
 
     def test_next_mode_without_a_handler(self):
         self.write(".claude/skills/story/SKILL.md", "# story\n\n| `review <pr>` | reviewer |\n")
-        self.write(".claude/agents/x.md", AGENT + "\nNEXT: ship <id>\n")
-        self.assertTrue(any("NEXT 'ship' is not handled" in f for f in self.findings()))
+        self.write(".claude/agents/x.md", AGENT + "\nNEXT: implement <id>\n")
+        self.assertTrue(any("NEXT 'implement' is not handled" in f for f in self.findings()))
 
     def test_next_mode_handled(self):
-        self.write(".claude/skills/story/SKILL.md", "# story\n\n| `ship <id>` | developer → reviewer |\n")
-        self.write(".claude/agents/x.md", AGENT + "\nNEXT: ship <id>\n")
+        self.write(".claude/skills/story/SKILL.md", "# story\n\nreviewer `NEXT: implement <id>` → developer\n")
+        self.write(".claude/agents/x.md", AGENT + "\nNEXT: implement <id>\n")
         self.assertEqual([], self.findings())
 
     def test_next_free_form_is_allowed(self):
         self.write(".claude/skills/story/SKILL.md", "# story\n\n| `review <pr>` | reviewer |\n")
         self.write(".claude/agents/x.md", AGENT + "\nNEXT: answer the questions\n")
+        self.assertEqual([], self.findings())
+
+    def test_next_entry_mode_is_not_a_target(self):
+        self.write(".claude/agents/x.md", AGENT + "\nNEXT: ship <id>\n")
         self.assertEqual([], self.findings())
 
     def test_force_deny_rule_is_allowed(self):

@@ -146,8 +146,9 @@ would reasonably expect where the story is silent: the story's silence is not pe
 Check, in this order:
 
 - **Plan soundness** — the plan is the spec the code is held to: does it deliver the story's acceptance criteria, and
-  does it mandate anything the repository rules forbid or a reasonable user would reject? A plan defect is a finding
-  for the user (you cannot edit the plan, and the code must not be bent to it) — never a reason to pass the code.
+  does it mandate anything the repository rules forbid or a reasonable user would reject? A plan defect is not the
+  author's to fix (neither of you may edit the plan): report it as `OUTCOME: gate`, `GATE: question`, naming the plan
+  line, so the user revises it or has it re-groomed — never pass the code, and never bend the code to a bad plan.
 - **Plan alignment** — is every planned behavior present, are deviations justified improvements?
 - **Code quality** — separation of concerns, error handling, edge cases, no duplication that should be shared.
 - **Architecture** — integration with the surrounding code, security, tenancy/authorization, performance.

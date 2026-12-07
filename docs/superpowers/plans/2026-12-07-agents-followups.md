@@ -82,8 +82,9 @@ Before `**Plan alignment**` in §2's checklist, add:
 
 ```markdown
 - **Plan soundness** — the plan is the spec the code is held to: does it deliver the story's acceptance criteria, and
-  does it mandate anything the repository rules forbid or a reasonable user would reject? A plan defect is a finding
-  for the user (you cannot edit the plan, and the code must not be bent to it) — never a reason to pass the code.
+  does it mandate anything the repository rules forbid or a reasonable user would reject? A plan defect is not the
+  author's to fix (neither of you may edit the plan): report it as `OUTCOME: gate`, `GATE: question`, naming the plan
+  line, so the user revises it or has it re-groomed — never pass the code, and never bend the code to a bad plan.
 ```
 
 - [ ] **Step 2: QA failure path**
@@ -91,9 +92,10 @@ Before `**Plan alignment**` in §2's checklist, add:
 In *What you still do yourself*, replace the QA bullet with:
 
 ```markdown
-- run the QA on a story in In Testing and move it to Done once it passes. When it fails, reopen the issue, move the
-  card back to In progress, and run `story implement <story-id>` — the developer resumes on the branch — then review
-  and merge again;
+- run the QA on a story in In Testing and move it to Done once it passes. When it fails, the story is not Done: leave
+  its card in In Testing, file the failure as a new story that cites the original and the failing scenario, and let it
+  go through groom → implement → review → merge. The deployer removed the original's branch and merged its pull
+  request, so a second merge cannot reuse them; when the fix ships, move the original to Done;
 ```
 
 - [ ] **Step 3: Verify and commit**
@@ -175,24 +177,27 @@ git commit -m "fix(agents): settle the handoff and board-label loose ends"
 - [ ] **Step 2: Implement**
 
 ```python
-NEXT_MODES = {"groom", "implement", "review", "merge", "ship"}
-NEXT_TARGET = re.compile(r"NEXT:\s*(groom|implement|review|merge|ship)\b")
+NEXT_MODES = {"implement", "review", "merge"}
+NEXT_TARGET = re.compile(r"NEXT:\s*(implement|review|merge)\b")
+
+def _next_handled(root, mode):
+    for path in (root / ".claude/skills/story/SKILL.md", root / ".claude/skills/ship-sprint/SKILL.md"):
+        for line in _read(path):
+            if f"NEXT: {mode}" in line and any(m in line for m in ("→", "dispatch", "record it")):
+                return True
+    return False
 
 def check_next_targets(root):
-    story = root / ".claude/skills/story/SKILL.md"
-    text = story.read_text() if story.exists() else ""
-    handled = {mode for mode in NEXT_MODES
-               if re.search(rf"NEXT:\s*{mode}\b", text) or re.search(rf"\|\s*`{mode} ", text)}
-    findings = []
-    for path, number, line in _scan(root):
-        for match in NEXT_TARGET.finditer(line):
-            mode = match.group(1)
-            if story.exists() and mode not in handled:
-                findings.append(f"{_rel(path, root)}:{number}: NEXT {mode!r} is not handled by story")
-    return findings
+    return [
+        f"{_rel(path, root)}:{number}: NEXT {mode!r} is not handled by story or ship-sprint"
+        for path, number, line in _scan(root)
+        for mode in [m.group(1) for m in NEXT_TARGET.finditer(line)]
+        if not _next_handled(root, mode)
+    ]
 ```
 
-Wire it into `main`. Note in the docstring that free-form actions are allowed by the report template.
+Wire it into `main`. Note in the docstring that `groom` and `ship` are entry modes, never `NEXT` targets, and that
+free-form actions are allowed by the report template.
 
 - [ ] **Step 3: Run and commit**
 

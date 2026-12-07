@@ -112,8 +112,8 @@ gh pr view <pr> --json headRefOid,comments \
 ```
 
 A deployer handoff is the newest PR comment carrying the deployer's footer. It wins over a review only when its
-`createdAt` is later than the review's `submitted_at` and the head has not moved since; otherwise the review rows below
-decide.
+`createdAt` is later than the review's `submitted_at` and the head has not moved since; with no review row, the handoff
+cannot win. Otherwise the review rows below decide.
 
 Replace the id in `repository.story_ref`. If the issue has no project item or more than one, or the search returns
 several pull requests, stop and ask.

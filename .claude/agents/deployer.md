@@ -203,9 +203,10 @@ git push origin <branch>
 ```
 
 Push the story's branch only — never the default branch, never `--force`. Comment the PR (attribution footer) with the
-resolved files, the pass number and `NEXT: review <pr-number>`, and end the run: the head moved, so the approval no
-longer covers it. Report `OUTCOME: handoff`, `APPROVAL: no`, `STATUS: <tracker.statuses.review>`,
-`NEXT: review <pr-number>` — never merge in this run.
+resolved files, the pass number and `NEXT: review <pr-number>` — if that comment cannot be posted, report
+`OUTCOME: blocked` with the reason, the comment is the handoff the orchestrator resumes from — and end the run: the head
+moved, so the approval no longer covers it. Report `OUTCOME: handoff`, `APPROVAL: no`,
+`STATUS: <tracker.statuses.review>`, `NEXT: review <pr-number>` — never merge in this run.
 
 **Hand off.** `git merge --abort` if a merge is in progress, leave the worktree clean apart from the local build
 override, comment the PR (attribution footer) with the conflicting paths, `git merge

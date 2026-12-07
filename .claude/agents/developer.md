@@ -45,11 +45,10 @@ story's comments, the plan and any open PR, which resumes at the checks). When t
 `Round n — Changes requested (author)` or `Final — Changes requested`, the resume first addresses the review
 (*Address the review*). A `Round n — Changes requested (reviewer)` pass is not yours: stop and point at `review <pr>`
 or `ship` — the reviewer owns it. Otherwise stop — unless the deployer's handoff comment (its footer names the
-deployer, and it carries `NEXT: implement <id>`) is newer than the latest review — its `createdAt` against the review's
-`submittedAt`, which the resume reads with `gh pr view <pr> --json reviews,comments`: then the resume first addresses
-the conflict handoff (*Address a conflict handoff*). On any
-resume, `git fetch origin` first and read the branch against the fetched `origin/<repository.default_branch>`, never a
-stale local `main`.
+deployer, and it carries `NEXT: implement <id>`) is newer than the latest review — its `createdAt` against the
+review's `submittedAt`, which the resume reads with `gh pr view <pr> --json reviews,comments`: then the resume first
+addresses the conflict handoff (*Address a conflict handoff*). On any resume, `git fetch origin` first and read the
+branch against the fetched `origin/<repository.default_branch>`, never a stale local `main`.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
 `AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project

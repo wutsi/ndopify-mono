@@ -35,15 +35,16 @@ ends the same audit found in the new prose.
 - **Freshness.** `story` reads the reviews as `{body, commit_id, submitted_at}` and the handoff comment with
   `createdAt`; the rule is "the handoff is newer than the review's `submitted_at`". The developer's precondition names
   the same comparison (it reads `gh pr view <pr> --json reviews,comments` on resume).
-- **NEXT.** A new checker rule: every `NEXT: (groom|implement|review|merge|ship)` target must be handled by
-  `story/SKILL.md` (`NEXT: <mode>` or a `| \`<mode> ` table row); `ship-sprint` must handle `review` and `implement`
-  in its reports table. Free-form next actions (`answer the questions`, `approve the prototype`) are left alone — the
-  report template allows them.
+- **NEXT.** A new checker rule: every `NEXT: (implement|review|merge)` target — the modes an agent can route to —
+  must reach an agent via a handler line in `story` or `ship-sprint` (the follow-`NEXT` sentence with `→`, a reports
+  row that dispatches). `groom` and `ship` are entry modes, never `NEXT` targets; free-form actions (`answer the
+  questions`, `approve the prototype`) are allowed by the report template.
+- **QA.** A failed QA is a new change, not a re-run: the original story stays in In Testing, the failure is filed as
+  a new story citing the original and the failing scenario, and it goes through groom → implement → review → merge.
+  The deployer removed the original's branch and merged its pull request, so `story implement` cannot resume it.
 - **Plan soundness.** A new first bullet in the reviewer's checklist: does the plan deliver the acceptance criteria and
-  respect the rules? A plan defect is a finding for the user (the reviewer cannot edit the plan; the author must not
-  bend the code to it).
-- **QA.** `docs/agentic-workflow.md` *What you still do yourself*: on a failed QA, reopen the issue, move the card to
-  In progress, run `story implement <story-id>` (the developer resumes on the branch), then review and merge again.
+  respect the rules? A plan defect is `OUTCOME: gate`, `GATE: question` naming the plan line — only the user (or a
+  re-groomed plan) can revise it; neither the reviewer nor the author may edit it.
 - **Reviewer handoff shape.** On a conflicting merge it hands off with "the fixes committed in this pass are
   discarded — the author re-fixes the findings"; the merge and the version bump are two commits
   (`chore: merge … into …`, then the bump).
