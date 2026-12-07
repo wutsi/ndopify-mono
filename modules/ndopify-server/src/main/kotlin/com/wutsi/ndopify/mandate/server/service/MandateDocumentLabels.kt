@@ -4,6 +4,13 @@ import com.wutsi.ndopify.mandate.dto.DocumentType
 
 /** The French label a document of a given type gets when its title is left blank. */
 object MandateDocumentLabels {
+    /** The short identity label the final PDF prints for [type]; null for a type that is not an identity document. */
+    fun identityTitle(type: DocumentType): String? = when (type) {
+        DocumentType.NATIONAL_ID -> "CNI"
+        DocumentType.PASSPORT -> "Passeport"
+        else -> null
+    }
+
     fun title(type: DocumentType): String = when (type) {
         DocumentType.NATIONAL_ID -> "Carte nationale d'identité"
         DocumentType.PASSPORT -> "Passeport"
