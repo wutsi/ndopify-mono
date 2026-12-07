@@ -20,7 +20,7 @@ surface. Without it, database access stays the unscoped, unaudited workaround.
 
 | Persona | Job | Must be able to |
 |---|---|---|
-| **Operator** — support or engineering staff with the admin role | Answer a tenant question from real data without writing | Get and search every business entity; follow ids; see statuses, dates, amounts and places; revoke a key |
+| **Operator** — support or engineering staff with the admin role | Answer a tenant question from real data without writing | Get and search every business entity; follow ids; see statuses, dates, amounts and places; verify a key's tenant and scope; revoke a key |
 | **AI agent** — the opencode assistant | Answer the same questions headlessly | Run the CLI without signing in; search every business entity; never see names, contacts, identity documents or signature evidence |
 
 ## 3. Outcomes
@@ -57,7 +57,8 @@ poor operator experience).
 1. A command family per business entity — agents, parties, customers, users, mandates, assignments, listings,
    matches, visits, offers, contracts — with the reads the API actually offers (users: get; parties: search).
 2. The API's search filters, paginated by explicit limit and offset.
-3. A key bound to one admin, one tenant and one environment; 90-day default expiry; rotation; immediate revocation.
+3. A key bound to one admin, one tenant and one environment; 90-day default expiry; rotation; immediate revocation;
+   a `whoami` that proves the key's user, tenant, scope and expiry.
 4. Two scopes, full and search; search strips names, e-mails, phone numbers and photo URLs.
 5. Read-only, enforced by the server; production refuses a key that is not read-only.
 6. JSON on standard output, stable names, no prompt, no pager; a human pretty-print mode.
@@ -81,7 +82,8 @@ UI: no. The "screens" are command surfaces; there is no prototype.
 ### Flows
 
 - **Mint a key:** the operator signs in once as an admin, creates a key for a tenant and scope, copies it once, stores
-  it in the environment; it is never shown again. Rotating means minting a new key and revoking the old one.
+  it in the environment; it is never shown again. `whoami` then shows the key's user, tenant, scope and expiry, so it
+  can be checked before it is handed to the agent. Rotating means minting a new key and revoking the old one.
 - **Investigate as a human:** search with filters, read the JSON, follow ids with `get`, repeat — full scope.
 - **Investigate as the agent:** the same commands with the search scope; the agent never holds the full key.
 - **Fail clearly:** expired or revoked key, scope violation, tenant mismatch, production key not read-only — each
@@ -93,6 +95,7 @@ UI: no. The "screens" are command surfaces; there is no prototype.
 |---|---|---|---|---|
 | `search <entity>` | Find records by the API's filters | De-identified summaries (search) or full records (full), as JSON | Operator, agent | rows, empty, denied, expired key |
 | `get <entity> <id>` | Read one record | The record as the API returns it, minus what search strips | Operator, agent | found, not found, denied, expired key |
+| `whoami` | Check the credential in use | User, tenant, scope, expiry | Operator, agent | valid, expired, revoked |
 | `key` (mint, revoke, list) | Manage the credential, after a human sign-in | Label, tenant, scope, expiry, state — never the secret again | Operator | created, revoked, expired |
 
 ### Content & language
@@ -145,6 +148,7 @@ key is an acceptable long-lived credential.
 | 8 | English CLI, French user surfaces untouched | Internal staff tool | A French CLI |
 | 9 | Access log kept 12 months, never the content | PRIV-8 and PRIV-3 | No log |
 | 10 | Identity, evidence and file contents excluded | PRIV-4 and PRIV-7 | Read-only exposure |
+| 11 | A `whoami` command runs with the key and names its user, tenant, scope and expiry | The operator checks a credential before handing it to the agent | Proving a key only by reading tenant data |
 
 ### Open questions
 
