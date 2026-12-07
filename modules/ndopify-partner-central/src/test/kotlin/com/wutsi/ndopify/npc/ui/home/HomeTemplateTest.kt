@@ -25,6 +25,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdKycClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -40,6 +41,7 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.visit.VisitController
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.visit.dto.CoBrokerageVisitSummary
@@ -85,6 +87,7 @@ class HomeTemplateTest {
     private val visitClient = mock<NdVisitClient>()
     private val customerClient = mock<NdCustomerClient>()
     private val agentClient = mock<NdAgentClient>()
+    private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
     private val clock = mock<Clock>()
@@ -109,6 +112,7 @@ class HomeTemplateTest {
         ).whenever(mandateClient).active(AGENT.id)
         doReturn(emptyList<VisitSummary>()).whenever(visitClient).search(AGENT.id, VisitRules.OPEN)
         doReturn(emptyList<CustomerSummary>()).whenever(customerClient).search(any())
+        doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -134,6 +138,7 @@ class HomeTemplateTest {
                     visitClient,
                     customerClient,
                     agentClient,
+                    offerClient,
                     locationClient,
                     tenantContext,
                     clock,

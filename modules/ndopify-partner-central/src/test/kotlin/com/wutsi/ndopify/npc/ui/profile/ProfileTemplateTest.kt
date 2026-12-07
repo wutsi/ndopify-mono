@@ -10,6 +10,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdAssignmentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdKycClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
+import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.client.ndopify.NdPartyClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
@@ -20,6 +21,7 @@ import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BASTOS
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
+import com.wutsi.ndopify.offer.dto.SearchAgentOffersResponse
 import com.wutsi.ndopify.party.dto.KycCase
 import com.wutsi.ndopify.party.dto.KycStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
@@ -55,6 +57,7 @@ class ProfileTemplateTest {
     private val tenantContext = mock<TenantContext>()
     private val assignmentClient = mock<NdAssignmentClient>()
     private val mandateClient = mock<NdMandateClient>()
+    private val offerClient = mock<NdOfferClient>()
     private val clock = mock<Clock>()
     private val parallel = Parallel()
     private lateinit var mvc: MockMvc
@@ -65,6 +68,7 @@ class ProfileTemplateTest {
         ProfileFixtures.mockLocations(locationClient, tenantContext)
         doReturn(AGENT).whenever(currentAgent).get()
         doReturn(emptyList<AssignmentSummary>()).whenever(assignmentClient).pending(any())
+        doReturn(SearchAgentOffersResponse()).whenever(offerClient).home(any())
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -90,6 +94,7 @@ class ProfileTemplateTest {
                     mock(),
                     mock(),
                     mock(),
+                    offerClient,
                     locationClient,
                     tenantContext,
                     clock,
