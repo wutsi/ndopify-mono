@@ -175,7 +175,7 @@ class ReceivedOfferViewsTest {
         val view = view(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
 
         assertEquals("with-owner", view.state)
-        assertEquals(MandateRules.Tag("Chez le propriétaire", "info"), view.tag)
+        assertEquals(MandateRules.Tag("Attente du propriétaire", "info"), view.tag)
         assertFalse(view.transmittable)
         assertTrue(view.relayable)
         assertEquals(FORMATTER.date(OfferFixtures.DECIDED) + " à " + FORMATTER.time(OfferFixtures.DECIDED), view.transmittedAt)
