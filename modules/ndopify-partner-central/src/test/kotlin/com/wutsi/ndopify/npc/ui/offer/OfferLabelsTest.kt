@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
+import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
@@ -30,6 +31,28 @@ class OfferLabelsTest {
             )
             assertEquals(expected, OfferLabels.date(offer, FORMATTER), status.name)
         }
+    }
+
+    @Test
+    fun `a fallen-through offer reads its declaration date`() {
+        val offer = OfferFixtures.RENTAL_SUMMARY.copy(
+            status = OfferStatus.OWNER_APPROVED,
+            closedAt = OfferFixtures.DECIDED,
+            closeReason = OfferCloseReason.FALL_THROUGH,
+        )
+
+        assertEquals("Sans suite le 10 déc. 2026", OfferLabels.date(offer, FORMATTER))
+    }
+
+    @Test
+    fun `an offer expired at the owner's reads its last change, not the buyer's deadline`() {
+        val offer = OfferFixtures.RENTAL_SUMMARY.copy(
+            status = OfferStatus.EXPIRED,
+            deadline = OfferFixtures.DEADLINE,
+            ownerDeadline = OfferFixtures.DEADLINE,
+        )
+
+        assertEquals("modifiée le 09 déc. 2026", OfferLabels.date(offer, FORMATTER))
     }
 
     @Test
