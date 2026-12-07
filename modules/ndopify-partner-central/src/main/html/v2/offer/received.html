@@ -32,6 +32,9 @@
     ?id= opens another offer, ?status= its sample status.
     The buyer's name and the frozen terms are shown in full amounts (TenantFormatter's full form, non-breaking
     groups); never the buyer's contact, an identity document or a PDF promise (#521).
+    #558: B's page reads the same Signature section as A's, after Conditions de l'offre: one block per signer
+    (L'acheteur, then Votre propriétaire once approved), the QR image alone with its alt naming the signer. The
+    dates list keeps only the offer's own dates.
 -->
 <body data-page="offer-received">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -157,12 +160,9 @@
                     </form>
                 </section>
 
-                <dl class="review review--reference offer-dates signature-list" data-received-dates>
-                    <div class="review__item">
-                        <dt class="review__term">Signature de l'acheteur</dt>
-                        <dd class="review__value">10 déc. 2026 à 09:14</dd>
-                    </div>
-                </dl>
+                <!-- The offer's own dates: the script fills them; the signed answers are in the Signature section
+                     below. -->
+                <dl class="review review--reference offer-dates signature-list" data-received-dates></dl>
 
                 <section class="home-section offer-sheet" aria-labelledby="received-terms-title">
                     <h2 id="received-terms-title">Conditions de l'offre</h2>
@@ -199,6 +199,27 @@
                         <li><span class="offer-documents__type">Bulletin de paie</span>
                             <span class="offer-documents__title">Bulletin de paie — octobre 2026</span></li>
                     </ul>
+                </section>
+
+                <section class="home-section offer-signatures" aria-labelledby="received-signatures-title"
+                         data-received-signatures>
+                    <h2 id="received-signatures-title">Signature</h2>
+                    <div data-received-signatures-list>
+                        <article class="signature card">
+                            <h3 class="signature__title">L'acheteur</h3>
+                            <div class="signature-qr">
+                                <a class="signature-qr__code" href="#">
+                                    <img src="../assets/images/qr-placeholder.svg" width="96" height="96"
+                                         alt="Vérifier la signature de Ariane Tchouta (QR code)">
+                                </a>
+                                <div class="signature-qr__lines">
+                                    <p class="signature__name">Ariane Tchouta</p>
+                                    <p>Signée le 10 déc. 2026 à 09:14</p>
+                                    <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
                 </section>
             </div>
         </div>
