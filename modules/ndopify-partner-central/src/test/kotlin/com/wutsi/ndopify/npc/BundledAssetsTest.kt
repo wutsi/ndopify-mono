@@ -25,6 +25,15 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun stateSectionsGiveTheirActionsTheFullWidthOnAPhone() {
+        val css = resource("public/assets/dist/app.min.css")
+        assertTrue(css.contains(".alert>div{flex:1;min-width:0}"), "the alert content fills the alert")
+        assertTrue(css.contains(".alert .btn{width:100%}"), "the mobile rule makes an alert CTA full width")
+        assertFalse(css.contains(".doc-manage .alert>div"), "no doc-manage alert-content one-off")
+        assertFalse(css.contains(".assignment__confirm>div"), "no assignment-confirm alert-content one-off")
+    }
+
+    @Test
     fun jsBundleHasTheSharedScripts() {
         val js = resource("public/assets/dist/app.min.js")
         assertTrue(js.length > 10_000, "js bundle is ${js.length} bytes")

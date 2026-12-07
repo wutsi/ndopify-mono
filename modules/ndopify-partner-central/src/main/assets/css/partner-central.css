@@ -680,6 +680,12 @@ button.user-menu__item:hover {
     border: 1px solid;
 }
 
+/* The alert's content fills the alert: its sentence must never size a state's action (#548). */
+.alert > div {
+    flex: 1;
+    min-width: 0;
+}
+
 .alert > div > * + * {
     margin-top: var(--space-1);
 }
@@ -711,6 +717,13 @@ button.user-menu__item:hover {
     background: var(--color-error-bg);
     color: var(--color-error-fg);
     border-color: var(--color-error-border);
+}
+
+/* Phones: a state section's CTA takes the panel's full width, whatever the sentence above it (#548). */
+@media (max-width: 639.98px) {
+    .alert .btn {
+        width: 100%;
+    }
 }
 
 /* ---------- Wizard ---------- */
