@@ -235,6 +235,16 @@ class OfferControllerTest {
     }
 
     @Test
+    fun `form - an under-offer listing is the locked view`() {
+        doReturn(OfferFixtures.RENTAL.copy(underOffer = true)).whenever(listingClient).get(3012)
+
+        val result = mvc.perform(get("/mandates/204/offers/new").param("match", "9008")).andReturn()
+
+        assertEquals("offer/form", result.modelAndView?.viewName)
+        assertEquals(OfferController.LOCKED_UNDER_OFFER, model(result)["locked"])
+    }
+
+    @Test
     fun `form of another agent's mandate is refused`() {
         doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(mandateClient).get(204)
 
@@ -315,6 +325,7 @@ class OfferControllerTest {
             ErrorCode.LISTING_NOT_PUBLISHED to OfferController.LOCKED_LISTING,
             ErrorCode.MANDATE_NOT_APPROVED to OfferController.LOCKED_MANDATE,
             ErrorCode.MANDATE_NOT_SEARCH to OfferController.LOCKED_MANDATE,
+            ErrorCode.LISTING_UNDER_OFFER to OfferController.LOCKED_UNDER_OFFER,
         )
         cases.forEach { (code, locked) ->
             doThrow(conflict(code)).whenever(offerClient).create(any())
@@ -530,6 +541,18 @@ class OfferControllerTest {
         ).andReturn()
 
         assertEquals(OfferController.LOCKED_LISTING, model(result)["locked"])
+    }
+
+    @Test
+    fun `create - an under-offer listing is the locked view without a call`() {
+        doReturn(OfferFixtures.RENTAL.copy(underOffer = true)).whenever(listingClient).get(3012)
+
+        val result = mvc.perform(
+            renderForm("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"),
+        ).andReturn()
+
+        assertEquals(OfferController.LOCKED_UNDER_OFFER, model(result)["locked"])
+        verify(offerClient, never()).create(any())
     }
 
     @Test

@@ -337,6 +337,32 @@ class OfferFormTemplateTest {
     }
 
     @Test
+    fun `an under-offer listing is the locked view`() {
+        doReturn(OfferFixtures.RENTAL.copy(underOffer = true)).whenever(listingClient).get(3012)
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        val locked = page.selectFirst("[data-offer-locked-under-offer]")!!
+        assertEquals("Ce bien est sous offre", locked.selectFirst(".alert__title")?.text())
+        assertEquals(
+            "L'annonce reste visible et visitable, mais n'accepte plus d'offres.",
+            plain(locked.selectFirst("p")),
+        )
+        assertEquals("/mandates/204#matches-title", locked.selectFirst("a.btn")?.attr("href"))
+        assertNull(page.selectFirst("form[data-offer-form]"))
+    }
+
+    @Test
+    fun `a refused create on an under-offer listing explains it, never the generic failure`() {
+        doThrow(conflict(ErrorCode.LISTING_UNDER_OFFER)).whenever(offerClient).create(any())
+
+        val page = render(form("rent" to "300 000", "advanceRent" to "0", "securityDeposit" to "0", "leaseTerm" to "12"))
+
+        assertNotNull(page.selectFirst("[data-offer-locked-under-offer]"))
+        assertNull(page.selectFirst("[data-offer-error]"))
+    }
+
+    @Test
     fun `the edit form is prefilled, keeps the property and hides the version`() {
         val page = render(get("/mandates/204/offers/8002/edit"))
 

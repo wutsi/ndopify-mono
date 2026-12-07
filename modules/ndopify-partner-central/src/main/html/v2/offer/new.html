@@ -30,11 +30,12 @@
     longer published, a mandate no longer approved): the page re-renders with the sentence and the answers, never a
     lost submit.
 
-    The three locked views: the match is not accepted, the mandate is not an approved search, or the listing is no
-    longer published. PROTOTYPE: ?mandate=&match= opens a new draft for that accepted match (204/9008 the rental
-    sample, 304/9303 the sale one); ?offer=8002 edits a draft; ?listing=unpublished opens the listing's locked view;
-    ?error=CODE renders a server refusal; ?outcome= names the flash. Without JavaScript, the markup is the rental form
-    of 204/9008 and stays readable.
+    The four locked views: the match is not accepted, the mandate is not an approved search, the listing is no
+    longer published, or the listing's mandate is under offer. PROTOTYPE: ?mandate=&match= opens a new draft for that
+    accepted match (204/9008 the rental sample, 304/9303 the sale one); ?offer=8002 edits a draft; ?listing=unpublished
+    opens the listing's locked view; ?mandate=204&match=9008&listing=under-offer opens the under-offer one; ?error=CODE
+    renders a server refusal; ?outcome= names the flash. Without JavaScript, the markup is the rental form of
+    204/9008 and stays readable.
 -->
 <body data-page="offer-new">
     <a class="skip-link" href="#main">Aller au contenu</a>

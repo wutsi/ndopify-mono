@@ -21,6 +21,11 @@ data class ListingView(
     val sale: Boolean,
     val tag: ListingRules.Tag,
     val status: ListingStatus,
+    /**
+     * A PUBLISHED listing whose mandate is under offer: the tag reads Sous offre, and the read-only lens adds one
+     * sentence; the owner's does not.
+     */
+    val underOffer: Boolean = false,
     val createdAt: String,
     /** The panel above the checklist: [PANEL_DRAFT], [PANEL_TO_FIX], [PANEL_SENT], or none (PUBLISHED: its date is in the tag). */
     val panel: String?,

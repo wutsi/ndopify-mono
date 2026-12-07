@@ -52,8 +52,10 @@ import java.util.Date
  *
  * An offer starts only from an accepted match of an approved search ([MatchRules.matched]): the match's card passes
  * `?match=`, the form shows that match's listing and derives every term from it. The property is fixed; changing it
- * means deleting the draft and offering on another accepted property. The three locked views say why nothing can be
- * created: the match isn't accepted, the mandate isn't an approved search, or the listing left the market.
+ * means deleting the draft and offering on another accepted property. The four locked views say why nothing can be
+ * created: the match isn't accepted, the mandate isn't an approved search, the listing left the market, or the
+ * listing's mandate is under offer. The last one is checked on `GET`, on the `POST` pre-check and on the server's 409
+ * (`LISTING_UNDER_OFFER`): a stale card never opens a doomed form.
  *
  * `GET /mandates/{id}/offers/new` renders the form pre-filled from the listing ([OfferRules.forListing]); `POST
  * /mandates/{id}/offers` validates it ([OfferRules.errors]), creates the draft through [NdOfferClient] and redirects to
@@ -123,6 +125,7 @@ class OfferController(
         const val LOCKED_MATCH = "match"
         const val LOCKED_MANDATE = "mandate"
         const val LOCKED_LISTING = "listing"
+        const val LOCKED_UNDER_OFFER = "under-offer"
 
         // The advance, deposit and lease-term options the approved form offers; a submitted value outside them is kept
         // so a refused save never loses the agent's answer.
@@ -192,6 +195,7 @@ class OfferController(
         if (listing == null || listing.status != ListingStatus.PUBLISHED || listing.listingType != mandate.listingType) {
             return renderLocked(mandate, accepted, LOCKED_LISTING, accepted.listingId, model)
         }
+        if (listing.underOffer) return renderLocked(mandate, accepted, LOCKED_UNDER_OFFER, accepted.listingId, model)
         return renderForm(
             agent,
             mandate,
@@ -226,6 +230,7 @@ class OfferController(
         if (listing == null || listing.status != ListingStatus.PUBLISHED || listing.listingType != mandate.listingType) {
             return renderLocked(mandate, accepted, LOCKED_LISTING, accepted.listingId, model)
         }
+        if (listing.underOffer) return renderLocked(mandate, accepted, LOCKED_UNDER_OFFER, accepted.listingId, model)
 
         val errors = OfferRules.errors(form, listing, eligibleIds(mandate))
         if (errors.isNotEmpty()) {
@@ -746,6 +751,8 @@ class OfferController(
                 renderLocked(mandate, match, LOCKED_LISTING, match.listingId, model)
             code == ErrorCode.MANDATE_NOT_APPROVED || code == ErrorCode.MANDATE_NOT_SEARCH ->
                 renderLocked(mandate, match, LOCKED_MANDATE, null, model)
+            code == ErrorCode.LISTING_UNDER_OFFER ->
+                renderLocked(mandate, match, LOCKED_UNDER_OFFER, match.listingId, model)
             ex.statusCode.value() == 403 || ex.statusCode.value() == 404 ->
                 renderLocked(mandate, match, LOCKED_MANDATE, null, model)
             else -> renderForm(agent, mandate, match, listing, form, emptyMap(), model, error = GENERIC_ERROR)

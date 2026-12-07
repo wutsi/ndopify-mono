@@ -166,6 +166,7 @@ object ListingRules {
     private val VERIFIED_TAG = Tag("Vérifiée", "success")
     private val HOLD_TAG = Tag("Vérifiée — publication en cours", "warning")
     private val PUBLISHED_TAG = Tag("Publiée", "success")
+    private val UNDER_OFFER_TAG = Tag("Sous offre", "success")
     private val TO_FIX_TAG = Tag("À corriger", "warning")
 
     // Rented, sold, expired, cancelled: no wording in the prototype, which stops at the publication.
@@ -204,9 +205,12 @@ object ListingRules {
     /**
      * A DRAFT sent back by the verification ([rejections]) is "À corriger", else as its status says. [publicationHold]
      * is the listing page's own variant for a VERIFIED listing that isn't published yet; every other caller keeps the
-     * plain *Vérifiée* (the mandate line and the Espace agent's cards).
+     * plain *Vérifiée* (the mandate line and the Espace agent's cards). [underOffer] is the listing page's own variant
+     * too, for a PUBLISHED listing whose mandate is under offer: the one caller that passes it reads *Sous offre*,
+     * while every other page keeps the status's wording (the mandate line, *Mes mandats*, *Suivi des biens*).
      */
-    fun tag(listing: Listing, publicationHold: Boolean = false): Tag = when {
+    fun tag(listing: Listing, publicationHold: Boolean = false, underOffer: Boolean = false): Tag = when {
+        underOffer && listing.status == ListingStatus.PUBLISHED -> UNDER_OFFER_TAG
         publicationHold && listing.status == ListingStatus.VERIFIED -> HOLD_TAG
         rejections(listing).isNotEmpty() -> TO_FIX_TAG
         else -> tag(listing.status)

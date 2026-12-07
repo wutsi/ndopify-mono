@@ -480,6 +480,25 @@ class ListingViewsTest {
     }
 
     @Test
+    fun `an under-offer published listing reads Sous offre`() {
+        val view = of(COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT, underOffer = true))
+
+        assertTrue(view.underOffer)
+        assertEquals(ListingRules.Tag("Sous offre", "success"), view.tag)
+    }
+
+    @Test
+    fun `a listing not under offer keeps its state`() {
+        val published = of(COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT))
+        assertFalse(published.underOffer)
+        assertEquals(ListingRules.Tag("Publiée", "success"), published.tag)
+
+        val sold = of(COMPLETE.copy(status = ListingStatus.SOLD, publishedAt = SENT, underOffer = true))
+        assertFalse(sold.underOffer)
+        assertEquals(ListingRules.Tag("Fermée", "neutral"), sold.tag)
+    }
+
+    @Test
     fun `published - public url`() {
         val listing = COMPLETE.copy(status = ListingStatus.PUBLISHED, url = "/douala/bonapriso/listing/501/appartement")
 

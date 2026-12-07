@@ -7138,6 +7138,12 @@
                 "Retour aux biens correspondants", mandateHref);
             return;
         }
+        // #556: the sample's listing is under offer (the server refuses a new offer with LISTING_UNDER_OFFER).
+        if (params.get("listing") === "under-offer") {
+            lock("Ce bien est sous offre", "L'annonce reste visible et visitable, mais n'accepte plus d'offres.",
+                "Retour aux biens correspondants", mandateHref);
+            return;
+        }
         if (listingUnpublished(match)) {
             lock("Ce bien n'est plus publié",
                 "L'annonce n° " + match.listingId + " a été retirée du marché : aucune offre ne peut être faite sur ce " +
@@ -8174,6 +8180,8 @@
         // Publication has started: today's "En vérification" tag and panel (as PENDING).
         PUBLISHING: ["En vérification", "warning"],
         PUBLISHED: ["Publiée", "success"],
+        // #556: a PUBLISHED listing whose mandate is under offer, on the listing page only (see listingTag).
+        UNDER_OFFER: ["Sous offre", "success"],
         RENTED: ["Loué", "warning"],
         SOLD: ["Vendu", "warning"]
     };
@@ -8297,7 +8305,10 @@
     // listing's own agent's VERIFIED listing (verified but not yet published; no ownership verdict is read, no owner
     // verification is claimed, no ownership read; it is not blocked by owner); every other page (and the mandate's
     // line) keeps "Vérifiée", and every other status is unchanged.
+    // #556: *Sous offre* is the listing page's own variant too, for a PUBLISHED listing whose mandate is under offer;
+    // every other caller keeps the status's wording.
     function listingTag(listing, hold) {
+        if (listing.underOffer && listing.status === "PUBLISHED") return "UNDER_OFFER";
         if (listing.status === "VERIFIED") return hold ? "VERIFIED_HOLD" : "VERIFIED";
         return listing.status === "DRAFT" && listing.rejection ? "REJECTED" : listing.status;
     }
@@ -8617,9 +8628,13 @@
         var params = new URLSearchParams(window.location.search);
         var id = params.get("id");
         var readOnly = id === String(CO_BROKERAGE_LISTING.id);
+        // #556: ?under-offer=1 overlays the state on the read-only sample (its own mandate is under offer); the
+        // owner's lens is recorded by the approved PRD page (docs/prd/001-offer-process/prototype/listing.html).
+        var underOffer = readOnly && params.get("under-offer") === "1";
         // v2 (#274): ?id=701 seeds the building sample's DRAFT listing on its first visit.
         ensureSampleListing(id);
         var listing = readOnly ? CO_BROKERAGE_LISTING : listings()[id];
+        if (underOffer) listing = Object.assign({}, listing, { underOffer: true });
         if (!listing || (!readOnly && !ownsMandate(listing.mandateId))) {
             $("[data-listing-locked]").hidden = false;
             // The static markup is ?id=706's render (#375): the locked view replaces it, as the script does everywhere.
@@ -8708,6 +8723,7 @@
 
         function render() {
             listing = readOnly ? CO_BROKERAGE_LISTING : listings()[id];
+            if (underOffer) listing = Object.assign({}, listing, { underOffer: true });
             // #375: a VERIFIED listing (the listing's own agent, not the read-only lens) reads the neutral hold
             // label; no ownership verdict is read, no ownership call; every other status renders as today.
             var hold = listing.status === "VERIFIED" && !readOnly;
@@ -8733,10 +8749,12 @@
             }
             var tagEl = $("[data-listing-tag]");
             tagEl.textContent = LISTING_TAGS[tag][0] +
-                (listing.status === "PUBLISHED" ? " le " + formatShortDate(listing.publishedAt) : "");
+                (listing.status === "PUBLISHED" && tag !== "UNDER_OFFER" ? " le " + formatShortDate(listing.publishedAt) : "");
             // The hold label is a sentence: its pill wraps instead of widening the page on a phone.
             tagEl.className = "status-tag status-tag--" + LISTING_TAGS[tag][1] +
                 (tag === "VERIFIED_HOLD" ? " status-tag--hold" : "");
+            // #556: the one sentence the state adds, on the read-only lens only; the owner's agent keeps its page.
+            $("[data-listing-under-offer]").hidden = !(listing.underOffer && readOnly);
 
             // A VERIFIED listing's *En vérification* panel gives way to the neutral *Publication en cours* block;
             // PUBLISHING keeps today's panel.
