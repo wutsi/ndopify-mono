@@ -4,6 +4,7 @@ import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import jakarta.persistence.CollectionTable
@@ -93,6 +94,10 @@ data class OfferEntity(
      */
     val closedAt: Date? = null,
     val closeReason: OfferCloseReason? = null,
+
+    /** Why A declared the accepted deal sans suite; null on an offer that never fell through. */
+    val fallThroughReason: OfferFallThroughReason? = null,
+    val fallThroughComment: String? = null,
 
     /** SHA-256 of the terms and figures frozen at sending (`OfferHasher.contentHash`); stored only. */
     val contentHash: String? = null,

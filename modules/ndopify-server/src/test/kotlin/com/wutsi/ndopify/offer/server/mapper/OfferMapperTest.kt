@@ -14,6 +14,7 @@ import com.wutsi.ndopify.mandate.server.service.document.LandTitle
 import com.wutsi.ndopify.mandate.server.service.document.PaySlipData
 import com.wutsi.ndopify.match.server.domain.MatchEntity
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
+import com.wutsi.ndopify.offer.dto.OfferFallThroughReason
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferSignatureDecision
 import com.wutsi.ndopify.offer.dto.OfferSignatureRole
@@ -349,6 +350,33 @@ class OfferMapperTest {
         assertEquals(Date(8000), summary.ownerDecidedAt)
         assertEquals(Date(9000), summary.closedAt)
         assertEquals(OfferCloseReason.BUYER_ACCEPTED_OTHER_OFFER, summary.closeReason)
+    }
+
+    @Test
+    fun `maps the fall-through fields onto the offer and the summary`() {
+        val fallenThrough = entity().copy(
+            closedAt = Date(9000),
+            closeReason = OfferCloseReason.FALL_THROUGH,
+            fallThroughReason = OfferFallThroughReason.BUYER_WITHDRAWS,
+            fallThroughComment = "Le client a trouvé ailleurs",
+        )
+
+        val offer = mapper.toOffer(fallenThrough, emptyList(), withDocumentIds = false)
+        val summary = mapper.toSummary(fallenThrough)
+
+        assertEquals(OfferCloseReason.FALL_THROUGH, offer.closeReason)
+        assertEquals(OfferFallThroughReason.BUYER_WITHDRAWS, offer.fallThroughReason)
+        assertEquals("Le client a trouvé ailleurs", offer.fallThroughComment)
+        assertEquals(OfferFallThroughReason.BUYER_WITHDRAWS, summary.fallThroughReason)
+    }
+
+    @Test
+    fun `an offer that never fell through reads UNKNOWN`() {
+        val offer = mapper.toOffer(entity(), emptyList(), withDocumentIds = false)
+
+        assertEquals(OfferFallThroughReason.UNKNOWN, offer.fallThroughReason)
+        assertNull(offer.fallThroughComment)
+        assertEquals(OfferFallThroughReason.UNKNOWN, mapper.toSummary(entity()).fallThroughReason)
     }
 
     @Test
