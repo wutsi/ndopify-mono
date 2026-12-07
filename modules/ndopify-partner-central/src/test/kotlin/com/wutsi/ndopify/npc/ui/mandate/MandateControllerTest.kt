@@ -62,7 +62,6 @@ import com.wutsi.ndopify.npc.ui.match.MatchFixtures
 import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
-import com.wutsi.ndopify.npc.ui.offer.MandateOfferSectionView
 import com.wutsi.ndopify.npc.ui.offer.MatchOfferCardView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
@@ -769,6 +768,7 @@ class MandateControllerTest {
             listOf(
                 MatchStatus.ACCEPTED,
                 MatchStatus.ACTIVE,
+                MatchStatus.SHORTLISTED,
                 MatchStatus.PROPOSED,
                 MatchStatus.EXPIRED,
                 MatchStatus.REJECTED,
@@ -1008,20 +1008,21 @@ class MandateControllerTest {
         verify(visitClient, never()).search(any(), any(), any(), any())
     }
 
-    // The Offres thread and the match offers (#514)
+    // The match offers (#514, #557: on the cards of Suivi des biens, no separate thread)
 
     private fun offerSummary(
         id: Long = 8002,
         number: String = "OFF-2026-000042",
         matchId: Long = 9001,
         listingId: Long = 3012,
+        status: OfferStatus = OfferStatus.DRAFT,
     ) = OfferSummary(
         id = id,
         number = number,
         mandateId = 201,
         matchId = matchId,
         listingId = listingId,
-        status = OfferStatus.DRAFT,
+        status = status,
         listingType = ListingType.RENTAL,
         price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
     )
@@ -1035,10 +1036,39 @@ class MandateControllerTest {
 
         assertEquals("mandate", result.modelAndView?.viewName)
         assertEquals(201L, mandate(result).id)
-        val section = model(result)["offerSection"] as MandateOfferSectionView
-        assertTrue(section.unavailable)
-        assertTrue(section.rows.isEmpty())
+        assertTrue(section(result).offersUnavailable)
         assertTrue((model(result)["matchOffers"] as Map<*, *>).isEmpty())
+    }
+
+    @Test
+    fun `an offers read failure keeps the section and marks offers unavailable`() {
+        withMatches()
+        doThrow(ResourceAccessException("down")).whenever(offerClient).search(201L)
+
+        val section = section(mvc.perform(get("/mandates/201")).andReturn())
+
+        assertTrue(section.offersUnavailable)
+        assertEquals(listOf(9001L, 9003L), section.matches.map { it.id })
+    }
+
+    @Test
+    fun `an under-offer search shows its match section`() {
+        withMatches()
+        doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED))).whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(offerSummary(status = OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(201L)
+
+        val section = section(mvc.perform(get("/mandates/201")).andReturn())
+
+        assertEquals(MatchGroup.UNDER_OFFER, section.matches.single().group)
+        assertFalse(section.offersUnavailable)
+    }
+
+    @Test
+    fun `an approved search has no offers thread`() {
+        withMatches()
+
+        assertNull(model(mvc.perform(get("/mandates/201")).andReturn())["offerSection"])
     }
 
     @Test
@@ -1068,7 +1098,7 @@ class MandateControllerTest {
         assertEquals("OFF-2026-000042", offers.getValue(9001L).number)
         assertEquals("/offers/8002", offers.getValue(9001L).href)
         assertEquals(MandateRules.Tag("Brouillon", "neutral"), offers.getValue(9001L).tag)
-        assertFalse((model(result)["offerSection"] as MandateOfferSectionView).unavailable)
+        assertFalse(section(result).offersUnavailable)
     }
 
     @Test
@@ -1898,7 +1928,9 @@ class MandateControllerTest {
 
     @Test
     fun `an under-offer search reads its accepted offer and names it`() {
+        withMatches()
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED))).whenever(matchClient).search(any(), any(), any())
         doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
@@ -1910,7 +1942,11 @@ class MandateControllerTest {
         assertEquals("/offers/8010", view.underOffer?.href)
         assertEquals("10 déc. 2026", view.underOffer?.buyerSignedAt)
         assertEquals("11 déc. 2026", view.underOffer?.ownerDecidedAt)
-        assertNull(model(result)["matchSection"])
+        // #557: the under-offer search keeps its Suivi des biens, the accepted offer's card under Sous offre.
+        val section = section(result)
+        assertEquals(MatchGroup.UNDER_OFFER, section.matches.single().group)
+        val offers = model(result)["matchOffers"] as Map<Long, MatchOfferCardView>
+        assertFalse(offers.getValue(9001L).reofferable)
     }
 
     @Test
@@ -1929,12 +1965,15 @@ class MandateControllerTest {
     fun `a search under offer offers no new offer on its match cards`() {
         val under = APPROVED.copy(status = MandateStatus.UNDER_OFFER)
         doReturn(under).whenever(mandateClient).get(201)
+        doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED))).whenever(matchClient).search(any(), any(), any())
+        doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
         doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED))).whenever(offerClient).search(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
         val cards = model(result)["matchOffers"] as Map<*, *>
         assertFalse((cards[9001L] as MatchOfferCardView).reofferable)
-        assertNull(model(result)["matchSection"])
+        // #557: the section is shown, but no card offers a new offer.
+        assertEquals(MatchGroup.TO_DO, section(result).matches.single().group)
     }
 }

@@ -483,10 +483,6 @@
                     <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
                 </th:block>
 
-                <th:block th:if="${offerSection != null}">
-                    <th:block th:replace="~{fragments/mandate-offers :: offers(${offerSection}, ${m.id}, ${offerOutcomeText}, ${offerOutcomeStyle})}"></th:block>
-                </th:block>
-
                 <!--
                     Biens correspondants: a signed search's matches (MatchSectionView), only for an APPROVED SEARCH
                     mandate. The cards are grouped by what the agent does next, the visit the client asked for sits in
@@ -497,7 +493,7 @@
                     retenus" have no server support here.
                 -->
                 <section class="home-section" aria-labelledby="matches-title"
-                         th:if="${matchSection != null and (offerSection == null or !offerSection.unavailable)}"
+                         th:if="${matchSection != null}"
                          th:with="ms=${matchSection}" data-matches-section>
                     <div class="matches__head">
                         <h2 id="matches-title">Biens correspondants</h2>
