@@ -7382,8 +7382,9 @@
                     return;
                 }
                 var below = value < ask;
+                var period = input.getAttribute("data-price-period") || "";
                 out.textContent = (below ? "-" : "+") + formatMoney(Math.abs(value - ask)) +
-                    (input.getAttribute("data-price-period") || "");
+                    (period ? " " + period : "");
                 out.classList.add(below ? "field__delta--below" : "field__delta--above");
                 out.hidden = false;
             }
