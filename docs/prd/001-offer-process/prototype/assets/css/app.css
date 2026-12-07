@@ -983,6 +983,15 @@ a:hover {
     }
 }
 
+/* #599: the signer and the date as the contract sign page shows them — the shipped .signature box (esignature.css:
+   the subtle fill, a hairline, the md/xl inset) drawn around the review list. Scoped to the <dl> itself: this
+   stylesheet also uses .signature.card for #543's proof block, and a bare .signature rule would repaint it. */
+dl.review.signature {
+    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-bg-subtle);
+}
+
 /* ---------- Panels, cards, empty states ---------- */
 .mandate-panel {
     margin-top: var(--space-4);
@@ -1560,16 +1569,18 @@ a:hover {
    hairline); each signer is the shipped .card box around the shipped .signature-qr block. The section and the block
    are new page-level compositions (their DESIGN.md record is the plan's), laid out with the existing roles and
    spacing tokens only. The block is deliberately denser than the card default: DESIGN.md's Cards allows a card that
-   declares its own smaller inset, and the signature record is short, so --space-3 rather than --space-4. */
+   declares its own smaller inset, and the signature record is short, so --space-3 rather than --space-4. The box,
+   its sibling margin and its row spacing are scoped to .signature.card: #599's signature card is a bare
+   dl.review.signature (above) and must not inherit them. */
 .signature.card {
     padding: var(--space-3);
 }
 
-.signature + .signature {
+.signature.card + .signature.card {
     margin-top: var(--space-3);
 }
 
-.signature > * + * {
+.signature.card > * + * {
     margin-top: var(--space-3);
 }
 
