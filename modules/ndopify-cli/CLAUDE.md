@@ -1,0 +1,32 @@
+# ndopify-cli
+
+The operator's read-only investigation CLI (`com.wutsi.ndopify.cli`): a plain Kotlin/JVM application, packaged as an
+executable jar and installed with one command. It has no Spring context and no database, and it never depends on
+`ndopify-server` at build time.
+
+> **Scope:** conventions and rules only — a line stays only if it is a rule an agent could break and no test or KDoc
+> enforces (`DOC-3`). Budget: 16,000 B, enforced by `.github/tools/check_agents.py` (`DOC-7`).
+
+## Rules
+
+- **Configuration:** comes from `NDOPIFY_SERVER_URL` (required; an absolute `http`/`https` URL with a host) and
+  `NDOPIFY_API_KEY` (optional; unset or blank means not configured) only. Never a config file, a command-line value or
+  a default that hides a missing server URL.
+- **The key:** read only to decide presence. Never retain, print, log or put its value in an error; the configuration
+  object carries a boolean and the tests assert a sentinel never reaches the output (`SEC-4`, `TRUST-5`).
+- **Streams and exit codes:** standard output carries the command's data, standard error exactly one `ndopify: …`
+  line on failure, no stack trace; exit 0 on success and 1 on a configuration or usage error. No prompt, pager, stdin
+  read or colour.
+- **The JSON contract:** the default output is one compact object with the keys `version`, `serverUrl`,
+  `apiKeyConfigured`, in that order. Scripts depend on those names; a change is additive or announced (`API-1`).
+- **The one-line install:** the README's *Install* section is one `curl … | sh` command. `install.sh` reads the
+  `ndopify-cli-latest` release's `ndopify-cli.tar.gz`, installs under `${NDOPIFY_PREFIX:-$HOME/.local}`, and never
+  edits a shell profile. Keep `install.sh`, the main workflow's archive name and the README command in sync.
+- **Layout:** `ConfigReader` validates the environment into `CliConfig`; `Check` renders it; `Main.run` parses the one
+  flag and maps the outcome to an exit code; the top-level `main` only exits on failure. `Version` reads the jar
+  manifest and reports `dev` on a classpath run.
+
+## Build
+
+`mvn -s ../../settings.xml verify` is the gate (ktlint, `kotlin.test` tests, JaCoCo). `mvn package` writes
+`target/ndopify.jar` (shaded, `Main-Class: com.wutsi.ndopify.cli.MainKt`), which `bin/ndopify` runs.

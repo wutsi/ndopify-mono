@@ -11,7 +11,7 @@ integrations across Africa.
 
 ## Project Status
 
-Early-stage. Six modules exist today — there is no SDK, admin console or tracking-server module (yet).
+Early-stage. Seven modules exist today — there is no SDK, admin console or tracking-server module (yet).
 
 ## Modules
 
@@ -23,6 +23,7 @@ Early-stage. Six modules exist today — there is no SDK, admin console or track
 | [ndopify-esignature](modules/ndopify-esignature)           | Signer-facing contract sign page (Spring Boot + Thymeleaf, French): e-mail OTP sign-in, read and sign a contract, plus the public verify page of a signature's QR code                                                                                                                                                                                                             |
 | [ndopify-web](modules/ndopify-web)                         | Public marketing site (Spring Boot + Thymeleaf, French): tenant pages, a published listing's public page, the match-proposal page and its answer, plus links to Partner Central's public wizards                                                                                                                                                                                   |
 | [ndopify-web-core](modules/ndopify-web-core)               | Library of the infrastructure shared by the three web apps: tenant resolution and formatting, access-token cookie and JWT decoding, REST interceptors and the tenant client                                                                                                                                                                                                        |
+| [ndopify-cli](modules/ndopify-cli)                         | Operator investigation CLI (Kotlin, no Spring): a local configuration check today, read-only searches and reads in the next slices; installed with one command, packaged as an executable jar                                                                                                                                                                                      |
 
 ### Module Dependency
 

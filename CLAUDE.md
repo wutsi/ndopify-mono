@@ -10,7 +10,7 @@ would exceed it replaces or prunes text in the same PR.
 
 ## Project Status
 
-`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all six modules are in the root `pom.xml` reactor:
+`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all seven modules are in the root `pom.xml` reactor:
 
 - `ndopify-dto` — shared DTOs/contracts, `com.wutsi.ndopify.<domain>.dto`, no business logic.
 - `ndopify-server` — the REST API (Spring Boot), port 8080.
@@ -21,15 +21,16 @@ would exceed it replaces or prunes text in the same PR.
 - `ndopify-web-core` — the infrastructure the three web apps share (`TenantContext`, `TenantFormatter`, REST
   interceptors, `NdTenantClient`, access-token and JWT classes), `com.wutsi.ndopify.web.core`; each app declares its
   beans in `config/WebCoreConfiguration`.
+- `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
+  as an executable jar.
 
-The web apps have no database and call `ndopify-server` over REST. The Spring Boot apps deploy to Heroku by their
-workflows; `ndopify-dto` and `ndopify-web-core` release to GitHub Packages. There is no SDK, admin console or
-tracking-server yet (an `adminConsoleUrl` and `admin-console` tokens exist, but no code here). Do not assume one or
-scaffold code that depends on it. Each module has its own `CLAUDE.md`.
+The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps deploy to Heroku, `ndopify-dto`
+and `ndopify-web-core` release to GitHub Packages, and each module has its own `CLAUDE.md`. No SDK, admin console or
+tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
 
-- `modules/<module>/` — the six modules above.
+- `modules/<module>/` — the seven modules above.
 - `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`) for GitHub
   Packages.
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
