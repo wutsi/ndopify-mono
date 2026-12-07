@@ -4,9 +4,10 @@
  *
  * One page, four slides (?step=intro|code|sign|done), each a history entry. A slide only opens once the earlier ones
  * are done, whatever the URL says: the code slide once a code was sent, the signing slide once the code was
- * verified, the confirmation once signed. The served page gets that state from the server; the prototype keeps it
- * in localStorage, per contract and signer, so a reload, a return from the mail app or the e-mail's link opened again
- * in another tab keeps the slide.
+ * verified. The served page gets that state from the server; the prototype keeps it in localStorage, per contract
+ * and signer, so a return from the mail app or the e-mail's link opened again in another tab keeps the slide. The
+ * done slide is the exception: it is the terminal page after the server accepted the answer, so the prototype
+ * consumes its stored state when it renders (a reload, Back or a later visit is the signed-out intro).
  */
 (function () {
     "use strict";
@@ -184,16 +185,22 @@
             if (isLocked()) showCodeError(MESSAGES.codeLocked(lockedMinutes()));
         }
         if (step === "sign") renderSignature();
-        if (step === "done") renderDone();
 
-        if (options.focus !== false) {
-            // Moves focus to the new slide, so a screen reader announces it (legend, or the confirmation's heading).
-            // On the code slide, straight to the field: the keyboard and the code autofill open at once, and the
-            // fieldset's legend is still read on entering it.
-            var target = step === "done" ? $("#done-title")
-                : step === "code" ? codeInput
-                : $("[data-step='" + step + "'] .step");
+        if (options.focus !== false && step !== "done") {
+            // Moves focus to the new slide, so a screen reader announces it (legend). On the code slide, straight to
+            // the field: the keyboard and the code autofill open at once, and the fieldset's legend is still read on
+            // entering it. The terminal confirmation is a page of its own in the served app (a fresh document), so
+            // no script moves focus to it here.
+            var target = step === "code" ? codeInput : $("[data-step='" + step + "'] .step");
             if (target) target.focus();
+        }
+
+        if (step === "done") {
+            // ndopify-server cleared the session when it accepted the signature, and the marker is consumed as this
+            // page renders: a reload, Back or a later visit is the signed-out intro. The prototype forgets its
+            // stored state now, the way the served page leaves the fresh session.
+            state = {};
+            save(state);
         }
     }
 
@@ -421,12 +428,7 @@
     }
 
     // ---------- Step 5: done ----------
-
-    function renderDone() {
-        if (!state.signedAt) return;
-        var date = new Date(state.signedAt);
-        $("[data-signed-at]").textContent = formatDate(date) + " à " + formatTime(date);
-    }
+    // The terminal confirmation is static: no name, contract, date, hash or QR to fill in.
 
     // ---------- Start ----------
 

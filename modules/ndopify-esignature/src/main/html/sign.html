@@ -25,6 +25,11 @@
     000000 is an expired code and 111111 a wrong one, any other 6 digits are accepted. ?error=rate-limited|locked|unknown
     shows a refused POST /otp on the intro step, address kept (the served page renders that slot from its model; the
     hidden slot carries the rate-limited sample).
+
+    #593: the done slide is the terminal page after ndopify-server accepted the signature. The server cleared the
+    session, so it shows only the recorded outcome and the sign-out notice — no signer, contract, date, hash or QR.
+    The marker is consumed as the page renders: a reload, Back or a later visit is the signed-out intro (the prototype
+    forgets its stored state when done renders).
 -->
 <body data-page="sign">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -274,16 +279,15 @@
                 </fieldset>
             </form>
 
-            <!-- Étape 5 (the doc's numbering) : Confirmation -->
+            <!-- Étape 5 (the doc's numbering) : Confirmation. ndopify-server accepted the signature and cleared the
+                 session: only the recorded outcome and the sign-out notice remain — no signer, contract, date, hash
+                 or QR. -->
             <section class="confirmation stack" hidden data-step="done" aria-labelledby="done-title">
                 <span class="confirmation__mark" aria-hidden="true">
                     <svg class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </span>
-                <h2 id="done-title" tabindex="-1">Votre signature est enregistrée</h2>
-                <p>Merci, <span data-signer-firstname>Ray</span>. Vous avez signé le contrat
-                    <strong class="nowrap">MNDT-2026-000042</strong> le <span data-signed-at>18 octobre 2026 à 14&nbsp;h&nbsp;32</span>.</p>
-                <p>Une copie du contrat signé est envoyée automatiquement à <strong data-user-email-text>ray.sponsible@gmail.com</strong>.
-                    Vous n'avez rien d'autre à faire.</p>
+                <h2 id="done-title">Votre signature est enregistrée.</h2>
+                <p>Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page.</p>
             </section>
         </div>
     </main>

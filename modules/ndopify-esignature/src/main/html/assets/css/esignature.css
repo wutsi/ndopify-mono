@@ -618,8 +618,19 @@ a:hover {
     text-align: center;
 }
 
+/*
+ * The terminal confirmation title is the h2 but reads at the h3 step (--step-h3, 1.6rem): the
+ * confirmation column is 34rem, and the outcome sentence must fit on one line on desktop while
+ * staying readable on a phone (where the h2 clamp already resolves near 1.6rem).
+ */
+.confirmation h2 {
+    font-size: var(--step-h3);
+}
+
 .confirmation p {
     margin-inline: auto;
+    /* The terminal sentences are short and centered: keep a single word off the last line. */
+    text-wrap: pretty;
 }
 
 .confirmation__mark {
@@ -627,6 +638,14 @@ a:hover {
     width: 4rem;
     height: 4rem;
     color: var(--color-success-fg);
+}
+
+/*
+ * Page-level exception (#593), not a design-system component: the two refusal terminals mark their
+ * recorded refusal in the error tone; the signed/approved terminals keep the success tone above.
+ */
+.confirmation__mark--refused {
+    color: var(--color-error-fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

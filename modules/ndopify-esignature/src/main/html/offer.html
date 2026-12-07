@@ -21,24 +21,35 @@
 <!--
     Prototype of the offer page on the e-signature portal, ported from the approved PRD-001 prototype
     (docs/prd/001-offer-process/prototype/offer-customer.html). The link of the "offre à signer" e-mail opens
-    /offers/{linkId}; ?state= picks the state shown here (esignature.js, data-page "offer"), ?flash= the outcome flash.
+    /offers/{linkId}; ?state= picks the state shown here (esignature.js, data-page "offer"), ?flash=content-changed
+    shows the warning.
     Without JavaScript the default state, buyer-sign, stays visible.
     States — #515 (the buyer): signin-intro, signin-intro-error, signin-code, signin-code-error (signed out: nothing of
     the offer; the served page keeps the portal's "Étape N sur 3" bar, as sign.html), not-yours, buyer-sign (default),
-    buyer-sign-sale, buyer-sign-error, buyer-refuse-error, buyer-refuse-form, buyer-signed (QR, no final-PDF promise:
-    #521), buyer-refused, buyer-withdrawn, buyer-expired. #516 (the owner decides, the buyer reads the answer):
-    owner-review, owner-review-sale, owner-approve-confirm, owner-approved, owner-refused, owner-refuse-form,
-    buyer-approved, buyer-refused-owner. #518 (the owner's deadline): owner-review and owner-review-sale add
-    *Réponse attendue avant le* the deadline; expired is the shared buyer/owner view (*Cette offre a expiré*, no action).
-    Flashes signed, refused, approved, content-changed.
+    buyer-sign-sale, buyer-sign-error, buyer-refuse-error, buyer-refuse-form, buyer-signed-done (#593: terminal, no
+    offer data), buyer-signed (the proof: QR, date, hash; reached again after re-signing in, no final-PDF promise:
+    #521), buyer-refused (#593: terminal), buyer-withdrawn, buyer-expired. #516 (the owner decides, the buyer reads
+    the answer): owner-review, owner-review-sale, owner-approve-confirm, owner-approved (#593: terminal),
+    owner-refused (#593: terminal), owner-refuse-form, buyer-approved, buyer-refused-owner. #518 (the owner's
+    deadline): owner-review and owner-review-sale add *Réponse attendue avant le* the deadline; expired is the shared
+    buyer/owner view (*Cette offre a expiré*, no action). Flash content-changed.
     Neither page names or contacts the other side, and no page says the buyer is verified. No final-PDF promise (#521).
     Amounts on the sheet and the documents are in full, TenantFormatter's form with
     non-breaking groups; a free-text comment keeps its own wording.
+    #593: completing an answer ends the session. The buyer's "Signer l'offre" / "Refuser l'offre" and the owner's
+    "Approuver l'offre" / "Refuser l'offre" land on a data-light terminal confirmation (buyer-signed-done,
+    buyer-refused, owner-approved, owner-refused): the recorded outcome and "Vous avez été déconnecté par sécurité.
+    Vous pouvez fermer cette page.", never the offer number, a property, a name, a term, a document, a date, a hash or
+    a QR. buyer-signed stays the proof a signed-in person reaches by reopening the link and signing in again. The
+    served page renders these on ?step=done from a short-lived marker consumed on render; a reload or Back is the
+    signed-out intro. The two refusal terminals use the existing neutral info icon in the existing confirmation mark,
+    colored red by the page-level `confirmation__mark--refused` exception (`--color-error-fg`) while signed/approved
+    keep the success tone; every terminal title stays an h2 reading at --step-h3, so it fits on one line on desktop.
     Served: the buyer's "Signer l'offre" / "Refuser l'offre" and the owner's "Approuver l'offre" / "Refuser l'offre"
     are submits (action=sign|refuse|approve) of one POST form carrying the consent box and the frozen offer's hash;
-    the links here stand for them. esignature.js keeps them aria-disabled until the box is ticked
-    (data-consent-scope, data-consent, data-consent-submit); without it, the server answers the role's error. Synthetic
-    data.
+    the links here stand for them and land on the terminal confirmation (#593). esignature.js keeps them aria-disabled
+    until the box is ticked (data-consent-scope, data-consent, data-consent-submit); without it, the server answers
+    the role's error. Synthetic data.
 -->
 <body data-page="offer">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -60,28 +71,6 @@
                     <p>Rien n'a été signé. Relisez-la avant de signer.</p>
                 </div>
             </div>
-
-            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="signed" hidden>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div>
-                    <p>Offre signée.</p>
-                </div>
-            </div>
-
-            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="refused" hidden>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div>
-                    <p>Offre refusée.</p>
-                </div>
-            </div>
-
-            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="approved" hidden>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div>
-                    <p>Offre approuvée.</p>
-                </div>
-            </div>
-
 
             <div class="page-intro" data-deal-block="rental" data-header>
                 <div class="offer-head">
@@ -203,7 +192,7 @@
                             date, l'heure et l'appareil utilisés.</p>
                     </div>
                     <div class="sign-actions">
-                        <a class="btn btn--primary" href="offer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-sign-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--primary" href="offer.html?state=buyer-signed-done" aria-describedby="buyer-sign-consent-hint" data-consent-submit>Signer l'offre</a>
                         <a class="btn btn--danger" href="offer.html?state=buyer-refuse-form" aria-describedby="buyer-sign-consent-hint" data-consent-submit>Refuser
                             l'offre</a>
                     </div>
@@ -243,15 +232,30 @@
                             date, l'heure et l'appareil utilisés.</p>
                     </div>
                     <div class="sign-actions">
-                        <a class="btn btn--primary" href="offer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-sign-sale-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--primary" href="offer.html?state=buyer-signed-done" aria-describedby="buyer-sign-sale-consent-hint" data-consent-submit>Signer l'offre</a>
                         <a class="btn btn--danger" href="offer.html?state=buyer-refuse-form" aria-describedby="buyer-sign-sale-consent-hint" data-consent-submit>Refuser
                             l'offre</a>
                     </div>
                 </section>
             </div>
 
-            <!-- #515: the sheet follows the proof (data-sheet-after): the link keeps showing what was signed. No final-PDF
-                 promise until #521 ships. A second submit (double tap, other tab) lands here unchanged. -->
+            <!-- #593: the accepted signature ends the session. The terminal confirmation shows only the outcome and the
+                 sign-out notice: no offer number, property, name, term, document, date, hash or QR. The served page
+                 renders it on ?step=done from a short-lived marker consumed on render; a reload or Back is the
+                 signed-out intro. -->
+            <div data-screen-state="buyer-signed-done" data-nosheet data-title="Offre signée — Ndopify" data-state-label="Acheteur — signature enregistrée (fin) — #593" hidden>
+                <section class="confirmation stack" aria-labelledby="buyer-signed-done-title">
+                    <span class="confirmation__mark" aria-hidden="true">
+                        <svg class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <h2 id="buyer-signed-done-title">Votre signature est enregistrée.</h2>
+                    <p>Votre agent en est prévenu et vous tient informé de la suite. Vous avez été déconnecté par
+                        sécurité. Vous pouvez fermer cette page.</p>
+                </section>
+            </div>
+
+            <!-- #515: the proof a signed-in person reaches by reopening the link and signing in again after signing
+                 (#593). It shows what was signed; no final-PDF promise (#521). -->
             <div data-screen-state="buyer-signed" data-sheet-after data-title="Offre signée — Ndopify" data-state-label="Acheteur — signée — #515" hidden>
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -274,14 +278,19 @@
                 </section>
             </div>
 
-            <div data-screen-state="buyer-refused" data-nosheet data-title="Offre refusée — Ndopify" data-state-label="Acheteur — refusée — #515" hidden>
-                <div class="alert alert--info">
-                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                    <div>
-                        <h1 class="alert__title">Vous avez refusé cette offre</h1>
-                        <p>Votre agent en est prévenu et peut vous proposer une nouvelle offre.</p>
-                    </div>
-                </div>
+            <!-- #593: the accepted refusal ends the session. The terminal confirmation carries no offer data. The
+                 neutral info icon (the former alert--info refusal-outcome icon) is colored red by the page-level
+                 confirmation__mark--refused exception, not by the error/close glyph: the refusal was recorded, not
+                 failed. -->
+            <div data-screen-state="buyer-refused" data-nosheet data-title="Offre refusée — Ndopify" data-state-label="Acheteur — refus enregistré (fin) — #593" hidden>
+                <section class="confirmation stack" aria-labelledby="buyer-refused-title">
+                    <span class="confirmation__mark confirmation__mark--refused" aria-hidden="true">
+                        <svg class="confirmation__icon" viewBox="0 0 20 20" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    </span>
+                    <h2 id="buyer-refused-title">Vous avez refusé cette offre.</h2>
+                    <p>Votre agent en est prévenu et peut vous proposer une nouvelle offre. Vous avez été déconnecté
+                        par sécurité. Vous pouvez fermer cette page.</p>
+                </section>
             </div>
 
             <div data-screen-state="buyer-refuse-form" data-nosheet data-title="Refuser l'offre — Ndopify" data-state-label="Acheteur — refuser — #515" hidden>
@@ -300,7 +309,7 @@
                     </div>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer.html?state=buyer-sign">Retour</a>
-                        <a class="btn btn--danger" href="offer.html?state=buyer-refused&amp;flash=refused">Refuser l'offre</a>
+                        <a class="btn btn--danger" href="offer.html?state=buyer-refused">Refuser l'offre</a>
                     </div>
                 </form>
             </div>
@@ -345,7 +354,7 @@
                             date, l'heure et l'appareil utilisés.</p>
                     </div>
                     <div class="sign-actions">
-                        <a class="btn btn--primary" href="offer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-sign-error-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--primary" href="offer.html?state=buyer-signed-done" aria-describedby="buyer-sign-error-consent-hint" data-consent-submit>Signer l'offre</a>
                         <a class="btn btn--danger" href="offer.html?state=buyer-refuse-form" aria-describedby="buyer-sign-error-consent-hint" data-consent-submit>Refuser
                             l'offre</a>
                     </div>
@@ -392,7 +401,7 @@
                             date, l'heure et l'appareil utilisés.</p>
                     </div>
                     <div class="sign-actions">
-                        <a class="btn btn--primary" href="offer.html?state=buyer-signed&amp;flash=signed" aria-describedby="buyer-refuse-error-consent-hint" data-consent-submit>Signer l'offre</a>
+                        <a class="btn btn--primary" href="offer.html?state=buyer-signed-done" aria-describedby="buyer-refuse-error-consent-hint" data-consent-submit>Signer l'offre</a>
                         <a class="btn btn--danger" href="offer.html?state=buyer-refuse-form" aria-describedby="buyer-refuse-error-consent-hint" data-consent-submit>Refuser
                             l'offre</a>
                     </div>
@@ -515,30 +524,37 @@
                     <p>L'agent de l'acheteur en sera prévenu.</p>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
-                        <a class="btn btn--primary" href="offer.html?state=owner-approved&amp;flash=approved">Approuver
+                        <a class="btn btn--primary" href="offer.html?state=owner-approved">Approuver
                             l'offre</a>
                     </div>
                 </form>
             </div>
 
-            <div data-screen-state="owner-approved" data-sheet-after data-title="Offre approuvée — Ndopify" data-state-label="Propriétaire — approuvée — #516" hidden>
-                <div class="alert alert--success">
-                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    <div>
-                        <h1 class="alert__title">Vous avez approuvé cette offre</h1>
-                        <p>Votre décision est enregistrée : les deux mandats sont sous offre.</p>
-                    </div>
-                </div>
+            <!-- #593: the accepted approval ends the session. The terminal confirmation carries no offer data. -->
+            <div data-screen-state="owner-approved" data-nosheet data-title="Offre approuvée — Ndopify" data-state-label="Propriétaire — approbation enregistrée (fin) — #593" hidden>
+                <section class="confirmation stack" aria-labelledby="owner-approved-title">
+                    <span class="confirmation__mark" aria-hidden="true">
+                        <svg class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </span>
+                    <h2 id="owner-approved-title">Vous avez approuvé cette offre.</h2>
+                    <p>Votre décision est enregistrée : les deux mandats sont sous offre. Vous avez été déconnecté par
+                        sécurité. Vous pouvez fermer cette page.</p>
+                </section>
             </div>
 
-            <div data-screen-state="owner-refused" data-sheet-after data-title="Offre refusée — Ndopify" data-state-label="Propriétaire — refusée — #516" hidden>
-                <div class="alert alert--info">
-                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                    <div>
-                        <h1 class="alert__title">Vous avez refusé cette offre</h1>
-                        <p>Votre refus est enregistré : l'agent de l'acheteur en est prévenu.</p>
-                    </div>
-                </div>
+            <!-- #593: the accepted refusal ends the session. The terminal confirmation carries no offer data. The
+                 neutral info icon (the former alert--info refusal-outcome icon) is colored red by the page-level
+                 confirmation__mark--refused exception, not by the error/close glyph: the refusal was recorded, not
+                 failed. -->
+            <div data-screen-state="owner-refused" data-nosheet data-title="Offre refusée — Ndopify" data-state-label="Propriétaire — refus enregistré (fin) — #593" hidden>
+                <section class="confirmation stack" aria-labelledby="owner-refused-title">
+                    <span class="confirmation__mark confirmation__mark--refused" aria-hidden="true">
+                        <svg class="confirmation__icon" viewBox="0 0 20 20" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                    </span>
+                    <h2 id="owner-refused-title">Vous avez refusé cette offre.</h2>
+                    <p>Votre refus est enregistré : l'agent de l'acheteur en est prévenu. Vous avez été déconnecté par
+                        sécurité. Vous pouvez fermer cette page.</p>
+                </section>
             </div>
 
             <div data-screen-state="owner-refuse-form" data-nosheet data-title="Refuser l'offre — Ndopify" data-state-label="Propriétaire — refuser — #516" hidden>
@@ -566,7 +582,7 @@
                     </div>
                     <div class="form__actions">
                         <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
-                        <a class="btn btn--danger" href="offer.html?state=owner-refused&amp;flash=refused">Confirmer le
+                        <a class="btn btn--danger" href="offer.html?state=owner-refused">Confirmer le
                             refus</a>
                     </div>
                 </form>
@@ -688,7 +704,8 @@
                         <a class="btn btn--primary" href="offer.html?state=buyer-sign">Suivant</a>
                     </div>
                     <p class="hub-note">Prototype : <a href="offer.html?state=signin-code-error">code incorrect</a> ·
-                        <a href="offer.html?state=not-yours">connecté, mais pas l'acheteur</a></p>
+                        <a href="offer.html?state=not-yours">connecté, mais pas l'acheteur</a> ·
+                        <a href="offer.html?state=buyer-signed">déjà signé, preuve après reconnexion</a></p>
                 </form>
             </div>
 
@@ -714,7 +731,8 @@
                         <a class="btn btn--primary" href="offer.html?state=buyer-sign">Suivant</a>
                     </div>
                     <p class="hub-note">Prototype : <a href="offer.html?state=signin-code-error">code incorrect</a> ·
-                        <a href="offer.html?state=not-yours">connecté, mais pas l'acheteur</a></p>
+                        <a href="offer.html?state=not-yours">connecté, mais pas l'acheteur</a> ·
+                        <a href="offer.html?state=buyer-signed">déjà signé, preuve après reconnexion</a></p>
                 </form>
             </div>
 

@@ -5,18 +5,20 @@ They are the standing prototype the served Thymeleaf `templates/` are ported fro
 never delete or "clean up" anything in it.
 
 `offer.html` is the offer page, opened by the link of the "offre à signer" e-mail (`/offers/{linkId}` in production).
-`?state=` picks the state, `?flash=` the outcome flash; without JavaScript the default state, `buyer-sign`, stays
-visible. The offer is one link for two parties: the server tells the page the caller's role (never a claim acted on
-by the page), and the buyer and the owner each see only their own view.
+`?state=` picks the state, `?flash=content-changed` the warning; without JavaScript the default state, `buyer-sign`,
+stays visible. The offer is one link for two parties: the server tells the page the caller's role (never a claim acted
+on by the page), and the buyer and the owner each see only their own view.
 
 ## States
 
 - **#515, the buyer:** `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`, `buyer-refuse-form`,
-  `buyer-refuse-error`, `buyer-signed` (QR, date and time, hash; no final-PDF promise), `buyer-refused`,
-  `buyer-withdrawn`, `buyer-expired`; signed out, `signin-intro`, `signin-intro-error`, `signin-code`,
-  `signin-code-error`; `not-yours`. Flashes `signed`, `refused`, `content-changed`.
+  `buyer-refuse-error`, `buyer-signed-done` and `buyer-refused` (#593: terminal, no offer data), `buyer-signed`
+  (the proof: QR, date and time, hash; reached again after re-signing in, no final-PDF promise), `buyer-withdrawn`,
+  `buyer-expired`; signed out, `signin-intro`, `signin-intro-error`, `signin-code`, `signin-code-error`; `not-yours`.
+  Flash `content-changed`.
 - **#516, the owner and the buyer's outcome:** `owner-review`, `owner-review-sale`, `owner-approve-confirm`,
-  `owner-approved`, `owner-refused`, `owner-refuse-form`; `buyer-approved`, `buyer-refused-owner`. Flash `approved`.
+  `owner-approved` and `owner-refused` (#593: terminal, no offer data), `owner-refuse-form`; `buyer-approved`,
+  `buyer-refused-owner`. No outcome flash.
   The owner reads the frozen sheet in full, the buyer's name, the negotiation-record sentence and the consent « J'ai
   lu l'offre et je réponds en tant que propriétaire du bien. »; *Approuver l'offre* / *Refuser l'offre*, the four
   refusal reasons and *Précisions* (1 000 max). The buyer's outcome is read-only: no decision, no owner identity or
@@ -30,6 +32,15 @@ by the page), and the buyer and the owner each see only their own view.
 
 ## Rules
 
+- **Completing an answer (#593):** the POST clears the session, and the render that follows is the terminal
+  confirmation: the recorded outcome and « Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page. » —
+  never an offer or contract number, property, name, term, document, date, hash or QR. A reload, Back or a later
+  visit is the intro (the short-lived marker is consumed when the page renders). The proof (`buyer-signed`) is
+  reached by reopening the link and signing in again. The two refusal terminals reuse the neutral `info` icon (the
+  former `alert--info` outcome icon) inside the existing `.confirmation__mark`, not the error/close icon: the refusal
+  was recorded, not failed. They color it with the page-level `confirmation__mark--refused` exception
+  (`--color-error-fg`); the signed/approved terminals keep the success tone. The terminal title stays an `h2` and
+  reads at the `--step-h3` token (1.6rem) so it fits on one line on desktop; the phone keeps the same readable size.
 - **Amounts:** full `money` with non-breaking groups on the offer sheet, the decision statements and the document
   figures (`235&nbsp;000&nbsp;FCFA / mois`); a free-text comment and a quoted customer's words keep their own wording.
   Production calls `TenantFormatter` and never hard-codes a currency, a pattern or `&nbsp;`.
