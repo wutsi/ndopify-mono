@@ -981,6 +981,12 @@ h1.alert__title {
     font-size: var(--step-h3);
 }
 
+/* #599: the buyer-signing section is the contract sign page's plain form, not a card; --space-4 is the page's
+   section rhythm and the gap .sign-block used to give. Only the consent-gated form loses the card. */
+.form[data-consent-scope] {
+    margin-top: var(--space-4);
+}
+
 .sign-actions {
     display: flex;
     flex-direction: column;

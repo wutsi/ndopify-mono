@@ -32,6 +32,8 @@
     buyer never sees the owner's identity, words or contact, nor the owner the buyer's contact or identity documents;
     never "vérifié", never a final-PDF promise (#521); the owner's deadline (#518) is a date only, on his review and
     in the shared expired state. `view` dates and amounts are already formatted by TenantFormatter.
+    #599: the buyer's signer details are the contract page's signature card (dl.review.signature), the section is the
+    contract page's plain form with no outer card, and the offer's deadline is the card's third row.
     Prototype: src/main/html/offer.html (never served).
 */-->
 <body data-page="offer" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
@@ -340,7 +342,7 @@
             </th:block>
 
             <!-- ===== Étape 3 : the buyer's answer. One form, two submits; both wait for the box (esignature.js) ===== -->
-            <form th:if="${view.step == 'sign'}" class="sign-block" method="post" novalidate
+            <form th:if="${view.step == 'sign'}" class="form" method="post" novalidate
                   th:action="@{/offers/{id}(id=${linkId})}" aria-labelledby="buyer-sign-title"
                   data-consent-scope data-offer-sign-form>
                 <div class="section-head">
@@ -357,7 +359,7 @@
                     </div>
                 </div>
                 <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
-                <dl class="review review--reference">
+                <dl class="review signature" aria-label="Votre signature">
                     <div class="review__item">
                         <dt class="review__term">Signataire</dt>
                         <dd class="review__value" th:text="${view.signerName}">Sandrine Eboa</dd>
