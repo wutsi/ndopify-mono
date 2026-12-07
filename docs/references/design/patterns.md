@@ -45,6 +45,21 @@ Exceptions — the action stays where it is, still `btn--danger` and still two s
 - **Not an object's page:** wizards, forms and public pages have no danger zone; leaving one is *Retour* or
   *Annuler*, never `btn--danger`.
 
+## Consequential confirmations
+
+A confirmation that leads to an irreversible action — sending an offer freezes its terms; an approval or a refusal
+ends the negotiation — asks once, in its own form, and **leads with the consequence**:
+
+- an `alert alert--warning` inside the form, immediately after the introduction, before the fields and the action;
+- a short title naming the consequence (*Conditions figées*, *Sans retour possible*, *Décision définitive*) and one
+  sentence saying what cannot be undone;
+- the introduction says who is told or what happens next, never the irreversible consequence;
+- the confirmation keeps its card and its single action button unchanged; the warning adds no new component, token,
+  colour or accent.
+
+An action that leaves a way back — a handoff another step can withdraw, a reversible state change — takes no such
+warning: *cannot be undone* must be true.
+
 ## Alerts and outcome flashes
 
 Each status (success, info, warning, error) pairs its background and text tokens; add the matching border token

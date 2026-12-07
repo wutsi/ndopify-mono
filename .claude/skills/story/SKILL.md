@@ -82,8 +82,9 @@ handoff (`OUTCOME: handoff`, `NEXT: implement <id>`) reports the findings and th
 ### `merge <pr-number>`
 
 Dispatch `deployer <pr-number>`. Report the deployment outcome, `STATUS`, and the story's removed worktree and local
-branch. The story ends in `tracker.statuses.in_testing`, not Done: the QA and the move to Done are the user's. A deployment still red after its restarts leaves the story in `tracker.statuses.review` and the issue open; report
-the failing run and every attempt. A branch the
+branch. The card moves from `tracker.statuses.review` to `tracker.statuses.deploying` at the merge and ends in
+`tracker.statuses.in_testing`, not Done: the QA and the move to Done are the user's. A deployment still red after its
+restarts leaves the story in `tracker.statuses.deploying` and the issue open; report the failing run and every attempt. A branch the
 deployer could not delete is a block, reported with the branch name — never a done.
 
 A deployer handoff is not a deployment: report `NEXT: review <pr>` (a mechanical conflict resolved — the head moved and
@@ -129,7 +130,7 @@ Resolve the start point in this order; the first row that matches wins:
 |---|---|
 | `tracker.statuses.in_testing` | report shipped and stop; the QA and the move to `tracker.statuses.done` are the user's |
 | `tracker.statuses.done` | report done and stop |
-| a merged pull request, with the story in `tracker.statuses.review` | `deployer` |
+| a merged pull request, with the story in `tracker.statuses.review` or `tracker.statuses.deploying` | `deployer` |
 | a merged pull request in any other status | stop; the status and the merge disagree |
 | `tracker.statuses.backlog` or `tracker.statuses.triaged` | stop; ask the user to run `groom <id>` |
 | a closed pull request that is not merged | stop and ask |

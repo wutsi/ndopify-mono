@@ -190,6 +190,7 @@ prototype or a stylesheet — resolves to that heading's row below.
 | [Not yet specified](docs/references/design/components.md#not-yet-specified) | `components.md` |
 | [Destructive actions](docs/references/design/patterns.md#destructive-actions) | `patterns.md` |
 | [Danger zone (placement)](docs/references/design/patterns.md#danger-zone-placement) | `patterns.md` |
+| [Consequential confirmations](docs/references/design/patterns.md#consequential-confirmations) | `patterns.md` |
 | [Alerts and outcome flashes](docs/references/design/patterns.md#alerts-and-outcome-flashes) | `patterns.md` |
 | [Message length (mobile first)](docs/references/design/patterns.md#message-length-mobile-first) | `patterns.md` |
 | [State actions](docs/references/design/patterns.md#state-actions) | `patterns.md` |

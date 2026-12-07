@@ -336,8 +336,15 @@
                           th:action="@{/mandates/{id}/offers-received/{offerId}/relay-refusal(id=${received.listingMandateId}, offerId=${received.id})}"
                           aria-labelledby="relay-title">
                         <input type="hidden" name="version" th:value="${offerVersion}">
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
-                            prévenu et l'offre s'arrête là.</p>
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
+                            prévenu.</p>
+                        <div class="alert alert--warning">
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p class="alert__title">Sans retour possible</p>
+                                <p>L'offre s'arrêtera là.</p>
+                            </div>
+                        </div>
                         <fieldset class="choices" aria-describedby="received-relay-reason-error">
                             <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
                             <div class="choices__grid">

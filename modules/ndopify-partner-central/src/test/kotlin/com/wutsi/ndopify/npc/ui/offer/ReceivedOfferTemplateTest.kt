@@ -378,6 +378,21 @@ class ReceivedOfferTemplateTest {
         )
         assertEquals("1000", form.selectFirst("textarea[name=comment]")?.attr("maxlength"))
         assertTrue(plain(form)!!.contains("Ce que votre propriétaire vous a dit"))
+        val intro = form.selectFirst("p")!!
+        assertEquals(
+            "Vous déclarez le refus de votre propriétaire, pour son compte. " +
+                "L'agent de l'acheteur en est prévenu.",
+            plain(intro),
+        )
+        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertEquals(
+            listOf("Sans retour possible", "L'offre s'arrêtera là."),
+            warning.select("p").map { plain(it) },
+        )
+        assertEquals(intro, warning.previousElementSibling())
+        assertTrue(warning.nextElementSibling()!!.hasClass("choices"))
+        assertEquals("", warning.attr("role"))
+        assertEquals("", warning.attr("tabindex"))
     }
 
     @Test
