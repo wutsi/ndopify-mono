@@ -327,13 +327,20 @@ class OfferTemplateTest {
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         assertEquals("Envoyer au client ?", plain(form.selectFirst("h3#send-title")))
         val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
+        val intro = form.selectFirst("p")!!
         assertEquals(
-            norm(
-                "Ray Sponsible la recevra par e-mail, à signer avant le $deadline. " +
-                    "Ses conditions ne pourront plus être modifiées.",
-            ),
-            plain(form.selectFirst("p")),
+            norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline."),
+            plain(intro),
         )
+        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertEquals(
+            listOf("Conditions figées", "Une fois envoyée, l'offre ne pourra plus être modifiée."),
+            warning.select("p").map { plain(it) },
+        )
+        assertEquals(intro, warning.previousElementSibling())
+        assertTrue(warning.nextElementSibling()!!.hasClass("form__actions"))
+        assertEquals("", warning.attr("role"))
+        assertEquals("", warning.attr("tabindex"))
         val back = form.selectFirst(".form__actions a.btn--outline")!!
         assertEquals("Retour", back.text())
         assertEquals("/offers/8002", back.attr("href"))
@@ -950,6 +957,15 @@ class OfferTemplateTest {
         )
         val comment = form.selectFirst("textarea[name=comment]")!!
         assertEquals("1000", comment.attr("maxlength"))
+        val intro = form.selectFirst("p")!!
+        assertEquals(norm("Vous déclarez le refus de votre propriétaire, pour son compte."), plain(intro))
+        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertEquals(
+            listOf("Sans retour possible", "L'offre s'arrêtera là."),
+            warning.select("p").map { plain(it) },
+        )
+        assertEquals(intro, warning.previousElementSibling())
+        assertTrue(warning.nextElementSibling()!!.hasClass("choices"))
         assertFalse(page.text().contains("Accepter"))
     }
 

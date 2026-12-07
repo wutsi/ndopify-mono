@@ -30,7 +30,8 @@
     (esignature.js: the consent gate, digits, busy state). Nothing of the offer before sign-in nor on not-yours; the
     buyer never sees the owner's identity, words or contact, nor the owner the buyer's contact or identity documents;
     never "vérifié", never a final-PDF promise (#521); the owner's deadline (#518) is a date only, on his review and
-    in the shared expired state. `view` dates and amounts are already formatted by TenantFormatter.
+    in the shared expired state. The buyer's refusal and the owner's decisions are confirmed with a warning alert
+    on what cannot be undone (#589). `view` dates and amounts are already formatted by TenantFormatter.
     #599: the buyer's signer details are the contract page's signature card (dl.review.signature), the section is the
     contract page's plain form with no outer card, and the offer's deadline is the card's third row.
     Prototype: src/main/html/offer.html (never served).
@@ -350,6 +351,13 @@
                     <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
                         n'acceptera plus d'offres.</p>
                     <p>L'agent de l'acheteur en sera prévenu.</p>
+                    <div class="alert alert--warning">
+                        <th:block th:replace="~{::warning-icon}"></th:block>
+                        <div>
+                            <p class="alert__title">Décision définitive</p>
+                            <p>Une fois approuvée, l'offre ne pourra plus être refusée.</p>
+                        </div>
+                    </div>
                     <!-- The consent was gated on the review; the confirmation still carries it, and the controller refuses without it. -->
                     <input type="hidden" name="consent" value="yes">
                     <input type="hidden" name="contentHash" th:value="${view.contentHash}">
@@ -422,7 +430,14 @@
                 <form class="form offer-ending__form" method="post" novalidate aria-labelledby="buyer-refuse-title"
                       th:action="@{/offers/{id}/refuse(id=${linkId})}" data-offer-refuse-form>
                     <h2 class="mandate-panel__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>Votre agent en sera prévenu et l'offre s'arrêtera là, sans retour possible.</p>
+                    <p>Votre agent en sera prévenu.</p>
+                    <div class="alert alert--warning">
+                        <th:block th:replace="~{::warning-icon}"></th:block>
+                        <div>
+                            <p class="alert__title">Sans retour possible</p>
+                            <p>L'offre s'arrêtera là.</p>
+                        </div>
+                    </div>
                     <input type="hidden" name="consent" value="yes">
                     <input type="hidden" name="contentHash" th:value="${view.contentHash}">
                     <div class="field">
@@ -451,7 +466,14 @@
                 <form class="form offer-ending__form" method="post" novalidate aria-labelledby="owner-refuse-title"
                       th:action="@{/offers/{id}/refuse(id=${linkId})}" data-offer-owner-refuse-form data-offer-refuse-form>
                     <h2 class="mandate-panel__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>L'agent de l'acheteur en sera prévenu ; l'offre s'arrête là.</p>
+                    <p>L'agent de l'acheteur en sera prévenu.</p>
+                    <div class="alert alert--warning">
+                        <th:block th:replace="~{::warning-icon}"></th:block>
+                        <div>
+                            <p class="alert__title">Sans retour possible</p>
+                            <p>L'offre s'arrêtera là.</p>
+                        </div>
+                    </div>
                     <div class="alert alert--error" role="alert" tabindex="-1" th:if="${reasonError != null}" data-reason-summary>
                         <th:block th:replace="~{::error-icon}"></th:block>
                         <div>
