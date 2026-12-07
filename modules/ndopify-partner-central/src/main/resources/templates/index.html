@@ -12,6 +12,9 @@
   "assignmentsUnavailable" when they couldn't be loaded; "declining" the id of the offer whose decline confirmation
   is open without JS (GET /?decline={id}); "assignment" the flash attribute AssignmentController leaves ("declined",
   "closed" or "error"; any other value, such as a stale "accepted", renders nothing).
+  "offers" are the agent's live offers (HomeOffersView: "received", another agent's buyer on its listings, and
+  "sent", its own), each opening its offer page; no section without any running offer, and the error alert when the
+  read failed ("offers.unavailable"). "liveOfferCount" is their number, for the triage header (0 when none or failed).
   "mandates" are the agent's mandates in progress (MandateCardView: Assigné, En approbation, Actif, Sous offre), each
   opening its page (MandateController), null for an agent who isn't verified (no section); "mandatesUnavailable" when
   they couldn't be loaded. A landlord's signed mandate has its listing's line (m.listing: "Annonce" and its status, "À créer"
@@ -31,7 +34,7 @@
                 <h1 class="home-intro__title">Espace agent</h1>
                 <p class="home-intro__date" th:if="${todayLabel != null}" th:text="${todayLabel}">mardi 10 novembre</p>
                 <ul class="home-intro__counts"
-                    th:if="${offerCount > 0 or requestedCount > 0 or todayCount > 0}">
+                    th:if="${offerCount > 0 or liveOfferCount > 0 or requestedCount > 0 or todayCount > 0}">
                     <li th:if="${offerCount > 0}">
                         <a th:href="@{/#assignments-title}">
                             <strong th:text="${offerCount}">3</strong>
@@ -39,6 +42,13 @@
                             <span th:unless="${offerCount > 1}">mandat à traiter</span>
                             <span class="home-intro__urgent" th:if="${urgentOfferCount > 0}"
                                   th:text="|· ${urgentOfferCount} expire bientôt|">· 1 expire bientôt</span>
+                        </a>
+                    </li>
+                    <li th:if="${liveOfferCount > 0}">
+                        <a th:href="@{/#home-offers-title}">
+                            <strong th:text="${liveOfferCount}">8</strong>
+                            <span th:if="${liveOfferCount > 1}">offres à suivre</span>
+                            <span th:unless="${liveOfferCount > 1}">offre à suivre</span>
                         </a>
                     </li>
                     <li th:if="${requestedCount > 0}">
@@ -210,6 +220,42 @@
                         </article>
                     </li>
                 </ul>
+            </section>
+            <section class="home-section" aria-labelledby="home-offers-title" data-home-offers-section
+                     th:if="${offers != null and (offers.unavailable or !offers.empty)}">
+                <h2 id="home-offers-title">Offres</h2>
+                <p>Les négociations en cours, reçues et envoyées. Les offres terminées restent sur la fiche de leur
+                    mandat.</p>
+
+                <p class="alert alert--error" role="alert" th:if="${offers.unavailable}" data-home-offers-unavailable>Les offres sont indisponibles pour le moment. Rechargez la page.</p>
+
+                <div class="home-offers" data-home-offers-group="received" th:if="${!#lists.isEmpty(offers.received)}">
+                    <h3 class="home-offers__title">Reçues</h3>
+                    <ul class="offer-list">
+                        <li class="offer-row" th:each="o : ${offers.received}">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a th:href="@{${o.href}}" th:text="${o.title}">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h4>
+                                <span th:class="|status-tag status-tag--${o.tag.style}|" th:text="${o.tag.label}">À transmettre</span>
+                            </div>
+                            <p class="offer-row__facts" th:text="${o.facts}">accord de l'acheteur le 10 déc. 2026</p>
+                            <p class="offer-row__context" th:text="${o.context}">Léa Mballa · Appartement · Bonapriso</p>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="home-offers" data-home-offers-group="sent" th:if="${!#lists.isEmpty(offers.sent)}">
+                    <h3 class="home-offers__title">Envoyées</h3>
+                    <ul class="offer-list">
+                        <li class="offer-row" th:each="o : ${offers.sent}">
+                            <div class="offer-row__head">
+                                <h4 class="offer-row__title"><a th:href="@{${o.href}}" th:text="${o.title}">Offre n° OFF-2026-000042 · 235K FCFA / mois</a></h4>
+                                <span th:class="|status-tag status-tag--${o.tag.style}|" th:text="${o.tag.label}">Brouillon</span>
+                            </div>
+                            <p class="offer-row__facts" th:text="${o.facts}">à envoyer à votre client · brouillon du 9 déc. 2026</p>
+                            <p class="offer-row__context" th:text="${o.context}">Sandrine Eboa · Appartement · Bonapriso</p>
+                        </li>
+                    </ul>
+                </div>
             </section>
             <section class="home-section" aria-labelledby="visits-title" data-visits-section th:if="${visits != null}">
                 <h2 id="visits-title">Visites</h2>
