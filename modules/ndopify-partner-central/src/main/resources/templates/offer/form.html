@@ -216,7 +216,7 @@
                                 <span class="field__hint" id="rent-ask"
                                       th:text="|Demandé : ${property.askedPrice}|">Demandé : 300 000 FCFA / mois</span>
                                 <span class="field__delta" id="rent-delta" data-price-delta
-                                      th:classappend="${priceDelta != null ? ' field__delta--' + priceDelta.tone : ''}"
+                                      th:classappend="${priceDelta != null ? 'field__delta--' + priceDelta.tone : ''}"
                                       th:hidden="${priceDelta == null}"
                                       th:text="${priceDelta?.amount}"></span>
                             </p>
@@ -283,7 +283,7 @@
                                 <span class="field__hint" id="priceSale-ask"
                                       th:text="|Demandé : ${property.askedPrice}|">Demandé : 250 000 000 FCFA</span>
                                 <span class="field__delta" id="priceSale-delta" data-price-delta
-                                      th:classappend="${priceDelta != null ? ' field__delta--' + priceDelta.tone : ''}"
+                                      th:classappend="${priceDelta != null ? 'field__delta--' + priceDelta.tone : ''}"
                                       th:hidden="${priceDelta == null}"
                                       th:text="${priceDelta?.amount}"></span>
                             </p>

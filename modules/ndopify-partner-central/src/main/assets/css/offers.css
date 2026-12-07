@@ -243,11 +243,6 @@
     margin-top: var(--space-4);
 }
 
-.offer-documents__heading {
-    margin-top: var(--space-4);
-    font-size: var(--step-h4);
-}
-
 /* A step away from the state panel above, not glued to it; B's received page keeps the same rhythm. */
 [data-page="offer"] .offer-sheet,
 [data-page="offer-received"] .offer-sheet {

@@ -163,7 +163,7 @@ class OfferViewsTest {
     }
 
     @Test
-    fun `a zero advance or caution asks for none`() {
+    fun `a zero advance or caution is asked as none`() {
         val property = OfferViews.property(RENTAL.copy(advanceRent = 0, securityDeposit = 0), LOCATIONS, FORMATTER)
 
         assertEquals("Pas d'avance", property.askedAdvance)
