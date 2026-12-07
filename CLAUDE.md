@@ -203,9 +203,10 @@ The detail is in each module's `CLAUDE.md`; these hold across modules:
   party is the contract party's). No admin bypass, nobody signs on another's behalf — never add one.
 - **Formatting**: dates and amounts shown to users (pages, e-mails, contracts) go through the module's
   `TenantFormatter` (tenant's formats, locale, time zone, currency symbol), never a hard-coded pattern or "FCFA".
-- **Design system**: `DESIGN.md` (root) holds the design tokens, the components and the display rules (short amounts,
-  badge tones, outcome flashes, destructive actions, contact links) of every web app and prototype — the tokens DS-1
-  binds to. A UI rule shared by several web apps goes there, not in a module's `CLAUDE.md`.
+- **Design system**: `DESIGN.md` (root) is the entry point — frontmatter, *Overview* and index — and the rules live
+  in `docs/references/design/` (foundations, components, patterns, forms, values, do's and don'ts); those are the
+  tokens DS-1 binds to. A UI rule shared by several web apps goes there, not in a module's `CLAUDE.md`. Not to be
+  confused with `.claude/references/` (the project-agnostic rule sets).
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
   and never delete or "clean up" anything in it. The `product-manager` has a feature's prototype built and approved in
   `docs/prd/<NNN>-<slug>/prototype/`; the implementation ports the approved pages into the module's `src/main/html/`.
