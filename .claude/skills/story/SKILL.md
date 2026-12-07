@@ -105,13 +105,15 @@ Read the story's status and its pull request:
 gh issue view <id> --json projectItems --jq '.projectItems[].status.name'
 gh pr list --state all --search "<repository.story_ref with the id> in:body" \
   --json number,state,mergedAt
-gh api repos/<owner>/<repo>/pulls/<pr>/reviews --jq '.[-1] | {body, commit_id}'
+gh api repos/<owner>/<repo>/pulls/<pr>/reviews --jq '.[-1] | {body, commit_id, submitted_at}'
 gh pr view <pr> --json headRefOid,comments \
-  --jq '{head: .headRefOid, handoff: ([.comments[] | select(.body | contains("ai-agent: deployer"))] | last)}'
+  --jq '{head: .headRefOid,
+         handoff: ([.comments[] | select(.body | contains("ai-agent: deployer"))] | last | {body, createdAt})}'
 ```
 
-A deployer handoff is the newest PR comment carrying the deployer's footer. It wins over a review only when it is newer
-than that review and the head has not moved since; otherwise the review rows below decide.
+A deployer handoff is the newest PR comment carrying the deployer's footer. It wins over a review only when its
+`createdAt` is later than the review's `submitted_at` and the head has not moved since; with no review row, the handoff
+cannot win. Otherwise the review rows below decide.
 
 Replace the id in `repository.story_ref`. If the issue has no project item or more than one, or the search returns
 several pull requests, stop and ask.

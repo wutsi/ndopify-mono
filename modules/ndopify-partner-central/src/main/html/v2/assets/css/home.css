@@ -223,6 +223,11 @@
     font-weight: 600;
 }
 
+/* #557: the match groups of Suivi des biens are headings, at the approved prototype's h4 group title. */
+.matches__group-title {
+    font: 600 var(--step-h4) / 1.4 var(--font-body);
+}
+
 .assignment {
     padding: var(--space-4);
     border: 1px solid var(--color-border);

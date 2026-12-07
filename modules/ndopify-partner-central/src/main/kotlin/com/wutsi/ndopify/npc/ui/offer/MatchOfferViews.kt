@@ -1,24 +1,21 @@
 package com.wutsi.ndopify.npc.ui.offer
 
-import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.web.core.service.TenantFormatter
 
 /**
  * The accepted match cards' offers, keyed by the match they were made from: each match's newest offer (created last,
- * then the highest id), so that a closed offer followed by a new one shows the new one. The *Offres* thread and the
- * match cards read the same summaries, so a match with no offer is simply absent. [reoffer] false (a search under
- * offer) leaves *Faire une offre* out of every card; an accepted or a competing-closed offer never reopens it, except
- * an accepted one whose deal fell through.
+ * then the highest id), so that a closed offer followed by a new one shows the new one. The match cards read these
+ * summaries, so a match with no offer is simply absent. [reoffer] false (a search under offer) leaves *Faire une
+ * offre* out of every card; an accepted or a competing-closed offer never reopens it, except an accepted one whose
+ * deal fell through.
  */
 object MatchOfferViews {
-    private val REOPENING = setOf(
-        OfferStatus.BUYER_REFUSED,
-        OfferStatus.EXPIRED,
-        OfferStatus.WITHDRAWN,
-        OfferStatus.OWNER_REFUSED,
-    )
-
-    fun byMatch(offers: List<OfferSummary>, reoffer: Boolean = true): Map<Long, MatchOfferCardView> =
+    fun byMatch(
+        offers: List<OfferSummary>,
+        formatter: TenantFormatter,
+        reoffer: Boolean = true,
+    ): Map<Long, MatchOfferCardView> =
         offers
             .filter { it.matchId > 0 }
             .groupBy { it.matchId }
@@ -30,8 +27,11 @@ object MatchOfferViews {
                     number = offer.number,
                     href = "/offers/${offer.id}",
                     tag = OfferRules.tag(offer.status, fallThrough = fellThrough),
+                    status = offer.status,
+                    price = OfferLabels.price(offer, formatter),
+                    date = OfferLabels.date(offer, formatter),
                     open = OfferRules.open(offer.status),
-                    reofferable = reoffer && (offer.status in REOPENING || fellThrough),
+                    reofferable = reoffer && (offer.status in OfferLabels.REOPENING || fellThrough),
                 )
             }
 }

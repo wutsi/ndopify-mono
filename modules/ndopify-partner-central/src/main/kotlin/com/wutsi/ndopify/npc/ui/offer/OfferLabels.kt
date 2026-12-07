@@ -1,0 +1,55 @@
+package com.wutsi.ndopify.npc.ui.offer
+
+import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
+import com.wutsi.ndopify.offer.dto.OfferStatus
+import com.wutsi.ndopify.offer.dto.OfferSummary
+import com.wutsi.ndopify.web.core.service.TenantFormatter
+
+/**
+ * The offer line of a match card: the offer's compact price and the date of its relevant step, in the tenant's
+ * format. The date is the deadline while the buyer must sign (*AWAITING_BUYER*, and the buyer-stage expiry:
+ * *EXPIRED* with no owner deadline), the owner's answer for an approved or refused offer, the closure for a
+ * competing closure, the declaration for a fall-through (*Sans suite le …*), and the offer's last change otherwise
+ * — a summary carries no send nor withdrawal date of its own.
+ */
+object OfferLabels {
+    /** The closed offers the agent may offer on again: a refusal (the buyer's or the owner's), an expiry, a withdrawal. */
+    val REOPENING: Set<OfferStatus> = setOf(
+        OfferStatus.BUYER_REFUSED,
+        OfferStatus.EXPIRED,
+        OfferStatus.WITHDRAWN,
+        OfferStatus.OWNER_REFUSED,
+    )
+
+    /** The offer's compact price ("235K FCFA / mois" on a rental, "240M FCFA" on a sale). */
+    fun price(offer: OfferSummary, formatter: TenantFormatter): String = MandateLabels.price(offer.price, formatter)
+
+    /** The offer's step, worded for the card's one line, at the date that step carries (see the class doc). */
+    fun date(offer: OfferSummary, formatter: TenantFormatter): String {
+        val changed = formatter.date(offer.modifiedAt)
+        if (OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)) {
+            return "Sans suite le " + formatter.date(offer.closedAt ?: offer.modifiedAt)
+        }
+        return when (offer.status) {
+            OfferStatus.AWAITING_BUYER ->
+                offer.deadline?.let { "à signer avant le " + formatter.date(it) } ?: "modifiée le $changed"
+            OfferStatus.BUYER_SIGNED -> "signée le $changed"
+            OfferStatus.BUYER_REFUSED -> "refusée le $changed"
+            OfferStatus.WITHDRAWN -> "retirée le $changed"
+            OfferStatus.EXPIRED ->
+                if (offer.ownerDeadline != null) {
+                    "modifiée le $changed"
+                } else {
+                    offer.deadline?.let { "non signée avant le " + formatter.date(it) } ?: "modifiée le $changed"
+                }
+            OfferStatus.WITH_AGENT -> "envoyée à l'agent du bien le $changed"
+            OfferStatus.OWNER_APPROVED ->
+                "accord du propriétaire le " + formatter.date(offer.ownerDecidedAt ?: offer.modifiedAt)
+            OfferStatus.OWNER_REFUSED ->
+                "refusée le " + formatter.date(offer.ownerDecidedAt ?: offer.modifiedAt)
+            OfferStatus.CLOSED_BY_ACCEPTANCE ->
+                "fermée le " + formatter.date(offer.closedAt ?: offer.modifiedAt)
+            else -> "modifiée le $changed"
+        }
+    }
+}

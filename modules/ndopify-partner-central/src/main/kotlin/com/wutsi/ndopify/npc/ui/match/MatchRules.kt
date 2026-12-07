@@ -21,9 +21,9 @@ import kotlin.math.roundToInt
  * bien ?", tags, the client's answer, the section's outcomes line), after the prototype's `renderMatches`. A match the client
  * refused isn't shown: only [outcomes] counts it.
  *
- * Not rendered, though the prototype has them: *Retenir* (SHORTLISTED) and sending several at once, the client's
+ * Not rendered, though the prototype has them: the *Retenir* action and sending several at once, the client's
  * visit request and coded rejection reasons, the distance of a nearby neighbourhood and the names of the missing
- * amenities. A SHORTLISTED match isn't shown at all: partner-central never shortlists one.
+ * amenities. A SHORTLISTED match (shortlisted through the API) is shown and sendable, like an ACTIVE one.
  */
 object MatchRules {
     /**
@@ -31,10 +31,10 @@ object MatchRules {
      * counted. An EXPIRED one (not answered in time) can be sent again, like an ACTIVE one.
      */
     val ORDER: List<MatchStatus> =
-        listOf(MatchStatus.ACCEPTED, MatchStatus.ACTIVE, MatchStatus.PROPOSED, MatchStatus.EXPIRED)
+        listOf(MatchStatus.ACCEPTED, MatchStatus.ACTIVE, MatchStatus.SHORTLISTED, MatchStatus.PROPOSED, MatchStatus.EXPIRED)
 
-    /** What can be sent to the client or set aside: never sent, or sent and not answered in time. */
-    val ACTIONABLE: Set<MatchStatus> = setOf(MatchStatus.ACTIVE, MatchStatus.EXPIRED)
+    /** What can be sent to the client or set aside: never sent (new or kept), or sent and not answered in time. */
+    val ACTIONABLE: Set<MatchStatus> = setOf(MatchStatus.ACTIVE, MatchStatus.SHORTLISTED, MatchStatus.EXPIRED)
 
     /** A sent match the customer may still be brought back to: pending, or interested without a visit yet. */
     val RESENDABLE: Set<MatchStatus> = setOf(MatchStatus.PROPOSED, MatchStatus.ACCEPTED)
@@ -57,6 +57,7 @@ object MatchRules {
 
     private val TAGS = mapOf(
         MatchStatus.ACTIVE to MandateRules.Tag("Nouveau", "info"),
+        MatchStatus.SHORTLISTED to MandateRules.Tag("Retenu", "success"),
         MatchStatus.PROPOSED to MandateRules.Tag("En attente", "neutral"),
         MatchStatus.ACCEPTED to MandateRules.Tag("Intéressé", "success"),
         MatchStatus.EXPIRED to MandateRules.Tag("Expirée", "warning"),
@@ -68,6 +69,15 @@ object MatchRules {
     /** Only a signed search has matches: the matcher runs once the customer signs. */
     fun matched(mandate: Mandate): Boolean =
         mandate.mandateType == MandateType.SEARCH && mandate.status == MandateStatus.APPROVED
+
+    /**
+     * The mandate page follows a signed search while it is active or under offer: an under-offer search still shows
+     * its *Suivi des biens* (its accepted offer's card under *Sous offre*), though it creates no offer — [matched]
+     * stays the offer-creation and home-activity gate.
+     */
+    fun tracked(mandate: Mandate): Boolean =
+        mandate.mandateType == MandateType.SEARCH &&
+            mandate.status in setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER)
 
     fun tag(match: Match): MandateRules.Tag = TAGS[match.status] ?: TAGS.getValue(MatchStatus.PROPOSED)
 

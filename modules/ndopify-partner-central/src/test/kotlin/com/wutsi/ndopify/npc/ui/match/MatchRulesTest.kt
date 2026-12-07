@@ -42,6 +42,29 @@ class MatchRulesTest {
     }
 
     @Test
+    fun `tracked - a signed search`() {
+        assertTrue(MatchRules.tracked(MANDATE))
+        assertTrue(MatchRules.tracked(MANDATE.copy(status = MandateStatus.UNDER_OFFER)))
+        assertFalse(MatchRules.tracked(MANDATE.copy(status = MandateStatus.ASSIGNED)))
+        assertFalse(MatchRules.tracked(MANDATE.copy(mandateType = MandateType.LISTING)))
+    }
+
+    @Test
+    fun `matched stays for the offer flow`() {
+        assertTrue(MatchRules.matched(MANDATE))
+        assertFalse(MatchRules.matched(MANDATE.copy(status = MandateStatus.UNDER_OFFER)))
+    }
+
+    @Test
+    fun `order and actionable include a kept match`() {
+        assertTrue(MatchStatus.SHORTLISTED in MatchRules.ORDER)
+        assertTrue(MatchStatus.SHORTLISTED in MatchRules.ACTIONABLE)
+        assertTrue(MatchStatus.SHORTLISTED in MatchRules.COUNTED)
+        assertTrue(MatchStatus.SHORTLISTED in MatchRules.SEARCHED)
+        assertEquals(MandateRules.Tag("Retenu", "success"), MatchRules.tag(MATCH_A.copy(status = MatchStatus.SHORTLISTED)))
+    }
+
+    @Test
     fun `resendable - sent, answered or not`() {
         assertTrue(MatchStatus.PROPOSED in MatchRules.RESENDABLE)
         assertTrue(MatchStatus.ACCEPTED in MatchRules.RESENDABLE)

@@ -3627,7 +3627,7 @@
     }
 
     // Append the cards under a visible group label, in the order the caller sorted them.
-    function appendGrouped(list, items, groupOf, labels, itemOf) {
+    function appendGrouped(list, items, groupOf, labels, itemOf, titleClass, withCounts) {
         var counts = {};
         items.forEach(function (item) {
             var key = groupOf(item);
@@ -3642,8 +3642,8 @@
                 group.setAttribute("role", "presentation");
                 group.setAttribute("data-card-group", key);
                 var title = document.createElement("p");
-                title.className = "assignments__group-title";
-                title.textContent = labels[key] + " (" + counts[key] + ")";
+                title.className = titleClass || "assignments__group-title";
+                title.textContent = withCounts === false ? labels[key] : labels[key] + " (" + counts[key] + ")";
                 group.appendChild(title);
                 list.appendChild(group);
                 last = key;
@@ -4559,11 +4559,57 @@
             return offerTag(offer, { a: true, b: !!offer.selfB });
         }
 
+        // #557: the card line's relevant date, worded as production's OfferLabels: the buyer's deadline while he
+        // must sign, the owner's answer, the closure, the offer's last change otherwise; a fall-through keeps its
+        // declaration date ("Sans suite le …").
+        function matchOfferDateText(offer) {
+            if (offer.closeReason === "FALL_THROUGH" && offer.closedAt) {
+                return "Sans suite le " + formatShortDate(offer.closedAt);
+            }
+            var last = offerLastAt(offer);
+            switch (offer.status) {
+                case "AWAITING_BUYER":
+                case "PENDING_BUYER":
+                    return offer.deadline ? "à signer avant le " + formatShortDate(offer.deadline)
+                        : "modifiée le " + formatShortDate(last);
+                case "BUYER_SIGNED":
+                case "SUBMITTED":
+                    return "signée le " + formatShortDate(last);
+                case "BUYER_REFUSED":
+                case "REJECTED_BY_BUYER":
+                    return "refusée le " + formatShortDate(last);
+                case "WITHDRAWN":
+                    return "retirée le " + formatShortDate(last);
+                case "EXPIRED":
+                    return offer.deadline && !offer.ownerDeadline
+                        ? "non signée avant le " + formatShortDate(offer.deadline)
+                        : "modifiée le " + formatShortDate(last);
+                case "WITH_AGENT":
+                    return "envoyée à l'agent du bien le " + formatShortDate(last);
+                case "OWNER_APPROVED":
+                case "ACCEPTED":
+                    return "accord du propriétaire le " + formatShortDate(offer.ownerApprovedAt || offer.answeredAt || last);
+                case "OWNER_REFUSED":
+                case "REJECTED":
+                    return "refusée le " + formatShortDate(offer.answeredAt || last);
+                case "CLOSED_BY_ACCEPTANCE":
+                case "CLOSED":
+                    return "fermée le " + formatShortDate(offer.closedAt || last);
+                default:
+                    return "modifiée le " + formatShortDate(last);
+            }
+        }
+
         function fillMatchOffer(item, match) {
             var box = $("[data-match-offer]", item);
             if (!box) return;
             var answer = answerOf(match);
             if (answer !== "ACCEPTED" && answer !== "VISIT") {
+                box.hidden = true;
+                return;
+            }
+            // #557: ?offers=unavailable leaves the cards without their offer lines (never "Aucune offre").
+            if (params.get("offers") === "unavailable") {
                 box.hidden = true;
                 return;
             }
@@ -4579,11 +4625,17 @@
             var dateEl = $("[data-match-offer-date]", item);
             box.hidden = false;
             again.href = "offer/new.html?mandate=" + encodeURIComponent(id) + "&match=" + encodeURIComponent(match.id);
+            // #557: under offer, no card offers a new one (production's `matched` is APPROVED only).
+            var underOffer = stateOf(id).status === "UNDER_OFFER";
             // #519: the fall-through's ended offer takes the box; the match can take a new offer again.
             var fellThrough = !!fallThroughOffer && String(match.id) === String(fallThroughOffer.matchId);
             var shown = fellThrough ? fallThroughOffer : open || history[0] || null;
             if (shown) {
                 fillOfferLink(link, shown);
+                // #557: the offer's compact price, then its relevant date, before the badge.
+                $("[data-match-offer-price]", item).textContent = offerAmount(shown, true);
+                dateEl.hidden = false;
+                dateEl.textContent = " · " + matchOfferDateText(shown);
                 if (fellThrough) link.href += "&state=sans-suite";
                 var shownTag = matchOfferTag(shown);
                 tag.hidden = false;
@@ -4591,15 +4643,14 @@
                 tag.className = "status-tag status-tag--" + shownTag[1];
                 line.hidden = false;
                 none.hidden = true;
-                again.hidden = !!open && !fellThrough;
+                again.hidden = underOffer || (!!open && !fellThrough);
             } else {
                 line.hidden = true;
                 tag.hidden = true;
                 none.hidden = false;
-                again.hidden = false;
+                again.hidden = underOffer;
             }
-            dateEl.hidden = !fellThrough;
-            if (fellThrough) dateEl.textContent = "Sans suite le " + formatShortDate(fallThroughOffer.closedAt);
+            if (!shown) dateEl.hidden = true;
         }
 
         // #486 / #487: the mandate's one **Offres** section. A search mandate rolls up every offer of its matches
@@ -4684,6 +4735,11 @@
             if (!section) return;
             // The listing side is a bailleur's mandate; a search is the client's.
             var listingSide = MANDATES[id].party === "bailleur";
+            // #557: a search mandate has no Offres thread: its offers ride on the match cards (Suivi des biens).
+            if (!listingSide) {
+                section.hidden = true;
+                return;
+            }
             var listing = listingSide && canList(id) ? cardListingOf(id) : null;
             var searchOffers = listingSide ? [] : offersOfSearch(id);
             var show = listingSide ? !!listing : (hasMatches(id) || searchOffers.length > 0);
@@ -5073,12 +5129,11 @@
             }, 500);
         });
 
-        /* Biens correspondants: each match is sent to the client, kept for later (Retenir) or set aside (Écarter). */
+        /* Suivi des biens (#557): each match is sent to the client or set aside (Écarter); no Retenir, no group send. */
         var matchBox = $("[data-matches-section]");
         var matchList = $("[data-match-list]", matchBox);
         var matchTemplate = $("[data-match-template]");
         var matchFlash = $("[data-match-flash]", matchBox);
-        var sendKept = $("[data-match-send-kept]", matchBox);
         // One pending visit is the page's primary: the routine sends step back while it waits.
         var pendingVisitCount = 0;
 
@@ -5203,12 +5258,10 @@
             });
 
             var actions = $("[data-match-actions]", item);
-            var keep = $("[data-match-keep]", item);
             var confirm = $("[data-match-confirm]", item);
             // Sent: nothing left to do here; the client answers on the public portal. Expired: send it again or set it
             // aside, like a new one.
             actions.hidden = match.status === "PROPOSED";
-            keep.hidden = match.status !== "ACTIVE";
 
             var send = $("[data-match-send]", item);
             send.className = "btn " + (pendingVisitCount > 0 ? "btn--secondary" : "btn--primary");
@@ -5221,11 +5274,6 @@
                     setMatch(match.id, { status: "PROPOSED", sentAt: Date.now() });
                     showMatchFlash("Annonce n° " + match.listingId + " envoyée à " + c.email + ".");
                 }, 600);
-            });
-            keep.addEventListener("click", function () {
-                // PROTOTYPE: simulates POST /v1/matches/{id}/shortlist.
-                setMatch(match.id, { status: "SHORTLISTED" });
-                showMatchFlash("Annonce n° " + match.listingId + " retenue : envoyez-la quand vous voulez.");
             });
             $("[data-match-dismiss]", item).addEventListener("click", function () {
                 actions.hidden = true;
@@ -5262,55 +5310,99 @@
             matchBox.hidden = !show;
             if (!show) return;
             var matches = matchesOf(id);
+            // #557: ?offers=unavailable leaves the cards without their offer lines, and the section says so.
+            var offersUnavailable = params.get("offers") === "unavailable";
+            $("[data-offers-unavailable]", matchBox).hidden = !offersUnavailable;
             // Neither set aside nor refused by the client.
             var shown = matches.filter(function (m) {
                 return m.status !== "DISMISSED" && answerOf(m) !== "REJECTED";
             });
-            // Requests to confirm first (soonest expiry), then visits to come (soonest first), then interested,
-            // new, kept, waiting and expired; best score first within each.
-            function rank(m) {
-                var answer = answerOf(m);
-                if (answer === "VISIT") return (m.visit.status || "REQUESTED") === "REQUESTED" ? 0 : 1;
-                if (answer === "ACCEPTED") return 2;
-                return { ACTIVE: 3, SHORTLISTED: 4, PROPOSED: 5, EXPIRED: 6 }[m.status];
+
+            // #557: whose turn it is, first match wins (production's MatchViews.group): new or kept matches first,
+            // then a visit the client asked for (ahead of a waiting offer), then the agent's own actions on a live
+            // deal, then what waits on someone else, an accepted offer last.
+            function visitOf(m) {
+                return answerOf(m) === "VISIT" ? (m.visit || {}) : null;
             }
 
-            function sortKey(m) {
-                var answer = answerOf(m);
-                if (answer !== "VISIT") return -m.score;
-                var visit = m.visit || {};
-                return (visit.status || "REQUESTED") === "REQUESTED"
-                    ? (visit.expiresAt || 0)
-                    : (visit.at || 0);
+            function offerOf(m) {
+                if (fallThroughOffer && String(m.id) === String(fallThroughOffer.matchId)) return fallThroughOffer;
+                return offersUnavailable ? null : (offersOfMatch(m.id)[0] || null);
             }
 
             function groupOf(m) {
+                var visit = visitOf(m);
+                var visitStatus = visit ? (visit.status || "REQUESTED") : null;
+                var offer = offerOf(m);
+                var status = offer ? offer.status : null;
+                if (m.status === "ACTIVE" || m.status === "SHORTLISTED") return "new";
+                if (visitStatus === "REQUESTED") return "requested";
+                if (status === "DRAFT" || status === "BUYER_SIGNED") return "todo";
+                if (["BUYER_REFUSED", "EXPIRED", "WITHDRAWN", "OWNER_REFUSED"].indexOf(status) !== -1) return "todo";
+                if (status === "OWNER_APPROVED" && offer.closeReason === "FALL_THROUGH") return "todo";
+                if (status === "OWNER_APPROVED") return "under-offer";
+                if (["AWAITING_BUYER", "WITH_AGENT", "WITH_OWNER", "CLOSED_BY_ACCEPTANCE",
+                    "PENDING_BUYER", "SUBMITTED", "PENDING_OWNER"].indexOf(status) !== -1) return "waiting";
                 var answer = answerOf(m);
-                if (answer === "VISIT") return (m.visit.status || "REQUESTED") === "REQUESTED" ? "requested" : "upcoming";
-                if (answer === "ACCEPTED") return "interested";
-                return { ACTIVE: "new", SHORTLISTED: "kept", PROPOSED: "waiting", EXPIRED: "expired" }[m.status] || "new";
+                if (answer === "ACCEPTED" || answer === "VISIT") return visit ? "waiting" : "todo";
+                if (m.status === "EXPIRED") return "todo";
+                return "waiting";
             }
 
+            var GROUP_ORDER = ["new", "requested", "todo", "waiting", "under-offer"];
             var GROUP_LABELS = {
+                new: "Nouveaux · Retenus",
                 requested: "À confirmer",
-                upcoming: "Visites à venir",
-                interested: "Intéressés",
-                new: "Nouveaux",
-                kept: "Retenus",
-                waiting: "Envoyés, en attente",
-                expired: "Sans réponse"
+                todo: "À faire",
+                waiting: "En attente",
+                "under-offer": "Sous offre"
             };
+
+            function isUpcoming(m) {
+                var visit = visitOf(m);
+                var status = visit ? (visit.status || "REQUESTED") : null;
+                return status === "CONFIRMED" || status === "CHECKED_IN";
+            }
+
             shown.sort(function (a, b) {
-                return rank(a) - rank(b) || sortKey(a) - sortKey(b);
+                var byGroup = GROUP_ORDER.indexOf(groupOf(a)) - GROUP_ORDER.indexOf(groupOf(b));
+                if (byGroup) return byGroup;
+                var group = groupOf(a);
+                if (group === "requested") {
+                    return ((visitOf(a) || {}).expiresAt || 0) - ((visitOf(b) || {}).expiresAt || 0);
+                }
+                if (group === "waiting") {
+                    var aUpcoming = isUpcoming(a);
+                    var bUpcoming = isUpcoming(b);
+                    if (aUpcoming && bUpcoming) {
+                        return ((visitOf(a) || {}).at || 0) - ((visitOf(b) || {}).at || 0);
+                    }
+                    if (aUpcoming) return -1;
+                    if (bUpcoming) return 1;
+                }
+                return b.score - a.score;
             });
             pendingVisitCount = shown.filter(function (m) {
                 return answerOf(m) === "VISIT" && (m.visit.status || "REQUESTED") === "REQUESTED";
             }).length;
             matchList.textContent = "";
-            appendGrouped(matchList, shown, groupOf, GROUP_LABELS, matchItem);
+            appendGrouped(matchList, shown, groupOf, GROUP_LABELS, matchItem, "matches__group-title", false);
             matchList.hidden = shown.length === 0;
             // None at all: those refused are still a match.
             $("[data-match-empty]", matchBox).hidden = shown.length > 0 || countMatches(matches, "PROPOSED") > 0;
+
+            // #557: one summary line of the group counts, in group order; the headings carry only the label.
+            var summary = GROUP_ORDER.map(function (key) {
+                var count = shown.filter(function (m) {
+                    return groupOf(m) === key;
+                }).length;
+                return count ? GROUP_LABELS[key] + " (" + count + ")" : null;
+            }).filter(function (line) {
+                return !!line;
+            }).join(" · ");
+            var summaryLine = $("[data-matches-summary]", matchBox);
+            summaryLine.hidden = !summary;
+            summaryLine.textContent = summary;
 
             // What the cards hide or only tag individually, in one small line: refused and unanswered.
             var refused = matches.filter(function (m) {
@@ -5324,35 +5416,12 @@
             outcomeLine.hidden = outcomes.length === 0;
             outcomeLine.textContent = outcomes.join(" · ");
 
-            var kept = countMatches(matches, "SHORTLISTED");
-            sendKept.hidden = kept < 2;
-            sendKept.className = "btn " + (pendingVisitCount > 0 ? "btn--secondary" : "btn--primary");
-            sendKept.textContent = "Envoyer les " + kept + " biens retenus";
-
             var dismissed = countMatches(matches, "DISMISSED");
             var dismissedNote = $("[data-match-dismissed]", matchBox);
             dismissedNote.hidden = dismissed === 0;
             dismissedNote.textContent = dismissed + (dismissed > 1 ? " biens écartés" : " bien écarté") +
                 " : ils ne vous seront plus proposés pour ce mandat.";
         }
-
-        // PROTOTYPE: the kept matches in one e-mail, one POST /v1/matches/{id}/propose each.
-        sendKept.addEventListener("click", function () {
-            if (!isActive(sendKept)) return;
-            setActive(sendKept, false);
-            sendKept.textContent = "Envoi…";
-            window.setTimeout(function () {
-                var kept = matchesOf(id).filter(function (m) {
-                    return m.status === "SHORTLISTED";
-                });
-                kept.forEach(function (m) {
-                    saveMatchState(id, m.id, { status: "PROPOSED", sentAt: Date.now() });
-                });
-                setActive(sendKept, true);
-                renderMatches();
-                showMatchFlash(kept.length + " annonces envoyées à " + c.email + ".");
-            }, 600);
-        });
 
         function update(changes) {
             var state = stateOf(id);
