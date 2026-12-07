@@ -18,6 +18,7 @@ import com.wutsi.ndopify.esignature.client.ndopify.NdListingClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
+import com.wutsi.ndopify.esignature.config.NoStoreFilter
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_APPROVED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_CLOSED
@@ -63,6 +64,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
@@ -101,6 +103,7 @@ class OfferSignControllerTest {
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .addFilters<StandaloneMockMvcBuilder>(NoStoreFilter())
             .build()
         session = MockHttpSession()
         doReturn(LISTING).whenever(listingClient).get(LISTING.id)
@@ -277,6 +280,7 @@ class OfferSignControllerTest {
 
         val result = mvc.perform(get(path).param("step", "done").session(fresh)).andReturn()
 
+        assertEquals("no-store", result.response.getHeader("Cache-Control"))
         val view = view(result)
         assertEquals(OfferSignView.STEP_SIGNED_OUT, view.step)
         assertEquals(SignedOutNotice.APPROVED, view.outcome)

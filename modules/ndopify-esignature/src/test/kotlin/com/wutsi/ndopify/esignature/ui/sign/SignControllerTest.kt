@@ -23,6 +23,7 @@ import com.wutsi.ndopify.esignature.client.ContractContentClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdAuthClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdContractClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
+import com.wutsi.ndopify.esignature.config.NoStoreFilter
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTENT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTENT_HASH
@@ -56,6 +57,7 @@ import org.springframework.test.web.servlet.MvcResult
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
 import java.time.Clock
@@ -97,6 +99,7 @@ class SignControllerTest {
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .addFilters<StandaloneMockMvcBuilder>(NoStoreFilter())
             .build()
         session = MockHttpSession()
         doReturn(CONTENT).whenever(contentClient).fetch(CONTENT_URL)
@@ -429,6 +432,7 @@ class SignControllerTest {
 
         val result = mvc.perform(get(path).param("step", "done").session(fresh)).andReturn()
 
+        assertEquals("no-store", result.response.getHeader("Cache-Control"))
         assertEquals(SignView.STEP_SIGNED_OUT, view(result).step)
         assertNull(fresh.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
         verify(contractClient, never()).search(any())
