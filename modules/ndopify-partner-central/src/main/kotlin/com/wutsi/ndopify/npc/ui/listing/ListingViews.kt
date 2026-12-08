@@ -431,8 +431,8 @@ object ListingViews {
      * A published listing's clients: its *Suivi des correspondances*, one card per client who didn't refuse it, the
      * visit they asked for inside that card, grouped by what the agent does next. [matches] are its sent matches,
      * [mandates] the agent's own among the matches' (`NdMandateClient.searchByIds`), and [customers] theirs: a match of
-     * any other mandate is another agent's, whose client is never named nor linked. A client whose name can't be had is
-     * its mandate's number.
+     * any other mandate is another agent's, whose client is never linked and is named only by its received offer's
+     * buyer, *Client d'un autre agent* without one. A client whose name can't be had is its mandate's number.
      *
      * A stale visit isn't shown, and a visit of another agent's mandate is ignored. [visits] null is the visits'
      * "unavailable": every proposal still shows, without its visit block, and [ListingClientsView.stats] is null.
@@ -445,10 +445,9 @@ object ListingViews {
      * would pay ([ProposalRow.coBrokerage]); an own-client card never does.
      *
      * [offers] are the received offers the listing's cards carry, by match id (`ReceivedOfferViews.byMatch`): each sits
-     * in its match's card as [ProposalRow.offer] and puts the card in the group whose turn it is. Another agent's client
-     * is then named by his offer's buyer, "Client d'un autre agent" without one. An ended offer decides no group: the
-     * card falls back to its visit and its match's status. [offers] null is the offers' "unavailable": every card stays,
-     * without its offer line, and [ProposalsView.offersUnavailable] says so.
+     * in its match's card as [ProposalRow.offer] and puts the card in the group whose turn it is. An ended offer
+     * decides no group: the card falls back to its visit and its match's status. [offers] null is the offers'
+     * "unavailable": every card stays, without its offer line, and [ProposalsView.offersUnavailable] says so.
      */
     fun clients(
         matches: List<Match>,
