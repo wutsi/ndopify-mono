@@ -1,21 +1,36 @@
 package com.wutsi.ndopify.cli
 
+import com.wutsi.ndopify.error.dto.ErrorCode
+import com.wutsi.ndopify.refdata.dto.SearchTenantResponse
+import com.wutsi.ndopify.refdata.dto.Tenant
+import com.wutsi.ndopify.security.dto.ApiKey
+import com.wutsi.ndopify.security.dto.ApiKeyState
+import com.wutsi.ndopify.security.dto.AuthenticateResponse
+import com.wutsi.ndopify.security.dto.CreateApiKeyResponse
+import com.wutsi.ndopify.security.dto.SearchApiKeyResponse
+import com.wutsi.ndopify.security.dto.WhoAmIResponse
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.time.Instant
+import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MainTest {
+    private val serverUrl = "https://api.example.com"
+
     private fun run(
         args: Array<String> = emptyArray(),
-        environment: Map<String, String> = mapOf("NDOPIFY_SERVER_URL" to "https://api.example.com"),
+        environment: Map<String, String> = mapOf("NDOPIFY_SERVER_URL" to serverUrl),
         version: String = "1.2.3",
+        transport: HttpTransport = JdkHttpTransport(),
+        passwords: PasswordReader = TerminalPasswordReader,
     ): Triple<Int, String, String> {
         val out = ByteArrayOutputStream()
         val err = ByteArrayOutputStream()
-        val code = Main.run(args, environment, PrintStream(out, true), PrintStream(err, true), version)
+        val code = Main.run(args, environment, PrintStream(out, true), PrintStream(err, true), version, transport, passwords)
         return Triple(code, out.toString(), err.toString())
     }
 
@@ -63,7 +78,7 @@ class MainTest {
         val secret = "super-secret"
         val (code, out, err) = run(
             environment = mapOf(
-                "NDOPIFY_SERVER_URL" to "https://api.example.com",
+                "NDOPIFY_SERVER_URL" to serverUrl,
                 "NDOPIFY_API_KEY" to secret,
             ),
         )
@@ -80,7 +95,7 @@ class MainTest {
         val err = ByteArrayOutputStream()
         val code = Main.run(
             emptyArray(),
-            mapOf("NDOPIFY_SERVER_URL" to "https://api.example.com"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl),
             PrintStream(out, true),
             PrintStream(err, true),
         )
@@ -89,4 +104,312 @@ class MainTest {
         assertTrue(out.toString().contains("\"version\":\"dev\""))
         assertEquals("", err.toString())
     }
+
+    // ---- whoami ----
+
+    @Test
+    fun `whoami - prints the JSON, never the key or the token`() {
+        val secret = "A".repeat(43)
+        val key = "ndk_1.$secret"
+        val me = whoAmI()
+        val transport = FakeTransport { request ->
+            when {
+                request.url.endsWith("/v1/api-keys/exchange") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(AuthenticateResponse("tok-123")))
+                request.url.endsWith("/v1/api-keys/me") -> HttpResponse(200, jsonMapper.writeValueAsString(me))
+                else -> HttpResponse(404, "")
+            }
+        }
+
+        val (code, out, err) = run(
+            arrayOf("whoami"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to key),
+            transport = transport,
+        )
+
+        assertEquals(0, code)
+        assertEquals(WhoAmI.json(me) + "\n", out)
+        assertEquals("", err)
+        assertFalse(out.contains(secret))
+        assertFalse(out.contains("tok-123"))
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `whoami --pretty - the four lines`() {
+        val me = whoAmI()
+        val transport = FakeTransport { request ->
+            when {
+                request.url.endsWith("/v1/api-keys/exchange") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(AuthenticateResponse("tok-123")))
+                else -> HttpResponse(200, jsonMapper.writeValueAsString(me))
+            }
+        }
+
+        val (code, out, err) = run(
+            arrayOf("whoami", "--pretty"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = transport,
+        )
+
+        assertEquals(0, code)
+        assertEquals(WhoAmI.pretty(me) + "\n", out)
+        assertEquals("", err)
+    }
+
+    @Test
+    fun `whoami - a missing key is one line, exit 1`() {
+        val (code, out, err) = run(arrayOf("whoami"))
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals(
+            "ndopify: missing NDOPIFY_API_KEY: set it to the key printed by 'ndopify key mint'\n",
+            err,
+        )
+    }
+
+    @Test
+    fun `whoami - an expired key names the rule`() {
+        val transport = FakeTransport {
+            HttpResponse(401, """{"error":{"code":"${ErrorCode.API_KEY_EXPIRED}"}}""")
+        }
+
+        val (code, out, err) = run(
+            arrayOf("whoami"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = transport,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the API key has expired\n", err)
+    }
+
+    // ---- key ----
+
+    @Test
+    fun `key mint - signs in once and prints the key once`() {
+        val requests = mutableListOf<HttpRequest>()
+        val minted = CreateApiKeyResponse(
+            key = ApiKey(
+                id = 4,
+                label = "laptop",
+                tenantId = 1,
+                tenantName = "Ndopify",
+                scope = "read-only",
+                state = ApiKeyState.ACTIVE,
+                expiresAt = Date.from(Instant.parse("2027-03-06T10:00:00Z")),
+                createdAt = Date.from(Instant.parse("2026-12-07T10:00:00Z")),
+            ),
+            apiKey = "ndk_1.${"A".repeat(43)}",
+        )
+        val transport = FakeTransport { request ->
+            requests += request
+            when {
+                request.url.endsWith("/v1/auth") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(AuthenticateResponse("tok")))
+                request.url.endsWith("/v1/api-keys") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(minted))
+                else -> HttpResponse(404, "")
+            }
+        }
+
+        val (code, out, err) = run(
+            arrayOf("key", "mint", "--tenant", "1", "--email", "admin@example.com", "--label", "laptop"),
+            transport = transport,
+            passwords = PasswordReader { "p@ss" },
+        )
+
+        assertEquals(0, code)
+        assertEquals(jsonMapper.writeValueAsString(minted) + "\n", out)
+        assertEquals("", err)
+        assertFalse(out.contains("p@ss"))
+        assertFalse(err.contains("p@ss"))
+        val auth = requests[0]
+        assertEquals("POST", auth.method)
+        assertTrue(auth.body!!.contains("\"secret\":\"p@ss\""))
+        assertFalse(auth.url.contains("p@ss"))
+        assertEquals("Bearer tok", requests[1].headers["Authorization"])
+    }
+
+    @Test
+    fun `key list - a domain resolves to its tenant, the JSON has no secret`() {
+        val requests = mutableListOf<HttpRequest>()
+        val keys = SearchApiKeyResponse(
+            apiKeys = listOf(
+                ApiKey(
+                    id = 1,
+                    label = "laptop",
+                    tenantId = 2,
+                    tenantName = "Other",
+                    scope = "read-only",
+                    state = ApiKeyState.ACTIVE,
+                    expiresAt = Date.from(Instant.parse("2027-03-06T10:00:00Z")),
+                    createdAt = Date.from(Instant.parse("2026-12-07T10:00:00Z")),
+                ),
+            ),
+        )
+        val transport = FakeTransport { request ->
+            requests += request
+            when {
+                request.url.endsWith("/v1/tenants") -> HttpResponse(
+                    200,
+                    jsonMapper.writeValueAsString(
+                        SearchTenantResponse(listOf(Tenant(id = 2, name = "Other", domainName = "ndopify.com"))),
+                    ),
+                )
+                request.url.endsWith("/v1/auth") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(AuthenticateResponse("tok")))
+                request.url.endsWith("/v1/api-keys") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(keys))
+                else -> HttpResponse(404, "")
+            }
+        }
+
+        val (code, out, err) = run(
+            arrayOf("key", "list", "--tenant", "ndopify.com", "--email", "admin@example.com"),
+            transport = transport,
+            passwords = PasswordReader { "p@ss" },
+        )
+
+        assertEquals(0, code)
+        assertEquals(jsonMapper.writeValueAsString(keys) + "\n", out)
+        assertEquals("", err)
+        val auth = requests.first { it.url.endsWith("/v1/auth") }
+        assertEquals("2", auth.headers["X-Tenant-ID"])
+    }
+
+    @Test
+    fun `key revoke - posts to the key's revoke route`() {
+        val requests = mutableListOf<HttpRequest>()
+        val revoked = ApiKey(id = 4, label = "laptop", state = ApiKeyState.REVOKED)
+        val transport = FakeTransport { request ->
+            requests += request
+            when {
+                request.url.endsWith("/v1/auth") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(AuthenticateResponse("tok")))
+                request.url.endsWith("/v1/api-keys/4/revoke") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(revoked))
+                else -> HttpResponse(404, "")
+            }
+        }
+
+        val (code, out, err) = run(
+            arrayOf("key", "revoke", "4", "--tenant", "1", "--email", "admin@example.com"),
+            transport = transport,
+            passwords = PasswordReader { "p@ss" },
+        )
+
+        assertEquals(0, code)
+        assertEquals(jsonMapper.writeValueAsString(revoked) + "\n", out)
+        assertEquals("", err)
+        assertTrue(requests.any { it.method == "POST" && it.url.endsWith("/v1/api-keys/4/revoke") })
+    }
+
+    @Test
+    fun `key - --password is refused before any request`() {
+        val requests = mutableListOf<HttpRequest>()
+
+        val (code, out, err) = run(
+            arrayOf("key", "mint", "--tenant", "1", "--email", "a@example.com", "--label", "laptop", "--password", "p@ss"),
+            transport = FakeTransport { requests += it; HttpResponse(200, "{}") },
+            passwords = PasswordReader { "p@ss" },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: unknown option: --password p@ss\n", err)
+        assertEquals(0, requests.size)
+    }
+
+    @Test
+    fun `key - a missing password stops before any request`() {
+        val requests = mutableListOf<HttpRequest>()
+
+        val (code, out, err) = run(
+            arrayOf("key", "mint", "--tenant", "1", "--email", "a@example.com", "--label", "laptop"),
+            transport = FakeTransport { requests += it; HttpResponse(200, "{}") },
+            passwords = PasswordReader { null },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals(
+            "ndopify: missing admin password: enter it at the prompt or pipe it on standard input\n",
+            err,
+        )
+        assertEquals(0, requests.size)
+    }
+
+    @Test
+    fun `key - a wrong password is one line`() {
+        val transport = FakeTransport {
+            HttpResponse(409, """{"error":{"code":"${ErrorCode.AUTH_INVALID_CREDENTIALS}"}}""")
+        }
+
+        val (code, out, err) = run(
+            arrayOf("key", "list", "--tenant", "1", "--email", "a@example.com"),
+            transport = transport,
+            passwords = PasswordReader { "p@ss" },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: invalid email or password\n", err)
+    }
+
+    @Test
+    fun `key - the required flags are named`() {
+        assertEquals(
+            "ndopify: missing --tenant: the tenant id or domain name\n",
+            run(arrayOf("key", "mint", "--email", "a@example.com", "--label", "laptop")).third,
+        )
+        assertEquals(
+            "ndopify: missing --email: the admin e-mail\n",
+            run(arrayOf("key", "mint", "--tenant", "1", "--label", "laptop")).third,
+        )
+        assertEquals(
+            "ndopify: missing --label: a name for the key\n",
+            run(arrayOf("key", "mint", "--tenant", "1", "--email", "a@example.com")).third,
+        )
+        assertEquals(
+            "ndopify: missing key id: the key's numeric id\n",
+            run(arrayOf("key", "revoke", "--tenant", "1", "--email", "a@example.com")).third,
+        )
+    }
+
+    @Test
+    fun `key - the environment key is never printed`() {
+        val sentinel = "ndk_1.${"A".repeat(43)}"
+        val transport = FakeTransport { request ->
+            when {
+                request.url.endsWith("/v1/auth") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(AuthenticateResponse("tok")))
+                request.url.endsWith("/v1/api-keys") ->
+                    HttpResponse(200, jsonMapper.writeValueAsString(SearchApiKeyResponse()))
+                else -> HttpResponse(404, "")
+            }
+        }
+
+        val (code, out, err) = run(
+            arrayOf("key", "list", "--tenant", "1", "--email", "a@example.com"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to sentinel),
+            transport = transport,
+            passwords = PasswordReader { "p@ss" },
+        )
+
+        assertEquals(0, code)
+        assertFalse(out.contains(sentinel))
+        assertFalse(err.contains(sentinel))
+    }
+
+    private fun whoAmI(): WhoAmIResponse = WhoAmIResponse(
+        userId = 11,
+        email = "admin@example.com",
+        tenantId = 1,
+        tenantName = "Ndopify",
+        scope = "read-only",
+        expiresAt = Date.from(Instant.parse("2027-03-06T10:00:00Z")),
+    )
 }
