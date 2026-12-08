@@ -11,6 +11,7 @@ import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
 import com.wutsi.ndopify.offer.server.event.OfferAnswerOutcome
 import com.wutsi.ndopify.offer.server.service.OfferHasher
 import com.wutsi.ndopify.refdata.dto.ApplicationCode
+import org.jsoup.Jsoup
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -46,9 +47,10 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
 
         assertEquals(HttpStatus.OK, response.statusCode)
         val offer = offerDao.findById(5001).orElseThrow()
-        assertEquals(OfferStatus.WITH_AGENT, offer.status)
-        assertNotNull(offer.forwardedAt)
-        assertNull(offer.transmittedAt)
+        assertEquals(OfferStatus.WITH_OWNER, offer.status)
+        assertNotNull(offer.transmittedAt)
+        assertNull(offer.forwardedAt)
+        assertNotNull(offer.ownerDeadline)
 
         val signature = signatureDao.findByOfferIdOrderByDecidedAtAsc(5001).single()
         assertEquals(OfferSignatureRole.BUYER, signature.role)
@@ -76,40 +78,41 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
             recorder.events.filter { it.offerId == 5001L && it.tenantId == 1L }.map { it.outcome },
         )
         assertEquals(listOf(5001L), handedOffRecorder.events.map { it.offerId })
+        assertTrue(handedOffRecorder.events.single { it.offerId == 5001L }.toOwner)
     }
 
     @Test
-    fun `the search agent hears the answer, the listing agent the forward`() {
+    fun `the search agent hears the answer, the listing agent the transmission and the owner his link`() {
         assertEquals(HttpStatus.OK, sign(LINK_COBROKERAGE, request()).statusCode)
         sign(LINK_COBROKERAGE, request()) // The second tap: refused, nobody told again
 
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "both agents should be told")
-        assertFalse(smtp.waitForIncomingEmail(1000, 3), "only two emails expected")
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "A, B and the owner should be told")
+        assertFalse(smtp.waitForIncomingEmail(1000, 4), "only three emails expected")
         val answered = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("kim.possible") }
-        assertEquals("Kim Possible <kim.possible@example.com>", answered.allRecipients.single().toString())
         assertTrue(answered.content.toString().contains("Bonne nouvelle")) // ASCII only: the answered copy
-        assertTrue(answered.content.toString().contains("OFF-2026-000400"))
-        val forwarded = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("john.doe") }
-        assertEquals("John Doe <john.doe@example.com>", forwarded.allRecipients.single().toString())
-        assertTrue(forwarded.content.toString().contains("OFF-2026-000400"))
-        assertTrue(forwarded.content.toString().contains("/mandates/22/offers-received/5005"))
-        assertFalse(answered.content.toString().contains("170 000"))
-        assertFalse(forwarded.content.toString().contains("170 000"))
+        val handedOff = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("john.doe") }
+        // The mail body is HTML: decode it before matching the accented copy
+        val handedOffText = Jsoup.parse(handedOff.content.toString()).text()
+        assertTrue(handedOffText.contains("Elle a été transmise à votre propriétaire"))
+        assertTrue(handedOff.content.toString().contains("/mandates/22/offers-received/5005"))
+        assertFalse(handedOff.content.toString().contains("170 000"))
+        val owner = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("cobroker.owner") }
+        assertTrue(owner.content.toString().contains("https://sign.ndopify.com/offers/"))
     }
 
     @Test
-    fun `own inventory goes to the listing agent`() {
+    fun `own inventory transmits to the owner like any other offer`() {
         assertEquals(HttpStatus.OK, sign(LINK, request()).statusCode)
 
         val offer = offerDao.findById(5001).orElseThrow()
-        assertEquals(OfferStatus.WITH_AGENT, offer.status)
-        assertNotNull(offer.forwardedAt)
-        assertNull(offer.transmittedAt)
-        // A is also the listing's agent: the answer and the forward each reach her
-        assertTrue(smtp.waitForIncomingEmail(5000, 2), "the search and the listing notification expected")
-        assertFalse(
-            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("owner@example.com") },
-            "the signature never e-mails the owner",
+        assertEquals(OfferStatus.WITH_OWNER, offer.status)
+        assertNotNull(offer.transmittedAt)
+        assertNull(offer.forwardedAt)
+        // A is also the listing's agent: the answer and the hand-off reach her, and the owner gets his link
+        assertTrue(smtp.waitForIncomingEmail(5000, 3), "the answer, the hand-off and the owner's link expected")
+        assertTrue(
+            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("customer@example.com") },
+            "the owner is e-mailed the offer's link",
         )
     }
 
@@ -122,6 +125,10 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertEquals("BUYER_SIGNED", status(5001))
         assertEquals(1, signatureCount(5001))
         assertTrue(handedOffRecorder.events.isEmpty())
+        assertFalse(
+            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("customer@example.com") },
+            "a failed hand-off never e-mails the owner",
+        )
     }
 
     @Test
@@ -133,6 +140,10 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertEquals("BUYER_SIGNED", status(5001))
         assertEquals(1, signatureCount(5001))
         assertTrue(handedOffRecorder.events.isEmpty())
+        assertFalse(
+            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("customer@example.com") },
+            "a failed hand-off never e-mails the owner",
+        )
     }
 
     @Test
@@ -144,6 +155,10 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertEquals("BUYER_SIGNED", status(5001))
         assertEquals(1, signatureCount(5001))
         assertTrue(handedOffRecorder.events.isEmpty())
+        assertFalse(
+            smtp.receivedMessages.any { it.allRecipients.single().toString().contains("customer@example.com") },
+            "a failed hand-off never e-mails the owner",
+        )
     }
 
     @Test

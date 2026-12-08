@@ -37,10 +37,11 @@ import java.time.Duration
 import java.util.Date
 
 /**
- * The offer's handoff: the buyer's signature hands the offer to the listing's agent (B) ([autoForward]), who transmits
- * it to the owner; A's manual forward ([forward]) is the fallback when a handoff check prevented it. B may also relay
- * the refusal the owner gave on the phone ([relayRefusal]). Own inventory is not a special case: the signature still
- * leaves the offer with B.
+ * The offer's handoff: the buyer's signature transmits the offer to the owner ([autoTransmit]), and the listing's
+ * agent (B) follows the answer; B's manual transmit ([transmit]) remains the fallback when a handoff check prevented
+ * the automatic one, after A forwards the offer to him ([forward]). B may also relay the refusal the owner gave on
+ * the phone ([relayRefusal]). Own inventory is not a special case: the signature transmits the offer to the owner
+ * like any other, and A may relay a refusal but never approve for the owner.
  *
  * Nothing is written on a refusal. Every transition locks the offer first ([OfferRepository.findByIdForUpdate]), so
  * two handoffs of one offer run one after the other and the second sees the first. The listing mandate is loaded after
@@ -68,20 +69,33 @@ class OfferHandoffService(
     }
 
     /**
-     * The buyer's signature forwards the offer to the listing's agent, in the signature's transaction: it becomes
-     * `WITH_AGENT` with its `forwardedAt` and [OfferHandedOffEvent] is published when it commits. Own inventory
-     * included — the offer never collapses straight to the owner. Returns false and writes nothing when a handoff
-     * check fails ([handoffError]): the signature is recorded and the offer stays `BUYER_SIGNED`, A forwarding it by
-     * hand ([forward]).
+     * The buyer's signature transmits the offer to the owner, in the signature's transaction: it becomes `WITH_OWNER`
+     * with its `transmittedAt` and the owner's deadline, the owner's `e-signature` access is granted, and
+     * [OfferTransmittedEvent] (the owner's e-mail) plus [OfferHandedOffEvent] (`toOwner = true`, B's follow-up
+     * notification) are published when it commits. Own inventory included: A, the listing's agent too, follows the
+     * owner's answer and never approves for him. Returns false and writes nothing when a handoff check fails
+     * ([handoffError]): the signature is recorded and the offer stays `BUYER_SIGNED`, A forwarding it by hand
+     * ([forward]) to B, who transmits it ([transmit]).
      */
     @Transactional
-    fun autoForward(offer: OfferEntity, now: Date): Boolean {
+    fun autoTransmit(offer: OfferEntity, now: Date): Boolean {
         if (handoffError(offer) != null) {
             return false
         }
-        val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
+        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
+        val owner = customerService.findById(listingMandate.customerId)
+        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
+        val saved = dao.save(
+            offer.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = now,
+                ownerDeadline = ownerDeadline(now),
+                modifiedAt = now,
+            )
+        )
+        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
         eventPublisher.publishEvent(
-            OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = false)
+            OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = true)
         )
         return true
     }
