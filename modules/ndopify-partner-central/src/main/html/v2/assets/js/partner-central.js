@@ -3558,6 +3558,66 @@
         return value + (offer.listingType === "SALE" ? "" : " / mois");
     }
 
+    // #557: an offer line's relevant date, worded as production's OfferLabels: the buyer's deadline while he must
+    // sign, the owner's answer, the closure, the offer's last change otherwise; a fall-through keeps its declaration
+    // date ("Sans suite le …"). Shared by the search page's match cards and the listing's client cards (#596).
+    function matchOfferDateText(offer) {
+        if (offer.closeReason === "FALL_THROUGH" && offer.closedAt) {
+            return "Sans suite le " + formatShortDate(offer.closedAt);
+        }
+        var last = offerLastAt(offer);
+        switch (offer.status) {
+            case "AWAITING_BUYER":
+            case "PENDING_BUYER":
+                return offer.deadline ? "à signer avant le " + formatShortDate(offer.deadline)
+                    : "modifiée le " + formatShortDate(last);
+            case "BUYER_SIGNED":
+            case "SUBMITTED":
+                return "signée le " + formatShortDate(last);
+            case "BUYER_REFUSED":
+            case "REJECTED_BY_BUYER":
+                return "refusée le " + formatShortDate(last);
+            case "WITHDRAWN":
+                return "retirée le " + formatShortDate(last);
+            case "EXPIRED":
+                return offer.deadline && !offer.ownerDeadline
+                    ? "non signée avant le " + formatShortDate(offer.deadline)
+                    : "modifiée le " + formatShortDate(last);
+            case "WITH_AGENT":
+                return "envoyée à l'agent du bien le " + formatShortDate(last);
+            case "OWNER_APPROVED":
+            case "ACCEPTED":
+                return "accord du propriétaire le " + formatShortDate(offer.ownerApprovedAt || offer.answeredAt || last);
+            case "OWNER_REFUSED":
+            case "REJECTED":
+                return "refusée le " + formatShortDate(offer.answeredAt || last);
+            case "CLOSED_BY_ACCEPTANCE":
+            case "CLOSED":
+                return "fermée le " + formatShortDate(offer.closedAt || last);
+            default:
+                return "modifiée le " + formatShortDate(last);
+        }
+    }
+
+    // #596: B's badge on a listing's client card, as production's OfferRules.receivedTag: a forwarded offer is B's
+    // next move (*À transmettre*), one with the owner is his answer to wait for; every other status keeps the shared
+    // label read for the listing side.
+    function receivedOfferTag(status) {
+        if (status === "WITH_AGENT") return ["À transmettre", "warning"];
+        if (status === "WITH_OWNER") return ["Attente du propriétaire", "info"];
+        return offerTag({ status: status }, { a: false, b: true });
+    }
+
+    // #596: B's received page state of a listing offer, by status (initReceivedOffer's STATES), for the card's link.
+    var RECEIVED_OFFER_STATES = {
+        WITH_AGENT: "to-send",
+        WITH_OWNER: "with-owner",
+        OWNER_APPROVED: "approved",
+        OWNER_REFUSED: "refused",
+        CLOSED_BY_ACCEPTANCE: "closed-by-acceptance",
+        EXPIRED: "expired"
+    };
+
     function offerPropertyLine(offer) {
         return (PROPERTY_TYPE_LABELS[offer.property.type] || offer.property.type) + " · " +
             offer.property.neighbourhood + " · " + offer.property.city + " · annonce n°\u00A0" + offer.listingId;
@@ -3733,21 +3793,29 @@
     // neither its client nor its mandate is on the page, only what the client answered about this listing.
     // #427: an otherAgent card also shows the listing mandate's own co-brokerage share and estimate; an own-client
     // card shows none.
+    // #596: `offer` names the received offer that sits on the card and the status the card reads it at, so one sample
+    // covers each of the six groups: an offer waiting for the listing's agent (*À faire*), one with the owner
+    // (*En attente*), a running accepted offer (*Sous offre*) and an ended one (*Intéressés*). The offer's number,
+    // amount and dates stay the shared offer records' (see OFFERS).
     var LISTING_PROPOSALS = {
         203: [
             { id: "2041", mandateId: "204", client: "Sandrine Eboa", sentAt: -3, answer: "ACCEPTED", answeredAt: -2,
                 visit: { id: "7301", in: 2, time: "10h00", type: "IN_PERSON", status: "REQUESTED" } },
+            // A confirmed visit and an offer with the owner: the offer leads, *En attente*.
             { id: "2071", mandateId: "207", client: "Hervé Mbarga", sentAt: -4, answer: "ACCEPTED", answeredAt: -4,
-                visit: { id: "7302", in: 1, time: "09h30", type: "IN_PERSON", status: "CONFIRMED" } },
-            // Another agent's client, whose search agent organizes a visit on this listing (see HOSTED_LISTING_VISITS).
+                visit: { id: "7302", in: 1, time: "09h30", type: "IN_PERSON", status: "CONFIRMED" },
+                offer: { id: "8011", status: "WITH_OWNER" } },
+            // Another agent's client, whose search agent organizes a visit on this listing (see HOSTED_LISTING_VISITS);
+            // his received offer is the only source that names him.
             { id: "2033", otherAgent: true, agent: { id: "1001", name: "Clarisse Mbarga", whatsappNumber: "+237699123456" },
-                sentAt: -2, answer: "ACCEPTED", answeredAt: -1 },
-            // A second hosted visit, from another agent: confirmed.
+                sentAt: -2, answer: "ACCEPTED", answeredAt: -1, offer: { id: "8010", status: "WITH_AGENT" } },
+            // A second hosted visit, from another agent: confirmed, no offer, so he stays anonymous.
             { id: "2044", otherAgent: true, agent: { id: "1002", name: "Paul Etame", whatsappNumber: "+237699654321" },
                 sentAt: -5, answer: "ACCEPTED", answeredAt: -3 },
             { id: "2061", mandateId: "206", client: "Nadège Atangana", sentAt: -4, answer: "ACCEPTED",
-                answeredAt: -2 },
-            { id: "2081", mandateId: "208", client: "Carine Ndongo", sentAt: -1 },
+                answeredAt: -2, offer: { id: "8007", status: "OWNER_APPROVED" } },
+            { id: "2081", mandateId: "208", client: "Carine Ndongo", sentAt: -1, answer: "ACCEPTED", answeredAt: -1,
+                offer: { id: "8012", status: "OWNER_REFUSED" } },
             { id: "2091", mandateId: "209", client: "Rodrigue Essomba", sentAt: -6, answer: "REJECTED", answeredAt: -5,
                 reason: "PRICE" }
         ],
@@ -3788,8 +3856,22 @@
         };
     }
 
+    // The card's received offer, as production's ReceivedOfferViews.byMatch builds it: the sample names the listing's
+    // offer record and the status the card reads it at; the record carries the number, the amount and the dates.
+    // `ended` is OfferRules.ended: an accepted offer whose deal closed, so it no longer parks its card under offer.
+    function listingCardOffer(proposal) {
+        if (!proposal.offer) return null;
+        var record = offerRecord(proposal.offer.id);
+        if (!record) return null;
+        var offer = JSON.parse(JSON.stringify(record));
+        offer.status = proposal.offer.status;
+        offer.ended = offer.status === "OWNER_APPROVED" && !!offer.closedAt;
+        return offer;
+    }
+
     // The listing's proposals, as PROPOSED matches with their dates (see initialMatchState), each carrying the
-    // hosted visit attached to it by match id. PROTOTYPE: ?proposals=none shows the section's empty state.
+    // hosted visit attached to it by match id and its newest received offer. PROTOTYPE: ?proposals=none shows the
+    // section's empty state.
     function listingProposalsOf(mandateId) {
         if (new URLSearchParams(window.location.search).get("proposals") === "none") return [];
         return (LISTING_PROPOSALS[mandateId] || []).map(function (p) {
@@ -3801,6 +3883,7 @@
             match.mandateId = p.mandateId;
             match.client = p.client;
             match.hostedVisit = hostedVisitOf(p.id);
+            match.offer = listingCardOffer(p);
             // The visit asked on the public portal, with the status it reached on visit.html. Its deadline follows
             // the requested slot in this prototype.
             if (match.visit) {
@@ -3814,8 +3897,47 @@
         });
     }
 
-    // A landlord's mandate page, its listing published: who the listing was sent to (its Propositions). A visit asked
-    // first, then interested, then waiting; the latest first within each. A refused one is only counted, in the line.
+    // #596: the six groups of a listing's client cards, in whose turn it is — production's ProposalGroup order: a
+    // requested visit leads, then an offer waiting for the listing's agent (*À faire*), an offer with the buyer or the
+    // owner (*En attente*), a running accepted offer (*Sous offre*), an upcoming or hosted visit, the interested
+    // clients, and the rest (*En attente*).
+    var PROPOSAL_GROUPS = ["requested", "upcoming", "to-do", "interested", "waiting", "under-offer"];
+    var PROPOSAL_GROUP_LABELS = {
+        requested: "À confirmer",
+        upcoming: "Visites à venir",
+        "to-do": "À faire",
+        interested: "Intéressés",
+        waiting: "En attente",
+        "under-offer": "Sous offre"
+    };
+
+    // The card's group, by the first matching rule (production's ListingViews.group): a requested visit leads even
+    // with an offer; then an offer waiting for B, one with the buyer or the owner, a running accepted offer; then the
+    // upcoming or hosted visit, the accepted client, and the rest. An ended offer falls through to the card's visit or
+    // answer, so its line keeps its badge and no action.
+    function proposalGroupOf(m, offer) {
+        var visit = m.visit;
+        var visitStatus = visit ? (visit.status || "REQUESTED") : null;
+        if (visitStatus === "REQUESTED") return "requested";
+        if (offer && offer.status === "WITH_AGENT") return "to-do";
+        if (offer && (offer.status === "AWAITING_BUYER" || offer.status === "WITH_OWNER")) return "waiting";
+        if (offer && offer.status === "OWNER_APPROVED" && !offer.ended) return "under-offer";
+        if (visitStatus === "CONFIRMED" || visitStatus === "CHECKED_IN") return "upcoming";
+        if (m.hostedVisit) return "upcoming";
+        if (answerOf(m) === "ACCEPTED") return "interested";
+        return "waiting";
+    }
+
+    // A group's own order, as production's compare: the soonest visit first while one must come or be confirmed; the
+    // latest answer first elsewhere.
+    function proposalGroupKey(m, group) {
+        if (group === "requested") return m.visit.expiresAt || m.visit.at;
+        if (group === "upcoming") return m.hostedVisit ? m.hostedVisit.at : (m.visit ? m.visit.at : 0);
+        return -(m.answeredAt || m.sentAt || 0);
+    }
+
+    // A landlord's mandate page, its listing published: who the listing was sent to (its Propositions), grouped by
+    // whose turn it is. A refused one is only counted, in the line.
     var PROPOSAL_TAGS = {
         VISIT: ANSWER_TAGS.VISIT,
         ACCEPTED: ANSWER_TAGS.ACCEPTED,
@@ -3829,51 +3951,23 @@
         var matches = listingProposalsOf(mandateId);
         $("[data-proposals-empty]", box).hidden = matches.length > 0;
 
-        // The requests to confirm first (soonest expiry first), then the visits to come (soonest first), then
-        // interested, then waiting; the latest answer first within each. A hosted visit puts its card in "Visites à
-        // venir", like the agent's own client's visit.
-        function rank(m) {
-            if (m.hostedVisit) return 1;
-            var answer = answerOf(m);
-            if (answer === "VISIT") return (m.visit.status || "REQUESTED") === "REQUESTED" ? 0 : 1;
-            return answer === "ACCEPTED" ? 2 : 3;
-        }
-
-        function sortKey(m) {
-            if (m.hostedVisit) return m.hostedVisit.at;
-            var answer = answerOf(m);
-            if (answer === "VISIT") {
-                return (m.visit.status || "REQUESTED") === "REQUESTED"
-                    ? (m.visit.expiresAt || m.visit.at)
-                    : m.visit.at;
-            }
-            return -(m.answeredAt || m.sentAt);
-        }
-
-        function groupOf(m) {
-            if (m.hostedVisit) return "upcoming";
-            var answer = answerOf(m);
-            if (answer === "VISIT") return (m.visit.status || "REQUESTED") === "REQUESTED" ? "requested" : "upcoming";
-            return answer === "ACCEPTED" ? "interested" : "waiting";
-        }
-
-        var GROUP_LABELS = {
-            requested: "À confirmer",
-            upcoming: "Visites à venir",
-            interested: "Intéressés",
-            waiting: "En attente"
-        };
         var shown = matches.filter(function (m) {
             return answerOf(m) !== "REJECTED";
         }).sort(function (a, b) {
-            return rank(a) - rank(b) || sortKey(a) - sortKey(b);
+            var groupA = proposalGroupOf(a, a.offer);
+            var groupB = proposalGroupOf(b, b.offer);
+            return PROPOSAL_GROUPS.indexOf(groupA) - PROPOSAL_GROUPS.indexOf(groupB) ||
+                proposalGroupKey(a, groupA) - proposalGroupKey(b, groupB);
         });
         var list = $("[data-proposals-list]", box);
         var template = $("[data-proposals-template]", box);
         list.textContent = "";
         list.hidden = shown.length === 0;
-        appendGrouped(list, shown, groupOf, GROUP_LABELS, function (m, index) {
+        appendGrouped(list, shown, function (m) {
+            return proposalGroupOf(m, m.offer);
+        }, PROPOSAL_GROUP_LABELS, function (m, index) {
             var item = template.content.firstElementChild.cloneNode(true);
+            var offer = m.offer || null;
             var answer = answerOf(m) || "NONE";
             var visit = answer === "VISIT" ? m.visit : null;
             var hosted = m.hostedVisit;
@@ -3885,9 +3979,11 @@
             $("article", item).setAttribute("aria-labelledby", titleId);
             var row = $("[data-proposal-link]", item);
             if (m.otherAgent) {
-                // Another agent's client: no name, no link to a mandate the agent can't open.
+                // Another agent's client: no link to a mandate the agent can't open. Only his received offer may name
+                // him; without one he stays anonymous.
                 var plain = document.createElement("span");
-                plain.textContent = "Client d'un autre agent";
+                plain.setAttribute("data-proposal-client", "");
+                plain.textContent = (offer && offer.buyerName) || "Client d'un autre agent";
                 row.replaceWith(plain);
             } else {
                 row.href = "mandate.html?id=" + encodeURIComponent(m.mandateId) + "#matches-title";
@@ -3908,8 +4004,33 @@
                 summary += " · intéressé le " + formatShortDate(m.answeredAt);
             }
             $("[data-proposal-summary]", item).textContent = summary;
-            fillVisit($("[data-proposal-visit]", item), visit, m.otherAgent ? "Client d'un autre agent" : m.client, m.agent);
+            fillVisit($("[data-proposal-visit]", item), visit,
+                (offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client), m.agent);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
+            // #596: the client's newest received offer, in the search card's shipped offer box — row 1 the linked
+            // number and B's badge, row 2 the compact price and the date; *Ouvrir et transmettre* once, only while
+            // the offer waits for the listing's agent (À faire).
+            var offerBox = $("[data-proposal-offer]", item);
+            offerBox.hidden = !offer;
+            if (offer) {
+                var offerLink = $("[data-match-offer-link]", offerBox);
+                offerLink.href = "offer/received.html?id=" + encodeURIComponent(offer.id) +
+                    "&state=" + (RECEIVED_OFFER_STATES[offer.status] || "with-owner");
+                offerLink.textContent = "Offre n° " + offerNumber(offer.id);
+                var offerTagText = receivedOfferTag(offer.status);
+                var offerPill = $("[data-match-offer-tag]", offerBox);
+                offerPill.hidden = false;
+                offerPill.textContent = offerTagText[0];
+                offerPill.className = "status-tag status-tag--" + offerTagText[1];
+                $("[data-match-offer-price]", offerBox).textContent = offerAmount(offer, true);
+                $("[data-match-offer-date]", offerBox).textContent = " · " + matchOfferDateText(offer);
+                var send = $("[data-proposal-offer-send]", offerBox);
+                send.hidden = offer.status !== "WITH_AGENT";
+                if (!send.hidden) {
+                    send.href = offerLink.href;
+                    send.setAttribute("aria-label", "Ouvrir et transmettre l'offre n° " + offerNumber(offer.id));
+                }
+            }
             // #427: another agent's client only — the listing mandate's own share and estimate, in a highlighted
             // block under the title, above the visit info; an own-client proposal card shows nothing.
             var ownCoBrokerage = $("[data-proposal-co-brokerage]", item);
@@ -3925,7 +4046,7 @@
                     "mandate.html?id=" + encodeURIComponent(mandateId) + "#proposals-title");
             }
             return item;
-        });
+        }, "matches__group-title");
 
         // The outcomes line keeps only what the cards hide: refused and expired.
         var refused = matches.filter(function (m) {
@@ -4583,47 +4704,7 @@
             return offerTag(offer, { a: true, b: !!offer.selfB });
         }
 
-        // #557: the card line's relevant date, worded as production's OfferLabels: the buyer's deadline while he
-        // must sign, the owner's answer, the closure, the offer's last change otherwise; a fall-through keeps its
-        // declaration date ("Sans suite le …").
-        function matchOfferDateText(offer) {
-            if (offer.closeReason === "FALL_THROUGH" && offer.closedAt) {
-                return "Sans suite le " + formatShortDate(offer.closedAt);
-            }
-            var last = offerLastAt(offer);
-            switch (offer.status) {
-                case "AWAITING_BUYER":
-                case "PENDING_BUYER":
-                    return offer.deadline ? "à signer avant le " + formatShortDate(offer.deadline)
-                        : "modifiée le " + formatShortDate(last);
-                case "BUYER_SIGNED":
-                case "SUBMITTED":
-                    return "signée le " + formatShortDate(last);
-                case "BUYER_REFUSED":
-                case "REJECTED_BY_BUYER":
-                    return "refusée le " + formatShortDate(last);
-                case "WITHDRAWN":
-                    return "retirée le " + formatShortDate(last);
-                case "EXPIRED":
-                    return offer.deadline && !offer.ownerDeadline
-                        ? "non signée avant le " + formatShortDate(offer.deadline)
-                        : "modifiée le " + formatShortDate(last);
-                case "WITH_AGENT":
-                    return "envoyée à l'agent du bien le " + formatShortDate(last);
-                case "OWNER_APPROVED":
-                case "ACCEPTED":
-                    return "accord du propriétaire le " + formatShortDate(offer.ownerApprovedAt || offer.answeredAt || last);
-                case "OWNER_REFUSED":
-                case "REJECTED":
-                    return "refusée le " + formatShortDate(offer.answeredAt || last);
-                case "CLOSED_BY_ACCEPTANCE":
-                case "CLOSED":
-                    return "fermée le " + formatShortDate(offer.closedAt || last);
-                default:
-                    return "modifiée le " + formatShortDate(last);
-            }
-        }
-
+        // #557: the card line's offer and its relevant date are the module's, shared with the listing's client cards.
         function fillMatchOffer(item, match) {
             var box = $("[data-match-offer]", item);
             if (!box) return;
@@ -4677,10 +4758,9 @@
             if (!shown) dateEl.hidden = true;
         }
 
-        // #486 / #487: the mandate's one **Offres** section. A search mandate rolls up every offer of its matches
-        // (A's side, #486); a listing mandate lists the offers received on its listing from SUBMITTED onwards (B's
-        // side, #487's material, absorbed here). Newest first; ?offers=none shows the empty state and
-        // ?offers=unavailable the failed read (an error is not an empty list).
+        // #486 / #487: a received offer row's date, as production's ReceivedOfferViews.dateLine words it for B — the
+        // listing side reads the buyer's approval while the offer waits to be sent, the owner's deadline while he
+        // answers, and each other status's step; the closed mandate's slim list keeps it (#596).
         function offerDateText(offer, listingSide) {
             // The listing side keeps the two actionable dates of #487's received list: when the buyer approved, and
             // the owner's deadline. Every other row reads the date of its last step, without repeating the badge.
@@ -4717,7 +4797,6 @@
                 return "Créée le " + tightDate(formatShortDate(offer.createdAt)) + " · à finir ou à supprimer";
             }
             // #516: the handoff, the owner's answer and a competing closure, each with its reason and no deadline.
-            if (offer.status === "BUYER_SIGNED") return "Signée le " + tightDate(formatShortDate(offer.decidedAt));
             if (offer.status === "WITH_AGENT") {
                 return listingSide
                     ? "accord de l'acheteur le " + tightDate(formatShortDate(offer.decidedAt))
@@ -4754,153 +4833,52 @@
             return list[0] || null;
         }
 
+        // #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest received
+        // offer sits on its card instead. Only a CLOSED listing mandate keeps the slim *Offres reçues* list: the
+        // mandate's offers, newest first, without the thread's intro, panels or actions.
         function renderOffers() {
             var section = $("[data-offers]");
             if (!section) return;
-            // The listing side is a bailleur's mandate; a search is the client's.
+            var state = stateOf(id);
             var listingSide = MANDATES[id].party === "bailleur";
-            // #557: a search mandate has no Offres thread: its offers ride on the match cards (Suivi des biens).
-            if (!listingSide) {
-                section.hidden = true;
-                return;
-            }
-            var listing = listingSide && canList(id) ? cardListingOf(id) : null;
-            var searchOffers = listingSide ? [] : offersOfSearch(id);
-            var show = listingSide ? !!listing : (hasMatches(id) || searchOffers.length > 0);
+            var listingId = state.closedListingId || (cardListingOf(id) || {}).id;
+            var show = listingSide && state.status === "CLOSED" && !!listingId;
             section.hidden = !show;
             if (!show) return;
+            $("[data-offers-title]", section).textContent = "Offres reçues";
             var list = $("[data-offer-list]", section);
             var empty = $("[data-offers-empty]", section);
             var error = $("[data-offers-error]", section);
-            // #516: a listing mandate's thread is the *Offres reçues* B transmits; a search keeps *Offres*.
-            $("[data-offers-title]", section).textContent = listingSide ? "Offres reçues" : "Offres";
-            // #592: an offer enters this thread at the buyer's signature (the handoff), not at A's forward.
-            $("[data-offers-intro]", section).textContent = listingSide
-                ? "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne. Une offre apparaît " +
-                    "dès que son acheteur la signe ; une offre retirée avant d'être transmise au propriétaire " +
-                    "quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail."
-                : "Les offres faites à votre client, de la plus récente à la plus ancienne.";
-            // #519: the fall-through reads in the thread: nothing to do on the listing side, a kept trace on the search's.
-            if (fallThrough) {
-                $("[data-offers-intro]", section).textContent += listingSide
-                    ? " L'agent de l'acheteur a mis fin au projet : aucune action n'est attendue de votre part."
-                    : " L'offre acceptée garde sa trace, sans suite.";
-            }
-            empty.textContent = listingSide
-                ? "Aucune offre à suivre : une offre apparaîtra ici dès que son acheteur la signe, pas quand l'agent de " +
-                    "l'acheteur la transmet."
-                : "Aucune offre à suivre : faites une offre à votre client, elle apparaîtra ici.";
-            error.textContent = listingSide
-                ? "Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page."
-                : "Les offres de ce mandat sont indisponibles pour le moment. Rechargez la page.";
-            var mode = params.get("offers");
-            if (mode === "unavailable") {
+            empty.textContent = "Aucune offre reçue : ce mandat a été clôturé sans offre.";
+            error.textContent = "Les offres de cette annonce ne peuvent pas être lues pour le moment.";
+            if (closedSample && closedSample.offerUnavailable) {
                 list.hidden = true;
                 empty.hidden = true;
                 error.hidden = false;
                 return;
             }
             error.hidden = true;
-            // #515: A's thread lists every offer, the closed ones included (the approved thread); the listing side
-            // keeps the offers to follow.
-            var offers = (mode === "none" ? [] : (listingSide ? offersOfListing(listing.id) : searchOffers))
-                .filter(function (offer) {
-                    // #518: the owner-expired row keeps its trace on the listing side; #515's buyer expiry stays off it.
-                    return !listingSide || offerShownInSection(offer) ||
-                        (offer.status === "EXPIRED" && offer.ownerDeadline);
-                });
-            // #516: the approved under-offer thread — one accepted offer, the competing offer it closed, and the
-            // owner's own refusal. The records are copied, never saved, so the ordinary thread is unchanged.
-            if (mode === "under-offer") {
-                offers = listingSide ? offersOfListing(listing.id) : searchOffers;
-            }
-            if (mode === "under-offer" && offers.length) {
-                var accepted = offers[0];
-                offers = offers.slice(0, 3).map(function (offer, index) {
-                    var copy = JSON.parse(JSON.stringify(offer));
-                    if (index === 0) {
-                        copy.status = "OWNER_APPROVED";
-                        copy.ownerApprovedAt = Date.now() - DAY_MS;
-                        copy.answeredAt = copy.ownerApprovedAt;
-                    } else if (index === 1) {
-                        copy.status = "CLOSED_BY_ACCEPTANCE";
-                        copy.closedAt = Date.now() - DAY_MS;
-                        copy.closeReason = listingSide ? "OTHER_OFFER_ACCEPTED" : "BUYER_ACCEPTED_OTHER_OFFER";
-                        copy.acceptedOfferId = accepted.id;
-                    } else {
-                        copy.status = "OWNER_REFUSED";
-                        copy.answeredAt = Date.now() - 2 * DAY_MS;
-                        copy.answeredBy = "OWNER";
-                        copy.rejectionReason = "TERMS";
-                    }
-                    return copy;
-                });
-            }
-            // #519: the fall-through thread keeps the ended offer first: the mandate is active again and the offer
-            // reads Sans suite with its declaration date and reason. A display copy, never saved.
-            if (fallThroughOffer) {
-                offers = [fallThroughOffer].concat(offers.filter(function (offer) {
-                    return offer.id !== fallThroughOffer.id;
-                }));
-            }
+            var offers = offersOfListing(listingId);
             var template = $("[data-offers-template]", section);
             list.textContent = "";
             offers.forEach(function (offer) {
                 var item = template.content.firstElementChild.cloneNode(true);
-                var ended = !!fallThroughOffer && offer.id === fallThroughOffer.id;
+                // The deal's own offer reads its close on the mandate's close date; every other received offer keeps
+                // the date of its last step.
+                var dealOffer = String(offer.id) === String(state.dealOfferId);
                 var link = $("[data-offer-link]", item);
-                // #516: B opens an offer received on the listing from the *Offres reçues* thread; A's own thread
-                // keeps the offer page.
-                link.href = listingSide ? "offer/received.html?id=" + encodeURIComponent(offer.id)
-                    : "offer/show.html?id=" + encodeURIComponent(offer.id);
-                // #519: the ended offer opens the Sans suite state of its page.
-                if (ended) {
-                    link.href += "&state=sans-suite";
-                } else if (listingSide && offer.status === "EXPIRED") {
-                    // #518: the owner-expired row opens B's expired page.
-                    link.href += "&state=expired";
-                }
-                // #516: the under-offer thread shows display copies of the accepted, closed and refused offers; each
-                // row opens the page in that sampled state, not in the stored offer's ordinary state.
-                if (mode === "under-offer") {
-                    var rowState = {
-                        OWNER_APPROVED: listingSide ? "approved" : "accepted",
-                        CLOSED_BY_ACCEPTANCE: "closed-by-acceptance",
-                        OWNER_REFUSED: "refused"
-                    }[offer.status];
-                    if (rowState) link.href += "&state=" + rowState;
-                }
-                link.textContent = "Offre n° " + offer.id + " · " + offerAmount(offer, true);
-                var tag = ended
-                    ? (listingSide ? ["Sans suite", "neutral"] : ["Sans suite", "warning"])
-                    : (listingSide ? offerTag(offer, { a: false, b: true })
-                        : offerTag(offer, { a: true, b: !!offer.selfB }));
+                link.href = "offer/received.html?id=" + encodeURIComponent(offer.id) +
+                    "&state=" + (dealOffer ? (isSale(id) ? "closed-sale" : "closed")
+                        : (RECEIVED_OFFER_STATES[offer.status] || "with-owner"));
+                link.textContent = "Offre n° " + offerNumber(offer.id) + " · " + offerAmount(offer, true);
+                var tag = dealOffer ? ["Clôturée", "neutral"] : receivedOfferTag(offer.status);
                 var pill = $("[data-offer-tag]", item);
                 pill.textContent = tag[0];
                 pill.className = "status-tag status-tag--" + tag[1];
-                $("[data-offer-date]", item).textContent = ended
-                    ? (listingSide ? "sans suite le " : "Sans suite le ") +
-                        tightDate(formatShortDate(offer.closedAt)) + " · " + fallThroughReason(offer, true)
-                    : offerDateText(offer, listingSide);
-                $("[data-offer-context]", item).textContent = listingSide
-                    ? (offer.buyerName || "un client")
-                    : offerPropertyLine(offer);
-                var answer = $("[data-offer-answer]", item);
-                if (!ended && listingSide && offer.status === "ACCEPTED") {
-                    answer.hidden = false;
-                    answer.textContent = "Le propriétaire a accepté : le mandat est clôturé et l'annonce retirée.";
-                }
-                // #516: an acceptance parks the mandates under offer; the listing stays visible.
-                if (!ended && listingSide && offer.status === "OWNER_APPROVED") {
-                    answer.hidden = false;
-                    answer.textContent = "Le propriétaire a accepté : les deux mandats sont sous offre, l'annonce reste " +
-                        "visible et visitable.";
-                }
-                if (offer.status === "CLOSED_BY_ACCEPTANCE") {
-                    answer.hidden = false;
-                    answer.textContent = "Offre fermée par l'acceptation de l'offre n°\u00A0" +
-                        offerNumber(offer.acceptedOfferId) + ".";
-                }
+                $("[data-offer-date]", item).textContent = dealOffer
+                    ? "clôturée le " + formatShortDate(state.closedAt)
+                    : offerDateText(offer, true);
+                $("[data-offer-context]", item).textContent = offer.buyerName || "un client";
                 list.appendChild(item);
             });
             list.hidden = offers.length === 0;
