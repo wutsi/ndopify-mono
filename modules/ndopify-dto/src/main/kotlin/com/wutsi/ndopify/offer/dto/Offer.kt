@@ -37,6 +37,18 @@ data class Offer(
     /** The search mandate customer's name, the buyer. */
     val customerName: String = "",
 
+    /**
+     * The listing mandate customer's full name — the owner on a rental, the seller on a sale. Mapped only for the
+     * offer's agent-side read; the e-signature buyer and owner reads carry none of the parties below.
+     */
+    val sellerName: String = "",
+
+    /** The listing's agent — the seller's agent. Mapped only for the offer's agent-side read. */
+    val sellerAgentId: Long = -1,
+
+    /** The search mandate's agent — the buyer's agent. Mapped only for the offer's agent-side read. */
+    val buyerAgentId: Long = -1,
+
     val sentAt: Date? = null,
 
     /** The date the buyer must answer by. */
