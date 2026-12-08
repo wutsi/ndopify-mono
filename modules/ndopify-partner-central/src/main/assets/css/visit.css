@@ -92,10 +92,6 @@
     color: var(--color-warning-fg);
 }
 
-.visit-detail__cta {
-    align-self: flex-start;
-}
-
 /*
  * #630: the visit and the offer of a match card share one layout (the approved PRD-001 prototype's `.match-fragment`,
  * copied with the same names and values). Column 1 holds line 1 (the decorative icon, the linked title — a visit's

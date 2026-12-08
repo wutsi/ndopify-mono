@@ -225,8 +225,7 @@
 /* ---------- The mandate's "Offres" section (search roll-up and listing receipts) ---------- */
 
 /* #535: the Offres and Suivi des correspondances intros take the Documents intro's hint size. */
-.offers__intro,
-.matches__intro {
+.offers__intro {
     font-size: var(--step-hint);
 }
 
