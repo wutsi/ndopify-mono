@@ -3332,7 +3332,8 @@
         "WITH_AGENT", "WITH_OWNER"];
     // The listing side reads an offer from the buyer's signature onwards; never a draft, a pending buyer or a buyer's no.
     // #516: B's received thread also carries the buyer-signed offer, the handoff, the owner's answer and a closure.
-    // #552: B sees an offer only once the buyer's agent has forwarded it; a buyer-signed offer is A's alone.
+    // #552: B sees an offer only once it reached him; a buyer-signed offer is A's alone. #592: it reaches him when
+    // the signature transmits it to the owner, or when A forwards it after a failed automatic hand-off.
     var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED",
         "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED", "CLOSED_BY_ACCEPTANCE"];
     // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, closed,
@@ -6194,9 +6195,9 @@
                     title = "Envoyée à votre client";
                     body.push((record.buyerName || "Votre client") + " la signe ou la refuse depuis le lien reçu par e-mail.");
                     break;
-                // #552: the buyer's signature forwards the offer to the listing's agent. When a handoff check
-                // failed the signature stands, the offer stays buyer-signed and A hands it over; the panel names the
-                // failed check, in the server's order.
+                // #592: the buyer's signature transmits the offer to the owner. When a handoff check failed the
+                // signature stands, the offer stays buyer-signed and A hands it over; the panel names the failed
+                // check, in the server's order.
                 case "BUYER_SIGNED":
                     title = "Signée par votre client";
                     var reason = "";
@@ -6217,8 +6218,9 @@
                     tone = "info";
                     if (reader.b && !reader.a) {
                         title = "Offre à transmettre";
-                        body.push("L'acheteur " + (record.buyerName || "") + " a approuvé ces conditions. Transmettez-la " +
-                            "à votre propriétaire, qui répond depuis le lien reçu par e-mail.");
+                        body.push("L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur " +
+                            (record.buyerName || "") + " a signé l'offre : transmettez-la à votre propriétaire," +
+                            " qui répond depuis le lien reçu par e-mail.");
                         transmit = true;
                     } else if (record.selfB) {
                         // #592: the automatic hand-off failed; A opens the received page and transmits from there.
