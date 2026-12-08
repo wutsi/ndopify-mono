@@ -2443,7 +2443,7 @@
 
     var DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
     // Where room is short (a status tag): "26 oct. 2026", as the tenant's dateFormat in the served pages.
-    // The cards' dates (Mes mandats, Biens correspondants), as the BFF's tenant dateFormat: "1 nov. 2026".
+    // The cards' dates (Mes mandats, Suivi des correspondances), as the BFF's tenant dateFormat: "1 nov. 2026".
     var SHORT_DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
     var CHECK_MARK = '<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.25 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     // A done tracker step: filled by CSS, the state is carried for screen readers only.
@@ -2917,7 +2917,7 @@
         VISIT: ["Visite demandée", "warning"],
         REJECTED: ["Refusé", "neutral"]
     };
-    // The visit inside a mandate card (Biens correspondants, Propositions et visites): the same block in both, so a
+    // The visit inside a mandate card (Suivi des correspondances (both mandates)): the same block in both, so a
     // card carries the visit it led to instead of the page showing a separate Visites section. The block carries the
     // state itself now, since the card's header tag is hidden when a visit exists; a requested visit keeps the timer
     // and "Confirmer la visite", a confirmed one says when and opens the visit.
@@ -4252,7 +4252,7 @@
                 stats.hidden = !canList(id) || !listing || listing.status !== "PUBLISHED";
                 $("[data-listing-stats-text]", stats).textContent = statsSummary(id);
             }
-            // A signed search: its pool, the client's interest and its visits, linking to Biens correspondants.
+            // A signed search: its pool, the client's interest and its visits, linking to Suivi des correspondances.
             // A search parked under offer keeps no activity line (MatchRules.matched is APPROVED only, #550).
             var searchStatsBox = $("[data-search-stats]", item);
             if (searchStatsBox) {
@@ -4876,8 +4876,13 @@
             if (!section) return;
             var state = stateOf(id);
             var listingSide = MANDATES[id].party === "bailleur";
+            // #557: a search mandate has no Offres thread: its offers ride on the match cards (Suivi des correspondances).
+            if (!listingSide) {
+                section.hidden = true;
+                return;
+            }
             var listingId = state.closedListingId || (cardListingOf(id) || {}).id;
-            var show = listingSide && state.status === "CLOSED" && !!listingId;
+            var show = state.status === "CLOSED" && !!listingId;
             section.hidden = !show;
             if (!show) return;
             $("[data-offers-title]", section).textContent = "Offres reçues";
@@ -5168,7 +5173,7 @@
             }, 500);
         });
 
-        /* Suivi des biens (#557): each match is sent to the client or set aside (Écarter); no Retenir, no group send. */
+        /* Suivi des correspondances (#557): each match is sent to the client or set aside (Écarter); no Retenir, no group send. */
         var matchBox = $("[data-matches-section]");
         var matchList = $("[data-match-list]", matchBox);
         var matchTemplate = $("[data-match-template]");
@@ -7247,20 +7252,20 @@
             lock("Ce bien n'est pas accepté",
                 "Votre client doit avoir accepté ce bien avant que vous puissiez faire une offre. Une offre ne peut " +
                 "être faite que sur un bien correspondant que votre client a accepté.",
-                "Retour aux biens correspondants", mandateHref);
+                "Retour au suivi des correspondances", mandateHref);
             return;
         }
         // #556: the sample's listing is under offer (the server refuses a new offer with LISTING_UNDER_OFFER).
         if (params.get("listing") === "under-offer") {
             lock("Ce bien est sous offre", "L'annonce reste visible et visitable, mais n'accepte plus d'offres.",
-                "Retour aux biens correspondants", mandateHref);
+                "Retour au suivi des correspondances", mandateHref);
             return;
         }
         if (listingUnpublished(match)) {
             lock("Ce bien n'est plus publié",
                 "L'annonce n° " + match.listingId + " a été retirée du marché : aucune offre ne peut être faite sur ce " +
                 "bien. Votre client peut accepter un autre bien correspondant.",
-                "Retour aux biens correspondants", mandateHref);
+                "Retour au suivi des correspondances", mandateHref);
             return;
         }
         var open = openOfferOfMatch(match.id);
@@ -8809,7 +8814,7 @@
         $all("[data-mandate-link]").forEach(function (a) {
             a.href = mandateLink;
             if (sameOrigin) a.textContent = "← Retour";
-            else if (readOnly) a.textContent = "← Retour aux biens correspondants";
+            else if (readOnly) a.textContent = "← Retour au suivi des correspondances";
         });
         if (readOnly) {
             var listingUrl = "listing.html?id=" + encodeURIComponent(id) +

@@ -1,6 +1,6 @@
 /*
  * Ndopify Partner Central — visits: visit.html, the Visites section of index.html and the visit blocks inside
- * mandate.html's cards (Biens correspondants, Propositions et visites).
+ * mandate.html's cards (Suivi des correspondances (both mandates)).
  * Tier-2 tokens only (partner-central.css). Phone first: the agent uses it at the property.
  */
 
@@ -59,7 +59,7 @@
     color: var(--color-warning-fg);
 }
 
-/* ---------- mandate.html › the visit inside a card (Biens correspondants, Propositions et visites) ---------- */
+/* ---------- mandate.html › the visit inside a card (Suivi des correspondances (both mandates)) ---------- */
 .visit-detail {
     display: flex;
     flex-direction: column;

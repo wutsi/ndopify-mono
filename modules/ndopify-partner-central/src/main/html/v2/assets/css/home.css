@@ -223,7 +223,7 @@
     font-weight: 600;
 }
 
-/* #557: the match groups of Suivi des biens are headings, at the approved prototype's h4 group title. */
+/* #557: the match groups of Suivi des correspondances are headings, at the approved prototype's h4 group title. */
 .matches__group-title {
     font: 600 var(--step-h4) / 1.4 var(--font-body);
 }
@@ -1247,7 +1247,7 @@
     white-space: nowrap;
 }
 
-/* ---------- Matches (index.html › Mes mandats, mandate.html › Biens correspondants) ---------- */
+/* ---------- Matches (index.html › Mes mandats, mandate.html › Suivi des correspondances) ---------- */
 
 .matches__head {
     display: flex;

@@ -223,7 +223,7 @@
     margin-top: var(--space-4);
 }
 
-/* The card groups of Biens correspondants / Propositions et visites: one small heading per group, then its list.
+/* The card groups of Suivi des correspondances (both mandates): one small heading per group, then its list.
    An h3 (#596): the shorthand keeps the body face and rhythm the paragraph it replaces inherited. */
 .assignments__group-title {
     font: 600 var(--step-hint) / 1.6 var(--font-body);
@@ -1247,7 +1247,7 @@
     box-shadow: none;
 }
 
-/* ---------- Matches (index.html › Mes mandats, mandate.html › Biens correspondants) ---------- */
+/* ---------- Matches (index.html › Mes mandats, mandate.html › Suivi des correspondances) ---------- */
 
 .matches__head {
     display: flex;

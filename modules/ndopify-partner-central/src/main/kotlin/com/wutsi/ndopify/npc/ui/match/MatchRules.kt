@@ -72,7 +72,7 @@ object MatchRules {
 
     /**
      * The mandate page follows a signed search while it is active or under offer: an under-offer search still shows
-     * its *Suivi des biens* (its accepted offer's card under *Sous offre*), though it creates no offer — [matched]
+     * its *Suivi des correspondances* (its accepted offer's card under *Sous offre*), though it creates no offer — [matched]
      * stays the offer-creation and home-activity gate.
      */
     fun tracked(mandate: Mandate): Boolean =

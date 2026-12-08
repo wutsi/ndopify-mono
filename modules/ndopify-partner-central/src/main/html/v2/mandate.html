@@ -39,7 +39,7 @@
     claims no signed lease.
     v2 (#486, #487): an accepted match's card carries its offer in one compact line — the offer number and price
     linked to its page, its status badge, no "Voir l'offre" button, no history — and "Faire une offre" when the match
-    has none or only closed offers. The mandate page's **Offres** section, above "Biens correspondants", lists every
+    has none or only closed offers. The mandate page's **Offres** section, above "Suivi des correspondances", lists every
     offer of a search's matches (#486) and, on a published listing, the offers received from SUBMITTED onwards
     (#487), where B forwards the offer to its owner or declares the owner's refusal. "Accepter" is nowhere: the two
     customers answer on the e-signature portal (offer/show.html shows the result, with a prototype control for each
@@ -59,7 +59,7 @@
     the thread itself (see below).
     #596 (approved 2026-12-08, PRD-001's mandate-listing.html, screen 5): a published or under-offer listing moves its
     received offers onto its clients' cards and loses the separate *Offres reçues* thread with its intro and panels.
-    *Propositions et visites* groups the cards by whose turn it is — À confirmer · Visites à venir · À faire ·
+    *Suivi des correspondances* groups the cards by whose turn it is — À confirmer · Visites à venir · À faire ·
     Intéressés · En attente · Sous offre — each heading carrying its count; a requested visit leads even with an offer,
     then an offer waiting for the listing's agent (WITH_AGENT, *À faire*), one with the owner (*En attente*), a running
     accepted offer (*Sous offre*), then the upcoming or hosted visit, the accepted client, and the rest; an ended offer
@@ -95,8 +95,7 @@
     "Client"), "Annonce n° … vendue" (not "retirée du marché"), and "Vendu à un autre acheteur" for a deal closed
     without a counterpart; its success notice says "Mandat fermé : félicitations pour cette vente !". A RENTAL mandate
     has a "Location" tag and is otherwise unchanged.
-    v2 (#427): a "Co-courtage" section sits just above "Termes du contrat", after "Propositions et visites" / "Biens
-    correspondants": the share of the agent's commission a co-broking agent earns, then the server's estimate
+    v2 (#427): a "Co-courtage" section sits just above "Termes du contrat", after "Suivi des correspondances": the share of the agent's commission a co-broking agent earns, then the server's estimate
     ("50 % — 6,25M FCFA (sur 250M FCFA)") when the contract's rate and a base are known — a sale's price
     (the final price once closed), a rental's rent × lease term — and the share alone otherwise. "Modifier" opens
     mandate/co-brokerage.html while the mandate is active; a closed or cancelled mandate keeps it read-only. A
@@ -135,7 +134,7 @@
         the bottom of the page, since they're rare and final. #489: Fermer has left this page — a mandate closes only
         on an accepted offer, when its owner approves it (see the #489 note above); mandate/close.html stays as the
         legacy closure's record. Annuler keeps its one form and its reason.
-      - Suivi des biens (#557, Actif, a client's SEARCH mandate only): the listings of the agent's inventory that the
+      - Suivi des correspondances (#557, Actif, a client's SEARCH mandate only): the listings of the agent's inventory that the
         matcher found for the search (GET /v1/matches?mandate-id=), best score first within each group, as compact
         cards for phones: its title opens the listing's page (listing.html?id=) in a new tab, then one line of facts
         (score, neighbourhood, rent in thousands and in bold, "245K FCFA / mois", availability). Each new or kept one
@@ -530,25 +529,25 @@
 
                 <!--
                     A landlord's mandate, its listing published: the clients the listing was sent to
-                    (GET /v1/matches?listing-id=), where a search has its Suivi des biens. One card per client who
-                    didn't refuse it, opening the search's mandate page where the match is handled. #596: the cards
-                    are grouped by whose turn it is — À confirmer · Visites à venir · À faire · Intéressés · En attente
-                    · Sous offre — and each carries its client's newest received offer in the shipped .match__offer
-                    box: the linked number and B's badge above, the compact price and the date below, and *Ouvrir et
-                    transmettre* while the offer waits for the listing's agent (À faire). A client who asked for a
-                    visit has its details and action in the same card. A refused one isn't listed. A client of
-                    another agent's search is not a link: that agent's mandate is protected, neither its client nor
-                    its mandate shown; only its received offer may name him, otherwise it reads "Client d'un autre
-                    agent". #427: that card also carries the listing agent's own highlighted co-brokerage block
-                    ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the visit
-                    info, the rate as the leading figure; an own client's card shows none. The visit another agent
-                    hosts on the listing sits inside its own match's card: its slot, its type and "En cours" once
+                    (GET /v1/matches?listing-id=), where a search has its Suivi des correspondances. One card per
+                    client who didn't refuse it, opening the search's mandate page where the match is handled. #596:
+                    the cards are grouped by whose turn it is — À confirmer · Visites à venir · À faire · Intéressés ·
+                    En attente · Sous offre — and each carries its client's newest received offer in the shipped
+                    .match__offer box: the linked number and B's badge above, the compact price and the date below, and
+                    *Ouvrir et transmettre* while the offer waits for the listing's agent (À faire). A client who
+                    asked for a visit has its details and action in the same card. A refused one isn't listed. A
+                    client of another agent's search is not a link: that agent's mandate is protected, neither its
+                    client nor its mandate shown; only its received offer may name him, otherwise it reads "Client
+                    d'un autre agent". #427: that card also carries the listing agent's own highlighted co-brokerage
+                    block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the
+                    visit info, the rate as the leading figure; an own client's card shows none. The visit another
+                    agent hosts on the listing sits inside its own match's card: its slot, its type and "En cours" once
                     checked in, never A's customer, note, code, address, report or feedback, and no visit-page link. A
                     hosted visit with no proposal card (a listing no longer published, a lingering check-in) isn't
                     shown here; the Espace agent still lists it.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
-                    <h2 id="proposals-title">Propositions et visites</h2>
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
                     <!-- #596: the approved offers-unavailable and visits-unavailable states — a failed read leaves the
                          cards without the missing information (their offer lines, their visits) and says so here,
                          never an empty list. -->
@@ -567,7 +566,7 @@
                     <ul class="assignments" data-proposals-list></ul>
                     <p class="match__outcomes" hidden data-proposal-outcomes></p>
                     <p class="assignments__empty" hidden data-proposals-empty>
-                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
                         recherche correspond.
                     </p>
                     <template data-proposals-template>
@@ -680,10 +679,11 @@
 
                 <!--
                     #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest
-                    received offer sits on its card in *Propositions et visites*. Only a CLOSED listing mandate keeps
+                    received offer sits on its card in *Suivi des correspondances*. Only a CLOSED listing mandate keeps
                     this slim *Offres reçues* list: the mandate's offers, newest first, each linking its number and
                     price to the offer page, without the thread's intro, panels or actions. A SEARCH mandate renders no
-                    section here (#557): each accepted match's card in Suivi des biens carries its offer line instead.
+                    section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
+                    instead.
                 -->
                 <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
                     <h2 id="offers-title" data-offers-title>Offres reçues</h2>
@@ -707,7 +707,7 @@
 
                 <section class="home-section" aria-labelledby="matches-title" hidden data-matches-section>
                     <div class="matches__head">
-                        <h2 id="matches-title">Suivi des biens</h2>
+                        <h2 id="matches-title">Suivi des correspondances</h2>
                     </div>
                     <div class="alert alert--warning" hidden data-offers-unavailable>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>

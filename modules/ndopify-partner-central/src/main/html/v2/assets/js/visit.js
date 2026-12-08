@@ -313,7 +313,7 @@
                 whatsappNumber: "+237699123456", whatsappDisplay: "+237 6 99 12 34 56" } },
 
         // PROTOTYPE: the landlord's published listing's two visits (mandate 203, listing 501), reached from the
-        // visit blocks of its Propositions et visites cards. Hidden from the Espace agent and from a search's
+        // visit blocks of its Suivi des correspondances cards. Hidden from the Espace agent and from a search's
         // activity line: their card data lives in LISTING_PROPOSALS (partner-central.js).
         7301: { mandateId: "204", listingId: "501", status: "REQUESTED", createdAt: NOW - 40 * HOUR,
             requestedAt: at(2, "10:00"), hidden: true },

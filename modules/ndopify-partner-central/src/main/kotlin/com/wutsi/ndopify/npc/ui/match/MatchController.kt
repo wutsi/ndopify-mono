@@ -15,7 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes
 
 /**
  * Sending a matched listing to the client (propose), e-mailing its link again (resend) or setting it aside (dismiss),
- * from the mandate page's *Biens correspondants*, then back to it with the outcome (flash attribute [OUTCOME], and the
+ * from the mandate page's *Suivi des correspondances*, then back to it with the outcome (flash attribute [OUTCOME], and the
  * listing's id as [LISTING]), worded by `MandateController`.
  *
  * ndopify-server lets only the mandate's agent act on its matches. The match is read first: one of another mandate

@@ -569,7 +569,7 @@ class MandateTemplateTest {
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
         val section = page.selectFirst("[data-listing-proposals]")!!
-        assertEquals("Propositions et visites", section.selectFirst("h2")?.text())
+        assertEquals("Suivi des correspondances", section.selectFirst("h2")?.text())
         assertEquals("Les visites à confirmer d'abord.", section.selectFirst("p")?.text())
         assertEquals(
             listOf("Client d'un autre agent", "Sandrine Eboa", "Carine Ndongo"),
@@ -591,7 +591,7 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
-        // After the progress, under the contract terms, where a search has its Biens correspondants
+        // After the progress, under the contract terms, where a search has its Suivi des correspondances
         val above = section.previousElementSiblings().first { it.tagName() == "section" }
         assertTrue(above.hasAttr("data-terms-section"), above.outerHtml())
         assertEquals(
@@ -727,7 +727,7 @@ class MandateTemplateTest {
 
         assertNotNull(section.selectFirst("[data-proposals-empty]"))
         assertEquals(
-            "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la recherche correspond.",
+            "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.",
             plain(section.selectFirst("[data-proposals-empty]")),
         )
         assertNull(section.selectFirst("[data-proposals-list]"))
@@ -1367,7 +1367,7 @@ class MandateTemplateTest {
         assertFalse(page.selectFirst("#cancellationReason-error")!!.hasAttr("hidden"))
     }
 
-    // Biens correspondants
+    // Suivi des correspondances
 
     private val proposedAt = date("2026-10-28T10:00:00Z")
 
@@ -1841,13 +1841,13 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `the section is Suivi des biens without an intro paragraph`() {
+    fun `the section is Suivi des correspondances without an intro paragraph`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
 
         val page = render(APPROVED)
 
         val section = page.selectFirst("[data-matches-section]")!!
-        assertEquals("Suivi des biens", section.selectFirst("#matches-title")?.text())
+        assertEquals("Suivi des correspondances", section.selectFirst("#matches-title")?.text())
         assertNull(section.selectFirst("[data-matches-intro]"))
         assertEquals(
             "Nouveaux · Retenus (1)",
@@ -1874,7 +1874,7 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("section[data-matches-section]")!!
         assertEquals("matches-title", section.attr("aria-labelledby"))
-        assertEquals("Suivi des biens", section.selectFirst("#matches-title")?.text())
+        assertEquals("Suivi des correspondances", section.selectFirst("#matches-title")?.text())
         val cards = section.select("[data-match]")
         assertEquals(listOf("9001", "9003"), cards.map { it.attr("data-match-id") })
 
@@ -2097,11 +2097,11 @@ class MandateTemplateTest {
     private fun plain(element: Element?): String? = element?.text()?.replace('\u00a0', ' ')
 
     @Test
-    fun `an approved search has no Offres section, only Suivi des biens`() {
+    fun `an approved search has no Offres section, only Suivi des correspondances`() {
         val page = render(APPROVED)
 
         assertNull(page.selectFirst("[data-offers-section]"))
-        assertEquals("Suivi des biens", page.selectFirst("[data-matches-section] #matches-title")?.text())
+        assertEquals("Suivi des correspondances", page.selectFirst("[data-matches-section] #matches-title")?.text())
         assertNull(render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-offers-section]"))
         assertNull(render(MANDATE).selectFirst("[data-offers-section]"))
     }
@@ -2315,7 +2315,7 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `the deleted flash sits in the Suivi des biens section`() {
+    fun `the deleted flash sits in the Suivi des correspondances section`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
 
         val page = render(get("/mandates/201").flashAttr(MandateController.OFFER_DELETED, 8002L))
@@ -3130,7 +3130,7 @@ class MandateTemplateTest {
 
         val page = render(get("/mandates/201"))
 
-        // #557: the Suivi des biens section is shown, but no card offers a new offer.
+        // #557: the Suivi des correspondances section is shown, but no card offers a new offer.
         val section = page.selectFirst("[data-matches-section]")!!
         assertEquals("À faire", section.select(".matches__group-title").single().text())
         assertFalse(section.text().contains("Faire une offre"))

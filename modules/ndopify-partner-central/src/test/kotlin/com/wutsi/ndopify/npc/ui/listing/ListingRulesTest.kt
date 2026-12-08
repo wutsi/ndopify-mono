@@ -232,7 +232,7 @@ class ListingRulesTest {
             ListingRules.Tag("Sous offre", "success"),
             ListingRules.tag(Listing(status = ListingStatus.PUBLISHED, underOffer = true), underOffer = true),
         )
-        // Every other caller keeps its wording: the mandate line, Mes mandats, Suivi des biens.
+        // Every other caller keeps its wording: the mandate line, Mes mandats, Suivi des correspondances.
         assertEquals(
             ListingRules.Tag("Publiée", "success"),
             ListingRules.tag(Listing(status = ListingStatus.PUBLISHED, underOffer = true)),

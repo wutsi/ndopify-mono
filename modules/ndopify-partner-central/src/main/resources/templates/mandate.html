@@ -18,7 +18,7 @@
   "end" is the cancel form open without JS ("cancel" or null), "form" its values (MandateEndForm)
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
   "outcome", worded by MandateController).
-  "matchSection" is a tracked signed search's Suivi des biens (MatchSectionView), null for any other mandate; its
+  "matchSection" is a tracked signed search's Suivi des correspondances (MatchSectionView), null for any other mandate; its
   cards are grouped by whose turn it is (the summary line counts each group, the group headings carry only their
   label), the visit the client asked for sits inside its match's card, the section's outcomes line counts the refused
   and unanswered ones; "dismissing" the id of the match whose dismiss confirmation is open without JS;
@@ -28,11 +28,11 @@
   the section says the offers are unavailable when they can't be read (the cards then render without offer lines);
   "offerOutcomeText" / "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted") is
   shown in this section.
-  "listingProposals" is a landlord's published listing's Propositions et visites (ProposalsView), null for a search or
-  before the listing is published: one card per client, grouped the same way, the visit they asked for inside the card
-  and the client's newest received offer in its offer box (the search card's line, #596), another agent's client named
-  only by that offer's buyer, the refused clients only counted by its outcomes line. Failing, the offers' read leaves
-  the cards without offer lines and the section says they are unavailable, never "Aucune offre".
+  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search
+  or before the listing is published: one card per client, grouped the same way, the visit they asked for inside the
+  card and the client's newest received offer in its offer box (the search card's line, #596), another agent's client
+  named only by that offer's buyer, the refused clients only counted by its outcomes line. Failing, the offers' read
+  leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
   "pendingVisit" is the one visit to confirm repeated at the top of the approved panel (PendingVisitView: label and
@@ -391,8 +391,8 @@
 
                 <!--
                     A landlord's mandate with its listing published: the clients the listing was sent to, where a
-                    search has its Biens correspondants. One card per client who didn't refuse it, grouped by what the
-                    agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
+                    search has its Suivi des correspondances. One card per client who didn't refuse it, grouped by what
+                    the agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
                     interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
                     its own client both sit inside that card, and so does the client's newest received offer (#596),
                     with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
@@ -404,7 +404,7 @@
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
-                    <h2 id="proposals-title">Propositions et visites</h2>
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
 
                     <div class="alert alert--warning" th:if="${p.offersUnavailable}" data-proposals-offers-unavailable>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -496,7 +496,7 @@
 
                     <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) && p.outcomes == null}"
                        data-proposals-empty>
-                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la recherche correspond.
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.
                     </p>
                 </section>
 
@@ -510,7 +510,7 @@
                 </th:block>
 
                 <!--
-                    Suivi des biens (#557): a tracked signed search's matches (MatchSectionView), APPROVED or
+                    Suivi des correspondances (#557, renamed by #597): a tracked signed search's matches (MatchSectionView), APPROVED or
                     UNDER_OFFER. The cards are grouped by whose turn it is, with one summary line of the group counts;
                     the visit the client asked for sits in its match's card, each accepted match carries its offer
                     line, and the outcomes line counts the refused and unanswered ones. Each ACTIVE, SHORTLISTED or
@@ -524,7 +524,7 @@
                          th:if="${matchSection != null}"
                          th:with="ms=${matchSection}" data-matches-section>
                     <div class="matches__head">
-                        <h2 id="matches-title">Suivi des biens</h2>
+                        <h2 id="matches-title">Suivi des correspondances</h2>
                     </div>
 
                     <div class="alert alert--warning" th:if="${ms.offersUnavailable}" data-offers-unavailable>
