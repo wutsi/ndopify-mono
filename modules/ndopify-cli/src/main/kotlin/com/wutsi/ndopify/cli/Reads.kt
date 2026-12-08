@@ -2,15 +2,17 @@ package com.wutsi.ndopify.cli
 
 /** A parsed read request: a [Search] with its filters and page, or a [Get] of one record, each with its output form. */
 sealed interface ReadRequest {
+    val pretty: Boolean
+
     data class Search(
         val entity: Entity,
         val filters: Map<String, List<String>>,
         val limit: Int,
         val offset: Int,
-        val pretty: Boolean,
+        override val pretty: Boolean,
     ) : ReadRequest
 
-    data class Get(val entity: Entity, val id: String, val pretty: Boolean) : ReadRequest
+    data class Get(val entity: Entity, val id: String, override val pretty: Boolean) : ReadRequest
 }
 
 /**

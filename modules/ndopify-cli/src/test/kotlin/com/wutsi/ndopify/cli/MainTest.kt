@@ -498,6 +498,109 @@ class MainTest {
         assertEquals("ndopify: unknown option: --pretty x\n", err)
     }
 
+    // ---- search / get ----
+
+    @Test
+    fun `search - exchanges the key and prints the API JSON`() {
+        val secret = "ndk_1.${"A".repeat(43)}"
+        val body = """{"mandates":[{"id":1,"status":"APPROVED"}]}"""
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--status", "APPROVED", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to secret),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/v1/api-keys/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(200, body)
+                }
+            },
+        )
+
+        assertEquals(0, code)
+        assertEquals(body + "\n", out)
+        assertEquals("", err)
+        assertFalse(out.contains(secret))
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `get - --pretty indents the same body`() {
+        val body = """{"mandate":{"id":42}}"""
+        val (code, out, err) = run(
+            args = arrayOf("get", "mandates", "42", "--pretty"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/v1/api-keys/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(200, body)
+                }
+            },
+        )
+
+        assertEquals(0, code)
+        assertEquals("{\n  \"mandate\" : {\n    \"id\" : 42\n  }\n}\n", out)
+        assertEquals("", err)
+    }
+
+    @Test
+    fun `search - a refused read is one line and never the key`() {
+        val secret = "ndk_1.${"A".repeat(43)}"
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to secret),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(403, """{"error":{"code":"API_KEY_READ_EXCLUDED"}}""")
+                }
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the server refused the request: API_KEY_READ_EXCLUDED\n", err)
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `get - not found names the entity and id`() {
+        val (code, out, err) = run(
+            args = arrayOf("get", "mandates", "42"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(404, """{"error":{"code":"${ErrorCode.MANDATE_NOT_FOUND}"}}""")
+                }
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: not found: mandates 42\n", err)
+    }
+
+    @Test
+    fun `search - a bad page is one line and makes no call`() {
+        var called = false
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "0"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport {
+                called = true
+                HttpResponse(500, "")
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: invalid --limit: 0\n", err)
+        assertFalse(called)
+    }
+
     private fun whoAmI(): WhoAmIResponse = WhoAmIResponse(
         userId = 11,
         email = "admin@example.com",

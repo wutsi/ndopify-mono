@@ -5,11 +5,12 @@ import java.io.PrintStream
 import kotlin.system.exitProcess
 
 /**
- * Runs one CLI invocation: parses the command, dispatches the configuration check, `whoami` and the `key` commands,
- * and maps the outcome to an exit code.
+ * Runs one CLI invocation: parses the command, dispatches the configuration check, `whoami`, the `key` commands and
+ * the entity `search`/`get` reads, and maps the outcome to an exit code.
  *
  * Bare `ndopify` prints the JSON check; `--pretty` prints the three human lines; `whoami [--pretty]` proves the key's
- * identity; `key mint|list|revoke …` manages the signed-in admin's keys. A configuration, usage or server error writes
+ * identity; `key mint|list|revoke …` manages the signed-in admin's keys; `search` and `get` read one page or record
+ * of a business entity. A configuration, usage or server error writes
  * exactly one `ndopify: …` line to the error stream, leaves the output stream empty, prints no stack trace, and
  * returns 1; a success returns 0 (SEC-5, AC-5).
  */
@@ -33,6 +34,7 @@ object Main {
             }
             "whoami" -> whoami(args.drop(1).toTypedArray(), environment, out, err, transport)
             "key" -> KeyCommands.run(args.drop(1).toTypedArray(), environment, out, err, transport, passwords)
+            "search", "get" -> read(args, environment, out, err, transport)
             else -> unknown(args, err)
         }
     }
@@ -90,6 +92,60 @@ object Main {
             0
         } catch (ex: ApiCallException) {
             err.println("ndopify: ${CliErrors.message(ex)}")
+            1
+        } catch (ex: UnreachableException) {
+            err.println("ndopify: ${CliErrors.unreachable(ex)}")
+            1
+        }
+    }
+
+    private fun read(
+        args: Array<String>,
+        environment: Map<String, String>,
+        out: PrintStream,
+        err: PrintStream,
+        transport: HttpTransport,
+    ): Int {
+        val request = try {
+            ReadParser.parse(args.toList())
+        } catch (ex: CliException) {
+            err.println("ndopify: ${ex.message}")
+            return 1
+        }
+        val config = when (val result = ConfigReader.read(environment)) {
+            is ConfigResult.Invalid -> {
+                err.println("ndopify: ${result.message}")
+                return 1
+            }
+            is ConfigResult.Valid -> result.config
+        }
+        val key = when (val result = KeyReader.read(environment)) {
+            is KeyResult.Invalid -> {
+                err.println("ndopify: ${result.message}")
+                return 1
+            }
+            is KeyResult.Valid -> result.key
+        }
+        return try {
+            val client = ApiClient(config.serverUrl, transport)
+            val token = client.exchange(key.value, key.tenantId)
+            val body = when (request) {
+                is ReadRequest.Search ->
+                    client.search(token, request.entity.path, request.filters, request.limit, request.offset)
+                is ReadRequest.Get -> client.get(token, request.entity.path, request.id)
+            }
+            out.println(ReadViews.render(body, request.pretty))
+            0
+        } catch (ex: CliException) {
+            err.println("ndopify: ${ex.message}")
+            1
+        } catch (ex: ApiCallException) {
+            val message = if (request is ReadRequest.Get && ex.status == 404) {
+                "not found: ${request.entity.name} ${request.id}"
+            } else {
+                CliErrors.message(ex)
+            }
+            err.println("ndopify: $message")
             1
         } catch (ex: UnreachableException) {
             err.println("ndopify: ${CliErrors.unreachable(ex)}")
