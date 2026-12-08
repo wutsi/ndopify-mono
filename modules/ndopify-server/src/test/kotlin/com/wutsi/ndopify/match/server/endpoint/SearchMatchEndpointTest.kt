@@ -85,6 +85,27 @@ class SearchMatchEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `an under-offer search keeps its accepted match`() {
+        val matches = rest.getForEntity("/v1/matches?mandate-id=7&status=ACCEPTED", SearchMatchResponse::class.java)
+            .body!!.matches
+
+        assertEquals(listOf(13L), matches.map { it.id })
+        assertEquals(listOf(7L), matches.map { it.mandateId })
+        assertEquals(listOf(104L), matches.map { it.listingId })
+        assertEquals(listOf(MatchStatus.ACCEPTED), matches.map { it.status })
+    }
+
+    @Test
+    fun `an under-offer listing keeps its accepted client`() {
+        val matches = rest.getForEntity("/v1/matches?listing-id=104&status=ACCEPTED", SearchMatchResponse::class.java)
+            .body!!.matches
+
+        assertEquals(listOf(13L), matches.map { it.id })
+        assertEquals(listOf(7L), matches.map { it.mandateId })
+        assertEquals(listOf(104L), matches.map { it.listingId })
+    }
+
+    @Test
     fun `limit and offset`() {
         val matches = rest.getForEntity("/v1/matches?mandate-id=1&limit=1&offset=1", SearchMatchResponse::class.java)
             .body!!.matches

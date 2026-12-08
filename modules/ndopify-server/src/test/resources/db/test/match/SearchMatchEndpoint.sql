@@ -34,7 +34,7 @@ INSERT INTO T_AGENT(id, tenant_id, party_id, city_id) VALUES
     (90, 2, 900, 2370201);
 
 -- Searches: 1, 4: agent 20's   2: agent 30's   3: agent 20's, closed   9: other tenant
--- Listings' mandates: 11..14: agent 20's   19: agent 30's   99: other tenant
+-- Listings' mandates: 11..14: agent 20's (14 under offer, #595)   19: agent 30's   99: other tenant
 INSERT INTO T_MANDATE(
     id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, property_category, city_id,
     property_type, rooms, price, price_periodicity_type, currency_code
@@ -48,7 +48,7 @@ INSERT INTO T_MANDATE(
     (11, 1, 11, 20, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
     (12, 1, 11, 20, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
     (13, 1, 11, 20, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
-    (14, 1, 11, 20, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
+    (14, 1, 11, 20, 'UNDER_OFFER', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
     (19, 1, 11, 30, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF'),
     (99, 2, 90, 90, 'APPROVED', 'LISTING', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF');
 
@@ -126,3 +126,16 @@ INSERT INTO T_MATCH(
     (24, 1, 6, 108, 20, 'ACTIVE', 1.00, 1.00, 150000, FALSE),
     (25, 1, 6, 111, 20, 'ACTIVE', 0.60, 0.70, 150000, FALSE),
     (26, 1, 6, 112, 20, 'ACTIVE', 0.99, 0.99, 150000, TRUE);
+
+-- #595: the accepted-offer state OfferAcceptanceService.accept produces: search 7 and listing 104's mandate 14 are
+-- both UNDER_OFFER, the listing stays PUBLISHED and the accepted match ACCEPTED.
+INSERT INTO T_MANDATE(
+    id, tenant_id, customer_id, agent_id, status, mandate_type, listing_type, property_category, city_id,
+    property_type, rooms, price, price_periodicity_type, currency_code
+) VALUES
+    (7, 1, 10, 20, 'UNDER_OFFER', 'SEARCH', 'RENTAL', 'RESIDENTIAL', 2370201, 'APARTMENT', '2', 150000, 'MONTHLY', 'XAF');
+
+INSERT INTO T_MATCH(
+    id, tenant_id, mandate_id, listing_id, agent_id, status, score, ranking_score, listing_price, co_brokerage
+) VALUES
+    (13, 1, 7, 104, 20, 'ACCEPTED', 0.5, 0.5, 150000, FALSE);

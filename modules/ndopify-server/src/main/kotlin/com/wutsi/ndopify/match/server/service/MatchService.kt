@@ -72,6 +72,9 @@ class MatchService(
 
         // The own matches that show the agent's inventory still has nothing for the search
         val NON_VIABLE_OWN_STATUSES = setOf(MatchStatus.DISMISSED, MatchStatus.REJECTED)
+
+        // A search whose matches stay readable: active, or parked under offer while its accepted offer is settled
+        val LIVE_SEARCH_STATUSES = setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER)
     }
 
     fun findById(id: Long): MatchEntity {
@@ -83,8 +86,11 @@ class MatchService(
      * The matches of the mandates [SearchMatchRequest.mandateIds] and / or of the listings
      * [SearchMatchRequest.listingIds] (both when both are given), in [SearchMatchRequest.statuses] (default: ACTIVE),
      * best rank first (`rankingScore`, the score plus the verified-owner bonus when the listing's owner was verified at
-     * publication, capped at 1.0; ties by score then id), all mandates together. Only while the mandate is APPROVED and
-     * the listing PUBLISHED: a closed search, or a rented listing, keeps its rows but isn't listed.
+     * publication, capped at 1.0; ties by score then id), all mandates together. Only while the search mandate is
+     * APPROVED or UNDER_OFFER and the listing PUBLISHED: a closed search, or a listing off the market, keeps its rows
+     * but isn't listed. An accepted offer parks the search mandate and the listing's own mandate UNDER_OFFER, so the
+     * search's Suivi des biens and the listing's Propositions et visites keep their accepted client; the matcher still
+     * runs for APPROVED searches only.
      */
     fun search(request: SearchMatchRequest): List<MatchEntity> {
         val statuses = request.statuses.ifEmpty { listOf(MatchStatus.ACTIVE) }
@@ -92,7 +98,7 @@ class MatchService(
             val mandate = root.get<MandateEntity>("mandate")
             val listing = root.get<ListingEntity>("listing")
             val predicates = mutableListOf<Predicate>(
-                cb.equal(mandate.get<MandateStatus>("status"), MandateStatus.APPROVED),
+                mandate.get<MandateStatus>("status").`in`(LIVE_SEARCH_STATUSES),
                 cb.equal(listing.get<ListingStatus>("status"), ListingStatus.PUBLISHED),
                 root.get<Any>("status").`in`(statuses),
             )
