@@ -154,7 +154,9 @@ class ReceivedOfferTemplateTest {
 
         val panel = page.selectFirst("[data-received-state]")!!
         assertEquals("Offre à transmettre", panel.selectFirst("h2")?.text())
-        assertTrue(panel.text().contains("Transmettez-la à votre propriétaire"))
+        assertTrue(plain(panel)!!.contains("L'envoi automatique au propriétaire n'a pas eu lieu."))
+        assertTrue(plain(panel)!!.contains("a signé l'offre"))
+        assertTrue(plain(panel)!!.contains("transmettez-la à votre propriétaire"))
         val transmit = panel.selectFirst("form[data-received-transmit]")!!
         assertEquals("post", transmit.attr("method"))
         assertEquals("/mandates/203/offers-received/8002/transmit", transmit.attr("action"))
@@ -170,6 +172,17 @@ class ReceivedOfferTemplateTest {
         assertTrue(plain(sheet)!!.contains("Ariane Tchouta"))
         assertTrue(plain(page)!!.contains(TenantFixtures.FORMATTER.money(235_000).replace('\u00a0', ' ') + " / mois"))
         assertTrue(plain(sheet)!!.contains("L'original est présenté en main propre."))
+    }
+
+    @Test
+    fun `the refusal stays the page's last section after the hand-off copy changes`() {
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val zone = page.selectFirst("section[data-received-danger]")!!
+        assertEquals("Déclarer le refus de mon client", zone.selectFirst("h2")?.text())
+        assertEquals("Mon client refuse", zone.selectFirst(".mandate-close__buttons a")?.text())
+        assertNull(zone.nextElementSibling())
+        assertEquals(1, page.select("section[data-received-danger]").size)
     }
 
     @Test
