@@ -11,6 +11,7 @@ import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
@@ -83,17 +84,7 @@ class OfferHandoffService(
             return false
         }
         val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
-        val owner = customerService.findById(listingMandate.customerId)
-        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
-        val saved = dao.save(
-            offer.copy(
-                status = OfferStatus.WITH_OWNER,
-                transmittedAt = now,
-                ownerDeadline = ownerDeadline(now),
-                modifiedAt = now,
-            )
-        )
-        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        val saved = transmitToOwner(offer, listingMandate, now)
         eventPublisher.publishEvent(
             OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = true)
         )
@@ -149,18 +140,7 @@ class OfferHandoffService(
             throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
         }
 
-        val owner = customerService.findById(listingMandate.customerId)
-        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
-        val now = Date(clock.millis())
-        val saved = dao.save(
-            offer.copy(
-                status = OfferStatus.WITH_OWNER,
-                transmittedAt = now,
-                ownerDeadline = ownerDeadline(now),
-                modifiedAt = now,
-            )
-        )
-        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        transmitToOwner(offer, listingMandate, Date(clock.millis()))
     }
 
     /**
@@ -182,6 +162,27 @@ class OfferHandoffService(
 
     /** The owner's answer deadline: [ownerTtlDays] after the transmission. */
     private fun ownerDeadline(now: Date): Date = Date(now.time + Duration.ofDays(ownerTtlDays).toMillis())
+
+    /**
+     * The one owner transmission both the signature's automatic hand-off ([autoTransmit]) and B's manual transmit
+     * ([transmit]) perform: `WITH_OWNER` with `transmittedAt` and the owner's deadline, the owner's `e-signature`
+     * access, and [OfferTransmittedEvent] (his e-mail once committed). Each caller keeps its own guards and any extra
+     * event.
+     */
+    private fun transmitToOwner(offer: OfferEntity, listingMandate: MandateEntity, now: Date): OfferEntity {
+        val owner = customerService.findById(listingMandate.customerId)
+        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
+        val saved = dao.save(
+            offer.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = now,
+                ownerDeadline = ownerDeadline(now),
+                modifiedAt = now,
+            )
+        )
+        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        return saved
+    }
 
     /**
      * B relays the refusal the owner gave on the phone: one [OfferSignatureEntity] as the owner's refusal, marked
