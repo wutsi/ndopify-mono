@@ -496,7 +496,8 @@ object ListingViews {
                 val offer = offers?.get(match.id)
                 // The visit another agent organizes for its own client on this match: read-only, no own visit block.
                 val hostedVisit = hosted[match.id]?.let { this.visit(it, null, null, tenant, formatter) }
-                // Another agent's client: only that agent may be named and linked, never its client nor its mandate.
+                // Another agent's client: only that agent may be named and linked, and the client only by its
+                // received offer's buyer (#596); never its mandate.
                 ProposalRow(
                     matchId = match.id,
                     client = when {

@@ -355,6 +355,21 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
+    fun `a fallen-through offer keeps its Sans suite badge and declaration date on the card`() {
+        val fallenThrough = summary(OfferStatus.OWNER_APPROVED).copy(
+            closedAt = OfferFixtures.CLOSED,
+            closeReason = OfferCloseReason.FALL_THROUGH,
+        )
+
+        val card = ReceivedOfferViews.byMatch(listOf(fallenThrough), 203, FORMATTER).values.single()
+
+        assertEquals(MandateRules.Tag("Sans suite", "neutral"), card.tag)
+        assertEquals("Sans suite le ${FORMATTER.date(OfferFixtures.CLOSED)}", card.date)
+        assertTrue(card.ended)
+        assertFalse(card.transmittable)
+    }
+
+    @Test
     fun `the closed list has no next action`() {
         val section = ReceivedOfferViews.section(listOf(summary(OfferStatus.WITH_AGENT)), mandate, FORMATTER)
 
