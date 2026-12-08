@@ -8,7 +8,7 @@
 **Goal:** Give the visit and the offer inside a match card one shared two-column layout, the same on the search
 mandate's *Suivi des correspondances* and the listing mandate's client cards; make the object's title the link, the
 one CTA the next action in the shipped light-blue secondary style, keep the visit scheduling action only where it can
-act, and carry the group counts on the headings instead of #557's summary line.
+act, and carry a group's count on its heading when more than one instead of #557's summary line.
 
 **Architecture:** `modules/ndopify-partner-central` only, plus the design-system record in
 `docs/references/design/patterns.md`. Two shared Thymeleaf fragments replace the per-side visit and offer markup:
@@ -22,9 +22,10 @@ removal of `MatchSectionView.summary`. No server, DTO, web-core or release chang
 esbuild asset bundle, Maven.
 
 **Spec:** https://github.com/wutsi/ndopify-mono/issues/630 — the enriched story is the design artifact. Approved
-prototype (2026-12-08): https://github.com/wutsi/ndopify-mono/blob/main/docs/prd/001-offer-process/prototype/mandate-search.html
-and .../mandate-listing.html, with its `assets/css/app.css` and `README.md` #630 note. It is the baseline to port,
-never to redesign.
+prototype (2026-12-08; revised the same day after the product owner's review):
+https://github.com/wutsi/ndopify-mono/blob/main/docs/prd/001-offer-process/prototype/mandate-search.html and
+.../mandate-listing.html, with its `assets/css/app.css` and `README.md` #630 note. It is the baseline to port, never
+to redesign.
 
 ## Global Constraints
 
@@ -39,8 +40,9 @@ never to redesign.
   its page; no « Voir … » CTA; one CTA at most, the next action.
 - **Server-rendered, no JavaScript required** (WEB-1, WEB-2): every state is in the HTML the server renders; the
   fragments' markup, links and forms work with JavaScript off; the module's page scripts only enhance.
-- **Phone first** (WEB-3): below 640 px the body is row 1 and the CTA its own right-aligned row; the empty states stay
-  one row; the title and badge never wrap, a too-long title ellipsizes; no horizontal scroll at 390 px or 200 % zoom.
+- **Phone first** (WEB-3): below 640 px the body is row 1 and the CTA its own right-aligned row, for a filled and an
+  empty fragment alike; the title and badge never wrap, a too-long title ellipsizes; no horizontal scroll at 390 px or
+  200 % zoom.
 - **French copy, tenant formatting** (WEB-5, TEN-2): the exact words below; dates and amounts through
   `TenantFormatter` (the views already format them); the tenant comes from `TenantContext`/`X-Tenant-ID`.
 - **Privacy** (PRIV-2, PRIV-19): a fragment names the customer only as the card already does; no contact, no identity
@@ -67,9 +69,9 @@ never to redesign.
    fragment; pinned by Task 3's `offersUnavailable` test and Task 2's `visitsUnavailable` test.
 5. **A PROPOSED client gets a fragment.** The listing cards include `PROPOSED` (sent, unanswered) matches; only
    `ACCEPTED` is interest. The `ProposalRow.interested` gate is pinned by Task 3's proposed-client test.
-6. **The counts drift from the cards.** The heading count must be the rendered card count in every state, and the
-   summary line and its dead view getter must go; pinned by Task 4's template test and the removed
-   `MatchViewsTest` assertions.
+6. **The counts drift from the cards.** A single-card group must read bare and a group of two or more must carry the
+   rendered card count; the summary line and its dead view getter must go. Pinned by Task 4's template test and the
+   removed `MatchViewsTest` assertions.
 7. **The CTA or the title wraps.** At 390 px the CTA is a full-width button again or the title pushes the badge to a
    second line; pinned by Task 2/3's class assertions and the prototype's 390 px check.
 
@@ -102,11 +104,11 @@ task's verification.
   (`--color-info-fg`, icon margin 0), `.match-fragment__title` (`600 var(--step-hint)/1.3`, `nowrap`, ellipsis,
   `min-width: 0`), `.match-fragment__facts` (`margin-top: 0`, `--step-hint`, line-height 1.4),
   `.match-fragment__cta` (`justify-self: end`), the `@media (min-width: 640px)` rule (two columns
-  `minmax(0, 1fr) auto`, `--space-3` gap, CTA in column 2 row 1), `.match-fragment--empty`
-  (`grid-template-columns: minmax(0, 1fr) auto`, one row, `--space-3` gap) and
-  `.match-fragment--empty .match-fragment__title` (weight 400, `--step-body`, normal wrap). Remove the old
-  `.visit-detail--match` grid rules and the `.match__offer-box` / `--line` / `--none` / `--new` rules the new markup
-  no longer uses; keep `.visit-detail--hosted` and `.co-visit-detail__type`.
+  `minmax(0, 1fr) auto`, `--space-3` gap, CTA in column 2 row 1) and
+  `.match-fragment--empty .match-fragment__title` (weight 400, `--step-body`, normal wrap). A `--empty` fragment has
+  no two-column override: it stacks like a filled one below 640 px and follows the same media query above. Remove the
+  old `.visit-detail--match` grid rules and the `.match__offer-box` / `--line` / `--none` / `--new` rules the new
+  markup no longer uses; keep `.visit-detail--hosted` and `.co-visit-detail__type`.
 - [ ] **Step 2: Port the search card.** In `v2/mandate.html`'s search section, replace the visit and offer sample
   markup with the approved fragments: the calendar icon + linked date title + `stateTag` badge, the medium-with-icon
   line and countdown, the requested-visit CTA; the calendar icon + « Aucune visite » scheduling state with
@@ -115,21 +117,23 @@ task's verification.
   fills.
 - [ ] **Step 3: Port the listing card and the meta line.** In the listing section, give each interested client the
   same two fragments (visit, then the empty or filled offer), no CTA on B's empty offer, *Ouvrir et transmettre* on a
-  transmittable one; move the sent/interest line above the visit; leave the hosted `visit-detail--hosted` block and
-  the agent card unchanged. Number every group heading with its count.
+  transmittable one; put the sent/interest line directly under the card title (before the co-brokerage block and the
+  fragments); leave the hosted `visit-detail--hosted` block and the agent card unchanged. Number every group heading
+  with its count only when the group holds more than one card.
 - [ ] **Step 4: Mirror it in the page script.** In `partner-central.js`, update `renderVisit` (around line 2946) to
   fill the calendar title (`whenLabel`), the `stateTag` badge, the medium + countdown line and the requested CTA;
   update the offer renderers in `renderListingProposals` (around 3947) and `renderMatches` (around 5352) and the match
   offer block (around 4744) to build the filled and empty `.match-fragment` markup, gate the listing's fragments on
-  `match.status === "ACCEPTED"` and the search's on `match.status === "ACCEPTED"`, and move the meta line above the
-  visit. Keep the sample data and ids.
+  `match.status === "ACCEPTED"` and the search's on `match.status === "ACCEPTED"`, and place the meta line directly
+  under the card title. Keep the sample data and ids.
 - [ ] **Step 5: Record it.** Add a #630 row to `v2/README.md` in the file's existing table style: the shared fragments,
-  the scheduling state's bookable gate, the empty states, the heading counts, the meta line order, the hosted visit
-  untouched.
+  the scheduling state's bookable gate, the empty states, the heading counts when there is more than one card, the
+  meta line under the title, the hosted visit untouched.
 - [ ] **Step 6: Render check.** Serve `src/main/html/v2/` with `python3 -m http.server` and open `mandate.html?id=201`,
   `mandate.html?id=203&listing=published` and `mandate.html?id=314` at 390, 768 and 1440 px, with JavaScript on and
-  off. Expected: the approved layout, the CTA right-aligned under the body at 390 and beside it from 768, the empty
-  states on one row, the counts on the headings, no console error, no horizontal scroll.
+  off. Expected: the approved layout, the CTA right-aligned under the body at 390 and beside it from 768 for filled
+  and empty states alike, the counts only on groups with more than one card, the meta line under each card title, no
+  console error, no horizontal scroll.
 - [ ] **Step 7: Commit.**
 
 ```bash
@@ -345,10 +349,11 @@ git commit -m "feat(npc): share one offer fragment across both match cards"
 
 ---
 
-### Task 4: The group counts on the headings, no summary line
+### Task 4: The group counts on the headings, only when more than one, no summary line
 
-The search section drops #557's summary line; every group heading carries the count of the cards it holds, on both
-mandates. The view getter and the stylesheet rule that only served the line go with it.
+The search section drops #557's summary line; every group heading carries the count of the cards it holds only when
+that count is greater than one, on both mandates. The view getter and the stylesheet rule that only served the line go
+with it.
 
 **Files:**
 - Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html`
@@ -360,7 +365,8 @@ mandates. The view getter and the stylesheet rule that only served the line go w
 
 **Interfaces:**
 - Consumes: `MatchSectionView.groups: List<MatchGroupView>` (`label`, `matches`).
-- Produces: each `<h3 class="matches__group-title">` reads `|${group.label} (${#lists.size(group.matches)})|`; no
+- Produces: each `<h3 class="matches__group-title">` reads
+  `|${group.label}${#lists.size(group.matches) > 1 ? ' (' + #lists.size(group.matches) + ')' : ''}|`; no
   `[data-matches-summary]` element; `MatchSectionView.summary` removed.
 
 - [ ] **Step 1: Write the failing template test.** In `MandateTemplateTest`, replace the summary assertion (around
@@ -369,19 +375,22 @@ mandates. The view getter and the stylesheet rule that only served the line go w
 ```kotlin
 assertNull(section.selectFirst("[data-matches-summary]"))
 assertEquals(
-    listOf("À faire (1)", "En attente (2)"),
+    listOf("À faire", "En attente (2)"),
     section.select(".matches__group-title").map { it.text() },
 )
 ```
 
-keeping the state's actual group labels/counts from the fixture.
+keeping the state's actual group labels/counts from the fixture: a single-card group reads bare, a group of two or
+more keeps its round-bracket count. Add the listing side's expectation to its existing test: « À confirmer » (one
+card) and « À faire (2) ».
 - [ ] **Step 2: Run it.** `mvn -Pfast test -Dtest=MandateTemplateTest` — Expected: FAIL (the summary line still
   renders; the headings have no count).
 - [ ] **Step 3: Move the counts.** Delete the `p.matches__intro[data-matches-summary]` block from `mandate.html`; change
-  the group heading's `th:text="${group.label}"` to `|${group.label} (${#lists.size(group.matches)})|`; update the
+  the group heading's `th:text="${group.label}"` to
+  `|${group.label}${#lists.size(group.matches) > 1 ? ' (' + #lists.size(group.matches) + ')' : ''}|`; update the
   section comment that describes the summary line. In `MatchSectionView`, delete the `summary` getter; in
-  `MatchGroup.kt`, update the KDoc ("the label alone; the heading carries its count, not the section's summary line").
-  Remove `.matches__intro` from `offers.css` if no other template uses it.
+  `MatchGroup.kt`, update the KDoc ("the label, then its card count when more than one; the section has no summary
+  line"). Remove `.matches__intro` from `offers.css` if no other template uses it.
 - [ ] **Step 4: Delete the dead assertions.** In `MatchViewsTest`, remove the five `section.summary` assertions
   (around lines 91, 316, 374, 389, 402) and any test that exists only for the summary; keep its group/count coverage
   through `section.groups` where the test still asserts something else.
@@ -395,54 +404,67 @@ git add modules/ndopify-partner-central/src/main/resources/templates/mandate.htm
   modules/ndopify-partner-central/src/main/assets/css/offers.css \
   modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt \
   modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/match/MatchViewsTest.kt
-git commit -m "feat(npc): count each match group on its heading"
+git commit -m "feat(npc): count a match group on its heading when more than one"
 ```
 
 ---
 
-### Task 5: The meta line above the fragments
+### Task 5: The meta line directly under the card title
 
-The card's sent/interest line moves directly under the header (and the co-brokerage block), so the visit and offer
-fragments stay adjacent on the listing card; the search card's status line already sits above them.
+The card's sent/interest line moves directly under the card title (the header), before the co-brokerage block, the
+facts/context lines and the fragments, on both mandates; its wording is unchanged.
 
 **Files:**
 - Modify: `modules/ndopify-partner-central/src/main/resources/templates/mandate.html`
 - Test: `modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt`
 
 **Interfaces:**
-- Consumes: `ProposalRow.sent` (the `.proposal-card__meta` paragraph).
-- Produces: the meta paragraph precedes the visit fragment in the card's children on both mandates.
+- Consumes: `MatchView`'s `sent`/`answer` line (`[data-match-status]`, with its resend action) and
+  `ProposalRow.sent` (`.proposal-card__meta`).
+- Produces: on both mandates the meta line is the first element after the card header, before the co-brokerage
+  block, the facts/context lines, the visit and the offer.
 
 - [ ] **Step 1: Write the failing test.** In `MandateTemplateTest`, add:
 
 ```kotlin
 @Test
-fun `a listing card reads its sent line above the visit and offer fragments`() {
+fun `a card reads its sent line directly under the title, above its facts and fragments`() {
     publishedListing()
     // the fixture that renders proposal-9002 with a visit and an offer
-    val card = render(listingMandate()).selectFirst("#proposal-9002")!!
-    val children = card.children()
-    val meta = children.indexOfFirst { it.hasClass("proposal-card__meta") }
-    val visit = children.indexOfFirst { it.hasClass("match-fragment") }
-    assertTrue(meta >= 0 && visit >= 0 && meta < visit)
+    val listingCard = render(listingMandate()).selectFirst("#proposal-9002")!!
+    val listingChildren = listingCard.children()
+    val listingMeta = listingChildren.indexOfFirst { it.hasClass("proposal-card__meta") }
+    val listingVisit = listingChildren.indexOfFirst { it.hasClass("match-fragment") }
+    assertTrue(listingMeta == 1 && listingMeta < listingVisit)
 }
+```
+
+Add the search counterpart on the state that renders `[data-match-status]` and `[data-match-facts]`:
+
+```kotlin
+val searchCard = render(APPROVED).selectFirst("[data-match-id=9001]")!!
+val searchChildren = searchCard.children()
+assertTrue(
+    searchChildren.indexOfFirst { it.hasAttr("data-match-status") } <
+        searchChildren.indexOfFirst { it.hasAttr("data-match-facts") },
+)
 ```
 
 Use the existing fixture that already renders a visit and a received offer on `#proposal-9002` (the `WITH_OWNER`
 sample).
-- [ ] **Step 2: Run it.** `mvn -Pfast test -Dtest=MandateTemplateTest` — Expected: FAIL (the meta line sits between
-  the fragments).
+- [ ] **Step 2: Run it.** `mvn -Pfast test -Dtest=MandateTemplateTest` — Expected: FAIL (the meta line sits after the
+  co-brokerage block/facts and above the fragments, not directly under the header).
 - [ ] **Step 3: Move it.** In the listing card of `mandate.html`, move the `p.proposal-card__meta` block above the
-  `th:block`/fragment that renders `row.visit` (and keep it below the co-brokerage block). Do not change its text or
-  conditions. The search card's `[data-match-status]` block already precedes the visit and offer fragments; verify and
-  leave it.
+  co-brokerage block and the visit/offer fragments, directly after the header. In the search card, move the
+  `[data-match-status]` block above the co-brokerage highlight and the `[data-match-facts]` list, directly after the
+  header. Do not change their text or conditions.
 - [ ] **Step 4: Run the tests.** `mvn -Pfast test -Dtest=MandateTemplateTest` — Expected: PASS.
 - [ ] **Step 5: Commit.**
 
 ```bash
 git add modules/ndopify-partner-central/src/main/resources/templates/mandate.html \
   modules/ndopify-partner-central/src/test/kotlin/com/wutsi/ndopify/npc/ui/mandate/MandateTemplateTest.kt
-git commit -m "feat(npc): read a card's sent line above its fragments"
+git commit -m "feat(npc): read a card's sent line under its title"
 ```
 
 ---
@@ -460,9 +482,9 @@ points at it. `components.md` is untouched.
   *State actions*, stating: one `.match-fragment` layout for the visit and the offer inside a match card on either
   mandate; column 1 line 1 the decorative icon, the linked title (bold, hint size) and the status badge, line 2 the
   hint; column 2 at most one CTA in the shipped compact `btn--secondary`; the title is the link and there is no view
-  CTA; the empty states (« Aucune visite », « Aucune offre ») read at body weight 400 on one row with their CTA; below
-  640 px the body is row 1 and the CTA its own right-aligned row; the visit scheduling CTA only when the agent can
-  book; no new variant, token or component.
+  CTA; the empty states (« Aucune visite », « Aucune offre ») read at body weight 400; below 640 px the body is row 1
+  and the CTA its own right-aligned row, for a filled and an empty fragment alike; the visit scheduling CTA only when
+  the agent can book; no new variant, token or component.
 - [ ] **Step 2: Index it.** Add `| [Match fragments (visit and offer)](docs/references/design/patterns.md#match-fragments-visit-and-offer) | patterns.md |` to `DESIGN.md`'s Index table, after *State actions*.
 - [ ] **Step 3: Verify the docs check.** `mvn validate -N` or the repository's docs check that reads `DESIGN.md` (if
   any); otherwise confirm the links resolve to the new heading. No code test.
@@ -482,7 +504,8 @@ git commit -m "docs(design): name the shared match fragments"
   Expected: BUILD SUCCESS — ktlint, every unit and template test, the JaCoCo gate, and the page-script tests.
 - [ ] **Step 2: Confirm the acceptance criteria on the rendered pages.** Re-read AC-1 to AC-10 against the tests added
   in Tasks 2–5: the shared classes on both cards, the calendar title, the scheduling gate, the empty offer on B, the
-  PROPOSED card with no fragment, the heading counts, the meta line order.
+  PROPOSED card with no fragment, a count only on a group of more than one card, the meta line directly under the
+  card title.
 - [ ] **Step 3: Commit any remaining formatting.** If ktlint reformatted, commit it with the touched files; otherwise
   nothing to commit.
 
