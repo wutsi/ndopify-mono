@@ -7,6 +7,7 @@ import com.wutsi.ndopify.security.server.service.AccessTokenService
 import com.wutsi.ndopify.security.server.servlet.JwtAuthenticationFilter
 import com.wutsi.ndopify.security.server.servlet.PublicEndpoints
 import com.wutsi.ndopify.security.server.servlet.PublicRoutes
+import com.wutsi.ndopify.security.server.servlet.ReadOnlyScopeFilter
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.annotation.Bean
@@ -36,9 +37,12 @@ open class SecurityConfiguration(
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain {
         LOGGER.info(">>> Configuring HttpSecurity")
+        val jwt = JwtAuthenticationFilter(accessTokenService)
         return http.csrf { customizer -> customizer.disable() }
             .sessionManagement { customizer -> customizer.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-            .addFilterBefore(JwtAuthenticationFilter(accessTokenService), AnonymousAuthenticationFilter::class.java)
+            .addFilterBefore(jwt, AnonymousAuthenticationFilter::class.java)
+            // After the JWT is verified: a key session may read, never write.
+            .addFilterAfter(ReadOnlyScopeFilter(exceptionResolver), JwtAuthenticationFilter::class.java)
             .authorizeHttpRequests { customizer ->
                 customizer
                     .requestMatchers(*routes.open.toTypedArray()).permitAll()
