@@ -2,15 +2,17 @@ package com.wutsi.ndopify.cli
 
 import com.wutsi.ndopify.error.dto.ErrorCode
 import java.io.PrintStream
+import java.nio.file.Path
 import kotlin.system.exitProcess
 
 /**
- * Runs one CLI invocation: parses the command, dispatches the configuration check, `whoami`, the `key` commands and
- * the entity `search`/`get` reads, and maps the outcome to an exit code.
+ * Runs one CLI invocation: parses the command, dispatches the configuration check, `whoami`, the `key` commands, the
+ * entity `search`/`get` reads and `skill install`, and maps the outcome to an exit code.
  *
  * Bare `ndopify` prints the JSON check; `--pretty` prints the three human lines; `whoami [--pretty]` proves the key's
  * identity; `key mint|list|revoke …` manages the signed-in admin's keys; `search` and `get` read one page or record
- * of a business entity. A configuration, usage or server error writes
+ * of a business entity; `skill install [--dir <path>] [--pretty]` writes the embedded agent skill, locally and without
+ * reading the configuration. A configuration, usage or server error writes
  * exactly one `ndopify: …` line to the error stream, leaves the output stream empty, prints no stack trace, and
  * returns 1; a success returns 0 (SEC-5, AC-5).
  */
@@ -24,7 +26,11 @@ object Main {
         version: String = Version.current(),
         transport: HttpTransport = JdkHttpTransport(),
         passwords: PasswordReader = TerminalPasswordReader,
+        home: Path = Path.of(System.getProperty("user.home")),
     ): Int {
+        if (args.firstOrNull() == "skill") {
+            return installSkill(args, environment, out, err, home)
+        }
         return when (args.firstOrNull()) {
             null -> check(environment, out, err, version, pretty = false)
             "--pretty" -> if (args.size == 1) {
@@ -151,6 +157,45 @@ object Main {
             err.println("ndopify: ${CliErrors.unreachable(ex)}")
             1
         }
+    }
+
+    private fun installSkill(
+        args: Array<String>,
+        environment: Map<String, String>,
+        out: PrintStream,
+        err: PrintStream,
+        home: Path,
+    ): Int = try {
+        if (args.size < 2) {
+            throw CliException("missing command: skill install")
+        }
+        if (args[1] != "install") {
+            throw CliException("unknown command: ${args.joinToString(" ")}")
+        }
+        var pretty = false
+        var dir: String? = null
+        var index = 2
+        while (index < args.size) {
+            when (args[index]) {
+                "--pretty" -> {
+                    if (pretty) throw CliException("duplicate option: --pretty")
+                    pretty = true
+                }
+                "--dir" -> {
+                    if (dir != null) throw CliException("duplicate option: --dir")
+                    dir = args.getOrNull(++index)?.takeIf { it.isNotBlank() }
+                        ?: throw CliException("missing --dir: the harness skills directory")
+                }
+                else -> throw CliException("unknown option: ${args[index]}")
+            }
+            index++
+        }
+        val paths = SkillInstall.write(SkillInstall.roots(dir, home, environment), Skill.text())
+        out.println(if (pretty) SkillInstall.pretty(paths) else SkillInstall.json(paths))
+        0
+    } catch (ex: CliException) {
+        err.println("ndopify: ${ex.message}")
+        1
     }
 
     private fun unknown(args: Array<String>, err: PrintStream): Int {
