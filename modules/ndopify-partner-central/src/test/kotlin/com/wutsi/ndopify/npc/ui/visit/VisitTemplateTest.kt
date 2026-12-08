@@ -401,6 +401,12 @@ class VisitTemplateTest {
         val form = close.selectFirst("[data-close-form=refuse]")!!
         assertFalse(form.hasAttr("hidden"))
         assertEquals("close-title-refuse", form.selectFirst("h2")?.id())
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
         assertEquals("true", close.selectFirst("[data-close-open=refuse]")?.attr("aria-expanded"))
     }
 
@@ -423,6 +429,13 @@ class VisitTemplateTest {
         assertTrue(close.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
         assertFalse(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
         assertEquals("close-title-cancel", close.selectFirst("[data-close-form=cancel] h2")?.id())
+        val form = close.selectFirst("[data-close-form=cancel]")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
     }
 
     @Test
@@ -435,6 +448,17 @@ class VisitTemplateTest {
         assertTrue(close.selectFirst("[data-close-buttons]")!!.hasAttr("hidden"))
         assertFalse(close.selectFirst("[data-close-form=no-show]")!!.hasAttr("hidden"))
         assertTrue(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
+        val form = close.selectFirst("[data-close-form=no-show]")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals(
+            "L'absence ou le refus du code sera enregistré avec votre position. Faites la déclaration devant le bien.",
+            form.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
     }
 
     @Test
@@ -446,6 +470,13 @@ class VisitTemplateTest {
 
         assertFalse(close.selectFirst("[data-close-form=cancel]")!!.hasAttr("hidden"))
         assertTrue(close.selectFirst("[data-close-form=no-show]")!!.hasAttr("hidden"))
+        val form = close.selectFirst("[data-close-form=cancel]")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
     }
 
     @Test
@@ -615,10 +646,18 @@ class VisitTemplateTest {
     }
 
     @Test
-    fun `the no-show warning says the declaration is geolocated`() {
+    fun `the no-show block states the geolocation consequence`() {
         doReturn(window()).whenever(visitClient).get(7001)
         val panel = panel(render(get("/visits/7001?close=no-show")), "WINDOW")!!
-        assertTrue(panel.text().contains("Déclaration géolocalisée"))
+        val form = panel.selectFirst("[data-close-form=no-show]")!!
+        assertEquals(
+            "L'absence ou le refus du code sera enregistré avec votre position. Faites la déclaration devant le bien.",
+            form.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+        )
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNotNull(form.selectFirst("input[type=hidden][name=latitude]"))
+        assertNotNull(form.selectFirst("input[type=hidden][name=longitude]"))
+        assertNotNull(form.selectFirst("input[type=hidden][name=accuracyMeters]"))
     }
 
     @Test
