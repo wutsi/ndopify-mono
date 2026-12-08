@@ -25,12 +25,20 @@ executable jar and installed with one command. It has no Spring context and no d
   plain line, never a stack trace.
 - **The JSON contract:** the default output is compact JSON on standard output; scripts depend on it, so a change is
   additive or announced (`API-1`). The object's fields and their order are pinned by the renderer's KDoc and tests.
+- **The read commands:** `search` and `get` read `NDOPIFY_API_KEY`, exchange it once, and GET only; they never write.
+  `Entity.kt` is the single registry of entity names, paths and filter names — the README table mirrors it — and an
+  unknown filter is refused before the call (`SEC-1`). `--limit` is required and 1..100; `--offset` defaults to 0. The
+  default output is the API's JSON verbatim; `--pretty` indents the same values.
 - **The one-line install:** the README's *Install* section is one `curl … | sh` command. `install.sh` reads the
   `ndopify-cli-latest` release's `ndopify-cli.tar.gz`, installs under `${NDOPIFY_PREFIX:-$HOME/.local}`, and never
   edits a shell profile. Keep `install.sh`, the main workflow's archive name and the README command in sync.
+- **The agent skill:** `skill install` writes the embedded `src/main/resources/skills/ndopify/SKILL.md`; a change to a
+  command, its flags or its entity names updates that file in the same change. The skill is English and states the
+  read-only, one-tenant, no-bulk-extraction and no-key rules.
 - **Layout:** `ConfigReader` validates the environment into `CliConfig`; `Check` renders it; `Main.run` dispatches the
-  configuration check, `whoami` and `KeyCommands`, and maps the outcome to an exit code; the top-level `main` only
-  exits on failure. `Version` reads the jar manifest and reports `dev` on a classpath run.
+  configuration check, `whoami`, the entity `search`/`get` reads, `KeyCommands` and `skill install`, and maps the
+  outcome to an exit code; the top-level `main` only exits on failure. `Version` reads the jar manifest and reports
+  `dev` on a classpath run.
 
 ## Build
 

@@ -27,10 +27,13 @@ import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
+import com.wutsi.ndopify.npc.ui.offer.OfferRules
+import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.party.dto.Party
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
@@ -880,10 +883,34 @@ class ListingViewsTest {
         visits: List<VisitSummary>? = emptyList(),
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
         coBrokerage: CoBrokerage? = null,
+        offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
     ) = ListingViews.clients(
         PROPOSALS, SEARCHES, CUSTOMERS, visits, ProfileFixtures.AGENT.id, TENANT, VisitFixtures.NOW, formatter,
         hostedVisits = hostedVisits,
         coBrokerage = coBrokerage,
+        offers = offers,
+    )
+
+    /**
+     * The offer card a match carries. Its badge is the one [OfferRules.receivedTag] gives the status: the brief's
+     * fixed "Brouillon" tag contradicted its own *Refusée* assertion.
+     */
+    private fun offer(
+        status: OfferStatus,
+        ended: Boolean = false,
+        buyer: String = "Ariane Tchouta",
+        id: Long = 8010,
+    ) = ReceivedOfferCardView(
+        id,
+        "OFF-2026-000042",
+        "/mandates/203/offers-received/$id",
+        "235K FCFA / mois",
+        "modifiée le 9 déc. 2026",
+        OfferRules.receivedTag(status),
+        status,
+        ended,
+        buyer,
+        transmittable = status == OfferStatus.WITH_AGENT,
     )
 
     @Test
@@ -1366,5 +1393,85 @@ class ListingViewsTest {
             other.coBrokerage,
         )
         assertNull(view.rows.filter { !it.otherAgent }.first().coBrokerage)
+    }
+
+    @Test
+    fun `an offer waiting for the agent is in A faire, the fallback action on its card`() {
+        val view = clients(offers = mapOf(9002L to offer(OfferStatus.WITH_AGENT))).proposals
+
+        val row = view.rows.first { it.matchId == 9002L }
+        assertEquals(ProposalGroup.TO_DO, row.group)
+        assertTrue(row.offer!!.transmittable)
+        assertEquals(listOf("À faire", "Intéressés", "En attente"), view.groups.map { it.label })
+    }
+
+    @Test
+    fun `an offer with the owner is waiting, ahead of an upcoming visit`() {
+        val view = clients(
+            visits = listOf(visit(status = VisitStatus.CONFIRMED)),
+            offers = mapOf(9002L to offer(OfferStatus.WITH_OWNER)),
+        ).proposals
+
+        assertEquals(ProposalGroup.WAITING, view.rows.first { it.matchId == 9002L }.group)
+        assertEquals(listOf("Intéressés", "En attente"), view.groups.map { it.label })
+    }
+
+    @Test
+    fun `a requested visit leads with its offer line`() {
+        val view = clients(
+            visits = listOf(visit()),
+            offers = mapOf(9002L to offer(OfferStatus.WITH_OWNER)),
+        ).proposals
+
+        assertEquals(ProposalGroup.REQUESTED, view.rows.first { it.matchId == 9002L }.group)
+        assertNotNull(view.rows.first { it.matchId == 9002L }.offer)
+    }
+
+    @Test
+    fun `an accepted offer is under offer, a competing closure is back among the interested`() {
+        val accepted = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_APPROVED))).proposals
+        val closed = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_APPROVED, ended = true))).proposals
+
+        assertEquals(ProposalGroup.UNDER_OFFER, accepted.rows.first { it.matchId == 9002L }.group)
+        assertEquals(listOf("Intéressés", "En attente", "Sous offre"), accepted.groups.map { it.label })
+        assertEquals(ProposalGroup.INTERESTED, closed.rows.first { it.matchId == 9002L }.group)
+        assertEquals(listOf("Intéressés", "En attente"), closed.groups.map { it.label })
+    }
+
+    @Test
+    fun `an ended offer is back among the interested`() {
+        val view = clients(offers = mapOf(9002L to offer(OfferStatus.OWNER_REFUSED))).proposals
+
+        assertEquals(ProposalGroup.INTERESTED, view.rows.first { it.matchId == 9002L }.group)
+        assertEquals("Refusée", view.rows.first { it.matchId == 9002L }.offer!!.tag.label)
+    }
+
+    @Test
+    fun `a co-brokered client is named by its offer, anonymous without one`() {
+        val named = clients(offers = mapOf(9003L to offer(OfferStatus.WITH_OWNER, buyer = "Georges Nkoulou"))).proposals
+        val anonymous = clients().proposals
+
+        val row = named.rows.first { it.matchId == 9003L }
+        assertEquals("Georges Nkoulou", row.client)
+        assertNull(row.url)
+        assertTrue(row.otherAgent)
+        assertEquals("Client d'un autre agent", anonymous.rows.first { it.matchId == 9003L }.client)
+    }
+
+    @Test
+    fun `a card with no received offer has no offer line`() {
+        val view = clients().proposals
+
+        assertTrue(view.rows.all { it.offer == null })
+        assertFalse(view.offersUnavailable)
+    }
+
+    @Test
+    fun `an unreadable offers read flags the section`() {
+        val view = clients(offers = null).proposals
+
+        assertTrue(view.offersUnavailable)
+        assertEquals(3, view.rows.size)
+        assertTrue(view.rows.all { it.offer == null })
     }
 }

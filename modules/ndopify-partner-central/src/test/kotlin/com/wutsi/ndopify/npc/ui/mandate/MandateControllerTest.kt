@@ -63,6 +63,7 @@ import com.wutsi.ndopify.npc.ui.match.MatchGroup
 import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.offer.MatchOfferCardView
+import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AGENT
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AKWA
@@ -1869,17 +1870,19 @@ class MandateControllerTest {
     private fun receivedSummary(
         status: OfferStatus,
         id: Long = 8010,
+        matchId: Long = 9002,
+        buyer: String = "Ariane Tchouta",
         closeReason: com.wutsi.ndopify.offer.dto.OfferCloseReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.UNKNOWN,
     ) = OfferSummary(
         id = id,
         number = "OFF-2026-000042",
         mandateId = 204,
-        matchId = 9001,
+        matchId = matchId,
         listingId = 501,
         status = status,
         listingType = ListingType.RENTAL,
         price = Money(235_000, "XAF", PeriodicityType.MONTHLY),
-        customerName = "Ariane Tchouta",
+        customerName = buyer,
         buyerSignedAt = date("2026-12-10T09:14:00Z"),
         ownerDecision = when (status) {
             OfferStatus.OWNER_APPROVED -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.SIGNED
@@ -1896,32 +1899,50 @@ class MandateControllerTest {
     )
 
     @Test
-    fun `an approved listing mandate shows Offres recues`() {
+    fun `a published listing gives its received offers to the client cards, not a thread`() {
         publishedListing()
-        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_OWNER, matchId = 9001))).whenever(offerClient)
+            .searchByListingMandate(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertNull(model(result)["offerSection"])
-        val section = model(result)["receivedOfferSection"]
-            as com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
-        assertEquals(1, section.rows.size)
-        assertEquals("/mandates/201/offers-received/8010", section.rows.single().href)
-        assertEquals(8010L, section.next?.id)
+        assertNull(model(result)["receivedOfferSection"])
+        val proposals = model(result)["listingProposals"] as ProposalsView
+        assertEquals("/mandates/201/offers-received/8010", proposals.rows.first { it.matchId == 9001L }.offer?.href)
         verify(offerClient).searchByListingMandate(201L)
         verify(offerClient, never()).search(anyLong())
     }
 
     @Test
-    fun `an unreadable received thread leaves the section unavailable and the page usable`() {
+    fun `a closed listing mandate keeps the slim offers list without a thread next action`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient)
+            .searchByListingMandate(201L)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        val section = model(result)["receivedOfferSection"] as ReceivedOfferSectionView
+        assertEquals(1, section.rows.size)
+        assertNull(model(result)["listingProposals"])
+    }
+
+    @Test
+    fun `an unreadable received read leaves the cards without offers, never an empty thread`() {
         publishedListing()
         doThrow(ResourceAccessException("down")).whenever(offerClient).searchByListingMandate(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        val section = model(result)["receivedOfferSection"]
-            as com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
-        assertTrue(section.unavailable)
+        assertNull(model(result)["receivedOfferSection"])
+        val proposals = model(result)["listingProposals"] as ProposalsView
+        assertTrue(proposals.offersUnavailable)
+        assertTrue(proposals.rows.all { it.offer == null })
         assertEquals("mandate", result.modelAndView!!.viewName)
         assertEquals(201L, mandate(result).id)
     }
@@ -1931,7 +1952,7 @@ class MandateControllerTest {
         withMatches()
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
         doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED))).whenever(matchClient).search(any(), any(), any())
-        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED, matchId = 9001))).whenever(offerClient).search(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 
@@ -1967,7 +1988,7 @@ class MandateControllerTest {
         doReturn(under).whenever(mandateClient).get(201)
         doReturn(listOf(matchA.copy(status = MatchStatus.ACCEPTED))).whenever(matchClient).search(any(), any(), any())
         doReturn(listOf(listingA, listingB)).whenever(listingClient).searchByIds(any())
-        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED))).whenever(offerClient).search(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED, matchId = 9001))).whenever(offerClient).search(201L)
 
         val result = mvc.perform(get("/mandates/201")).andReturn()
 

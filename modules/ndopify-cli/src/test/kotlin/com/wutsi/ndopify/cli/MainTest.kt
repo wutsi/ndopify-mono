@@ -11,6 +11,8 @@ import com.wutsi.ndopify.security.dto.SearchApiKeyResponse
 import com.wutsi.ndopify.security.dto.WhoAmIResponse
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.util.Date
 import kotlin.test.Test
@@ -27,10 +29,11 @@ class MainTest {
         version: String = "1.2.3",
         transport: HttpTransport = JdkHttpTransport(),
         passwords: PasswordReader = TerminalPasswordReader,
+        home: Path = Files.createTempDirectory("ndopify-home"),
     ): Triple<Int, String, String> {
         val out = ByteArrayOutputStream()
         val err = ByteArrayOutputStream()
-        val code = Main.run(args, environment, PrintStream(out, true), PrintStream(err, true), version, transport, passwords)
+        val code = Main.run(args, environment, PrintStream(out, true), PrintStream(err, true), version, transport, passwords, home)
         return Triple(code, out.toString(), err.toString())
     }
 
@@ -496,6 +499,274 @@ class MainTest {
         assertEquals(1, code)
         assertEquals("", out)
         assertEquals("ndopify: unknown option: --pretty x\n", err)
+    }
+
+    // ---- search / get ----
+
+    @Test
+    fun `search - exchanges the key and prints the API JSON`() {
+        val secret = "ndk_1.${"A".repeat(43)}"
+        val body = """{"mandates":[{"id":1,"status":"APPROVED"}]}"""
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--status", "APPROVED", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to secret),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/v1/api-keys/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(200, body)
+                }
+            },
+        )
+
+        assertEquals(0, code)
+        assertEquals(body + "\n", out)
+        assertEquals("", err)
+        assertFalse(out.contains(secret))
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `get - --pretty indents the same body`() {
+        val body = """{"mandate":{"id":42}}"""
+        val (code, out, err) = run(
+            args = arrayOf("get", "mandates", "42", "--pretty"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/v1/api-keys/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(200, body)
+                }
+            },
+        )
+
+        assertEquals(0, code)
+        assertEquals("{\n  \"mandate\" : {\n    \"id\" : 42\n  }\n}\n", out)
+        assertEquals("", err)
+    }
+
+    @Test
+    fun `search - a refused read is one line and never the key`() {
+        val secret = "ndk_1.${"A".repeat(43)}"
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to secret),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(403, """{"error":{"code":"API_KEY_READ_EXCLUDED"}}""")
+                }
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the server refused the request: API_KEY_READ_EXCLUDED\n", err)
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `get - not found names the entity and id`() {
+        val (code, out, err) = run(
+            args = arrayOf("get", "mandates", "42"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(404, """{"error":{"code":"${ErrorCode.MANDATE_NOT_FOUND}"}}""")
+                }
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: not found: mandates 42\n", err)
+    }
+
+    @Test
+    fun `search - a bad configuration is one line`() {
+        val (code, out, err) = run(args = arrayOf("search", "mandates", "--limit", "5"), environment = emptyMap())
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL\n", err)
+    }
+
+    @Test
+    fun `search - a missing key is one line`() {
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl),
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals(
+            "ndopify: missing NDOPIFY_API_KEY: set it to the key printed by 'ndopify key mint'\n",
+            err,
+        )
+    }
+
+    @Test
+    fun `search - a non-JSON body with --pretty is one line`() {
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5", "--pretty"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(200, "not json")
+                }
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the server returned a body that is not JSON\n", err)
+    }
+
+    @Test
+    fun `search - an unreachable server is one plain line`() {
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport {
+                throw UnreachableException(serverUrl, java.io.IOException("connection refused"))
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: could not reach $serverUrl: connection refused\n", err)
+    }
+
+    @Test
+    fun `search - a bad page is one line and makes no call`() {
+        var called = false
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "0"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport {
+                called = true
+                HttpResponse(500, "")
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: invalid --limit: 0\n", err)
+        assertFalse(called)
+    }
+
+    // ---- skill ----
+
+    @Test
+    fun `skill install - detection writes the skill and prints the installed path`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        Files.createDirectories(home.resolve(".claude/skills"))
+        val path = home.resolve(".claude/skills/ndopify/SKILL.md").toAbsolutePath()
+
+        val (code, out, err) = run(args = arrayOf("skill", "install"), environment = emptyMap(), home = home)
+
+        assertEquals(0, code)
+        assertEquals("""{"installed":["$path"]}""" + "\n", out)
+        assertEquals("", err)
+        assertEquals(Skill.text(), Files.readString(path))
+    }
+
+    @Test
+    fun `skill install - --dir creates the root and --pretty prints one line per path`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val root = home.resolve("agent/skills")
+        val path = root.resolve("ndopify/SKILL.md").toAbsolutePath()
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install", "--dir", root.toString(), "--pretty"),
+            environment = emptyMap(),
+            home = home,
+        )
+
+        assertEquals(0, code)
+        assertEquals("installed: $path\n", out)
+        assertEquals("", err)
+        assertEquals(Skill.text(), Files.readString(path))
+    }
+
+    @Test
+    fun `skill install - no harness is one line naming --dir`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val secret = "ndk_1.${"A".repeat(43)}"
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install"),
+            environment = mapOf("NDOPIFY_API_KEY" to secret),
+            home = home,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: no coding agent found: pass --dir <skills directory>\n", err)
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `skill install - usage errors are one line on stderr`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val cases = listOf(
+            arrayOf("skill") to "missing command: skill install",
+            arrayOf("skill", "remove") to "unknown command: skill remove",
+            arrayOf("skill", "install", "--dir") to "missing --dir: the harness skills directory",
+            arrayOf("skill", "install", "--nope") to "unknown option: --nope",
+            arrayOf("skill", "install", "--dir", "a", "--dir", "b") to "duplicate option: --dir",
+            arrayOf("skill", "install", "--pretty", "--pretty") to "duplicate option: --pretty",
+        )
+
+        cases.forEach { (args, message) ->
+            val (code, out, err) = run(args = args, environment = emptyMap(), home = home)
+            assertEquals(1, code, args.joinToString(" "))
+            assertEquals("", out)
+            assertEquals("ndopify: $message\n", err)
+        }
+    }
+
+    @Test
+    fun `skill install - a sentinel key never reaches the output`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        Files.createDirectories(home.resolve(".claude/skills"))
+        val secret = "ndk_1.${"A".repeat(43)}"
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install", "--pretty"),
+            environment = mapOf("NDOPIFY_API_KEY" to secret),
+            home = home,
+        )
+
+        assertEquals(0, code)
+        assertFalse(out.contains(secret))
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `skill install - an IO failure is one line and no stdout`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val blocked = Files.writeString(home.resolve("blocked"), "file")
+        val secret = "ndk_1.${"A".repeat(43)}"
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install", "--dir", blocked.toString()),
+            environment = mapOf("NDOPIFY_API_KEY" to secret),
+            home = home,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertTrue(err.startsWith("ndopify: could not install the skill in "))
+        assertFalse(err.contains("Exception"))
+        assertFalse(err.contains(secret))
     }
 
     private fun whoAmI(): WhoAmIResponse = WhoAmIResponse(

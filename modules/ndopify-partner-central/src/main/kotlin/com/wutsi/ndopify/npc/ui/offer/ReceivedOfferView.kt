@@ -2,6 +2,7 @@ package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
+import com.wutsi.ndopify.offer.dto.OfferStatus
 
 /**
  * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
@@ -78,19 +79,32 @@ data class ReceivedOfferRowView(
     val answer: String?,
 )
 
-/** The one offer waiting for B: the thread's next action, *Ouvrir et transmettre*. */
-data class ReceivedOfferNextView(
-    val id: Long,
+/**
+ * The received offer a match card carries, keyed by match in [ReceivedOfferViews.byMatch]: the match's newest offer,
+ * its linked number, its compact price and its relevant date (the card's one line, the tenant's compact amount and
+ * date), B's badge and the buyer. [href] is B's page of the offer. [status] is the card's group input, never
+ * displayed; [ended] tells an accepted offer whose deal closed (or fell through) from one still under offer.
+ * [transmittable] is true only for an offer with the listing's agent read by that agent: an admin reads the card
+ * without *Transmettre au propriétaire*.
+ */
+data class ReceivedOfferCardView(
+    val offerId: Long,
     val number: String,
-    val url: String,
+    val href: String,
+    val price: String,
+    val date: String,
+    val tag: MandateRules.Tag,
+    val status: OfferStatus,
+    val ended: Boolean,
+    val buyerName: String?,
+    val transmittable: Boolean,
 )
 
 /**
- * A listing mandate's *Offres reçues* thread. [offers] null is [unavailable], never an empty thread; [next] is the
- * newest offer with the listing's agent (B's next move), null when nothing waits.
+ * A listing mandate's *Offres reçues* thread. [offers] null is [unavailable], never an empty thread. The thread has no
+ * next action any more: the offer waiting for B sits on its match card ([ReceivedOfferCardView.transmittable]).
  */
 data class ReceivedOfferSectionView(
     val rows: List<ReceivedOfferRowView>,
     val unavailable: Boolean,
-    val next: ReceivedOfferNextView? = null,
 )

@@ -33,6 +33,9 @@ keys; denied calls by reason; investigations that replaced a database query (sel
 **Non-goals** — any write; agent access; the admin console; cross-tenant queries; relation joins; identity or
 document contents; a public API.
 
+> **Agent access (2026-12-07):** the operator's own coding agent may drive the read-only CLI (data flow (a), story
+> #618); the product's AI assistant remains a non-goal.
+
 **Anti-goals** — a key that can write or read identity evidence; a key shared across people, tenants or environments;
 a read with no trace; a secret in shell history.
 
@@ -61,7 +64,8 @@ run (the CLI would need interactive credentials); a generated API client (heavy,
 6. An access log per call — key, user, tenant, entity, filters, result count, outcome, never the body — kept 12
    months.
 
-**Out of scope** — writes; agent access (the AI assistant); KYC, identifications, payment methods, document contents,
+**Out of scope** — writes; agent access for the product's AI assistant (the operator's own coding agent is covered by
+the note in §3); KYC, identifications, payment methods, document contents,
 downloads and signature evidence; cross-tenant search; relations; the admin console; a web UI; an MCP server;
 self-service key management; an audit viewer.
 
@@ -130,7 +134,7 @@ key is an acceptable long-lived credential.
 |---|---|---|---|
 | 1 | Read-only, enforced by the server | Investigations need no writes; defense in depth | Write access; restricting only the CLI |
 | 2 | A key is a credential of one existing admin in one tenant — no service account — minted after a one-time human sign-in | Reads never ask for a password or code; minting is the one human step; tenancy stays in the token | Static config key; long-lived token; password per run; a shared service account |
-| 3 | One read-only scope for operators; agent access is deferred | v1 is operator-only; no de-identified output to design or protect yet | Two scopes now; a de-identified agent scope |
+| 3 | One read-only scope for operators; agent access is deferred | v1 is operator-only; no de-identified output to design or protect yet; the product's AI assistant is deferred; the operator's own coding agent is covered by the §3 note (story #618) | Two scopes now; a de-identified agent scope |
 | 4 | 90-day expiry and immediate revocation | Credential hygiene | No expiry |
 | 5 | Per-entity reads only | The API answers; the shell composes | Join command; query language |
 | 6 | No Heroku coupling; base URL and key from the environment | Portable and testable | Running inside the dyno |

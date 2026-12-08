@@ -47,6 +47,38 @@ class ApiKeyLogTest {
         assertEquals("api_key_action=mint api_key_outcome=success tenant_id=2", capture())
     }
 
+    @Test
+    fun `read - the entity, filters, count, ids and tenant, never content`() {
+        TenantContext.set(1)
+
+        log.read(
+            entity = "mandates",
+            filters = linkedMapOf("status" to listOf("APPROVED"), "limit" to listOf("5")),
+            resultCount = 2,
+            apiKeyId = 1,
+            userId = 11,
+        )
+
+        assertEquals(
+            "api_key_action=read api_key_id=1 api_key_outcome=success entity=mandates filter_limit=5 " +
+                "filter_status=APPROVED result_count=2 tenant_id=1 user_id=11",
+            capture(),
+        )
+    }
+
+    @Test
+    fun `read denial - the reason is the rule`() {
+        TenantContext.set(1)
+
+        log.read("kyc", emptyMap(), 0, apiKeyId = 1, userId = 11, reason = ApiKeyLog.REASON_READ_EXCLUDED)
+
+        assertEquals(
+            "api_key_action=read api_key_id=1 api_key_outcome=denied api_key_reason=read_excluded entity=kyc " +
+                "result_count=0 tenant_id=1 user_id=11",
+            capture(),
+        )
+    }
+
     private fun capture(): String {
         val captor = argumentCaptor<String>()
         verify(slf4j).info(captor.capture())

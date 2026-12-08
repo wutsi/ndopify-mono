@@ -26,11 +26,13 @@ import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.match.MatchRules
+import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.npc.ui.visit.VisitSlots
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
+import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
@@ -429,8 +431,8 @@ object ListingViews {
      * A published listing's clients: its *Suivi des correspondances*, one card per client who didn't refuse it, the
      * visit they asked for inside that card, grouped by what the agent does next. [matches] are its sent matches,
      * [mandates] the agent's own among the matches' (`NdMandateClient.searchByIds`), and [customers] theirs: a match of
-     * any other mandate is another agent's, whose client is never named nor linked. A client whose name can't be had is
-     * its mandate's number.
+     * any other mandate is another agent's, whose client is never linked and is named only by its received offer's
+     * buyer, *Client d'un autre agent* without one. A client whose name can't be had is its mandate's number.
      *
      * A stale visit isn't shown, and a visit of another agent's mandate is ignored. [visits] null is the visits'
      * "unavailable": every proposal still shows, without its visit block, and [ListingClientsView.stats] is null.
@@ -441,6 +443,11 @@ object ListingViews {
      *
      * [coBrokerage] is the listing's own mandate offer: another agent's client card shows the agent's share and what it
      * would pay ([ProposalRow.coBrokerage]); an own-client card never does.
+     *
+     * [offers] are the received offers the listing's cards carry, by match id (`ReceivedOfferViews.byMatch`): each sits
+     * in its match's card as [ProposalRow.offer] and puts the card in the group whose turn it is. An ended offer
+     * decides no group: the card falls back to its visit and its match's status. [offers] null is the offers'
+     * "unavailable": every card stays, without its offer line, and [ProposalsView.offersUnavailable] says so.
      */
     fun clients(
         matches: List<Match>,
@@ -455,6 +462,7 @@ object ListingViews {
         back: String? = null,
         hostedVisits: List<CoBrokerageVisitSummary> = emptyList(),
         coBrokerage: CoBrokerage? = null,
+        offers: Map<Long, ReceivedOfferCardView>? = emptyMap(),
     ): ListingClientsView {
         val hosted = hostedVisits.filter { it.matchId > 0 }.associateBy { it.matchId }
         val own = mandates.filter { it.agentId == agentId }.associateBy { it.id }
@@ -479,20 +487,22 @@ object ListingViews {
         val interested = matches.count { it.status == MatchStatus.ACCEPTED }
         val rows = visible
             .sortedWith(
-                compareBy<Match> { group(it, byMatch[it.id], hosted[it.id] != null).ordinal }
-                    .thenComparator { a, b -> compare(a, b, byMatch, hosted) },
+                compareBy<Match> { group(it, byMatch[it.id], hosted[it.id] != null, offers?.get(it.id)).ordinal }
+                    .thenComparator { a, b -> compare(a, b, byMatch, hosted, offers) },
             )
             .map { match ->
                 val mandate = own[match.mandateId]
                 val visit = byMatch[match.id]
+                val offer = offers?.get(match.id)
                 // The visit another agent organizes for its own client on this match: read-only, no own visit block.
                 val hostedVisit = hosted[match.id]?.let { this.visit(it, null, null, tenant, formatter) }
-                // Another agent's client: only that agent may be named and linked, never its client nor its mandate.
+                // Another agent's client: only that agent may be named and linked, and the client only by its
+                // received offer's buyer (#596); never its mandate.
                 ProposalRow(
                     matchId = match.id,
-                    client = when (mandate) {
-                        null -> OTHER_AGENT
-                        else -> names[mandate.customerId] ?: "Mandat n° ${mandate.id}"
+                    client = when {
+                        mandate != null -> names[mandate.customerId] ?: "Mandat n° ${mandate.id}"
+                        else -> offer?.buyerName ?: OTHER_AGENT
                     },
                     url = mandate?.let { "/mandates/${it.id}#matches-title" },
                     otherAgent = mandate == null,
@@ -516,7 +526,8 @@ object ListingViews {
                     },
                     visit = visit,
                     hostedVisit = hostedVisit,
-                    group = group(match, visit, hostedVisit != null),
+                    offer = offer,
+                    group = group(match, visit, hostedVisit != null, offer),
                 )
             }
         return ListingClientsView(
@@ -524,24 +535,37 @@ object ListingViews {
                 rows = rows,
                 outcomes = MatchRules.outcomes(matches),
                 visitsUnavailable = cards.unavailable,
+                offersUnavailable = offers == null,
             ),
             stats = VisitStats.of(visits, now),
             interested = interested,
         )
     }
 
-    private fun group(match: Match, visit: VisitCardView?, hosted: Boolean): ProposalGroup =
+    private fun group(match: Match, visit: VisitCardView?, hosted: Boolean, offer: ReceivedOfferCardView?): ProposalGroup =
         when {
             visit?.status == VisitStatus.REQUESTED -> ProposalGroup.REQUESTED
+            offer?.status == OfferStatus.WITH_AGENT -> ProposalGroup.TO_DO
+            offer?.status == OfferStatus.AWAITING_BUYER || offer?.status == OfferStatus.WITH_OWNER -> ProposalGroup.WAITING
+            offer?.status == OfferStatus.OWNER_APPROVED && !offer.ended -> ProposalGroup.UNDER_OFFER
             visit != null && visit.status in setOf(VisitStatus.CONFIRMED, VisitStatus.CHECKED_IN) -> ProposalGroup.UPCOMING
             hosted -> ProposalGroup.UPCOMING
             match.status == MatchStatus.ACCEPTED -> ProposalGroup.INTERESTED
             else -> ProposalGroup.WAITING
         }
 
-    /** Requested visits soonest expiry first, upcoming visits soonest first, the rest latest answer first. */
-    private fun compare(a: Match, b: Match, visits: Map<Long, VisitCardView>, hosted: Map<Long, CoBrokerageVisitSummary>): Int =
-        when (group(a, visits[a.id], hosted[a.id] != null)) {
+    /**
+     * Requested visits soonest expiry first, upcoming visits soonest first, the rest latest answer first. The offer
+     * picks a row's branch exactly as [group] does, so the ordering inside a group follows that group.
+     */
+    private fun compare(
+        a: Match,
+        b: Match,
+        visits: Map<Long, VisitCardView>,
+        hosted: Map<Long, CoBrokerageVisitSummary>,
+        offers: Map<Long, ReceivedOfferCardView>?,
+    ): Int =
+        when (group(a, visits[a.id], hosted[a.id] != null, offers?.get(a.id))) {
             ProposalGroup.REQUESTED -> compareNullable(visits[a.id]?.expiresAt, visits[b.id]?.expiresAt)
             ProposalGroup.UPCOMING -> compareNullable(upcomingAt(a.id, visits, hosted), upcomingAt(b.id, visits, hosted))
             else -> compareDescending(a.answeredAt?.time ?: a.proposedAt?.time, b.answeredAt?.time ?: b.proposedAt?.time)

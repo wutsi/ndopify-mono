@@ -17,6 +17,8 @@ import com.wutsi.ndopify.security.dto.CreateApiKeyResponse
 import com.wutsi.ndopify.security.dto.ExchangeApiKeyRequest
 import com.wutsi.ndopify.security.dto.SearchApiKeyResponse
 import com.wutsi.ndopify.security.dto.WhoAmIResponse
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 /** The JSON mapper the CLI shares: it ignores unknown fields and omits nulls, like the server's responses. */
 internal val jsonMapper = jacksonObjectMapper()
@@ -83,6 +85,29 @@ class ApiClient(private val serverUrl: String, private val transport: HttpTransp
 
     fun whoAmI(token: String): WhoAmIResponse =
         read(send(get("/v1/api-keys/me", bearer(token))), WhoAmIResponse::class.java)
+
+    /**
+     * One search of [path]: a GET carrying every filter pair, the page and the bearer token. The token travels in a
+     * header, never the URL; the filter names are [Entities]'s own.
+     */
+    fun search(token: String, path: String, filters: Map<String, List<String>>, limit: Int, offset: Int): String =
+        send(get("$path?${query(filters, limit, offset)}", bearer(token))).body
+
+    /** One record at [path]/[id], the id's path segment encoded. */
+    fun get(token: String, path: String, id: String): String =
+        send(get("$path/${encodePath(id)}", bearer(token))).body
+
+    private fun query(filters: Map<String, List<String>>, limit: Int, offset: Int): String {
+        val parts = mutableListOf<String>()
+        filters.forEach { (name, values) -> values.forEach { parts += "${encode(name)}=${encode(it)}" } }
+        parts += "limit=$limit"
+        parts += "offset=$offset"
+        return parts.joinToString("&")
+    }
+
+    private fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8)
+
+    private fun encodePath(id: String): String = encode(id).replace("+", "%20")
 
     private fun get(path: String, headers: Map<String, String> = emptyMap()): HttpRequest =
         HttpRequest(method = "GET", url = "$base$path", headers = headers + mapOf("Accept" to JSON))
