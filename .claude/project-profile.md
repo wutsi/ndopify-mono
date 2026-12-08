@@ -38,6 +38,7 @@ tracker:
     separator: ", "
     prefixes:
       ndopify-server: server
+      ndopify-cli: cli
       ndopify-partner-central: npc
       ndopify-esignature: esignature
       ndopify-web: web

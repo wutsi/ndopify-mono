@@ -1,0 +1,50 @@
+name: ndopify-cli-pr
+
+on:
+    pull_request:
+        paths:
+            - 'modules/ndopify-cli/**'
+            - '.github/workflows/ndopify-cli-pr.yml'
+            - '!modules/ndopify-cli/*.md'
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+            -   name: JDK
+                uses: actions/setup-java@v6
+                with:
+                    distribution: 'zulu'
+                    java-version: 25
+            -   name: Build
+                env:
+                    GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+                run: |
+                    mvn -q -s settings.xml --non-recursive install
+                    cd modules/ndopify-cli
+                    mvn -q -s ../../settings.xml verify
+            -   name: Test the installer
+                run: |
+                    cd modules/ndopify-cli
+                    mkdir -p target/dist
+                    cp target/ndopify.jar target/dist/ndopify.jar
+                    cp bin/ndopify target/dist/ndopify
+                    tar -czf target/ndopify-cli.tar.gz -C target/dist ndopify.jar ndopify
+                    prefix="$RUNNER_TEMP/ndopify-cli"
+                    NDOPIFY_CLI_URL="file://$PWD/target/ndopify-cli.tar.gz" NDOPIFY_PREFIX="$prefix" sh install.sh
+                    NDOPIFY_SERVER_URL=https://api.example.com "$prefix/bin/ndopify" | grep -q '"apiKeyConfigured":false'
+            -   name: Add coverage to PR
+                id: jacoco
+                uses: madrapps/jacoco-report@v1.8.0
+                with:
+                    paths: |
+                        ${{ github.workspace }}/modules/ndopify-cli/target/site/jacoco/jacoco.xml
+                    token: ${{ secrets.GITHUB_TOKEN }}
+                    min-coverage-overall: 90
+                    min-coverage-changed-files: 90
+            -   name: Upload JaCoCo Report
+                uses: actions/upload-artifact@v7
+                with:
+                    name: jacoco-report
+                    path: modules/ndopify-cli/target/site/jacoco/**/*
