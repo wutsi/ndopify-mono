@@ -507,7 +507,7 @@ class MandateTemplateTest {
         assertNull(box.selectFirst("[data-listing-text]"))
         assertNull(box.selectFirst(".mandate-panel__actions"))
         assertEquals(
-            "Aucune personne intéressée pour l'instant · Aucune visite",
+            "Aucune personne intéressée · Aucune visite",
             box.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
         assertNull(page.selectFirst("[data-mandate-visit-stats]")) // no duplicate visits line
@@ -726,6 +726,10 @@ class MandateTemplateTest {
         val section = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-proposals]")!!
 
         assertNotNull(section.selectFirst("[data-proposals-empty]"))
+        assertEquals(
+            "Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la recherche correspond.",
+            plain(section.selectFirst("[data-proposals-empty]")),
+        )
         assertNull(section.selectFirst("[data-proposals-list]"))
     }
 
@@ -2023,7 +2027,10 @@ class MandateTemplateTest {
         val page = render(APPROVED)
         val section = page.selectFirst("[data-matches-section]")!!
 
-        assertTrue(section.selectFirst("[data-match-empty]")!!.text().startsWith("Aucun de vos biens ne correspond"))
+        assertEquals(
+            "Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail.",
+            plain(section.selectFirst("[data-match-empty]")),
+        )
         assertNull(section.selectFirst("[data-match-list]"))
         assertNull(section.selectFirst("[data-match-dismissed]"))
         assertNull(section.ownerDocument()!!.selectFirst("[data-search-stats]"))
@@ -2421,13 +2428,24 @@ class MandateTemplateTest {
         val section = render(get("/mandates/201")).selectFirst("[data-documents]")!!
 
         val empty = section.selectFirst("[data-documents-empty]")!!
-        assertEquals("Aucun document pour ce mandat.", empty.selectFirst("p")?.text())
+        assertNull(empty.selectFirst("[data-documents-empty-state]"))
         assertTrue(empty.selectFirst("[data-documents-empty-hint]")!!.text().contains("bulletin de paie"))
         assertNull(section.selectFirst("[data-documents-list]"))
         assertEquals(
             "0 document sur 5. Identité et financement du client, jamais publiés.",
             section.selectFirst(".documents__intro")?.text()?.replace("\u00a0", " "),
         )
+    }
+
+    @Test
+    fun `documents - none on a read-only mandate shows the state sentence only`() {
+        doReturn(APPROVED.copy(status = MandateStatus.CLOSED)).whenever(mandateClient).get(201)
+        doReturn(emptyList<MandateDocument>()).whenever(documentClient).search(201)
+
+        val empty = render(get("/mandates/201")).selectFirst("[data-documents-empty]")!!
+
+        assertEquals("Aucun document pour ce mandat.", empty.selectFirst("[data-documents-empty-state]")?.text())
+        assertNull(empty.selectFirst("[data-documents-empty-hint]"))
     }
 
     @Test
@@ -2988,8 +3006,8 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("[data-offers-received-section]")!!
         assertEquals(
-            "Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand l'agent de l'acheteur la " +
-                "transmet.",
+            "Aucune offre à suivre : une offre apparaîtra ici dès que son acheteur la signe, pas quand l'agent de " +
+                "l'acheteur la transmet.",
             plain(section.selectFirst("[data-offers-received-empty]")),
         )
     }

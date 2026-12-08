@@ -93,8 +93,7 @@
                     <!-- EXTRACTED without a field (an older payload): no empty list. -->
                     <div class="hint" th:if="${reading.noData}" data-reading-empty>
                         <svg th:replace="~{fragments/icon :: info}"></svg>
-                        <p>Aucune donnée n'a été lue sur ce document. Vérifiez la pièce elle-même&nbsp;: elle reste
-                            consultable.</p>
+                        <p>Aucune donnée lue&nbsp;: vérifiez la pièce, qui reste consultable.</p>
                     </div>
 
                     <!-- FAILED: one instruction per problem code, in the server's order. -->

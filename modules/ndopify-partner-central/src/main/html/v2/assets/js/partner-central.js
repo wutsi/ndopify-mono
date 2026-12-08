@@ -4787,7 +4787,7 @@
                     : " L'offre acceptée garde sa trace, sans suite.";
             }
             empty.textContent = listingSide
-                ? "Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand l'agent de " +
+                ? "Aucune offre à suivre : une offre apparaîtra ici dès que son acheteur la signe, pas quand l'agent de " +
                     "l'acheteur la transmet."
                 : "Aucune offre à suivre : faites une offre à votre client, elle apparaîtra ici.";
             error.textContent = listingSide

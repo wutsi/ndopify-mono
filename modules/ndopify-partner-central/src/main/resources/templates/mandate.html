@@ -465,8 +465,7 @@
 
                     <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) && p.outcomes == null}"
                        data-proposals-empty>
-                        Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
-                        signées, il apparaît dans son <em>Suivi des biens</em>, d'où vous l'envoyez au client.
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la recherche correspond.
                     </p>
                 </section>
 
@@ -701,8 +700,7 @@
 
                         <p class="assignments__empty"
                            th:if="${#lists.isEmpty(ms.matches) && ms.outcomes == null}" data-match-empty>
-                            Aucun de vos biens ne correspond à cette recherche pour le moment. Dès qu'une de vos annonces
-                            publiées correspond, elle apparaît ici et vous êtes prévenu par e-mail.
+                            Aucun bien correspondant : une annonce publiée qui correspondra apparaîtra ici et vous recevrez un e-mail.
                         </p>
                         <p class="matches__dismissed" th:if="${ms.dismissed > 0}" data-match-dismissed
                            th:text="${ms.dismissed > 1} ? |${ms.dismissed} biens écartés : ils ne vous seront plus proposés pour ce mandat.| : '1 bien écarté : il ne vous sera plus proposé pour ce mandat.'">

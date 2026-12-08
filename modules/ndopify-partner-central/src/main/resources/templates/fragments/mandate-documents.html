@@ -73,7 +73,7 @@
 
     <div class="assignments__empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
          data-documents-empty>
-        <p>Aucun document pour ce mandat.</p>
+        <p th:unless="${section.writable}" data-documents-empty-state>Aucun document pour ce mandat.</p>
         <p th:if="${section.writable}" th:text="${section.emptyHint}" data-documents-empty-hint>Ajoutez la pièce
             d'identité du vendeur.</p>
     </div>

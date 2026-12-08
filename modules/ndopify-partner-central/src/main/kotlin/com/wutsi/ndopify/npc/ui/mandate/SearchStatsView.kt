@@ -40,7 +40,7 @@ data class SearchStatsView(
     val url: String get() = "/mandates/$mandateId#matches-title"
 
     companion object {
-        const val EMPTY = "Aucun bien correspondant pour l'instant"
+        const val EMPTY = "Aucun bien correspondant"
 
         /** The home card: null when the stats can't be read, so the line is left out. */
         fun of(mandate: Mandate, stats: MandateStats?): SearchStatsView? = stats?.let {
