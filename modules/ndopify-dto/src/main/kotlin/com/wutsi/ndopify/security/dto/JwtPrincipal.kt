@@ -10,6 +10,10 @@ open class JwtPrincipal(private val jwt: DecodedJWT) : Principal {
         const val CLAIM_PARTY_ID = "partyId"
         const val CLAIM_APPLICATION = "application"
         const val CLAIM_ROLE = "role"
+
+        // Only a token minted from an API key carries them: a normal token carries neither.
+        const val CLAIM_SCOPE = "scope"
+        const val CLAIM_API_KEY_ID = "apiKeyId"
     }
 
     override fun getName(): String? {
@@ -39,5 +43,15 @@ open class JwtPrincipal(private val jwt: DecodedJWT) : Principal {
 
     fun getRoles(): Array<String> {
         return jwt.getClaim(CLAIM_ROLE).asArray(String::class.java)
+    }
+
+    /** The read-only scope of a token minted from an API key; null for a normal token. */
+    fun getScope(): String? {
+        return jwt.getClaim(CLAIM_SCOPE).asString()
+    }
+
+    /** The id of the API key a token was minted from; null for a normal token. */
+    fun getApiKeyId(): Long? {
+        return jwt.getClaim(CLAIM_API_KEY_ID).asLong()
     }
 }
