@@ -17,14 +17,16 @@
 <!--
     Screen 1 — the search mandate's Suivi des correspondances (PRD-001 §5.10 and §6; story #557, renamed by #597). The page has one section:
     the match cards grouped by what the agent does next, in this order: Nouveaux · Retenus, À confirmer, À faire,
-    En attente, Sous offre. #630 removes #557's summary line: each group heading carries its own count. Each accepted
-    match keeps one primary state, its visit line and its offer line: the offer
+    En attente, Sous offre. #630 removes #557's summary line: a group heading carries its count only when it holds more
+    than one card. Each accepted
+    match keeps one primary state, its sent/interest line directly under the title, its visit line and its offer
+    line: the offer
     number (linked to its page), the offer's compact price, the relevant date and the status badge. A match with no
     offer reads "Aucune offre" and "Faire une offre"; an open offer hides the action; a closed re-offerable offer
     shows it again; an accepted or competing-closed offer shows none. #630: the visit and the offer share one fragment
     layout (column 1: icon + linked title + badge — the visit's date and hour, the offer's number — then the hint line;
-    a filled fragment's one secondary CTA sits on its own row under the body below 640 px, right-aligned, and in the
-    right-hand column from 640 px, while an empty state keeps its message and CTA on one row at every width); an
+    every fragment's one secondary CTA sits on its own row under the body below 640 px, right-aligned, and in the
+    right-hand column from 640 px); an
     accepted match with no visit shows the unlinked « Aucune visite » scheduling state only on a bookable mandate (not
     under offer). The separate Offres thread is
     gone from this search page (a listing mandate keeps its Offres reçues). The anchor stays matches-title for
@@ -102,12 +104,13 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <h3 class="home-offers__title">À confirmer</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 1 chambre<span class="visually-hidden">, annonce n° 2975</span></a></h4>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
@@ -145,6 +148,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -174,6 +178,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span class="visually-hidden">, annonce n° 2985</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -204,6 +209,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -231,13 +237,14 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <h3 class="home-offers__title">En attente</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2990">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 2990</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -266,12 +273,13 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <h3 class="home-offers__title">Sous offre</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
@@ -345,12 +353,13 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <h3 class="home-offers__title">À confirmer</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975-under-offer">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 1 chambre<span class="visually-hidden">, annonce n° 2975</span></a></h4>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
@@ -388,6 +397,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -406,6 +416,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span class="visually-hidden">, annonce n° 2985</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -424,6 +435,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
                                 <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
@@ -439,13 +451,14 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <h3 class="home-offers__title">En attente</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2990-under-offer">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 2990</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -463,12 +476,13 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <h3 class="home-offers__title">Sous offre</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050-under-offer">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
@@ -599,6 +613,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -617,6 +632,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span class="visually-hidden">, annonce n° 2985</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -636,6 +652,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
                                 <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
@@ -659,6 +676,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 1 chambre<span class="visually-hidden">, annonce n° 2975</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -677,6 +695,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 2990</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -694,13 +713,14 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <h3 class="home-offers__title">Sous offre</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050-visits-unavailable">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
                                 <div class="match__offer match-fragment" data-match-offer>
@@ -770,12 +790,13 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <h3 class="home-offers__title">À confirmer</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975-offers-unavailable">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 1 chambre<span class="visually-hidden">, annonce n° 2975</span></a></h4>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
@@ -803,6 +824,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement meublé 2 chambres<span class="visually-hidden">, annonce n° 3012</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -822,6 +844,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Studio<span class="visually-hidden">, annonce n° 2985</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -841,6 +864,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3021</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -860,6 +884,7 @@
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=published">Appartement 2 chambres<span class="visually-hidden">, annonce n° 2990</span></a></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Intéressé le 9 déc. 2026</p>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
@@ -878,12 +903,13 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <h3 class="home-offers__title">En attente</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050-offers-unavailable">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
                                 </div>
+                                <p class="offer-row__answer" data-match-status>Envoyé le 28 oct. 2026</p>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
                                 <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">

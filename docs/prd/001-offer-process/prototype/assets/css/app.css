@@ -1333,11 +1333,10 @@ dl.review.signature {
    linked title — a visit's date and hour, an offer's number, at the hint step — and the status badge, on one nowrap
    row) and line 2 (the additional information at the hint size: a visit's medium with its type icon, then its
    countdown; an offer's price and date); column 2 holds at most one CTA, the shipped light-blue secondary button.
-   Below 640 px a filled fragment is one column — the body on row 1, the CTA on its own row 2, right-aligned at its
-   natural compact width; from 640 px the CTA returns to the right-hand column beside the body. An empty state
-   (`--empty`: no visit, no offer) stays one row at every width: its body-size message on the left, the CTA in the
-   right-hand cell. The visit's scheduling state uses the same columns, its title unlinked and no badge. No new colour,
-   size, radius or spacing value. */
+   Below 640 px every fragment — filled or empty — is one column: the body on row 1, the CTA on its own row 2,
+   right-aligned at its natural compact width; from 640 px the CTA returns to the right-hand column beside the body.
+   The visit's scheduling state uses the same columns, its title unlinked and no badge; an empty state's message is
+   body size at weight 400. No new colour, size, radius or spacing value. */
 .match-fragment {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1422,26 +1421,13 @@ a.match-fragment__title {
     }
 }
 
-/* #630: an empty state never drops its CTA under the message — one row at every width, the body-size message on the
-   left and the compact CTA in the right-hand cell, right-aligned at its natural width. */
-.match-fragment--empty {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--space-3);
-}
-
+/* #630: the empty state keeps the same breakpoint as a filled fragment; only its message is body size at weight 400
+   rather than the bold hint-step title. */
 .match-fragment--empty .match-fragment__title {
     font: 400 var(--step-body) / 1.3 var(--font-body);
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
-}
-
-.match-fragment--empty .match-fragment__cta {
-    grid-column: 2;
-    grid-row: 1;
-    align-self: center;
-    justify-self: end;
 }
 
 /* The refused/dismissed counts under the groups (the shipped .match__outcomes / .matches__dismissed lines). */

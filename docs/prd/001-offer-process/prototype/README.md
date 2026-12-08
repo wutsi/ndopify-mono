@@ -1984,18 +1984,18 @@ card, one shared layout for each:
 - **One layout (AC-1).** Both fragments are `.match-fragment`: column 1 holds line 1 (the decorative icon, the
   linked title — a visit's date and hour, an offer's number, at the hint step — then the status badge, on one nowrap
   row) and line 2 (the additional information at the hint size, its inherited top margin removed); the one CTA is the
-  shipped `btn--secondary btn--compact`. Below 640 px a filled fragment is one column — the body on row 1, the CTA on
-  its own row 2, right-aligned at its natural compact width (never full width); from 640 px the CTA returns to the
-  right-hand column beside the body. An empty state (no visit, no offer) stays one row at every width: its body-size,
-  regular-weight message on the left and the compact CTA in the right-hand cell. No new colour, size, radius or
-  spacing value.
+  shipped `btn--secondary btn--compact`. Below 640 px every fragment, filled or empty, is one column — the body on
+  row 1, the CTA on its own row 2, right-aligned at its natural compact width (never full width); from 640 px the CTA
+  returns to the right-hand column beside the body. An empty state's message is body size at weight 400. No new
+  colour, size, radius or spacing value.
 - **The counts (AC-9).** #630 removes #557's summary line (`p.section-intro[data-match-summary]`) from every search
-  state; each group heading carries its own count, the number of cards rendered in that state: in `tracking` and
-  `under-offer` *Nouveaux · Retenus (2)*, *À confirmer (1)*, *À faire (3)*, *En attente (1)*, *Sous offre (1)*; in
-  `visits-unavailable` *Nouveaux · Retenus (2)*, *À faire (3)*, *En attente (2)*, *Sous offre (1)*; in
-  `offers-unavailable` *Nouveaux · Retenus (2)*, *À confirmer (1)*, *À faire (4)*, *En attente (1)*. The listing
-  headings already carried counts and were checked against their cards in every state; `.section-intro` stays in
-  `app.css` for the hub's intro.
+  state; a group heading shows its count only when the group holds more than one card, the number of cards rendered
+  in that state: in `tracking` and `under-offer` *Nouveaux · Retenus (2)* and *À faire (3)*, the singles *À confirmer*,
+  *En attente* and *Sous offre* bare; in `visits-unavailable` *Nouveaux · Retenus (2)*, *À faire (3)* and
+  *En attente (2)*, *Sous offre* bare; in `offers-unavailable` *Nouveaux · Retenus (2)* and *À faire (4)*, *À confirmer*
+  and *En attente* bare. The listing follows the same rule (*À faire (2)*, *Intéressés (2)*, *En attente (2)*,
+  *Intéressés (6)* and *Intéressés (4)* stay counted; the singles are bare); every heading was checked against its
+  cards in every state. `.section-intro` stays in `app.css` for the hub's intro.
 - **The visit fragment.** Line 1 is the calendar icon and the visit's date and hour as the linked title (the link
   still opens the visit page), then the visit's badge (`À confirmer` warning, `Confirmée` success, plus `En cours`,
   `Terminée`, `Annulée`, `Expirée` and `Absence` from `VisitRules`); line 2 is the medium with its type icon — a house
@@ -2004,17 +2004,18 @@ card, one shared layout for each:
   confirmed visit has no CTA — the title opens it, and the old « Voir la visite » button is gone. The visit badge is
   the hint step with its inline padding at `--space-2`, and the head never wraps. An accepted search
   match with no visit shows the scheduling state only when the mandate can book (APPROVED; `MandateVisitController`
-  refuses the other statuses, under offer included): one row at every width, the calendar icon and the unlinked
+  refuses the other statuses, under offer included): the same breakpoint, the calendar icon and the unlinked
   « Aucune visite » message (body size, weight 400), no badge and no line 2, CTA « Planifier une visite » in the
-  right-hand cell (the #509 entry point). On a listing card with no visit, and on a search that cannot book, no visit
-  fragment renders at all.
+  right-hand cell from 640 px and on its own row below it (the #509 entry point). On a listing card with no visit, and
+  on a search that cannot book, no visit fragment renders at all.
 - **The offer fragment.** The title is the linked offer number with its badge; line 2 is the compact price and the
   always-rendered date. The badge keeps `OfferRules`' tones; in particular the draft now reads the rule's neutral
   `Brouillon` instead of the earlier info tone. The one CTA is the next action: « Faire une offre » on a closed,
   re-offerable offer or on an interested match with no offer (A, and only while the mandate can offer); « Ouvrir et
   transmettre » on B's `WITH_AGENT` offer; an open, accepted or refused offer has none. The empty state keeps the same
-  one-row layout at every width: the offer icon and « Aucune offre » (body size, weight 400) on the left, the CTA for
-  A when he can offer in the right-hand cell, the message only for B.
+  breakpoint: the offer icon and « Aucune offre » (body size, weight 400) on the left; below 640 px the CTA for A
+  (when he can offer) is on its own row 2, right-aligned, and from 640 px it sits in the right-hand cell; the message
+  only for B.
 - **Only when interested (AC-7).** The fragments render when the search `match.accepted` / the listing match is
   `ACCEPTED`; a `PROPOSED` (sent, unanswered) client card shows neither (the new *Yannick Fotso* sample), and a
   non-accepted search card (Nouveaux · Retenus) shows neither. A failed offers read shows no empty fragment and a
@@ -2023,24 +2024,27 @@ card, one shared layout for each:
   (production's `match.visit == null` / `row.visit == null && row.hostedVisit == null` condition); the prototype
   removes the stale *Intéressé* tag from the confirmed-visit cards.
 - **The meta line.** The listing card's `p.offer-row__answer` (`ProposalRow.sent`: « Envoyé le … » for a sent,
-  unanswered client, « Intéressé le … » for an interested one) now sits directly under the card header (after the
-  co-brokerage block when present), above the visit and offer fragments, so the two fragments stay adjacent in every
-  state. The search prototype carries no `[data-match-status]` sample; production's sent line already sits above them.
+  unanswered client, « Intéressé le … » for an interested one) and the search card's `[data-match-status]` line now
+  sit directly under the card header (the `h4` and its status tag), before the co-brokerage block, the facts/context
+  lines and the fragments, on both pages. The search sample uses the listing's sample dates: « Envoyé le 28 oct.
+  2026 » on the two visit cards, « Intéressé le 9 déc. 2026 » on the others; the unsent Nouveaux · Retenus cards carry
+  no line.
 - **Out of scope.** The hosted visit keeps its `visit-detail--hosted` block in production (not sampled, as #596's
   note records); the card grouping, the headers, the send / resend / dismiss actions and the object pages are
   unchanged.
 
-**#630 states.** `mandate-search.html`: `tracking` (the five group headings with their counts, requested visit with
-its countdown, the bookable mandate's scheduling state, draft, re-offerable refused offer, empty offer, with-owner
-and accepted offers, the non-accepted cards without fragments), `under-offer` (no offer fragment offers a CTA, and
-no scheduling fragment: the mandate cannot book), `visits-unavailable` (no visit block, the offer fragments only),
-`offers-unavailable` (the visit fragments and the bookable mandate's scheduling state, no offer fragment), and the
-unchanged `empty`, `unavailable`, `unsigned` and `closed*`. `mandate-listing.html`: `published` (requested and
+**#630 states.** `mandate-search.html`: `tracking` (the five group headings, counted where over one, requested visit
+with its countdown, the bookable mandate's scheduling state, draft, re-offerable refused offer, empty offer,
+with-owner and accepted offers, the non-accepted cards without fragments), `under-offer` (no offer fragment offers a
+CTA, and no scheduling fragment: the mandate cannot book), `visits-unavailable` (no visit block, the offer fragments
+only), `offers-unavailable` (the visit fragments and the bookable mandate's scheduling state, no offer fragment), and
+the unchanged `empty`, `unavailable`, `unsigned` and `closed*`. `mandate-listing.html`: `published` (requested and
 confirmed visits, the empty offer for the interested clients with none, `WITH_AGENT`, with-owner, refused and
 accepted offers, the `PROPOSED` card without fragments; the listing never shows the scheduling state),
 `offers-unavailable` (cards and visits, no offer fragment), `visits-unavailable` (no visit block, the empty offer
 fragments for the interested), `under-offer`, `fall-through`, and the unchanged `closed*` (offer rows only). No
-search state has the summary line; every group heading on both pages carries the count of its own cards. No state is
+search state has the summary line; a group heading on either page carries a count only when it holds more than one
+card. No state is
 added; the default of each page is the complete no-JavaScript render and `?state=` reveals a pre-rendered one.
 
 **#630 journey and risk (UX-1, UX-2).** The flow and audience are #557's and #596's: A follows the properties his
@@ -2051,8 +2055,8 @@ and the one CTA is always the next move. The risk points answered: a view CTA co
 the only booking entry point lost (kept as the scheduling state where the mandate can book, hidden where it cannot);
 B asked to offer (the empty state has no CTA for B); a refused/expired offer losing its re-offer action (kept on the
 closed re-offerable fragment); a failed read looking like an empty state (no empty fragment on `offers-unavailable`);
-the CTA colliding with a long title on a phone (below 640 px a filled fragment puts it on its own row under the body,
-right-aligned; from 640 px it keeps the right-hand column; an empty state stays one row at every width); a long date
+the CTA colliding with a long title on a phone (below 640 px every fragment, empty included, puts the CTA on its own
+row under the body, right-aligned; from 640 px it keeps the right-hand column); a long date
 or offer title and its badge wrapping (the head is nowrap; at 390 px the longest filled titles ellipsize, the badge
 never does). The states the flow implies are the default, the two failed
 reads, the under-offer, fall-through and closed pages, 390 / 768 / 1440 px and the no-JavaScript render; the page is
@@ -2066,9 +2070,10 @@ built from the `.card` / `.match-card` / `.offer-row__*` card, `.status-tag` (`-
 `--color-surface-alt`, `--color-border`, `--color-info-fg`, `--step-body` (the empty message at weight 400),
 `--step-hint` (the title and the badge; the badge's inline padding at `--space-2`), `--space-1…3` and `--target`.
 The head is `nowrap` and the title ellipsizes; the facts line resets its inherited top margin. Line 2's medium icon
-reuses `.match-fragment__icon` and the shipped `.icon` (a `vertical-align` alignment, no new value). A filled fragment
-is one column below 640 px (the CTA on its own row, right-aligned) and two columns from 640 px; the `--empty`
-modifier keeps two columns at every width. No container query; the old `.match-card` container query, the full-width
+reuses `.match-fragment__icon` and the shipped `.icon` (a `vertical-align` alignment, no new value). Every fragment,
+filled or empty, is one column below 640 px (the CTA on its own row, right-aligned) and two columns from 640 px; the
+`--empty` modifier only sets the message to body size at weight 400. No container query; the old `.match-card`
+container query, the full-width
 phone rule, and the `.visit-detail__when/__timer/__cta`, `.visit-detail--match` grid and
 `.match__offer-box/__line/__none/__new` rules are removed. The markup keeps the
 production hooks (`data-match-offer*`, `data-visit-*`, `data-match-schedule*`). No `DESIGN.md` change: AC-8's pattern
@@ -2081,16 +2086,16 @@ from this delta. Screenshots at 390, 768 and 1440 px with the cached Playwright 
 pages, plus the search `under-offer` and `offers-unavailable` and the listing `offers-unavailable` and
 `visits-unavailable` at 390 px (the first passes also covered the other failed reads and the listing's
 `fall-through`). The shared layout is visibly the same on the two pages; the search page now opens on its first group
-heading and its count, with no summary line, and every heading on both pages matches the cards rendered under it; at
-390 px a filled fragment is one column,
-the CTA on its own row under the body, right-aligned at its natural width, and an empty state is one row (message
-left, CTA right); the date or offer title and the badge sit on one line, and at 390 px the longest filled rows (the
+heading and its count, with no summary line, and every heading's count (shown only when over one) matches the cards
+rendered under it; at
+390 px every fragment, filled or empty, is one column, with the CTA on its own row under the body, right-aligned at
+its natural width; the date or offer title and the badge sit on one line, and at 390 px the longest filled rows (the
 visit date + « À confirmer », the offer number + « Attente du propriétaire ») exceed the 275 px head, so the title
-ellipsizes while the badge stays whole; there is no horizontal scroll. On the listing, the sent/interest meta line
-now sits directly under the header, above the visit and offer fragments. At 768 and 1440 px the CTA returns to the
-right-hand column beside the body. The `under-offer` search sample has no scheduling fragment; `tracking` and
-`offers-unavailable` keep it. No fragment carries a « Voir … » CTA — the title is the link. The reviewer should still
-glance at a device emulator and with JavaScript off.
+ellipsizes while the badge stays whole; there is no horizontal scroll. On both pages, the sent/interest meta line now
+sits directly under the card header, above the co-brokerage block, the facts/context lines and the fragments. At 768
+and 1440 px the CTA returns to the right-hand column beside the body. The `under-offer` search sample has no
+scheduling fragment; `tracking` and `offers-unavailable` keep it. No fragment carries a « Voir … » CTA — the title is
+the link. The reviewer should still glance at a device emulator and with JavaScript off.
 
 **#630 assumptions.** (1) The sample keeps #557's and #596's mandates and cast; #630 adds *Yannick Fotso* as the
 `PROPOSED`/unanswered client (AC-7) in *En attente*, which makes the published group *En attente (2)*. (2) The
@@ -2111,7 +2116,7 @@ failed-read states keep their own card sets. (9) No production template, test, s
 fragment's 275 px head for the longest samples (the visit date + « À confirmer », the offer number + « Attente du
 propriétaire »): the title is nowrap and ellipsizes, the full text stays in the link's accessible name and the badge
 is never truncated; no smaller DESIGN.md type step exists, so the ellipsis is the documented fallback. The empty
-states fit one row at that width.
+states follow the same breakpoint (their CTA on its own row below 640 px).
 
 ---
 
@@ -2183,7 +2188,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 
 | # | Screen | File | States (`?state=`) | Story |
 |---|---|---|---|---|
-| 1 | Search mandate — Suivi des correspondances (A) | `mandate-search.html` | `tracking` (default; the five groups *Nouveaux · Retenus · À confirmer · À faire · En attente · Sous offre*, each heading with its count, the visit and offer fragments), `under-offer`, `empty`, `unavailable`, `visits-unavailable`, `offers-unavailable`, `unsigned` | **#557 · #597 · #630** |
+| 1 | Search mandate — Suivi des correspondances (A) | `mandate-search.html` | `tracking` (default; the five groups *Nouveaux · Retenus · À confirmer · À faire · En attente · Sous offre*, each heading with its count when over one, the visit and offer fragments), `under-offer`, `empty`, `unavailable`, `visits-unavailable`, `offers-unavailable`, `unsigned` | **#557 · #597 · #630** |
 |   |   |   | `under-offer` (the accepted offer's card in *Sous offre*, the other offers closed by the acceptance, no *Faire une offre*) | **#516 · #557** |
 |   |   |   | `closed` (names its offer, its price and both approval dates), `closed-sale`, `closed-legacy` (no offer line), `closed-offer-unavailable` (offer read failed) | **#520** |
 | 2 | Match card — Offre (A) | `mandate-search.html#matches-title` | on `offers`: accepted + draft (`#match-9008`), accepted + no offer (`#match-9011`), non-accepted + no action (`#match-9014`); on `offers-deleted` / `empty`: accepted + no offer, action back | **#514** |
@@ -2198,7 +2203,7 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 |   |   |   | `sans-suite` (the result, with its *Précisions*), `sans-suite-form`, `sans-suite-form-sale` (the confirmation), `sans-suite-form-error`, `sans-suite-form-too-long` (validation), `sans-suite-busy`, `sans-suite-busy-sale` (busy POST); the *Déclarer Sans suite* action on `accepted` / `accepted-sale` | **#519** |
 |   |   |   | `withdraw-form-own`, `empty`, `denied` | later |
 |   |   |   | `close-confirm`, `close-confirm-sale`, `close-busy`, `close-busy-sale`, `closed`, `closed-sale`; flashes `close-changed`, `close-not-accepted`, `close-not-under-offer`; the close actions on `accepted` / `accepted-sale` | **#520** |
-| 5 | Listing mandate — Suivi des correspondances (B) | `mandate-listing.html` | `published` (default; the six groups *À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre*, each heading with its count; every interested client carries its newest offer or the empty offer fragment, an offer waiting for B sits in *À faire* with *Ouvrir et transmettre*, the own-inventory card too, and a sent, unanswered client shows neither fragment), `empty` (sent to no client yet), `offers-unavailable` (cards without offer fragments, never *Aucune offre*), `visits-unavailable` (cards without visit blocks) | **#596 · #597 · #630** |
+| 5 | Listing mandate — Suivi des correspondances (B) | `mandate-listing.html` | `published` (default; the six groups *À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre*, each heading with its count when over one; every interested client carries its newest offer or the empty offer fragment, an offer waiting for B sits in *À faire* with *Ouvrir et transmettre*, the own-inventory card too, and a sent, unanswered client shows neither fragment), `empty` (sent to no client yet), `offers-unavailable` (cards without offer fragments, never *Aucune offre*), `visits-unavailable` (cards without visit blocks) | **#596 · #597 · #630** |
 |   |   |   | `under-offer` (the accepted offer's card in *Sous offre*, the competing offer closed by the acceptance in *Intéressés*), `fall-through` (active again; the ended offer on its card) | **#516 · #519 · #596** |
 |   |   |   | `closed` (the panel names and links the deal's offer, then the slim list of the mandate's offers, newest first), `closed-sale`, `closed-empty` (a legacy close, no offer), `closed-offers-unavailable` (the list unavailable, the panel kept) | **#520 · #596** |
 | 6 | Offer page — B | `offer-b.html` | `with-owner` (default; #592: the signature transmitted it, no *Transmettre*), `approved`, `refused`, `closed-by-acceptance`, `forward-error`; `to-send`, `to-send-sale`, `to-send-own` (the fallback, one transmission, no owner deadline; own inventory on `to-send-own`); `denied` (a buyer-signed offer A has not sent, 403), `unknown`, `unavailable` | **#516 · #552 · #592** |

@@ -17,15 +17,15 @@
 <!--
     Screen 5 — the listing mandate's Suivi des correspondances (PRD-001 §5.10 and §6; story #596, renamed by #597). One section, grouped by
     whose turn it is: À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre, each heading
-    carrying its count. Each card carries the client's whole deal: the sent/interest meta line directly under the
-    header (and the co-brokerage block when present), then the visit it asked for and the newest received offer
-    (number linked to its page, compact price, relevant date, B's badge). An
+    carrying its count only when over one. Each card carries the client's whole deal: the sent/interest meta line
+    directly under the header, then the co-brokerage block when present, then the visit it asked for and the newest
+    received offer (number linked to its page, compact price, relevant date, B's badge). An
     offer waiting for B (WITH_AGENT) sits in À faire and carries Ouvrir et transmettre on its offer line; the page-level
     "Une offre attend votre transmission" / "Une offre attend la réponse du propriétaire" panels and the separate
     Offres reçues thread are gone. #630: the visit and the offer share one fragment layout (column 1: icon + linked
-    title + badge — the visit's date and hour, the offer's number — then the hint line; a filled fragment's one
+    title + badge — the visit's date and hour, the offer's number — then the hint line; every fragment's one
     secondary CTA sits on its own row under the body below 640 px, right-aligned, and in the right-hand column from
-    640 px, while an empty state keeps its message and CTA on one row at every width); an interested
+    640 px); an interested
     client with no offer shows the empty offer fragment (message only
     on B's side), a sent, unanswered client shows neither fragment, and a card with no visit has no visit fragment (B
     cannot book). The own-inventory card (A is also B) carries the same action. A co-brokered client
@@ -76,7 +76,7 @@
                     <h2 id="proposals-title">Suivi des correspondances</h2>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <h3 class="home-offers__title">À confirmer</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9107">
                                 <div class="offer-row__head">
@@ -109,7 +109,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Visites à venir (1)</h3>
+                        <h3 class="home-offers__title">Visites à venir</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9108">
                                 <div class="offer-row__head">
@@ -170,11 +170,11 @@
                                     <h4 class="offer-row__title">Georges Nkoulou</h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="match__offer match-fragment" data-match-offer>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-head>
@@ -223,11 +223,11 @@
                                     <h4 class="offer-row__title"><span>Client d'un autre agent</span></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-none>
@@ -280,7 +280,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <h3 class="home-offers__title">Sous offre</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9106">
                                 <div class="offer-row__head">
@@ -355,7 +355,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer (1)</h3>
+                        <h3 class="home-offers__title">À confirmer</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9107-offers-unavailable">
                                 <div class="offer-row__head">
@@ -380,7 +380,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Visites à venir (1)</h3>
+                        <h3 class="home-offers__title">Visites à venir</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9108-offers-unavailable">
                                 <div class="offer-row__head">
@@ -418,11 +418,11 @@
                                     <h4 class="offer-row__title">Georges Nkoulou</h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="agent-card">
                                     <span class="agent-card__avatar" aria-hidden="true">SK</span>
                                     <span class="agent-card__name">Serge Kamdem</span>
@@ -444,11 +444,11 @@
                                     <h4 class="offer-row__title"><span>Client d'un autre agent</span></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="agent-card">
                                     <span class="agent-card__avatar" aria-hidden="true">CM</span>
                                     <span class="agent-card__name">Clarisse Mbarga</span>
@@ -528,11 +528,11 @@
                                     <h4 class="offer-row__title">Georges Nkoulou</h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="match__offer match-fragment" data-match-offer>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-head>
@@ -581,11 +581,11 @@
                                     <h4 class="offer-row__title"><span>Client d'un autre agent</span></h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-none>
@@ -637,7 +637,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <h3 class="home-offers__title">En attente</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9105-visits-unavailable">
                                 <div class="offer-row__head">
@@ -660,7 +660,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <h3 class="home-offers__title">Sous offre</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9106-visits-unavailable">
                                 <div class="offer-row__head">
@@ -716,7 +716,7 @@
                     <h2 id="proposals-under-offer-title">Suivi des correspondances</h2>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre (1)</h3>
+                        <h3 class="home-offers__title">Sous offre</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9008-under-offer">
                                 <div class="offer-row__head">
@@ -739,18 +739,18 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Intéressés (1)</h3>
+                        <h3 class="home-offers__title">Intéressés</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9102-under-offer">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title">Georges Nkoulou</h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="match__offer match-fragment" data-match-offer>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-head>
@@ -819,11 +819,11 @@
                                     <h4 class="offer-row__title">Georges Nkoulou</h4>
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
+                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="co-brokerage-highlight">
                                     <span class="co-brokerage-highlight__label">Votre co-courtage :</span>
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
-                                <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
                                 <div class="match__offer match-fragment" data-match-offer>
                                     <div class="match-fragment__body">
                                         <p class="match-fragment__head" data-match-offer-head>
