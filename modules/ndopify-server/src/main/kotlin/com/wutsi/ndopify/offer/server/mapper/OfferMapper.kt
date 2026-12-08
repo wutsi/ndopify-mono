@@ -27,7 +27,8 @@ import java.util.Date
  * picks them). A document is only ever projected as its type, title and extracted figures ([toOfferDocument]), never
  * a page, a path, a storage URL nor its raw data. The content hash is mapped for the e-signature link's read of either
  * side, the buyer and the owner (the caller passes it); a signature's evidence (IP address, user agent, salt, e-mail) is
- * never mapped.
+ * never mapped. The parties (the seller's name and both agents' ids) are mapped only when the caller passes them —
+ * the offer's agent-side read; the e-signature link reads pass nothing and keep the defaults.
  *
  * Every read maps the status the offer has now ([OfferStatuses.status]): a late offer reads `EXPIRED` for its agent,
  * its thread and its buyer alike, before the expiry job closes it.
@@ -42,6 +43,9 @@ class OfferMapper(
         documents: List<OfferDocument>,
         withDocumentIds: Boolean,
         customerName: String = "",
+        sellerName: String = "",
+        sellerAgentId: Long = -1,
+        buyerAgentId: Long = -1,
         signatures: List<OfferSignature> = emptyList(),
         contentHash: String? = null,
         callerRole: OfferSignatureRole = OfferSignatureRole.UNKNOWN,
@@ -65,6 +69,9 @@ class OfferMapper(
             documentIds = if (withDocumentIds) entity.documentIds else emptyList(),
             documents = documents,
             customerName = customerName,
+            sellerName = sellerName,
+            sellerAgentId = sellerAgentId,
+            buyerAgentId = buyerAgentId,
             sentAt = entity.sentAt,
             deadline = entity.deadline,
             ownerDeadline = entity.ownerDeadline,

@@ -128,6 +128,22 @@ class OfferMapperTest {
     }
 
     @Test
+    fun `toOffer maps the parties on the offer`() {
+        val offer = mapper.toOffer(
+            entity(),
+            emptyList(),
+            withDocumentIds = true,
+            sellerName = "Synthetic Owner",
+            sellerAgentId = 30,
+            buyerAgentId = 20,
+        )
+
+        assertEquals("Synthetic Owner", offer.sellerName)
+        assertEquals(30, offer.sellerAgentId)
+        assertEquals(20, offer.buyerAgentId)
+    }
+
+    @Test
     fun `toOffer puts the earnest money in NONE`() {
         val sale = entity().copy(
             listing = ListingEntity(id = 3L, listingType = ListingType.SALE),

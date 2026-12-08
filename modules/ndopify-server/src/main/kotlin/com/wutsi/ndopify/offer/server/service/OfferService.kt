@@ -272,6 +272,11 @@ class OfferService(
             documents = documents(offer, mandate),
             withDocumentIds = reader == OfferReadRole.SEARCH_AGENT,
             customerName = customerName(mandate),
+            // #629: the parties travel with the agent-side read only (search agent, listing agent or admin) —
+            // never the e-signature link reads (OfferAnswerService), which keep today's data.
+            sellerName = customerName(offer.listing.mandate),
+            sellerAgentId = offer.listing.agent.id ?: -1,
+            buyerAgentId = offer.mandate.agentId ?: -1,
             signatures = signatures(offer),
         )
     }
