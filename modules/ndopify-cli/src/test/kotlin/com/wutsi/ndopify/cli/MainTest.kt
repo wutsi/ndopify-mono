@@ -769,6 +769,87 @@ class MainTest {
         assertFalse(err.contains(secret))
     }
 
+    // ---- help ----
+
+    @Test
+    fun `help - --help prints the top-level help on an unconfigured machine`() {
+        val (code, out, err) = run(args = arrayOf("--help"), environment = emptyMap())
+
+        assertEquals(0, code)
+        assertTrue(out.startsWith("ndopify"))
+        assertTrue(out.contains("ndopify search"))
+        assertEquals("", err)
+    }
+
+    @Test
+    fun `help - each command's --help prints its own help, never an error and never a prompt`() {
+        val commands = listOf(
+            arrayOf("whoami", "--help"),
+            arrayOf("key", "mint", "--help"),
+            arrayOf("key", "list", "--help"),
+            arrayOf("key", "revoke", "--help"),
+            arrayOf("search", "--help"),
+            arrayOf("get", "--help"),
+            arrayOf("skill", "install", "--help"),
+            arrayOf("key", "--help"),
+            arrayOf("skill", "--help"),
+        )
+
+        commands.forEach { args ->
+            val (code, out, err) = run(
+                args = args,
+                environment = emptyMap(),
+                passwords = PasswordReader { error("help must not prompt for a password") },
+            )
+
+            assertEquals(0, code, "exit code for ${args.toList()}")
+            assertTrue(out.contains("Usage:"), "usage for ${args.toList()}")
+            assertTrue(out.contains("Example:"), "example for ${args.toList()}")
+            assertEquals("", err, "stderr for ${args.toList()}")
+        }
+    }
+
+    @Test
+    fun `help - --help wins over a usage error`() {
+        listOf(
+            arrayOf("search", "--help"),
+            arrayOf("search", "mandates", "--help"),
+            arrayOf("get", "--help"),
+            arrayOf("key", "mint", "--help"),
+            arrayOf("--pretty", "--help"),
+        ).forEach { args ->
+            val (code, out, err) = run(args = args, environment = emptyMap())
+
+            assertEquals(0, code, "exit code for ${args.toList()}")
+            assertTrue(out.contains("Usage:"), "usage for ${args.toList()}")
+            assertEquals("", err, "stderr for ${args.toList()}")
+        }
+    }
+
+    @Test
+    fun `help - an unknown command with --help prints the top-level help`() {
+        val (code, out, err) = run(args = arrayOf("bogus", "--help"), environment = emptyMap())
+
+        assertEquals(0, code)
+        assertTrue(out.contains("ndopify whoami"))
+        assertEquals("", err)
+    }
+
+    @Test
+    fun `help - never prints the key's value`() {
+        val secret = "super-secret"
+        listOf(arrayOf("--help"), arrayOf("search", "--help")).forEach { args ->
+            val (code, out, err) = run(
+                args = args,
+                environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to secret),
+            )
+
+            assertEquals(0, code)
+            assertFalse(out.contains(secret))
+            assertEquals("", err)
+        }
+    }
+
     private fun whoAmI(): WhoAmIResponse = WhoAmIResponse(
         userId = 11,
         email = "admin@example.com",

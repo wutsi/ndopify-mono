@@ -47,6 +47,9 @@ Entities and their `search` filters (the API's kebab-case flags; a list filter r
 
 `--limit` is required (1..100); `--offset` defaults to 0.
 
+`ndopify --help` and `ndopify <command> --help` print the command reference; neither needs `NDOPIFY_SERVER_URL` or a
+key.
+
 ## Answer
 
 Follow ids: search, then `get` each record you cite. Answer with the records and their ids, quoting only the fields the
