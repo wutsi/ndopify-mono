@@ -585,7 +585,7 @@ class MandateTemplateTest {
         )
         assertEquals("status-tag status-tag--success", section.selectFirst("[data-proposal-tag]")?.className())
         assertEquals("Intéressé le 29 oct. 2026", section.select("[data-proposal-summary]")[1].text())
-        assertEquals(listOf("Intéressés (2)", "En attente (1)"), section.select(".assignments__group-title").map { it.text() })
+        assertEquals(listOf("Intéressés (2)", "En attente (1)"), section.select("h3.assignments__group-title").map { it.text() })
         assertTrue(section.select(".assignments__group-title").all { it.text().contains("(") })
         assertNull(section.selectFirst("[data-proposals-empty]"))
         assertNull(section.selectFirst("[data-visits-unavailable]"))

@@ -422,7 +422,7 @@
 
                     <div data-proposals-list th:if="${!#lists.isEmpty(p.rows)}">
                         <th:block th:each="group : ${p.groups}">
-                            <p class="assignments__group-title" th:text="|${group.label} (${#lists.size(group.rows)})|">À confirmer (1)</p>
+                            <h3 class="assignments__group-title" th:text="|${group.label} (${#lists.size(group.rows)})|">À confirmer (1)</h3>
                             <ul class="assignments">
                                 <li class="assignment proposal-card" th:each="row : ${group.rows}"
                                     th:id="|proposal-${row.matchId}|" data-proposal>

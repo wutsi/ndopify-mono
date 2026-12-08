@@ -223,10 +223,10 @@
     margin-top: var(--space-4);
 }
 
-/* The card groups of Biens correspondants / Propositions et visites: one small heading per group, then its list. */
+/* The card groups of Biens correspondants / Propositions et visites: one small heading per group, then its list.
+   An h3 (#596): the shorthand keeps the body face and rhythm the paragraph it replaces inherited. */
 .assignments__group-title {
-    font-size: var(--step-hint);
-    font-weight: 600;
+    font: 600 var(--step-hint) / 1.6 var(--font-body);
 }
 
 .assignments__group-title + .assignments {
