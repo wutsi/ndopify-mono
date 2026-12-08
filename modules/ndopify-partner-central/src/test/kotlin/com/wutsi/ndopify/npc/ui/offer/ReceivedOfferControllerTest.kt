@@ -117,7 +117,6 @@ class ReceivedOfferControllerTest {
         assertEquals("OFF-2026-000042", view.number)
         assertEquals("Ariane Tchouta", view.customerName)
         assertTrue(view.transmittable)
-        assertTrue(view.relayable)
         assertEquals("/mandates/203#offers-title", model(result)["back"])
         assertNull(model(result)["denied"])
     }
@@ -202,7 +201,6 @@ class ReceivedOfferControllerTest {
         val view = model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["received"] as ReceivedOfferView
 
         assertFalse(view.transmittable)
-        assertFalse(view.relayable)
     }
 
     @Test
@@ -215,7 +213,6 @@ class ReceivedOfferControllerTest {
         val view = model(result)["received"] as ReceivedOfferView
         assertEquals("closed", view.state)
         assertFalse(view.transmittable)
-        assertFalse(view.relayable)
         verify(offerClient, never()).close(any(), any())
     }
 

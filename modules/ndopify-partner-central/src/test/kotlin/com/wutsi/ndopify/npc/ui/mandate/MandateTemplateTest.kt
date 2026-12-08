@@ -3071,6 +3071,42 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `the listing thread reads Annulee in error and Cloturee in success`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+                finalPrice = 235000,
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(
+            listOf(
+                receivedSummary(OfferStatus.OWNER_APPROVED, id = 8010).copy(closedAt = date("2026-12-20T10:00:00Z")),
+                receivedSummary(
+                    OfferStatus.OWNER_APPROVED,
+                    id = 8011,
+                    closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.FALL_THROUGH,
+                ).copy(
+                    closedAt = date("2026-12-21T10:00:00Z"),
+                    modifiedAt = date("2026-12-21T10:00:00Z"),
+                ),
+            ),
+        ).whenever(offerClient).searchByListingMandate(201L)
+
+        val page = render(get("/mandates/201"))
+        val rows = page.select("[data-offers-received-list] .offer-row")
+
+        assertEquals(2, rows.size)
+        val fallenThrough = rows[0]
+        assertEquals("Annulée", plain(fallenThrough.selectFirst("[data-received-offer-tag]")))
+        assertTrue(fallenThrough.selectFirst("[data-received-offer-tag]")!!.hasClass("status-tag--error"))
+        val closed = rows[1]
+        assertEquals("Clôturée", plain(closed.selectFirst("[data-received-offer-tag]")))
+        assertTrue(closed.selectFirst("[data-received-offer-tag]")!!.hasClass("status-tag--success"))
+    }
+
+    @Test
     fun `an admin reads the cards' offers without Ouvrir et transmettre`() {
         publishedListing()
         doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)

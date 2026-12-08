@@ -113,8 +113,11 @@ class ReceivedOfferController(
 
         val formatter = formatter()
         val actor = mandate.agentId != null && mandate.agentId == agent.id && listing.agentId == agent.id
-        val view = ReceivedOfferViews.of(offer, mandate.id, listing, locations(listing), formatter, actor)
-        val relaying = (relay == "1" || relayErrors.isNotEmpty() || relayError != null) && view.relayable
+        val view = ReceivedOfferViews.of(
+            offer, listing, locations(listing), formatter, actor, agentId = agent.id,
+        )
+        model.addAttribute("listingMandateId", mandate.id)
+        val relaying = false // #629: ?relay=1 is ignored (the relay routes go with the controller rework).
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("received", view)
         model.addAttribute("back", BACK.format(mandate.id))
