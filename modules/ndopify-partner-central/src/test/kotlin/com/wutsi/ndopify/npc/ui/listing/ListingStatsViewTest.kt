@@ -12,7 +12,7 @@ class ListingStatsViewTest {
         assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", ListingStatsView.of(ListingStats(501, 2, 1, 2))?.label)
         assertEquals("1\u00A0personne intéressée · 1\u00A0visite", ListingStatsView.of(ListingStats(501, 1, 0, 1))?.label)
         assertEquals(
-            "Aucune personne intéressée pour l'instant · Aucune visite",
+            "Aucune personne intéressée · Aucune visite",
             ListingStatsView.of(ListingStats(501, 0, 0, 0))?.label,
         )
         assertEquals("2\u00A0personnes intéressées", ListingStatsView(MatchRules.interest(2), null, 0).label)

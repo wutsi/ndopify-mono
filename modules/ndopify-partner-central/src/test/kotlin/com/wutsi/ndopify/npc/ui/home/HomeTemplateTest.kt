@@ -615,7 +615,7 @@ class HomeTemplateTest {
 
         val link = render(get("/")).selectFirst("[data-mandate-card] [data-search-stats-link]")!!
 
-        assertEquals("Aucun bien correspondant pour l'instant", link.text())
+        assertEquals("Aucun bien correspondant", link.text())
     }
 
     @Test
@@ -676,7 +676,7 @@ class HomeTemplateTest {
         val empty = page.selectFirst("[data-mandates-empty]")!!
         assertFalse(empty.hasAttr("hidden"))
         assertEquals(
-            "Vous n'avez aucun mandat en cours. Acceptez un mandat proposé pour le retrouver ici.",
+            "Aucun mandat en cours : acceptez-en un pour le retrouver ici.",
             empty.text(),
         )
     }
@@ -865,8 +865,7 @@ class HomeTemplateTest {
 
         val empty = page.selectFirst("[data-visits-empty]")!!
         assertEquals(
-            "Aucune visite prévue. Quand un client demande à visiter un bien que vous lui avez envoyé, " +
-                "sa demande apparaît ici et vous êtes prévenu par e-mail.",
+            "Aucune visite prévue : les demandes de visite apparaîtront ici et vous recevrez un e-mail.",
             empty.text(),
         )
         assertNull(page.selectFirst("[data-visits-unavailable]"))

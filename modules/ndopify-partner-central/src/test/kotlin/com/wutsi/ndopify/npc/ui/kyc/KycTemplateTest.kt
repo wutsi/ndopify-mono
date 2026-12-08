@@ -118,6 +118,7 @@ class KycTemplateTest {
         assertEquals("multipart/form-data", form.attr("enctype"))
         assertEquals("photo", page.selectFirst(".upload__input")?.attr("name"))
         assertNull(page.selectFirst("[data-preview] img"))
+        assertEquals("Aucune photo", page.selectFirst("[data-placeholder] p")?.text())
         assertNull(page.selectFirst("[data-prev]")) // the first step has nowhere to go back to
         assertEquals("Suivant", page.selectFirst("[data-next]")?.text())
         assertTrue(page.selectFirst(".field__error")!!.hasAttr("hidden"))
