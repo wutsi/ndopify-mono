@@ -11,9 +11,10 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 
 /**
- * Tells the listing's agent (B) that a forwarded offer reached him ([forwarded]) or was withdrawn by the buyer's agent
- * ([withdrawn]): over Telegram when his chat is linked ([OfferForwardedBotlet] / [OfferWithdrawnBotlet]), by e-mail
- * otherwise ([OfferForwardedMailet] / [OfferWithdrawnMailet]).
+ * Tells the listing's agent (B) where a buyer-signed offer was handed ([handedOff]): straight to the owner, or to B
+ * when a handoff check failed. Also tells him a forwarded offer was withdrawn by the buyer's agent ([withdrawn]).
+ * Over Telegram when his chat is linked ([OfferForwardedBotlet] / [OfferWithdrawnBotlet]), by e-mail otherwise
+ * ([OfferForwardedMailet] / [OfferWithdrawnMailet]).
  *
  * The e-mail is also the fallback of any failed Telegram send (a blocked bot, a deleted chat, Telegram down), so B
  * always hears of the offer. The failure is logged with the offer's id only: no token, URL nor buyer data.
@@ -31,23 +32,26 @@ class OfferHandoffNotifier(
         private val LOGGER = LoggerFactory.getLogger(OfferHandoffNotifier::class.java)
     }
 
-    /** Returns whether B was told: the listing always has an agent. */
-    fun forwarded(offer: OfferEntity): Boolean {
+    /**
+     * Returns whether B was told: the listing always has an agent. [toOwner] says where the offer went, so B reads
+     * whether it reached the owner or still awaits his transmission.
+     */
+    fun handedOff(offer: OfferEntity, toOwner: Boolean): Boolean {
         val agent = offer.listing.agent
         val buyer = customerService.findById(offer.mandate.customerId)
 
         val chatId = telegramService.chatId(agent.id!!)
         if (chatId == null) {
-            mailet.send(offer, buyer, agent)
+            mailet.send(offer, buyer, agent, toOwner)
             return true
         }
 
         try {
-            botlet.send(offer, buyer, agent, chatId)
+            botlet.send(offer, buyer, agent, chatId, toOwner)
         } catch (ex: Exception) {
             // Any transport failure falls back, not only TelegramException: B is never left uninformed
-            LOGGER.warn("Telegram offer forwarded notification failed for Offer#${offer.id}, falling back to e-mail", ex)
-            mailet.send(offer, buyer, agent)
+            LOGGER.warn("Telegram offer handoff notification failed for Offer#${offer.id}, falling back to e-mail", ex)
+            mailet.send(offer, buyer, agent, toOwner)
         }
         return true
     }

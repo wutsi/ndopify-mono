@@ -1,7 +1,9 @@
 <mjml>
     <mj-head>
         {{> mail/fragments/styles.mjml}}
-        <mj-preview>Offre {{offer_number}} · {{buyer_name}} a signé, à transmettre au propriétaire</mj-preview>
+        <mj-preview>Offre {{offer_number}} · {{buyer_name}} a signé, {{#transmitted_to_owner}}transmise au
+            propriétaire{{/transmitted_to_owner}}{{^transmitted_to_owner}}à transmettre au
+            propriétaire{{/transmitted_to_owner}}</mj-preview>
     </mj-head>
     <mj-body css-class="body">
         <mj-section css-class="main-content">
@@ -18,7 +20,10 @@
                 </mj-text>
                 <mj-text>
                     <strong>{{buyer_name}}</strong> a signé l'offre n° <strong>{{offer_number}}</strong> pour le bien
-                    <strong>{{listing_title}}</strong>. Elle vous attend pour être transmise au propriétaire.
+                    <strong>{{listing_title}}</strong>.
+                    {{#transmitted_to_owner}}Elle a été transmise à votre propriétaire, qui répond depuis le lien reçu
+                    par e-mail. Suivez sa réponse.{{/transmitted_to_owner}}
+                    {{^transmitted_to_owner}}Elle vous attend pour être transmise au propriétaire.{{/transmitted_to_owner}}
                 </mj-text>
 
                 {{#offer_url}}

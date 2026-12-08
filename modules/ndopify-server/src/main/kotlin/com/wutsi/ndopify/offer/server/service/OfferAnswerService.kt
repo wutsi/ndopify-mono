@@ -125,9 +125,9 @@ class OfferAnswerService(
 
     /**
      * The buyer signs: the offer becomes `BUYER_SIGNED`, [OfferAnsweredEvent] ([OfferAnswerOutcome.SIGNED]) is
-     * published, and the signature forwards it to the listing's agent ([OfferHandoffService.autoForward]) when the
-     * handoff checks pass. A failed check leaves the signature and the `BUYER_SIGNED` state, so the buyer is never
-     * refused because of the agents' side; A forwards it by hand. Errors, in order: 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress` (not an IPv4 / IPv6 address,
+     * published, and the signature transmits it to the owner ([OfferHandoffService.autoTransmit]) when the handoff
+     * checks pass. A failed check leaves the signature and the `BUYER_SIGNED` state, so the buyer is never refused
+     * because of the agents' side; A forwards it by hand. Errors, in order: 400 [ErrorCode.HTTP_INVALID_PARAMETER] on `ipAddress` (not an IPv4 / IPv6 address,
      * or over 45 characters), `userAgent` (over 1 024) and `contentHash` (empty); 404 [ErrorCode.OFFER_NOT_FOUND]
      * (unknown link, DRAFT, another tenant's); 401 without a token; 403 [ErrorCode.OFFER_ACCESS_DENIED] (anyone but the
      * buyer from the e-signature portal); then under the lock 409 [ErrorCode.OFFER_NOT_AWAITING_BUYER] (already
@@ -156,7 +156,7 @@ class OfferAnswerService(
         val hash = OfferHasher.signatureHash(evidence, offer)
         signatureDao.save(evidence.copy(signatureHash = hash, qrCodeUrl = storeQrCode(offer, hash, "buyer")))
         val signed = close(offer, OfferStatus.BUYER_SIGNED, OfferAnswerOutcome.SIGNED, now)
-        handoff.autoForward(signed, now)
+        handoff.autoTransmit(signed, now)
     }
 
     /**

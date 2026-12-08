@@ -19,10 +19,11 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  *
  * The page shows the buyer's frozen terms in full amounts, then one signature block per signed answer, in the server's
  * order and labelled for B (*L'acheteur*, *Votre propriétaire*). The owner's answer adds its date, its reason and its
- * *Précisions*; the dates list keeps the handoff, the owner's decision, the refusal and the close. B transmits an offer
- * with the listing's agent to the owner and relays the owner's refusal; he never accepts for him and never edits (an
- * admin only reads). The thread keeps the received offers newest first, names the buyer, and makes the newest offer
- * waiting for B its next action. [section] null is *unavailable*, never an empty thread.
+ * *Précisions*; the dates list keeps the handoff, the owner's decision, the refusal and the close. B follows the
+ * owner's answer, transmits a fallback offer (one still with the listing's agent because the automatic hand-off
+ * failed) and relays the owner's refusal; he never accepts for him and never edits (an admin only reads). The thread
+ * keeps the received offers newest first, names the buyer, and makes the newest fallback offer waiting for B its next
+ * action. [section] null is *unavailable*, never an empty thread.
  */
 object ReceivedOfferViews {
     fun of(

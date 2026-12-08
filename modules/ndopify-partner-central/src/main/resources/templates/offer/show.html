@@ -170,9 +170,10 @@
                 </section>
 
                 <!--/*
-                    #552: the buyer's signature forwards the offer to the listing's agent. When a handoff check failed
-                    the signature is recorded, the offer stays buyer-signed and A hands it over; the panel names the
-                    failed check, in the server's order. The signature proof is the Signature section.
+                    #592: the buyer's signature transmits the offer to the owner. When a handoff check failed the
+                    signature is recorded, the offer stays buyer-signed and A hands it over to the listing's agent;
+                    the panel names the failed check, in the server's order. The signature proof is the Signature
+                    section.
                 */-->
                 <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
                          data-offer-panel>
@@ -220,9 +221,9 @@
                 <section class="mandate-panel" aria-labelledby="with-agent-title" th:if="${offer.state == 'with-agent'}"
                          data-offer-panel>
                     <h2 class="mandate-panel__title" id="with-agent-title">Chez l'agent du bien</h2>
-                    <p th:if="${offer.receivedOfferUrl}">Vous êtes aussi l'agent de l'annonce n° <span
-                            th:text="${offer.listingId}">3012</span>. L'offre reçue attend d'être transmise à votre
-                        propriétaire.</p>
+                    <p th:if="${offer.receivedOfferUrl}">L'envoi automatique au propriétaire n'a pas eu lieu. Vous êtes
+                        aussi l'agent de l'annonce n° <span th:text="${offer.listingId}">3012</span> : ouvrez l'offre
+                        reçue pour la transmettre à votre propriétaire.</p>
                     <p th:unless="${offer.receivedOfferUrl}">Envoyée à l'agent du bien le <span
                             th:text="${offer.forwardedAt}">1 déc. 2026 à 09:14</span>. Il la transmet au
                         propriétaire.<th:block th:if="${offer.withdrawable}"> Vous pouvez encore la retirer tant

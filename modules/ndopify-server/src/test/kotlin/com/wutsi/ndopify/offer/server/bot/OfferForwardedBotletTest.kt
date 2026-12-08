@@ -90,6 +90,27 @@ class OfferForwardedBotletTest {
     }
 
     @Test
+    fun `a transmitted offer says so`() {
+        botlet.send(offer, buyer, agent, 1000L, toOwner = true)
+
+        assertEquals(
+            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200 : Synthetic apartment 120. " +
+                "Elle a été transmise au propriétaire.",
+            text(),
+        )
+    }
+
+    @Test
+    fun `the fallback keeps today's text`() {
+        botlet.send(offer, buyer, agent, 1000L, toOwner = false)
+
+        assertEquals(
+            "📥 Synthetic Customer a signé l'offre n° OFF-2026-000200 : Synthetic apartment 120",
+            text(),
+        )
+    }
+
+    @Test
     fun `no figure nor contact`() {
         botlet.send(offer, buyer, agent, 1000L)
 

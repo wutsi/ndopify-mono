@@ -6,11 +6,12 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 /**
  * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
  * buyer's frozen terms in full, one signature block per signed answer (buyer and, once he answered, owner) and the
- * owner's answer. [state] picks the panel: `to-send` (with the agent), `with-owner`, `expired` (the owner's missed
+ * owner's answer. [state] picks the panel: `with-owner` (the signature transmitted the offer: B's normal state),
+ * `to-send` (the fallback: the automatic hand-off failed and A sent it on), `expired` (the owner's missed
  * deadline, still relayable), `owner-approved`, `owner-refused`, `closed-by-acceptance`, `closed` (an accepted offer
- * whose deal closed at its price), `sans-suite` (an accepted offer whose deal fell through), or `other`. B transmits
- * and relays; he never accepts, edits, closes nor declares a fall-through, and an admin ([transmittable] and
- * [relayable] false) only reads.
+ * whose deal closed at its price), `sans-suite` (an accepted offer whose deal fell through), or `other`. B follows
+ * the owner's answer, transmits a fallback offer and relays; he never accepts, edits, closes nor declares a
+ * fall-through, and an admin ([transmittable] and [relayable] false) only reads.
  */
 data class ReceivedOfferView(
     val id: Long,

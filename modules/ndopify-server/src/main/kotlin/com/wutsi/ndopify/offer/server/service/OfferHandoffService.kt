@@ -11,6 +11,7 @@ import com.wutsi.ndopify.error.server.exception.ConflictException
 import com.wutsi.ndopify.error.server.exception.NotFoundException
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.mandate.dto.MandateStatus
+import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.mandate.server.service.MandateService
 import com.wutsi.ndopify.offer.dto.ForwardOfferRequest
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
@@ -24,7 +25,7 @@ import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredEvent
-import com.wutsi.ndopify.offer.server.event.OfferForwardedEvent
+import com.wutsi.ndopify.offer.server.event.OfferHandedOffEvent
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferTransmittedEvent
 import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
@@ -37,10 +38,11 @@ import java.time.Duration
 import java.util.Date
 
 /**
- * The offer's handoff: the buyer's signature hands the offer to the listing's agent (B) ([autoForward]), who transmits
- * it to the owner; A's manual forward ([forward]) is the fallback when a handoff check prevented it. B may also relay
- * the refusal the owner gave on the phone ([relayRefusal]). Own inventory is not a special case: the signature still
- * leaves the offer with B.
+ * The offer's handoff: the buyer's signature transmits the offer to the owner ([autoTransmit]), and the listing's
+ * agent (B) follows the answer; B's manual transmit ([transmit]) remains the fallback when a handoff check prevented
+ * the automatic one, after A forwards the offer to him ([forward]). B may also relay the refusal the owner gave on
+ * the phone ([relayRefusal]). Own inventory is not a special case: the signature transmits the offer to the owner
+ * like any other, and A may relay a refusal but never approve for the owner.
  *
  * Nothing is written on a refusal. Every transition locks the offer first ([OfferRepository.findByIdForUpdate]), so
  * two handoffs of one offer run one after the other and the second sees the first. The listing mandate is loaded after
@@ -68,25 +70,30 @@ class OfferHandoffService(
     }
 
     /**
-     * The buyer's signature forwards the offer to the listing's agent, in the signature's transaction: it becomes
-     * `WITH_AGENT` with its `forwardedAt` and [OfferForwardedEvent] is published when it commits. Own inventory
-     * included — the offer never collapses straight to the owner. Returns false and writes nothing when a handoff
-     * check fails ([handoffError]): the signature is recorded and the offer stays `BUYER_SIGNED`, A forwarding it by
-     * hand ([forward]).
+     * The buyer's signature transmits the offer to the owner, in the signature's transaction: it becomes `WITH_OWNER`
+     * with its `transmittedAt` and the owner's deadline, the owner's `e-signature` access is granted, and
+     * [OfferTransmittedEvent] (the owner's e-mail) plus [OfferHandedOffEvent] (`toOwner = true`, B's follow-up
+     * notification) are published when it commits. Own inventory included: A, the listing's agent too, follows the
+     * owner's answer and never approves for him. Returns false and writes nothing when a handoff check fails
+     * ([handoffError]): the signature is recorded and the offer stays `BUYER_SIGNED`, A forwarding it by hand
+     * ([forward]) to B, who transmits it ([transmit]).
      */
     @Transactional
-    fun autoForward(offer: OfferEntity, now: Date): Boolean {
+    fun autoTransmit(offer: OfferEntity, now: Date): Boolean {
         if (handoffError(offer) != null) {
             return false
         }
-        val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
-        eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        val listingMandate = mandateService.findById(offer.listing.mandate.id ?: -1)
+        val saved = transmitToOwner(offer, listingMandate, now)
+        eventPublisher.publishEvent(
+            OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = true)
+        )
         return true
     }
 
     /**
      * A forwards the buyer-signed offer to B, the fallback when the signature's automatic forward failed: `WITH_AGENT`
-     * with its `forwardedAt` and [OfferForwardedEvent]. Own inventory included, with no collapse to the owner. Errors,
+     * with its `forwardedAt` and [OfferHandedOffEvent]. Own inventory included, with no collapse to the owner. Errors,
      * in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] (the search agent only, never an admin), 409
      * [ErrorCode.OFFER_NOT_BUYER_SIGNED], 409 [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), 409
@@ -104,7 +111,9 @@ class OfferHandoffService(
 
         val now = Date(clock.millis())
         val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
-        eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        eventPublisher.publishEvent(
+            OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = false)
+        )
     }
 
     /**
@@ -131,18 +140,7 @@ class OfferHandoffService(
             throw conflict(ErrorCode.LISTING_NOT_PUBLISHED)
         }
 
-        val owner = customerService.findById(listingMandate.customerId)
-        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
-        val now = Date(clock.millis())
-        val saved = dao.save(
-            offer.copy(
-                status = OfferStatus.WITH_OWNER,
-                transmittedAt = now,
-                ownerDeadline = ownerDeadline(now),
-                modifiedAt = now,
-            )
-        )
-        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        transmitToOwner(offer, listingMandate, Date(clock.millis()))
     }
 
     /**
@@ -164,6 +162,27 @@ class OfferHandoffService(
 
     /** The owner's answer deadline: [ownerTtlDays] after the transmission. */
     private fun ownerDeadline(now: Date): Date = Date(now.time + Duration.ofDays(ownerTtlDays).toMillis())
+
+    /**
+     * The one owner transmission both the signature's automatic hand-off ([autoTransmit]) and B's manual transmit
+     * ([transmit]) perform: `WITH_OWNER` with `transmittedAt` and the owner's deadline, the owner's `e-signature`
+     * access, and [OfferTransmittedEvent] (his e-mail once committed). Each caller keeps its own guards and any extra
+     * event.
+     */
+    private fun transmitToOwner(offer: OfferEntity, listingMandate: MandateEntity, now: Date): OfferEntity {
+        val owner = customerService.findById(listingMandate.customerId)
+        signerService.grantAccess(owner.party.id ?: -1, owner.party.email)
+        val saved = dao.save(
+            offer.copy(
+                status = OfferStatus.WITH_OWNER,
+                transmittedAt = now,
+                ownerDeadline = ownerDeadline(now),
+                modifiedAt = now,
+            )
+        )
+        eventPublisher.publishEvent(OfferTransmittedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        return saved
+    }
 
     /**
      * B relays the refusal the owner gave on the phone: one [OfferSignatureEntity] as the owner's refusal, marked
@@ -224,17 +243,19 @@ class OfferHandoffService(
     }
 
     /**
-     * Tells B that a forwarded offer reached him, once the forward is committed ([OfferHandoffNotifier]). Returns
-     * whether he was told: nothing for an unknown offer nor one no longer `WITH_AGENT`. Called with `TenantContext`
-     * set.
+     * Tells B where the buyer-signed offer was handed, once the handoff is committed ([OfferHandoffNotifier]).
+     * [toOwner] selects the gate: `WITH_OWNER` when the signature transmitted it, `WITH_AGENT` when A forwarded it.
+     * Returns whether he was told: nothing for an unknown offer nor one no longer in that state. Called with
+     * `TenantContext` set.
      */
     @Transactional
-    fun notifyForwarded(offerId: Long): Boolean {
+    fun notifyHandedOff(offerId: Long, toOwner: Boolean): Boolean {
         val offer = dao.findById(offerId).orElse(null) ?: return false
-        if (offer.status != OfferStatus.WITH_AGENT) {
+        val expected = if (toOwner) OfferStatus.WITH_OWNER else OfferStatus.WITH_AGENT
+        if (offer.status != expected) {
             return false
         }
-        return notifier.forwarded(offer)
+        return notifier.handedOff(offer, toOwner)
     }
 
     /**

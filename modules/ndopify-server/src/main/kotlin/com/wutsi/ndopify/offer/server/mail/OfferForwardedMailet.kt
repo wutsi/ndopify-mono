@@ -12,8 +12,9 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Tells the listing's agent (B) that a buyer-signed offer reached him, on his conversation about the listing mandate
- * ([AgentConversationService], whose subject names the owner). It names the buyer, the offer's number and the property,
+ * Tells the listing's agent (B) where a buyer-signed offer was handed, on his conversation about the listing mandate
+ * ([AgentConversationService], whose subject names the owner): transmitted to the owner ([toOwner]), or awaiting B's
+ * transmission when the automatic handoff failed. It names the buyer, the offer's number and the property,
  * with one button to B's page on Partner Central,
  * `{partnerCentralUrl}/mandates/{listingMandateId}/offers-received/{offerId}` (none without a `partnerCentralUrl`).
  * Never a figure, a document nor the buyer's contact: the offer's page shows them. The counterpart of
@@ -30,7 +31,7 @@ class OfferForwardedMailet(
         const val TEMPLATE = "/mail/offer/forwarded.mjml"
     }
 
-    fun send(offer: OfferEntity, buyer: CustomerEntity, agent: AgentEntity) {
+    fun send(offer: OfferEntity, buyer: CustomerEntity, agent: AgentEntity, toOwner: Boolean = false) {
         val tenant = tenantService.findById(offer.tenantId!!)
         val agentId = agent.id!!
         val listingMandateId = offer.listing.mandate.id!!
@@ -53,6 +54,7 @@ class OfferForwardedMailet(
                         "buyer_name" to buyer.party.fullName(),
                         "offer_number" to offer.number,
                         "listing_title" to (offer.listing.title?.ifBlank { null } ?: "Bien n° ${offer.listing.id}"),
+                        "transmitted_to_owner" to toOwner,
                         "offer_url" to tenant.partnerCentralUrl?.removeSuffix("/")?.ifBlank { null }?.let { url ->
                             "$url/mandates/$listingMandateId/offers-received/${offer.id}"
                         },

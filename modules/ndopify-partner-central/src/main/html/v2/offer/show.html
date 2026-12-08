@@ -37,12 +37,13 @@
     closed-by-acceptance; ?status= still opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or
     CLOSED_BY_ACCEPTANCE on ?id=.
 
-    #552 (approved 2026-12-06, PRD-001's offer-a.html): the buyer's signature forwards the offer to the listing's agent
-    in the same transaction; own inventory included, it leaves the offer WITH_AGENT. A lands on with-b (with-b-own on
-    its own listing, linking the received page) and may still withdraw it. Only a failed handoff check keeps the
-    pre-handoff signed state: signed (search mandate no longer active), signed-listing, signed-unpublished or
-    signed-generic (a pre-existing signed offer whose checks pass), each naming the reason and offering Envoyer à
-    l'agent du bien. B sees an offer only once forwarded: BUYER_SIGNED is not a received state.
+    #552 (approved 2026-12-06, PRD-001's offer-a.html; the fallback since #592): the buyer's signature hands the
+    offer on in the same transaction. A failed handoff check forwards it to the listing's agent; own inventory
+    included, it then leaves the offer WITH_AGENT. A lands on with-b (with-b-own on its own listing, linking the
+    received page) and may still withdraw it. Only a failed handoff check keeps the pre-handoff signed state: signed
+    (search mandate no longer active), signed-listing, signed-unpublished or signed-generic (a pre-existing signed
+    offer whose checks pass), each naming the reason and offering Envoyer à l'agent du bien. B sees an offer only once
+    it reached him (transmitted to the owner, or forwarded): BUYER_SIGNED is not a received state.
     B's own page is offer/received.html. The #514/#515 draft, send and buyer states are unchanged. The later states
     (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
 

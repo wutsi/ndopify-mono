@@ -185,7 +185,7 @@ object OfferRules {
     /**
      * The first handoff check a buyer-signed offer fails, in the server's order: the search mandate, the listing
      * mandate, the listing. `"unknown"` when a read failed or when no check fails — a pre-existing buyer-signed offer —
-     * and the page then says only that the automatic forward did not happen.
+     * and the page then says only that the automatic hand-off to the owner did not happen.
      */
     fun forwardBlocked(
         search: MandateStatus?,

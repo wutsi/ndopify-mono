@@ -80,21 +80,22 @@ class OfferEventListener(
     }
 
     /**
-     * Tells the listing's agent (B) that a forwarded offer reached him, once the forward is committed, so nothing goes
-     * out for a rolled-back one. Set up as [onSent]; a failure is only logged (ids only).
+     * Tells the listing's agent (B) where a buyer-signed offer was handed, once the handoff is committed, so nothing
+     * goes out for a rolled-back one. Set up as [onSent]; a failure is only logged (ids only).
      */
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    fun onForwarded(event: OfferForwardedEvent) {
+    fun onHandedOff(event: OfferHandedOffEvent) {
         val logger = DefaultKVLogger()
         KVLoggerThreadLocal.set(logger)
         TenantContext.set(event.tenantId)
         try {
-            logger.add("event", OfferForwardedEvent::class.java.simpleName)
+            logger.add("event", OfferHandedOffEvent::class.java.simpleName)
             logger.add("tenant_id", event.tenantId)
             logger.add("offer_id", event.offerId)
+            logger.add("to_owner", event.toOwner)
 
-            val notified = handoffService.notifyForwarded(event.offerId)
+            val notified = handoffService.notifyHandedOff(event.offerId, event.toOwner)
             logger.add("agent_notified", notified)
             logger.add("success", true)
         } catch (ex: Exception) {

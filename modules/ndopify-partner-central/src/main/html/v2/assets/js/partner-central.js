@@ -3332,7 +3332,8 @@
         "WITH_AGENT", "WITH_OWNER"];
     // The listing side reads an offer from the buyer's signature onwards; never a draft, a pending buyer or a buyer's no.
     // #516: B's received thread also carries the buyer-signed offer, the handoff, the owner's answer and a closure.
-    // #552: B sees an offer only once the buyer's agent has forwarded it; a buyer-signed offer is A's alone.
+    // #552: B sees an offer only once it reached him; a buyer-signed offer is A's alone. #592: it reaches him when
+    // the signature transmits it to the owner, or when A forwards it after a failed automatic hand-off.
     var OFFER_VISIBLE_TO_B = ["SUBMITTED", "PENDING_OWNER", "ACCEPTED", "REJECTED", "WITHDRAWN", "EXPIRED", "CLOSED",
         "WITH_AGENT", "WITH_OWNER", "OWNER_APPROVED", "OWNER_REFUSED", "CLOSED_BY_ACCEPTANCE"];
     // The mandate's Offres section lists the offers to follow: every open or accepted one, never a rejected, closed,
@@ -4773,9 +4774,11 @@
             var error = $("[data-offers-error]", section);
             // #516: a listing mandate's thread is the *Offres reçues* B transmits; a search keeps *Offres*.
             $("[data-offers-title]", section).textContent = listingSide ? "Offres reçues" : "Offres";
+            // #592: an offer enters this thread at the buyer's signature (the handoff), not at A's forward.
             $("[data-offers-intro]", section).textContent = listingSide
-                ? "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne. Transmettez au " +
-                    "propriétaire celles qui attendent sa réponse : il répond depuis le lien reçu par e-mail."
+                ? "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne. Une offre apparaît " +
+                    "dès que son acheteur la signe ; une offre retirée avant d'être transmise au propriétaire " +
+                    "quitte ce fil. Aucune ne s'accepte ici : le propriétaire répond depuis le lien reçu par e-mail."
                 : "Les offres faites à votre client, de la plus récente à la plus ancienne.";
             // #519: the fall-through reads in the thread: nothing to do on the listing side, a kept trace on the search's.
             if (fallThrough) {
@@ -4784,8 +4787,8 @@
                     : " L'offre acceptée garde sa trace, sans suite.";
             }
             empty.textContent = listingSide
-                ? "Aucune offre reçue : l'offre signée transmise par un acheteur apparaîtra ici, prête à transmettre " +
-                    "au propriétaire."
+                ? "Aucune offre à suivre : une offre apparaîtra ici dès que son acheteur la signe, pas quand l'agent de " +
+                    "l'acheteur la transmet."
                 : "Aucune offre à suivre : faites une offre à votre client, elle apparaîtra ici.";
             error.textContent = listingSide
                 ? "Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page."
@@ -6192,9 +6195,9 @@
                     title = "Envoyée à votre client";
                     body.push((record.buyerName || "Votre client") + " la signe ou la refuse depuis le lien reçu par e-mail.");
                     break;
-                // #552: the buyer's signature forwards the offer to the listing's agent. When a handoff check
-                // failed the signature stands, the offer stays buyer-signed and A hands it over; the panel names the
-                // failed check, in the server's order.
+                // #592: the buyer's signature transmits the offer to the owner. When a handoff check failed the
+                // signature stands, the offer stays buyer-signed and A hands it over; the panel names the failed
+                // check, in the server's order.
                 case "BUYER_SIGNED":
                     title = "Signée par votre client";
                     var reason = "";
@@ -6215,13 +6218,16 @@
                     tone = "info";
                     if (reader.b && !reader.a) {
                         title = "Offre à transmettre";
-                        body.push("L'acheteur " + (record.buyerName || "") + " a approuvé ces conditions. Transmettez-la " +
-                            "à votre propriétaire, qui répond depuis le lien reçu par e-mail.");
+                        body.push("L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur " +
+                            (record.buyerName || "") + " a signé l'offre : transmettez-la à votre propriétaire," +
+                            " qui répond depuis le lien reçu par e-mail.");
                         transmit = true;
                     } else if (record.selfB) {
+                        // #592: the automatic hand-off failed; A opens the received page and transmits from there.
                         title = "Chez l'agent du bien";
-                        body.push("Vous êtes aussi l'agent de l'annonce n°\u00A0" + record.listingId +
-                            ". L'offre reçue attend d'être transmise à votre propriétaire.");
+                        body.push("L'envoi automatique au propriétaire n'a pas eu lieu. Vous êtes aussi l'agent de " +
+                            "l'annonce n°\u00A0" + record.listingId +
+                            " : ouvrez l'offre reçue pour la transmettre à votre propriétaire.");
                         received = true;
                     } else {
                         title = "Chez l'agent du bien";
@@ -10418,6 +10424,8 @@
         var HASH = "7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd";
         var STATES = {
             "to-send": { id: "8010", status: "WITH_AGENT" },
+            // #592: A's own listing, the fallback reached from offer/show.html's *Ouvrir l'offre reçue*.
+            "to-send-own": { id: "8010", status: "WITH_AGENT" },
             "with-owner": { id: "8011", status: "WITH_OWNER" },
             "approved": { id: "8010", status: "OWNER_APPROVED" },
             "refused": { id: "8012", status: "OWNER_REFUSED" },
@@ -10436,7 +10444,8 @@
             "sans-suite": { id: "8010", status: "OWNER_APPROVED", fallThrough: "1" }
         };
         var alias = STATES[params.get("state")] || {};
-        var id = params.get("id") || alias.id || "8010";
+        // #592: the signature transmits the offer, so with-owner is the page's default; to-send is the fallback.
+        var id = params.get("id") || alias.id || "8011";
         var record = offerRecord(id);
         var signatureSection = $("[data-received-signatures]");
         var signatureList = $("[data-received-signatures-list]");
@@ -10449,7 +10458,8 @@
         var stateName = params.get("state") in STATES ? params.get("state") : null;
         var status = params.get("status") || alias.status;
         if (status) record.status = status;
-        // #552: B sees an offer only once the buyer's agent forwarded it; a buyer-signed offer is A's alone.
+        // #552: B sees an offer only after the handoff; a buyer-signed offer is A's alone. #592: the handoff is the
+        // signature's transmission to the owner, or A's forward when a handoff check failed.
         if (record.status === "BUYER_SIGNED") {
             $("[data-received-locked]").hidden = false;
             page.hidden = true;
@@ -10525,7 +10535,8 @@
             }
         }
         var KEY_OF_STATE = {
-            "to-send": "to-send", "with-owner": "with-owner", "approved": "approved", "refused": "refused",
+            "to-send": "to-send", "to-send-own": "to-send", "with-owner": "with-owner", "approved": "approved",
+            "refused": "refused",
             "closed-by-acceptance": "closed", "relay-form": "with-owner", "forward-error": "to-send",
             "to-send-sale": "to-send", "with-owner-sale": "with-owner", "relay-form-sale": "with-owner",
             "closed": "deal-closed", "closed-sale": "deal-closed", "expired": "expired", "sans-suite": "fall-through"
@@ -10722,8 +10733,10 @@
         // (with-owner, approved, refused, …) from failing on formatDate(undefined).
         var closedAtText = record.closedAt ? formatDate(record.closedAt) : "";
         var tones = {
+            // #592: the signature tried to transmit it; this panel is the failed automatic hand-off, A sent it on.
             "to-send": ["in-progress", "Offre à transmettre",
-                "L'acheteur " + record.buyerName + " a approuvé ces conditions. Transmettez-la à votre " + ownerWord +
+                "L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur " + record.buyerName +
+                " a signé l'offre : transmettez-la à votre " + ownerWord +
                 ", qui répond depuis le lien reçu par e-mail."],
             "with-owner": ["info", "Chez votre " + ownerWord,
                 "La réponse de votre " + ownerWord + " est attendue."],

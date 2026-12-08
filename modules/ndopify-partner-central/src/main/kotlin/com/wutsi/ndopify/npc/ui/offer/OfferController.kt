@@ -68,8 +68,8 @@ import java.util.Date
  * offer awaiting the buyer, signed by him or forwarded; each is ignored when the offer can't take that action. A 404 /
  * 403 is the unknown / denied view. Only the mandate's agent gets an action: an admin reads, never writes (AC-18).
  *
- * #516 / #552: the buyer's signature forwards the offer to the listing's agent; when a handoff check failed the page
- * names it and A hands the offer over (`GET /offers/{id}?forward=1` opens the confirmation, `POST
+ * #516 / #552, as amended by #592: the buyer's signature transmits the offer to the owner; when a handoff check
+ * failed the page names it and A hands the offer over (`GET /offers/{id}?forward=1` opens the confirmation, `POST
  * /offers/{id}/forward` comes back with `forwarded`). An own-inventory offer that is forwarded links the listing
  * mandate's received page, where A transmits it to the owner like any B. The listing's agent relays the owner's refusal
  * (`?relay=1` / `POST /offers/{id}/relay-refusal`, `relayed`): a missing reason or over 1 000 characters re-renders the
@@ -315,8 +315,8 @@ class OfferController(
         val listingAgent = listing != null && listing.agentId == agent.id
         val customerName = offer.customerName.trim().ifEmpty { null } ?: customerName(mandate)
         val now = Date.from(clock.instant())
-        // The automatic forward failed: the page names the check the server refused, in the server's order. Only the
-        // fallback's page reads the listing mandate.
+        // The automatic hand-off to the owner failed: the page names the check the server refused, in the server's
+        // order. Only the fallback's page reads the listing mandate.
         val forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED && actor) {
             val listingMandate = listing?.mandateId?.takeIf { it > 0 }?.let { loadMandate(it) }
             OfferRules.forwardBlocked(mandate?.status, listingMandate?.status, listing?.status)
@@ -386,7 +386,7 @@ class OfferController(
         return VIEW_SHOW
     }
 
-    /** A hands the buyer-signed offer to the listing's agent, when the automatic forward failed. */
+    /** A hands the buyer-signed offer to the listing's agent, when the automatic hand-off to the owner failed. */
     @PostMapping("/offers/{id}/forward")
     fun forward(
         @PathVariable id: String,

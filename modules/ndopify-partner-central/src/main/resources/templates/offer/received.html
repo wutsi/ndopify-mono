@@ -4,7 +4,9 @@
 <!--/*
     Agent B's page of the offer received on a listing's mandate (ReceivedOfferController, #516). The buyer's frozen
     offer in full amounts, one *Signature* block per signed answer after the sheet, and the next step: Transmettre au
-    propriétaire in the state panel (POST, the version it was read at). The refusal is the page's last section, the
+    propriétaire in the state panel (POST, the version it was read at) — #592: with-owner is B's normal state, the
+    signature having transmitted the offer; this panel is the fallback of a failed automatic hand-off. The refusal is
+    the page's last section, the
     danger zone (#590), its form opened under the kept heading: Mon client refuse (?relay=1, then the reason and the
     optional Précisions, 1 000 characters at most). Never Accepter, never an edit, never the buyer's contact; the owner's
     deadline is a date, shown while it is his to answer, and the expiry state keeps his relay. The dates list keeps only
@@ -87,8 +89,9 @@
                 <section class="mandate-panel offer-state" aria-labelledby="received-state-title"
                          th:if="${received.state == 'to-send'}" data-received-state>
                     <h2 class="mandate-panel__title" id="received-state-title">Offre à transmettre</h2>
-                    <p>L'acheteur <span th:text="${received.customerName} ?: 'du bien'">Ariane Tchouta</span> a approuvé
-                        ces conditions. Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
+                    <p>L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur <span
+                            th:text="${received.customerName} ?: 'du bien'">Sandrine Eboa</span> a signé l'offre :
+                        transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
                     <div class="mandate-panel__actions" th:if="${received.transmittable}">
                         <form method="post" th:if="${received.transmittable}"
                               th:action="@{/mandates/{id}/offers-received/{offerId}/transmit(id=${received.listingMandateId}, offerId=${received.id})}"
