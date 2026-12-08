@@ -77,6 +77,8 @@ Required for local development:
 
 - JDK 25, Maven 3.9+
 - MySQL 8+, with the `root` user having **no password** (matches the default `application.yml` datasource)
+- The LOCAL and TEST databases seed the operator admin `admin@ndopify.com` with the bootstrap password `admin`; it is
+  test-only, and the operator rotates the TEST password once their key exists (PRD-002).
 
 No RabbitMQ or messaging broker is wired up today. E-mails (agent welcome, OTP codes, KYC status, mandate offers
 and assignments, contracts to sign, listings published, match alerts and proposals, visit lifecycle) go to the SMTP
@@ -147,4 +149,6 @@ change over time so are not duplicated here.
 
 Flyway-managed, versioned as `V{version}__{description}.sql`: the schema in `src/main/resources/db/migration/common/`,
 plus environment-specific seed data in `db/migration/local/` (default profile) or `db/migration/test/` (`test`
-profile). Never modify an existing migration — always add a new one.
+profile), and the shared LOCAL/TEST seed in `db/migration/seed/` (`application-prod.yml` loads `common/` and
+`local/`, never `seed/`).
+Never modify an existing migration — always add a new one.
