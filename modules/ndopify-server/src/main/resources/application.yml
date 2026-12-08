@@ -245,6 +245,8 @@ logging:
         file: "%d level=%level logger=%c{20} %m%n"
 
 ndopify:
+    api-key:
+        ttl: 90d                           # A key's life; no per-key duration in v1
     endpoints:
         ops: true                          # @OpsEndpoint endpoints (admin-only): off in prod
     image:
