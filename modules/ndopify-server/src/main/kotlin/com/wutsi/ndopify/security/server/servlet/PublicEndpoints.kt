@@ -38,6 +38,7 @@ object PublicEndpoints {
     val TENANT: List<RequestMatcher> = listOf(
         matcher.matcher(HttpMethod.POST, "/v1/otp"),
         matcher.matcher(HttpMethod.POST, "/v1/auth"),
+        matcher.matcher(HttpMethod.POST, "/v1/api-keys/exchange"), // The tenant comes from the key's credential header
         matcher.matcher(HttpMethod.POST, "/v1/agents"), // Partner Central's registration
         matcher.matcher(HttpMethod.POST, "/v1/mandates"), // Partner Central's public wizards
         matcher.matcher(HttpMethod.GET, "/v1/listings"), // Listings are public: search and get

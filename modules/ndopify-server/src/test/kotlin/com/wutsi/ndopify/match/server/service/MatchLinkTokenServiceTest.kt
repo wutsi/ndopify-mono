@@ -63,6 +63,8 @@ class MatchLinkTokenServiceTest {
             anyOrNull(),
             anyOrNull(),
             any(),
+            anyOrNull(),
+            anyOrNull(),
         )
     }
 
@@ -85,6 +87,8 @@ class MatchLinkTokenServiceTest {
             anyOrNull(),
             anyOrNull(),
             eq(true),
+            anyOrNull(),
+            anyOrNull(),
         )
         verify(userService, never()).findByEmailOrCreate(any())
     }
@@ -107,6 +111,8 @@ class MatchLinkTokenServiceTest {
             anyOrNull(),
             anyOrNull(),
             eq(true),
+            anyOrNull(),
+            anyOrNull(),
         )
     }
 

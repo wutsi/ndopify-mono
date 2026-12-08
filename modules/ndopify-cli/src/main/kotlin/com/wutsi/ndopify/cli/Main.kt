@@ -1,23 +1,65 @@
 package com.wutsi.ndopify.cli
 
+import com.wutsi.ndopify.error.dto.ErrorCode
 import java.io.PrintStream
 import kotlin.system.exitProcess
 
 /**
- * Runs one CLI invocation: parses the flag, dispatches the configuration check and maps the outcome to an exit code.
+ * Runs one CLI invocation: parses the command, dispatches the configuration check, `whoami` and the `key` commands,
+ * and maps the outcome to an exit code.
  *
- * Bare `ndopify` prints the JSON check; `--pretty` prints the three human lines; anything else is a usage error. A
- * configuration or usage error writes exactly one `ndopify: …` line to the error stream, leaves the output stream
- * empty, prints no stack trace, and returns 1; a success returns 0 (SEC-5, AC-5).
+ * Bare `ndopify` prints the JSON check; `--pretty` prints the three human lines; `whoami [--pretty]` proves the key's
+ * identity; `key mint|list|revoke …` manages the signed-in admin's keys. A configuration, usage or server error writes
+ * exactly one `ndopify: …` line to the error stream, leaves the output stream empty, prints no stack trace, and
+ * returns 1; a success returns 0 (SEC-5, AC-5).
  */
 object Main {
-    /** Runs the check and returns the process exit code: 0 on success, 1 on a configuration or usage error. */
+    /** Runs the command and returns the process exit code: 0 on success, 1 on a configuration, usage or server error. */
     fun run(
         args: Array<String>,
         environment: Map<String, String>,
         out: PrintStream,
         err: PrintStream,
         version: String = Version.current(),
+        transport: HttpTransport = JdkHttpTransport(),
+        passwords: PasswordReader = TerminalPasswordReader,
+    ): Int {
+        return when (args.firstOrNull()) {
+            null -> check(environment, out, err, version, pretty = false)
+            "--pretty" -> if (args.size == 1) {
+                check(environment, out, err, version, pretty = true)
+            } else {
+                unknown(args, err)
+            }
+            "whoami" -> whoami(args.drop(1).toTypedArray(), environment, out, err, transport)
+            "key" -> KeyCommands.run(args.drop(1).toTypedArray(), environment, out, err, transport, passwords)
+            else -> unknown(args, err)
+        }
+    }
+
+    private fun check(
+        environment: Map<String, String>,
+        out: PrintStream,
+        err: PrintStream,
+        version: String,
+        pretty: Boolean,
+    ): Int = when (val result = ConfigReader.read(environment)) {
+        is ConfigResult.Invalid -> {
+            err.println("ndopify: ${result.message}")
+            1
+        }
+        is ConfigResult.Valid -> {
+            out.println(if (pretty) Check.pretty(result.config, version) else Check.json(result.config, version))
+            0
+        }
+    }
+
+    private fun whoami(
+        args: Array<String>,
+        environment: Map<String, String>,
+        out: PrintStream,
+        err: PrintStream,
+        transport: HttpTransport,
     ): Int {
         val pretty = when {
             args.isEmpty() -> false
@@ -27,17 +69,56 @@ object Main {
                 return 1
             }
         }
-        return when (val result = ConfigReader.read(environment)) {
+        val config = when (val result = ConfigReader.read(environment)) {
             is ConfigResult.Invalid -> {
                 err.println("ndopify: ${result.message}")
-                1
+                return 1
             }
-            is ConfigResult.Valid -> {
-                out.println(if (pretty) Check.pretty(result.config, version) else Check.json(result.config, version))
-                0
+            is ConfigResult.Valid -> result.config
+        }
+        val key = when (val result = KeyReader.read(environment)) {
+            is KeyResult.Invalid -> {
+                err.println("ndopify: ${result.message}")
+                return 1
             }
+            is KeyResult.Valid -> result.key
+        }
+        return try {
+            val client = ApiClient(config.serverUrl, transport)
+            val response = client.whoAmI(client.exchange(key.value, key.tenantId))
+            out.println(if (pretty) WhoAmI.pretty(response) else WhoAmI.json(response))
+            0
+        } catch (ex: ApiCallException) {
+            err.println("ndopify: ${CliErrors.message(ex)}")
+            1
+        } catch (ex: UnreachableException) {
+            err.println("ndopify: ${CliErrors.unreachable(ex)}")
+            1
         }
     }
+
+    private fun unknown(args: Array<String>, err: PrintStream): Int {
+        err.println("ndopify: unknown option: ${args.joinToString(" ")}")
+        return 1
+    }
+}
+
+/** Maps a server refusal to the one plain line the CLI prints: the rule it names, never the key or a token. */
+internal object CliErrors {
+    fun message(ex: ApiCallException): String = when (ex.code) {
+        ErrorCode.API_KEY_EXPIRED -> "the API key has expired"
+        ErrorCode.API_KEY_REVOKED -> "the API key has been revoked"
+        ErrorCode.API_KEY_INVALID -> "the API key is not valid for this server (check the environment)"
+        ErrorCode.API_KEY_TENANT_MISMATCH -> "the API key belongs to another tenant"
+        ErrorCode.API_KEY_USER_INVALID -> "the key's user is no longer a member of the tenant"
+        ErrorCode.API_KEY_USER_NOT_ADMIN -> "the key's user is no longer an admin"
+        ErrorCode.API_KEY_SESSION_REQUIRED -> "this command needs an API key"
+        ErrorCode.AUTH_INVALID_CREDENTIALS -> "invalid email or password"
+        else -> "the server refused the request: ${ex.code ?: "HTTP ${ex.status}"}"
+    }
+
+    fun unreachable(ex: UnreachableException): String =
+        "could not reach ${ex.serverUrl}: ${ex.cause?.message ?: "unknown error"}"
 }
 
 /** The process entry point: exits only on failure, so a successful run lets the JVM exit normally with 0. */

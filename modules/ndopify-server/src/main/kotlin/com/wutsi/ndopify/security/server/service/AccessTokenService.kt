@@ -38,6 +38,8 @@ data class AccessToken(
  * on each of their calls. A token lives as long as its application's TTL ([AccessTokenProperties]) and records the
  * session it belongs to, so that a renewal can cap it. A link token also carries [CLAIM_NON_RENEWABLE]: it is what
  * bounds a customer e-mail link, since its 30-day TTL is below the session cap and a renewal would otherwise extend it.
+ * Only the API-key exchange sets the `scope` and `apiKeyId` claims: such a token is non-renewable and confined to
+ * reads by `ReadOnlyScopeFilter`.
  */
 @Service
 @EnableConfigurationProperties(AccessTokenProperties::class)
@@ -79,6 +81,8 @@ open class AccessTokenService(
         issuedAt: Instant? = null,
         sessionStartedAt: Instant? = null,
         nonRenewable: Boolean = false,
+        scope: String? = null,
+        apiKeyId: Long? = null,
     ): String {
         val issued = issuedAt ?: Instant.ofEpochMilli(clock.millis())
         val started = sessionStartedAt ?: issued
@@ -104,6 +108,13 @@ open class AccessTokenService(
         }
         if (nonRenewable) {
             builder.withClaim(CLAIM_NON_RENEWABLE, true)
+        }
+        // Only the API-key exchange sets them: a token with the read-only scope is non-renewable and confined to reads.
+        if (scope != null) {
+            builder.withClaim(JwtPrincipal.CLAIM_SCOPE, scope)
+        }
+        if (apiKeyId != null) {
+            builder.withClaim(JwtPrincipal.CLAIM_API_KEY_ID, apiKeyId)
         }
 
         return builder.sign(algo)
