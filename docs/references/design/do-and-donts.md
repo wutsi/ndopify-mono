@@ -18,6 +18,8 @@ The quick audit list: every item links to the rule that holds it, and the rule's
 - Do [show an amount short on a page and in full in an input or a contract](values.md#displaying-values).
 - Do [pick a badge's tone by what the reader must do](components.md#status-badges).
 - Don't [confirm a destructive action with JavaScript `confirm()`](patterns.md#destructive-actions).
+- Do [make a step 2 confirmation the warning block itself, never an alert inside it](patterns.md#confirmations).
+- Don't [nest a warning or info alert inside a confirmation](patterns.md#confirmations).
 - Do [put the actions that delete, cancel or end the page's object in the last section](patterns.md#danger-zone-placement).
 - Do [answer every action with an outcome flash](patterns.md#alerts-and-outcome-flashes).
 - Do [keep a message to a short title and one sentence](patterns.md#message-length-mobile-first).
