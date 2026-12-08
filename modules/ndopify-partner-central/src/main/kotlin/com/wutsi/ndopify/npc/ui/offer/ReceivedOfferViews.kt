@@ -22,8 +22,8 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
  * *Précisions*; the dates list keeps the handoff, the owner's decision, the refusal and the close. B follows the
  * owner's answer, transmits a fallback offer (one still with the listing's agent because the automatic hand-off
  * failed) and relays the owner's refusal; he never accepts for him and never edits (an admin only reads). The thread
- * keeps the received offers newest first, names the buyer, and makes the newest fallback offer waiting for B its next
- * action. [section] null is *unavailable*, never an empty thread.
+ * keeps the received offers newest first, names the buyer, and leaves the next action to each match card's offer
+ * ([byMatch]). [section] null is *unavailable*, never an empty thread.
  */
 object ReceivedOfferViews {
     fun of(
@@ -92,29 +92,52 @@ object ReceivedOfferViews {
     }
 
     /**
-     * The thread. [mayAct] is the signed-in agent's match with the listing mandate's agent: an admin or an observer
-     * reads every row but gets no next action. Rows are always plain summaries; only the panel is gated.
+     * The match cards' received offers, keyed by the match they came from: one entry per offer whose match id is above
+     * 0, its match's newest offer (modified last, then the highest id), so that a closed offer followed by a new one
+     * shows the new one. A match with no offer is simply absent; [transmittable] is the signed-in agent's ([mayAct])
+     * offer with the listing's agent: an admin or an observer reads every card without the transmission.
+     */
+    fun byMatch(
+        offers: List<OfferSummary>,
+        listingMandateId: Long,
+        formatter: TenantFormatter,
+        mayAct: Boolean = true,
+    ): Map<Long, ReceivedOfferCardView> =
+        offers
+            .filter { it.matchId > 0 }
+            .groupBy { it.matchId }
+            .mapValues { (_, ofMatch) ->
+                val offer = ofMatch.maxWith(compareBy<OfferSummary> { it.modifiedAt.time }.thenBy { it.id })
+                val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
+                ReceivedOfferCardView(
+                    offerId = offer.id,
+                    number = offer.number,
+                    href = url(listingMandateId, offer.id),
+                    price = OfferLabels.price(offer, formatter),
+                    date = OfferLabels.date(offer, formatter),
+                    tag = tag(offer.status, fellThrough),
+                    status = offer.status,
+                    ended = OfferRules.ended(offer.status, offer.closedAt),
+                    buyerName = offer.customerName.trim().ifEmpty { null },
+                    transmittable = mayAct && offer.status == OfferStatus.WITH_AGENT,
+                )
+            }
+
+    /**
+     * The thread: the offers received on the listing mandate, newest first, each row a plain summary. [offers] null
+     * is unavailable. The thread carries no next action and no acting input: the offer waiting for B sits on its match
+     * card ([byMatch]).
      */
     fun section(
         offers: List<OfferSummary>?,
         listingMandate: Mandate,
-        listing: Listing?,
         formatter: TenantFormatter,
-        mayAct: Boolean = true,
     ): ReceivedOfferSectionView {
         if (offers == null) return ReceivedOfferSectionView(rows = emptyList(), unavailable = true)
         val rows = offers
             .sortedWith(compareByDescending<OfferSummary> { it.modifiedAt.time }.thenByDescending { it.id })
             .map { offer -> row(offer, listingMandate.id, formatter) }
-        val next = offers
-            .filter {
-                mayAct &&
-                    it.status == OfferStatus.WITH_AGENT &&
-                    (listing == null || it.listingId == listing.id)
-            }
-            .maxWithOrNull(compareBy<OfferSummary> { it.modifiedAt.time }.thenBy { it.id })
-            ?.let { ReceivedOfferNextView(it.id, it.number, url(listingMandate.id, it.id)) }
-        return ReceivedOfferSectionView(rows = rows, unavailable = false, next = next)
+        return ReceivedOfferSectionView(rows = rows, unavailable = false)
     }
 
     private fun row(offer: OfferSummary, listingMandateId: Long, formatter: TenantFormatter): ReceivedOfferRowView {

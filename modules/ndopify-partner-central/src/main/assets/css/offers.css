@@ -5,8 +5,7 @@
 
 /* ---------- The mandate's Offres thread ---------- */
 
-/* #535: the Offres and Suivi des correspondances intros take the Documents intro's hint size (no new token). */
-.offers__intro,
+/* #535: the Suivi des correspondances intro takes the Documents intro's hint size (no new token). */
 .matches__intro {
     font-size: var(--step-hint);
 }
@@ -81,15 +80,41 @@
 }
 
 /* The empty box carries the same decorative price-tag icon as the filled line (#541), so both offer lines read
-   alike: one flex row, the icon in the info tone, its text at the hint size. */
+   alike: the icon in the info tone, the text at the hint size. The empty one stays one flex row. */
 .match__offer-line,
+.match__offer-none {
+    min-width: 0;
+    font-size: var(--step-hint);
+}
+
 .match__offer-none {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
+}
+
+/* #596: the filled line is two rows at every width, on the search card and on the listing card — row 1 the head
+   (decorative icon, linked number, badge), row 2 the facts (compact price, date) — so no host state can drop the
+   price or the date. */
+.match__offer-line {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+}
+
+.match__offer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
     min-width: 0;
+}
+
+.match__offer-facts {
     font-size: var(--step-hint);
+    line-height: 1.4;
 }
 
 .match__offer-line .status-tag {

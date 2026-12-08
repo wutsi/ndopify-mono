@@ -55,7 +55,20 @@
     both mandates read "Sous offre" (success) once the owner accepted — the listing stays published and visitable — and
     their threads name the accepted offer and the competing offers closed by that acceptance. States: offers (default),
     under-offer (?offers=under-offer, on a search or a listing mandate), empty (?offers=none) and unavailable
-    (?offers=unavailable).
+    (?offers=unavailable). #596 leaves the under-offer state and drops the thread's empty and unavailable states with
+    the thread itself (see below).
+    #596 (approved 2026-12-08, PRD-001's mandate-listing.html, screen 5): a published or under-offer listing moves its
+    received offers onto its clients' cards and loses the separate *Offres reçues* thread with its intro and panels.
+    *Suivi des correspondances* groups the cards by whose turn it is — À confirmer · Visites à venir · À faire ·
+    Intéressés · En attente · Sous offre — each heading carrying its count; a requested visit leads even with an offer,
+    then an offer waiting for the listing's agent (WITH_AGENT, *À faire*), one with the owner (*En attente*), a running
+    accepted offer (*Sous offre*), then the upcoming or hosted visit, the accepted client, and the rest; an ended offer
+    falls back to its visit or answer. Each card carries its client's newest received offer in the shipped
+    .match__offer box, two rows: the decorative icon, the linked number and B's badge, then the compact price and the
+    date; *Ouvrir et transmettre* sits once, only on the WITH_AGENT offer, in *À faire*. A CLOSED listing mandate
+    keeps its closed panel and a slim *Offres reçues* list, without intro or action. ?offers=unavailable leaves the
+    cards without their offer lines and says the offers are unavailable; ?visits=unavailable drops their visits and
+    says those are unavailable; ?state=fall-through keeps the ended offer on its client's card (Sans suite).
     #518 (approved 2026-12-06): the owner has seven days from the transmission. On the listing side the with-owner row
     reads "réponse attendue avant le …" and the expired row keeps its trace ("délai dépassé le …", Expirée warning,
     opening B's expired page); on the search side the owner-expired offer stays in the thread and its accepted match
@@ -162,8 +175,12 @@
         on visit.html.
       - A landlord's published listing (Actif, LISTING) says how many clients it interested, like the Espace
         agent's card ("2 personnes intéressées"); ?id=203&listing=published shows it. Its Propositions are one card
-        per client, grouped requests/upcoming/interested/waiting, the visit they asked for inside it; the small
-        outcomes line counts the refused clients, so the page has no separate Visites section.
+        per client, grouped by whose turn it is: À confirmer, Visites à venir, À faire, Intéressés, En attente,
+        Sous offre (#596), the visit they asked for inside it and the client's newest received offer on its card —
+        linked number and B's badge above, compact price and date below, Ouvrir et transmettre in À faire. The
+        separate Offres reçues thread and its panels are gone from a published or under-offer listing; a CLOSED
+        listing mandate keeps the closed panel and a slim Offres reçues list (?id=314). The small outcomes line
+        counts the refused clients, so the page has no separate Visites section.
     PROTOTYPE: ?id=201, 202, 203 or 204 (an active search with matches; 201 gets its own once signed), or 101, 102 and 103 once accepted on index.html; any other mandate shows the
     locked view. The statuses are kept in the session (KEYS.mandates), and "Simuler la signature" stands for the
     client signing the contract. The closing wizard has its own page: mandate/close.html?id=203&amp;listing=published
@@ -512,23 +529,40 @@
 
                 <!--
                     A landlord's mandate, its listing published: the clients the listing was sent to
-                    (GET /v1/matches?listing-id=), where a search has its Suivi des correspondances. One card per client
-                    who didn't refuse it, opening the search's mandate page where the match is handled; a client who
-                    asked for a visit has its details and action in the same card, the requests to confirm first,
-                    then the visits to come, then interested, then waiting. A refused one isn't listed. A client of
-                    another agent's search is "Client d'un autre agent", not a link: that agent's mandate is
-                    protected, neither its client nor its mandate shown; only that agent's name, linked to their
-                    profile. #427: that card also carries the listing agent's own highlighted co-brokerage block ("Votre
-                    co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the visit info, the
-                    rate as the leading figure; an own client's card shows none. The visit another agent hosts on the listing sits inside its own match's card, under
-                    "Visites à venir": its slot, its type and "En cours" once checked in, never A's customer, note,
-                    code, address, report or feedback, and no visit-page link. A hosted visit with no proposal card
-                    (a listing no longer published, a lingering check-in) isn't shown here; the Espace agent still
-                    lists it.
+                    (GET /v1/matches?listing-id=), where a search has its Suivi des correspondances. One card per
+                    client who didn't refuse it, opening the search's mandate page where the match is handled. #596:
+                    the cards are grouped by whose turn it is — À confirmer · Visites à venir · À faire · Intéressés ·
+                    En attente · Sous offre — and each carries its client's newest received offer in the shipped
+                    .match__offer box: the linked number and B's badge above, the compact price and the date below, and
+                    *Ouvrir et transmettre* while the offer waits for the listing's agent (À faire). A client who
+                    asked for a visit has its details and action in the same card. A refused one isn't listed. A
+                    client of another agent's search is not a link: that agent's mandate is protected, neither its
+                    client nor its mandate shown; only its received offer may name him, otherwise it reads "Client
+                    d'un autre agent". #427: that card also carries the listing agent's own highlighted co-brokerage
+                    block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the
+                    visit info, the rate as the leading figure; an own client's card shows none. The visit another
+                    agent hosts on the listing sits inside its own match's card: its slot, its type and "En cours" once
+                    checked in, never A's customer, note, code, address, report or feedback, and no visit-page link. A
+                    hosted visit with no proposal card (a listing no longer published, a lingering check-in) isn't
+                    shown here; the Espace agent still lists it.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
-                    <p>Les visites à confirmer d'abord.</p>
+                    <!-- #596: the approved offers-unavailable and visits-unavailable states — a failed read leaves the
+                         cards without the missing information (their offer lines, their visits) and says so here,
+                         never an empty list. -->
+                    <div class="alert alert--warning" hidden data-proposals-offers-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
+                            <p><a data-proposals-offers-reload>Recharger</a></p>
+                        </div>
+                    </div>
+                    <div class="alert alert--warning" role="status" hidden data-proposals-visits-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
+                    </div>
                     <ul class="assignments" data-proposals-list></ul>
                     <p class="match__outcomes" hidden data-proposal-outcomes></p>
                     <p class="assignments__empty" hidden data-proposals-empty>
@@ -600,6 +634,27 @@
                                     </p>
                                 </div>
                                 <p class="proposal-card__meta" data-proposal-summary></p>
+                                <!-- #596: the client's newest received offer, in the search card's shipped offer box:
+                                     row 1 the decorative icon, the linked number and B's badge;
+                                     row 2 the compact price and the date, never dropped. *Ouvrir et transmettre*,
+                                     in the light blue secondary style, sits at the right of the box while the offer
+                                     waits for the listing's agent (À faire) — the same action as on B's own page. -->
+                                <div class="match__offer" data-proposal-offer hidden>
+                                    <div class="match__offer-box">
+                                        <div class="match__offer-line" data-match-offer-line>
+                                            <div data-match-offer-head>
+                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                                <a class="match__offer-link" data-match-offer-link></a>
+                                                <span class="status-tag" data-match-offer-tag hidden></span>
+                                            </div>
+                                            <p data-match-offer-facts><strong
+                                                    data-match-offer-price></strong> <span
+                                                    data-match-offer-date></span></p>
+                                        </div>
+                                        <a class="btn btn--secondary btn--compact match__offer-new"
+                                           data-proposal-offer-send hidden>Ouvrir et transmettre</a>
+                                    </div>
+                                </div>
                                 <!-- Another agent's client: their agent sits in the standard footer, at the bottom. -->
                                 <div class="agent-card" data-agent-card hidden>
                                     <span class="agent-card__avatar" aria-hidden="true">
@@ -623,22 +678,20 @@
                 </section>
 
                 <!--
-                    #486 / #487, #557: one **Offres** section for a LISTING mandate, above its proposals: the offers
-                    received on the listing, from SUBMITTED onwards — never a draft, a pending buyer or a buyer's
-                    refusal — absorbed from the old #487 section. Newest first; each row links the offer number and
-                    its price to the offer page. ?offers=none shows the empty state, ?offers=unavailable the failed
-                    read (an error is not an empty list). A SEARCH mandate renders no section here (#557): each
-                    accepted match's card in Suivi des correspondances carries its offer line instead.
+                    #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest
+                    received offer sits on its card in *Suivi des correspondances*. Only a CLOSED listing mandate keeps
+                    this slim *Offres reçues* list: the mandate's offers, newest first, each linking its number and
+                    price to the offer page, without the thread's intro, panels or actions. A SEARCH mandate renders no
+                    section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
+                    instead.
                 -->
                 <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
-                    <h2 id="offers-title" data-offers-title>Offres</h2>
-                    <p class="offers__intro" data-offers-intro>Les offres faites à votre client, de la plus récente à la
-                        plus ancienne.</p>
+                    <h2 id="offers-title" data-offers-title>Offres reçues</h2>
                     <ul class="offer-list" data-offer-list></ul>
-                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre à suivre : faites une offre à
-                        votre client, elle apparaîtra ici.</p>
-                    <p class="assignments__empty" hidden data-offers-error>Les offres de ce mandat sont indisponibles
-                        pour le moment. Rechargez la page.</p>
+                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
+                        sans offre.</p>
+                    <p class="assignments__empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
+                        être lues pour le moment.</p>
                     <template data-offers-template>
                         <li class="offer-row" data-offer-row>
                             <div class="offer-row__head">
@@ -774,12 +827,16 @@
                                 -->
                                 <div class="match__offer" data-match-offer hidden>
                                     <div class="match__offer-box">
-                                        <p class="match__offer-line" data-match-offer-line hidden>
-                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                            <a class="match__offer-link" data-match-offer-link></a>
-                                            <span><strong data-match-offer-price></strong><span data-match-offer-date hidden></span></span>
-                                            <span class="status-tag" data-match-offer-tag hidden></span>
-                                        </p>
+                                        <div class="match__offer-line" data-match-offer-line hidden>
+                                            <div data-match-offer-head>
+                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                                <a class="match__offer-link" data-match-offer-link></a>
+                                                <span class="status-tag" data-match-offer-tag hidden></span>
+                                            </div>
+                                            <p data-match-offer-facts><strong
+                                                    data-match-offer-price></strong> <span
+                                                    data-match-offer-date hidden></span></p>
+                                        </div>
                                         <p class="match__offer-none" data-match-offer-none hidden>
                                             <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
                                             Aucune offre

@@ -2,13 +2,12 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/*
-  The *Offres reçues* thread of a LISTING mandate (#516): the offers received on its listing, newest first, each
-  opening B's page (`offer/received.html`). One row per offer: its linked number and short price, the buyer's name,
-  B's badge and the step's date; an acceptance and a competing closure add their sentence. #592: an offer appears once
-  its buyer signed it (the signature transmits it to the owner, or A forwards it after a failed hand-off); the newest
-  offer still with the listing's agent is the section's next action (*Ouvrir et transmettre*). "section" is the
-  ReceivedOfferSectionView, "mandateId" the listing mandate's id; an unavailable read says so and is never
-  "Aucune offre".
+  The *Offres reçues* list of a CLOSED listing mandate (#516, #596): the offers the listing received, newest first, each
+  opening B's page (`offer/received.html`). One row per offer: its linked number and short price, the buyer's name, B's
+  badge and the step's date; an acceptance and a competing closure add their sentence. No intro and no next action: an
+  offer waiting for B sits on its client's card while the mandate is published or under offer
+  (`ReceivedOfferViews.byMatch`). "section" is the ReceivedOfferSectionView, "mandateId" the listing mandate's id; an
+  unavailable read says so and is never "Aucune offre".
 */-->
 <section th:fragment="offers(section, mandateId)" class="home-section offers" aria-labelledby="offers-title"
          data-offers-received-section>
@@ -25,16 +24,6 @@
             <p>Les offres de cette annonce sont indisponibles pour le moment. Rechargez la page.</p>
             <p><a th:href="@{/mandates/{id}(id=${mandateId})}">Recharger</a></p>
         </div>
-    </div>
-
-    <p class="offers__intro" th:if="${!section.unavailable and !#lists.isEmpty(section.rows)}" data-offers-received-intro>Les
-        offres reçues sur votre annonce, de la plus récente à la plus ancienne. Une offre apparaît dès que son
-        acheteur la signe ; une offre retirée avant d'être transmise au propriétaire quitte ce fil. Aucune ne s'accepte
-        ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
-
-    <div class="offer-ending" th:if="${section.next != null}" data-received-next-panel>
-        <p>Une offre attend votre transmission.</p>
-        <a class="btn btn--primary" th:href="@{${section.next.url}}" data-received-next>Ouvrir et transmettre</a>
     </div>
 
     <ul class="offer-list" th:unless="${section.unavailable or #lists.isEmpty(section.rows)}"
@@ -60,8 +49,7 @@
 
     <div class="assignments__empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
          data-offers-received-empty>
-        <p>Aucune offre à suivre : une offre apparaîtra ici dès que son acheteur la signe, pas quand l'agent de
-            l'acheteur la transmet.</p>
+        <p>Aucune offre reçue : ce mandat a été clôturé sans offre.</p>
     </div>
 </section>
 </body>

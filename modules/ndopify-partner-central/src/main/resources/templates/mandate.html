@@ -28,9 +28,13 @@
   the section says the offers are unavailable when they can't be read (the cards then render without offer lines);
   "offerOutcomeText" / "offerOutcomeStyle" the outcome of a draft's deletion (flash attribute "offerDeleted") is
   shown in this section.
-  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search or
-  before the listing is published: one card per client, grouped the same way, the visit they asked for inside the card,
-  the refused clients only counted by its outcomes line.
+  "listingProposals" is a landlord's published listing's Suivi des correspondances (ProposalsView), null for a search
+  or before the listing is published: one card per client, grouped the same way, the visit they asked for inside the
+  card and the client's newest received offer in its offer box (the search card's line, #596), another agent's client
+  named only by that offer's buyer, the refused clients only counted by its outcomes line. Failing, the offers' read
+  leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
+  "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
+  rows newest first, or its "unavailable"; null on any other mandate.
   "pendingVisit" is the one visit to confirm repeated at the top of the approved panel (PendingVisitView: label and
   the card anchor it links to), null when none waits for an answer or when the visits can't be read.
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
@@ -387,16 +391,30 @@
 
                 <!--
                     A landlord's mandate with its listing published: the clients the listing was sent to, where a
-                    search has its Suivi des correspondances. One card per client who didn't refuse it, grouped by what the
-                    agent does next (requests to confirm, visits to come, interested, waiting); the visit they asked
-                    for and the visit another agent hosts for its own client both sit inside that card, and the
-                    outcomes line only counts the refused ones. Each opens its search's mandate page; another agent's
-                    client is neither named nor linked (its mandate is protected). A hosted visit with no proposal row
-                    is not shown here; the Espace agent still lists it.
+                    search has its Suivi des correspondances. One card per client who didn't refuse it, grouped by what
+                    the agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
+                    interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
+                    its own client both sit inside that card, and so does the client's newest received offer (#596),
+                    with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
+                    common case, yet also on a requested visit's card that carries such an offer. The outcomes line
+                    only counts the refused ones. Each card opens its search's mandate page; a co-brokered client is
+                    named only by its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate
+                    is protected). A hosted visit with no proposal row is not shown here; the Espace agent still lists
+                    it.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
+
+                    <div class="alert alert--warning" th:if="${p.offersUnavailable}" data-proposals-offers-unavailable>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
+                            <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
+                        </div>
+                    </div>
+
                     <p>Les visites à confirmer d'abord.</p>
 
                     <div class="alert alert--warning" th:if="${p.visitsUnavailable}" data-visits-unavailable>
@@ -406,7 +424,7 @@
 
                     <div data-proposals-list th:if="${!#lists.isEmpty(p.rows)}">
                         <th:block th:each="group : ${p.groups}">
-                            <p class="assignments__group-title" th:text="|${group.label} (${#lists.size(group.rows)})|">À confirmer (1)</p>
+                            <h3 class="assignments__group-title" th:text="|${group.label} (${#lists.size(group.rows)})|">À confirmer (1)</h3>
                             <ul class="assignments">
                                 <li class="assignment proposal-card" th:each="row : ${group.rows}"
                                     th:id="|proposal-${row.matchId}|" data-proposal>
@@ -451,6 +469,19 @@
                                         </div>
                                         <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
                                            th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
+                                        <!-- #596: the client's newest received offer, the search card's two-row line,
+                                             with Ouvrir et transmettre once, on the transmittable (WITH_AGENT) offer's
+                                             card only — *À faire* in the common case, but also a requested visit's
+                                             card when it carries one. -->
+                                        <div class="match__offer" th:if="${row.offer != null}" data-proposal-offer>
+                                            <div class="match__offer-box">
+                                                <div th:replace="~{fragments/match-offer-line :: line(${row.offer})}"></div>
+                                                <a class="btn btn--secondary btn--compact match__offer-new"
+                                                   th:if="${row.offer.transmittable}"
+                                                   data-proposal-offer-send th:href="@{${row.offer.href}}"
+                                                   th:attr="aria-label=|Ouvrir et transmettre l'offre n° ${row.offer.number}|">Ouvrir et transmettre</a>
+                                            </div>
+                                        </div>
                                         <th:block th:if="${row.otherAgent}">
                                             <div th:replace="~{fragments/agent-card :: agentCard(${row.agent}, false)}"></div>
                                         </th:block>
@@ -470,8 +501,9 @@
                 </section>
 
                 <!--/*
-                    #516: a LISTING mandate's *Offres reçues* thread, before its proposals. "receivedOfferSection" is
-                    null on any other mandate, unavailable when the offers can't be read (never "Aucune offre").
+                    #516/#596: a CLOSED listing mandate's slim *Offres reçues* list; a published or under-offer listing
+                    has no thread, its received offers sit on its clients' cards. "receivedOfferSection" is null on any
+                    other mandate, unavailable when the offers can't be read (never "Aucune offre").
                 */-->
                 <th:block th:if="${receivedOfferSection != null}">
                     <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
@@ -607,9 +639,10 @@
                                             </div>
                                             <!--
                                                 #514, #557: the offer of an accepted match, in the grey box of the approved
-                                                prototype. Its newest offer shows its linked number ("Offre n° OFF-…"), its
-                                                compact price and relevant date, and its badge; with none, "Aucune offre" and "Faire une offre" open the
-                                                form with this match preselected. #515: an open offer (draft, awaiting
+                                                prototype. Its newest offer is the shared two-row line
+                                                (fragments/match-offer-line, the listing card's too, #596); with none, "Aucune offre"
+                                                and "Faire une offre" open the form with this match preselected. #515: an open
+                                                offer (draft, awaiting
                                                 the client, signed) holds the property, no action; a closed one
                                                 (refused, expired, withdrawn) keeps its number and badge and offers
                                                 "Faire une offre" again. A non-accepted match has no box, and none
@@ -622,17 +655,9 @@
                                             <div class="match__offer" th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
                                                 <div class="match__offer-box">
-                                                    <p class="match__offer-line" th:if="${offer != null}"
-                                                       data-match-offer-line>
-                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
-                                                        <a class="match__offer-link" th:href="@{${offer.href}}"
-                                                           data-match-offer-link>Offre n° <span
-                                                                th:text="${offer.number}">OFF-2026-000042</span></a>
-                                                         <span><strong data-match-offer-price th:text="${offer.price}">235K FCFA / mois</strong><span
-                                                                 data-match-offer-date th:if="${!#strings.isEmpty(offer.date)}" th:text="| · ${offer.date}|"> · modifiée le 09 déc. 2026</span></span>
-                                                        <span th:class="|status-tag status-tag--${offer.tag.style}|"
-                                                              th:text="${offer.tag.label}" data-match-offer-tag>Brouillon</span>
-                                                    </p>
+                                                    <th:block th:if="${offer != null}">
+                                                        <div th:replace="~{fragments/match-offer-line :: line(${offer})}"></div>
+                                                    </th:block>
                                                     <p class="match__offer-none" th:if="${offer == null}"
                                                        data-match-offer-none>
                                                         <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
