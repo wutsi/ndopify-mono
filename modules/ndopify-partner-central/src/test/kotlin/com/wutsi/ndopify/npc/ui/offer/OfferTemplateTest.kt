@@ -852,8 +852,11 @@ class OfferTemplateTest {
             OfferFixtures.SIGNED_OFFER.copy(status = OfferStatus.WITH_AGENT, forwardedAt = OfferFixtures.DECIDED),
         )
 
-        val link = render(get("/offers/8002")).selectFirst("a[data-offer-received]")!!
+        val panel = render(get("/offers/8002")).selectFirst("[data-offer-panel]")!!
+        val link = panel.selectFirst("a[data-offer-received]")!!
 
+        assertTrue(plain(panel)!!.contains("L'envoi automatique au propriétaire n'a pas eu lieu."))
+        assertTrue(plain(panel)!!.contains("Vous êtes aussi l'agent de l'annonce n° 3012"))
         assertEquals("/mandates/301/offers-received/8002", link.attr("href"))
         assertEquals("Ouvrir l'offre reçue", link.text())
     }

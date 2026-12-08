@@ -71,7 +71,8 @@ data class OfferPriceDeltaView(
  *
  * An accepted offer is `closed` once its deal closed at its price ([Offer.closedAt]): it then reads *Clôturée* on A's
  * page and takes no action. [underOffer] is the search mandate's `UNDER_OFFER`: only then does the page offer the close
- * ([closeable]), and only to A ([actor]).
+ * ([closeable]), and only to A ([actor]). A buyer-signed offer is A's to forward to the listing's agent only when the
+ * signature's automatic hand-off to the owner failed ([forwardable]).
  */
 object OfferViews {
     fun of(
