@@ -190,6 +190,11 @@ class SignViewsTest {
     }
 
     @Test
+    fun signedOut() {
+        assertEquals(SignView(step = SignView.STEP_SIGNED_OUT), views.signedOut())
+    }
+
+    @Test
     fun code() {
         val pending = PendingSignIn(CONTRACT_PARTY_ID, "ray.sponsible@gmail.com", NOW.toEpochMilli() + 300_000)
 

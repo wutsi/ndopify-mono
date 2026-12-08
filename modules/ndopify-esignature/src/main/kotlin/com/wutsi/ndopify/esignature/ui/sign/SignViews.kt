@@ -17,6 +17,7 @@ import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_CODE
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_DONE
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_INTRO
 import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_SIGN
+import com.wutsi.ndopify.esignature.ui.sign.SignView.Companion.STEP_SIGNED_OUT
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -50,6 +51,9 @@ class SignViews(
 
     /** Signed out: nothing about the contract is shown before sign-in. */
     fun intro(): SignView = SignView(step = STEP_INTRO)
+
+    /** Signed out after the completed signature: the terminal confirmation, nothing of the contract. */
+    fun signedOut(): SignView = SignView(step = STEP_SIGNED_OUT)
 
     fun code(pending: PendingSignIn): SignView =
         SignView(

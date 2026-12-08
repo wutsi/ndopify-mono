@@ -23,6 +23,7 @@ import com.wutsi.ndopify.esignature.client.ContractContentClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdAuthClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdContractClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
+import com.wutsi.ndopify.esignature.config.NoStoreFilter
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTENT
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.CONTENT_HASH
@@ -34,6 +35,7 @@ import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.NOW
 import com.wutsi.ndopify.esignature.ui.sign.SignFixtures.signed
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
+import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.refdata.dto.AuthType
 import com.wutsi.ndopify.security.dto.AuthenticateRequest
 import com.wutsi.ndopify.security.dto.AuthenticateResponse
@@ -55,13 +57,16 @@ import org.springframework.test.web.servlet.MvcResult
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
 import java.time.Clock
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -94,6 +99,7 @@ class SignControllerTest {
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .addFilters<StandaloneMockMvcBuilder>(NoStoreFilter())
             .build()
         session = MockHttpSession()
         doReturn(CONTENT).whenever(contentClient).fetch(CONTENT_URL)
@@ -417,6 +423,49 @@ class SignControllerTest {
     }
 
     @Test
+    fun `signed out done shows the terminal confirmation`() {
+        val fresh = MockHttpSession()
+        fresh.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice(CONTRACT_PARTY_ID, SignedOutNotice.SIGNED, false, NOW.toEpochMilli() + 300_000),
+        )
+
+        val result = mvc.perform(get(path).param("step", "done").session(fresh)).andReturn()
+
+        assertEquals("no-store", result.response.getHeader("Cache-Control"))
+        assertEquals(SignView.STEP_SIGNED_OUT, view(result).step)
+        assertNull(fresh.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+        verify(contractClient, never()).search(any())
+        verify(contentClient, never()).fetch(any())
+    }
+
+    @Test
+    fun `another link's terminal notice shows the intro`() {
+        session.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice("cp-other", SignedOutNotice.SIGNED, false, NOW.toEpochMilli() + 300_000),
+        )
+
+        val result = mvc.perform(get(path).param("step", "done").session(session)).andReturn()
+
+        assertEquals(SignView.STEP_INTRO, view(result).step)
+        assertNotNull(session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+    }
+
+    @Test
+    fun `an expired terminal notice shows the intro`() {
+        session.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice(CONTRACT_PARTY_ID, SignedOutNotice.SIGNED, false, NOW.toEpochMilli() - 1),
+        )
+
+        val result = mvc.perform(get(path).param("step", "done").session(session)).andReturn()
+
+        assertEquals(SignView.STEP_INTRO, view(result).step)
+        assertNull(session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+    }
+
+    @Test
     fun `consent required`() {
         signIn()
         givenContract(CONTRACT)
@@ -441,6 +490,7 @@ class SignControllerTest {
                 .param("contentUrl", CONTENT_URL)
                 .param("partyId", "cp-other")
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .session(session)
                 .with { it.apply { remoteAddr = "41.202.1.2" } },
         ).andReturn()
 
@@ -448,6 +498,14 @@ class SignControllerTest {
         verify(contractClient).sign(eq(CONTRACT.id), request.capture())
         assertEquals(SignContractRequest(CONTRACT_PARTY_ID, "41.202.1.2", "Mozilla/5.0", CONTENT_HASH), request.firstValue)
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        verify(accessTokenService).remove()
+        assertTrue(session.isInvalid)
+        val notice = result.request.getSession(false)!!
+            .getAttribute(SignedOutNotice.SESSION_ATTRIBUTE) as SignedOutNotice
+        assertEquals(
+            SignedOutNotice(CONTRACT_PARTY_ID, SignedOutNotice.SIGNED, false, NOW.toEpochMilli() + 300_000),
+            notice,
+        )
     }
 
     @Test
@@ -516,10 +574,12 @@ class SignControllerTest {
         signIn()
         givenContract(CONTRACT.copy(status = ContractStatus.CANCELLED))
 
-        val result = mvc.perform(signPost()).andReturn()
+        val result = mvc.perform(signPost().session(session)).andReturn()
 
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
         verify(contractClient, never()).sign(any(), any())
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
     }
 
     @Test
@@ -529,9 +589,11 @@ class SignControllerTest {
         doThrow(error(HttpStatus.CONFLICT, ErrorCode.CONTRACT_PARTY_ALREADY_SIGNED))
             .whenever(contractClient).sign(any(), any())
 
-        val result = mvc.perform(signPost()).andReturn()
+        val result = mvc.perform(signPost().session(session)).andReturn()
 
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
 
         givenContract(signed())
         val done = mvc.perform(get(path).param("step", "done")).andReturn()

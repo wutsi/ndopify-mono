@@ -15,6 +15,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_SIGN
 import com.wutsi.ndopify.esignature.ui.signin.OtpForm
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
+import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.esignature.ui.signin.VerifyForm
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.offer.dto.Offer
@@ -88,10 +89,6 @@ class OfferSignController(
         const val ACTION_APPROVE = "approve"
         const val ACTION_REFUSE = "refuse"
 
-        const val OUTCOME_SIGNED = "signed"
-        const val OUTCOME_APPROVED = "approved"
-        const val OUTCOME_REFUSED = "refused"
-
         const val MAX_COMMENT = 500
         const val MAX_OWNER_COMMENT = 1000
 
@@ -107,6 +104,11 @@ class OfferSignController(
         model: Model,
     ): String {
         if (!signIn.signedIn()) {
+            if (step == STEP_DONE) {
+                signIn.notice(session, linkKey(linkId))?.let { notice ->
+                    return render(linkId, views.signedOut(notice.outcome, notice.owner), model)
+                }
+            }
             val pending = signIn.pending(session, linkKey(linkId))
             return if (step == STEP_CODE && pending != null) {
                 render(linkId, views.code(pending), model)
@@ -166,8 +168,8 @@ class OfferSignController(
         @PathVariable linkId: String,
         @ModelAttribute form: OfferSignForm,
         request: HttpServletRequest,
+        session: HttpSession,
         model: Model,
-        redirect: RedirectAttributes,
     ): String {
         if (!signIn.signedIn()) return "redirect:/offers/$linkId"
         val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
@@ -197,7 +199,7 @@ class OfferSignController(
                     userAgent = request.getHeader(HttpHeaders.USER_AGENT),
                 ),
             )
-            redirect.addFlashAttribute("outcome", OUTCOME_SIGNED)
+            signIn.complete(request, session, linkKey(linkId), SignedOutNotice.SIGNED)
             done(linkId)
         } catch (ex: HttpClientErrorException) {
             failed(ex, linkId, view, view, model)
@@ -242,8 +244,8 @@ class OfferSignController(
         @PathVariable linkId: String,
         @ModelAttribute form: OfferSignForm,
         request: HttpServletRequest,
+        session: HttpSession,
         model: Model,
-        redirect: RedirectAttributes,
     ): String {
         if (!signIn.signedIn()) return "redirect:/offers/$linkId"
         val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
@@ -268,7 +270,7 @@ class OfferSignController(
                     userAgent = request.getHeader(HttpHeaders.USER_AGENT),
                 ),
             )
-            redirect.addFlashAttribute("outcome", OUTCOME_APPROVED)
+            signIn.complete(request, session, linkKey(linkId), SignedOutNotice.APPROVED, owner = true)
             done(linkId)
         } catch (ex: HttpClientErrorException) {
             failed(ex, linkId, view, view, model)
@@ -284,14 +286,14 @@ class OfferSignController(
         @PathVariable linkId: String,
         @ModelAttribute form: OfferRefuseForm,
         request: HttpServletRequest,
+        session: HttpSession,
         model: Model,
-        redirect: RedirectAttributes,
     ): String {
         if (!signIn.signedIn()) return "redirect:/offers/$linkId"
         val offer = find(linkId) ?: return render(linkId, views.notYours(), model)
 
         val view = build(offer, null)
-        if (view.owner) return ownerRefuse(linkId, offer, view, form, request, model, redirect)
+        if (view.owner) return ownerRefuse(linkId, offer, view, form, request, session, model)
         if (view.step != STEP_SIGN) return done(linkId)
         if (form.consent != "yes") {
             model.addAttribute("consentError", ACTION_REFUSE)
@@ -317,7 +319,7 @@ class OfferSignController(
                     comment = comment,
                 ),
             )
-            redirect.addFlashAttribute("outcome", OUTCOME_REFUSED)
+            signIn.complete(request, session, linkKey(linkId), SignedOutNotice.REFUSED)
             done(linkId)
         } catch (ex: HttpClientErrorException) {
             failed(ex, linkId, view, refusal, model)
@@ -331,8 +333,8 @@ class OfferSignController(
         view: OfferSignView,
         form: OfferRefuseForm,
         request: HttpServletRequest,
+        session: HttpSession,
         model: Model,
-        redirect: RedirectAttributes,
     ): String {
         if (view.step != STEP_OWNER_REVIEW) return done(linkId)
         if (form.consent != "yes") {
@@ -369,7 +371,7 @@ class OfferSignController(
                     comment = comment,
                 ),
             )
-            redirect.addFlashAttribute("outcome", OUTCOME_REFUSED)
+            signIn.complete(request, session, linkKey(linkId), SignedOutNotice.REFUSED, owner = true)
             done(linkId)
         } catch (ex: HttpClientErrorException) {
             failed(ex, linkId, view, refusal, model)
