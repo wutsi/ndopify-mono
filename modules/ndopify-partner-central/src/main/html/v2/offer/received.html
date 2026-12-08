@@ -121,45 +121,8 @@
                         <div class="mandate-panel__actions" data-received-state-actions>
                             <button type="button" class="btn btn--primary" data-received-transmit>Transmettre au
                                 propriétaire</button>
-                            <button type="button" class="btn btn--danger" aria-expanded="false"
-                                    aria-controls="received-relay" data-received-relay-open>Mon client refuse</button>
                         </div>
                     </div>
-                </section>
-
-                <!-- #516: the relayed refusal, the decision this page exists for: it stays in the panel's place,
-                     two steps, the four reasons and the optional Précisions (1 000 max), never an Accepter. -->
-                <section class="offer-ending" hidden data-received-relay>
-                    <form class="form offer-ending__form" id="received-relay" novalidate
-                          aria-labelledby="received-relay-title">
-                        <h2 class="mandate-panel__title" id="received-relay-title">Mon client refuse</h2>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
-                            prévenu et l'offre s'arrête là.</p>
-                        <fieldset class="choices" aria-describedby="received-relay-reason-error">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="reason" type="radio" value="PRICE"> Prix</label>
-                                <label class="choice"><input name="reason" type="radio" value="TERMS"> Conditions</label>
-                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE">
-                                    Bien indisponible</label>
-                                <label class="choice"><input name="reason" type="radio" value="OTHER"> Autre</label>
-                            </div>
-                            <p class="field__error" id="received-relay-reason-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="received-relay-comment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="received-relay-comment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="received-relay-hint"></textarea>
-                            <p class="field__hint" id="received-relay-hint">Ce que votre propriétaire vous a dit, en une
-                                phrase.</p>
-                        </div>
-                        <div class="form__actions">
-                            <button type="button" class="btn btn--outline" data-received-relay-cancel>Retour</button>
-                            <button type="submit" class="btn btn--danger" data-received-relay-submit>Déclarer le
-                                refus</button>
-                        </div>
-                    </form>
                 </section>
 
                 <!-- The offer's own dates: the script fills them; the signed answers are in the Signature section
@@ -221,6 +184,58 @@
                                 </div>
                             </div>
                         </article>
+                    </div>
+                </section>
+
+                <!-- #590: the relay is the page's last section, the danger zone (DESIGN.md, Danger zone (placement)). Step 1
+                     names the action and states the irreversibility; step 2 opens the reason form in the same section. -->
+                <section class="home-section mandate-close" hidden data-received-danger>
+                    <h2 class="mandate-panel__title" id="received-relay-title">Déclarer le refus de mon client</h2>
+                    <div data-received-relay-step>
+                        <p>Vous déclarez le refus de votre <span data-received-owner-word>propriétaire</span> : l'offre s'arrêtera là,
+                            sans retour possible.</p>
+                        <div class="mandate-panel__actions mandate-close__buttons">
+                            <button type="button" class="btn btn--danger" aria-expanded="false"
+                                    aria-controls="received-relay" data-received-relay-open>Mon client refuse</button>
+                        </div>
+                    </div>
+                    <div hidden data-received-relay>
+                        <form class="form mandate-close__form" id="received-relay" novalidate
+                              aria-labelledby="received-relay-title">
+                            <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
+                                prévenu.</p>
+                            <div class="alert alert--warning">
+                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                                <div>
+                                    <p class="alert__title">Sans retour possible</p>
+                                    <p>L'offre s'arrêtera là.</p>
+                                </div>
+                            </div>
+                            <fieldset class="choices" aria-describedby="received-relay-reason-error">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="reason" type="radio" value="PRICE"> Prix</label>
+                                    <label class="choice"><input name="reason" type="radio" value="TERMS"> Conditions</label>
+                                    <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE">
+                                        Bien indisponible</label>
+                                    <label class="choice"><input name="reason" type="radio" value="OTHER"> Autre</label>
+                                </div>
+                                <p class="field__error" id="received-relay-reason-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </fieldset>
+                            <div class="field">
+                                <label class="field__label" for="received-relay-comment">Précisions
+                                    <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="received-relay-comment" name="comment" rows="3"
+                                          maxlength="1000" aria-describedby="received-relay-hint"></textarea>
+                                <p class="field__hint" id="received-relay-hint">Ce que votre propriétaire vous a dit, en une
+                                    phrase.</p>
+                            </div>
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline" data-received-relay-cancel>Retour</button>
+                                <button type="submit" class="btn btn--danger" data-received-relay-submit>Déclarer le
+                                    refus</button>
+                            </div>
+                        </form>
                     </div>
                 </section>
             </div>

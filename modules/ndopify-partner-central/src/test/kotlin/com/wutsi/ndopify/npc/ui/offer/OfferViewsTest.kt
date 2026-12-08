@@ -126,6 +126,68 @@ class OfferViewsTest {
         assertFalse(property.linked)
     }
 
+    // #591: the form's per-term asks and signed delta.
+
+    @Test
+    fun `the form's property carries the listing's asks`() {
+        val property = OfferViews.property(RENTAL, LOCATIONS, FORMATTER)
+
+        assertEquals(300_000L, property.askedPriceValue)
+        assertEquals(" / mois", property.askedPricePeriod)
+        assertEquals("3 mois", property.askedAdvance)
+        assertEquals("2 mois", property.askedDeposit)
+        assertEquals("12 mois", property.askedLeaseTerm)
+    }
+
+    @Test
+    fun `a missing listing leaves the asks unknown`() {
+        val property = OfferViews.property(null, 3012, emptyMap(), FORMATTER)
+
+        assertNull(property.askedPriceValue)
+        assertNull(property.askedPricePeriod)
+        assertNull(property.askedAdvance)
+        assertNull(property.askedDeposit)
+        assertNull(property.askedLeaseTerm)
+    }
+
+    @Test
+    fun `a listing that states no advance, deposit or lease term asks none of them`() {
+        val listing = RENTAL.copy(advanceRent = null, securityDeposit = null, leaseTerm = null)
+        val property = OfferViews.property(listing, LOCATIONS, FORMATTER)
+        val view = OfferViews.of(RENTAL_OFFER, listing, LOCATIONS, null, FORMATTER)
+
+        assertNull(property.askedAdvance)
+        assertNull(property.askedDeposit)
+        assertNull(property.askedLeaseTerm)
+        assertEquals(listOf("Loyer demandé"), view.listing!!.asks.map { it.label })
+    }
+
+    @Test
+    fun `a zero advance or caution is asked as none`() {
+        val property = OfferViews.property(RENTAL.copy(advanceRent = 0, securityDeposit = 0), LOCATIONS, FORMATTER)
+
+        assertEquals("Pas d'avance", property.askedAdvance)
+        assertEquals("Pas de caution", property.askedDeposit)
+    }
+
+    @Test
+    fun `the delta is signed, compact and tenant-formatted`() {
+        assertEquals(
+            OfferPriceDeltaView("-65K FCFA / mois", "below"),
+            OfferViews.priceDelta(OfferForm(rent = "235 000"), RENTAL, FORMATTER),
+        )
+        assertEquals(
+            OfferPriceDeltaView("+20K FCFA / mois", "above"),
+            OfferViews.priceDelta(OfferForm(rent = "320 000"), RENTAL, FORMATTER),
+        )
+        assertNull(OfferViews.priceDelta(OfferForm(rent = "300 000"), RENTAL, FORMATTER))
+        assertNull(OfferViews.priceDelta(OfferForm(rent = ""), RENTAL, FORMATTER))
+        assertEquals(
+            OfferPriceDeltaView("-10M FCFA", "below"),
+            OfferViews.priceDelta(OfferForm(price = "240 000 000"), SALE, FORMATTER),
+        )
+    }
+
     // #515: the sent states
 
     private fun dateTime(date: Date): String = "${FORMATTER.date(date)} à ${FORMATTER.time(date)}"
@@ -583,5 +645,40 @@ class OfferViewsTest {
     @Test
     fun `a closed accepted offer does not reoffer`() {
         assertNull(handoff(CLOSED_OFFER, searchActive = true).reofferUrl)
+    }
+
+    // #591: the offer page compares the frozen offer with the listing as read now.
+
+    @Test
+    fun `the offer page carries the listing's facts and asks`() {
+        val view = OfferViews.of(RENTAL_OFFER, RENTAL, LOCATIONS, "Sandrine Eboa", FORMATTER)
+
+        val listing = view.listing!!
+        assertEquals(listOf("2 chambres", "Meublé"), listing.facts.map { it.value })
+        assertEquals(
+            listOf("Loyer demandé", "Avance demandée", "Caution demandée", "Durée du bail demandée"),
+            listing.asks.map { it.label },
+        )
+        assertEquals(FORMATTER.money(300_000) + " / mois", listing.asks.first().value)
+        assertEquals("3 mois", listing.asks[1].value)
+        assertEquals("2 mois", listing.asks[2].value)
+        assertEquals("12 mois", listing.asks[3].value)
+        assertEquals("/listings/3012", listing.url)
+    }
+
+    @Test
+    fun `a sale's asks are its price only`() {
+        val view = OfferViews.of(SALE_OFFER, SALE, LOCATIONS, "Patrice Owona", FORMATTER)
+
+        assertEquals(listOf("Prix demandé"), view.listing!!.asks.map { it.label })
+        assertEquals(FORMATTER.money(250_000_000), view.listing!!.asks.single().value)
+    }
+
+    @Test
+    fun `an unreadable listing leaves no listing view`() {
+        val view = OfferViews.of(RENTAL_OFFER, null, emptyMap(), null, FORMATTER)
+
+        assertNull(view.listing)
+        assertEquals("Annonce n° 3012", view.listingTitle)
     }
 }

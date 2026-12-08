@@ -121,6 +121,46 @@
     font-size: var(--step-h4);
 }
 
+/* #591: the asking figure and the signed delta on one row (rent/price fields): ask left, delta right. */
+.field__reference {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    max-width: none;
+}
+
+.field__delta {
+    margin-inline-start: auto;
+    font-size: var(--step-hint);
+    line-height: 1.5;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.field__delta--below {
+    color: var(--color-error-fg);
+}
+
+.field__delta--above {
+    color: var(--color-success-fg);
+}
+
+/* #591 / page-level exception: the offer form's section titles (Le bien, Conditions, Documents) read as section
+   titles, not field labels. Scoped to the offer form, so other pages' legends are untouched. */
+[data-page="offer-new"] .offer-form__section-title,
+[data-page="offer-new"] .choices__legend {
+    font-family: var(--font-heading);
+    font-size: var(--step-h4);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+[data-page="offer-new"] .offer-form__section-value {
+    margin-top: var(--space-2);
+}
+
 /* The sentence B needs under "Documents annoncés": the buyer brings these papers to the owner. */
 [data-page="offer-show"] [data-offer-documents-note] {
     margin-top: var(--space-1);
@@ -140,6 +180,12 @@
 
 .offer-sheet .review__value {
     font-variant-numeric: tabular-nums;
+}
+
+/* #591: the listing's key facts and asks inside the L'annonce section — a composition of the shipped
+   .listing-facts and .review--specs, no new colour, size, radius or spacing value. */
+.offer-comparison > * + * {
+    margin-top: var(--space-3);
 }
 
 .offer-documents {

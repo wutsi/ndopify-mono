@@ -7283,23 +7283,10 @@
             property: defaults.property, listingId: match.listingId
         });
         if (sale) applyDealWording(true, form);
-        $("[data-offer-property]").textContent = "";
-        [["Le bien", (PROPERTY_TYPE_LABELS[defaults.property.type] || defaults.property.type) + " · " +
-            defaults.property.neighbourhood + " · " + defaults.property.city],
-            [sale ? "Prix demandé" : "Loyer demandé", offerAmount({ price: defaults.price, listingType: sale ? "SALE" : "RENTAL" }, false)]
-        ].forEach(function (row) {
-            var item = document.createElement("div");
-            item.className = "review__item";
-            var dt = document.createElement("dt");
-            dt.className = "review__term";
-            dt.textContent = row[0];
-            var dd = document.createElement("dd");
-            dd.className = "review__value";
-            dd.textContent = row[1];
-            item.appendChild(dt);
-            item.appendChild(dd);
-            $("[data-offer-property]").appendChild(item);
-        });
+        // #591: Le bien is a section title over its value; the asking figures sit beside their fields below.
+        $("[data-offer-property]").textContent =
+            (PROPERTY_TYPE_LABELS[defaults.property.type] || defaults.property.type) + " · " +
+            defaults.property.neighbourhood + " · " + defaults.property.city;
 
         // The month selects: 0 says "none" in words, as the wizards' duration fields do.
         function fillMonths(select, noneLabel) {
@@ -7350,6 +7337,62 @@
             price.value = formatAmount(terms.price);
             depositAmount.value = terms.depositAmount ? formatAmount(terms.depositAmount) : "";
         }
+
+        // #591: each term field carries the listing's asking figure for that term; the rent/price field pairs it
+        // with a signed compact delta that restates as A types (never changing his input).
+        function askText(id, text) {
+            var hint = document.getElementById(id);
+            if (!hint) return;
+            hint.hidden = !text;
+            if (text) hint.textContent = text;
+        }
+
+        function monthsAsk(value, noneLabel) {
+            if (value === null || value === undefined || value === "") return "";
+            return "Demandé : " + (value ? value + " mois" : noneLabel);
+        }
+
+        if (rent) rent.setAttribute("data-price-ask", String(defaults.price || ""));
+        if (price) price.setAttribute("data-price-ask", String(defaults.price || ""));
+        askText("rent-ask", defaults.price ? "Demandé : " + formatAmount(defaults.price) + "\u00A0FCFA / mois" : "");
+        askText("priceSale-ask", defaults.price ? "Demandé : " + formatAmount(defaults.price) + "\u00A0FCFA" : "");
+        askText("advanceRent-ask", monthsAsk(terms.advanceRent, "Pas d'avance"));
+        askText("securityDeposit-ask", monthsAsk(terms.securityDeposit, "Pas de caution"));
+        askText("leaseTerm-ask", monthsAsk(terms.leaseTerm, ""));
+
+        [rent, price].forEach(function (input) {
+            if (!input) return;
+            var field = input.closest(".field");
+            var out = field ? field.querySelector("[data-price-delta]") : null;
+            if (!out) return;
+
+            function renderDelta() {
+                var ask = parseInt(input.getAttribute("data-price-ask"), 10);
+                var raw = String(input.value || "").replace(/\D/g, "");
+                out.classList.remove("field__delta--below", "field__delta--above");
+                if (!raw || !(ask > 0)) {
+                    out.hidden = true;
+                    out.textContent = "";
+                    return;
+                }
+                var value = parseInt(raw, 10);
+                if (value === ask) {
+                    out.hidden = true;
+                    out.textContent = "";
+                    return;
+                }
+                var below = value < ask;
+                var period = input.getAttribute("data-price-period") || "";
+                out.textContent = (below ? "-" : "+") + formatMoney(Math.abs(value - ask)) +
+                    (period ? " " + period : "");
+                out.classList.add(below ? "field__delta--below" : "field__delta--above");
+                out.hidden = false;
+            }
+
+            input.addEventListener("input", renderDelta);
+            renderDelta();
+        });
+
         comment.value = terms.comment || "";
         function syncCounter() {
             counter.textContent = comment.value.length + " / 1 000";
@@ -10724,8 +10767,9 @@
             link.appendChild(a);
             stateBody.appendChild(link);
         }
+        // #590: the panel keeps only its own action, the transmission; the refusal is the page's last section.
         stateActions.textContent = "";
-        stateActions.hidden = !(key === "to-send" || key === "with-owner" || key === "expired");
+        stateActions.hidden = key !== "to-send";
         if (key === "to-send") {
             var transmit = document.createElement("button");
             transmit.type = "button";
@@ -10734,30 +10778,6 @@
             transmit.textContent = "Transmettre au " + ownerWord;
             transmit.addEventListener("click", onTransmit);
             stateActions.appendChild(transmit);
-        }
-        if (key === "with-owner" || key === "to-send") {
-            var relay = document.createElement("button");
-            relay.type = "button";
-            relay.className = "btn btn--danger";
-            relay.setAttribute("aria-expanded", "false");
-            relay.setAttribute("aria-controls", "received-relay");
-            relay.setAttribute("data-received-relay-open", "");
-            relay.textContent = "Mon client refuse";
-            relay.addEventListener("click", function () {
-                showRelay(true);
-            });
-            stateActions.appendChild(relay);
-        }
-        // #518: after the expiry B can still declare the refusal the owner gave him, never transmit the offer.
-        if (key === "expired") {
-            var lateRelay = document.createElement("button");
-            lateRelay.type = "button";
-            lateRelay.className = "btn btn--danger";
-            lateRelay.textContent = "Déclarer le refus de mon client";
-            lateRelay.addEventListener("click", function () {
-                showRelay(true);
-            });
-            stateActions.appendChild(lateRelay);
         }
 
         // The frozen sheet, in full amounts: this is the offer B transmits, not a card.
@@ -10811,6 +10831,11 @@
         var sheet = $(".offer-sheet");
         sheet.hidden = key === "closed";
 
+        // #590: the danger zone, the page's last section, rendered only when the relay is possible.
+        var relayZone = $("[data-received-danger]");
+        var relayStep = $("[data-received-relay-step]");
+        $("[data-received-owner-word]", relayZone).textContent = ownerWord;
+        relayZone.hidden = !(key === "to-send" || key === "with-owner" || key === "expired");
         var relayBox = $("[data-received-relay]");
         var relayForm = $("[data-received-relay] form");
         var reasonError = $("#received-relay-reason-error", relayForm);
@@ -10822,10 +10847,14 @@
             });
         });
         function showRelay(show) {
+            relayStep.hidden = show;
             relayBox.hidden = !show;
-            stateActions.hidden = show || !(key === "to-send" || key === "with-owner" || key === "expired");
+            $("[data-received-relay-open]", relayZone).setAttribute("aria-expanded", show);
             if (show) reasons[0].focus();
         }
+        $("[data-received-relay-open]", relayZone).addEventListener("click", function () {
+            showRelay(true);
+        });
         $("[data-received-relay-cancel]", relayForm).addEventListener("click", function () {
             showRelay(false);
         });
@@ -10862,7 +10891,7 @@
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
                 "&state=with-owner&flash=forwarded";
         }
-        if (relayOpen && (key === "to-send" || key === "with-owner")) showRelay(true);
+        if (relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) showRelay(true);
     }
 
     /* ---------- Boot ---------- */

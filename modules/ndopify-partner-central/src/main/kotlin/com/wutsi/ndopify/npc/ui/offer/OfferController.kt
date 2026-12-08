@@ -808,6 +808,9 @@ class OfferController(
     ): String {
         ProfileRules.header(agent, model)
         val formatter = formatter()
+        // #591: the static signed delta and the tenant's decimal separator (the script restates the delta with it).
+        model.addAttribute("priceDelta", OfferViews.priceDelta(form, listing, formatter))
+        model.addAttribute("decimalSeparator", formatter.decimalSeparator())
         val locations = locations(listing)
         model.addAttribute("mandate", mandate)
         model.addAttribute("match", match)

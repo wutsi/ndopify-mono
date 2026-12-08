@@ -179,6 +179,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+/* #591: the listing's key facts and asks inside the L'annonce section — a composition of the shipped
+   .listing-facts and .review--specs, no new colour, size, radius or spacing value. */
+.offer-comparison > * + * {
+    margin-top: var(--space-3);
+}
+
 .offer-documents {
     margin: var(--space-3) 0 0;
     padding-left: var(--space-4);
@@ -237,11 +243,6 @@
     margin-top: var(--space-4);
 }
 
-.offer-documents__heading {
-    margin-top: var(--space-4);
-    font-size: var(--step-h4);
-}
-
 /* A step away from the state panel above, not glued to it; B's received page keeps the same rhythm. */
 [data-page="offer"] .offer-sheet,
 [data-page="offer-received"] .offer-sheet {
@@ -259,17 +260,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-}
-
-/* #516: B's received page reuses the offer page's panels and sheet; its relay form sits in the panel's place. */
-[data-page="offer-received"] .offer-ending {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-}
-
-[data-page="offer-received"] .offer-ending__form {
-    margin-top: 0;
 }
 
 [data-page="offer-received"] .field__hint {

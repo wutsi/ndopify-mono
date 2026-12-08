@@ -10,7 +10,7 @@ would exceed it replaces or prunes text in the same PR.
 
 ## Project Status
 
-`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all six modules are in the root `pom.xml` reactor:
+`ndopify-mono` is an early-stage monorepo (`com.wutsi.ndopify`); all seven modules are in the root `pom.xml` reactor:
 
 - `ndopify-dto` — shared DTOs/contracts, `com.wutsi.ndopify.<domain>.dto`, no business logic.
 - `ndopify-server` — the REST API (Spring Boot), port 8080.
@@ -21,15 +21,15 @@ would exceed it replaces or prunes text in the same PR.
 - `ndopify-web-core` — the infrastructure the three web apps share (`TenantContext`, `TenantFormatter`, REST
   interceptors, `NdTenantClient`, access-token and JWT classes), `com.wutsi.ndopify.web.core`; each app declares its
   beans in `config/WebCoreConfiguration`.
+- `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
+  as an executable jar.
 
-The web apps have no database and call `ndopify-server` over REST. The Spring Boot apps deploy to Heroku by their
-workflows; `ndopify-dto` and `ndopify-web-core` release to GitHub Packages. There is no SDK, admin console or
-tracking-server yet (an `adminConsoleUrl` and `admin-console` tokens exist, but no code here). Do not assume one or
-scaffold code that depends on it. Each module has its own `CLAUDE.md`.
+The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps deploy to Heroku, `ndopify-dto`
+and `ndopify-web-core` release to GitHub Packages, and each module has its own `CLAUDE.md`. No SDK, admin console or
+tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
 
-- `modules/<module>/` — the six modules above.
 - `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`) for GitHub
   Packages.
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
@@ -55,10 +55,12 @@ mvn validate                            # ktlint, part of every build; antrun:ru
 mvn verify                              # ktlint + tests + the JaCoCo coverage gate
 ```
 
+While editing, run only the touched tests with `-Pfast` (no ktlint, JaCoCo or build metadata):
+`mvn -Pfast test -Dtest='FooTest'` (~20 s); `mvn verify` runs the whole suite and the coverage gate before the push.
+
 `ndopify-server` endpoint tests use `TestRestTemplate` against a real, Flyway-migrated MySQL (*Environment Setup*); the
 three web apps and `ndopify-web-core` are plain unit / standalone `MockMvc` tests needing neither MySQL nor a server,
-and `ndopify-dto` has no tests. Coverage thresholds are per module (`jacoco.threshold.line` / `.class` in the root
-`pom.xml` and a module's POM).
+and `ndopify-dto` has no tests.
 
 ## Running the Server
 
@@ -123,8 +125,7 @@ release then a version bump.
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
-  DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`; not to be confused with
-  `.claude/references/`.
+  DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`.
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
   never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.

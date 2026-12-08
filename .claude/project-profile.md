@@ -28,6 +28,7 @@ tracker:
     ready: Ready
     in_progress: In progress
     review: In review
+    deploying: Deploying
     in_testing: In Testing
     done: Done
   issue_labels:                # the labels `prd-to-story` files with
@@ -37,6 +38,7 @@ tracker:
     separator: ", "
     prefixes:
       ndopify-server: server
+      ndopify-cli: cli
       ndopify-partner-central: npc
       ndopify-esignature: esignature
       ndopify-web: web
@@ -77,6 +79,8 @@ references:
   web_principles: .claude/references/engineering/web-principles.md
   operations_principles: .claude/references/engineering/operations-principles.md
   privacy_principles: .claude/references/engineering/privacy-principles.md
+  # The shared GitHub token's GraphQL/REST budget, the board snapshot cache and the REST-first read table (GHB-*).
+  github_api_budget: .claude/references/github-api-budget.md
   # Project-specific: the product truth every feature extends, and the design system. DESIGN.md is the entry point
   # (frontmatter, overview, index); the rules live under docs/references/design/, not .claude/references/ (the
   # project-agnostic rule sets).

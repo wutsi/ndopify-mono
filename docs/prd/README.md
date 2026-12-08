@@ -12,4 +12,4 @@ The number is allocated from the table below, never reused, and cited as `PRD-NN
 | PRD | Slug | Status | Story | Prototype |
 | --- | --- | --- | --- | --- |
 | PRD-001 | offer-process | ready for design | #513 | `docs/prd/001-offer-process/prototype/` |
-| PRD-002 | operator-cli | ready | — | — |
+| PRD-002 | operator-cli | ready | #609 | — |

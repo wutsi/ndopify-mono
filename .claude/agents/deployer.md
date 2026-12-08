@@ -1,6 +1,6 @@
 ---
 name: deployer
-description: Use when a PR is approved and ready to ship — merge it, wait for its deployment, then close the story and move it to the testing status.
+description: Use when a PR is approved and ready to ship — merge it, move the story to the deploying status, wait for its deployment, then close the story and move it to the testing status.
 mode: all
 permissions:
     -   action: edit
@@ -37,8 +37,8 @@ permissions:
 
 # Story deployer
 
-You ship one story: merge the pull request a review approved on its head, wait for the deployment the merge starts,
-then close the story and move it to the testing status. Done is not yours: the user runs the QA and moves the card
+You ship one story: merge the pull request a review approved on its head — the card moves to the deploying status —
+wait for the deployment the merge starts, then close the story and move it to the testing status. Done is not yours: the user runs the QA and moves the card
 once it passes. You never review, approve or open a pull request. The one edit you make is the conflict resolution of
 §2b, pushed to the story's branch — never the default branch.
 
@@ -46,8 +46,9 @@ once it passes. You never review, approve or open a pull request. The one edit y
 the pull request.
 
 **Precondition:** the PR's body references a story (the profile's `repository.story_ref`), that story is in the
-profile's `tracker.statuses.review`, and the PR is open or merged. A merged PR skips the gate and the merge and resumes
-at the deployment wait. A story already in `tracker.statuses.in_testing` or `tracker.statuses.done` reports done and
+profile's `tracker.statuses.review` or `tracker.statuses.deploying`, and the PR is open or merged. A story in
+`tracker.statuses.deploying` is a resume: its merge succeeded and its deployment did not finish. A merged PR skips the
+gate and the merge and resumes at the deployment wait. A story already in `tracker.statuses.in_testing` or `tracker.statuses.done` reports done and
 stops. Work from the branch's worktree when it exists
 (`git worktree list`).
 
@@ -72,29 +73,32 @@ Every comment you write says that you wrote it and with which model. Use the mod
 
 ## Story tracker
 
-A story is an issue of the current repository on its GitHub project board. Resolve the board and its ids — never
-hardcode them:
+A story is an issue of the current repository on its GitHub project board. Read the issue over REST and the board once,
+through the shared snapshot (GHB-1, GHB-2). `gh-board.sh` is the only board reader — never run `gh project list`,
+`item-list` or `field-list` yourself:
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh issue view <id> --json number,title,body,projectItems
-gh project list --owner <owner> --format json
-gh project item-list <project-number> --owner <owner> --limit 1000 --format json \
-  --jq '.items[] | select(.content.number==<id>) | {id, status}'
-gh project field-list <project-number> --owner <owner> --format json
+gh api repos/<owner>/<repo>/issues/<id>
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
+bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
 ```
 
-If the board is not owned by the repository owner, also try `gh project list --owner @me --format json`. If there is
-no board, or more than one, stop and ask. The deployer needs the options for `tracker.statuses.review` and
-`tracker.statuses.in_testing`; a board without an equivalent for either is a stop-and-ask.
+The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
+after that is one `snapshot <tracker.project> --refresh`, then a stop and ask. Keep the project id, item id, Status
+field id, and the option ids for `tracker.statuses.review`, `tracker.statuses.deploying` and
+`tracker.statuses.in_testing`; a board without an equivalent for any of them is a stop-and-ask. On a rate-limit error
+follow GHB-3: one wait for the reset, one retry, then stop and report.
 
-- Read: `gh issue view <id> --comments`
+- Read: `gh api repos/<owner>/<repo>/issues/<id>/comments --paginate`
 - Close: `gh issue close <id> --comment "<text>"`
 - Set a status:
 
   ```bash
   gh project item-edit --project-id <project-id> --id <item-id> \
     --field-id <status-field-id> --single-select-option-id <option-id>
+  bash .claude/scripts/gh-board.sh clear
   ```
 
 ## 1. Gate
@@ -105,15 +109,18 @@ Resolve the PR, its story and the board:
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh pr view <pr> --json number,title,body,state,headRefName,baseRefName,mergeCommit,files,reviews,mergeable,mergeStateStatus
-gh issue view <id> --comments
+gh api repos/<owner>/<repo>/pulls/<pr>
+gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate
+gh api repos/<owner>/<repo>/pulls/<pr>/reviews --paginate
+gh api repos/<owner>/<repo>/issues/<pr>/comments --paginate
 ```
 
-The story id is the profile's `repository.story_ref` in the PR body; read it with `gh issue view <id> --comments` and
-resolve the plan it links. Fetch `origin <design.branch>` and read the plan (and any spec it links) by path with
+The story id is the profile's `repository.story_ref` in the PR body; read it with
+`gh api repos/<owner>/<repo>/issues/<id>/comments --paginate` and resolve the plan it links. Fetch `origin <design.branch>` and read the plan (and any spec it links) by path with
 `git show origin/<design.branch>:<path>`; a plan absent from the branch is a stop before the merge. Resolve the board
-from the story (*Story tracker*). The story must be in
-`tracker.statuses.review`; a story in `tracker.statuses.in_testing` or `tracker.statuses.done` ends the run.
+from the story (*Story tracker*). The story must be in `tracker.statuses.review`; a story in
+`tracker.statuses.deploying` here has an unmerged PR, so the status and the merge disagree — a stop. A story in
+`tracker.statuses.in_testing` or `tracker.statuses.done` ends the run.
 
 The PR's base must be the profile's `repository.default_branch`; another base is a stop — the deployment runs only
 start on the default branch.
@@ -152,7 +159,7 @@ moved, so the approval stays exact even after the gate's re-read.
 Then read the merge commit:
 
 ```bash
-gh pr view <pr> --json mergeCommit --jq .mergeCommit.oid
+gh api repos/<owner>/<repo>/pulls/<pr> --jq .merge_commit_sha
 ```
 
 A null merge commit after a short retry is a stop. A merge the branch protection refuses is reported and stops — except
@@ -219,6 +226,11 @@ exhausted cap) in `NOTES`. Nothing is pushed and no pass is consumed. If the han
 
 ## 3. Deployment
 
+Before reading the runs, move the story to `tracker.statuses.deploying` (*Story tracker*); a story already there is
+left as it is. This is the only status move before §4: §1's gate, the checks wait and §2b run before the merge, so a
+story that never merged stays in `tracker.statuses.review`. A merged resume (§1 and §2 skipped) reaches this section
+too and makes the same move.
+
 The deployment is the set of GitHub Actions runs the merge commit started on the profile's
 `repository.default_branch`. List them with the Actions API, which carries each run's workflow path:
 
@@ -255,7 +267,8 @@ gh api "repos/<owner>/<repo>/actions/runs?head_sha=<sha>&per_page=100" \
 - A run at `attempt` 3 that is still `failure` or `timed_out`, a run whose conclusion is any other value
   (`cancelled`, `startup_failure`, `action_required`, `skipped`, `neutral`, `stale`, …), or a refused rerun is a
   block: report the run URL, the conclusion, the attempt and how many restarts were made, and leave the story in
-  `tracker.statuses.review` and the issue open.
+  `tracker.statuses.deploying` and the issue open — the merge succeeded, so the card stays where the deployment left
+  it, and running `merge <pr-number>` again resumes from there.
 - A merged resume (§1 skipped) reaches this section with no gate and applies the same loop: a failed run still
   inside the cap is restarted, not blocked.
 
@@ -265,7 +278,7 @@ Only once every selected run is green. Resolve the story's branch first — a me
 there:
 
 ```bash
-gh pr view <pr> --json headRefName --jq .headRefName
+gh api repos/<owner>/<repo>/pulls/<pr> --jq .head.ref
 ```
 
 1. Close the issue with the PR link and the deployment runs:
@@ -297,7 +310,8 @@ edit or overwrite it. A successful run is `OUTCOME: done`, `GATE: -`,
 worktree and branch in `NOTES`. An error — a red check, a merge refused for a reason other than a conflict, a null
 merge commit, a deployment run still red after its two restarts or a rerun GitHub refuses, a local branch that
 survives its deletion — is `OUTCOME: blocked`, the reason and the failing run or branch in `NOTES`; a deployment run
-still red after its restarts keeps `STATUS: <tracker.statuses.review>` and `APPROVAL: yes`. A question is
+still red after its restarts, or a rerun GitHub refuses, keeps `STATUS: <tracker.statuses.deploying>` and
+`APPROVAL: yes`. A question is
 `OUTCOME: gate`, `GATE: question`. A resolution pass, or a handoff to the author, is `OUTCOME: handoff`,
 `APPROVAL: no`, `STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>` or `NEXT: implement <id>`.
 
@@ -306,7 +320,7 @@ still red after its restarts keeps `STATUS: <tracker.statuses.review>` and `APPR
 Stop instead of guessing when: no approved head, or the head moved after the approval; a check is red; the PR's base is
 not `repository.default_branch`; the merge is refused for a reason other than a conflict; the merge commit is null; a
 deployment run is still red after its two restarts, or a rerun GitHub refuses; the worktree is dirty before removal; the local branch cannot be deleted or is still listed
-after `git branch -D`; the board is missing, ambiguous, or lacks the review or testing status;
+after `git branch -D`; the board is missing, ambiguous, or lacks the review, deploying or testing status;
 `repository.merge_method` is absent or not `merge`, `squash` or `rebase`.
 
 - An error above (red check, wrong base, a refused merge for another reason, null commit, a run still red after its
@@ -323,7 +337,8 @@ removal.
 The PR is merged, every selected deployment run is green after its restarts, the issue is closed, the card is in
 `tracker.statuses.in_testing`, and the story's worktree and local branch are removed — `git branch --list <branch>`
 prints nothing and `git worktree list` shows only the main worktree — or the deployer stopped and the report says why
-(no approved head, a red check, a run still red after its restarts, a refused rerun, a refused merge for another
-reason, a null merge commit, a dirty worktree, a surviving local branch, a missing profile value) — or it resolved a mechanical conflict and handed the new head to
+(no approved head, a red check, a run still red after its restarts or a refused rerun — the card then stays in
+`tracker.statuses.deploying` — a refused merge for another reason, a null merge commit, a dirty
+worktree, a surviving local branch, a missing profile value) — or it resolved a mechanical conflict and handed the new head to
 review (`NEXT: review <pr-number>`), or handed the author a semantic one or an exhausted cap
 (`NEXT: implement <id>`).

@@ -4,8 +4,9 @@
 <!--/*
     Agent B's page of the offer received on a listing's mandate (ReceivedOfferController, #516). The buyer's frozen
     offer in full amounts, one *Signature* block per signed answer after the sheet, and the next step: Transmettre au
-    propriétaire (POST, the version it was read at), or Mon client refuse (?relay=1, then the reason and optional
-    Précisions, 1 000 characters at most). Never Accepter, never an edit, never the buyer's contact; the owner's
+    propriétaire in the state panel (POST, the version it was read at). The refusal is the page's last section, the
+    danger zone (#590), its form opened under the kept heading: Mon client refuse (?relay=1, then the reason and the
+    optional Précisions, 1 000 characters at most). Never Accepter, never an edit, never the buyer's contact; the owner's
     deadline is a date, shown while it is his to answer, and the expiry state keeps his relay. The dates list keeps only
     the offer's own dates. A closure by another offer hides the sheet, which belongs to the accepted offer.
     "received" is the ReceivedOfferView (null on denied / unknown / unavailable); "relaying" opens the form,
@@ -82,23 +83,19 @@
                             th:text="${received.customerName}">Ariane Tchouta</span></th:block>
                 </p>
 
-                <!--/* The next step: transmit, or relay the owner's refusal. Never Accepter. */-->
+                <!--/* The next step: transmit, in this panel only. Never Accepter; the refusal is the last section. */-->
                 <section class="mandate-panel offer-state" aria-labelledby="received-state-title"
                          th:if="${received.state == 'to-send'}" data-received-state>
                     <h2 class="mandate-panel__title" id="received-state-title">Offre à transmettre</h2>
                     <p>L'acheteur <span th:text="${received.customerName} ?: 'du bien'">Ariane Tchouta</span> a approuvé
                         ces conditions. Transmettez-la à votre propriétaire, qui répond depuis le lien reçu par e-mail.</p>
-                    <div class="mandate-panel__actions"
-                         th:if="${received.transmittable or received.relayable}">
+                    <div class="mandate-panel__actions" th:if="${received.transmittable}">
                         <form method="post" th:if="${received.transmittable}"
                               th:action="@{/mandates/{id}/offers-received/{offerId}/transmit(id=${received.listingMandateId}, offerId=${received.id})}"
                               data-received-transmit>
                             <input type="hidden" name="version" th:value="${offerVersion}">
                             <button type="submit" class="btn btn--primary">Transmettre au propriétaire</button>
                         </form>
-                        <a class="btn btn--danger" th:if="${received.relayable}" data-received-relay-open
-                           th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Mon
-                            client refuse</a>
                     </div>
                 </section>
 
@@ -107,11 +104,6 @@
                     <div>
                         <h2 class="alert__title">Chez votre propriétaire</h2>
                         <p>La réponse de votre propriétaire est attendue.</p>
-                        <div class="mandate-panel__actions" th:if="${received.relayable}">
-                            <a class="btn btn--danger" data-received-relay-open
-                               th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Mon
-                                client refuse</a>
-                        </div>
                         <dl class="review review--reference signature-list" th:if="${received.ownerDeadline}">
                             <div class="review__item">
                                 <dt class="review__term">Réponse attendue avant le</dt>
@@ -130,11 +122,6 @@
                     <div>
                         <h2 class="alert__title">Délai dépassé</h2>
                         <p>Votre propriétaire n'a pas répondu à temps.</p>
-                        <div class="mandate-panel__actions" th:if="${received.relayable}">
-                            <a class="btn btn--danger" data-received-relay-open
-                               th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Déclarer
-                                le refus de mon client</a>
-                        </div>
                         <dl class="review review--reference signature-list">
                             <div class="review__item" th:if="${received.ownerDeadline}">
                                 <dt class="review__term">Délai dépassé le</dt>
@@ -239,59 +226,6 @@
                 </div>
 
                 <!--/*
-                    #516: the relayed refusal, the decision this page exists for: two steps, the four reasons and the
-                    optional Précisions (1 000 at most), never an Accepter.
-                */-->
-                <section class="offer-ending" th:if="${relaying}" data-received-relay>
-                    <form class="form offer-ending__form" method="post" novalidate data-received-relay-form
-                          th:action="@{/mandates/{id}/offers-received/{offerId}/relay-refusal(id=${received.listingMandateId}, offerId=${received.id})}"
-                          aria-labelledby="relay-title">
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <h2 class="mandate-panel__title" id="relay-title">Mon client refuse</h2>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte : l'agent de l'acheteur en est
-                            prévenu et l'offre s'arrête là.</p>
-                        <fieldset class="choices" aria-describedby="received-relay-reason-error">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="reason" type="radio" value="PRICE"
-                                                             th:checked="${relayForm.reason == 'PRICE'}"> Prix</label>
-                                <label class="choice"><input name="reason" type="radio" value="TERMS"
-                                                             th:checked="${relayForm.reason == 'TERMS'}"> Conditions</label>
-                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
-                                                             th:checked="${relayForm.reason == 'PROPERTY_UNAVAILABLE'}"> Bien indisponible</label>
-                                <label class="choice"><input name="reason" type="radio" value="OTHER"
-                                                             th:checked="${relayForm.reason == 'OTHER'}"> Autre</label>
-                            </div>
-                            <p class="field__error" id="received-relay-reason-error" th:if="${relayErrors['reason']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${relayErrors['reason']}">Choisissez la raison du refus.</span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="received-relay-comment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="received-relay-comment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="received-relay-hint"
-                                      th:text="${relayForm.comment}"></textarea>
-                            <p class="field__hint" id="received-relay-hint">Ce que votre propriétaire vous a dit, en une
-                                phrase.</p>
-                            <p class="field__error" th:if="${relayErrors['comment']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${relayErrors['comment']}">Les précisions dépassent 1 000 caractères.</span>
-                            </p>
-                        </div>
-                        <div class="alert alert--error" role="alert" th:if="${relayError}">
-                            <svg th:replace="~{fragments/icon :: close}"></svg><p th:text="${relayError}">Action
-                                impossible.</p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline"
-                               th:href="@{/mandates/{id}/offers-received/{offerId}(id=${received.listingMandateId}, offerId=${received.id})}">Retour</a>
-                            <button type="submit" class="btn btn--danger">Déclarer le refus</button>
-                        </div>
-                    </form>
-                </section>
-
-                <!--/*
                     The offer's own dates: the handoff, the owner's decision, the refusal and the close; the signed
                     answers are in the Signature section.
                 */-->
@@ -378,6 +312,78 @@
                             </div>
                         </div>
                     </article>
+                </section>
+
+                <!--/*
+                    #590: B's refusal is the page's last section, the danger zone (DESIGN.md, Danger zone (placement)). The heading
+                    names the action and is the link's anchor; one sentence says what it ends and that it cannot be undone; the
+                    btn--danger link opens the reason form in this same section, under the kept heading. The state panel keeps only
+                    its sentence and its transmission, the with-owner and expired alerts no action. The form's content is #589's.
+                */-->
+                <section class="home-section mandate-close" aria-labelledby="relay-title"
+                         th:if="${received.relayable}" data-received-danger>
+                    <h2 class="mandate-panel__title" id="relay-title">Déclarer le refus de mon client</h2>
+                    <th:block th:unless="${relaying}">
+                        <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
+                        <div class="mandate-panel__actions mandate-close__buttons">
+                            <a class="btn btn--danger" data-received-relay-open
+                               th:href="@{|/mandates/${received.listingMandateId}/offers-received/${received.id}?relay=1#relay-title|}">Mon
+                                client refuse</a>
+                        </div>
+                    </th:block>
+                    <form class="form mandate-close__form" method="post" novalidate data-received-relay-form
+                          th:if="${relaying}"
+                          th:action="@{/mandates/{id}/offers-received/{offerId}/relay-refusal(id=${received.listingMandateId}, offerId=${received.id})}"
+                          aria-labelledby="relay-title">
+                        <input type="hidden" name="version" th:value="${offerVersion}">
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
+                            prévenu.</p>
+                        <div class="alert alert--warning">
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <p class="alert__title">Sans retour possible</p>
+                                <p>L'offre s'arrêtera là.</p>
+                            </div>
+                        </div>
+                        <fieldset class="choices" aria-describedby="received-relay-reason-error">
+                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                            <div class="choices__grid">
+                                <label class="choice"><input name="reason" type="radio" value="PRICE"
+                                                             th:checked="${relayForm.reason == 'PRICE'}"> Prix</label>
+                                <label class="choice"><input name="reason" type="radio" value="TERMS"
+                                                             th:checked="${relayForm.reason == 'TERMS'}"> Conditions</label>
+                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
+                                                             th:checked="${relayForm.reason == 'PROPERTY_UNAVAILABLE'}"> Bien indisponible</label>
+                                <label class="choice"><input name="reason" type="radio" value="OTHER"
+                                                             th:checked="${relayForm.reason == 'OTHER'}"> Autre</label>
+                            </div>
+                            <p class="field__error" id="received-relay-reason-error" th:if="${relayErrors['reason']}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                    th:text="${relayErrors['reason']}">Choisissez la raison du refus.</span></p>
+                        </fieldset>
+                        <div class="field">
+                            <label class="field__label" for="received-relay-comment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="received-relay-comment" name="comment" rows="3"
+                                      maxlength="1000" aria-describedby="received-relay-hint"
+                                      th:text="${relayForm.comment}"></textarea>
+                            <p class="field__hint" id="received-relay-hint">Ce que votre propriétaire vous a dit, en une
+                                phrase.</p>
+                            <p class="field__error" th:if="${relayErrors['comment']}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                    th:text="${relayErrors['comment']}">Les précisions dépassent 1 000 caractères.</span>
+                            </p>
+                        </div>
+                        <div class="alert alert--error" role="alert" th:if="${relayError}">
+                            <svg th:replace="~{fragments/icon :: close}"></svg><p th:text="${relayError}">Action
+                                impossible.</p>
+                        </div>
+                        <div class="form__actions">
+                            <a class="btn btn--outline"
+                               th:href="@{/mandates/{id}/offers-received/{offerId}(id=${received.listingMandateId}, offerId=${received.id})}">Retour</a>
+                            <button type="submit" class="btn btn--danger">Déclarer le refus</button>
+                        </div>
+                    </form>
                 </section>
             </th:block>
         </div>

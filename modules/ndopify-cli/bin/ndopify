@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+jar="$here/ndopify.jar"
+if [ ! -f "$jar" ]; then
+    jar="$here/../lib/ndopify/ndopify.jar"
+fi
+if [ ! -f "$jar" ]; then
+    jar="$here/../target/ndopify.jar"
+fi
+if [ ! -f "$jar" ]; then
+    echo "ndopify: ndopify.jar not found next to this script, in ../lib/ndopify or in ../target" >&2
+    exit 1
+fi
+exec java -jar "$jar" "$@"

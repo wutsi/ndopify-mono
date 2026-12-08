@@ -17,7 +17,8 @@
     the stale-version warning, "conflictOfferId" / "conflictNumber" the existing draft, and "locked" one of
     "match" / "mandate" / "listing" / "under-offer".
 */-->
-<body data-page="offer-form" th:attr="data-currency=${currency}">
+<body data-page="offer-form"
+      th:attr="data-currency=${currency}, data-decimal-separator=${decimalSeparator}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
     <main id="main" class="page">
         <div class="column">
@@ -153,14 +154,6 @@
                     <input type="hidden" name="match" th:if="${!editing}" th:value="${match.id}">
                     <input type="hidden" name="version" th:if="${editing}" th:value="${form.version}">
 
-                    <div class="hint" th:unless="${editing}">
-                        <svg th:replace="~{fragments/icon :: info}"></svg>
-                        <div>
-                            <p>Un brouillon garde ces conditions sans les envoyer : vous pourrez encore les
-                                corriger.</p>
-                        </div>
-                    </div>
-
                     <div class="alert alert--warning" role="alert" tabindex="-1" th:if="${changed}"
                          data-offer-changed>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -200,18 +193,11 @@
                         </div>
                     </div>
 
-                    <dl class="review review--reference" data-offer-reference>
-                        <div class="review__item">
-                            <dt class="review__term">Le bien</dt>
-                            <dd class="review__value" th:text="${property.label}">Appartement meublé 2 chambres ·
-                                Bonapriso, Douala</dd>
-                        </div>
-                        <div class="review__item" th:if="${property.askedPrice}">
-                            <dt class="review__term" th:text="${sale} ? 'Prix demandé' : 'Loyer demandé'">Loyer
-                                demandé</dt>
-                            <dd class="review__value" th:text="${property.askedPrice}">300 000 FCFA / mois</dd>
-                        </div>
-                    </dl>
+                    <section class="offer-form__section">
+                        <h2 class="offer-form__section-title">Le bien</h2>
+                        <p class="offer-form__section-value" th:text="${property.label}">Appartement meublé 2 chambres ·
+                            Bonapriso, Douala</p>
+                    </section>
 
                     <fieldset class="choices">
                         <legend class="choices__legend" th:text="${sale} ? 'Conditions de la vente'
@@ -221,12 +207,19 @@
                             <label class="field__label" for="rent">Loyer mensuel</label>
                             <div class="input-unit">
                                 <input class="input" id="rent" name="rent" type="text" inputmode="numeric"
-                                       autocomplete="off" th:value="${form.rent}"
-                                       aria-describedby="rent-error"
-                                       th:attr="aria-invalid=${errors['rent'] != null ? 'true' : null}">
+                                       autocomplete="off" th:value="${form.rent}" data-price-input
+                                       th:attr="data-price-ask=${property.askedPriceValue}, data-price-period=${property.askedPricePeriod}, aria-invalid=${errors['rent'] != null ? 'true' : null}, aria-describedby=${(property.askedPrice != null ? 'rent-ask rent-delta ' : '') + 'rent-error'}">
                                 <span aria-hidden="true" class="input-unit__suffix"><th:block
                                         th:text="${currency}">FCFA</th:block> / mois</span>
                             </div>
+                            <p class="field__reference" th:if="${property.askedPrice != null}">
+                                <span class="field__hint" id="rent-ask"
+                                      th:text="|Demandé : ${property.askedPrice}|">Demandé : 300 000 FCFA / mois</span>
+                                <span class="field__delta" id="rent-delta" data-price-delta
+                                      th:classappend="${priceDelta != null ? 'field__delta--' + priceDelta.tone : ''}"
+                                      th:hidden="${priceDelta == null}"
+                                      th:text="${priceDelta?.amount}"></span>
+                            </p>
                             <p class="field__error" id="rent-error" th:if="${errors['rent']}"
                                th:text="${errors['rent']}" data-rent-error></p>
                         </div>
@@ -234,13 +227,14 @@
                         <div class="field" th:unless="${sale}">
                             <label class="field__label" for="advanceRent">Avance sur loyer</label>
                             <select class="input select" id="advanceRent" name="advanceRent"
-                                    aria-describedby="advanceRent-error"
-                                    th:attr="aria-invalid=${errors['advanceRent'] != null ? 'true' : null}">
+                                    th:attr="aria-invalid=${errors['advanceRent'] != null ? 'true' : null}, aria-describedby=${(property.askedAdvance != null ? 'advanceRent-ask ' : '') + 'advanceRent-error'}">
                                 <option th:each="month : ${advanceOptions}" th:value="${month}"
                                         th:text="${month == 0} ? 'Pas d’avance' : |${month} mois|"
                                         th:selected="${#strings.toString(month) == form.advanceRent}">3 mois
                                 </option>
                             </select>
+                            <p class="field__hint" id="advanceRent-ask" th:if="${property.askedAdvance != null}"
+                               th:text="|Demandé : ${property.askedAdvance}|">Demandé : 3 mois</p>
                             <p class="field__error" id="advanceRent-error" th:if="${errors['advanceRent']}"
                                th:text="${errors['advanceRent']}" data-advance-error></p>
                         </div>
@@ -248,13 +242,14 @@
                         <div class="field" th:unless="${sale}">
                             <label class="field__label" for="securityDeposit">Caution</label>
                             <select class="input select" id="securityDeposit" name="securityDeposit"
-                                    aria-describedby="securityDeposit-error"
-                                    th:attr="aria-invalid=${errors['securityDeposit'] != null ? 'true' : null}">
+                                    th:attr="aria-invalid=${errors['securityDeposit'] != null ? 'true' : null}, aria-describedby=${(property.askedDeposit != null ? 'securityDeposit-ask ' : '') + 'securityDeposit-error'}">
                                 <option th:each="month : ${depositOptions}" th:value="${month}"
                                         th:text="${month == 0} ? 'Pas de caution' : |${month} mois|"
                                         th:selected="${#strings.toString(month) == form.securityDeposit}">2 mois
                                 </option>
                             </select>
+                            <p class="field__hint" id="securityDeposit-ask" th:if="${property.askedDeposit != null}"
+                               th:text="|Demandé : ${property.askedDeposit}|">Demandé : 2 mois</p>
                             <p class="field__error" id="securityDeposit-error" th:if="${errors['securityDeposit']}"
                                th:text="${errors['securityDeposit']}" data-deposit-error></p>
                         </div>
@@ -262,14 +257,15 @@
                         <div class="field" th:unless="${sale}">
                             <label class="field__label" for="leaseTerm">Durée du bail</label>
                             <select class="input select" id="leaseTerm" name="leaseTerm"
-                                    aria-describedby="leaseTerm-error"
-                                    th:attr="aria-invalid=${errors['leaseTerm'] != null ? 'true' : null}">
+                                    th:attr="aria-invalid=${errors['leaseTerm'] != null ? 'true' : null}, aria-describedby=${(property.askedLeaseTerm != null ? 'leaseTerm-ask ' : '') + 'leaseTerm-error'}">
                                 <option value="" th:selected="${#strings.isEmpty(form.leaseTerm)}">Choisissez une
                                     durée</option>
                                 <option th:each="month : ${leaseTerms}" th:value="${month}"
                                         th:text="|${month} mois|"
                                         th:selected="${#strings.toString(month) == form.leaseTerm}">12 mois</option>
                             </select>
+                            <p class="field__hint" id="leaseTerm-ask" th:if="${property.askedLeaseTerm != null}"
+                               th:text="|Demandé : ${property.askedLeaseTerm}|">Demandé : 12 mois</p>
                             <p class="field__error" id="leaseTerm-error" th:if="${errors['leaseTerm']}"
                                th:text="${errors['leaseTerm']}" data-lease-term-error></p>
                         </div>
@@ -278,12 +274,19 @@
                             <label class="field__label" for="price">Prix</label>
                             <div class="input-unit">
                                 <input class="input" id="price" name="price" type="text" inputmode="numeric"
-                                       autocomplete="off" th:value="${form.price}"
-                                       aria-describedby="price-error"
-                                       th:attr="aria-invalid=${errors['price'] != null ? 'true' : null}">
+                                       autocomplete="off" th:value="${form.price}" data-price-input
+                                       th:attr="data-price-ask=${property.askedPriceValue}, data-price-period=${property.askedPricePeriod}, aria-invalid=${errors['price'] != null ? 'true' : null}, aria-describedby=${(property.askedPrice != null ? 'priceSale-ask priceSale-delta ' : '') + 'price-error'}">
                                 <span aria-hidden="true" class="input-unit__suffix"
                                       th:text="${currency}">FCFA</span>
                             </div>
+                            <p class="field__reference" th:if="${property.askedPrice != null}">
+                                <span class="field__hint" id="priceSale-ask"
+                                      th:text="|Demandé : ${property.askedPrice}|">Demandé : 250 000 000 FCFA</span>
+                                <span class="field__delta" id="priceSale-delta" data-price-delta
+                                      th:classappend="${priceDelta != null ? 'field__delta--' + priceDelta.tone : ''}"
+                                      th:hidden="${priceDelta == null}"
+                                      th:text="${priceDelta?.amount}"></span>
+                            </p>
                             <p class="field__error" id="price-error" th:if="${errors['price']}"
                                th:text="${errors['price']}" data-price-error></p>
                         </div>

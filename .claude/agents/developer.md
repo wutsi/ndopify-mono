@@ -46,8 +46,9 @@ story's comments, the plan and any open PR, which resumes at the checks). When t
 (*Address the review*). A `Round n — Changes requested (reviewer)` pass is not yours: stop and point at `review <pr>`
 or `ship` — the reviewer owns it. Otherwise stop — unless the deployer's handoff comment (its footer names the
 deployer, and it carries `NEXT: implement <id>`) is newer than the latest review — its `createdAt` against the
-review's `submittedAt`, which the resume reads with `gh pr view <pr> --json reviews,comments`: then the resume first
-addresses the conflict handoff (*Address a conflict handoff*). On any resume, `git fetch origin` first and read the
+review's `submittedAt`, which the resume reads over REST — `gh api repos/<owner>/<repo>/pulls/<pr>/reviews` and
+`gh api repos/<owner>/<repo>/issues/<pr>/comments` (GHB-2): then the resume first addresses the conflict handoff
+(*Address a conflict handoff*). On any resume, `git fetch origin` first and read the
 branch against the fetched `origin/<repository.default_branch>`, never a stale local `main`.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
@@ -126,6 +127,10 @@ Execute the plan with `superpowers:subagent-driven-development` (independent ste
   helpers and assertion library. Document a feature in its KDoc, tests and plan, not in the module's instructions file:
   that file changes only with a convention or a cross-cutting rule, within its size budget (`DOC-3`, `DOC-7`).
 - Every behavior change has a test; the coverage gate of a touched module must not drop.
+- While iterating, run only the tests the change touches: `mvn -pl modules/<module> -Pfast test -Dtest='FooTest'`
+  (`fast` turns ktlint, JaCoCo and the build metadata off), and `-Pfast test-compile` for a compile-only check. The
+  module's whole suite and the coverage gate run in §3 before the push (`verification.command`), never after every
+  edit.
 
 Shared modules — the profile's `shared_modules` (name, path, release workflow, tag and version property):
 
@@ -214,8 +219,9 @@ Changes requested`. A `Round n — Changes requested (reviewer)` pass belongs to
 stop and point at `review <pr>` or `ship`. The story stays in `tracker.statuses.review`: skip §1's assign-and-move, and
 do not open a new PR.
 
-1. Read the last review, its numbered checklist, its inline threads, the PR comments and the existing replies
-   (`gh pr view <pr> --json reviews,comments`; `gh api repos/<owner>/<repo>/pulls/<pr>/comments`).
+1. Read the last review, its numbered checklist, its inline threads, the PR comments and the existing replies over
+   REST (GHB-2): `gh api repos/<owner>/<repo>/pulls/<pr>/reviews`,
+   `gh api repos/<owner>/<repo>/issues/<pr>/comments`, `gh api repos/<owner>/<repo>/pulls/<pr>/comments`.
 2. For each finding, by its anchor `F<n>`:
    - right — fix it under the implement rules (§2–3): a test for a behavior change, conventional commits, at most one
      shared module per commit;
@@ -262,24 +268,25 @@ the entry is not scope creep (`YAGNI-6` carves it out), and it never overrides w
 
 ## Story tracker
 
-A story is an issue of the current repository on its GitHub project board. Resolve the board and its ids — never
-hardcode them:
+A story is an issue of the current repository on its GitHub project board. Read the issue over REST and the board once,
+through the shared snapshot (GHB-1, GHB-2). `gh-board.sh` is the only board reader — never run `gh project list`,
+`item-list` or `field-list` yourself:
 
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
-gh issue view <id> --json number,title,body,projectItems
-gh project list --owner <owner> --format json
-gh project item-list <project-number> --owner <owner> --limit 1000 --format json \
-  --jq '.items[] | select(.content.number==<id>) | {id, status}'
-gh project field-list <project-number> --owner <owner> --format json
+gh api repos/<owner>/<repo>/issues/<id>
+bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
+bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
 ```
 
-If the board is not owned by the repository owner, also try `gh project list --owner @me --format json`. If there is
-no board, or more than one, stop and ask. Keep the project id, item id, Status field id, and the option ids for the
-three statuses this agent uses — `tracker.statuses.in_progress`, `tracker.statuses.review` and
-`tracker.statuses.done`; ask when the board has no equivalent.
+The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
+after that is one `snapshot <tracker.project> --refresh`, then a stop and ask. Keep the project id, item id, Status
+field id, and the option ids for the three statuses this agent uses — `tracker.statuses.in_progress`,
+`tracker.statuses.review` and `tracker.statuses.done`; ask when the board has no equivalent. On a rate-limit error
+follow GHB-3: one wait for the reset, one retry, then stop and report.
 
-- Read: `gh issue view <id> --comments`
+- Read: `gh api repos/<owner>/<repo>/issues/<id>/comments --paginate`
 - Assign: `gh issue edit <id> --add-assignee @me`
 - Comment: `gh issue comment <id> --body "<text>"`
 - Set a status:
@@ -287,6 +294,7 @@ three statuses this agent uses — `tracker.statuses.in_progress`, `tracker.stat
   ```bash
   gh project item-edit --project-id <project-id> --id <item-id> \
     --field-id <status-field-id> --single-select-option-id <option-id>
+  bash .claude/scripts/gh-board.sh clear
   ```
 
 ## Report
