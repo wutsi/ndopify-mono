@@ -188,6 +188,19 @@
                         avant le changement reste dans l'historique. L'offre sans suite lit <em>Annulée</em> (erreur) et
                         son panneau garde <em>Sans suite</em> ; l'offre clôturée lit <em>Clôturée</em> (succès). Les
                         états marqués <strong>#629</strong> sont les siens.</p>
+                    <p><strong>Histoire #632 :</strong> la page du mandat mène par le travail du jour. Sous l'en-tête,
+                        les quatre étapes et leur résumé, puis la ligne d'activité — une recherche seulement
+                        <em>Actif</em>, jamais <em>Sous offre</em> ; une annonce dès qu'elle est publiée,
+                        <em>Sous offre</em> comprise —, puis <em>Suivi des correspondances</em>, puis
+                        <em>Termes du contrat</em>. Une annonce porte sous ses termes la section <em>L'annonce</em> :
+                        <em>Créer l'annonce</em> sans annonce, sinon la carte (photo, numéro lié, étiquette, titre
+                        une fois publiée) et une action. Les panneaux de statut et leur contenu (visite à confirmer,
+                        <em>Et ensuite ?</em>, dates d'envoi et de signature) disparaissent ; les dates du contrat
+                        passent dans les termes. Les sections suivantes ne changent pas. Les états marqués
+                        <strong>#632</strong> sont les siens. <code>terms-unavailable</code> et
+                        <code>images-unavailable</code> sont deux lectures en échec : le script permute le bloc concerné
+                        dans la page existante (<code>tracking</code> / <code>published</code>), comme
+                        <code>data-listing-unreadable</code> sur la page de l'offre.</p>
                 </div>
             </div>
 
@@ -208,6 +221,12 @@
                             la reprend ; une offre acceptée ou fermée par l'acceptation n'en a pas. Sous 640 px de
                             carte, <em>Faire une offre</em> passe sous la ligne d'offre, aligné à droite. Aucun bouton
                             <em>Retenir</em> ni envoi groupé.</p>
+                        <p class="hub-note"><strong>#632 :</strong> les étapes et leur résumé ouvrent la page ;
+                            la ligne d'activité vient juste dessous (<em>Actif</em> seulement, jamais
+                            <em>Sous offre</em>), puis <em>Suivi des correspondances</em>, puis <em>Termes du
+                            contrat</em>. Avant signature, ni Suivi ni ligne d'activité : les termes portent les
+                            valeurs par défaut (<code>assigned</code>) ou les dates d'envoi et de signature
+                            (<code>pending-approval</code>, <code>pending-approval-passed</code>).</p>
                         <ul class="hub-card__states">
                             <li><strong>#557 · #597</strong> <a href="mandate-search.html?state=tracking">Suivi des correspondances <code>tracking</code></a></li>
                             <li><strong>#557</strong> <a href="mandate-search.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
@@ -220,6 +239,10 @@
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-legacy">Fermé avant les offres <code>closed-legacy</code></a></li>
                             <li><strong>#520</strong> <a href="mandate-search.html?state=closed-offer-unavailable">Fermé, offre indisponible <code>closed-offer-unavailable</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-search.html?state=assigned">Assigné, aucun Suivi, termes par défaut <code>assigned</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-search.html?state=pending-approval">En approbation, envoyé le / à signer avant le <code>pending-approval</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-search.html?state=pending-approval-passed">En approbation, délai dépassé <code>pending-approval-passed</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-search.html?state=terms-unavailable">Termes indisponibles <code>terms-unavailable</code></a></li>
                         </ul>
                     </article>
 
@@ -411,6 +434,12 @@
                             l'alerte <em>Sous offre</em> et le panneau fermé gardent leur contenu ; l'offre acceptée et
                             l'offre concurrente fermée par l'acceptation vivent maintenant sur leurs cartes. B ne peut
                             toujours rien accepter.</p>
+                        <p class="hub-note"><strong>#632 :</strong> les étapes et leur résumé ouvrent la page, puis la
+                            ligne d'activité de l'annonce publiée (<em>Sous offre</em> comprise), puis <em>Suivi des
+                            correspondances</em>, puis <em>Termes du contrat</em>, puis <em>L'annonce</em> : la carte
+                            (photo, numéro lié, étiquette, titre une fois publiée) et une action — <em>Créer
+                            l'annonce</em> sans annonce, <em>Modifier l'annonce</em> en brouillon, <em>Voir
+                            l'annonce</em> ensuite. Sans annonce publiée, ni Suivi ni ligne d'activité.</p>
                         <ul class="hub-card__states">
                             <li><strong>#596 · #597</strong> <a href="mandate-listing.html?state=published">Suivi des correspondances, six groupes <code>published</code></a></li>
                             <li><strong>#596 · #597</strong> <a href="mandate-listing.html?state=empty">Aucun client <code>empty</code></a></li>
@@ -422,6 +451,10 @@
                             <li><strong>#520 · #596 · #629</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=closed-empty">Fermé, aucune offre <code>closed-empty</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=closed-offers-unavailable">Fermé, offres indisponibles <code>closed-offers-unavailable</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-listing.html?state=no-listing">Aucune annonce, créer l'annonce <code>no-listing</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-listing.html?state=listing-draft">Annonce en brouillon <code>listing-draft</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-listing.html?state=listing-sent">Annonce en vérification <code>listing-sent</code></a></li>
+                            <li><strong>#632</strong> <a href="mandate-listing.html?state=images-unavailable">Annonce publiée, photo indisponible <code>images-unavailable</code></a></li>
                         </ul>
                     </article>
 
@@ -734,6 +767,16 @@
                                     le 13 décembre 2026. Vente : offre OFF-2026-000041 close le 21 décembre 2026 à
                                     240 000 000 FCFA · accords des 5 et 8 décembre 2026. Le mandat fermé avant les
                                     offres lit 210 000 FCFA / mois, clos le 18 novembre 2026.</dd>
+                            </div>
+                            <div class="review__item">
+                                <dt class="review__term">Mandat — #632</dt>
+                                <dd class="review__value">Recherche 204 : durée 6 mois, commission 8,33 % du loyer
+                                    total sur la durée du bail signé, frais de visite 5 000 FCFA, signé le 8 décembre
+                                    2026, valable jusqu'au 8 juin 2027 ; envoyé le 2 décembre, à signer avant le
+                                    9 décembre (exemple dépassé : avant le 8 décembre). Annonce 203 : durée 6 mois,
+                                    aucun frais de visite, signé le 19 octobre 2026, valable jusqu'au 19 avril 2027,
+                                    publiée le 20 octobre 2026. Sans annonce : aucune ; brouillon : Annonce n° 3012,
+                                    aucune photo ; en vérification : photo, sans titre.</dd>
                             </div>
                         </dl>
                         <p class="hub-note">Les fils des écrans 1 et 5 listent plusieurs offres ; la page d'offre est

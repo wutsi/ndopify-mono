@@ -19,6 +19,20 @@
     var flash = params.get("flash");
     var chosen = null;
 
+    // #632: the terms read failed. It is not a screen of its own: the tracking page keeps its Suivi and swaps the
+    // terms rows for the note (as the offer page's listing read does). Pre-rendered, hidden until this state asks.
+    var termsUnavailable = wanted === "terms-unavailable";
+    if (termsUnavailable) {
+        wanted = "tracking";
+    }
+
+    // #632: the listing's photo read failed. The published page stays; the card keeps its placeholder (as a listing
+    // with no photo does), never a broken image, and the section stays.
+    var imagesUnavailable = wanted === "images-unavailable";
+    if (imagesUnavailable) {
+        wanted = "published";
+    }
+
     Array.prototype.slice.call(document.querySelectorAll("[data-flash]")).forEach(function (block) {
         if (flash && block.getAttribute("data-flash") === flash) {
             block.hidden = false;
@@ -100,5 +114,28 @@
     var stateName = document.querySelector("[data-state-name]");
     if (stateName) {
         stateName.textContent = chosen.getAttribute("data-state-label") || "";
+    }
+
+    // #632: the terms' read failed — the tracking page stays, its rows give way to the note.
+    if (termsUnavailable) {
+        var termsSection = chosen.querySelector(".home-section[aria-labelledby='terms-title']");
+        var termsList = termsSection && termsSection.querySelector("dl.review");
+        var termsNote = termsSection && termsSection.querySelector("[data-terms-unavailable-note]");
+        if (termsList && termsNote) {
+            termsList.hidden = true;
+            termsNote.hidden = false;
+            document.title = "Termes du contrat indisponibles — Recherche de Sandrine Eboa — Ndopify Partner Central";
+        }
+    }
+
+    // #632: the hero image's read failed — the placeholder takes its place, the section stays.
+    if (imagesUnavailable) {
+        var hero = chosen.querySelector("[data-listing-hero]");
+        var heroUnavailable = chosen.querySelector("[data-listing-hero-unavailable]");
+        if (hero && heroUnavailable) {
+            hero.hidden = true;
+            heroUnavailable.hidden = false;
+            document.title = "Annonce publiée, photo indisponible — Annonce de Bonapriso — Ndopify Partner Central";
+        }
     }
 })();

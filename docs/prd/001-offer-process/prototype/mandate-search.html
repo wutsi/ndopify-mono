@@ -31,9 +31,16 @@
     under offer). The separate Offres thread is
     gone from this search page (a listing mandate keeps its Offres reçues). The anchor stays matches-title for
     existing links.
-    States: tracking (default), under-offer, empty, unavailable, visits-unavailable, offers-unavailable, unsigned,
-    closed, closed-sale, and the #520 closed-legacy / closed-offer-unavailable baseline. ?state= chooses one; the
-    others are pre-rendered and hidden. Without JavaScript the default (tracking) shows.
+    #632: the page now opens on the four steps and their summary, then the activity line directly under them (APPROVED
+    only, never under offer), then *Suivi des correspondances*, then *Termes du contrat*; the later sections keep their
+    order (shown compactly in the default and the new states). The pre-signature views have no Suivi and no activity
+    line: `assigned` shows the terms' defaults, `pending-approval` the send date and the signature deadline, and
+    `pending-approval-passed` the *(dépassé)* marker; `terms-unavailable` swaps the rows for the shipped note.
+    States: tracking (default), under-offer, empty, unavailable, visits-unavailable, offers-unavailable, assigned,
+    pending-approval, pending-approval-passed, terms-unavailable, unsigned, closed, closed-sale, and the #520
+    closed-legacy / closed-offer-unavailable baseline. ?state= chooses one; the others are pre-rendered and hidden
+    (`terms-unavailable` is the switcher's one-block swap of `tracking`). Without JavaScript the default (tracking)
+    shows.
 -->
 <body data-page="mandate-search">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -63,12 +70,32 @@
                     </div>
                     <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
                         250K FCFA / mois</p>
-                    <!-- #534: the activity line (APPROVED panel in production), offers last; zero segments left out. -->
+                </div>
+
+                <!-- #632: the steps, their summary, then the activity line directly under them (APPROVED only, and
+                     never under offer), outside any panel. -->
+                <section class="mandate-progress" aria-labelledby="progress-title">
+                    <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">8 déc. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 8 déc. 2026</p>
                     <p class="search-stats" data-search-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 6&nbsp;intéressés&nbsp;· 2&nbsp;visites&nbsp;· 5&nbsp;offres</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="matches-title" data-matches-section>
                     <h2 id="matches-title">Suivi des correspondances</h2>
@@ -311,6 +338,59 @@
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                     <p class="matches__dismissed">1 bien écarté : il ne vous sera plus proposé pour ce mandat.</p>
                 </section>
+
+                <!-- #632: the terms now follow Suivi, signed and read-only. The later sections keep their present order;
+                     they are shown compactly here (and in the new states) to prove it, and are unchanged. -->
+                <section class="home-section" aria-labelledby="terms-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">8 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">8 juin 2027</dd></div>
+                    </dl>
+                    <p class="section-note" data-terms-unavailable-note hidden>Les termes du contrat ne peuvent pas être
+                        affichés pour le moment.</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="search-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="search-title">Sa recherche</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Budget</dt>
+                            <dd class="review__value">250 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
+                    </div>
+                </section>
             </div>
 
             <div data-screen-state="under-offer" data-title="Sous offre — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Sous offre" hidden>
@@ -322,11 +402,37 @@
                     </div>
                     <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
                         250K FCFA / mois</p>
-                    <p class="search-stats" data-search-stats>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                        <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 6&nbsp;intéressés&nbsp;· 2&nbsp;visites&nbsp;· 5&nbsp;offres</span></span>
-                    </p>
                 </div>
+
+                <!-- #632: the Sous offre alert stays above the tracker; a search under offer renders no activity line. -->
+                <div class="alert alert--success">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <div>
+                        <h2 class="alert__title">Sous offre</h2>
+                        <p>Le propriétaire a accepté l'offre n° OFF-2026-000046 le 13 déc. 2026 : l'annonce reste visible et
+                            visitable sans accepter d'autres offres.</p>
+                        <p><a href="offer-a.html?state=accepted">Suivre l'offre acceptée</a></p>
+                    </div>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-under-offer-title">
+                    <h2 id="progress-under-offer-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">8 déc. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Sous offre, le 8 déc. 2026</p>
+                </section>
 
                 <section class="home-section" aria-labelledby="matches-under-offer-title">
                     <h2 id="matches-under-offer-title">Suivi des correspondances</h2>
@@ -514,6 +620,55 @@
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                     <p class="matches__dismissed">1 bien écarté : il ne vous sera plus proposé pour ce mandat.</p>
                 </section>
+
+                <section class="home-section" aria-labelledby="terms-under-offer-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-under-offer-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">8 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">8 juin 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-under-offer-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-under-offer-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="search-under-offer-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="search-under-offer-title">Sa recherche</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Budget</dt>
+                            <dd class="review__value">250 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
+                    </div>
+                </section>
             </div>
 
             <div data-screen-state="empty" data-title="Aucun bien — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Aucun bien" hidden>
@@ -527,11 +682,80 @@
                         250K FCFA / mois</p>
                 </div>
 
+                <!-- #632: no matches, no numbers: no activity line under the steps. -->
+                <section class="mandate-progress" aria-labelledby="progress-empty-title">
+                    <h2 id="progress-empty-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">8 déc. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 8 déc. 2026</p>
+                </section>
+
                 <section class="home-section" aria-labelledby="matches-empty-title">
                     <h2 id="matches-empty-title">Suivi des correspondances</h2>
                     <div class="empty-state">
                         <p>Aucun de vos biens ne correspond à cette recherche pour le moment. Dès qu'une de vos annonces
                             publiées correspond, elle apparaît ici et vous êtes prévenu par e-mail.</p>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-empty-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-empty-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">8 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">8 juin 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-empty-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-empty-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="search-empty-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="search-empty-title">Sa recherche</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Budget</dt>
+                            <dd class="review__value">250 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
                     </div>
                 </section>
             </div>
@@ -547,6 +771,25 @@
                         250K FCFA / mois</p>
                 </div>
 
+                <section class="mandate-progress" aria-labelledby="progress-unavailable-title">
+                    <h2 id="progress-unavailable-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">8 déc. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 8 déc. 2026</p>
+                </section>
+
                 <section class="home-section" aria-labelledby="matches-unavailable-title">
                     <h2 id="matches-unavailable-title">Suivi des correspondances</h2>
                     <div class="alert alert--warning">
@@ -557,6 +800,24 @@
                             <p><a href="mandate-search.html?state=tracking">Recharger</a></p>
                         </div>
                     </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-unavailable-matches-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-unavailable-matches-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">8 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">8 juin 2027</dd></div>
+                    </dl>
                 </section>
             </div>
 
@@ -569,11 +830,30 @@
                     </div>
                     <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
                         250K FCFA / mois</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-visits-title">
+                    <h2 id="progress-visits-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">8 déc. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 8 déc. 2026</p>
                     <p class="search-stats" data-search-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 6&nbsp;intéressés&nbsp;· 5&nbsp;offres</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="matches-visits-unavailable-title">
                     <h2 id="matches-visits-unavailable-title">Suivi des correspondances</h2>
@@ -740,6 +1020,24 @@
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                     <p class="matches__dismissed">1 bien écarté : il ne vous sera plus proposé pour ce mandat.</p>
                 </section>
+
+                <section class="home-section" aria-labelledby="terms-visits-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-visits-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">8 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">8 juin 2027</dd></div>
+                    </dl>
+                </section>
             </div>
 
             <div data-screen-state="offers-unavailable" data-title="Offres indisponibles — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Offres indisponibles" hidden>
@@ -751,11 +1049,30 @@
                     </div>
                     <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
                         250K FCFA / mois</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-offers-title">
+                    <h2 id="progress-offers-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">8 déc. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 8 déc. 2026</p>
                     <p class="search-stats" data-search-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span>12&nbsp;biens&nbsp;· 6&nbsp;intéressés&nbsp;· 2&nbsp;visites</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="matches-offers-unavailable-title">
                     <h2 id="matches-offers-unavailable-title">Suivi des correspondances</h2>
@@ -930,6 +1247,173 @@
 
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                     <p class="matches__dismissed">1 bien écarté : il ne vous sera plus proposé pour ce mandat.</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-offers-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-offers-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">8 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">8 juin 2027</dd></div>
+                    </dl>
+                </section>
+            </div>
+
+            <!-- #632: the pre-signature views. No Suivi, no activity line; the terms carry the contract's send date and
+                 signature deadline once sent, and the send-page defaults before it. -->
+            <div data-screen-state="assigned" data-title="Mandat assigné — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="Assigné — #632" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--info">Assigné</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-assigned-title">
+                    <h2 id="progress-assigned-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                        <li data-step="APPROVED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 1 sur 4 · Assigné, le 1 déc. 2026</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-assigned-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-assigned-title">Termes du contrat</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-search.html?state=pending-approval">Envoyer au client</a>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                    </dl>
+                    <p class="section-note">Valeurs par défaut : vous pourrez les ajuster juste avant l'envoi.</p>
+                </section>
+            </div>
+
+            <div data-screen-state="pending-approval" data-title="Mandat en approbation — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="En approbation — #632" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--warning">En approbation</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-pending-title">
+                    <h2 id="progress-pending-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">2 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 2 sur 4 · En approbation, le 2 déc. 2026</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-pending-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-pending-title">Termes du contrat</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-search.html?state=pending-approval">Renvoyer</a>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value">2 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong>9 déc. 2026</strong></dd></div>
+                    </dl>
+                </section>
+            </div>
+
+            <div data-screen-state="pending-approval-passed" data-title="Mandat en approbation, délai dépassé — Recherche de Sandrine Eboa — Ndopify Partner Central" data-state-label="En approbation, délai dépassé — #632" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Recherche de Sandrine Eboa</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--warning">En approbation</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 204 · appartement 2 chambres · Bonapriso, Douala · budget
+                        250K FCFA / mois</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-pending-passed-title">
+                    <h2 id="progress-pending-passed-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">30 nov. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">1 déc. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 2 sur 4 · En approbation, le 1 déc. 2026</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-pending-passed-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-pending-passed-title">Termes du contrat</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-search.html?state=pending-approval">Renvoyer</a>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">5 000 FCFA</dd></div>
+                        <div class="review__item"><dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value">1 déc. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong>8 déc. 2026 (dépassé)</strong></dd></div>
+                    </dl>
                 </section>
             </div>
 

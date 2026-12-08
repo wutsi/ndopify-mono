@@ -32,9 +32,18 @@
     keeps the other agent's standard card and the listing agent's co-brokerage block; it is named only when it has a
     received offer, otherwise it reads Client d'un autre agent. A CLOSED mandate has no client cards: its panel still
     names the deal's offer, and a slim list of the mandate's offers (newest first) follows.
-    States: published (default), empty, offers-unavailable, visits-unavailable, under-offer, fall-through, closed,
-    closed-sale, closed-empty, closed-offers-unavailable. No Accepter: the owner answers on the e-signature portal.
-    Without JavaScript the default (published) shows; ?state= reveals another pre-rendered state.
+    #632: the page opens on the four steps and their summary, then the published listing's activity line under them
+    (Sous offre included), then *Suivi des correspondances*, then *Termes du contrat*, then *L'annonce* (the card:
+    first photo or placeholder, linked number, status tag, title only once published) and the unchanged sections. A
+    listing not yet published has no Suivi and no activity line: `no-listing` shows the one-sentence empty state and
+    *Créer l'annonce* (a POST), `listing-draft` the placeholder, the number and *Brouillon* with no title, and
+    `listing-sent` the photo, the number and *En vérification* with no title. `images-unavailable` is the published
+    page with the placeholder instead of the hero.
+    States: published (default), no-listing, listing-draft, listing-sent, images-unavailable, empty,
+    offers-unavailable, visits-unavailable, under-offer, fall-through, closed, closed-sale, closed-empty,
+    closed-offers-unavailable. No Accepter: the owner answers on the e-signature portal. Without JavaScript the
+    default (published) shows; ?state= reveals another pre-rendered state (`images-unavailable` is the switcher's
+    one-block swap of `published`).
 -->
 <body data-page="mandate-listing">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -65,12 +74,31 @@
                         <span class="status-tag status-tag--success">Actif</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <!-- #534: the listing's activity line (the listing panel in production), received offers last. -->
+                </div>
+
+                <!-- #632: the steps, their summary, then the published listing's activity line, outside any panel. -->
+                <section class="mandate-progress" aria-labelledby="progress-title">
+                    <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
                     <p class="listing-stats" data-listing-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span>8&nbsp;personnes intéressées&nbsp;· 2&nbsp;visites&nbsp;· 5&nbsp;offres</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="proposals-title" data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
@@ -304,6 +332,467 @@
 
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                 </section>
+
+                <!-- #632: the terms now follow Suivi; L'annonce sits directly under them, then the untouched sections
+                     (shown compactly here to prove the order). -->
+                <section class="home-section" aria-labelledby="terms-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213" data-listing-hero>
+                            <div class="listing-summary__placeholder" data-listing-hero-unavailable hidden>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span>Photo indisponible</span>
+                            </div>
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--success">Publiée</span></p>
+                            <p class="listing-summary__title">Appartement, Bonapriso</p>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="home-section" aria-labelledby="co-brokerage-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="co-brokerage-title">Co-courtage</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Part de co-courtage</dt>
+                            <dd class="review__value">50 %</dd></div>
+                    </dl>
+                    <p class="section-note">Le co-courtage est figé depuis la publication de l'annonce.</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="ownership-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="ownership-title">Vérification du propriétaire</h2></div>
+                        <p class="status-tag status-tag--success">Vérifié</p>
+                    </div>
+                    <p class="section-intro">À partir des pièces de la <a href="#documents-title">section Documents</a>.</p>
+                    <div class="alert alert--success">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire vérifié</p>
+                            <p>Un propriétaire vérifié est ce qui permet de publier l'annonce.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="property-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="property-title">Son bien</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                            <dd class="review__value">300 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- #632: a signed listing mandate before its listing. No Suivi, no activity line; L'annonce says it in one
+                 sentence and carries the creation control (a POST, no JavaScript). -->
+            <div data-screen-state="no-listing" data-title="Mandat d'annonce sans annonce — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Aucune annonce — #632" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · aucune annonce · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-no-listing-title">
+                    <h2 id="progress-no-listing-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-no-listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-no-listing-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-no-listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-no-listing-title">L'annonce</h2></div>
+                        <form method="post" action="mandate-listing.html?state=listing-draft">
+                            <button type="submit" class="btn btn--secondary btn--compact">Créer l'annonce</button>
+                        </form>
+                    </div>
+                    <div class="empty-state">
+                        <p>Aucune annonce : créez-la pour proposer le bien aux clients.</p>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="co-brokerage-no-listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="co-brokerage-no-listing-title">Co-courtage</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Part de co-courtage</dt>
+                            <dd class="review__value">50 %</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="ownership-no-listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="ownership-no-listing-title">Vérification du propriétaire</h2></div>
+                        <p class="status-tag status-tag--warning">Non vérifié</p>
+                    </div>
+                    <p class="section-intro">À partir des pièces de la <a href="#documents-no-listing-title">section Documents</a>.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire non vérifié</p>
+                            <p>La pièce d'identité est expirée.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-no-listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-no-listing-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="property-no-listing-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="property-no-listing-title">Son bien</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                            <dd class="review__value">300 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- #632: a draft listing — the card keeps its number and its tag, no title before publication. -->
+            <div data-screen-state="listing-draft" data-title="Annonce en brouillon — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Annonce en brouillon — #632" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-listing-draft-title">
+                    <h2 id="progress-listing-draft-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-listing-draft-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-listing-draft-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-listing-draft-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-listing-draft-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Modifier l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <div class="listing-summary__placeholder">
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span>Aucune photo</span>
+                            </div>
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--info">Brouillon</span></p>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="home-section" aria-labelledby="co-brokerage-listing-draft-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="co-brokerage-listing-draft-title">Co-courtage</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Part de co-courtage</dt>
+                            <dd class="review__value">50 %</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="ownership-listing-draft-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="ownership-listing-draft-title">Vérification du propriétaire</h2></div>
+                        <p class="status-tag status-tag--warning">Non vérifié</p>
+                    </div>
+                    <p class="section-intro">À partir des pièces de la <a href="#documents-listing-draft-title">section Documents</a>.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire non vérifié</p>
+                            <p>La pièce d'identité est expirée.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-listing-draft-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-listing-draft-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="property-listing-draft-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="property-listing-draft-title">Son bien</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                            <dd class="review__value">300 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- #632: a listing sent for verification — hero, number, tag, still no title. -->
+            <div data-screen-state="listing-sent" data-title="Annonce en vérification — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Annonce en vérification — #632" hidden>
+                <div class="page-intro">
+                    <div class="offer-head">
+                        <h1>Location — appartement Bonapriso</h1>
+                        <span class="status-tag status-tag--type">Location</span>
+                        <span class="status-tag status-tag--success">Actif</span>
+                    </div>
+                    <p class="offer-meta">Mandat n° 203 · <a href="listing.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-listing-sent-title">
+                    <h2 id="progress-listing-sent-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-listing-sent-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-listing-sent-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-listing-sent-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-listing-sent-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213">
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--warning">En vérification</span></p>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="home-section" aria-labelledby="co-brokerage-listing-sent-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="co-brokerage-listing-sent-title">Co-courtage</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Part de co-courtage</dt>
+                            <dd class="review__value">50 %</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="ownership-listing-sent-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="ownership-listing-sent-title">Vérification du propriétaire</h2></div>
+                        <p class="status-tag status-tag--warning">Non vérifié</p>
+                    </div>
+                    <p class="section-intro">À partir des pièces de la <a href="#documents-listing-sent-title">section Documents</a>.</p>
+                    <div class="alert alert--warning">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Propriétaire non vérifié</p>
+                            <p>La pièce d'identité est expirée.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="documents-listing-sent-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="documents-listing-sent-title">Documents</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="mandate-document.html?state=cni">Ajouter un document</a>
+                    </div>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Carte nationale d'identité</span> —
+                            <span class="offer-documents__title">analysée</span></li>
+                    </ul>
+                </section>
+
+                <section class="home-section" aria-labelledby="property-listing-sent-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="property-listing-sent-title">Son bien</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Type</dt>
+                            <dd class="review__value">Appartement 2 chambres</dd></div>
+                        <div class="review__item"><dt class="review__term">Secteur</dt>
+                            <dd class="review__value">Bonapriso, Douala</dd></div>
+                        <div class="review__item"><dt class="review__term">Loyer</dt>
+                            <dd class="review__value">300 000 FCFA / mois</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section mandate-close" aria-label="Fin du mandat">
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <button type="button" class="btn btn--danger">Annuler le mandat</button>
+                    </div>
+                </section>
             </div>
 
             <div data-screen-state="empty" data-title="Aucun client — Annonce de Bonapriso — Ndopify Partner Central" data-state-label="Aucun client" hidden>
@@ -316,12 +805,66 @@
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
                 </div>
 
+                <section class="mandate-progress" aria-labelledby="progress-empty-title">
+                    <h2 id="progress-empty-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
+                </section>
+
                 <section class="home-section" aria-labelledby="proposals-empty-title">
                     <h2 id="proposals-empty-title">Suivi des correspondances</h2>
                     <div class="empty-state">
                         <p>Ce bien n'a encore été envoyé à aucun client. Quand il correspond à une de vos recherches
                             signées, il apparaît dans son <em>Suivi des correspondances</em>, d'où vous l'envoyez au client.</p>
                     </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-empty-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-empty-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-empty-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-empty-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213">
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--success">Publiée</span></p>
+                            <p class="listing-summary__title">Appartement, Bonapriso</p>
+                        </div>
+                    </article>
                 </section>
             </div>
 
@@ -336,12 +879,30 @@
                         <span class="status-tag status-tag--success">Actif</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <!-- #534: the offers can't be read, so the line keeps its other segments and drops the offers one. -->
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-offers-title">
+                    <h2 id="progress-offers-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
                     <p class="listing-stats" data-listing-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span>8&nbsp;personnes intéressées&nbsp;· 2&nbsp;visites</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="proposals-offers-unavailable-title">
                     <h2 id="proposals-offers-unavailable-title">Suivi des correspondances</h2>
@@ -477,6 +1038,41 @@
 
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                 </section>
+
+                <section class="home-section" aria-labelledby="terms-offers-unavailable-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-offers-unavailable-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-offers-unavailable-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-offers-unavailable-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213">
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--success">Publiée</span></p>
+                            <p class="listing-summary__title">Appartement, Bonapriso</p>
+                        </div>
+                    </article>
+                </section>
             </div>
 
             <!-- #596: the visits read failed. The cards keep their offer lines and lose their visit blocks; the visit
@@ -489,11 +1085,30 @@
                         <span class="status-tag status-tag--success">Actif</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-visits-title">
+                    <h2 id="progress-visits-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
                     <p class="listing-stats" data-listing-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span>8&nbsp;personnes intéressées&nbsp;· 5&nbsp;offres</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="proposals-visits-unavailable-title">
                     <h2 id="proposals-visits-unavailable-title">Suivi des correspondances</h2>
@@ -684,6 +1299,41 @@
 
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
                 </section>
+
+                <section class="home-section" aria-labelledby="terms-visits-unavailable-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-visits-unavailable-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-visits-unavailable-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-visits-unavailable-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213">
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--success">Publiée</span></p>
+                            <p class="listing-summary__title">Appartement, Bonapriso</p>
+                        </div>
+                    </article>
+                </section>
             </div>
 
             <!-- #516 / #596: the listing stays published under offer. The accepted offer sits on its client's card in
@@ -696,12 +1346,9 @@
                         <span class="status-tag status-tag--success">Sous offre</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=under-offer">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
-                    <p class="listing-stats" data-listing-stats>
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· Aucune&nbsp;visite&nbsp;· 2&nbsp;offres</span></span>
-                    </p>
                 </div>
 
+                <!-- #632: the Sous offre alert stays above the tracker; a listing under offer keeps its activity line. -->
                 <div class="alert alert--success">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <div>
@@ -711,6 +1358,29 @@
                         <p><a href="offer-b.html?state=approved">Suivre l'offre n° OFF-2026-000042</a></p>
                     </div>
                 </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-under-offer-title">
+                    <h2 id="progress-under-offer-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Sous offre, le 19 oct. 2026</p>
+                    <p class="listing-stats" data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· Aucune&nbsp;visite&nbsp;· 2&nbsp;offres</span></span>
+                    </p>
+                </section>
 
                 <section class="home-section" aria-labelledby="proposals-under-offer-title">
                     <h2 id="proposals-under-offer-title">Suivi des correspondances</h2>
@@ -773,6 +1443,41 @@
                         </ul>
                     </div>
                 </section>
+
+                <section class="home-section" aria-labelledby="terms-under-offer-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-under-offer-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-under-offer-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-under-offer-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=under-offer">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213">
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=under-offer">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--success">Sous offre</span></p>
+                            <p class="listing-summary__title">Appartement, Bonapriso</p>
+                        </div>
+                    </article>
+                </section>
             </div>
 
             <!-- #519 / #596: the deal fell through, the mandate is active again. The ended offer stays on its card;
@@ -785,11 +1490,30 @@
                         <span class="status-tag status-tag--success">Actif</span>
                     </div>
                     <p class="offer-meta">Mandat n° 203 · <a href="listing-public.html?state=published">annonce n° 3012</a> · propriétaire : Mme Ngo Bassong</p>
+                </div>
+
+                <section class="mandate-progress" aria-labelledby="progress-fall-through-title">
+                    <h2 id="progress-fall-through-title" class="visually-hidden">Suivi du mandat</h2>
+                    <ol class="tracker mandate-steps">
+                        <li data-step="ASSIGNED" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Assigné</span>
+                                <span class="mandate-steps__date">15 oct. 2026</span></span></li>
+                        <li data-step="PENDING_APPROVAL" data-state="done"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">En approbation</span>
+                                <span class="mandate-steps__date">17 oct. 2026</span></span></li>
+                        <li data-step="APPROVED" data-state="current" aria-current="step"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Actif</span>
+                                <span class="mandate-steps__date">19 oct. 2026</span></span></li>
+                        <li data-step="CLOSED" data-state="todo"><span class="tracker__mark"></span>
+                            <span class="mandate-steps__text"><span class="mandate-steps__label">Fermé</span>
+                                <span class="mandate-steps__date"></span></span></li>
+                    </ol>
+                    <p class="mandate-steps__summary" aria-hidden="true">Étape 3 sur 4 · Actif, le 19 oct. 2026</p>
                     <p class="listing-stats" data-listing-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span>2&nbsp;personnes intéressées&nbsp;· Aucune&nbsp;visite&nbsp;· 2&nbsp;offres</span></span>
                     </p>
-                </div>
+                </section>
 
                 <section class="home-section" aria-labelledby="proposals-fall-through-title">
                     <h2 id="proposals-fall-through-title">Suivi des correspondances</h2>
@@ -847,6 +1571,41 @@
                     </div>
 
                     <p class="match__outcomes">1 refusé · 1 sans réponse</p>
+                </section>
+
+                <section class="home-section" aria-labelledby="terms-fall-through-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="terms-fall-through-title">Termes du contrat</h2></div>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item"><dt class="review__term">Durée</dt>
+                            <dd class="review__value">6 mois</dd></div>
+                        <div class="review__item"><dt class="review__term">Commission</dt>
+                            <dd class="review__value">8,33 % du loyer total sur la durée du bail signé</dd></div>
+                        <div class="review__item"><dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value">Aucun frais de visite</dd></div>
+                        <div class="review__item"><dt class="review__term">Signé le</dt>
+                            <dd class="review__value">19 oct. 2026</dd></div>
+                        <div class="review__item"><dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value">19 avr. 2027</dd></div>
+                    </dl>
+                </section>
+
+                <section class="home-section" aria-labelledby="listing-fall-through-title">
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-fall-through-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" href="listing.html?state=published">Voir l'annonce</a>
+                    </div>
+                    <article class="listing-summary card">
+                        <div class="listing-summary__media">
+                            <img src="assets/images/photo-facade.svg" alt="Façade de l'appartement" width="320" height="213">
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a href="listing.html?state=published">Annonce n° 3012</a>
+                                <span class="status-tag status-tag--success">Publiée</span></p>
+                            <p class="listing-summary__title">Appartement, Bonapriso</p>
+                        </div>
+                    </article>
                 </section>
             </div>
 
