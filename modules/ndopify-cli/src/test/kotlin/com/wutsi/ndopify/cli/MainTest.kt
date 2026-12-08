@@ -11,6 +11,8 @@ import com.wutsi.ndopify.security.dto.SearchApiKeyResponse
 import com.wutsi.ndopify.security.dto.WhoAmIResponse
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.util.Date
 import kotlin.test.Test
@@ -27,10 +29,11 @@ class MainTest {
         version: String = "1.2.3",
         transport: HttpTransport = JdkHttpTransport(),
         passwords: PasswordReader = TerminalPasswordReader,
+        home: Path = Files.createTempDirectory("ndopify-home"),
     ): Triple<Int, String, String> {
         val out = ByteArrayOutputStream()
         val err = ByteArrayOutputStream()
-        val code = Main.run(args, environment, PrintStream(out, true), PrintStream(err, true), version, transport, passwords)
+        val code = Main.run(args, environment, PrintStream(out, true), PrintStream(err, true), version, transport, passwords, home)
         return Triple(code, out.toString(), err.toString())
     }
 
@@ -657,6 +660,113 @@ class MainTest {
         assertEquals("", out)
         assertEquals("ndopify: invalid --limit: 0\n", err)
         assertFalse(called)
+    }
+
+    // ---- skill ----
+
+    @Test
+    fun `skill install - detection writes the skill and prints the installed path`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        Files.createDirectories(home.resolve(".claude/skills"))
+        val path = home.resolve(".claude/skills/ndopify/SKILL.md").toAbsolutePath()
+
+        val (code, out, err) = run(args = arrayOf("skill", "install"), environment = emptyMap(), home = home)
+
+        assertEquals(0, code)
+        assertEquals("""{"installed":["$path"]}""" + "\n", out)
+        assertEquals("", err)
+        assertEquals(Skill.text(), Files.readString(path))
+    }
+
+    @Test
+    fun `skill install - --dir creates the root and --pretty prints one line per path`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val root = home.resolve("agent/skills")
+        val path = root.resolve("ndopify/SKILL.md").toAbsolutePath()
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install", "--dir", root.toString(), "--pretty"),
+            environment = emptyMap(),
+            home = home,
+        )
+
+        assertEquals(0, code)
+        assertEquals("installed: $path\n", out)
+        assertEquals("", err)
+        assertEquals(Skill.text(), Files.readString(path))
+    }
+
+    @Test
+    fun `skill install - no harness is one line naming --dir`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val secret = "ndk_1.${"A".repeat(43)}"
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install"),
+            environment = mapOf("NDOPIFY_API_KEY" to secret),
+            home = home,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: no coding agent found: pass --dir <skills directory>\n", err)
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `skill install - usage errors are one line on stderr`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val cases = listOf(
+            arrayOf("skill") to "missing command: skill install",
+            arrayOf("skill", "remove") to "unknown command: skill remove",
+            arrayOf("skill", "install", "--dir") to "missing --dir: the harness skills directory",
+            arrayOf("skill", "install", "--nope") to "unknown option: --nope",
+            arrayOf("skill", "install", "--dir", "a", "--dir", "b") to "duplicate option: --dir",
+            arrayOf("skill", "install", "--pretty", "--pretty") to "duplicate option: --pretty",
+        )
+
+        cases.forEach { (args, message) ->
+            val (code, out, err) = run(args = args, environment = emptyMap(), home = home)
+            assertEquals(1, code, args.joinToString(" "))
+            assertEquals("", out)
+            assertEquals("ndopify: $message\n", err)
+        }
+    }
+
+    @Test
+    fun `skill install - a sentinel key never reaches the output`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        Files.createDirectories(home.resolve(".claude/skills"))
+        val secret = "ndk_1.${"A".repeat(43)}"
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install", "--pretty"),
+            environment = mapOf("NDOPIFY_API_KEY" to secret),
+            home = home,
+        )
+
+        assertEquals(0, code)
+        assertFalse(out.contains(secret))
+        assertFalse(err.contains(secret))
+    }
+
+    @Test
+    fun `skill install - an IO failure is one line and no stdout`() {
+        val home = Files.createTempDirectory("ndopify-home")
+        val blocked = Files.writeString(home.resolve("blocked"), "file")
+        val secret = "ndk_1.${"A".repeat(43)}"
+
+        val (code, out, err) = run(
+            args = arrayOf("skill", "install", "--dir", blocked.toString()),
+            environment = mapOf("NDOPIFY_API_KEY" to secret),
+            home = home,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertTrue(err.startsWith("ndopify: could not install the skill in "))
+        assertFalse(err.contains("Exception"))
+        assertFalse(err.contains(secret))
     }
 
     private fun whoAmI(): WhoAmIResponse = WhoAmIResponse(

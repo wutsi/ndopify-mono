@@ -32,10 +32,13 @@ executable jar and installed with one command. It has no Spring context and no d
 - **The one-line install:** the README's *Install* section is one `curl … | sh` command. `install.sh` reads the
   `ndopify-cli-latest` release's `ndopify-cli.tar.gz`, installs under `${NDOPIFY_PREFIX:-$HOME/.local}`, and never
   edits a shell profile. Keep `install.sh`, the main workflow's archive name and the README command in sync.
+- **The agent skill:** `skill install` writes the embedded `src/main/resources/skills/ndopify/SKILL.md`; a change to a
+  command, its flags or its entity names updates that file in the same change. The skill is English and states the
+  read-only, one-tenant, no-bulk-extraction and no-key rules.
 - **Layout:** `ConfigReader` validates the environment into `CliConfig`; `Check` renders it; `Main.run` dispatches the
-  configuration check, `whoami`, the entity `search`/`get` reads and `KeyCommands`, and maps the outcome to an exit
-  code; the top-level `main` only exits on failure. `Version` reads the jar manifest and reports `dev` on a classpath
-  run.
+  configuration check, `whoami`, the entity `search`/`get` reads, `KeyCommands` and `skill install`, and maps the
+  outcome to an exit code; the top-level `main` only exits on failure. `Version` reads the jar manifest and reports
+  `dev` on a classpath run.
 
 ## Build
 

@@ -116,6 +116,27 @@ server: https://api.example.com
 api key: not configured
 ```
 
+## Agent skill
+
+`ndopify skill install` writes the CLI's `SKILL.md` into the coding-agent skill roots it finds:
+
+- `~/.claude/skills` (Claude Code)
+- `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills` (OpenCode)
+
+Each existing root gets `<root>/ndopify/SKILL.md`; an existing file is replaced, because the skill is a generated
+artifact owned by the CLI. `--dir <skills-directory>` installs under that root only, creating it when needed, and skips
+detection. When no root is found, the command writes one `ndopify: …` line to standard error naming `--dir` and exits 1.
+
+```bash
+ndopify skill install
+ndopify skill install --pretty
+ndopify skill install --dir ~/.config/other-agent/skills
+```
+
+The default output is `{"installed":["<absolute path>", …]}`; `--pretty` prints `installed: <path>` per path. The
+command is local: it needs no `NDOPIFY_SERVER_URL` and makes no network call. The skill teaches an agent the read-only
+commands and the safety rules, and never reads or prints the key.
+
 ## Build & test
 
 Contributors only; the install command above needs neither:
