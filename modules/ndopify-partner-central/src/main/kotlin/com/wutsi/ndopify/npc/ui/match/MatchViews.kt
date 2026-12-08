@@ -4,6 +4,7 @@ import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
@@ -187,8 +188,10 @@ object MatchViews {
             actionable = match.status in MatchRules.ACTIONABLE,
             // A sent match the client may still come back to; nothing to resend once its visit is open
             resendable = match.status in MatchRules.RESENDABLE && visit == null,
-            // An accepted match the agent may still book: no visit was asked yet
-            schedulable = match.status == MatchStatus.ACCEPTED && visit == null,
+            // An accepted match on an approved mandate the agent may still book: no visit was asked yet, and
+            // never while the mandate is under offer (no scheduling state then).
+            schedulable = match.status == MatchStatus.ACCEPTED && visit == null &&
+                mandate.status == MandateStatus.APPROVED,
             accepted = match.status == MatchStatus.ACCEPTED,
             // The listing agent appears once: in the card's footer, not again inside its visit block.
             visit = if (match.coBrokerage) visit?.copy(coBrokerage = false, agent = null) else visit,
