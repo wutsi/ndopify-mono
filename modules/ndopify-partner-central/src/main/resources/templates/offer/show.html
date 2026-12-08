@@ -9,14 +9,13 @@
       while it is open. A refused send ("blocked") is a warning flash with the reason and the way back, and the draft
       keeps only its deletion;
     - awaiting the buyer / signed by him: the send date and time, the deadline (a date only); "Retirer l'offre" in the
-      danger zone. Every signed signature is a block of the Signature section (#543), after the sheet and before the
-      danger zone: the QR code that opens the public check page, the signer, the date and time and the hash;
+      danger zone. #629: no Signature section — the panels keep their own dates;
     - refused by the buyer, expired, withdrawn: a closed-offer alert with its dates, the buyer's "Précisions" and
       "Faire une nouvelle offre" back to the same accepted match.
     The danger zone is the page's last section (DESIGN.md, Destructive actions, Danger zone (placement); the mandate
     page's .mandate-close, reused), headed by its action: "Supprimer le brouillon" ("?delete=1") or "Retirer l'offre"
     ("?withdraw=1"), each a server-rendered two-step confirmation that opens in that section under its kept heading,
-    never a GET link nor a JavaScript confirm(). The send and relay confirmations lead with their irreversible
+    never a GET link nor a JavaScript confirm(). The send confirmation leads with its irreversible
     consequence in a warning alert. An admin reads every state without any action. An unknown offer and
     another agent's offer are their own server-rendered views.
 
@@ -172,8 +171,7 @@
                 <!--/*
                     #592: the buyer's signature transmits the offer to the owner. When a handoff check failed the
                     signature is recorded, the offer stays buyer-signed and A hands it over to the listing's agent;
-                    the panel names the failed check, in the server's order. The signature proof is the Signature
-                    section.
+                    the panel names the failed check, in the server's order.
                 */-->
                 <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
                          data-offer-panel>
@@ -251,7 +249,7 @@
                             <dd class="review__value" th:text="${offer.transmittedAt}">1 déc. 2026 à 09:14</dd>
                         </div>
                         <div class="review__item" th:if="${offer.ownerDeadline}">
-                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dt class="review__term">Réponse attendue avant</dt>
                             <dd class="review__value" th:text="${offer.ownerDeadline}">18 déc. 2026</dd>
                         </div>
                     </dl>
@@ -285,8 +283,8 @@
                     declaration is recorded with its date, reason and précisions, and A may offer again on the same
                     match.
                 */-->
-                <div class="alert alert--warning" th:if="${offer.state == 'sans-suite'}" data-offer-sans-suite>
-                    <svg th:replace="~{fragments/icon :: warning}"></svg>
+                <div class="alert alert--error" th:if="${offer.state == 'sans-suite'}" data-offer-sans-suite>
+                    <svg th:replace="~{fragments/icon :: close}"></svg>
                     <div>
                         <h2 class="alert__title">Sans suite</h2>
                         <p>Les deux mandats sont de nouveau actifs et l'annonce accepte les offres.</p>
@@ -348,7 +346,7 @@
                 <!--/*
                     #520: the deal closed at this offer's price. The offer stays accepted but reads Clôturée; the
                     mandates and the listing carry the close. #560: the alert states only the closure date (a date
-                    only) — the price and both approval dates stay in Conditions de l'offre and Signature — and
+                    only) — the price and both approval dates stay in Conditions de l'offre — and
                     offers no action but the closed mandate.
                 */-->
                 <div class="alert alert--success" th:if="${offer.state == 'closed'}" data-offer-closed-deal>
@@ -439,14 +437,27 @@
                     </div>
                 </div>
 
+                <!--/* #629: Les parties opens the sheet, above Conditions de l'offre (kept on a competing closure,
+                     where the terms are out): the seller, the seller's agent, the buyer, the buyer's agent — the
+                     signed-in agent omitted. Each agent is a plain info-list row with the light-blue WhatsApp
+                     button, never the boxed agent card. */-->
+                <section class="offer-sheet" aria-labelledby="parties-title" data-offer-parties>
+                    <h2 id="parties-title">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item" th:each="party : ${offer.parties}">
+                            <dt class="review__term" th:text="${party.role}">Propriétaire</dt>
+                            <dd class="review__value"><span th:text="${party.name}">Mme Ngo Bassong</span><th:block
+                                    th:if="${party.whatsappUrl}"> <a class="btn btn--secondary btn--compact"
+                                    th:href="${party.whatsappUrl}" target="_blank" rel="noopener"
+                                    th:attr="aria-label=|WhatsApp — ${party.name}|">WhatsApp</a></th:block></dd>
+                        </div>
+                    </dl>
+                </section>
+
                 <section class="offer-sheet" aria-labelledby="terms-title" data-offer-sheet
                          th:if="${offer.state != 'closed-by-acceptance'}">
                     <h2 id="terms-title">Conditions de l'offre</h2>
                     <dl class="review review--reference">
-                        <div class="review__item" th:if="${offer.customerName}">
-                            <dt class="review__term">Votre client</dt>
-                            <dd class="review__value" th:text="${offer.customerName}">Sandrine Eboa</dd>
-                        </div>
                         <th:block th:replace="~{fragments/review :: items(${offer.terms})}"></th:block>
                     </dl>
                 </section>
@@ -469,13 +480,13 @@
                         document transmis.</p>
                 </section>
 
-                <!--/* #591: the listing as read now, beside the offer's frozen terms — its facts and asking figures,
-                     never part of the offer's record. Omitted when the listing can't be read: Conditions and
-                     Documents stay, and the property line keeps the listing number. */-->
-                <section class="offer-sheet" aria-labelledby="listing-title" data-offer-listing
-                         th:if="${offer.state != 'closed-by-acceptance' and offer.listing != null}">
+                <!--/* #591/#629: the listing as read now, beside the offer's frozen terms — its facts and asking
+                     figures, never part of the offer's record. Always rendered: when the listing can't be read the
+                     section says it is unavailable, and Conditions and Documents stay. */-->
+                <section class="offer-sheet" aria-labelledby="listing-title" data-offer-listing>
                     <h2 id="listing-title">L'annonce</h2>
-                    <div class="offer-comparison">
+                    <p class="field__hint" th:unless="${offer.listing}" data-offer-listing-unavailable>L'annonce n'est pas disponible pour le moment.</p>
+                    <div class="offer-comparison" th:if="${offer.listing}">
                         <th:block th:replace="~{fragments/listing-facts :: facts(${offer.listing.facts})}"></th:block>
                         <dl class="review review--specs">
                             <div class="review__item" th:each="ask : ${offer.listing.asks}">
@@ -485,93 +496,6 @@
                         </dl>
                         <p><a th:href="${offer.listing.url}" data-offer-listing-link>Voir l'annonce</a></p>
                     </div>
-                </section>
-
-                <!--/*
-                    #543: every signed signature, after the sheet and before the danger zone. One block per signer, in
-                    the server's order: the QR image alone links to the public check page (its alt is the link's
-                    accessible name), then the signer, the date and time and the hash. The panel keeps its own dates.
-                */-->
-                <section class="home-section offer-signatures" aria-labelledby="signatures-title"
-                         th:if="${!#lists.isEmpty(offer.signatures)}" data-offer-signatures>
-                    <h2 id="signatures-title">Signature</h2>
-                    <article class="signature card" th:each="sig : ${offer.signatures}">
-                        <h3 class="signature__title" th:text="${sig.roleLabel}">Votre client</h3>
-                        <div class="signature-qr">
-                            <a class="signature-qr__code" th:if="${sig.qrCodeUrl != null}"
-                               th:href="${sig.verifyUrl} ?: ${sig.qrCodeUrl}">
-                                <img th:src="${sig.qrCodeUrl}" width="96" height="96" th:alt="${sig.qrAlt}">
-                            </a>
-                            <div class="signature-qr__lines">
-                                <p class="signature__name" th:text="${sig.legalName}">Sandrine Eboa</p>
-                                <p th:text="|Signée le ${sig.decidedAt}|">Signée le 10 déc. 2026 à 09:14</p>
-                                <p>Hash&nbsp;: <span class="hash" th:text="${sig.hash}">7d06…</span></p>
-                            </div>
-                        </div>
-                    </article>
-                </section>
-
-                <!--/*
-                    #516: B's relayed refusal on the own-inventory page. A refusal closes nothing, so the weaker trace
-                    is accepted; only an acceptance is never relayed (it is the customer's own, on the portal). It
-                    stays apart from the forward, at the bottom of the sheet.
-                */-->
-                <section class="offer-ending" th:if="${offer.relayable}" data-offer-relay>
-                    <div class="offer-ending__buttons" th:unless="${relaying}">
-                        <a class="btn btn--danger" data-offer-relay-open
-                           th:href="@{|/offers/${offer.id}?relay=1#relay-title|}">Mon client refuse</a>
-                    </div>
-                    <form class="form offer-ending__form" method="post" novalidate data-offer-relay-form
-                          th:if="${relaying}" th:action="@{/offers/{id}/relay-refusal(id=${offer.id})}"
-                          aria-labelledby="relay-title">
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <h2 class="mandate-panel__title" id="relay-title">Mon client refuse</h2>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte.</p>
-                        <div class="alert alert--warning">
-                            <svg th:replace="~{fragments/icon :: warning}"></svg>
-                            <div>
-                                <p class="alert__title">Sans retour possible</p>
-                                <p>L'offre s'arrêtera là.</p>
-                            </div>
-                        </div>
-                        <fieldset class="choices" aria-describedby="relay-reason-error">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="reason" type="radio" value="PRICE"
-                                                             th:checked="${relayForm.reason == 'PRICE'}"> Prix</label>
-                                <label class="choice"><input name="reason" type="radio" value="TERMS"
-                                                             th:checked="${relayForm.reason == 'TERMS'}"> Conditions</label>
-                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
-                                                             th:checked="${relayForm.reason == 'PROPERTY_UNAVAILABLE'}"> Bien indisponible</label>
-                                <label class="choice"><input name="reason" type="radio" value="OTHER"
-                                                             th:checked="${relayForm.reason == 'OTHER'}"> Autre</label>
-                            </div>
-                            <p class="field__error" id="relay-reason-error" th:if="${relayErrors['reason']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${relayErrors['reason']}">Choisissez la raison du refus.</span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="relay-comment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="relay-comment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="relay-comment-hint"
-                                      th:text="${relayForm.comment}"></textarea>
-                            <p class="field__hint" id="relay-comment-hint">Ce que votre propriétaire vous a dit, en
-                                une&nbsp;phrase.</p>
-                            <p class="field__error" th:if="${relayErrors['comment']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${relayErrors['comment']}">Les précisions dépassent 1 000 caractères.</span>
-                            </p>
-                        </div>
-                        <div class="alert alert--error" role="alert" th:if="${relayError}">
-                            <svg th:replace="~{fragments/icon :: close}"></svg><p th:text="${relayError}">Action
-                                impossible.</p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                            <button type="submit" class="btn btn--danger">Déclarer le refus</button>
-                        </div>
-                    </form>
                 </section>
 
                 <!--/*
