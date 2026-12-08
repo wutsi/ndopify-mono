@@ -58,7 +58,7 @@ INSERT INTO T_MANDATE_DOCUMENT(id, tenant_id, mandate_id, type, title, status, p
      '{"detectedType":"LAND_TITLE","titleNumber":"TF-1","owners":["A","B"],"locality":"Yaoundé","surface":"500","issueDate":"2020-01-01","valid":true,"fieldConfidences":{"titleNumber":0.9,"owners":0.8,"locality":0.85}}',
      1, '2020-01-01', NULL, 0, '2024-06-12 00:00:00', '2024-06-12 00:00:00'),
     (14, 1, 100, 'NATIONAL_ID', 'Carte d''identité', 'EXTRACTED', 'DOCUMENT_EXPIRED',
-     '{"detectedType":"NATIONAL_ID","number":"AA1","firstName":"John","lastName":"Doe","expiryDate":"2021-01-01","valid":true,"fieldConfidences":{"number":0.9,"firstName":0.9,"lastName":0.9}}',
+     '{"detectedType":"NATIONAL_ID","number":"SYNTH12345678","firstName":"John","lastName":"Doe","expiryDate":"2021-01-01","valid":true,"fieldConfidences":{"number":0.9,"firstName":0.9,"lastName":0.9}}',
      1, NULL, '2021-01-01', 0, '2024-06-12 00:00:00', '2024-06-12 00:00:00'),
     (15, 1, 100, 'OTHER', 'Autre', 'UPLOADED', NULL, NULL, NULL, NULL, NULL, 0, '2024-06-12 00:00:00', '2024-06-12 00:00:00'),
     (16, 1, 100, 'OTHER', 'Autre', 'EXTRACTED', NULL, '[]', 1, NULL, NULL, 0, '2024-06-12 00:00:00', '2024-06-12 00:00:00');
