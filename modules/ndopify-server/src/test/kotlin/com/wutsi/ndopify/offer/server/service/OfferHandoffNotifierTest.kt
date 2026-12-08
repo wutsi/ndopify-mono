@@ -70,9 +70,19 @@ class OfferHandoffNotifierTest {
     fun `an unlinked agent is e-mailed, Telegram is not called`() {
         doReturn(null).whenever(telegramService).chatId(30L)
 
-        assertTrue(notifier.forwarded(offer))
+        assertTrue(notifier.handedOff(offer, toOwner = false))
 
-        verify(mailet).send(offer, buyer, agent)
+        verify(mailet).send(offer, buyer, agent, toOwner = false)
+        verifyNoInteractions(botlet)
+    }
+
+    @Test
+    fun `a transmitted offer e-mails the flag to an unlinked agent`() {
+        doReturn(null).whenever(telegramService).chatId(30L)
+
+        assertTrue(notifier.handedOff(offer, toOwner = true))
+
+        verify(mailet).send(offer, buyer, agent, toOwner = true)
         verifyNoInteractions(botlet)
     }
 
@@ -80,9 +90,19 @@ class OfferHandoffNotifierTest {
     fun `a linked agent is messaged, not e-mailed`() {
         doReturn(1000L).whenever(telegramService).chatId(30L)
 
-        assertTrue(notifier.forwarded(offer))
+        assertTrue(notifier.handedOff(offer, toOwner = false))
 
-        verify(botlet).send(offer, buyer, agent, 1000L)
+        verify(botlet).send(offer, buyer, agent, 1000L, toOwner = false)
+        verifyNoInteractions(mailet)
+    }
+
+    @Test
+    fun `a linked agent gets the destination flag`() {
+        doReturn(1000L).whenever(telegramService).chatId(30L)
+
+        assertTrue(notifier.handedOff(offer, toOwner = true))
+
+        verify(botlet).send(offer, buyer, agent, 1000L, toOwner = true)
         verifyNoInteractions(mailet)
     }
 
@@ -90,11 +110,11 @@ class OfferHandoffNotifierTest {
     fun `a failed Telegram send falls back to the e-mail`() {
         doReturn(1000L).whenever(telegramService).chatId(30L)
         doThrow(TelegramException("Forbidden: bot was blocked by the user"))
-            .whenever(botlet).send(offer, buyer, agent, 1000L)
+            .whenever(botlet).send(offer, buyer, agent, 1000L, toOwner = false)
 
-        assertTrue(notifier.forwarded(offer))
+        assertTrue(notifier.handedOff(offer, toOwner = false))
 
-        verify(mailet).send(offer, buyer, agent)
+        verify(mailet).send(offer, buyer, agent, toOwner = false)
     }
 
     @Test

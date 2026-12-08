@@ -24,7 +24,7 @@ import com.wutsi.ndopify.offer.server.dao.OfferSignatureRepository
 import com.wutsi.ndopify.offer.server.domain.OfferEntity
 import com.wutsi.ndopify.offer.server.domain.OfferSignatureEntity
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredEvent
-import com.wutsi.ndopify.offer.server.event.OfferForwardedEvent
+import com.wutsi.ndopify.offer.server.event.OfferHandedOffEvent
 import com.wutsi.ndopify.offer.server.event.OfferOwnerOutcome
 import com.wutsi.ndopify.offer.server.event.OfferTransmittedEvent
 import com.wutsi.ndopify.offer.server.mail.OfferTransmittedMailet
@@ -69,7 +69,7 @@ class OfferHandoffService(
 
     /**
      * The buyer's signature forwards the offer to the listing's agent, in the signature's transaction: it becomes
-     * `WITH_AGENT` with its `forwardedAt` and [OfferForwardedEvent] is published when it commits. Own inventory
+     * `WITH_AGENT` with its `forwardedAt` and [OfferHandedOffEvent] is published when it commits. Own inventory
      * included — the offer never collapses straight to the owner. Returns false and writes nothing when a handoff
      * check fails ([handoffError]): the signature is recorded and the offer stays `BUYER_SIGNED`, A forwarding it by
      * hand ([forward]).
@@ -80,13 +80,15 @@ class OfferHandoffService(
             return false
         }
         val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
-        eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        eventPublisher.publishEvent(
+            OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = false)
+        )
         return true
     }
 
     /**
      * A forwards the buyer-signed offer to B, the fallback when the signature's automatic forward failed: `WITH_AGENT`
-     * with its `forwardedAt` and [OfferForwardedEvent]. Own inventory included, with no collapse to the owner. Errors,
+     * with its `forwardedAt` and [OfferHandedOffEvent]. Own inventory included, with no collapse to the owner. Errors,
      * in order: 404 [ErrorCode.OFFER_NOT_FOUND] (unknown or of another tenant), 403
      * [ErrorCode.MANDATE_ACCESS_DENIED] (the search agent only, never an admin), 409
      * [ErrorCode.OFFER_NOT_BUYER_SIGNED], 409 [ErrorCode.OFFER_VERSION_CONFLICT] (a stale `version`), 409
@@ -104,7 +106,9 @@ class OfferHandoffService(
 
         val now = Date(clock.millis())
         val saved = dao.save(offer.copy(status = OfferStatus.WITH_AGENT, forwardedAt = now, modifiedAt = now))
-        eventPublisher.publishEvent(OfferForwardedEvent(offerId = saved.id!!, tenantId = saved.tenantId!!))
+        eventPublisher.publishEvent(
+            OfferHandedOffEvent(offerId = saved.id!!, tenantId = saved.tenantId!!, toOwner = false)
+        )
     }
 
     /**
@@ -224,17 +228,19 @@ class OfferHandoffService(
     }
 
     /**
-     * Tells B that a forwarded offer reached him, once the forward is committed ([OfferHandoffNotifier]). Returns
-     * whether he was told: nothing for an unknown offer nor one no longer `WITH_AGENT`. Called with `TenantContext`
-     * set.
+     * Tells B where the buyer-signed offer was handed, once the handoff is committed ([OfferHandoffNotifier]).
+     * [toOwner] selects the gate: `WITH_OWNER` when the signature transmitted it, `WITH_AGENT` when A forwarded it.
+     * Returns whether he was told: nothing for an unknown offer nor one no longer in that state. Called with
+     * `TenantContext` set.
      */
     @Transactional
-    fun notifyForwarded(offerId: Long): Boolean {
+    fun notifyHandedOff(offerId: Long, toOwner: Boolean): Boolean {
         val offer = dao.findById(offerId).orElse(null) ?: return false
-        if (offer.status != OfferStatus.WITH_AGENT) {
+        val expected = if (toOwner) OfferStatus.WITH_OWNER else OfferStatus.WITH_AGENT
+        if (offer.status != expected) {
             return false
         }
-        return notifier.forwarded(offer)
+        return notifier.handedOff(offer, toOwner)
     }
 
     /**

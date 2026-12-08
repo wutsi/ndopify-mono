@@ -10,9 +10,10 @@ import com.wutsi.ndopify.refdata.server.service.TenantService
 import org.springframework.stereotype.Service
 
 /**
- * Tells the listing's agent (B) over Telegram that a buyer-signed offer reached him: one line naming the buyer, the
- * offer's number and the property's title ([ListingTelegramLabels.title], without its price). Never a figure of the
- * offer or of the listing, a document nor the buyer's contact: those stay on the offer's page.
+ * Tells the listing's agent (B) over Telegram where a buyer-signed offer was handed ([toOwner]): transmitted to the
+ * owner, or awaiting B's transmission when the automatic handoff failed. One line naming the buyer, the offer's number
+ * and the property's title ([ListingTelegramLabels.title], without its price). Never a figure of the offer or of the
+ * listing, a document nor the buyer's contact: those stay on the offer's page.
  *
  * The one button opens the offer on Partner Central,
  * `{partnerCentralUrl}/mandates/{listingMandateId}/offers-received/{offerId}` (none without a `partnerCentralUrl`).
@@ -24,15 +25,17 @@ class OfferForwardedBotlet(
     private val labels: ListingTelegramLabels,
     private val sender: ListingTelegramSender,
 ) {
-    fun send(offer: OfferEntity, buyer: CustomerEntity, agent: AgentEntity, chatId: Long) {
+    fun send(offer: OfferEntity, buyer: CustomerEntity, agent: AgentEntity, chatId: Long, toOwner: Boolean = false) {
         val tenant = tenantService.findById(offer.tenantId!!)
         val listingMandateId = offer.listing.mandate.id
         val offerButton = tenant.partnerCentralUrl?.removeSuffix("/")?.takeIf { it.isNotBlank() }?.let { url ->
             TelegramButton("Voir l'offre", url = "$url/mandates/$listingMandateId/offers-received/${offer.id}")
         }
-        sender.send(chatId, offer.listing, text(offer, buyer), listOfNotNull(offerButton))
+        sender.send(chatId, offer.listing, text(offer, buyer, toOwner), listOfNotNull(offerButton))
     }
 
-    private fun text(offer: OfferEntity, buyer: CustomerEntity): String =
-        "📥 ${buyer.party.fullName()} a signé l'offre n° ${offer.number} : ${labels.title(offer.listing)}"
+    private fun text(offer: OfferEntity, buyer: CustomerEntity, toOwner: Boolean): String {
+        val text = "📥 ${buyer.party.fullName()} a signé l'offre n° ${offer.number} : ${labels.title(offer.listing)}"
+        return if (toOwner) "$text. Elle a été transmise au propriétaire." else text
+    }
 }

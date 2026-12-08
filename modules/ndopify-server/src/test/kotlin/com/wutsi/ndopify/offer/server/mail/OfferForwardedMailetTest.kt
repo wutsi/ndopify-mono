@@ -122,6 +122,24 @@ class OfferForwardedMailetTest {
     }
 
     @Test
+    fun `a transmitted offer says it reached the owner`() {
+        mailet.send(offer, buyer, agent, toOwner = true)
+
+        val body = captured().body
+        assertTrue(body.contains("a été transmise à votre propriétaire"))
+        assertTrue(body.contains("Suivez sa réponse"))
+        assertFalse(body.contains("vous attend pour être transmise"))
+        assertTrue(body.contains("https://partner.ndopify.com/mandates/20/offers-received/6001"))
+    }
+
+    @Test
+    fun `the fallback still asks for the transmission`() {
+        mailet.send(offer, buyer, agent, toOwner = false)
+
+        assertTrue(captured().body.contains("Elle vous attend pour être transmise au propriétaire."))
+    }
+
+    @Test
     fun `carries no figure nor document`() {
         mailet.send(offer, buyer, agent)
 

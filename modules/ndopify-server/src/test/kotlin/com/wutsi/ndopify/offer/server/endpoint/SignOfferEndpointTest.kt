@@ -75,7 +75,7 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
             listOf(OfferAnswerOutcome.SIGNED),
             recorder.events.filter { it.offerId == 5001L && it.tenantId == 1L }.map { it.outcome },
         )
-        assertEquals(listOf(5001L), forwardedRecorder.events.map { it.offerId })
+        assertEquals(listOf(5001L), handedOffRecorder.events.map { it.offerId })
     }
 
     @Test
@@ -121,7 +121,7 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
 
         assertEquals("BUYER_SIGNED", status(5001))
         assertEquals(1, signatureCount(5001))
-        assertTrue(forwardedRecorder.events.isEmpty())
+        assertTrue(handedOffRecorder.events.isEmpty())
     }
 
     @Test
@@ -132,7 +132,7 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
 
         assertEquals("BUYER_SIGNED", status(5001))
         assertEquals(1, signatureCount(5001))
-        assertTrue(forwardedRecorder.events.isEmpty())
+        assertTrue(handedOffRecorder.events.isEmpty())
     }
 
     @Test
@@ -143,7 +143,7 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
 
         assertEquals("BUYER_SIGNED", status(5001))
         assertEquals(1, signatureCount(5001))
-        assertTrue(forwardedRecorder.events.isEmpty())
+        assertTrue(handedOffRecorder.events.isEmpty())
     }
 
     @Test
@@ -193,7 +193,7 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertEquals(ErrorCode.OFFER_NOT_AWAITING_BUYER, response.body?.error?.code)
         assertEquals(1, signatureCount(5001))
         assertEquals(1, recorder.events.size)
-        assertEquals(1, forwardedRecorder.events.size)
+        assertEquals(1, handedOffRecorder.events.size)
     }
 
     @Test
