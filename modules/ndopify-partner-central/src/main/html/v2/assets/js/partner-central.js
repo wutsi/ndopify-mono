@@ -2917,21 +2917,24 @@
         VISIT: ["Visite demandée", "warning"],
         REJECTED: ["Refusé", "neutral"]
     };
-    // The visit inside a mandate card (Suivi des correspondances (both mandates)): the same block in both, so a
-    // card carries the visit it led to instead of the page showing a separate Visites section. The block carries the
-    // state itself now, since the card's header tag is hidden when a visit exists; a requested visit keeps the timer
-    // and "Confirmer la visite", a confirmed one says when and opens the visit.
-    function visitKind(status, video) {
-        if (status === "REQUESTED") return video ? "Visite vidéo demandée" : "Visite demandée";
-        if (status === "CONFIRMED") return video ? "Visite vidéo confirmée" : "Visite confirmée";
-        if (status === "CHECKED_IN") return video ? "Visite vidéo en cours" : "Visite en cours";
-        return video ? "Visité en vidéo" : "Visité";
-    }
+    // #630: the visit badge, as production's VisitRules tags it.
+    var VISIT_TAGS = {
+        REQUESTED: ["À confirmer", "warning"],
+        CONFIRMED: ["Confirmée", "success"],
+        CHECKED_IN: ["En cours", "info"],
+        COMPLETED: ["Terminée", "success"],
+        CANCELLED: ["Annulée", "neutral"],
+        EXPIRED: ["Expirée", "neutral"],
+        NO_SHOW: ["Absence", "warning"]
+    };
 
-    // #509: the match card's visit is one compact line — the short date and time, then the medium ("Sur place" /
-    // "Visite vidéo"), at 13px. The proposal card keeps the state words ("Visite demandée" …) and its own action
-    // styles. Both keep the timer while the visit is requested, and the action at the right.
-    function fillVisit(box, visit, label, cardAgent, cardHasAgent, compact) {
+    // #630: the visit inside a mandate card (Suivi des correspondances, both mandates) is a `.match-fragment`,
+    // the same block in both, so a card carries the visit it led to instead of the page showing a separate
+    // Visites section. Line 1: the calendar icon, the linked date-and-hour title and the state badge. Line 2:
+    // the medium with its type icon, then the countdown while the visit is requested. The title opens the
+    // visit; the one CTA is "Confirmer la visite" while requested — a confirmed visit has none. The block
+    // carries the state itself, since the card's header tag is hidden when a visit renders.
+    function fillVisit(box, visit, label, cardAgent, cardHasAgent) {
         if (!box) return;
         if (!visit) {
             box.hidden = true;
@@ -2945,21 +2948,25 @@
         var video = visit.type === "VIDEO";
         var icon = $("[data-visit-icon]", box);
         if (icon) icon.innerHTML = VISIT_ICONS[video ? "VIDEO" : "IN_PERSON"];
-        $("[data-visit-kind]", box).textContent = compact
-            ? (video ? "Visite vidéo" : "Sur place")
-            : visitKind(status, video);
-        var when = $("[data-visit-when]", box);
+        $("[data-visit-kind]", box).textContent = video ? "Visite vidéo" : "Sur place";
+        var set = VISIT_TAGS[status] || VISIT_TAGS.REQUESTED;
+        var tag = $("[data-visit-tag]", box);
+        if (tag) {
+            tag.hidden = false;
+            tag.textContent = set[0];
+            tag.className = "status-tag status-tag--" + set[1];
+        }
         var at = visit.at;
-        if (compact) {
-            when.textContent = formatShortDate(at) + " à " + visit.time;
-        } else if (status === "REQUESTED") {
-            when.textContent = "pour le " + window.NpcVisits.formatAt(at);
-        } else if (status === "CHECKED_IN") {
-            when.textContent = visit.checkedInAt ? "depuis le " + window.NpcVisits.formatAt(visit.checkedInAt) : "en cours";
-        } else if (status === "COMPLETED") {
-            when.textContent = "le " + window.NpcVisits.formatAt(visit.checkedOutAt || at);
-        } else {
-            when.textContent = "le " + window.NpcVisits.formatAt(at);
+        var whenLabel = formatShortDate(at) + " à " + visit.time;
+        $("[data-visit-when]", box).textContent = whenLabel;
+        var titleLink = $("[data-visit-title]", box);
+        if (titleLink) {
+            titleLink.href = visit.id ? "visit.html?id=" + encodeURIComponent(visit.id) : "visit.html";
+            var context = $("[data-visit-context]", box);
+            if (context) {
+                context.textContent = " — " + (label ? label + ", " : "") +
+                    (video ? "visite vidéo" : "visite sur place");
+            }
         }
         var timer = $("[data-visit-timer]", box);
         if (status === "REQUESTED" && visit.expiresAt) {
@@ -2985,18 +2992,17 @@
                     "mandate.html?id=" + encodeURIComponent(currentMandate) + anchor);
             }
         }
+        // #630: the requested visit's one CTA; a confirmed, started or completed visit has none — its title
+        // is the way in.
         var link = $("[data-visit-link]", box);
-        if (visit.id) {
+        if (visit.id && status === "REQUESTED") {
             link.hidden = false;
             link.href = "visit.html?id=" + encodeURIComponent(visit.id);
-            var text = status === "REQUESTED" ? "Confirmer la visite" : "Voir la visite";
-            link.textContent = text;
-            link.className = "btn " + (compact ? "btn--secondary"
-                : (status === "REQUESTED" ? "btn--primary" : "btn--outline")) +
-                " btn--compact visit-detail__cta";
-            var parts = [text];
+            link.textContent = "Confirmer la visite";
+            link.className = "btn btn--secondary btn--compact match-fragment__cta";
+            var parts = ["Confirmer la visite"];
             if (label) parts.push(label);
-            if (status !== "CHECKED_IN") parts.push(window.NpcVisits.formatAt(at));
+            parts.push(whenLabel);
             link.setAttribute("aria-label", parts.join(" — "));
         } else {
             link.hidden = true;
@@ -3710,8 +3716,9 @@
         });
     }
 
-    // Append the cards under a visible group label, in the order the caller sorted them.
-    function appendGrouped(list, items, groupOf, labels, itemOf, titleClass, withCounts) {
+    // Append the cards under a visible group label, in the order the caller sorted them. #630: a heading
+    // carries its count only when the group holds more than one card.
+    function appendGrouped(list, items, groupOf, labels, itemOf, titleClass) {
         var counts = {};
         items.forEach(function (item) {
             var key = groupOf(item);
@@ -3727,7 +3734,7 @@
                 group.setAttribute("data-card-group", key);
                 var title = document.createElement("p");
                 title.className = titleClass || "assignments__group-title";
-                title.textContent = withCounts === false ? labels[key] : labels[key] + " (" + counts[key] + ")";
+                title.textContent = labels[key] + (counts[key] > 1 ? " (" + counts[key] + ")" : "");
                 group.appendChild(title);
                 list.appendChild(group);
                 last = key;
@@ -4039,11 +4046,24 @@
                 (m.otherAgent && offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client),
                 m.agent);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
-            // #596: the client's newest received offer, in the search card's shipped offer box — row 1 the linked
-            // number and B's badge, row 2 the compact price and the date; *Ouvrir et transmettre* once, only while
-            // the offer waits for the listing's agent (À faire).
+            // #630: the client's newest received offer as a `.match-fragment`, the search card's layout, gated on
+            // the client being interested (ACCEPTED — answerOf's ACCEPTED, a visit asked included): a sent,
+            // unanswered client shows neither fragment. With no offer the empty « Aucune offre » fragment shows
+            // (message only on B's side, never a CTA); a failed offers read shows no fragment at all — an error is
+            // never "Aucune offre". Row 1 the linked number and B's badge, row 2 the compact price and the date;
+            // *Ouvrir et transmettre* once, only while the offer waits for the listing's agent (À faire).
+            var interested = answer === "ACCEPTED" || answer === "VISIT";
             var offerBox = $("[data-proposal-offer]", item);
-            offerBox.hidden = !offer;
+            var offerHead = $("[data-match-offer-head]", offerBox);
+            var offerFacts = $("[data-match-offer-facts]", offerBox);
+            var offerNone = $("[data-match-offer-none]", offerBox);
+            var send = $("[data-proposal-offer-send]", offerBox);
+            offerBox.hidden = !offer && !(interested && !offersUnavailable);
+            offerBox.classList.toggle("match-fragment--empty", !offer);
+            offerHead.hidden = !offer;
+            offerFacts.hidden = !offer;
+            offerNone.hidden = !!offer;
+            send.hidden = true;
             if (offer) {
                 var offerLink = $("[data-match-offer-link]", offerBox);
                 offerLink.href = "offer/received.html?id=" + encodeURIComponent(offer.id) +
@@ -4059,7 +4079,6 @@
                 $("[data-match-offer-date]", offerBox).textContent = " · " + (fallThrough
                     ? "sans suite le " + formatShortDate(offer.closedAt)
                     : matchOfferDateText(offer));
-                var send = $("[data-proposal-offer-send]", offerBox);
                 send.hidden = offer.status !== "WITH_AGENT";
                 if (!send.hidden) {
                     send.href = offerLink.href;
@@ -4740,6 +4759,8 @@
         }
 
         // #557: the card line's offer and its relevant date are the module's, shared with the listing's client cards.
+        // #630: the fragments render only when the client is interested (production's match.status ACCEPTED —
+        // answerOf's ACCEPTED, a visit asked included); a sent, unanswered match shows neither.
         function fillMatchOffer(item, match) {
             var box = $("[data-match-offer]", item);
             if (!box) return;
@@ -4757,7 +4778,8 @@
             var history = offersOfMatch(match.id).filter(function (offer) {
                 return !offerIsOpen(offer);
             });
-            var line = $("[data-match-offer-line]", item);
+            var head = $("[data-match-offer-head]", item);
+            var facts = $("[data-match-offer-facts]", item);
             var link = $("[data-match-offer-link]", item);
             var tag = $("[data-match-offer-tag]", item);
             var none = $("[data-match-offer-none]", item);
@@ -4781,11 +4803,17 @@
                 tag.hidden = false;
                 tag.textContent = shownTag[0];
                 tag.className = "status-tag status-tag--" + shownTag[1];
-                line.hidden = false;
+                // #630: the filled `.match-fragment` — head and facts shown, the empty state hidden.
+                box.classList.remove("match-fragment--empty");
+                head.hidden = false;
+                facts.hidden = false;
                 none.hidden = true;
                 again.hidden = underOffer || (!!open && !fellThrough);
             } else {
-                line.hidden = true;
+                // #630: the empty « Aucune offre » fragment, same breakpoint as a filled one.
+                box.classList.add("match-fragment--empty");
+                head.hidden = true;
+                facts.hidden = true;
                 tag.hidden = true;
                 none.hidden = false;
                 again.hidden = underOffer;
@@ -5246,13 +5274,14 @@
                 answer === "VISIT" ? match.visit : null,
                 matchTitle(match) + " · annonce n° " + match.listingId,
                 match.agent,
-                match.coBrokerage,
-                true
+                match.coBrokerage
             );
-            // #509: an accepted property with no visit yet books it from this card, with its property preselected.
+            // #630: an accepted property with no visit yet books it from this card, with its property
+            // preselected — the empty « Aucune visite » fragment, only while the mandate can book (APPROVED,
+            // never under offer, as production's schedulable gate).
             var schedule = $("[data-match-schedule]", item);
             if (schedule) {
-                schedule.hidden = answer !== "ACCEPTED";
+                schedule.hidden = answer !== "ACCEPTED" || stateOf(id).status === "UNDER_OFFER";
                 if (!schedule.hidden) {
                     var scheduleLink = $("[data-match-schedule-link]", schedule);
                     scheduleLink.href = "mandate/visit.html?id=" + encodeURIComponent(id) +
@@ -5430,23 +5459,11 @@
                 return answerOf(m) === "VISIT" && (m.visit.status || "REQUESTED") === "REQUESTED";
             }).length;
             matchList.textContent = "";
-            appendGrouped(matchList, shown, groupOf, GROUP_LABELS, matchItem, "matches__group-title", false);
+            // #630: no summary line; each heading carries its count only when the group holds more than one card.
+            appendGrouped(matchList, shown, groupOf, GROUP_LABELS, matchItem, "matches__group-title");
             matchList.hidden = shown.length === 0;
             // None at all: those refused are still a match.
             $("[data-match-empty]", matchBox).hidden = shown.length > 0 || countMatches(matches, "PROPOSED") > 0;
-
-            // #557: one summary line of the group counts, in group order; the headings carry only the label.
-            var summary = GROUP_ORDER.map(function (key) {
-                var count = shown.filter(function (m) {
-                    return groupOf(m) === key;
-                }).length;
-                return count ? GROUP_LABELS[key] + " (" + count + ")" : null;
-            }).filter(function (line) {
-                return !!line;
-            }).join(" · ");
-            var summaryLine = $("[data-matches-summary]", matchBox);
-            summaryLine.hidden = !summary;
-            summaryLine.textContent = summary;
 
             // What the cards hide or only tag individually, in one small line: refused and unanswered.
             var refused = matches.filter(function (m) {
