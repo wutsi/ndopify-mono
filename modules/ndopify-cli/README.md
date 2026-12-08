@@ -36,7 +36,12 @@ The key's value is never printed, logged or put in an error, except the mint's `
 export NDOPIFY_SERVER_URL=https://api.example.com
 ndopify              # compact JSON on standard output
 ndopify --pretty     # three human lines
+ndopify --help        # the commands, the global options and the environment
+ndopify search --help # one command's usage, options and an example
 ```
+
+`ndopify --help` and `ndopify <command> --help` print the command reference to standard output and exit 0; they
+need no configuration and no API key.
 
 A bad configuration writes exactly one `ndopify: …` line to standard error and exits 1. The data commands never
 prompt, page, read standard input or write colour.

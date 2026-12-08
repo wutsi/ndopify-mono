@@ -15,6 +15,10 @@ import kotlin.system.exitProcess
  * reading the configuration. A configuration, usage or server error writes
  * exactly one `ndopify: …` line to the error stream, leaves the output stream empty, prints no stack trace, and
  * returns 1; a success returns 0 (SEC-5, AC-5).
+ *
+ * `--help` is decided first, before any configuration read, command parsing or password prompt: the tokens written
+ * before it select the help, and an unrecognised prefix prints the top-level help. Help is local, prints on standard
+ * output and returns 0 on a machine with no `NDOPIFY_SERVER_URL`.
  */
 object Main {
     /** Runs the command and returns the process exit code: 0 on success, 1 on a configuration, usage or server error. */
@@ -28,6 +32,11 @@ object Main {
         passwords: PasswordReader = TerminalPasswordReader,
         home: Path = Path.of(System.getProperty("user.home")),
     ): Int {
+        val helpAt = args.indexOf("--help")
+        if (helpAt >= 0) {
+            out.println(Help.text(args.take(helpAt)))
+            return 0
+        }
         if (args.firstOrNull() == "skill") {
             return installSkill(args, environment, out, err, home)
         }
