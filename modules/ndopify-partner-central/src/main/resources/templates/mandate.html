@@ -449,9 +449,9 @@
                                             <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
                                                     data-co-brokerage-figure>50 % - 6,25M FCFA</strong>
                                         </div>
-                                        <th:block th:if="${row.visit != null}">
+                                        <div th:if="${row.interested and row.visit != null}" data-proposal-visit>
                                             <div th:replace="~{fragments/visit-detail :: detail(${row.visit}, ${row.client}, ${null})}"></div>
-                                        </th:block>
+                                        </div>
                                         <div class="visit-detail visit-detail--hosted" th:if="${row.hostedVisit}" th:with="v=${row.hostedVisit}"
                                              data-proposal-hosted-visit>
                                             <p class="visit-detail__when">
@@ -469,18 +469,17 @@
                                         </div>
                                         <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
                                            th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
-                                        <!-- #596: the client's newest received offer, the search card's two-row line,
-                                             with Ouvrir et transmettre once, on the transmittable (WITH_AGENT) offer's
-                                             card only — *À faire* in the common case, but also a requested visit's
-                                             card when it carries one. -->
-                                        <div class="match__offer" th:if="${row.offer != null}" data-proposal-offer>
-                                            <div class="match__offer-box">
-                                                <div th:replace="~{fragments/match-offer-line :: line(${row.offer})}"></div>
-                                                <a class="btn btn--secondary btn--compact match__offer-new"
-                                                   th:if="${row.offer.transmittable}"
-                                                   data-proposal-offer-send th:href="@{${row.offer.href}}"
-                                                   th:attr="aria-label=|Ouvrir et transmettre l'offre n° ${row.offer.number}|">Ouvrir et transmettre</a>
-                                            </div>
+                                        <!-- #630: the client's newest received offer as the one shared
+                                             `.match-fragment` (fragments/match-offer-line, the search card's too):
+                                             an interested client only, never while the offers can't be read, so an
+                                             error is not "Aucune offre". No offer reads "Aucune offre" with no CTA
+                                             (B never gets a *Faire une offre*); a transmittable (WITH_AGENT) one
+                                             carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
+                                             common case, but also a requested visit's card when it carries one. -->
+                                        <div th:if="${row.interested and !p.offersUnavailable}"
+                                             th:with="ctaUrl=${row.offer?.transmittable} ? @{${row.offer.href}} : null"
+                                             data-proposal-offer>
+                                            <div th:replace="~{fragments/match-offer-line :: line(${row.offer}, ${ctaUrl}, 'Ouvrir et transmettre', 'offer-send')}"></div>
                                         </div>
                                         <th:block th:if="${row.otherAgent}">
                                             <div th:replace="~{fragments/agent-card :: agentCard(${row.agent}, false)}"></div>
@@ -632,35 +631,25 @@
                                                 <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl})}"></div>
                                             </th:block>
                                             <!--
-                                                #514, #557: the offer of an accepted match, in the grey box of the approved
-                                                prototype. Its newest offer is the shared two-row line
-                                                (fragments/match-offer-line, the listing card's too, #596); with none, "Aucune offre"
-                                                and "Faire une offre" open the form with this match preselected. #515: an open
-                                                offer (draft, awaiting
-                                                the client, signed) holds the property, no action; a closed one
-                                                (refused, expired, withdrawn) keeps its number and badge and offers
-                                                "Faire une offre" again. A non-accepted match has no box, and none
-                                                shows while the offers can't be read: an error is not "Aucune offre".
-                                                Under offer, no card offers it: an offerless accepted match keeps
-                                                "Aucune offre" alone (the mandate gate is `matched`, APPROVED only).
-                                                #541: the empty box leads with the same decorative offer icon as the
-                                                filled line, "Aucune offre" and "Faire une offre" unchanged.
+                                                #514, #557, #630: the offer of an accepted match, as the one shared
+                                                `.match-fragment` (fragments/match-offer-line, the listing card's
+                                                too): its newest offer's linked number and badge, then its price and
+                                                date; with none, the empty "Aucune offre" fragment. #515: an open
+                                                offer (draft, awaiting the client, signed) holds the property, no
+                                                action; a closed one (refused, expired, withdrawn) keeps its number
+                                                and badge and offers "Faire une offre" again — so offerUrl is the
+                                                new-offer link only for a reofferable offer, or for no offer on an
+                                                APPROVED mandate. A non-accepted match has no fragment, and none
+                                                shows while the offers can't be read: an error is not "Aucune
+                                                offre". Under offer, no card offers it: an offerless accepted match
+                                                keeps "Aucune offre" alone. #541: the empty fragment leads with the
+                                                same decorative offer icon as the filled one.
                                             -->
-                                            <div class="match__offer" th:if="${match.accepted and !ms.offersUnavailable}"
+                                            <div th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
-                                                <div class="match__offer-box">
-                                                    <th:block th:if="${offer != null}">
-                                                        <div th:replace="~{fragments/match-offer-line :: line(${offer})}"></div>
-                                                    </th:block>
-                                                    <p class="match__offer-none" th:if="${offer == null}"
-                                                       data-match-offer-none>
-                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
-                                                        Aucune offre
-                                                    </p>
-                                                    <a class="btn btn--secondary btn--compact match__offer-new"
-                                                       th:if="${offer != null ? offer.reofferable : m.status.name() == 'APPROVED'}" data-match-offer-new
-                                                       th:href="@{/mandates/{id}/offers/new(id=${m.id},match=${match.id})}">Faire une offre</a>
-                                                </div>
+                                                <th:block th:with="offerUrl=${(offer != null and offer.reofferable) or (offer == null and m.status.name() == 'APPROVED')} ? @{/mandates/{id}/offers/new(id=${m.id},match=${match.id})} : null">
+                                                    <div th:replace="~{fragments/match-offer-line :: line(${offer}, ${offerUrl}, 'Faire une offre', 'offer-new')}"></div>
+                                                </th:block>
                                             </div>
                                             <details class="assignment__details">
                                                 <summary>Pourquoi ce bien&nbsp;?</summary>

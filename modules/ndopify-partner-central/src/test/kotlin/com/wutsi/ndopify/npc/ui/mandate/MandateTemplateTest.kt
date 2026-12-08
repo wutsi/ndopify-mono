@@ -616,6 +616,7 @@ class MandateTemplateTest {
 
         val card = page.selectFirst("[data-proposal][id^=proposal-]")!!
         assertEquals("proposal-9002", card.id())
+        assertNotNull(card.selectFirst("[data-proposal-visit]"))
         assertNull(card.selectFirst("[data-proposal-tag]"))
         assertEquals("sam. 7 novembre 2026 à 10:30", card.selectFirst("a.match-fragment__title [data-visit-when]")?.text())
         assertEquals("/visits/7001", card.selectFirst("a.match-fragment__title")?.attr("href"))
@@ -1578,7 +1579,8 @@ class MandateTemplateTest {
         assertNull(card.selectFirst("[data-visit-kind]"))
         assertNull(card.selectFirst("[data-visit-timer]"))
         assertNull(card.selectFirst("[data-visit-link]"))
-        assertNull(card.selectFirst(".match-fragment__cta"))
+        // The confirmed visit fragment has no CTA; the card's offer fragment below may carry its own (#630).
+        assertNull(card.selectFirst(".visit-detail--match")!!.selectFirst(".match-fragment__cta"))
         // The confirmed visit waits in En attente (after the expired match's À faire).
         assertEquals(
             listOf("À faire", "En attente"),
@@ -2142,6 +2144,11 @@ class MandateTemplateTest {
         val head = line.selectFirst("[data-match-offer-head]")!!
         val facts = line.selectFirst("[data-match-offer-facts]")!!
 
+        assertTrue(line.hasClass("match__offer"))
+        assertTrue(line.hasClass("match-fragment"))
+        assertFalse(line.hasClass("match-fragment--empty"))
+        assertTrue(head.hasClass("match-fragment__head"))
+        assertTrue(facts.hasClass("match-fragment__facts"))
         assertEquals("Offre n° OFF-2026-000042", plain(head.selectFirst("[data-match-offer-link]")))
         assertEquals("/offers/8002", head.selectFirst("[data-match-offer-link]")?.attr("href"))
         assertEquals("Brouillon", plain(head.selectFirst("[data-match-offer-tag]")))
@@ -2169,14 +2176,17 @@ class MandateTemplateTest {
         doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
 
         val line = render(APPROVED).selectFirst("[data-match-offer-line]")!!
-        // Two rows (#596): the head carries the icon, the link and the badge; the facts carry the price and the date.
-        assertEquals(listOf("match__offer-head", "match__offer-facts"), line.children().map { it.className() })
+        // Two rows (#596, #630): the fragment's body holds the head and the facts; the head carries the icon, the
+        // link and the badge, the facts the price and the date. A draft has no CTA, so the body is the only child.
+        assertEquals(listOf("match-fragment__body"), line.children().map { it.className() })
+        val body = line.selectFirst(".match-fragment__body")!!
+        assertEquals(listOf("match-fragment__head", "match-fragment__facts"), body.children().map { it.className() })
         val children = line.selectFirst("[data-match-offer-head]")!!.children()
 
         assertEquals(3, children.size)
         val icon = children[0]
         assertEquals("span", icon.tagName())
-        assertTrue(icon.hasClass("match__offer-icon"))
+        assertTrue(icon.hasClass("match-fragment__icon"))
         assertEquals(1, icon.select("svg").size)
         val svg = icon.selectFirst("svg")!!
         assertTrue(svg.hasClass("icon"))
@@ -2185,6 +2195,7 @@ class MandateTemplateTest {
 
         val link = children[1]
         assertEquals("a", link.tagName())
+        assertTrue(link.hasClass("match-fragment__title"))
         assertTrue(link.hasAttr("data-match-offer-link"))
         assertEquals("Offre n° OFF-2026-000042", plain(link))
         assertNull(link.selectFirst("svg"))
@@ -2198,12 +2209,13 @@ class MandateTemplateTest {
     fun `no offer renders the offer icon before Aucune offre`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
 
-        val box = render(APPROVED).selectFirst("[data-match-id=9001] .match__offer-box")!!
+        val box = render(APPROVED).selectFirst("[data-match-id=9001] [data-match-offer]")!!
         val none = box.selectFirst("[data-match-offer-none]")!!
 
-        val icon = none.children().single()
+        assertTrue(box.selectFirst("[data-match-offer-line]")!!.hasClass("match-fragment--empty"))
+        val icon = none.children()[0]
         assertEquals("span", icon.tagName())
-        assertTrue(icon.hasClass("match__offer-icon"))
+        assertTrue(icon.hasClass("match-fragment__icon"))
         val svg = icon.selectFirst("svg")!!
         assertTrue(svg.hasClass("icon"))
         assertEquals("true", svg.attr("aria-hidden"))
@@ -2254,11 +2266,14 @@ class MandateTemplateTest {
 
         val card = render(APPROVED).selectFirst("[data-match-id=9001]")!!
 
+        assertTrue(card.selectFirst("[data-match-offer-line]")!!.hasClass("match-fragment--empty"))
         assertEquals("Aucune offre", plain(card.selectFirst("[data-match-offer-none]")))
         val link = card.selectFirst("[data-match-offer-new]")!!
         assertEquals("Faire une offre", link.text())
         assertEquals("/mandates/201/offers/new?match=9001", link.attr("href"))
         assertTrue(link.hasClass("btn--secondary"))
+        assertTrue(link.hasClass("btn--compact"))
+        assertTrue(link.hasClass("match-fragment__cta"))
     }
 
     @Test
@@ -3003,6 +3018,9 @@ class MandateTemplateTest {
         val line = card.selectFirst("[data-proposal-offer] [data-match-offer-line]")!!
         val head = line.selectFirst("[data-match-offer-head]")!!
         val facts = line.selectFirst("[data-match-offer-facts]")!!
+        assertTrue(line.hasClass("match__offer"))
+        assertTrue(line.hasClass("match-fragment"))
+        assertFalse(line.hasClass("match-fragment--empty"))
         assertEquals("/mandates/201/offers-received/8010", head.selectFirst("[data-match-offer-link]")?.attr("href"))
         assertEquals("Attente du propriétaire", plain(head.selectFirst("[data-match-offer-tag]")))
         assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
@@ -3022,6 +3040,9 @@ class MandateTemplateTest {
         val action = card.selectFirst("[data-proposal-offer-send]")!!
         assertEquals("Ouvrir et transmettre", action.text())
         assertEquals("/mandates/201/offers-received/8010", action.attr("href"))
+        assertTrue(action.hasClass("btn--secondary"))
+        assertTrue(action.hasClass("btn--compact"))
+        assertTrue(action.hasClass("match-fragment__cta"))
         assertEquals(1, page.select("[data-proposal-offer-send]").size)
         assertEquals("À faire (1)", page.select(".assignments__group-title").first()?.text())
     }
@@ -3067,11 +3088,45 @@ class MandateTemplateTest {
 
         assertEquals(3, page.select("[data-proposal]").size)
         assertNull(page.selectFirst("[data-proposal-offer]"))
+        assertNull(page.selectFirst("[data-match-offer-line]"))
         assertTrue(
             page.selectFirst("[data-proposals-offers-unavailable]")!!.text()
                 .contains("Les offres de cette annonce ne peuvent pas être lues pour le moment."),
         )
         assertFalse(page.text().contains("Aucune offre"))
+    }
+
+    @Test
+    fun `a proposed listing client shows no visit or offer fragment`() {
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListing()
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9001, mandateId = 207, listingId = 501, customerId = 17),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+
+        val card = render(listingMandate()).selectFirst("#proposal-9001")!!
+
+        assertNull(card.selectFirst("[data-proposal-offer]"))
+        assertNull(card.selectFirst("[data-proposal-visit]"))
+        assertNull(card.selectFirst(".match-fragment"))
+    }
+
+    @Test
+    fun `an interested listing client without an offer reads Aucune offre and has no CTA`() {
+        publishedListing()
+        doReturn(emptyList<OfferSummary>()).whenever(offerClient).searchByListingMandate(201L)
+
+        val card = render(listingMandate()).selectFirst("#proposal-9002")!!
+
+        assertNotNull(card.selectFirst("[data-proposal-offer]"))
+        assertEquals("Aucune offre", plain(card.selectFirst("[data-match-offer-none]")))
+        assertTrue(card.selectFirst("[data-match-offer-line]")!!.hasClass("match-fragment--empty"))
+        assertNull(card.selectFirst("[data-proposal-offer-send]"))
+        assertNull(card.selectFirst("[data-match-offer-new]"))
     }
 
     @Test
