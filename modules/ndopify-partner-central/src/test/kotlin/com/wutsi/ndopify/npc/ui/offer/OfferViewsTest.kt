@@ -2,8 +2,8 @@ package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
-import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
+import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.AWAITING_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CLOSED

@@ -109,6 +109,7 @@ class ReceivedOfferController(
 
         val formatter = formatter()
         val actor = mandate.agentId != null && mandate.agentId == agent.id && listing?.agentId == agent.id
+
         // #629: the parties' agents, read for the rows B doesn't take himself; a failed secondary read leaves
         // the row to read "un autre agent" and the page renders.
         fun agentView(id: Long) =

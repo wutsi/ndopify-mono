@@ -179,5 +179,4 @@ class NdOfferClient(
             .retrieve()
             .toBodilessEntity()
     }
-
 }

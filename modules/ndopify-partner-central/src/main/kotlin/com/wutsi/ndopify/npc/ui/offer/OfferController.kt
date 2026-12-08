@@ -317,6 +317,7 @@ class OfferController(
         } else {
             null
         }
+
         // #629: the parties' agents, read for the rows the signed-in agent doesn't take himself; a failed
         // secondary read leaves the row to read "un autre agent" and the page renders.
         fun agentView(id: Long) =
