@@ -11,15 +11,24 @@ import org.springframework.stereotype.Service
 
 @Service
 class ContractMapper {
-    fun toContract(entity: ContractEntity, parties: List<ContractPartyEntity>): Contract {
+    /**
+     * The contract and its parties. With [redactEvidence] — an operator key session — the two document URLs and each
+     * party's signing IP and user agent are null, while every other field (status, dates, numbers, names, roles) is
+     * unchanged: the evidence is not part of what a read-only operator may see.
+     */
+    fun toContract(
+        entity: ContractEntity,
+        parties: List<ContractPartyEntity>,
+        redactEvidence: Boolean = false,
+    ): Contract {
         return Contract(
             id = entity.id,
             number = entity.number,
             type = entity.type,
             status = entity.status,
-            contentUrl = entity.contentUrl,
-            signedContentUrl = entity.signedContentUrl,
-            parties = parties.map { party -> toContractParty(party) },
+            contentUrl = entity.contentUrl.takeUnless { redactEvidence },
+            signedContentUrl = entity.signedContentUrl.takeUnless { redactEvidence },
+            parties = parties.map { party -> toContractParty(party, redactEvidence) },
             createdAt = entity.createdAt,
             durationMonths = entity.durationMonths,
             visitFee = Money(entity.visitFeeAmount, entity.visitFeeCurrency),
@@ -57,7 +66,7 @@ class ContractMapper {
         )
     }
 
-    fun toContractParty(entity: ContractPartyEntity): ContractParty {
+    fun toContractParty(entity: ContractPartyEntity, redactEvidence: Boolean = false): ContractParty {
         return ContractParty(
             id = entity.id,
             role = entity.role,
@@ -66,8 +75,8 @@ class ContractMapper {
             legalEmail = entity.legalEmail,
             signatureRequired = entity.signatureRequired,
             signed = entity.signed,
-            ipAddress = entity.ipAddress,
-            userAgent = entity.userAgent,
+            ipAddress = entity.ipAddress.takeUnless { redactEvidence },
+            userAgent = entity.userAgent.takeUnless { redactEvidence },
             signedAt = entity.signedAt,
         )
     }
