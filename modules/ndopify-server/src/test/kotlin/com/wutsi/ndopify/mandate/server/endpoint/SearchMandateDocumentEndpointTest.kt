@@ -56,6 +56,14 @@ class SearchMandateDocumentEndpointTest : AuthorizationAwareEndpointIntegrationT
     }
 
     @Test
+    fun `search - an identity number is masked`() {
+        val documents = rest.getForEntity("/v1/mandates/100/documents", SearchMandateDocumentResponse::class.java)
+            .body!!.documents
+        val identity = documents.first { it.id == 14L }
+        assertEquals("•••• 5678", identity.fields.first { it.key == "number" }.value)
+    }
+
+    @Test
     fun `search - the json body carries no path and no url`() {
         val body = rest.getForEntity("/v1/mandates/100/documents", String::class.java).body!!
 

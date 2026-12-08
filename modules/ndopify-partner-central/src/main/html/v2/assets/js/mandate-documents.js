@@ -234,7 +234,7 @@
                 source: "IMAGE", createdAt: "2026-11-23", version: 0, pages: ["id-front", "id-back"],
                 issuedAt: "2015-01-12", expiresAt: "2025-01-12", problemCodes: ["DOCUMENT_EXPIRED"],
                 fields: [
-                    { key: "number", value: "1038472659", confidence: 0.96 },
+                    { key: "number", value: "•••• 2659", confidence: 0.96 },
                     { key: "firstName", value: "Rodrigue", confidence: 0.97 },
                     { key: "lastName", value: "Essomba", confidence: 0.98 },
                     { key: "dateOfBirth", value: "1979-03-08", confidence: 0.92 },
@@ -282,7 +282,7 @@
                 source: "IMAGE", createdAt: "2026-11-21", version: 0, pages: ["id-front", "id-back"],
                 issuedAt: "2022-05-20", expiresAt: "2032-05-20", problemCodes: [],
                 fields: [
-                    { key: "number", value: "1094738215", confidence: 0.95 },
+                    { key: "number", value: "•••• 8215", confidence: 0.95 },
                     { key: "firstName", value: "Mireille", confidence: 0.97 },
                     { key: "lastName", value: "Tchoumi", confidence: 0.98 },
                     { key: "dateOfBirth", value: "1991-11-02", confidence: 0.94 },
