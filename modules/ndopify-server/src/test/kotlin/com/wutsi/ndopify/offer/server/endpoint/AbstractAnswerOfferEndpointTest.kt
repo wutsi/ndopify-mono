@@ -2,7 +2,6 @@ package com.wutsi.ndopify.offer.server.endpoint
 
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.whenever
-import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.offer.server.event.OfferAnsweredEventRecorder
 import com.wutsi.ndopify.offer.server.event.OfferHandedOffEventRecorder
 import com.wutsi.ndopify.platform.storage.StorageServiceProvider
@@ -22,7 +21,7 @@ import java.io.File
  * signed in to the e-signature portal. User 11 is the search mandate's agent, 14 another customer of the tenant.
  */
 @Sql(value = ["/db/test/clean.sql", "/db/test/offer/OfferEndpoint.sql", "/db/test/offer/AnswerOfferEndpoint.sql"])
-abstract class AbstractAnswerOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
+abstract class AbstractAnswerOfferEndpointTest : AbstractOfferEndpointTest() {
     companion object {
         const val BUYER = 13L
         const val AGENT = 11L

@@ -98,6 +98,8 @@ class SignOfferEndpointTest : AbstractAnswerOfferEndpointTest() {
         assertFalse(handedOff.content.toString().contains("170 000"))
         val owner = smtp.receivedMessages.single { it.allRecipients.single().toString().contains("cobroker.owner") }
         assertTrue(owner.content.toString().contains("https://sign.ndopify.com/offers/"))
+        // The owner is granted the e-signature portal, exactly as B's manual transmit does
+        assertOwnerMaySignIn("cobroker.owner@example.com", 104L)
     }
 
     @Test
