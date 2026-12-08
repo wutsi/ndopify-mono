@@ -5,8 +5,7 @@
 
 /* ---------- The mandate's Offres thread ---------- */
 
-/* #535: the Offres and Biens correspondants intros take the Documents intro's hint size (no new token). */
-.offers__intro,
+/* #535: the Biens correspondants intro takes the Documents intro's hint size (no new token). */
 .matches__intro {
     font-size: var(--step-hint);
 }
