@@ -5,16 +5,17 @@ import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
 import com.wutsi.ndopify.npc.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.service.security.SignInRequiredException
+import com.wutsi.ndopify.npc.ui.agent.AgentCardViews
 import com.wutsi.ndopify.npc.ui.location.SectorValidator
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.offer.dto.Offer
-import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
@@ -33,21 +34,23 @@ import org.springframework.web.client.RestClientException
  * Agent B's page of an offer received on a listing's mandate (`offer/received.html`), reached from the mandate's
  * *Offres reçues* thread and from the handoff notification.
  *
- * `GET /mandates/{id}/offers-received/{offerId}` reads the LISTING mandate, the offer and its listing: another
- * mandate's or listing's offer is the denied view, an unknown one its own, an unreadable one *unavailable*. The offer
- * read is the only received gate — ndopify-server answers 403 until the signature transmitted it to the owner, or
- * until A forwarded it after a failed automatic hand-off. B follows the owner's answer, transmits a fallback offer
- * to the owner (`POST .../transmit`, the version it was read at) and relays the owner's refusal
- * (`POST .../relay-refusal`, its reason and optional *Précisions*: a missing reason or over 1 000 characters
- * re-renders the form with its field error; ndopify-server's own 400 is worded the same). A 409 is `changed`, a
- * 403 / 404 goes back to the page. B never accepts for the owner and never edits the terms; an admin reads, and the
- * page offers him no action.
+ * `GET /mandates/{id}/offers-received/{offerId}` reads the LISTING mandate and the offer: another mandate's offer
+ * is the denied view, an unknown one its own, an unreadable one *unavailable*. The offer read is the only
+ * received gate — ndopify-server answers 403 until the signature transmitted it to the owner, or until A forwarded
+ * it after a failed automatic hand-off. The listing is a secondary read (#629): when it can't be read the page
+ * still renders, its *L'annonce* section saying it is unavailable, while a listing of another mandate is denied.
+ * B follows the owner's answer and transmits a fallback offer to the owner (`POST .../transmit`, the version it was
+ * read at; a 409 is `changed`, a 403 / 404 goes back to the page). #629: B no longer relays the owner's refusal
+ * (`?relay=1` is ignored, the relay route is gone) — the owner decides from his e-mail; a refusal relayed before
+ * still reads as relayed. B never accepts for the owner and never edits the terms; an admin reads, and the page
+ * offers him no action.
  */
 @Controller
 class ReceivedOfferController(
     private val currentAgent: CurrentAgent,
     private val mandateClient: NdMandateClient,
     private val listingClient: NdListingClient,
+    private val agentClient: NdAgentClient,
     private val offerClient: NdOfferClient,
     locationClient: NdLocationClient,
     private val tenantContext: TenantContext,
@@ -59,15 +62,12 @@ class ReceivedOfferController(
         const val BACK = "/mandates/%d#offers-title"
 
         private const val TRANSMITTED = "transmitted"
-        private const val RELAYED = "relayed"
         private const val CHANGED = "changed"
         private const val ERROR = "error"
 
         private const val TRANSMITTED_TEXT = "Offre transmise à votre propriétaire."
-        private const val RELAYED_TEXT = "Refus transmis à l'agent de l'acheteur."
         private const val CHANGED_TEXT = "Cette offre a changé entre-temps : vérifiez-la avant de recommencer."
         private const val ERROR_TEXT = "Action impossible pour le moment. Réessayez dans quelques instants."
-        private const val GENERIC_ERROR = ERROR_TEXT
 
         /** A listing mandate whose listing exists and may have received offers. */
         private val LISTING = setOf(MandateStatus.APPROVED, MandateStatus.UNDER_OFFER, MandateStatus.CLOSED)
@@ -79,20 +79,15 @@ class ReceivedOfferController(
     fun show(
         @PathVariable id: String,
         @PathVariable offerId: String,
-        @RequestParam(required = false) relay: String?,
         @RequestParam(required = false) outcome: String?,
         model: Model,
-    ): String = showPage(id, offerId, relay, outcome, model, OfferRelayForm(), emptyMap(), null)
+    ): String = showPage(id, offerId, outcome, model)
 
     private fun showPage(
         id: String,
         offerId: String,
-        relay: String?,
         outcome: String?,
         model: Model,
-        relayForm: OfferRelayForm,
-        relayErrors: Map<String, String>,
-        relayError: String?,
     ): String {
         val agent = currentAgent.get() ?: throw SignInRequiredException()
         ProfileRules.header(agent, model)
@@ -105,19 +100,36 @@ class ReceivedOfferController(
             OfferRead.Unknown -> return unknown(model)
             OfferRead.Unavailable -> return unavailable(model)
         }
-        val listing = loadListing(offer.listingId) ?: return denied(model)
-        // ndopify-server's 403 is the only received gate: an offer B has not been forwarded is not readable.
-        if (listing.mandateId != mandate.id) {
+        // #629: the listing is secondary — a failed read renders the page with *L'annonce* unavailable; a read
+        // listing of another mandate is denied. ndopify-server's 403 stays the only received gate.
+        val listing = loadListing(offer.listingId)
+        if (listing != null && listing.mandateId != mandate.id) {
             return denied(model)
         }
 
         val formatter = formatter()
-        val actor = mandate.agentId != null && mandate.agentId == agent.id && listing.agentId == agent.id
+        val actor = mandate.agentId != null && mandate.agentId == agent.id && listing?.agentId == agent.id
+        // #629: the parties' agents, read for the rows B doesn't take himself; a failed secondary read leaves
+        // the row to read "un autre agent" and the page renders.
+        fun agentView(id: Long) =
+            if (id > 0 && id != agent.id) {
+                lookup("agent $id") { agentClient.get(id) }?.let {
+                    AgentCardViews.of(it, BACK.format(mandate.id))
+                }
+            } else {
+                null
+            }
         val view = ReceivedOfferViews.of(
-            offer, listing, locations(listing), formatter, actor, agentId = agent.id,
+            offer,
+            listing,
+            locations(listing),
+            formatter,
+            actor,
+            sellerAgent = agentView(offer.sellerAgentId),
+            buyerAgent = agentView(offer.buyerAgentId),
+            agentId = agent.id,
         )
         model.addAttribute("listingMandateId", mandate.id)
-        val relaying = false // #629: ?relay=1 is ignored (the relay routes go with the controller rework).
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("received", view)
         model.addAttribute("back", BACK.format(mandate.id))
@@ -125,12 +137,6 @@ class ReceivedOfferController(
         model.addAttribute("outcomeText", outcomeText(outcome))
         model.addAttribute("outcomeStyle", outcomeStyle(outcome))
         model.addAttribute("offerVersion", offer.version)
-        model.addAttribute("relaying", relaying)
-        if (relaying) {
-            model.addAttribute("relayForm", relayForm)
-            model.addAttribute("relayErrors", relayErrors)
-            model.addAttribute("relayError", relayError)
-        }
         return VIEW
     }
 
@@ -155,54 +161,6 @@ class ReceivedOfferController(
             }
         } catch (ex: RestClientException) {
             LOGGER.error("Offer $offer not transmitted", ex)
-            back(mandateId, offer, ERROR)
-        }
-    }
-
-    /** B relays the owner's refusal: the same local checks as the offer page's, the server staying authoritative. */
-    @PostMapping("/mandates/{id}/offers-received/{offerId}/relay-refusal")
-    fun relayRefusal(
-        @PathVariable id: String,
-        @PathVariable offerId: String,
-        @ModelAttribute form: OfferRelayForm,
-        model: Model,
-    ): String {
-        currentAgent.get() ?: throw SignInRequiredException()
-        val mandateId = id.toLongOrNull() ?: return "redirect:/"
-        val offer = offerId.toLongOrNull() ?: return "redirect:/mandates/$mandateId"
-        val reason = OfferRefusalReason.entries.firstOrNull {
-            it != OfferRefusalReason.UNKNOWN && it.name == form.reason.trim()
-        }
-        val errors = linkedMapOf<String, String>()
-        if (reason == null) errors["reason"] = OfferController.REASON_REQUIRED
-        if (form.comment.length > OfferRules.MAX_COMMENT) errors["comment"] = OfferController.COMMENT_TOO_LONG
-        if (errors.isNotEmpty()) {
-            return showPage(id, offerId, "1", null, model, form, errors, null)
-        }
-        return try {
-            offerClient.relayRefusal(offer, form.version, reason!!, form.comment.trim().ifEmpty { null })
-            back(mandateId, offer, RELAYED)
-        } catch (ex: HttpClientErrorException) {
-            LOGGER.warn("Offer $offer not relayed: ${ex.statusCode} ${errorCode(ex)}")
-            when (ex.statusCode.value()) {
-                400 -> {
-                    val field = errorField(ex)
-                    val fieldErrors = when (field) {
-                        "reason" -> mapOf("reason" to OfferController.REASON_REQUIRED)
-                        "comment" -> mapOf("comment" to OfferController.COMMENT_TOO_LONG)
-                        else -> emptyMap()
-                    }
-                    showPage(
-                        id, offerId, "1", null, model, form, fieldErrors,
-                        if (fieldErrors.isEmpty()) GENERIC_ERROR else null,
-                    )
-                }
-                403, 404 -> back(mandateId, offer)
-                409 -> back(mandateId, offer, CHANGED)
-                else -> back(mandateId, offer, ERROR)
-            }
-        } catch (ex: RestClientException) {
-            LOGGER.error("Offer $offer not relayed", ex)
             back(mandateId, offer, ERROR)
         }
     }
@@ -253,7 +211,6 @@ class ReceivedOfferController(
 
     private fun outcomeText(outcome: String?): String? = when (outcome) {
         TRANSMITTED -> TRANSMITTED_TEXT
-        RELAYED -> RELAYED_TEXT
         CHANGED -> CHANGED_TEXT
         ERROR -> ERROR_TEXT
         else -> null
@@ -271,10 +228,12 @@ class ReceivedOfferController(
         else -> "success"
     }
 
-    private fun locations(listing: Listing): Map<Long, Location> =
-        lookup("location names of listing ${listing.id}") {
+    private fun locations(listing: Listing?): Map<Long, Location> {
+        if (listing == null) return emptyMap()
+        return lookup("location names of listing ${listing.id}") {
             sector.locations(listOf(listing.cityId) + listOfNotNull(listing.neighborhoodId))
         } ?: emptyMap()
+    }
 
     private fun loadMandate(id: Long): Mandate? = lookup("mandate $id") { mandateClient.get(id) }
 
@@ -285,13 +244,6 @@ class ReceivedOfferController(
     private fun errorCode(ex: HttpClientErrorException): String? =
         try {
             ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.code
-        } catch (ignored: Exception) {
-            null
-        }
-
-    private fun errorField(ex: HttpClientErrorException): String? =
-        try {
-            ex.getResponseBodyAs(ErrorResponse::class.java)?.error?.parameter?.name
         } catch (ignored: Exception) {
             null
         }

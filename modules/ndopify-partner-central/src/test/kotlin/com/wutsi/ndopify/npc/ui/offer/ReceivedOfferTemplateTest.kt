@@ -9,6 +9,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -62,6 +63,7 @@ class ReceivedOfferTemplateTest {
     private val currentAgent = mock<CurrentAgent>()
     private val mandateClient = mock<NdMandateClient>()
     private val listingClient = mock<NdListingClient>()
+    private val agentClient = mock<NdAgentClient>()
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
@@ -94,6 +96,8 @@ class ReceivedOfferTemplateTest {
         doReturn(listingMandate).whenever(mandateClient).get(203)
         doReturn(listing).whenever(listingClient).get(3012)
         doReturn(withAgent).whenever(offerClient).get(8002)
+        doReturn(OfferFixtures.OTHER_AGENT).whenever(agentClient).get(30)
+        doReturn(AGENT).whenever(agentClient).get(20)
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -114,6 +118,7 @@ class ReceivedOfferTemplateTest {
                     currentAgent,
                     mandateClient,
                     listingClient,
+                    agentClient,
                     offerClient,
                     locationClient,
                     tenantContext,

@@ -6,6 +6,7 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
@@ -58,6 +59,7 @@ class OfferTemplateTest {
     private val listingClient = mock<NdListingClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
     private val customerClient = mock<NdCustomerClient>()
+    private val agentClient = mock<NdAgentClient>()
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
@@ -78,6 +80,8 @@ class OfferTemplateTest {
         doReturn(OfferFixtures.RENTAL).whenever(listingClient).get(3012)
         doReturn(CUSTOMER).whenever(customerClient).get(300)
         doReturn(offer).whenever(offerClient).get(8002)
+        doReturn(OfferFixtures.OTHER_AGENT).whenever(agentClient).get(30)
+        doReturn(AGENT).whenever(agentClient).get(20)
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -101,6 +105,7 @@ class OfferTemplateTest {
                     listingClient,
                     documentClient,
                     customerClient,
+                    agentClient,
                     offerClient,
                     locationClient,
                     tenantContext,
