@@ -12,7 +12,8 @@
   offer: any view with number, href, price, date and tag (MatchOfferCardView, the listing card's
   ReceivedOfferCardView) — nothing else is read, so both mandate pages include this same line. ctaUrl: the
   action's link, or null for no CTA. ctaHook: 'offer-new' (the search card's new offer) or 'offer-send' (the
-  listing card's transmission), carried as a presence hook on the CTA.
+  listing card's transmission), carried as a presence hook on the CTA; the listing CTA's accessible name names
+  its offer ("Ouvrir et transmettre l'offre n° …", as before the sharing), never rendered otherwise.
 */-->
 <div th:fragment="line(offer, ctaUrl, ctaLabel, ctaHook)" class="match__offer match-fragment" data-match-offer-line
      th:classappend="${offer == null} ? 'match-fragment--empty' : null">
@@ -35,7 +36,8 @@
     <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${ctaUrl != null}"
        th:href="${ctaUrl}" th:text="${ctaLabel}"
        th:attr="data-match-offer-new=${ctaHook == 'offer-new'} ? 'true' : null,
-                data-proposal-offer-send=${ctaHook == 'offer-send'} ? 'true' : null">Faire une offre</a>
+                data-proposal-offer-send=${ctaHook == 'offer-send'} ? 'true' : null,
+                aria-label=${ctaHook == 'offer-send' and offer != null} ? |Ouvrir et transmettre l'offre n° ${offer.number}| : null">Faire une offre</a>
 </div>
 </body>
 </html>

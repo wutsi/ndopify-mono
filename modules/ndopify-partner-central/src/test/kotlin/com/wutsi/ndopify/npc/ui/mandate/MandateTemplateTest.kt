@@ -2274,6 +2274,7 @@ class MandateTemplateTest {
         assertTrue(link.hasClass("btn--secondary"))
         assertTrue(link.hasClass("btn--compact"))
         assertTrue(link.hasClass("match-fragment__cta"))
+        assertFalse(link.hasAttr("aria-label"))
     }
 
     @Test
@@ -3040,6 +3041,7 @@ class MandateTemplateTest {
         val action = card.selectFirst("[data-proposal-offer-send]")!!
         assertEquals("Ouvrir et transmettre", action.text())
         assertEquals("/mandates/201/offers-received/8010", action.attr("href"))
+        assertEquals("Ouvrir et transmettre l'offre n° OFF-2026-000042", action.attr("aria-label"))
         assertTrue(action.hasClass("btn--secondary"))
         assertTrue(action.hasClass("btn--compact"))
         assertTrue(action.hasClass("match-fragment__cta"))
