@@ -21,8 +21,8 @@ object OfferStatuses {
 
     /**
      * The offers a listing received, whatever their outcome: B's received thread, read access and the listing's count.
-     * An offer enters B's world at the handoff, not at the buyer's signature: it is A's alone until the signature
-     * transmits it to the owner, or until A forwards it after a failed automatic hand-off.
+     * An offer enters B's world once the buyer's signature transmits it to the owner, or once A forwards it after a
+     * failed automatic hand-off: a buyer-signed offer stays A's alone.
      */
     val RECEIVED = setOf(
         OfferStatus.WITH_AGENT,
