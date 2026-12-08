@@ -4,9 +4,9 @@
 [![pull_request](https://github.com/wutsi/ndopify-mono/actions/workflows/ndopify-cli-pr.yml/badge.svg)](https://github.com/wutsi/ndopify-mono/actions/workflows/ndopify-cli-pr.yml)
 [![JaCoCo](https://github.com/wutsi/ndopify-mono/blob/main/.github/badges/ndopify-cli-jacoco.svg)](https://github.com/wutsi/ndopify-mono/blob/main/.github/badges/ndopify-cli-jacoco.svg)
 
-The operator's investigation CLI: a plain Kotlin/JVM application, with no Spring context and no database. This first
-slice gives support and engineering a local configuration check they can trust before the key and the read-only
-searches arrive; it makes no server call and reads no tenant data.
+The operator's investigation CLI: a plain Kotlin/JVM application, with no Spring context and no database. It checks its
+configuration, mints and manages a read-only key, proves it with `whoami`, and searches or reads every business entity
+through the API's own filters and pages.
 
 ## Install
 
@@ -70,6 +70,35 @@ compact JSON object:
 
 Dates are the API's epoch milliseconds; `--pretty` prints ISO-8601 UTC instants without colour. A refused key or a
 failed call writes one `ndopify: …` line to standard error and exits 1; standard output stays empty.
+
+## Search and read
+
+```bash
+ndopify search mandates --status APPROVED --limit 20 --offset 0
+ndopify search listings --city-id 2370201 --status PUBLISHED --limit 10
+ndopify get mandates 42
+ndopify get contracts c-1 --pretty
+```
+
+`--limit` is required (1..100); `--offset` defaults to 0. A filter flag is the API's kebab-case query parameter; a list
+filter repeats (`--id 1 --id 2`). The default output is the API's JSON verbatim; `--pretty` indents the same values.
+
+| Entity | `search` filters | `get` |
+|---|---|---|
+| agents | id, party-id, city-id, neighborhood-id, mobile-money-number, kyc-status | yes |
+| parties | id, email | no |
+| customers | id, party-id | yes |
+| users | — | yes |
+| mandates | id, agent-id, customer-id, city-id, neighborhood-id, mandate-type, listing-type, status, offered-to | yes |
+| assignments | id, agent-id, mandate-id, status | yes |
+| listings | id, mandate-id, agent-id, property-category, listing-type, property-type, status, city-id, neighborhood-id, furniture-type, min-price, max-price, available-from, rooms | yes |
+| matches | mandate-id, listing-id, status | yes |
+| visits | mandate-id, match-id, listing-id, agent-id, customer-id, status, scheduled-from, scheduled-to | yes |
+| offers | mandate-id, listing-mandate-id | yes |
+| contracts | id, status, party-id, contract-party-id | yes |
+
+The read-only key reaches no KYC case, identification, payment method, mandate document, contract content or signature
+evidence; those reads are refused. Every read is logged without its content.
 
 ## Output
 

@@ -14,6 +14,8 @@ import com.wutsi.ndopify.contract.server.service.ContractAccessService
 import com.wutsi.ndopify.contract.server.service.ContractService
 import com.wutsi.ndopify.contract.server.service.SignedContractService
 import com.wutsi.ndopify.platform.endpoint.OpsEndpoint
+import com.wutsi.ndopify.security.dto.JwtPrincipal
+import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.util.jpa.OffsetLimitPageRequest
 import jakarta.validation.Valid
 import org.springframework.web.bind.annotation.GetMapping
@@ -35,6 +37,7 @@ class ContractEndpoints(
     private val access: ContractAccessService,
     private val mapper: ContractMapper,
     private val signedContractService: SignedContractService,
+    private val callerService: CallerService,
 ) {
     // Ex: the contracts of a list of mandates: GET /v1/contracts?id=c-1&id=c-2
     @GetMapping
@@ -55,7 +58,7 @@ class ContractEndpoints(
     fun get(@PathVariable id: String): GetContractResponse {
         val contract = service.findById(id)
         access.ensureCanRead(contract)
-        return toResponse(contract)
+        return toResponse(contract, caller = callerService.getPrincipal())
     }
 
     // Public, without access check: the hash is the secret printed in the signed PDF's QR code, and only a few facts are returned
@@ -102,7 +105,13 @@ class ContractEndpoints(
         service.sign(id, request)
     }
 
-    private fun toResponse(contract: ContractEntity): GetContractResponse {
-        return GetContractResponse(contract = mapper.toContract(contract, service.findParties(contract)))
+    private fun toResponse(contract: ContractEntity, caller: JwtPrincipal): GetContractResponse {
+        return GetContractResponse(
+            contract = mapper.toContract(
+                contract,
+                service.findParties(contract),
+                redactEvidence = callerService.isReadOnly(caller),
+            ),
+        )
     }
 }

@@ -7,8 +7,12 @@ import com.wutsi.ndopify.contract.dto.ContractType
 import com.wutsi.ndopify.contract.dto.GetContractResponse
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.RoleCode
+import com.wutsi.ndopify.security.dto.ApiKeyScope
+import com.wutsi.ndopify.security.server.service.AccessTokenService
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
 import java.time.Instant
@@ -23,6 +27,9 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/contract/GetContractEndpoint.sql"])
 class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     override val roles = arrayOf(RoleCode.ADMIN)
+
+    @Autowired
+    private lateinit var tokenService: AccessTokenService
 
     companion object {
         // Set in GetContractEndpoint.sql
@@ -70,6 +77,30 @@ class GetContractEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(ContractPartyRole.GUARANTOR, parties[1].role)
         assertFalse(parties[1].signed)
         assertNull(parties[1].signedAt)
+    }
+
+    @Test
+    fun `a key session reads the contract without its document URLs or signature evidence`() {
+        val token = tokenService.create(
+            application = ApplicationCode.ADMIN_CONSOLE,
+            userId = USER_ID,
+            roles = arrayOf(RoleCode.ADMIN),
+            tenantId = TENANT_ID,
+            nonRenewable = true,
+            scope = ApiKeyScope.READ_ONLY,
+            apiKeyId = 1L,
+        )
+
+        val contract = `as`(token) {
+            rest.getForEntity("/v1/contracts/c-1", GetContractResponse::class.java)
+        }.body!!.contract
+
+        assertEquals("c-1", contract.id)
+        assertNull(contract.contentUrl)
+        assertNull(contract.signedContentUrl)
+        assertTrue(contract.parties.all { it.ipAddress == null && it.userAgent == null })
+        assertEquals(listOf("cp-1", "cp-2"), contract.parties.map { it.id }.sorted())
+        assertNotNull(contract.parties.first { it.id == "cp-1" }.signedAt)
     }
 
     @Test
