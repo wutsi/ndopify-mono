@@ -365,11 +365,6 @@
     }
 }
 
-/* Decline confirmation: a warning box, the buttons right-aligned like the card's. */
-.alert > div > .assignment__actions {
-    margin-top: var(--space-3);
-}
-
 .assignments__empty {
     padding: var(--space-4);
     background: var(--color-surface-alt);

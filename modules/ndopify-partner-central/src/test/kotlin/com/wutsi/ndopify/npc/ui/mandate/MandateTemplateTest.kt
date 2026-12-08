@@ -1330,6 +1330,14 @@ class MandateTemplateTest {
         assertEquals("Le mandat s'arrêtera sans bail. Définitif.", form.selectFirst("h2")?.nextElementSibling()?.text())
         assertEquals("Confirmer l'annulation", form.selectFirst("button[type=submit]")?.text())
         assertEquals("btn btn--danger", form.selectFirst("button[type=submit]")?.className())
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("end-title", form.selectFirst("h2")?.id())
+        assertEquals("Confirmer l'annulation", form.selectFirst(".form__actions button[type=submit]")?.text())
+        assertEquals("Retour", form.selectFirst(".form__actions a")?.text())
         assertEquals(
             listOf("FOUND_INDEPENDENTLY", "FOUND_VIA_OTHER_AGENT", "CHANGE_OF_PLANS", "UNREALISTIC_CRITERIA", "UNSATISFACTORY_SERVICE", "OTHER"),
             form.select("input[name=cancellationCode]").map { it.attr("value") },
@@ -1985,9 +1993,12 @@ class MandateTemplateTest {
         val confirm = card.selectFirst("[data-match-confirm]")!!
         assertFalse(confirm.hasAttr("hidden"))
         assertEquals("Écarter ce bien ?", confirm.selectFirst(".alert__title")?.text())
-        val form = confirm.selectFirst("form")!!
-        assertEquals("/mandates/201/matches/9001/dismiss", form.attr("action"))
-        assertEquals("post", form.attr("method"))
+        assertTrue(confirm.hasClass("alert"))
+        assertTrue(confirm.hasClass("alert--warning"))
+        assertEquals("svg", confirm.children().first()?.tagName())
+        assertNull(confirm.select(".alert--warning, .alert--info").firstOrNull { it !== confirm })
+        assertEquals("/mandates/201/matches/9001/dismiss", confirm.attr("action"))
+        assertEquals("post", confirm.attr("method"))
         assertEquals("/mandates/201#match-9001-title", confirm.selectFirst("a[data-match-dismiss-cancel]")?.attr("href"))
     }
 

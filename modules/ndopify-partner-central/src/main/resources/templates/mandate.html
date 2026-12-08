@@ -695,21 +695,21 @@
                                                     <a class="btn btn--outline" data-match-dismiss
                                                        th:href="@{|/mandates/${m.id}?dismiss=${match.id}#match-${match.id}-title|}">Écarter</a>
                                                 </div>
-                                                <div class="alert alert--warning assignment__confirm" data-match-confirm
-                                                     th:attr="hidden=${confirming} ? null : 'hidden'">
+                                                <form class="alert alert--warning assignment__confirm" method="post"
+                                                      th:action="@{/mandates/{mid}/matches/{id}/dismiss(mid=${m.id},id=${match.id})}"
+                                                      data-match-confirm th:attr="hidden=${confirming} ? null : 'hidden'">
                                                     <svg th:replace="~{fragments/icon :: warning}"></svg>
                                                     <div>
                                                         <p class="alert__title">Écarter ce bien&nbsp;?</p>
                                                         <p>Il ne vous sera plus proposé pour ce mandat.</p>
-                                                        <form class="assignment__actions" method="post"
-                                                              th:action="@{/mandates/{mid}/matches/{id}/dismiss(mid=${m.id},id=${match.id})}">
-                                                            <button type="submit" class="btn btn--primary" data-match-dismiss-confirmed>
-                                                                Confirmer</button>
+                                                        <div class="form__actions">
                                                             <a class="btn btn--outline" data-match-dismiss-cancel
                                                                th:href="@{|/mandates/${m.id}#match-${match.id}-title|}">Annuler</a>
-                                                        </form>
+                                                            <button type="submit" class="btn btn--primary" data-match-dismiss-confirmed>
+                                                                Confirmer</button>
+                                                        </div>
                                                     </div>
-                                                </div>
+                                                </form>
                                             </th:block>
                                             <th:block th:if="${match.coBrokerageMatch}">
                                                 <div th:replace="~{fragments/agent-card :: agentCard(${match.agent}, false)}"></div>
@@ -830,48 +830,51 @@
                            aria-controls="end-form-cancel" data-end-open="cancel">Annuler le mandat</a>
                     </div>
 
-                    <form id="end-form-cancel" class="form mandate-close__form" method="post" novalidate
+                    <form id="end-form-cancel" class="form mandate-close__form alert alert--warning" method="post" novalidate
                           th:action="@{/mandates/{id}/cancel(id=${m.id})}"
                           th:attr="hidden=${end == 'cancel'} ? null : 'hidden'" data-end-form="cancel">
-                        <h2 class="mandate-panel__title" th:id="${end == 'cancel'} ? 'end-title' : null">Annuler le mandat</h2>
-                        <p th:text="${m.sale} ? 'Le mandat s\'arrêtera sans vente. Définitif.' : 'Le mandat s\'arrêtera sans bail. Définitif.'">Le
-                            mandat s'arrêtera sans bail. Définitif.</p>
-                        <fieldset class="choices" aria-describedby="cancellationCode-error"
-                                  th:attr="aria-invalid=${errors['cancellationCode'] != null ? 'true' : null}">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid choices__grid--2">
-                                <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_INDEPENDENTLY"
-                                                             th:checked="${form.cancellationCode?.name() == 'FOUND_INDEPENDENTLY'}">
-                                    Trouvé sans mon aide</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_VIA_OTHER_AGENT"
-                                                             th:checked="${form.cancellationCode?.name() == 'FOUND_VIA_OTHER_AGENT'}">
-                                    Trouvé par un autre agent</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="CHANGE_OF_PLANS"
-                                                             th:checked="${form.cancellationCode?.name() == 'CHANGE_OF_PLANS'}">
-                                    Changement de projet</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="UNREALISTIC_CRITERIA"
-                                                             th:checked="${form.cancellationCode?.name() == 'UNREALISTIC_CRITERIA'}">
-                                    Critères irréalistes (budget, secteur…)</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="UNSATISFACTORY_SERVICE"
-                                                             th:checked="${form.cancellationCode?.name() == 'UNSATISFACTORY_SERVICE'}">
-                                    Insatisfait du service</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="OTHER"
-                                                             th:checked="${form.cancellationCode?.name() == 'OTHER'}">
-                                    Autre raison</label>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <h2 class="mandate-panel__title" th:id="${end == 'cancel'} ? 'end-title' : null">Annuler le mandat</h2>
+                            <p th:text="${m.sale} ? 'Le mandat s\'arrêtera sans vente. Définitif.' : 'Le mandat s\'arrêtera sans bail. Définitif.'">Le
+                                mandat s'arrêtera sans bail. Définitif.</p>
+                            <fieldset class="choices" aria-describedby="cancellationCode-error"
+                                      th:attr="aria-invalid=${errors['cancellationCode'] != null ? 'true' : null}">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid choices__grid--2">
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_INDEPENDENTLY"
+                                                                 th:checked="${form.cancellationCode?.name() == 'FOUND_INDEPENDENTLY'}">
+                                        Trouvé sans mon aide</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_VIA_OTHER_AGENT"
+                                                                 th:checked="${form.cancellationCode?.name() == 'FOUND_VIA_OTHER_AGENT'}">
+                                        Trouvé par un autre agent</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="CHANGE_OF_PLANS"
+                                                                 th:checked="${form.cancellationCode?.name() == 'CHANGE_OF_PLANS'}">
+                                        Changement de projet</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNREALISTIC_CRITERIA"
+                                                                 th:checked="${form.cancellationCode?.name() == 'UNREALISTIC_CRITERIA'}">
+                                        Critères irréalistes (budget, secteur…)</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNSATISFACTORY_SERVICE"
+                                                                 th:checked="${form.cancellationCode?.name() == 'UNSATISFACTORY_SERVICE'}">
+                                        Insatisfait du service</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="OTHER"
+                                                                 th:checked="${form.cancellationCode?.name() == 'OTHER'}">
+                                        Autre raison</label>
+                                </div>
+                                <p class="field__error" id="cancellationCode-error" th:hidden="${errors['cancellationCode'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['cancellationCode']}"></span></p>
+                            </fieldset>
+                            <div class="field">
+                                <label class="field__label" for="cancellationReason">Précisions <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="cancellationReason" name="cancellationReason"
+                                          rows="3" maxlength="500" aria-describedby="cancellationReason-error"
+                                          th:text="${form.cancellationReason}"
+                                          th:attr="aria-invalid=${errors['cancellationReason'] != null ? 'true' : null}"></textarea>
+                                <p class="field__error" id="cancellationReason-error" th:hidden="${errors['cancellationReason'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['cancellationReason']}"></span></p>
                             </div>
-                            <p class="field__error" id="cancellationCode-error" th:hidden="${errors['cancellationCode'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['cancellationCode']}"></span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="cancellationReason">Précisions <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="cancellationReason" name="cancellationReason"
-                                      rows="3" maxlength="500" aria-describedby="cancellationReason-error"
-                                      th:text="${form.cancellationReason}"
-                                      th:attr="aria-invalid=${errors['cancellationReason'] != null ? 'true' : null}"></textarea>
-                            <p class="field__error" id="cancellationReason-error" th:hidden="${errors['cancellationReason'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['cancellationReason']}"></span></p>
-                        </div>
-                        <div class="mandate-panel__actions">
-                            <button type="submit" class="btn btn--danger" data-end-submit>Confirmer l'annulation</button>
-                            <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${m.id})}" data-end-back>Retour</a>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${m.id})}" data-end-back>Retour</a>
+                                <button type="submit" class="btn btn--danger" data-end-submit>Confirmer l'annulation</button>
+                            </div>
                         </div>
                     </form>
                 </section>
