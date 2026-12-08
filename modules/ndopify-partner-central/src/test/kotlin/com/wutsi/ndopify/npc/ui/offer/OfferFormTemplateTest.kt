@@ -9,6 +9,7 @@ import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.error.dto.Error
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentStatus
@@ -387,6 +388,33 @@ class OfferFormTemplateTest {
             plain(locked.selectFirst("p")),
         )
         assertEquals("/mandates/204#matches-title", locked.selectFirst("a.btn")?.attr("href"))
+        assertEquals("Retour au suivi des correspondances", locked.selectFirst("a.btn")?.text())
+        assertNull(page.selectFirst("form[data-offer-form]"))
+    }
+
+    @Test
+    fun `a match not accepted is the locked view, returning to the Suivi des correspondances`() {
+        doReturn(match.copy(status = MatchStatus.PROPOSED)).whenever(matchClient).get(9008)
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        val locked = page.selectFirst("[data-offer-locked-match]")!!
+        assertEquals("Ce bien n'est pas accepté", locked.selectFirst(".alert__title")?.text())
+        assertEquals("/mandates/204#matches-title", locked.selectFirst("a.btn")?.attr("href"))
+        assertEquals("Retour au suivi des correspondances", locked.selectFirst("a.btn")?.text())
+        assertNull(page.selectFirst("form[data-offer-form]"))
+    }
+
+    @Test
+    fun `a listing no longer published is the locked view, returning to the Suivi des correspondances`() {
+        doReturn(OfferFixtures.RENTAL.copy(status = ListingStatus.DRAFT)).whenever(listingClient).get(3012)
+
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        val locked = page.selectFirst("[data-offer-locked-listing]")!!
+        assertEquals("Ce bien n'est plus publié", locked.selectFirst(".alert__title")?.text())
+        assertEquals("/mandates/204#matches-title", locked.selectFirst("a.btn")?.attr("href"))
+        assertEquals("Retour au suivi des correspondances", locked.selectFirst("a.btn")?.text())
         assertNull(page.selectFirst("form[data-offer-form]"))
     }
 
@@ -426,6 +454,10 @@ class OfferFormTemplateTest {
 
         assertEquals("Offre déjà faite", page.selectFirst("[data-offer-conflict] .alert__title")?.text())
         assertEquals("/offers/8002", page.selectFirst("[data-conflict-offer]")?.attr("href"))
+        assertEquals(
+            "Retour au suivi des correspondances",
+            page.selectFirst("[data-offer-conflict] a.btn--outline")?.text(),
+        )
     }
 
     @Test
