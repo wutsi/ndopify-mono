@@ -20,8 +20,9 @@
 <!--
     The offer page, agent B (#516): the offer received on the listing's mandate — ported from the approved
     docs/prd/001-offer-process/prototype/offer-b.html. B transmits it to the owner and relays the owner's refusal
-    heard on the phone; B never accepts for the owner, so there is no Accepter and no edit. States (?state=):
-    to-send (default), with-owner, approved, refused, closed-by-acceptance, relay-form, forward-error,
+    heard on the phone; B never accepts for the owner, so there is no Accepter and no edit. #592: with-owner is the
+    default (the signature transmitted the offer), to-send is the fallback (?state=to-send). States (?state=):
+    with-owner (default), to-send (fallback), approved, refused, closed-by-acceptance, relay-form, forward-error,
     to-send-sale, with-owner-sale, relay-form-sale; #520 adds closed and closed-sale, the deal closed at the
     offer's price (the offer stays Acceptée, the alert reads Location conclue / Vente conclue, no action).
     #518 adds the owner's seven-day deadline to with-owner, with-owner-sale, relay-form and relay-form-sale
@@ -29,8 +30,9 @@
     répondu à temps., Délai dépassé le, the transmission date, Déclarer le refus de mon client, no Transmettre).
     #519 adds sans-suite: the agent of the buyer ended the project, both mandates are active again, the offer
     keeps its accepted terms, and B reads the declaration date, the reason and the Précisions (neutral, no action).
-    ?id= opens another offer, ?status= its sample status. #552: a buyer-signed offer is locked, never a pre-forward
-    state; B receives an offer only once the buyer's agent forwarded it.
+    ?id= opens another offer, ?status= its sample status. #552: a buyer-signed offer is locked, never a pre-handoff
+    state; #592: B receives an offer once the signature transmitted it to the owner, or once A forwarded it after a
+    failed hand-off.
     The buyer's name and the frozen terms are shown in full amounts (TenantFormatter's full form, non-breaking
     groups); never the buyer's contact, an identity document or a PDF promise (#521).
     #558: B's page reads the same Signature section as A's, after Conditions de l'offre: one block per signer
@@ -115,8 +117,9 @@
                         <h2 class="mandate-panel__title" id="received-state-title" data-received-state-title>Offre à
                             transmettre</h2>
                         <div class="offer-state__body" data-received-state-body>
-                            <p>L'acheteur a approuvé ces conditions. Transmettez-la à votre propriétaire, qui répond
-                                depuis le lien reçu par e-mail.</p>
+                            <p>L'envoi automatique au propriétaire n'a pas eu lieu. L'acheteur Ariane Tchouta a signé
+                                l'offre : transmettez-la à votre propriétaire, qui répond depuis le lien reçu par
+                                e-mail.</p>
                         </div>
                         <div class="mandate-panel__actions" data-received-state-actions>
                             <button type="button" class="btn btn--primary" data-received-transmit>Transmettre au
