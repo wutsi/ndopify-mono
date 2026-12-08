@@ -136,6 +136,9 @@ class OfferFinalPdfRendererTest {
         assertFalse(text.contains("Signé électroniquement"))
         assertFalse(text.contains("Signée électroniquement"))
         assertTrue(text.contains("Ndopify"))
+        assertTrue(text.contains("Bulletin de paie"))
+        assertTrue(text.contains("Salaire net : 450 000 FCFA"))
+        assertFalse(text.contains("Aucun document annoncé."))
         assertTrue(text.contains("Signatures"))
         assertEquals(2, images(pdf))
     }
