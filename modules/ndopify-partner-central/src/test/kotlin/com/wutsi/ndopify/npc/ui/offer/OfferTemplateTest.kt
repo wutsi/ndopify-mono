@@ -354,21 +354,20 @@ class OfferTemplateTest {
         assertEquals("send-title", form.attr("aria-labelledby"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         assertEquals("Envoyer au client ?", plain(form.selectFirst("h3#send-title")))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--primary", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("send-title", form.selectFirst(".alert__title")?.id())
         val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
-        val intro = form.selectFirst("p")!!
         assertEquals(
-            norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline."),
-            plain(intro),
+            norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline. Une fois envoyée, l'offre ne pourra plus être modifiée."),
+            plain(form.selectFirst(".alert__title")?.nextElementSibling()),
         )
-        val warning = form.selectFirst(".alert.alert--warning")!!
-        assertEquals(
-            listOf("Conditions figées", "Une fois envoyée, l'offre ne pourra plus être modifiée."),
-            warning.select("p").map { plain(it) },
-        )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.nextElementSibling()!!.hasClass("form__actions"))
-        assertEquals("", warning.attr("role"))
-        assertEquals("", warning.attr("tabindex"))
+        assertEquals("", form.attr("role"))
+        assertEquals("", form.attr("tabindex"))
         val back = form.selectFirst(".form__actions a.btn--outline")!!
         assertEquals("Retour", back.text())
         assertEquals("/offers/8002", back.attr("href"))
@@ -816,6 +815,17 @@ class OfferTemplateTest {
         assertEquals("/offers/8002/forward", form.attr("action"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         assertEquals("Envoyer à l'agent du bien", form.selectFirst("button[type=submit]")?.text())
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--primary", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("forward-title", form.selectFirst(".alert__title")?.id())
+        assertEquals(
+            norm("L'agent du bien la transmettra au propriétaire, qui répond depuis le lien reçu par e-mail. Ses conditions ne pourront plus être modifiées."),
+            plain(form.selectFirst(".alert__title")?.nextElementSibling()),
+        )
     }
 
     @Test
@@ -988,15 +998,17 @@ class OfferTemplateTest {
         )
         val comment = form.selectFirst("textarea[name=comment]")!!
         assertEquals("1000", comment.attr("maxlength"))
-        val intro = form.selectFirst("p")!!
-        assertEquals(norm("Vous déclarez le refus de votre propriétaire, pour son compte."), plain(intro))
-        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("relay-title", form.selectFirst(".alert__title")?.id())
         assertEquals(
-            listOf("Sans retour possible", "L'offre s'arrêtera là."),
-            warning.select("p").map { plain(it) },
+            norm("Vous déclarez le refus de votre propriétaire, pour son compte. L'offre s'arrêtera là."),
+            plain(form.selectFirst(".alert__title")?.nextElementSibling()),
         )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.nextElementSibling()!!.hasClass("choices"))
         assertFalse(page.text().contains("Accepter"))
     }
 
