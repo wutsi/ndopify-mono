@@ -17,6 +17,7 @@ spring:
             api-key: ${DEEPSEEK_API_KEY}
     flyway:
         clean-disabled: true
+        locations: "classpath:db/migration/common"
     jpa:
         show-sql: false
     datasource:

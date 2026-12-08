@@ -51,7 +51,7 @@ spring:
                 prepStmtCacheSqlLimit: 2048
     flyway:
         clean-disabled: false
-        locations: "classpath:db/migration/common,classpath:db/migration/local"
+        locations: "classpath:db/migration/common,classpath:db/migration/local,classpath:db/migration/seed"
     jpa:
         show-sql: false
         hibernate:
