@@ -99,7 +99,7 @@ class MatchViewsTest {
         assertEquals(0, section.dismissed)
         assertEquals(listOf(9001L, 9002L, 9003L), section.matches.map { it.id })
         assertEquals(listOf("Nouveaux · Retenus"), section.groups.map { it.label })
-        assertEquals("Nouveaux · Retenus (3)", section.summary)
+        assertEquals(listOf(3), section.groups.map { it.matches.size })
         assertFalse(section.hasPendingVisit)
         assertNull(section.outcomes)
 
@@ -333,7 +333,7 @@ class MatchViewsTest {
         assertEquals(visit, requested.visit)
         assertEquals("Envoyé le 01 nov. 2026", requested.sent)
         assertEquals(listOf("Nouveaux · Retenus", "À confirmer"), section.groups.map { it.label })
-        assertEquals("Nouveaux · Retenus (1) · À confirmer (1)", section.summary)
+        assertEquals(listOf(1, 1), section.groups.map { it.matches.size })
         assertTrue(section.hasPendingVisit)
     }
 
@@ -391,7 +391,7 @@ class MatchViewsTest {
         val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
 
         assertEquals(listOf("À faire", "En attente", "Sous offre"), section.groups.map { it.label })
-        assertEquals("À faire (3) · En attente (2) · Sous offre (1)", section.summary)
+        assertEquals(listOf(3, 2, 1), section.groups.map { it.matches.size })
     }
 
     @Test
@@ -406,7 +406,7 @@ class MatchViewsTest {
         val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
 
         assertEquals(listOf(MatchGroup.TO_DO), section.matches.map { it.group }.distinct())
-        assertEquals("À faire (4)", section.summary)
+        assertEquals(listOf(4), section.groups.map { it.matches.size })
     }
 
     @Test
@@ -419,7 +419,7 @@ class MatchViewsTest {
         val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
 
         assertEquals(listOf(MatchGroup.WAITING), section.matches.map { it.group }.distinct())
-        assertEquals("En attente (2)", section.summary)
+        assertEquals(listOf(2), section.groups.map { it.matches.size })
     }
 
     @Test

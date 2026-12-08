@@ -585,8 +585,7 @@ class MandateTemplateTest {
         )
         assertEquals("status-tag status-tag--success", section.selectFirst("[data-proposal-tag]")?.className())
         assertEquals("Intéressé le 29 oct. 2026", section.select("[data-proposal-summary]")[1].text())
-        assertEquals(listOf("Intéressés (2)", "En attente (1)"), section.select("h3.assignments__group-title").map { it.text() })
-        assertTrue(section.select(".assignments__group-title").all { it.text().contains("(") })
+        assertEquals(listOf("Intéressés (2)", "En attente"), section.select("h3.assignments__group-title").map { it.text() })
         assertNull(section.selectFirst("[data-proposals-empty]"))
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
@@ -1583,7 +1582,7 @@ class MandateTemplateTest {
         assertNull(card.selectFirst(".visit-detail--match")!!.selectFirst(".match-fragment__cta"))
         // The confirmed visit waits in En attente (after the expired match's À faire).
         assertEquals(
-            listOf("À faire", "En attente"),
+            listOf("À faire", "En attente (2)"),
             page.select("[data-matches-section] .matches__group-title").map { it.text() },
         )
         assertNull(page.selectFirst("[data-mandate-pending-visit]"))
@@ -1878,11 +1877,11 @@ class MandateTemplateTest {
         val section = page.selectFirst("[data-matches-section]")!!
         assertEquals("Suivi des correspondances", section.selectFirst("#matches-title")?.text())
         assertNull(section.selectFirst("[data-matches-intro]"))
+        assertNull(section.selectFirst("[data-matches-summary]"))
         assertEquals(
-            "Nouveaux · Retenus (1)",
-            section.selectFirst("[data-matches-summary]")?.text()?.replace('\u00a0', ' '),
+            listOf("Nouveaux · Retenus"),
+            section.select(".matches__group-title").map { it.text() },
         )
-        assertTrue(section.select(".matches__group-title").all { !it.text().contains("(") })
     }
 
     @Test
@@ -3046,7 +3045,7 @@ class MandateTemplateTest {
         assertTrue(action.hasClass("btn--compact"))
         assertTrue(action.hasClass("match-fragment__cta"))
         assertEquals(1, page.select("[data-proposal-offer-send]").size)
-        assertEquals("À faire (1)", page.select(".assignments__group-title").first()?.text())
+        assertEquals("À faire", page.select(".assignments__group-title").first()?.text())
     }
 
     @Test
@@ -3077,7 +3076,7 @@ class MandateTemplateTest {
         val page = render(get("/mandates/201"))
 
         assertEquals("Acceptée", plain(page.selectFirst("#proposal-9002 [data-match-offer-tag]")))
-        assertEquals("Sous offre (1)", page.select(".assignments__group-title").last()?.text())
+        assertEquals("Sous offre", page.select(".assignments__group-title").last()?.text())
         assertEquals("Refusée", plain(page.selectFirst("#proposal-9003 [data-match-offer-tag]")))
     }
 
@@ -3110,8 +3109,13 @@ class MandateTemplateTest {
             ),
         ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
 
-        val card = render(listingMandate()).selectFirst("#proposal-9001")!!
+        val page = render(listingMandate())
+        val card = page.selectFirst("#proposal-9001")!!
 
+        assertEquals(
+            listOf("À confirmer", "Intéressés (2)"),
+            page.select("[data-listing-proposals] .assignments__group-title").map { it.text() },
+        )
         assertNull(card.selectFirst("[data-proposal-offer]"))
         assertNull(card.selectFirst("[data-proposal-visit]"))
         assertNull(card.selectFirst(".match-fragment"))

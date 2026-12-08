@@ -19,8 +19,8 @@
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
   "outcome", worded by MandateController).
   "matchSection" is a tracked signed search's Suivi des correspondances (MatchSectionView), null for any other mandate; its
-  cards are grouped by whose turn it is (the summary line counts each group, the group headings carry only their
-  label), the visit the client asked for sits inside its match's card, the section's outcomes line counts the refused
+  cards are grouped by whose turn it is (each group heading carries its card count when more than one),
+  the visit the client asked for sits inside its match's card, the section's outcomes line counts the refused
   and unanswered ones; "dismissing" the id of the match whose dismiss confirmation is open without JS;
   "matchOutcomeText" / "matchOutcomeStyle" the outcome of MatchController's last action (flash attribute "match").
   There is no separate Offres thread for a search: "matchOffers" maps an accepted match's id to its newest offer
@@ -424,7 +424,7 @@
 
                     <div data-proposals-list th:if="${!#lists.isEmpty(p.rows)}">
                         <th:block th:each="group : ${p.groups}">
-                            <h3 class="assignments__group-title" th:text="|${group.label} (${#lists.size(group.rows)})|">À confirmer (1)</h3>
+                            <h3 class="assignments__group-title" th:text="|${group.label}${#lists.size(group.rows) > 1 ? ' (' + #lists.size(group.rows) + ')' : ''}|">À confirmer</h3>
                             <ul class="assignments">
                                 <li class="assignment proposal-card" th:each="row : ${group.rows}"
                                     th:id="|proposal-${row.matchId}|" data-proposal>
@@ -510,7 +510,7 @@
 
                 <!--
                     Suivi des correspondances (#557, renamed by #597): a tracked signed search's matches (MatchSectionView), APPROVED or
-                    UNDER_OFFER. The cards are grouped by whose turn it is, with one summary line of the group counts;
+                    UNDER_OFFER. The cards are grouped by whose turn it is, each group heading carrying its card count when more than one;
                     the visit the client asked for sits in its match's card, each accepted match carries its offer
                     line, and the outcomes line counts the refused and unanswered ones. Each ACTIVE, SHORTLISTED or
                     EXPIRED one can be sent to the client (POST …/matches/{id}/propose) or set aside, after a
@@ -534,9 +534,6 @@
                             <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
                         </div>
                     </div>
-
-                    <p class="matches__intro" data-matches-summary th:if="${!#strings.isEmpty(ms.summary)}"
-                       th:text="${ms.summary}">Nouveaux · Retenus (2) · À confirmer (1) · À faire (3) · En attente (1) · Sous offre (1)</p>
 
                     <div th:if="${offerOutcomeText}" th:class="|alert alert--${offerOutcomeStyle}|" tabindex="-1"
                          th:attr="role=${offerOutcomeStyle == 'error'} ? 'alert' : 'status'" data-offer-flash>
@@ -571,7 +568,7 @@
                         -->
                         <div data-match-list th:if="${!#lists.isEmpty(ms.matches)}">
                             <th:block th:each="group : ${ms.groups}">
-                                <h3 class="matches__group-title" th:text="${group.label}">Nouveaux · Retenus</h3>
+                                <h3 class="matches__group-title" th:text="|${group.label}${#lists.size(group.matches) > 1 ? ' (' + #lists.size(group.matches) + ')' : ''}|">Nouveaux · Retenus</h3>
                                 <ul class="assignments">
                                     <li class="assignment match" th:each="match : ${group.matches}"
                                         th:id="|match-${match.id}|" data-match
