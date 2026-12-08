@@ -164,7 +164,7 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val sent = "2026-12-01 10:00:00"
         jdbc.update(
             """
-            UPDATE T_OFFER SET status = 'AWAITING_BUYER', sent_at = ?, deadline = '2026-12-08 10:00:00',
+            UPDATE T_OFFER SET status = 'AWAITING_BUYER', sent_at = ?, deadline = '2099-12-08 10:00:00',
               link_id = '5c4f3e2d-1b0a-4f9e-8d7c-6b5a4f3e2d1c', content_hash = ?,
               snapshot = '{"documents":[{"type":"PAY_SLIP","title":"Bulletin fige","fields":[{"key":"grossSalary","value":"420000"}],"issuedAt":"2026-07-01"}]}'
             WHERE id = 5001
