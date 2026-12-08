@@ -2107,6 +2107,24 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `a search's offer line has the number and badge above, the price and date below`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
+        doReturn(listOf(offerSummary(status = OfferStatus.DRAFT))).whenever(offerClient).search(201L)
+
+        val line = render(APPROVED).selectFirst("[data-match-offer] [data-match-offer-line]")!!
+        val head = line.selectFirst("[data-match-offer-head]")!!
+        val facts = line.selectFirst("[data-match-offer-facts]")!!
+
+        assertEquals("Offre n° OFF-2026-000042", plain(head.selectFirst("[data-match-offer-link]")))
+        assertEquals("/offers/8002", head.selectFirst("[data-match-offer-link]")?.attr("href"))
+        assertEquals("Brouillon", plain(head.selectFirst("[data-match-offer-tag]")))
+        assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
+        assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
+        assertNull(head.selectFirst("[data-match-offer-price]"))
+        assertNull(facts.selectFirst("[data-match-offer-tag]"))
+    }
+
+    @Test
     fun `an accepted offer's line carries its number, price, date and badge`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
         doReturn(listOf(offerSummary(status = OfferStatus.WITH_OWNER))).whenever(offerClient).search(201L)
@@ -2124,9 +2142,11 @@ class MandateTemplateTest {
         doReturn(listOf(offerSummary())).whenever(offerClient).search(201L)
 
         val line = render(APPROVED).selectFirst("[data-match-offer-line]")!!
-        val children = line.children()
+        // Two rows (#596): the head carries the icon, the link and the badge; the facts carry the price and the date.
+        assertEquals(listOf("match__offer-head", "match__offer-facts"), line.children().map { it.className() })
+        val children = line.selectFirst("[data-match-offer-head]")!!.children()
 
-        assertEquals(4, children.size)
+        assertEquals(3, children.size)
         val icon = children[0]
         assertEquals("span", icon.tagName())
         assertTrue(icon.hasClass("match__offer-icon"))
@@ -2141,10 +2161,10 @@ class MandateTemplateTest {
         assertTrue(link.hasAttr("data-match-offer-link"))
         assertEquals("Offre n° OFF-2026-000042", plain(link))
         assertNull(link.selectFirst("svg"))
-        assertEquals("235K FCFA / mois", plain(children[2].selectFirst("[data-match-offer-price]")))
-        assertEquals("· modifiée le 09 déc. 2026", plain(children[2].selectFirst("[data-match-offer-date]")))
-        assertEquals("Brouillon", plain(children[3]))
-        assertTrue(children[3].hasAttr("data-match-offer-tag"))
+        assertEquals("235K FCFA / mois", plain(line.selectFirst("[data-match-offer-price]")))
+        assertEquals("· modifiée le 09 déc. 2026", plain(line.selectFirst("[data-match-offer-date]")))
+        assertEquals("Brouillon", plain(children[2]))
+        assertTrue(children[2].hasAttr("data-match-offer-tag"))
     }
 
     @Test

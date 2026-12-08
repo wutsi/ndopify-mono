@@ -607,9 +607,10 @@
                                             </div>
                                             <!--
                                                 #514, #557: the offer of an accepted match, in the grey box of the approved
-                                                prototype. Its newest offer shows its linked number ("Offre n° OFF-…"), its
-                                                compact price and relevant date, and its badge; with none, "Aucune offre" and "Faire une offre" open the
-                                                form with this match preselected. #515: an open offer (draft, awaiting
+                                                prototype. Its newest offer is the shared two-row line
+                                                (fragments/match-offer-line, the listing card's too, #596); with none, "Aucune offre"
+                                                and "Faire une offre" open the form with this match preselected. #515: an open
+                                                offer (draft, awaiting
                                                 the client, signed) holds the property, no action; a closed one
                                                 (refused, expired, withdrawn) keeps its number and badge and offers
                                                 "Faire une offre" again. A non-accepted match has no box, and none
@@ -622,17 +623,9 @@
                                             <div class="match__offer" th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
                                                 <div class="match__offer-box">
-                                                    <p class="match__offer-line" th:if="${offer != null}"
-                                                       data-match-offer-line>
-                                                        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
-                                                        <a class="match__offer-link" th:href="@{${offer.href}}"
-                                                           data-match-offer-link>Offre n° <span
-                                                                th:text="${offer.number}">OFF-2026-000042</span></a>
-                                                         <span><strong data-match-offer-price th:text="${offer.price}">235K FCFA / mois</strong><span
-                                                                 data-match-offer-date th:if="${!#strings.isEmpty(offer.date)}" th:text="| · ${offer.date}|"> · modifiée le 09 déc. 2026</span></span>
-                                                        <span th:class="|status-tag status-tag--${offer.tag.style}|"
-                                                              th:text="${offer.tag.label}" data-match-offer-tag>Brouillon</span>
-                                                    </p>
+                                                    <th:block th:if="${offer != null}">
+                                                        <div th:replace="~{fragments/match-offer-line :: line(${offer})}"></div>
+                                                    </th:block>
                                                     <p class="match__offer-none" th:if="${offer == null}"
                                                        data-match-offer-none>
                                                         <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
