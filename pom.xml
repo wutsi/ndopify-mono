@@ -18,6 +18,7 @@
 
     <modules>
         <module>modules/ndopify-dto</module>
+        <module>modules/ndopify-cli</module>
         <module>modules/ndopify-server</module>
         <module>modules/ndopify-esignature</module>
         <module>modules/ndopify-partner-central</module>
