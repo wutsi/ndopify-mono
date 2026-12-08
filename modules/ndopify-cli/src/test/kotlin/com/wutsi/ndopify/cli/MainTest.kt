@@ -584,6 +584,64 @@ class MainTest {
     }
 
     @Test
+    fun `search - a bad configuration is one line`() {
+        val (code, out, err) = run(args = arrayOf("search", "mandates", "--limit", "5"), environment = emptyMap())
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL\n", err)
+    }
+
+    @Test
+    fun `search - a missing key is one line`() {
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl),
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals(
+            "ndopify: missing NDOPIFY_API_KEY: set it to the key printed by 'ndopify key mint'\n",
+            err,
+        )
+    }
+
+    @Test
+    fun `search - a non-JSON body with --pretty is one line`() {
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5", "--pretty"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport { request ->
+                if (request.url.endsWith("/exchange")) {
+                    HttpResponse(200, """{"accessToken":"tok"}""")
+                } else {
+                    HttpResponse(200, "not json")
+                }
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the server returned a body that is not JSON\n", err)
+    }
+
+    @Test
+    fun `search - an unreachable server is one plain line`() {
+        val (code, out, err) = run(
+            args = arrayOf("search", "mandates", "--limit", "5"),
+            environment = mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = FakeTransport {
+                throw UnreachableException(serverUrl, java.io.IOException("connection refused"))
+            },
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: could not reach $serverUrl: connection refused\n", err)
+    }
+
+    @Test
     fun `search - a bad page is one line and makes no call`() {
         var called = false
         val (code, out, err) = run(

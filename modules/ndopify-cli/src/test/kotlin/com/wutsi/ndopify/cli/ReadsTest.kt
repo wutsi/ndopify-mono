@@ -84,6 +84,29 @@ class ReadsTest {
     }
 
     @Test
+    fun `parser - duplicate options, a missing value and an unexpected argument`() {
+        fun message(vararg args: String): String =
+            assertFailsWith<CliException> { ReadParser.parse(args.toList()) }.message.orEmpty()
+
+        assertEquals("unknown command: foo", message("foo"))
+        assertEquals("duplicate option: --limit", message("search", "mandates", "--limit", "5", "--limit", "6"))
+        assertEquals(
+            "duplicate option: --offset",
+            message("search", "mandates", "--limit", "5", "--offset", "1", "--offset", "2"),
+        )
+        assertEquals(
+            "duplicate option: --pretty",
+            message("search", "mandates", "--limit", "5", "--pretty", "--pretty"),
+        )
+        assertEquals("duplicate option: --pretty", message("get", "mandates", "1", "--pretty", "--pretty"))
+        assertEquals("unknown option: --foo", message("get", "mandates", "1", "--foo"))
+        assertEquals("unexpected argument: extra", message("search", "mandates", "--limit", "5", "extra"))
+        assertEquals("unexpected argument: extra", message("get", "mandates", "1", "extra"))
+        assertEquals("missing value for --limit", message("search", "mandates", "--limit"))
+        assertEquals("unknown entity: ", message("search"))
+    }
+
+    @Test
     fun `get - a numeric entity, an opaque contract id and the errors`() {
         assertEquals("42", assertIs<ReadRequest.Get>(ReadParser.parse(listOf("get", "mandates", "42"))).id)
         assertEquals("c-1", assertIs<ReadRequest.Get>(ReadParser.parse(listOf("get", "contracts", "c-1"))).id)
