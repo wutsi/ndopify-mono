@@ -17,7 +17,8 @@
     page's .mandate-close, reused), headed by its action: "Supprimer le brouillon" ("?delete=1") or "Retirer l'offre"
     ("?withdraw=1"), each a server-rendered two-step confirmation that opens in that section under its kept heading,
     never a GET link nor a JavaScript confirm(). The send, forward and relay confirmations are the warning block
-    itself, never a nested alert. An admin reads every state without any action. An unknown offer and
+    itself, never a nested alert, as are the close and fall-through confirmations in the Fin de l'offre section.
+    An admin reads every state without any action. An unknown offer and
     another agent's offer are their own server-rendered views.
 
     "offer" is the OfferView (null on unknown / denied), "back" the mandate's match cards, "deleting" / "sending" /
@@ -595,38 +596,41 @@
                                 suite</a>
                         </div>
                     </th:block>
-                    <form class="form mandate-close__form" method="post" novalidate data-offer-close-form
+                    <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-close-form
                           th:if="${offer.closing}" th:action="@{/offers/{id}/close(id=${offer.id})}"
                           aria-labelledby="close-title">
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <p th:if="${offer.sale}">Clôturer la vente ? Les deux mandats se fermeront au prix
-                            de <span th:text="${offer.price}">240 000 000 FCFA</span>, l'annonce n° <span
-                                    th:text="${offer.listingId}">601</span> sera retirée du marché et ses visites en cours
-                            annulées.</p>
-                        <p th:unless="${offer.sale}">Clôturer la location ? Les deux mandats se fermeront
-                            au loyer de <span th:text="${offer.price}">235 000 FCFA / mois</span>, l'annonce n° <span
-                                    th:text="${offer.listingId}">3012</span> sera retirée du marché et ses visites en
-                            cours annulées.</p>
-                        <dl class="review review--reference">
-                            <div class="review__item">
-                                <dt class="review__term">Offre</dt>
-                                <dd class="review__value" th:text="|N° ${offer.number}|">N° OFF-2026-000042</dd>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <input type="hidden" name="version" th:value="${offerVersion}">
+                            <p th:if="${offer.sale}">Clôturer la vente ? Les deux mandats se fermeront au prix
+                                de <span th:text="${offer.price}">240 000 000 FCFA</span>, l'annonce n° <span
+                                        th:text="${offer.listingId}">601</span> sera retirée du marché et ses visites en cours
+                                annulées.</p>
+                            <p th:unless="${offer.sale}">Clôturer la location ? Les deux mandats se fermeront
+                                au loyer de <span th:text="${offer.price}">235 000 FCFA / mois</span>, l'annonce n° <span
+                                        th:text="${offer.listingId}">3012</span> sera retirée du marché et ses visites en
+                                cours annulées.</p>
+                            <dl class="review review--reference">
+                                <div class="review__item">
+                                    <dt class="review__term">Offre</dt>
+                                    <dd class="review__value" th:text="|N° ${offer.number}|">N° OFF-2026-000042</dd>
+                                </div>
+                                <div class="review__item">
+                                    <dt class="review__term"
+                                        th:text="${offer.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
+                                        de clôture</dt>
+                                    <dd class="review__value" th:text="${offer.price}">235 000 FCFA / mois</dd>
+                                </div>
+                                <div class="review__item">
+                                    <dt class="review__term">Annonce</dt>
+                                    <dd class="review__value" th:text="|N° ${offer.listingId}|">N° 3012</dd>
+                                </div>
+                            </dl>
+                            <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <button type="submit" class="btn btn--primary">Confirmer la clôture</button>
                             </div>
-                            <div class="review__item">
-                                <dt class="review__term"
-                                    th:text="${offer.sale} ? 'Prix de clôture' : 'Loyer de clôture'">Loyer
-                                    de clôture</dt>
-                                <dd class="review__value" th:text="${offer.price}">235 000 FCFA / mois</dd>
-                            </div>
-                            <div class="review__item">
-                                <dt class="review__term">Annonce</dt>
-                                <dd class="review__value" th:text="|N° ${offer.listingId}|">N° 3012</dd>
-                            </div>
-                        </dl>
-                        <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                            <button type="submit" class="btn btn--primary">Confirmer la clôture</button>
                         </div>
                     </form>
 
@@ -635,68 +639,71 @@
                         required), optional Précisions of 1 000 at most, and the version the page was read with. A
                         refused declaration re-renders it with the answers kept.
                     */-->
-                    <form class="form mandate-close__form" method="post" novalidate data-offer-fall-through-form
+                    <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-fall-through-form
                           th:if="${offer.declaring}" th:action="@{/offers/{id}/fall-through(id=${offer.id})}"
                           aria-labelledby="fall-through-title">
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <h3 class="mandate-panel__title" id="fall-through-title">Déclarer Sans suite&nbsp;?</h3>
-                        <div class="alert alert--error" role="alert" tabindex="-1"
-                             th:if="${!fallThroughErrors.isEmpty()}">
-                            <svg th:replace="~{fragments/icon :: close}"></svg>
-                            <div>
-                                <p class="alert__title">Corrigez ces champs</p>
-                                <ul>
-                                    <li th:if="${fallThroughErrors['reason']}"><a href="#fall-through-reason">La
-                                            raison</a></li>
-                                    <li th:if="${fallThroughErrors['comment']}"><a href="#fall-through-comment">Les
-                                            précisions</a></li>
-                                </ul>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <div class="alert alert--error" role="alert" tabindex="-1"
+                                 th:if="${!fallThroughErrors.isEmpty()}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg>
+                                <div>
+                                    <p class="alert__title">Corrigez ces champs</p>
+                                    <ul>
+                                        <li th:if="${fallThroughErrors['reason']}"><a href="#fall-through-reason">La
+                                                raison</a></li>
+                                        <li th:if="${fallThroughErrors['comment']}"><a href="#fall-through-comment">Les
+                                                précisions</a></li>
+                                    </ul>
+                                </div>
                             </div>
-                        </div>
-                        <p>Les deux mandats redeviendront actifs et l'annonce retirera la mention <em>Sous
-                            offre</em>. Définitif.</p>
-                        <fieldset class="choices" id="fall-through-reason"
-                                  aria-describedby="fall-through-reason-error"
-                                  th:attr="aria-invalid=${fallThroughErrors['reason']} != null ? 'true' : null,
-                                           tabindex=${fallThroughErrors['reason']} != null ? '-1' : null">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="reason" type="radio" value="FINANCING_DECLINED"
-                                                             th:checked="${fallThroughForm.reason == 'FINANCING_DECLINED'}">
-                                    Le financement de l'acheteur est refusé</label>
-                                <label class="choice"><input name="reason" type="radio" value="BUYER_WITHDRAWS"
-                                                             th:checked="${fallThroughForm.reason == 'BUYER_WITHDRAWS'}">
-                                    Le client renonce</label>
-                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
-                                                             th:checked="${fallThroughForm.reason == 'PROPERTY_UNAVAILABLE'}">
-                                    Le bien n'est plus disponible</label>
-                                <label class="choice"><input name="reason" type="radio" value="OTHER"
-                                                             th:checked="${fallThroughForm.reason == 'OTHER'}">
-                                    Autre</label>
+                            <h3 class="alert__title" id="fall-through-title">Déclarer Sans suite&nbsp;?</h3>
+                            <p>Les deux mandats redeviendront actifs et l'annonce retirera la mention <em>Sous
+                                offre</em>. Définitif.</p>
+                            <input type="hidden" name="version" th:value="${offerVersion}">
+                            <fieldset class="choices" id="fall-through-reason"
+                                      aria-describedby="fall-through-reason-error"
+                                      th:attr="aria-invalid=${fallThroughErrors['reason']} != null ? 'true' : null,
+                                               tabindex=${fallThroughErrors['reason']} != null ? '-1' : null">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="reason" type="radio" value="FINANCING_DECLINED"
+                                                                 th:checked="${fallThroughForm.reason == 'FINANCING_DECLINED'}">
+                                        Le financement de l'acheteur est refusé</label>
+                                    <label class="choice"><input name="reason" type="radio" value="BUYER_WITHDRAWS"
+                                                                 th:checked="${fallThroughForm.reason == 'BUYER_WITHDRAWS'}">
+                                        Le client renonce</label>
+                                    <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
+                                                                 th:checked="${fallThroughForm.reason == 'PROPERTY_UNAVAILABLE'}">
+                                        Le bien n'est plus disponible</label>
+                                    <label class="choice"><input name="reason" type="radio" value="OTHER"
+                                                                 th:checked="${fallThroughForm.reason == 'OTHER'}">
+                                        Autre</label>
+                                </div>
+                                <p class="field__error" id="fall-through-reason-error"
+                                   th:if="${fallThroughErrors['reason']}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                        th:text="${fallThroughErrors['reason']}">Indiquez la raison de la fin de
+                                        l'offre.</span></p>
+                            </fieldset>
+                            <div class="field">
+                                <label class="field__label" for="fall-through-comment">Précisions
+                                    <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="fall-through-comment" name="comment" rows="3"
+                                          maxlength="1000" aria-describedby="fall-through-comment-hint"
+                                          th:text="${fallThroughForm.comment}"></textarea>
+                                <p class="field__hint" id="fall-through-comment-hint">Ce qui a mis fin au projet, en une
+                                    phrase.</p>
+                                <p class="field__error" th:if="${fallThroughErrors['comment']}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                        th:text="${fallThroughErrors['comment']}">Les précisions dépassent 1 000
+                                        caractères.</span>
+                                </p>
                             </div>
-                            <p class="field__error" id="fall-through-reason-error"
-                               th:if="${fallThroughErrors['reason']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${fallThroughErrors['reason']}">Indiquez la raison de la fin de
-                                    l'offre.</span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="fall-through-comment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="fall-through-comment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="fall-through-comment-hint"
-                                      th:text="${fallThroughForm.comment}"></textarea>
-                            <p class="field__hint" id="fall-through-comment-hint">Ce qui a mis fin au projet, en une
-                                phrase.</p>
-                            <p class="field__error" th:if="${fallThroughErrors['comment']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${fallThroughErrors['comment']}">Les précisions dépassent 1 000
-                                    caractères.</span>
-                            </p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                            <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <button type="submit" class="btn btn--danger">Déclarer Sans suite</button>
+                            </div>
                         </div>
                     </form>
                 </section>
@@ -716,14 +723,17 @@
                                th:href="@{|/offers/${offer.id}?delete=1#delete-title|}">Supprimer le brouillon</a>
                         </div>
                     </th:block>
-                    <form class="form mandate-close__form" method="post" novalidate data-offer-delete-form
+                    <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-delete-form
                           th:if="${deleting}" th:action="@{/offers/{id}/delete(id=${offer.id})}"
                           aria-labelledby="delete-title">
-                        <p>Le brouillon <span th:text="${offer.number}">OFF-2026-000042</span> sera supprimé et le
-                            bien pourra recevoir une autre offre. Définitif.</p>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                            <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p>Le brouillon <span th:text="${offer.number}">OFF-2026-000042</span> sera supprimé et le
+                                bien pourra recevoir une autre offre. Définitif.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <button type="submit" class="btn btn--danger">Supprimer le brouillon</button>
+                            </div>
                         </div>
                     </form>
                 </section>
@@ -739,19 +749,22 @@
                                th:href="@{|/offers/${offer.id}?withdraw=1#withdraw-title|}">Retirer l'offre</a>
                         </div>
                     </th:block>
-                    <form class="form mandate-close__form" method="post" novalidate data-offer-withdraw-form
+                    <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-offer-withdraw-form
                           th:if="${withdrawing}" th:action="@{/offers/{id}/withdraw(id=${offer.id})}"
                           aria-labelledby="withdraw-title">
-                        <p th:if="${offer.state == 'signed'}">La signature de votre client tombera avec l'offre, et
-                            d'autres conditions demanderont une nouvelle offre. Définitif.</p>
-                        <p th:if="${offer.state == 'with-agent'}">L'agent du bien ne pourra plus la transmettre au
-                            propriétaire, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
-                        <p th:unless="${offer.state == 'signed' or offer.state == 'with-agent'}">Le lien de votre client
-                            ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre.
-                            Définitif.</p>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
-                            <button type="submit" class="btn btn--danger">Retirer l'offre</button>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p th:if="${offer.state == 'signed'}">La signature de votre client tombera avec l'offre, et
+                                d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                            <p th:if="${offer.state == 'with-agent'}">L'agent du bien ne pourra plus la transmettre au
+                                propriétaire, et d'autres conditions demanderont une nouvelle offre. Définitif.</p>
+                            <p th:unless="${offer.state == 'signed' or offer.state == 'with-agent'}">Le lien de votre client
+                                ne permettra plus de la signer, et d'autres conditions demanderont une nouvelle offre.
+                                Définitif.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" th:href="@{/offers/{id}(id=${offer.id})}">Retour</a>
+                                <button type="submit" class="btn btn--danger">Retirer l'offre</button>
+                            </div>
                         </div>
                     </form>
                 </section>
