@@ -308,7 +308,7 @@
                     </template>
                 </section>
 
-                <!-- Renommer and Supprimer: rare, under the pages. Absent on a closed or cancelled mandate. -->
+                <!-- Renommer: rare, under the pages. The deletion is the page's last section (danger zone). -->
                 <div class="doc-manage" data-document-manage>
                     <details class="edit-group" data-rename>
                         <summary>
@@ -342,28 +342,32 @@
                             </form>
                         </div>
                     </details>
+                </div>
 
-                    <div class="doc-manage__box">
-                        <a class="btn btn--danger" href="document.html?id=301&amp;document=3103&amp;delete=1"
+                <!-- The deletion is final: the page's last section, away from Renommer (danger zone). -->
+                <section class="home-section mandate-close" aria-labelledby="delete-title" data-document-delete-section>
+                    <h2 class="mandate-panel__title" id="delete-title" tabindex="-1">Supprimer le document</h2>
+                    <p data-delete-lead>Le document et ses pages seront supprimés définitivement.</p>
+                    <div class="mandate-panel__actions mandate-close__buttons">
+                        <a class="btn btn--danger"
+                           href="document.html?id=301&amp;document=3103&amp;delete=1#delete-title"
                            aria-expanded="false" aria-controls="delete-confirm" data-delete-open>Supprimer le document</a>
-                        <!-- Without JS: ?delete=1 renders this page with the panel open. -->
-                        <div id="delete-confirm" class="alert alert--warning" hidden data-delete-confirm>
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <p class="alert__title" tabindex="-1">Supprimer ce document&nbsp;?</p>
-                                <p><span data-delete-pages>Ses 2 pages seront supprimées</span> définitivement.</p>
-                                <!-- Production: POST /mandates/301/documents/3103/delete. -->
-                                <form method="post" action="/mandates/301/documents/3103/delete" data-delete-form>
-                                    <div class="assignment__actions">
-                                        <button type="submit" class="btn btn--danger">Supprimer</button>
-                                        <a class="btn btn--outline" href="document.html?id=301&amp;document=3103"
-                                           data-delete-cancel>Annuler</a>
-                                    </div>
-                                </form>
+                    </div>
+                    <!-- Without JS: ?delete=1 renders this page with the panel open. -->
+                    <form id="delete-confirm" class="alert alert--warning" method="post"
+                          action="/mandates/301/documents/3103/delete" hidden
+                          data-delete-confirm data-delete-form aria-labelledby="delete-title">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p><span data-delete-pages>Ses 2 pages seront supprimées</span> définitivement.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline" href="document.html?id=301&amp;document=3103"
+                                   data-delete-cancel>Annuler</a>
+                                <button type="submit" class="btn btn--danger">Supprimer</button>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </form>
+                </section>
             </div>
         </div>
     </main>

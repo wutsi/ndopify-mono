@@ -855,17 +855,17 @@
                                     <button type="button" class="btn btn--primary" data-match-send>Envoyer<span class="visually-hidden"> au client</span></button>
                                     <button type="button" class="btn btn--outline" data-match-dismiss>Écarter</button>
                                 </div>
-                                <div class="alert alert--warning assignment__confirm" hidden data-match-confirm>
+                                <form class="alert alert--warning assignment__confirm" hidden data-match-confirm>
                                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                                     <div>
                                         <p class="alert__title">Écarter ce bien&nbsp;?</p>
                                         <p>Il ne vous sera plus proposé pour ce mandat.</p>
-                                        <div class="assignment__actions">
-                                            <button type="button" class="btn btn--primary" data-match-dismiss-confirmed>Confirmer</button>
+                                        <div class="form__actions">
                                             <button type="button" class="btn btn--outline" data-match-dismiss-cancel>Annuler</button>
+                                            <button type="button" class="btn btn--primary" data-match-dismiss-confirmed>Confirmer</button>
                                         </div>
                                     </div>
-                                </div>
+                                </form>
                                 <!-- Co-brokerage only: the listing agent, in the standard footer at the bottom of the card. -->
                                 <div class="agent-card" data-agent-card hidden>
                                     <span class="agent-card__avatar" aria-hidden="true">
@@ -1309,39 +1309,42 @@
                     </div>
 
                     <!-- Annuler: no wizard, one form with its reason (POST /v1/mandates/{id}/cancel). -->
-                    <form id="cancel-form" class="form mandate-close__form" method="post" novalidate hidden
-                          data-close-form="cancel">
-                        <h2 class="mandate-panel__title">Annuler le mandat</h2>
-                        <p data-sale-text="Le mandat s'arrêtera sans vente. Définitif.">Le mandat s'arrêtera sans bail. Définitif.</p>
+                    <form id="cancel-form" class="form mandate-close__form alert alert--warning" method="post" novalidate
+                          hidden data-close-form="cancel">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <h2 class="mandate-panel__title">Annuler le mandat</h2>
+                            <p data-sale-text="Le mandat s'arrêtera sans vente. Définitif.">Le mandat s'arrêtera sans bail. Définitif.</p>
 
-                        <fieldset class="choices" aria-describedby="cancellationCode-error">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_INDEPENDENTLY">
-                                    Trouvé sans mon aide</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_VIA_OTHER_AGENT">
-                                    Trouvé par un autre agent</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="CHANGE_OF_PLANS">
-                                    Changement de projet</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="UNREALISTIC_CRITERIA">
-                                    Critères irréalistes (budget, secteur…)</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="UNSATISFACTORY_SERVICE">
-                                    Insatisfait du service</label>
-                                <label class="choice"><input name="cancellationCode" type="radio" value="OTHER">
-                                    Autre raison</label>
+                            <fieldset class="choices" aria-describedby="cancellationCode-error">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_INDEPENDENTLY">
+                                        Trouvé sans mon aide</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="FOUND_VIA_OTHER_AGENT">
+                                        Trouvé par un autre agent</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="CHANGE_OF_PLANS">
+                                        Changement de projet</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNREALISTIC_CRITERIA">
+                                        Critères irréalistes (budget, secteur…)</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="UNSATISFACTORY_SERVICE">
+                                        Insatisfait du service</label>
+                                    <label class="choice"><input name="cancellationCode" type="radio" value="OTHER">
+                                        Autre raison</label>
+                                </div>
+                                <p class="field__error" id="cancellationCode-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </fieldset>
+
+                            <div class="field">
+                                <label class="field__label" for="cancellationReason">Précisions <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="cancellationReason" name="cancellationReason"
+                                          rows="3" maxlength="500"></textarea>
                             </div>
-                            <p class="field__error" id="cancellationCode-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                        </fieldset>
 
-                        <div class="field">
-                            <label class="field__label" for="cancellationReason">Précisions <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="cancellationReason" name="cancellationReason"
-                                      rows="3" maxlength="500"></textarea>
-                        </div>
-
-                        <div class="mandate-panel__actions">
-                            <button type="submit" class="btn btn--danger" data-cancel-submit>Confirmer l'annulation</button>
-                            <button type="button" class="btn btn--outline" data-cancel-back>Retour</button>
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline" data-cancel-back>Retour</button>
+                                <button type="submit" class="btn btn--danger" data-cancel-submit>Confirmer l'annulation</button>
+                            </div>
                         </div>
                     </form>
                 </section>

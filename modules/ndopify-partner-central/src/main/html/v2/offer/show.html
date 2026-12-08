@@ -183,21 +183,33 @@
                         </div>
                         <!-- #515: the send's confirmation, in place of the draft's actions; the sheet below is what
                              will freeze. A POST form in production (?send=1), the version it was read at hidden. -->
-                        <form class="form offer-ending__form" method="post" novalidate hidden data-offer-send-form
+                        <form class="form offer-ending__form alert alert--warning" method="post" novalidate hidden data-offer-send-form
                               aria-labelledby="send-title">
-                            <h3 class="mandate-panel__title" id="send-title">Envoyer au client&nbsp;?</h3>
-                            <p><span data-offer-send-buyer>Sandrine Eboa</span> la recevra par e-mail, à signer avant
-                                le <span data-offer-send-deadline>16 déc. 2026</span>.</p>
-                            <div class="alert alert--warning">
-                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                                <div>
-                                    <p class="alert__title">Conditions figées</p>
-                                    <p>Une fois envoyée, l'offre ne pourra plus être modifiée.</p>
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <h3 class="alert__title" id="send-title">Envoyer au client&nbsp;?</h3>
+                                <p><span data-offer-send-buyer>Sandrine Eboa</span> la recevra par e-mail, à signer avant
+                                    le <span data-offer-send-deadline>16 déc. 2026</span>. Une fois envoyée, l'offre ne
+                                    pourra plus être modifiée.</p>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" href="show.html?id=8002" data-offer-send-back>Retour</a>
+                                    <button type="submit" class="btn btn--primary">Envoyer au client</button>
                                 </div>
                             </div>
-                            <div class="form__actions">
-                                <a class="btn btn--outline" href="show.html?id=8002" data-offer-send-back>Retour</a>
-                                <button type="submit" class="btn btn--primary">Envoyer au client</button>
+                        </form>
+                        <!-- #516: the hand-off confirmation, in place of the state's action (production ?forward=1#forward-title). -->
+                        <form class="form offer-ending__form alert alert--warning" method="post" novalidate hidden
+                              data-offer-forward-form aria-labelledby="forward-title">
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <h3 class="alert__title" id="forward-title" tabindex="-1">Envoyer à l'agent du bien&nbsp;?</h3>
+                                <p>L'agent du bien la transmettra au propriétaire, qui répond depuis le lien reçu par
+                                    e-mail. Ses conditions ne pourront plus être modifiées.</p>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" href="show.html?state=signed" data-offer-forward-back>Retour</a>
+                                    <button type="submit" class="btn btn--primary" data-offer-forward-submit>Envoyer à
+                                        l'agent du bien</button>
+                                </div>
                             </div>
                         </form>
                         <dl class="review review--reference offer-dates signature-list" data-offer-dates>
@@ -328,39 +340,35 @@
                         <button type="button" class="btn btn--danger" aria-expanded="false"
                                 aria-controls="offer-decline-form" data-offer-decline-open>Mon client refuse</button>
                     </div>
-                <form class="form offer-ending__form" id="offer-decline-form" data-offer-decline hidden novalidate
+                <form class="form offer-ending__form alert alert--warning" id="offer-decline-form" data-offer-decline hidden novalidate
                       aria-labelledby="offer-decline-title">
-                    <h2 class="mandate-panel__title" id="offer-decline-title">Mon client refuse</h2>
-                    <p>Vous déclarez le refus de votre propriétaire, pour son compte.</p>
-                    <div class="alert alert--warning">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="offer-decline-title">Mon client refuse</h2>
+                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'offre s'arrêtera là.</p>
+                        <fieldset class="choices" aria-describedby="rejectionReason-error">
+                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                            <div class="choices__grid">
+                                <label class="choice"><input name="rejectionReason" type="radio" value="PRICE"> Prix</label>
+                                <label class="choice"><input name="rejectionReason" type="radio" value="TERMS"> Conditions</label>
+                                <label class="choice"><input name="rejectionReason" type="radio" value="PROPERTY_UNAVAILABLE"> Bien indisponible</label>
+                                <label class="choice"><input name="rejectionReason" type="radio" value="OTHER"> Autre</label>
+                            </div>
+                            <p class="field__error" id="rejectionReason-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                        </fieldset>
+                        <div class="field">
+                            <label class="field__label" for="rejectionComment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="rejectionComment" name="rejectionComment"
+                                      rows="3" maxlength="1000" aria-describedby="rejectionComment-hint"></textarea>
+                            <p class="field__hint" id="rejectionComment-hint">Ce que votre propriétaire vous a dit, en
+                                une&nbsp;phrase.</p>
                         </div>
-                    </div>
-                    <fieldset class="choices" aria-describedby="rejectionReason-error">
-                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                        <div class="choices__grid">
-                            <label class="choice"><input name="rejectionReason" type="radio" value="PRICE"> Prix</label>
-                            <label class="choice"><input name="rejectionReason" type="radio" value="TERMS"> Conditions</label>
-                            <label class="choice"><input name="rejectionReason" type="radio" value="PROPERTY_UNAVAILABLE"> Bien indisponible</label>
-                            <label class="choice"><input name="rejectionReason" type="radio" value="OTHER"> Autre</label>
+                        <div class="form__actions">
+                            <button type="button" class="btn btn--outline" data-offer-decline-cancel>Annuler</button>
+                            <button type="submit" class="btn btn--danger" data-offer-decline-submit>Déclarer le
+                                refus</button>
                         </div>
-                        <p class="field__error" id="rejectionReason-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                    </fieldset>
-                    <div class="field">
-                        <label class="field__label" for="rejectionComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="rejectionComment" name="rejectionComment"
-                                  rows="3" maxlength="1000" aria-describedby="rejectionComment-hint"></textarea>
-                        <p class="field__hint" id="rejectionComment-hint">Ce que votre propriétaire vous a dit, en
-                            une&nbsp;phrase.</p>
-                    </div>
-                    <div class="form__actions">
-                        <button type="button" class="btn btn--outline" data-offer-decline-cancel>Annuler</button>
-                        <button type="submit" class="btn btn--danger" data-offer-decline-submit>Déclarer le
-                            refus</button>
                     </div>
                 </form>
 
@@ -403,14 +411,17 @@
                         <button type="button" class="btn btn--danger" aria-expanded="false"
                                 aria-controls="offer-ending-form" data-offer-ending-open>Retirer l'offre</button>
                     </div>
-                    <form class="form mandate-close__form" id="offer-ending-form" data-offer-ending-form hidden
+                    <form class="form mandate-close__form alert alert--warning" id="offer-ending-form" data-offer-ending-form hidden
                           novalidate aria-labelledby="offer-ending-title">
-                        <p data-offer-ending-text>Le propriétaire n'aura pas à répondre, et d'autres conditions
-                            demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
-                        <div class="form__actions">
-                            <button type="button" class="btn btn--outline" data-offer-ending-cancel>Retour</button>
-                            <button type="submit" class="btn btn--danger" data-offer-ending-submit>Retirer
-                                l'offre</button>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p data-offer-ending-text>Le propriétaire n'aura pas à répondre, et d'autres conditions
+                                demanderont une nouvelle offre avec un nouvel accord de votre client. Définitif.</p>
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline" data-offer-ending-cancel>Retour</button>
+                                <button type="submit" class="btn btn--danger" data-offer-ending-submit>Retirer
+                                    l'offre</button>
+                            </div>
                         </div>
                     </form>
                 </section>
@@ -433,29 +444,32 @@
                                 aria-controls="offer-sans-suite-form" data-offer-sans-suite-open>Déclarer Sans
                             suite</button>
                     </div>
-                    <form class="form mandate-close__form" id="offer-close-form" method="post" data-offer-close-form
+                    <form class="form mandate-close__form alert alert--warning" id="offer-close-form" method="post" data-offer-close-form
                           hidden novalidate aria-labelledby="offer-close-title">
-                        <p data-offer-close-text>Clôturer la location&nbsp;? Les deux mandats se fermeront au loyer de
-                            l'offre, l'annonce sera retirée du marché et ses visites en cours annulées.</p>
-                        <dl class="review review--reference">
-                            <div class="review__item">
-                                <dt class="review__term">Offre</dt>
-                                <dd class="review__value">N° <span data-offer-close-number></span></dd>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p data-offer-close-text>Clôturer la location&nbsp;? Les deux mandats se fermeront au loyer de
+                                l'offre, l'annonce sera retirée du marché et ses visites en cours annulées.</p>
+                            <dl class="review review--reference">
+                                <div class="review__item">
+                                    <dt class="review__term">Offre</dt>
+                                    <dd class="review__value">N° <span data-offer-close-number></span></dd>
+                                </div>
+                                <div class="review__item">
+                                    <dt class="review__term" data-offer-close-price-label>Loyer de clôture</dt>
+                                    <dd class="review__value" data-offer-close-price></dd>
+                                </div>
+                                <div class="review__item">
+                                    <dt class="review__term">Annonce</dt>
+                                    <dd class="review__value">N° <span data-offer-close-listing></span></dd>
+                                </div>
+                            </dl>
+                            <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline" data-offer-close-cancel>Retour</button>
+                                <button type="submit" class="btn btn--primary" data-offer-close-submit>Confirmer la
+                                    clôture</button>
                             </div>
-                            <div class="review__item">
-                                <dt class="review__term" data-offer-close-price-label>Loyer de clôture</dt>
-                                <dd class="review__value" data-offer-close-price></dd>
-                            </div>
-                            <div class="review__item">
-                                <dt class="review__term">Annonce</dt>
-                                <dd class="review__value">N° <span data-offer-close-listing></span></dd>
-                            </div>
-                        </dl>
-                        <p class="field__hint">Le prix est celui de l'offre acceptée ; il n'est pas modifiable.</p>
-                        <div class="form__actions">
-                            <button type="button" class="btn btn--outline" data-offer-close-cancel>Retour</button>
-                            <button type="submit" class="btn btn--primary" data-offer-close-submit>Confirmer la
-                                clôture</button>
                         </div>
                     </form>
                     <!--
@@ -464,48 +478,52 @@
                         and optional Précisions (1 000 at most). The two validation failures re-render this form with
                         the answers kept, its summary first in focus order and the message beside the field.
                     -->
-                    <form class="form mandate-close__form" id="offer-sans-suite-form" method="post"
-                          data-offer-sans-suite-form hidden novalidate aria-labelledby="offer-close-title">
-                        <div class="alert alert--error" role="alert" tabindex="-1" hidden
-                             data-offer-sans-suite-summary>
-                            <div>
-                                <p class="alert__title">Corrigez ces champs</p>
-                                <ul data-offer-sans-suite-summary-list></ul>
+                    <form class="form mandate-close__form alert alert--warning" id="offer-sans-suite-form" method="post"
+                          data-offer-sans-suite-form hidden novalidate aria-labelledby="fall-through-title">
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <div class="alert alert--error" role="alert" tabindex="-1" hidden
+                                 data-offer-sans-suite-summary>
+                                <div>
+                                    <p class="alert__title">Corrigez ces champs</p>
+                                    <ul data-offer-sans-suite-summary-list></ul>
+                                </div>
                             </div>
-                        </div>
-                        <p>Déclarer Sans suite&nbsp;? Les deux mandats redeviendront actifs et l'annonce retirera la
-                            mention <em>Sous offre</em>. Définitif.</p>
-                        <fieldset class="choices" id="sansSuiteReason" data-offer-sans-suite-reason-group>
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED">
-                                Le financement de l'acheteur est refusé</label>
-                            <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS">
-                                Le client renonce</label>
-                            <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE">
-                                Le bien n'est plus disponible</label>
-                            <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                            <p class="field__error" id="sansSuiteReason-error" hidden>
-                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="sansSuiteComment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="sansSuiteComment" name="comment" rows="3"
-                                      maxlength="1000"
-                                      aria-describedby="sansSuiteComment-counter sansSuiteComment-hint"
-                                      data-offer-sans-suite-comment></textarea>
-                            <p class="field__hint" id="sansSuiteComment-hint">Ce qui a mis fin au projet, en une
-                                phrase.</p>
-                            <p class="field__counter" id="sansSuiteComment-counter"
-                               data-offer-sans-suite-counter>0 / 1 000</p>
-                            <p class="field__error" id="sansSuiteComment-error" hidden>
-                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                        </div>
-                        <div class="form__actions">
-                            <button type="button" class="btn btn--outline"
-                                    data-offer-sans-suite-cancel>Retour</button>
-                            <button type="submit" class="btn btn--danger"
-                                    data-offer-sans-suite-submit>Déclarer Sans suite</button>
+                            <h3 class="alert__title" id="fall-through-title">Déclarer Sans suite&nbsp;?</h3>
+                            <p>Les deux mandats redeviendront actifs et l'annonce retirera la
+                                mention <em>Sous offre</em>. Définitif.</p>
+                            <fieldset class="choices" id="sansSuiteReason" data-offer-sans-suite-reason-group>
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <label class="choice"><input type="radio" name="reason" value="FINANCING_DECLINED">
+                                    Le financement de l'acheteur est refusé</label>
+                                <label class="choice"><input type="radio" name="reason" value="BUYER_WITHDRAWS">
+                                    Le client renonce</label>
+                                <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE">
+                                    Le bien n'est plus disponible</label>
+                                <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                                <p class="field__error" id="sansSuiteReason-error" hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </fieldset>
+                            <div class="field">
+                                <label class="field__label" for="sansSuiteComment">Précisions
+                                    <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="sansSuiteComment" name="comment" rows="3"
+                                          maxlength="1000"
+                                          aria-describedby="sansSuiteComment-counter sansSuiteComment-hint"
+                                          data-offer-sans-suite-comment></textarea>
+                                <p class="field__hint" id="sansSuiteComment-hint">Ce qui a mis fin au projet, en une
+                                    phrase.</p>
+                                <p class="field__counter" id="sansSuiteComment-counter"
+                                   data-offer-sans-suite-counter>0 / 1 000</p>
+                                <p class="field__error" id="sansSuiteComment-error" hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                            </div>
+                            <div class="form__actions">
+                                <button type="button" class="btn btn--outline"
+                                        data-offer-sans-suite-cancel>Retour</button>
+                                <button type="submit" class="btn btn--danger"
+                                        data-offer-sans-suite-submit>Déclarer Sans suite</button>
+                            </div>
                         </div>
                     </form>
                 </section>

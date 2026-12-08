@@ -549,6 +549,27 @@ a:hover {
     border-color: var(--color-error-border);
 }
 
+/*
+ * DESIGN.md › Confirmations: the step 2 form is itself the warning block. Its page-specific form class
+ * (.offer-ending__form) may paint a white card; the warning surface wins, the content div fills the block, and the
+ * title, consequence, fields, error and actions keep the block's rhythm.
+ */
+form.alert--warning {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-fg);
+    border-color: var(--color-warning-border);
+}
+
+form.alert--warning > div {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+
+form.alert--warning > div > * + * {
+    margin-top: var(--space-3);
+}
+
 /* ---------- Wizard ---------- */
 .progress {
     margin-bottom: var(--space-4);

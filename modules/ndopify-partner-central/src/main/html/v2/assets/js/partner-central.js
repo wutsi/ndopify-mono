@@ -5842,6 +5842,7 @@
         // ?id= / ?as= / ?status= still override it.
         var STATE_ALIASES = {
             "signed": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate" },
+            "forward-confirm": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "search-mandate", forward: "1" },
             "signed-listing": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-mandate" },
             "signed-unpublished": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "listing-unpublished" },
             "signed-generic": { id: "8003", status: "BUYER_SIGNED", as: "a", blocked: "unknown" },
@@ -6085,6 +6086,9 @@
         // #515: ?send=1 opens the send's confirmation in the draft's panel, ?withdraw=1 the withdrawal's in the
         // danger zone, as production's server-rendered steps do.
         var sending = params.get("send") === "1" && record.status === "DRAFT" && !blocked;
+        // #516 / #628: ?forward=1 (production's no-JS step 2) or ?state=forward-confirm opens the hand-off's
+        // confirmation in place of the signed state's action.
+        var forwarding = params.get("forward") === "1" || alias.forward === "1";
 
         // A refused action (the server's 409): the page keeps its state and says what to do. A forward asks for
         // nothing, and a refusal keeps its reason and comment in the form, so nothing the agent typed is lost.
@@ -6585,7 +6589,7 @@
             }
             stateActions.textContent = "";
             stateActions.hidden = (!content.forward && !content.transmit && !content.received && !content.newOffer &&
-                !content.draft) || (content.draft && sending);
+                !content.draft) || (content.draft && sending) || (content.forward && forwarding);
             if (content.draft) {
                 // #514: a draft has Modifier here and Supprimer in the ending section. #515: and Envoyer au client,
                 // the page's one primary; ?send=1 opens its confirmation in their place.
@@ -6601,6 +6605,7 @@
                 stateActions.appendChild(sendLink);
             }
             syncSend(content.draft && sending);
+            syncForward(content.forward && forwarding);
             if (content.forward) {
                 var forward = document.createElement("button");
                 forward.type = "button";
@@ -6690,6 +6695,28 @@
             record.deadline = now + OFFER_BUYER_TTL_DAYS * DAY_MS;
             saveOfferRecord(record);
             window.location.href = "show.html?id=" + encodeURIComponent(record.id) + "&outcome=sent";
+        });
+
+        // #516 / #628: the hand-off's confirmation, in the signed state's panel. Production renders it server-side
+        // on ?forward=1 and posts it; here the action opens it in place and the submit runs the same simulation.
+        var forwardForm = $("[data-offer-forward-form]");
+        function syncForward(open) {
+            forwardForm.hidden = !open;
+            if (!open) return;
+            $("[data-offer-forward-back]", forwardForm).href = "show.html?state=signed";
+        }
+        forwardForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var submit = $("[data-offer-forward-submit]", forwardForm);
+            if (submit.getAttribute("aria-disabled") === "true") return;
+            submit.setAttribute("aria-disabled", "true");
+            submit.textContent = "Envoi…";
+            window.setTimeout(function () {
+                var own = !!record.selfB;
+                record.forwardedAt = Date.now();
+                transition({ status: own ? "WITH_OWNER" : "WITH_AGENT", transmittedAt: own ? Date.now() : null },
+                    own ? "Offre transmise au propriétaire." : "Offre envoyée à l'agent du bien.");
+            }, 600);
         });
 
         function syncEnding() {
@@ -7027,14 +7054,11 @@
         function onForward() {
             var button = $("[data-offer-forward]", stateActions);
             if (!button || button.getAttribute("aria-disabled") === "true") return;
-            button.setAttribute("aria-disabled", "true");
-            button.textContent = "Envoi…";
-            window.setTimeout(function () {
-                var own = !!record.selfB;
-                record.forwardedAt = Date.now();
-                transition({ status: own ? "WITH_OWNER" : "WITH_AGENT", transmittedAt: own ? Date.now() : null },
-                    own ? "Offre transmise au propriétaire." : "Offre envoyée à l'agent du bien.");
-            }, 600);
+            // #628: step 1 opens the confirmation in place; the form's submit runs the hand-off.
+            forwarding = true;
+            renderState();
+            var title = $("#forward-title");
+            if (title) title.focus();
         }
 
         // #516: B (or A on its own inventory) transmits the offer to the owner. No deadline is set in this slice.

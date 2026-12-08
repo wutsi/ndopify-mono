@@ -30,6 +30,20 @@ on by the page), and the buyer and the owner each see only their own view.
   sheet, so no buyer or owner identity, contact or term crosses sides. `buyer-expired` (#515) stays. No new
   component: the deadline is a `review review--reference` row and the state uses the shipped `alert--info`.
 
+## Confirmations (#628)
+
+The step 2 confirmation is itself the `alert alert--warning` block (`DESIGN.md` › *Confirmations*): the warning icon,
+then one `div` holding the question (`alert__title`), the consequence, the fields and the actions. No alert nests
+inside; the fields keep their white surface, the submit keeps its style, the way back is `btn--outline` and first, and
+the actions are full width below 640 px.
+
+- `buyer-refuse-form`: *Refuser cette offre ?* — the agent is warned and the offer stops.
+- `owner-refuse-form`: *Refuser cette offre ?* — the buyer's agent is warned and the offer stops.
+- `owner-approve-confirm`: *Approuver cette offre ?* — both mandates pass under offer, the listing stops taking
+  offers, and the approval cannot be refused afterwards.
+
+Review those three `?state=` URLs at 390, 768 and 1440 px.
+
 ## Rules
 
 - **Completing an answer (#593):** the POST clears the session, and the render that follows is the terminal

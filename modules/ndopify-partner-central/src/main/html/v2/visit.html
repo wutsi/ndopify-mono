@@ -284,18 +284,21 @@
                             <button type="button" class="link-button" aria-expanded="false"
                                     aria-controls="refuse-form" data-close-open="refuse">Refuser la demande…</button>
                         </p>
-                        <form id="refuse-form" class="form visit-close__form" method="post" novalidate hidden
+                        <form id="refuse-form" class="form visit-close__form alert alert--warning" method="post" novalidate hidden
                               data-close-form="refuse" data-cancel-form>
-                            <h2 class="visit-form__title">Refuser la demande</h2>
-                            <p>Le client est prévenu par e-mail et peut demander un
-                                autre créneau.</p>
-                            <div class="field">
-                                <label class="field__label" for="refuse-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                <textarea class="input input--textarea" id="refuse-reason" name="reason" rows="3" maxlength="500"></textarea>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Refuser la demande</button>
-                                <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <h2 class="alert__title">Refuser la demande</h2>
+                                <p>Le client est prévenu par e-mail et peut demander un
+                                    autre créneau.</p>
+                                <div class="field">
+                                    <label class="field__label" for="refuse-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                    <textarea class="input input--textarea" id="refuse-reason" name="reason" rows="3" maxlength="500"></textarea>
+                                </div>
+                                <div class="form__actions">
+                                    <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                                    <button type="submit" class="btn btn--danger">Refuser la demande</button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -328,17 +331,20 @@
                             <button type="button" class="link-button" aria-expanded="false"
                                     aria-controls="confirmed-cancel-form" data-close-open="cancel">Annuler la visite…</button>
                         </p>
-                        <form id="confirmed-cancel-form" class="form visit-close__form" method="post" novalidate hidden
+                        <form id="confirmed-cancel-form" class="form visit-close__form alert alert--warning" method="post" novalidate hidden
                               data-close-form="cancel" data-cancel-form>
-                            <h2 class="visit-form__title">Annuler la visite</h2>
-                            <p>Le client est prévenu par e-mail.</p>
-                            <div class="field">
-                                <label class="field__label" for="confirmed-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                <textarea class="input input--textarea" id="confirmed-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Annuler la visite</button>
-                                <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <h2 class="alert__title">Annuler la visite</h2>
+                                <p>Le client est prévenu par e-mail.</p>
+                                <div class="field">
+                                    <label class="field__label" for="confirmed-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                    <textarea class="input input--textarea" id="confirmed-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
+                                </div>
+                                <div class="form__actions">
+                                    <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                                    <button type="submit" class="btn btn--danger">Annuler la visite</button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -430,49 +436,50 @@
                             </div>
                         </div>
 
-                        <form id="noshow-form" class="form visit-close__form" method="post" novalidate hidden
+                        <form id="noshow-form" class="form visit-close__form alert alert--warning" method="post" novalidate hidden
                               data-close-form="noshow" data-noshow-form>
-                            <h2 class="visit-form__title">Déclarer l'absence</h2>
-                            <fieldset class="choices" aria-describedby="noshow-error">
-                                <legend class="choices__legend">Que s'est-il passé&nbsp;?</legend>
-                                <div class="choices__grid choices__grid--2">
-                                    <label class="choice"><input name="reason" type="radio" value="CUSTOMER_ABSENT"> <span data-for-type="ON_SITE">Client absent</span><span hidden data-for-type="VIDEO">Le client ne répond pas</span></label>
-                                    <label class="choice"><input name="reason" type="radio" value="CODE_REFUSED"> Code refusé</label>
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <h2 class="alert__title">Déclarer l'absence</h2>
+                                <p>L'absence ou le refus du code sera enregistré avec votre position. Faites la
+                                    déclaration devant le bien.</p>
+                                <fieldset class="choices" aria-describedby="noshow-error">
+                                    <legend class="choices__legend">Que s'est-il passé&nbsp;?</legend>
+                                    <div class="choices__grid choices__grid--2">
+                                        <label class="choice"><input name="reason" type="radio" value="CUSTOMER_ABSENT"> <span data-for-type="ON_SITE">Client absent</span><span hidden data-for-type="VIDEO">Le client ne répond pas</span></label>
+                                        <label class="choice"><input name="reason" type="radio" value="CODE_REFUSED"> Code refusé</label>
+                                    </div>
+                                    <p class="field__error" id="noshow-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
+                                </fieldset>
+                                <input type="hidden" name="latitude" data-position-input>
+                                <input type="hidden" name="longitude" data-position-input>
+                                <input type="hidden" name="accuracyMeters" data-position-input>
+                                <div class="visit-position" hidden data-position-status data-none-text="Position non disponible&nbsp;: la déclaration est quand même enregistrée.">
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+                                    <span role="status" data-position-text></span>
+                                    <button type="button" class="link-button" hidden data-position-retry>Relever à nouveau</button>
                                 </div>
-                                <p class="field__error" id="noshow-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                            </fieldset>
-                            <div class="alert alert--warning">
-                                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                                <div>
-                                    <p class="alert__title">Déclaration géolocalisée</p>
-                                    <p>Faites la déclaration devant le bien.</p>
+                                <div class="form__actions">
+                                    <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                                    <button type="submit" class="btn btn--danger">Déclarer l'absence</button>
                                 </div>
-                            </div>
-                            <input type="hidden" name="latitude" data-position-input>
-                            <input type="hidden" name="longitude" data-position-input>
-                            <input type="hidden" name="accuracyMeters" data-position-input>
-                            <div class="visit-position" hidden data-position-status data-none-text="Position non disponible&nbsp;: la déclaration est quand même enregistrée.">
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-                                <span role="status" data-position-text></span>
-                                <button type="button" class="link-button" hidden data-position-retry>Relever à nouveau</button>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Déclarer l'absence</button>
-                                <button type="button" class="btn btn--outline" data-close-back>Retour</button>
                             </div>
                         </form>
 
-                        <form id="window-cancel-form" class="form visit-close__form" method="post" novalidate hidden
+                        <form id="window-cancel-form" class="form visit-close__form alert alert--warning" method="post" novalidate hidden
                               data-close-form="cancel" data-cancel-form>
-                            <h2 class="visit-form__title">Annuler la visite</h2>
-                            <p>Annulez la visite&nbsp;: le client est prévenu par e-mail.</p>
-                            <div class="field">
-                                <label class="field__label" for="window-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                <textarea class="input input--textarea" id="window-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Annuler la visite</button>
-                                <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                            <div>
+                                <h2 class="alert__title">Annuler la visite</h2>
+                                <p>Le client est prévenu par e-mail.</p>
+                                <div class="field">
+                                    <label class="field__label" for="window-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                    <textarea class="input input--textarea" id="window-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
+                                </div>
+                                <div class="form__actions">
+                                    <button type="button" class="btn btn--outline" data-close-back>Retour</button>
+                                    <button type="submit" class="btn btn--danger">Annuler la visite</button>
+                                </div>
                             </div>
                         </form>
                     </div>

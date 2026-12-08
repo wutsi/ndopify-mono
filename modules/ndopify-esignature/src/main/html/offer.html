@@ -298,26 +298,22 @@
                 <div class="page-intro">
                     <h1>Refuser cette offre</h1>
                 </div>
-                <form class="form offer-ending__form" novalidate aria-labelledby="buyer-refuse-title">
-                    <h2 class="mandate-panel__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>Votre agent en sera prévenu.</p>
-                    <div class="alert alert--warning">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
+                <form class="form offer-ending__form alert alert--warning" novalidate aria-labelledby="buyer-refuse-title">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
+                        <p>Votre agent en sera prévenu. L'offre s'arrêtera là.</p>
+                        <div class="field">
+                            <label class="field__label" for="buyerRefuseComment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="buyerRefuseComment" name="comment" rows="3"
+                                      maxlength="500" aria-describedby="buyerRefuseComment-counter"></textarea>
+                            <p class="field__counter" id="buyerRefuseComment-counter">0 / 500</p>
                         </div>
-                    </div>
-                    <div class="field">
-                        <label class="field__label" for="buyerRefuseComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="buyerRefuseComment" name="comment" rows="3"
-                                  maxlength="500" aria-describedby="buyerRefuseComment-counter"></textarea>
-                        <p class="field__counter" id="buyerRefuseComment-counter">0 / 500</p>
-                    </div>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" href="offer.html?state=buyer-sign">Retour</a>
-                        <a class="btn btn--danger" href="offer.html?state=buyer-refused">Refuser l'offre</a>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="offer.html?state=buyer-sign">Retour</a>
+                            <a class="btn btn--danger" href="offer.html?state=buyer-refused">Refuser l'offre</a>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -525,22 +521,18 @@
                 <div class="page-intro">
                     <h1>Approuver cette offre</h1>
                 </div>
-                <form class="form offer-ending__form" novalidate aria-labelledby="owner-approve-title">
-                    <h2 class="mandate-panel__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
-                    <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
-                        n'acceptera plus d'offres.</p>
-                    <p>L'agent de l'acheteur en sera prévenu.</p>
-                    <div class="alert alert--warning">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Décision définitive</p>
-                            <p>Une fois approuvée, l'offre ne pourra plus être refusée.</p>
+                <form class="form offer-ending__form alert alert--warning" novalidate aria-labelledby="owner-approve-title">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
+                        <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible
+                            mais n'acceptera plus d'offres&nbsp;; l'agent de l'acheteur en sera prévenu. Une fois
+                            approuvée, l'offre ne pourra plus être refusée.</p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
+                            <a class="btn btn--primary" href="offer.html?state=owner-approved">Approuver
+                                l'offre</a>
                         </div>
-                    </div>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
-                        <a class="btn btn--primary" href="offer.html?state=owner-approved">Approuver
-                            l'offre</a>
                     </div>
                 </form>
             </div>
@@ -576,36 +568,32 @@
                 <div class="page-intro">
                     <h1>Refuser cette offre</h1>
                 </div>
-                <form class="form offer-ending__form" novalidate aria-labelledby="owner-refuse-title">
-                    <h2 class="mandate-panel__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>L'agent de l'acheteur en sera prévenu.</p>
-                    <div class="alert alert--warning">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
+                <form class="form offer-ending__form alert alert--warning" novalidate aria-labelledby="owner-refuse-title">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                    <div>
+                        <h2 class="alert__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
+                        <p>L'agent de l'acheteur en sera prévenu. L'offre s'arrêtera là.</p>
+                        <fieldset class="choices">
+                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                            <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
+                            <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
+                            <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
+                                indisponible</label>
+                            <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
+                        </fieldset>
+                        <div class="field">
+                            <label class="field__label" for="ownerRefuseComment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="ownerRefuseComment" name="comment" rows="3"
+                                      maxlength="1000" aria-describedby="ownerRefuseComment-hint"></textarea>
+                            <p class="field__hint" id="ownerRefuseComment-hint">Ce qui ne vous convient pas, en une
+                                phrase.</p>
                         </div>
-                    </div>
-                    <fieldset class="choices">
-                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                        <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
-                        <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
-                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
-                            indisponible</label>
-                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                    </fieldset>
-                    <div class="field">
-                        <label class="field__label" for="ownerRefuseComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="ownerRefuseComment" name="comment" rows="3"
-                                  maxlength="1000" aria-describedby="ownerRefuseComment-hint"></textarea>
-                        <p class="field__hint" id="ownerRefuseComment-hint">Ce qui ne vous convient pas, en une
-                            phrase.</p>
-                    </div>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
-                        <a class="btn btn--danger" href="offer.html?state=owner-refused">Confirmer le
-                            refus</a>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="offer.html?state=owner-review">Retour</a>
+                            <a class="btn btn--danger" href="offer.html?state=owner-refused">Confirmer le
+                                refus</a>
+                        </div>
                     </div>
                 </form>
             </div>

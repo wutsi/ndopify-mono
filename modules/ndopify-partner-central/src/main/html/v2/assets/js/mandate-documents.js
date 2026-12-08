@@ -1192,6 +1192,7 @@
         $("[data-document-readonly-text]").textContent = (statusOf(id) === "CLOSED" ? "Mandat fermé" : "Mandat annulé") +
             " : ce document reste consultable, sans modification.";
         $("[data-document-manage]").hidden = readOnly;
+        $("[data-document-delete-section]").hidden = readOnly;
 
         renderReading(id, doc, readOnly);
         renderPages(id, doc, readOnly, self);
@@ -1490,7 +1491,9 @@
         var confirm = $("[data-delete-confirm]");
         var cancel = $("[data-delete-cancel]");
         var form = $("[data-delete-form]");
-        open.href = self + "&delete=1";
+        var buttons = open.closest(".mandate-close__buttons");
+        var lead = $("[data-delete-lead]");
+        open.href = self + "&delete=1#delete-title";
         cancel.href = self;
         $("[data-delete-pages]").textContent = doc.pages.length > 1
             ? "Ses " + doc.pages.length + " pages seront supprimées"
@@ -1498,9 +1501,10 @@
 
         function show(visible) {
             confirm.hidden = !visible;
-            open.hidden = visible;
+            if (buttons) buttons.hidden = visible;
+            if (lead) lead.hidden = visible;
             open.setAttribute("aria-expanded", visible ? "true" : "false");
-            if (visible) $(".alert__title", confirm).focus();
+            if (visible) $("#delete-title").focus();
         }
 
         // Without JS, ?delete=1 is the confirmation page; with it, the same panel in place.

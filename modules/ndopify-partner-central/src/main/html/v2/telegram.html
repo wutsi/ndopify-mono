@@ -95,8 +95,8 @@
                        data-telegram-disconnect>Déconnecter Telegram</a>
                 </div>
 
-                <div id="disconnect-confirm" class="alert alert--warning connect-confirm" hidden
-                     data-telegram-disconnect-confirm>
+                <form id="disconnect-confirm" class="alert alert--warning connect-confirm" method="post"
+                      action="/telegram/disconnect" hidden data-telegram-disconnect-confirm>
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
                         <path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor"
                               stroke-width="1.5" stroke-linejoin="round"/>
@@ -108,14 +108,12 @@
                         <p class="alert__title" tabindex="-1">Déconnecter Telegram&nbsp;?</p>
                         <p>Vos notifications reviendront par e-mail.</p>
                         <!-- Production: POST /telegram/disconnect removes the link; ?connected=1&outcome=disconnected comes back. -->
-                        <form method="post" action="/telegram/disconnect">
-                            <div class="connect-confirm__actions">
-                                <button type="submit" class="btn btn--danger">Déconnecter Telegram</button>
-                                <a class="btn btn--outline" href="telegram.html?connected=1">Annuler</a>
-                            </div>
-                        </form>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" href="telegram.html?connected=1">Annuler</a>
+                            <button type="submit" class="btn btn--danger">Déconnecter Telegram</button>
+                        </div>
                     </div>
-                </div>
+                </form>
             </div>
 
             <div class="alert alert--success" role="status" data-telegram-disconnected hidden>
