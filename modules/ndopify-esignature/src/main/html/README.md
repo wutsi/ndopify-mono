@@ -29,6 +29,10 @@ on by the page), and the buyer and the owner each see only their own view.
   enregistrée.*, *Contactez votre agent si vous souhaitez reprendre l'offre*, no action; it shows no offer header or
   sheet, so no buyer or owner identity, contact or term crosses sides. `buyer-expired` (#515) stays. No new
   component: the deadline is a `review review--reference` row and the state uses the shipped `alert--info`.
+- **#631, the sign and decision forms:** `buyer-sign`, `buyer-sign-sale`, `buyer-sign-error` and
+  `buyer-refuse-error` carry no section head, no « À signer » badge and no read-the-terms sentence;
+  `owner-review` and `owner-review-sale` carry no section head and no « À décider » badge. Each form keeps its
+  accessible name (`aria-label`) and its `--space-4` top gap.
 
 ## Confirmations (#628)
 
