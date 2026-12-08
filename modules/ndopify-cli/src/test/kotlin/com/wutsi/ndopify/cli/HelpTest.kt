@@ -110,4 +110,11 @@ class HelpTest {
             }
         }
     }
+
+    @Test
+    fun `the README and the skill document --help`() {
+        assertTrue(readme.contains("ndopify --help"))
+        assertTrue(readme.contains("ndopify <command> --help"))
+        assertTrue(skill.contains("--help"))
+    }
 }
