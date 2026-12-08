@@ -2942,9 +2942,11 @@ class MandateTemplateTest {
     private fun receivedSummary(
         status: OfferStatus,
         id: Long = 8010,
+        matchId: Long = 9002,
+        buyer: String = "Ariane Tchouta",
         closeReason: com.wutsi.ndopify.offer.dto.OfferCloseReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.UNKNOWN,
-    ) = offerSummary(id = id, listingId = 501, status = status).copy(
-        customerName = "Ariane Tchouta",
+    ) = offerSummary(id = id, matchId = matchId, listingId = 501, status = status).copy(
+        customerName = buyer,
         buyerSignedAt = date("2026-12-10T09:14:00Z"),
         ownerDecision = when (status) {
             OfferStatus.OWNER_APPROVED -> com.wutsi.ndopify.offer.dto.OfferSignatureDecision.SIGNED
@@ -2962,72 +2964,141 @@ class MandateTemplateTest {
     private fun listingMandate() = APPROVED.copy(mandateType = MandateType.LISTING)
 
     @Test
-    fun `a listing mandate shows Offres recues, a search has no Offres section`() {
+    fun `a published listing's card carries its client's offer line, not a thread`() {
         publishedListing()
-        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_OWNER, matchId = 9002))).whenever(offerClient)
+            .searchByListingMandate(201L)
 
         val page = render(listingMandate())
 
-        val section = page.selectFirst("[data-offers-received-section]")!!
-        assertEquals("Offres reçues", section.selectFirst("h2")?.text())
-        assertTrue(
-            section.text().contains(
-                "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne.",
+        assertNull(page.selectFirst("[data-offers-received-section]"))
+        val card = page.selectFirst("#proposal-9002")!!
+        val line = card.selectFirst("[data-proposal-offer] [data-match-offer-line]")!!
+        val head = line.selectFirst("[data-match-offer-head]")!!
+        val facts = line.selectFirst("[data-match-offer-facts]")!!
+        assertEquals("/mandates/201/offers-received/8010", head.selectFirst("[data-match-offer-link]")?.attr("href"))
+        assertEquals("Attente du propriétaire", plain(head.selectFirst("[data-match-offer-tag]")))
+        assertEquals("235K FCFA / mois", plain(facts.selectFirst("[data-match-offer-price]")))
+        assertEquals("· modifiée le 09 déc. 2026", plain(facts.selectFirst("[data-match-offer-date]")))
+        assertNull(head.selectFirst("[data-match-offer-price]"))
+    }
+
+    @Test
+    fun `the card waiting for the agent offers Ouvrir et transmettre once`() {
+        publishedListing()
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT, matchId = 9002))).whenever(offerClient)
+            .searchByListingMandate(201L)
+
+        val page = render(listingMandate())
+
+        val card = page.selectFirst("#proposal-9002")!!
+        val action = card.selectFirst("[data-proposal-offer-send]")!!
+        assertEquals("Ouvrir et transmettre", action.text())
+        assertEquals("/mandates/201/offers-received/8010", action.attr("href"))
+        assertEquals(1, page.select("[data-proposal-offer-send]").size)
+        assertEquals("À faire (1)", page.select(".assignments__group-title").first()?.text())
+    }
+
+    @Test
+    fun `a co-brokered client is named by its offer and keeps its agent card`() {
+        publishedListing()
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_OWNER, matchId = 9003, buyer = "Georges Nkoulou")))
+            .whenever(offerClient).searchByListingMandate(201L)
+
+        val card = render(listingMandate()).selectFirst("#proposal-9003")!!
+
+        assertEquals("Georges Nkoulou", plain(card.selectFirst("[data-proposal-client]")))
+        assertNull(card.selectFirst("[data-proposal-link]"))
+        assertNotNull(card.selectFirst("[data-agent-card]"))
+    }
+
+    @Test
+    fun `an under-offer listing keeps its cards and puts the accepted offer in Sous offre`() {
+        publishedListing()
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER))
+            .whenever(mandateClient).get(201)
+        doReturn(
+            listOf(
+                receivedSummary(OfferStatus.OWNER_APPROVED, matchId = 9002),
+                receivedSummary(OfferStatus.CLOSED_BY_ACCEPTANCE, matchId = 9003, id = 8011),
             ),
-        )
-        assertTrue(
-            plain(section.selectFirst("[data-offers-received-intro]"))!!
-                .contains("Une offre apparaît dès que son acheteur la signe"),
-        )
-        val row = section.selectFirst("[data-offers-received-list] .offer-row")!!
-        assertEquals("/mandates/201/offers-received/8010", row.selectFirst("a[data-received-offer-link]")?.attr("href"))
-        assertEquals("Ariane Tchouta", plain(row.selectFirst("[data-received-offer-buyer]")))
-        assertEquals("À transmettre", plain(row.selectFirst(".status-tag")))
-        assertTrue(plain(row)!!.contains("accord de l'acheteur le"))
-        val next = section.selectFirst("[data-received-next]")!!
-        assertEquals("Ouvrir et transmettre", next.text())
-        assertEquals("/mandates/201/offers-received/8010", next.attr("href"))
+        ).whenever(offerClient).searchByListingMandate(201L)
 
-        assertNull(page.selectFirst("[data-offers-section]"))
+        val page = render(get("/mandates/201"))
+
+        assertEquals("Acceptée", plain(page.selectFirst("#proposal-9002 [data-match-offer-tag]")))
+        assertEquals("Sous offre (1)", page.select(".assignments__group-title").last()?.text())
+        assertEquals("Refusée", plain(page.selectFirst("#proposal-9003 [data-match-offer-tag]")))
     }
 
     @Test
-    fun `an admin reads the received rows without the next action`() {
-        val admin = listingMandate().copy(agentId = 99)
-        doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)
-        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
-        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient).searchByListingMandate(201L)
-
-        val page = render(admin)
-
-        assertNotNull(page.selectFirst("[data-offers-received-list] .offer-row"))
-        assertNull(page.selectFirst("[data-received-next]"))
-        assertNull(page.selectFirst("[data-received-next-panel]"))
-    }
-
-    @Test
-    fun `an unreadable received thread says so without hiding the page`() {
+    fun `an unreadable offers read leaves the cards without lines and says so`() {
         publishedListing()
         doThrow(ResourceAccessException("down")).whenever(offerClient).searchByListingMandate(201L)
 
         val page = render(listingMandate())
 
-        val section = page.selectFirst("[data-offers-received-section]")!!
-        assertTrue(section.text().contains("Les offres de cette annonce sont indisponibles pour le moment."))
-        assertNull(section.selectFirst("[data-offers-received-list]"))
-        assertNotNull(page.selectFirst("[data-mandate-title]"))
+        assertEquals(3, page.select("[data-proposal]").size)
+        assertNull(page.selectFirst("[data-proposal-offer]"))
+        assertTrue(
+            page.selectFirst("[data-proposals-offers-unavailable]")!!.text()
+                .contains("Les offres de cette annonce ne peuvent pas être lues pour le moment."),
+        )
+        assertFalse(page.text().contains("Aucune offre"))
     }
 
     @Test
-    fun `an empty received thread says where to start`() {
-        publishedListing()
+    fun `a closed listing mandate keeps the Offres recues list and no cards`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+                finalPrice = 235000,
+            ),
+        ).whenever(mandateClient).get(201)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient)
+            .searchByListingMandate(201L)
 
-        val page = render(listingMandate())
+        val page = render(get("/mandates/201"))
+
+        assertNull(page.selectFirst("[data-listing-proposals]"))
+        val section = page.selectFirst("[data-offers-received-section]")!!
+        assertEquals("Offres reçues", section.selectFirst("h2")?.text())
+        assertNotNull(section.selectFirst("[data-offers-received-list] .offer-row"))
+        assertNull(page.selectFirst("[data-received-next]"))
+        assertNull(page.selectFirst("[data-received-next-panel]"))
+    }
+
+    @Test
+    fun `an admin reads the cards' offers without Ouvrir et transmettre`() {
+        publishedListing()
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, 99)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT))).whenever(offerClient)
+            .searchByListingMandate(201L)
+
+        val page = render(listingMandate().copy(agentId = 99))
+
+        assertNotNull(page.selectFirst("#proposal-9002 [data-proposal-offer] [data-match-offer-link]"))
+        assertNull(page.selectFirst("[data-proposal-offer-send]"))
+        assertNull(page.selectFirst("[data-offers-received-section]"))
+    }
+
+    @Test
+    fun `a closed listing mandate without offers says it closed without one`() {
+        doReturn(
+            APPROVED.copy(
+                mandateType = MandateType.LISTING,
+                status = MandateStatus.CLOSED,
+                closedAt = date("2026-12-22T10:00:00Z"),
+            ),
+        ).whenever(mandateClient).get(201)
+
+        val page = render(get("/mandates/201"))
 
         val section = page.selectFirst("[data-offers-received-section]")!!
         assertEquals(
-            "Aucune offre à suivre : une offre apparaîtra ici dès que son acheteur la signe, pas quand l'agent de " +
-                "l'acheteur la transmet.",
+            "Aucune offre reçue : ce mandat a été clôturé sans offre.",
             plain(section.selectFirst("[data-offers-received-empty]")),
         )
     }
@@ -3035,7 +3106,7 @@ class MandateTemplateTest {
     @Test
     fun `an under-offer mandate reads Sous offre and names the accepted offer`() {
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
-        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED))).whenever(offerClient).search(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_APPROVED, matchId = 9001))).whenever(offerClient).search(201L)
 
         val page = render(get("/mandates/201"))
 
@@ -3055,7 +3126,7 @@ class MandateTemplateTest {
     fun `a search under offer offers no Faire une offre anywhere`() {
         withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201, status = MatchStatus.ACCEPTED))
         doReturn(APPROVED.copy(status = MandateStatus.UNDER_OFFER)).whenever(mandateClient).get(201)
-        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED))).whenever(offerClient).search(201L)
+        doReturn(listOf(receivedSummary(OfferStatus.OWNER_REFUSED, matchId = 9001))).whenever(offerClient).search(201L)
 
         val page = render(get("/mandates/201"))
 
@@ -3088,6 +3159,7 @@ class MandateTemplateTest {
             listOf(
                 receivedSummary(
                     OfferStatus.OWNER_APPROVED,
+                    matchId = 9001,
                     closeReason = com.wutsi.ndopify.offer.dto.OfferCloseReason.FALL_THROUGH,
                 ).copy(closedAt = date("2026-12-20T10:00:00Z")),
             ),

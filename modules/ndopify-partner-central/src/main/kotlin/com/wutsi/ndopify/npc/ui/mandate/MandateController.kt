@@ -43,6 +43,7 @@ import com.wutsi.ndopify.npc.ui.match.MatchRules
 import com.wutsi.ndopify.npc.ui.match.MatchSectionView
 import com.wutsi.ndopify.npc.ui.match.MatchViews
 import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
+import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferViews
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
 import com.wutsi.ndopify.npc.ui.visit.PendingVisit
@@ -96,8 +97,10 @@ import java.time.ZoneOffset
  * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): "Créer l'annonce", posted to
  * `ListingController`, then where the listing stands and, once published, how many clients it interests (its ACCEPTED
  * matches, a failure leaves the line out), and its *Propositions et visites* ([listingClients]): one card per client,
- * grouped by what the agent does next, the visit they asked for inside that card. The refused clients are only counted
- * by the section's outcomes line. Another agent's client is neither named nor linked.
+ * grouped by what the agent does next, the visit they asked for inside that card and, once the listing received any,
+ * the client's newest offer there too. The refused clients are only counted by the section's outcomes line. Another
+ * agent's client is named only by the buyer of the offer it made, *Client d'un autre agent* without one, and is never
+ * linked.
  *
  * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des biens* ([MatchViews]): its
  * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"). Their
@@ -108,10 +111,12 @@ import java.time.ZoneOffset
  *
  * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
  * search. The offers are one secondary read: failing, the cards render without their offer lines and the section
- * says the offers are unavailable ([MatchSectionView.offersUnavailable]), never "Aucune offre". A LISTING mandate
- * shows the *Offres reçues* it received instead ([ReceivedOfferViews], #516), and an UNDER_OFFER mandate names the
- * accepted offer and its two answer dates; a search parked under offer keeps its *Suivi des biens* — its accepted
- * offer's card under *Sous offre* — but offers no new offer anywhere.
+ * says the offers are unavailable ([MatchSectionView.offersUnavailable]), never "Aucune offre". A LISTING mandate's
+ * received offers sit on its clients' cards instead ([ReceivedOfferViews.byMatch], #596) — a failed read leaves every
+ * card without its offer line and the section says so — and only a CLOSED one keeps the slim *Offres reçues* list
+ * ([ReceivedOfferViews.section], #516). An UNDER_OFFER mandate names the accepted offer and its two answer dates; a
+ * search parked under offer keeps its *Suivi des biens* — its accepted offer's card under *Sous offre* — but offers
+ * no new offer anywhere.
  *
  * Out of scope for now (and not checked by ndopify-server either): that the mandate is the signed-in agent's.
  */
@@ -433,6 +438,16 @@ class MandateController(
         } else {
             null
         }
+        // #596: the received offers by match id, each on its client's card; null on a failed read, so that the section
+        // flags them unavailable instead of showing an empty list.
+        val listingOffers = received?.let {
+            ReceivedOfferViews.byMatch(
+                it,
+                mandate.id,
+                formatter(),
+                mayAct = mandate.agentId != null && mandate.agentId == agent.id,
+            )
+        }
         val acceptedOffer = (offers ?: received)?.firstOrNull { it.status == OfferStatus.OWNER_APPROVED }
         // The co-brokerage matches' offers, in one read: what each listing of another agent is worth. Secondary: a
         // failed read leaves the cards without their block.
@@ -468,7 +483,7 @@ class MandateController(
         model.addAttribute("mandate", view)
         model.addAttribute(
             "receivedOfferSection",
-            if (mandate.mandateType == MandateType.LISTING && mandate.status in RECEIVED_SHOWN) {
+            if (mandate.mandateType == MandateType.LISTING && mandate.status == MandateStatus.CLOSED) {
                 ReceivedOfferViews.section(
                     received,
                     mandate,
@@ -532,7 +547,7 @@ class MandateController(
         model.addAttribute("form", form)
         model.addAttribute("errors", errors)
         model.addAttribute("currency", formatter().currency())
-        val clients = listing?.let { listingClients(agent, it, coBrokerage) }
+        val clients = listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
         val listingStats = clients?.let {
             ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats, received?.size ?: 0)
         }
@@ -893,8 +908,17 @@ class MandateController(
      * without its visit block, and the section says the visits are unavailable. A stale visit is ignored by
      * [ListingViews.clients]. The hosted visits (`GET /v1/visits/co-brokerage?listing-id=`) are attached to their
      * proposal rows by match id, so the page reads them here, once, and never renders the removed block.
+     *
+     * [offers] are the received offers by match id ([ReceivedOfferViews.byMatch], #596): each sits on its client's card
+     * and decides the group whose turn it is. Secondary too: null when the read failed, and the section then says the
+     * offers are unavailable, never "Aucune offre".
      */
-    private fun listingClients(agent: Agent, listing: Listing, coBrokerage: CoBrokerage? = null): ListingClientsView? {
+    private fun listingClients(
+        agent: Agent,
+        listing: Listing,
+        offers: Map<Long, ReceivedOfferCardView>?,
+        coBrokerage: CoBrokerage? = null,
+    ): ListingClientsView? {
         if (listing.status != ListingStatus.PUBLISHED) return null
         val agentId = agent.id
         val candidates = lookup("proposals of listing ${listing.id}") {
@@ -934,6 +958,7 @@ class MandateController(
             "/mandates/${listing.mandateId}#proposals-title",
             hostedVisits = hosted,
             coBrokerage = coBrokerage,
+            offers = offers,
         )
     }
 
