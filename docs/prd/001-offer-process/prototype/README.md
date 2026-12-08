@@ -5,9 +5,9 @@ decision 13 (2026-12-05) applied. Thirteen screens across Partner Central, the e
 plus the final-PDF annex.
 
 - **Open:** `index.html` (hub). It links every screen and every state, and marks the states that belong to story
-  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596**, **#597**, **#600** and
-  **#601** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's, #535's and
-  #543's are the approved baseline.
+  **#550**, **#552**, **#555**, **#556**, **#557**, **#590**, **#591**, **#592**, **#596**, **#597**, **#600**,
+  **#601** and **#629** (the current slices); #514's, #515's, #516's, #517's, #518's, #519's, #520's, #527's, #534's,
+  #535's and #543's are the approved baseline.
 - **State switch:** `?state=<id>` on a screen. All states are pre-rendered in the page; the default state is the real,
   no-JavaScript render. `assets/js/prototype.js` only reveals the chosen state, the matching offer sheet and the
   outcome flash named by `?flash=`, and hides the page's back link on a denied or unknown offer; production renders
@@ -1828,6 +1828,154 @@ section, which is where the mask lives. (4) `short-number` and `land-title` are 
 branches (AC-4, AC-3), not new screens. (5) The page's back link points to the mandate sample the document belongs
 to; production derives it from the document's mandate. (6) The page has no new read, endpoint, DTO or migration.
 
+**This slice — story #629** (the offer page names its parties, always shows the listing and drops the signatures and
+the relayed refusal; PRD-001 §6 *Screens*, §7 *Roles, data & permissions*; approved product decisions of 2026-12-08).
+The #514–#601 prototype is the approved baseline and is not redesigned: `offer-a.html` and `offer-b.html` keep their
+shell, their state panels, their sheet sections and their danger zones, and `mandate-listing.html` keeps its grouped
+cards, its offer lines and its closed lists. The delta:
+
+- **Les parties at the offer level.** A new `offer-sheet` section, headed *Les parties*, opens the sheet directly
+  above *Conditions de l'offre*, on both agent pages, in the order seller, seller's agent, buyer, buyer's agent.
+  Customers show their names with the offer's kind wording — *Propriétaire* / *Locataire* for a rental, *Vendeur* /
+  *Acheteur* for a sale. Each agent is a **plain parties row exactly like the customers'**: the same
+  `.review__item` with a `<dt>` role (« Agent du propriétaire » / « Agent de l'acheteur », the sale's « Agent du
+  vendeur ») and a `<dd>` holding the agent's full name in normal weight, then the shipped light-blue button
+  `<a class="btn btn--secondary btn--compact">WhatsApp</a>` — **no icon**, never a phone number, its `aria-label`
+  naming the agent so repeated buttons stay distinct. **No agent card, no avatar/initials box, no bold name, no card
+  border or inset** — the user rejected the boxed `agent-card agent-card--standalone` treatment at the gate
+  (2026-12-08), then asked for the light-blue button without the icon (same day). **An agent is
+  not shown when it is the signed-in agent**: on A's page the buyer's agent (A) is omitted, on B's page the seller's
+  agent (B) is omitted, and on the own-inventory sheets both agents are omitted so only the two customers show. No
+  party is shown on a state without a sheet (`empty`, `denied`, `unknown`, `unavailable`): those pages carry no offer.
+  The cast is the prototype's synthetic one: seller **Mme Ngo Bassong**, buyer **Sandrine Eboa**, seller's agent
+  **Marlyse Tchana**, buyer's agent **Clarisse Mbarga**; the WhatsApp buttons point at the synthetic `wa.me` samples
+  the listing and mandate pages already use. The plan will change AC-3 from the shared `fragments/agent-card` to this
+  plain parties row with the light-blue WhatsApp button; this note is the record of that change.
+- **The parties leave the terms.** The *Votre client* row (A) and the *Acheteur* row (B) are gone from *Conditions de
+  l'offre*, which now holds only the offer's terms.
+- **The deadline's label.** *Réponse attendue avant le* becomes *Réponse attendue avant* on both pages, in every
+  state that shows it (`with-owner`, `with-owner-own`, `with-owner-sale`, and the relay forms the earlier slices
+  sampled, which this delta removes). The customer page keeps its own label; it is out of this delta.
+- **L'annonce always shows.** On `offer-a.html`, the unreadable-listing state (`draft-listing-unreadable`) keeps the
+  *L'annonce* section and swaps its facts and asks for *L'annonce n'est pas disponible pour le moment.* rather than
+  hiding the section; `prototype.js` toggles the pre-rendered comparison and message, and still does nothing but reveal
+  a state. The `closed-by-acceptance` page, which carries no sheet (the sheet belongs to the accepted offer), gets its
+  own *L'annonce* section: A's competing offer is on listing 3021, read for the closed offer only as a reason, so the
+  section says *L'annonce n'est pas disponible pour cette offre close.*; B's competing offer is on listing 3012, still
+  readable under offer, so B's section shows the listing's facts and asks. The section never disappears. Both
+  closed-by-acceptance pages also render *Les parties* for their own offer, above *L'annonce*: the page holds no sheet
+  for that offer, so the parties sit in a state-level section instead of the sheet's.
+- **Signatures leave the offer pages.** Every `offer-signatures` section is removed from `offer-a.html` and
+  `offer-b.html`; the state panels keep their own dates (the buyer's and owner's approval dates where the panel has
+  them, the refusal date, the declaration date). `offer-customer.html` keeps its signing card and proof, and
+  `offer-pdf.html` keeps both signatures: those two pages are untouched.
+- **The relayed refusal's actions leave.** *Mon client refuse* is gone from A's `with-owner-own` panel and from B's
+  `to-send-own` panel; the #590 danger zone and its reason form are gone from every B state; A's in-panel relay
+  confirmation is gone. The now-dead states `relay-form` and `relay-form-sale` (B) and `relay-form-own` (A), their
+  index rows and the `refused-relay` flash are removed. `refused-own` stays: a refusal relayed before this change
+  reads as relayed in the history (*Vous avez relayé le refus de votre propriétaire le 10 déc. 2026, pour son
+  compte.*), read-only, with only *Faire une nouvelle offre*.
+- **The badges.** *Clôturée* becomes `status-tag--success` (`closed` and `closed-sale` on **both** pages; B's closed
+  offer no longer reads *Acceptée*, which stays the `approved` state's badge). The fallen-through offer's badge reads
+  **« Annulée »** with the new `status-tag--error` (the `--error` status-tag variant). Its panel still heads its alert
+  *Sans suite* and the alert takes `alert--error` (the danger tone); A keeps *Faire une nouvelle offre*. *Déclarer Sans
+  suite* keeps `btn--danger`, and no other state's badge changes. The same tones reach the listing mandate's thread:
+  `mandate-listing.html`'s fall-through offer badge reads *Annulée* (`status-tag--error`) and its closed-offer rows
+  read *Clôturée* (`status-tag--success`); the fall-through state's own title stays *Sans suite*.
+- **The hub.** The hub's intro carries the #629 paragraph and the `#629` marks follow the states they changed: the
+  parties on the default and the open accepted states, the always-shown listing, the two new badge tones, the
+  historical relayed refusal, the listing mandate's fall-through and closed rows, and the removed relay/signature
+  actions; the three relay-form rows are gone.
+
+**#629 states.** `offer-a.html`: `draft` (default; the parties), `draft-listing-unreadable` (the listing unavailable
+inside *L'annonce*), `with-owner` and `with-owner-own` (the renamed deadline, no relay on the own sheet),
+`accepted` and `accepted-sale` (the parties, no signature section), `closed` and `closed-sale` (*Clôturée* in
+`success`), `closed-by-acceptance` (its *Les parties* and *L'annonce*), `sans-suite` (*Annulée* in `error`, the panel's
+*Sans suite* alert in `error`), `refused-own` (the historical relayed refusal, no action), `expired`, `denied`.
+`offer-b.html`: `to-send` (the fallback, no relay), `to-send-own` (the own fallback, no relay), `with-owner`
+(default; the parties, the renamed deadline, no relay), `with-owner-sale`, `approved` (the parties, no signature
+section; the badge stays *Acceptée*), `sans-suite` (*Annulée* in `error`, the warning icon like A's), `closed` and
+`closed-sale` (*Clôturée* in `success`, no signature section), `closed-by-acceptance` (its *Les parties* and
+*L'annonce* with the readable listing), `expired` (no action), `unavailable`, `unknown`. `mandate-listing.html`:
+`fall-through` (the offer badge *Annulée* in `error`; the state title stays *Sans suite*), `closed` and `closed-sale`
+(the closed-offer rows' badge *Clôturée* in `success`).
+Every state is pre-rendered and the switcher only reveals it, so both pages work without JavaScript. The default,
+empty/denied, error (listing unavailable), loading (the existing busy states, unchanged) and the 390/768/1440 px
+renders are covered.
+
+**#629 reuse (DS-1, DS-2).** No new component and no new token. *Les parties* is one `.offer-sheet` section holding
+the shipped `.review.review--reference` list; the customers and the agents are the same `.review__item` rows (a
+`.review__term` role and a `.review__value`), so at 390 px each role sits above its value and from 640 px in the two
+columns. The agent's value is the full name in the list's normal weight, then the shipped light-blue secondary button
+`btn btn--secondary btn--compact` labelled « WhatsApp », no icon, with an `aria-label` naming the agent. The user
+feedback at the gate rejected the boxed `agent-card agent-card--standalone` with its avatar and bold name, then asked
+for this light-blue button without the icon; no `agent-card` class remains on either page. The badge tones are the
+shipped `.status-tag` variants; `.status-tag--error` is the one CSS rule this delta adds, copied verbatim from
+`ndopify-partner-central`'s `document.css` (`--color-error-border`, `--color-error-bg`, `--color-error-fg`), which the
+prototype stylesheet already declares. The alerts are the shipped `alert--error`. The
+removed sections need no CSS change; the `.signature.card` rules stay in `app.css` unused by these two pages, while
+the pages that still render proofs — `offer-customer.html`'s `dl.review.signature` and `offer-pdf.html`'s
+`.pdf-signature` — keep the shipped `.signature-qr`, `.hash` and their tokens. `DESIGN.md` is not edited here: the
+`error` tone on a status badge contradicts the current tone table (*a failure — outcome flashes only*), and the plan
+amends that table from this note (approved decision 2).
+
+**#629 journey and risk (UX-1, UX-2).** The flow is A or B reopens an offer between visits to check who is committed
+and on which property. The audience and voice are the journey maps' field agents on a phone
+(`modules/ndopify-partner-central/ux/journeys/partner-central-journeys.md`): their core fear is being bypassed and
+losing the commission, and the second is handing a document to an unknown platform. The maps cover the contract
+journey, not the offer flow; PRD-001 §6 is the source, and §1 records this. The states the flow implies (UX-2) are
+the default with an offer, the own-inventory one, the accepted and closed offers, the fall-through, the unreadable
+listing, the expired and the denied reads, and the two pages at 390, 768 and 1440 px. The risk points this slice
+answers:
+
+| Risk | Where | Design answer |
+|---|---|---|
+| A cannot tell which customer is which, or who the other agent is | Offer page, every state | *Les parties* names the four roles in one order, the customers in the offer's words, each agent in the standard card with a WhatsApp link. |
+| The signed-in agent sees his own identity as a party | A's and B's pages | The signed-in agent's entry is omitted; on the own-inventory sheet both agents are, so only the two customers show — nobody is shown twice, and the page never pretends A is two people. |
+| An empty or failed read leaks a party | `denied`, `unknown`, `unavailable`, `empty` | Those states render no sheet, so no party appears before an offer is readable. |
+| A closed or unreadable listing loses the property, or the deal's parties | `closed-by-acceptance`, `draft-listing-unreadable` | *L'annonce* always renders — the readable listing is shown, the unreadable one is named unavailable in place, never hidden — and the closed competing offer keeps its *Les parties* above it. |
+| An ended offer misreads its state on the listing thread | `mandate-listing` `fall-through`, `closed`, `closed-sale` | The fall-through offer badge reads *Annulée* (`error`), the closed offer's *Clôturée* (`success`); the state's own title keeps *Sans suite*. |
+| The offer's terms are confused with its parties | *Conditions de l'offre* | The parties have their own section above the terms; the terms keep only price, advance, deposit, term and comment. |
+| A dropped *Signature* section loses the trace | Offer pages | The final PDF keeps both signatures and their evidence; the panels keep their own dates; the customer portal keeps its proof. |
+| An old relayed refusal looks actionable | `refused-own` | The history says it was relayed, for the owner's account, with only *Faire une nouvelle offre*; no relay action exists anywhere. |
+| *Annulée* reads as a failure of the agent rather than the deal | `sans-suite` | The word is the deal's outcome (a status badge in the danger tone, as approved), the panel's *Sans suite* alert states the reversal and the way to re-offer, and the words carry the state, never colour alone. |
+
+**#629 critique (UX-4).** `impeccable detect` ran on `offer-a.html`, `offer-b.html`, `mandate-listing.html`,
+`index.html` and `assets/css/app.css`: only the standing findings — *cramped padding* on `.review__item` (DESIGN.md's
+`md` block padding on the info list, now also inside the parties rows), *overused font* (Montserrat is DESIGN.md's
+body face), *low contrast* on `btn--primary` (white on the brand primary, pre-existing), the monospace `.hash`
+(`design-system-font`) and the hub's *em-dash* advisory (house style); no new finding from this delta.
+`impeccable shot` ran against the cached Playwright Chromium (`IMPECCABLE_BROWSER`): full-page renders of every #629
+state on both offer pages at 390 px, `draft`, `with-owner` and both closed-by-acceptance pages at 768 and 1440 px,
+`mandate-listing` `fall-through`, `closed` and `closed-sale` at 390 px, and the hub at 390 and 1440 px. After the
+user's feedback the parties treatment was re-rendered at the same widths: at 390 px every row — customer and agent —
+puts its role above its value, and the agent's value reads *Marlyse Tchana* (normal weight) then the light-blue
+« WhatsApp » button (no icon) on the same line, the button wrapping under the name only when the column is narrow; no
+card, border, avatar or bold name remains. At 768 px the list becomes two columns and the name and the button share
+the value column; at 1440 px the same column widens. The badge and the alert carry their words; the alert and the
+danger zone stay one column. No
+horizontal scroll and no new overflow path; the pages are pre-rendered, so the no-JavaScript default is
+complete.
+
+**#629 assumptions.** (1) The buyer's agent on B's page is Clarisse Mbarga, the prototype's existing other-agent
+sample; A's own row is never rendered, so A's name does not appear. (2) The sale samples keep their own cast: A's
+sale (OFF-2026-000041) has seller M. Etoundi and buyer Patrice Owona (the sheet's former *Votre client*), B's sale
+(offer 8021) seller M. Etoundi and buyer Georges Nkoulou; the WhatsApp buttons point at the synthetic
+`wa.me/237677123456` (Marlyse), `wa.me/237677123457` (Serge) and `wa.me/237677123458` (Clarisse), no real number.
+(3) `closed-by-acceptance` has no sheet on either page (its offer is not the accepted one), so its *Les parties* is
+a state-level section: A's closed competing offer (OFF-2026-000043, listing 3021) uses the existing synthetic
+*M. Etoundi* as seller and *Serge Kamdem* as his agent, with A's client Sandrine Eboa as locataire and A omitted; B's
+(OFF-2026-000048, listing 3012) uses Mme Ngo Bassong, Georges Nkoulou as locataire and Clarisse Mbarga as the buyer's
+agent, with B omitted. Its *L'annonce* says the listing is unavailable on A (listing 3021 is not read) and shows the
+listing on B (3012 is readable under offer). (4) The state is *Annulée* on the badge and in the hub, while the panel
+keeps its *Sans suite* alert and the action stays *Déclarer Sans suite*; the two words are deliberate, as approved.
+(5) `refused-own` is the historical relayed refusal, and the `refused-relay` flash is removed with the action that
+produced it. (6) The only CSS addition is `.status-tag--error`; no `docs/references/design/` file is edited, the plan
+records the tone-table amendment. (7) `prototype.js` gains one
+reveal pair (comparison content / unavailable sentence); the default render needs no script. (8) The `Signature` sections' removal leaves `.signature.card` in
+`app.css` unused by these two pages; it is kept as the shipped proof component's rules for the pages that still render
+proofs (`offer-customer.html`, `offer-pdf.html`).
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -1936,6 +2084,14 @@ server-rendered locked views. Screen 2 is the accepted match's *Offre* card, on 
 
 **#543** does not add a state ID: it adds the *Signature* section to the signed states of `offer-a.html` and
 `offer-b.html` (the list is in *This slice — story #543* above) and leaves the no-signature states without it.
+
+**#629 supersedes two columns of this table for screens 4 and 6**: `relay-form-own` (A) and `relay-form` /
+`relay-form-sale` (B) are removed with the relay they carried; no state of either page renders a *Signature* section;
+the *Signature* rows above this paragraph are that slice's history. `sans-suite` reads *Annulée* (`status-tag--error`)
+with its panel's *Sans suite* alert in `alert--error`, and `closed` / `closed-sale` read *Clôturée* in
+`status-tag--success` on both pages. Screen 5's `fall-through` offer badge reads *Annulée* (`status-tag--error`) and
+its closed offers list's badges read *Clôturée* (`status-tag--success`). The #629 record below lists the states it
+touches.
 
 **Coverage of the brief's required states.** Default, empty, loading, error, success, partial, denied and the
 interrupted-and-returning state are all present. #514 adds: the match card's three states (accepted with the draft,
@@ -2676,14 +2832,14 @@ prototype decision.
 
 ```
 prototype/
-  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557/#590/#592/#596/#597/#601 marked
+  index.html                    hub: every screen and state, #515/#516/#517/#518/#519/#520/#534/#550/#552/#555/#556/#557/#590/#592/#596/#597/#601/#629 marked
   agent-home.html               screen 11 — Espace agent, Offres section (#555: received and sent live offers, count, empty, unavailable)
   mandate-search.html           screens 1–2 — search mandate, Suivi des correspondances (#557: one grouped section, summary line, visit and offer lines, narrow action wrap; #597: the section renamed in every state; tracking, under-offer, empty, unavailable, visits-unavailable, offers-unavailable; #520: closed, closed-sale, closed-legacy, closed-offer-unavailable)
   offer-form.html               screen 3 — offer form (rental, sale, errors, no documents, edit, edit-sale, changed, conflict, locked-match, locked-mandate, listing-unpublished, listing-under-offer (#556), saving)
-  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #543 Signature section; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b; #592 with-owner/with-owner-own are the normal post-signature states, with-b and with-b-own the fallback chain)
-  mandate-listing.html          screen 5 — listing mandate, Suivi des correspondances (#596: one grouped section, each card with its newest offer, Ouvrir et transmettre in À faire, co-brokered cards, the closed offers list; #597: the section renamed, no content moved; empty, offers-unavailable, visits-unavailable, closed-empty, closed-offers-unavailable; #516: under-offer; #519: fall-through; #520: closed, closed-sale)
+  offer-a.html                  screen 4 — offer page, agent A (draft, delete; #527 danger zone; #515 send, awaiting, refused, expired, withdrawn; #516 with-b, with-owner, own listing, accepted, refused, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite result, confirmation, validation, busy; #520 close-confirm, close-busy, closed and the close flashes; #552 signed fallbacks, with-b and with-b-own, withdraw-form-with-b; #592 with-owner/with-owner-own are the normal post-signature states, with-b and with-b-own the fallback chain; #629 Les parties, the renamed deadline, L'annonce always shown, no Signature section, no relay action, Annulée/Clôturée tones)
+  mandate-listing.html          screen 5 — listing mandate, Suivi des correspondances (#596: one grouped section, each card with its newest offer, Ouvrir et transmettre in À faire, co-brokered cards, the closed offers list; #597: the section renamed, no content moved; empty, offers-unavailable, visits-unavailable, closed-empty, closed-offers-unavailable; #516: under-offer; #519: fall-through; #520: closed, closed-sale; #629: the fall-through offer badge Annulée, the closed offers' Clôturée)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
-  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #543 Signature section; #520: closed, closed-sale; #552: to-send-own; #590: the refusal danger zone in every relayable state; #592: with-owner default, to-send fallback, denied, unknown, unavailable)
+  offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #520: closed, closed-sale; #552: to-send-own; #590: the refusal danger zone in every relayable state; #592: with-owner default, to-send fallback, denied, unknown, unavailable; #629 Les parties, the renamed deadline, L'annonce always shown, no Signature section, no relay action, Annulée/Clôturée tones)
   offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view; #599: the sign step's signature card, on the page — the buyer sections are not a card)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
@@ -2691,8 +2847,8 @@ prototype/
   mandate-document.html         screen 13 — a mandate document's page (#601: the header and Données lues; the identity Numéro always masked; cni, passport, extracting, uploaded, failed, expired, no-fields, short-number, land-title, closed)
   offer-pdf.html                annex — final PDF
   README.md                     this note
-  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query + #596 co-brokerage line + #599 signature card and the buyer sections' top gap + #601 document head and reading
-  assets/js/prototype.js        state switcher (review only; default works without it; hides the back link on a denied/unknown state)
+  assets/css/app.css            DESIGN.md tokens + the reused components + the match-card layout + #534 cards and lines + #543 Signature section/block + #555 home count/offers + #556 listing page + #557 visit line and 640 px offer-action container query + #596 co-brokerage line + #599 signature card and the buyer sections' top gap + #601 document head and reading + #629 status-tag--error
+  assets/js/prototype.js        state switcher (review only; default works without it; hides the back link on a denied/unknown state; #629 swaps L'annonce's comparison for its unavailable sentence)
   assets/js/offer-sign.js       #515 enhancement: Signer l'offre waits for the consent box (esignature.js in production)
   assets/images/                local logo, photo and QR-code placeholders (SVG)
 ```

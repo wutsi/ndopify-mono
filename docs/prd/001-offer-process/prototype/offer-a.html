@@ -19,13 +19,13 @@
     match's card (match 9008, listing 3012), saved, then edited or deleted here. Its property is fixed: changing it
     means deleting the draft and making another offer from the accepted match. The sheet shows the terms and the
     document figures. Story #515 adds the send (Envoyer au client, its in-panel confirmation and its refusals), the
-    buyer's answer as A sees it (signed with the signature's QR code, refused, expired) and the withdrawal.
+    buyer's answer as A sees it (signed, refused, expired) and the withdrawal.
     States: draft (default), draft-sale, draft-delete, draft-delete-sale (#514);
     send-confirm, send-confirm-sale, send-unpublished, send-match, send-mandate, awaiting-buyer, withdraw-form,
     withdraw-form-signed, buyer-declined, buyer-expired, withdrawn (#515; flashes sent, already-sent,
     send-changed, withdrawn);
-    with-b, with-b-own, with-owner, with-owner-own, relay-form-own, refused-own,
-    accepted, accepted-sale, refused, closed-by-acceptance (#516);
+    with-b, with-b-own, with-owner, with-owner-own, refused-own,
+    accepted, accepted-sale, refused, closed-by-acceptance (#516; relay-form-own removed by #629);
     #592: the buyer's signature transmits the offer to the owner, so A lands on with-owner (or with-owner-own on his
     own listing); neither offers a withdrawal. signed is the only remaining buyer-signed state: the fallback when a
     handoff check failed, in four reasons — signed (search mandate no longer active), signed-listing,
@@ -33,7 +33,7 @@
     Signée par votre client, keeping Envoyer à l'agent du bien and Retirer l'offre. with-b and with-b-own are the
     fallback chain only (A has sent the offer on to B, or to himself as the listing's agent), withdrawable
     (withdraw-form-with-b, withdraw-form-own).
-    with-owner, with-owner-own, relay-form-own and expired (#518: the owner's seven-day deadline, a date only; the
+    with-owner, with-owner-own and expired (#518: the owner's seven-day deadline, a date only; the
     expired state keeps the owner's sentence, the deadline and Faire une nouvelle offre), sans-suite, sans-suite-form,
     sans-suite-form-sale, sans-suite-form-error, sans-suite-form-too-long, sans-suite-busy, sans-suite-busy-sale
     (#519), empty, denied (later stories); close-confirm, close-confirm-sale,
@@ -48,20 +48,25 @@
     l'offre", headed by the action's name, one sentence, then the btn--danger link; its step 2 opens in the same
     section, the heading kept, and the link's anchor points at that heading (?state=draft-delete#delete-title here,
     ?delete=1#delete-title in production). Clôturer, the normal end, shares the accepted offer's zone ("Fin de l'offre") as btn--outline beside Déclarer
-    Sans suite (DESIGN.md e744ae42, Other final actions); its confirmation opens there too. Exceptions, kept
-    in the panel, still btn--danger and two steps: "Mon client refuse" on your own listing (the owner's answer is the
-    decision the page exists for). "Retirer l'offre" is in the danger zone while the offer is AWAITING_BUYER,
-    BUYER_SIGNED or WITH_AGENT (awaiting-buyer, signed*, with-b, with-b-own); it is gone from with-owner and later:
-    the page doesn't exist for the withdrawal decision. A state with no such action has no danger zone.
-    #543: the buyer's (and, once #516 ships, the owner's) signature proof leaves the state panel for a Signature
-    section after the offer sheet and before the danger zone; the panels keep only their own sentence, actions and
-    own dates.
+    Sans suite (DESIGN.md e744ae42, Other final actions); its confirmation opens there too. Since #629 no relay
+    action remains anywhere on this page: a refusal relayed before the change keeps its historical state
+    (refused-own), with no way to declare another. "Retirer l'offre" is in the danger zone while the offer is
+    AWAITING_BUYER, BUYER_SIGNED or WITH_AGENT (awaiting-buyer, signed*, with-b, with-b-own); it is gone from
+    with-owner and later: the page doesn't exist for the withdrawal decision. A state with no such action has no
+    danger zone.
+    #629: "Les parties" opens the sheet, above "Conditions de l'offre": the seller, the seller's agent, the buyer and
+    the buyer's agent, in that order (propriétaire / locataire for a rental, vendeur / acheteur for a sale). Each
+    agent is a plain parties row — role, full name in normal weight, the shipped light-blue
+    `btn btn--secondary btn--compact` « WhatsApp » button (no icon, no phone number) — never an agent
+    card; the signed-in agent (A, the buyer's agent) is omitted. The parties
+    leave "Conditions de l'offre", which keeps only the offer's terms. Every "Signature" section is removed (#629):
+    the state panels keep their own dates, and the final PDF keeps the proofs.
     #591: three full sections, Conditions de l'offre → Documents → L'annonce. L'annonce shows the property's key
     facts and the listing's asking figures (price, advance, caution, lease term), each named as the listing's ask,
-    with one link to the listing ("Voir l'annonce", never a second "annonce n°" reference). L'annonce is left out
-    when the listing can't be read (draft-listing-unreadable) and the offer line then keeps only the listing number;
-    a listing that is merely unpublished or closed is still read, so its states keep the comparison. An offer with
-    no documents replaces its list with "Aucun document transmis." (draft-no-documents).
+    with one link to the listing ("Voir l'annonce", never a second "annonce n°" reference). #629: the section always
+    renders; when the listing can't be read (draft-listing-unreadable) it says the listing is unavailable instead of
+    disappearing, and a listing that is merely unpublished or closed is still read. An offer with no documents
+    replaces its list with "Aucun document transmis." (draft-no-documents).
 -->
 <body data-page="offer-a">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -189,13 +194,6 @@
                 </div>
             </div>
 
-            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="refused-relay" hidden>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div>
-                    <p>Refus du propriétaire enregistré.</p>
-                </div>
-            </div>
-
             <div data-screen-state="draft" data-default data-title="Offre n° OFF-2026-000042, brouillon — Ndopify Partner Central" data-state-label="Brouillon">
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
@@ -222,7 +220,8 @@
             </div>
 
             <!-- #591: the listing read failed (secondary read) — the offer line keeps only the listing number,
-                 Conditions and Documents still render, and prototype.js hides the L'annonce section. -->
+                 Conditions and Documents still render, and the L'annonce section stays, saying the listing is
+                 unavailable (#629). -->
             <div data-screen-state="draft-listing-unreadable" data-listing-unreadable data-title="Offre n° OFF-2026-000042, brouillon — annonce illisible — Ndopify Partner Central" data-state-label="Brouillon — lecture de l'annonce en échec" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
@@ -688,7 +687,7 @@
                             <dd class="review__value">11 déc. 2026</dd>
                         </div>
                         <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dt class="review__term">Réponse attendue avant</dt>
                             <dd class="review__value">18 déc. 2026</dd>
                         </div>
                     </dl>
@@ -709,73 +708,13 @@
                 <section class="mandate-panel" aria-labelledby="own-owner-title">
                     <h2 class="mandate-panel__title" id="own-owner-title">Chez votre propriétaire</h2>
                     <p>La réponse de votre propriétaire est attendue.</p>
-                    <div class="mandate-panel__actions">
-                        <a class="btn btn--danger" href="offer-a.html?state=relay-form-own#relay-own-title">Mon client refuse</a>
-                    </div>
                     <dl class="review review--reference signature-list">
                         <div class="review__item">
                             <dt class="review__term">Transmise au propriétaire</dt>
                             <dd class="review__value">10 déc. 2026</dd>
                         </div>
                         <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
-                            <dd class="review__value">17 déc. 2026</dd>
-                        </div>
-                    </dl>
-                </section>
-            </div>
-
-            <div data-screen-state="relay-form-own" data-deal="own" data-title="Mon client refuse — Offre n° OFF-2026-000045 — Ndopify Partner Central" data-state-label="Refus relayé — votre annonce" hidden>
-                <div class="offer-head">
-                    <h1>Offre n° OFF-2026-000045</h1>
-                    <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--info">Chez le propriétaire</span>
-                </div>
-                <p class="offer-meta">Studio · Bonapriso, Douala ·
-                    <a href="listing-public.html?state=published">annonce n° 4025</a> · votre annonce</p>
-
-                <section class="mandate-panel" aria-labelledby="relay-own-panel-title">
-                    <h2 class="mandate-panel__title" id="relay-own-panel-title">Chez votre propriétaire</h2>
-                    <p>La réponse de votre propriétaire est attendue.</p>
-                    <!-- The confirmation, in the panel in place of its action (the decision this page exists for). -->
-                    <form class="form offer-ending__form" novalidate aria-labelledby="relay-own-title">
-                        <h3 class="mandate-panel__title" id="relay-own-title">Mon client refuse</h3>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte.</p>
-                        <div class="alert alert--warning">
-                            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                            <div>
-                                <p class="alert__title">Sans retour possible</p>
-                                <p>L'offre s'arrêtera là.</p>
-                            </div>
-                        </div>
-                        <fieldset class="choices">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
-                            <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
-                            <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
-                                indisponible</label>
-                            <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="relayOwnComment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="relayOwnComment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="relayOwnComment-hint"></textarea>
-                            <p class="field__hint" id="relayOwnComment-hint">Ce que votre propriétaire vous a dit, en une
-                                phrase.</p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline" href="offer-a.html?state=with-owner-own">Retour</a>
-                            <a class="btn btn--danger" href="offer-a.html?state=refused-own&amp;flash=refused-relay">Déclarer le refus</a>
-                        </div>
-                    </form>
-                    <dl class="review review--reference signature-list">
-                        <div class="review__item">
-                            <dt class="review__term">Transmise au propriétaire</dt>
-                            <dd class="review__value">10 déc. 2026</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dt class="review__term">Réponse attendue avant</dt>
                             <dd class="review__value">17 déc. 2026</dd>
                         </div>
                     </dl>
@@ -960,15 +899,15 @@
                 </div>
             </div>
 
-            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, sans suite — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
+            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, annulée — Ndopify Partner Central" data-state-label="Annulée — #629" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--warning">Sans suite</span>
+                    <span class="status-tag status-tag--error">Annulée</span>
                 </div>
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a></p>
 
-                <div class="alert alert--warning">
+                <div class="alert alert--error">
                     <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Sans suite</h2>
@@ -1093,7 +1032,7 @@
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--neutral">Clôturée</span>
+                    <span class="status-tag status-tag--success">Clôturée</span>
                 </div>
                 <p class="offer-meta">Appartement meublé 2 chambres · Bonapriso, Douala · <a href="listing-public.html?state=closed">annonce n° 3012</a></p>
 
@@ -1156,7 +1095,7 @@
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000041</h1>
                     <span class="status-tag status-tag--type">Vente</span>
-                    <span class="status-tag status-tag--neutral">Clôturée</span>
+                    <span class="status-tag status-tag--success">Clôturée</span>
                 </div>
                 <p class="offer-meta">Villa 4 chambres · Bonapriso, Douala · <a href="listing-public.html?state=closed-sale">annonce n° 601</a></p>
 
@@ -1429,17 +1368,40 @@
                 </div>
             </div>
 
-            <!-- The three sections both customers read. One wrapper per deal; the script shows the wrapper the
-                 selected state uses. Conditions → Documents → L'annonce. #591: L'annonce is data-comparison, so
-                 prototype.js leaves it out when the listing can't be read; Conditions and Documents stay. -->
+            <!-- The sections both customers read. One wrapper per deal; the script shows the wrapper the
+                 selected state uses: Les parties → Conditions → Documents → L'annonce. #629: L'annonce always
+                 renders; when the listing can't be read, prototype.js swaps its content for the unavailable
+                 sentence, and Conditions and Documents stay. -->
+            <!-- #629: Les parties opens every sheet, above the offer's terms: the seller, the seller's agent, the
+                 buyer, the buyer's agent — in that order, minus the signed-in agent. Rental wording is
+                 propriétaire / locataire, sale wording vendeur / acheteur. Each agent is a plain list row like the
+                 customers: the role, the full name in normal weight, then the shipped
+                 `btn btn--secondary btn--compact` « WhatsApp » button (light blue, no icon, no phone number) — no
+                 agent card, no avatar and no bold. -->
             <div data-sheet="rental">
+                <section class="offer-sheet" aria-labelledby="parties-rental">
+                    <h2 id="parties-rental">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Mme Ngo Bassong</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent du propriétaire</dt>
+                            <dd class="review__value">Marlyse Tchana
+                                <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123456" target="_blank" rel="noopener"
+                                   aria-label="WhatsApp — Marlyse Tchana">WhatsApp</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                    </dl>
+                </section>
                 <section class="offer-sheet" aria-labelledby="terms-rental">
                     <h2 id="terms-rental">Conditions de l'offre</h2>
                     <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Votre client</dt>
-                            <dd class="review__value">Sandrine Eboa</dd>
-                        </div>
                         <div class="review__item">
                             <dt class="review__term">Loyer mensuel</dt>
                             <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
@@ -1473,9 +1435,10 @@
                     </ul>
                     <p class="field__hint" data-documents-empty hidden>Aucun document transmis.</p>
                 </section>
-                <section class="offer-sheet" aria-labelledby="listing-rental" data-comparison>
+                <section class="offer-sheet" aria-labelledby="listing-rental">
                     <h2 id="listing-rental">L'annonce</h2>
-                    <div class="offer-comparison">
+                    <p class="field__hint" data-comparison-unavailable hidden>L'annonce n'est pas disponible pour le moment.</p>
+                    <div class="offer-comparison" data-comparison-content>
                         <ul class="listing-facts">
                             <li>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
@@ -1522,13 +1485,29 @@
             </div>
 
             <div data-sheet="sale" hidden>
+                <section class="offer-sheet" aria-labelledby="parties-sale">
+                    <h2 id="parties-sale">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Vendeur</dt>
+                            <dd class="review__value">M. Etoundi</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent du vendeur</dt>
+                            <dd class="review__value">Marlyse Tchana
+                                <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123456" target="_blank" rel="noopener"
+                                   aria-label="WhatsApp — Marlyse Tchana">WhatsApp</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Acheteur</dt>
+                            <dd class="review__value">Patrice Owona</dd>
+                        </div>
+                    </dl>
+                </section>
                 <section class="offer-sheet" aria-labelledby="terms-sale">
                     <h2 id="terms-sale">Conditions de l'offre</h2>
                     <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Votre client</dt>
-                            <dd class="review__value">Patrice Owona</dd>
-                        </div>
                         <div class="review__item">
                             <dt class="review__term">Prix</dt>
                             <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
@@ -1554,9 +1533,10 @@
                     </ul>
                     <p class="field__hint" data-documents-empty hidden>Aucun document transmis.</p>
                 </section>
-                <section class="offer-sheet" aria-labelledby="listing-sale" data-comparison>
+                <section class="offer-sheet" aria-labelledby="listing-sale">
                     <h2 id="listing-sale">L'annonce</h2>
-                    <div class="offer-comparison">
+                    <p class="field__hint" data-comparison-unavailable hidden>L'annonce n'est pas disponible pour le moment.</p>
+                    <div class="offer-comparison" data-comparison-content>
                         <ul class="listing-facts">
                             <li>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
@@ -1587,13 +1567,22 @@
             </div>
 
             <div data-sheet="own" hidden>
+                <section class="offer-sheet" aria-labelledby="parties-own">
+                    <h2 id="parties-own">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Mme Ngo Bassong</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                    </dl>
+                </section>
                 <section class="offer-sheet" aria-labelledby="terms-own">
                     <h2 id="terms-own">Conditions de l'offre</h2>
                     <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Votre client</dt>
-                            <dd class="review__value">Sandrine Eboa</dd>
-                        </div>
                         <div class="review__item">
                             <dt class="review__term">Loyer mensuel</dt>
                             <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
@@ -1625,9 +1614,10 @@
                     </ul>
                     <p class="field__hint" data-documents-empty hidden>Aucun document transmis.</p>
                 </section>
-                <section class="offer-sheet" aria-labelledby="listing-own" data-comparison>
+                <section class="offer-sheet" aria-labelledby="listing-own">
                     <h2 id="listing-own">L'annonce</h2>
-                    <div class="offer-comparison">
+                    <p class="field__hint" data-comparison-unavailable hidden>L'annonce n'est pas disponible pour le moment.</p>
+                    <div class="offer-comparison" data-comparison-content>
                         <ul class="listing-facts">
                             <li>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
@@ -1673,714 +1663,34 @@
                 </section>
             </div>
 
-            <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions and
-                 before the danger zone. One .signature card per signer, the shipped .signature-qr block inside; the
-                 state switcher shows the section of the chosen state. The owner's sample is #516's. -->
-            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-listing-title" data-screen-bar="signed-listing" hidden>
-                <h2 id="signatures-signed-listing-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
+            <!-- #629: a competing offer closed by the acceptance keeps its "Les parties" and "L'annonce" sections, as
+                 every readable offer does. The page holds no sheet for this offer: the parties are the closed offer's
+                 own (seller M. Etoundi, his agent Serge Kamdem, the buyer; A, the buyer's agent, is omitted), and the
+                 listing (3021) is not the accepted offer's, so "L'annonce" says the listing is unavailable rather than
+                 showing another offer's comparison. -->
+            <section class="offer-sheet" aria-labelledby="parties-closed-title" data-screen-bar="closed-by-acceptance" hidden>
+                <h2 id="parties-closed-title">Les parties</h2>
+                <dl class="review review--reference">
+                    <div class="review__item">
+                        <dt class="review__term">Propriétaire</dt>
+                        <dd class="review__value">M. Etoundi</dd>
                     </div>
-                </article>
+                    <div class="review__item">
+                        <dt class="review__term">Agent du propriétaire</dt>
+                        <dd class="review__value">Serge Kamdem
+                            <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123457" target="_blank" rel="noopener"
+                               aria-label="WhatsApp — Serge Kamdem">WhatsApp</a>
+                        </dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Locataire</dt>
+                        <dd class="review__value">Sandrine Eboa</dd>
+                    </div>
+                </dl>
             </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-title" data-screen-bar="signed" hidden>
-                <h2 id="signatures-signed-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-unpublished-title" data-screen-bar="signed-unpublished" hidden>
-                <h2 id="signatures-signed-unpublished-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-signed-generic-title" data-screen-bar="signed-generic" hidden>
-                <h2 id="signatures-signed-generic-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-b-own-title" data-screen-bar="with-b-own" hidden>
-                <h2 id="signatures-with-b-own-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-b-title" data-screen-bar="with-b" hidden>
-                <h2 id="signatures-with-b-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-owner-title" data-screen-bar="with-owner" hidden>
-                <h2 id="signatures-with-owner-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-owner-own-title" data-screen-bar="with-owner-own" hidden>
-                <h2 id="signatures-with-owner-own-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-relay-form-own-title" data-screen-bar="relay-form-own" hidden>
-                <h2 id="signatures-relay-form-own-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-refused-own-title" data-screen-bar="refused-own" hidden>
-                <h2 id="signatures-refused-own-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-accepted-title" data-screen-bar="accepted" hidden>
-                <h2 id="signatures-accepted-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-refused-title" data-screen-bar="refused" hidden>
-                <h2 id="signatures-refused-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-expired-title" data-screen-bar="expired" hidden>
-                <h2 id="signatures-expired-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-accepted-sale-title" data-screen-bar="accepted-sale" hidden>
-                <h2 id="signatures-accepted-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Patrice Owona</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le vendeur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-close-confirm-title" data-screen-bar="close-confirm" hidden>
-                <h2 id="signatures-close-confirm-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-close-confirm-sale-title" data-screen-bar="close-confirm-sale" hidden>
-                <h2 id="signatures-close-confirm-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Patrice Owona</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le vendeur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-close-busy-title" data-screen-bar="close-busy" hidden>
-                <h2 id="signatures-close-busy-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-close-busy-sale-title" data-screen-bar="close-busy-sale" hidden>
-                <h2 id="signatures-close-busy-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Patrice Owona</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le vendeur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-title" data-screen-bar="sans-suite-form" hidden>
-                <h2 id="signatures-sans-suite-form-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-sale-title" data-screen-bar="sans-suite-form-sale" hidden>
-                <h2 id="signatures-sans-suite-form-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Patrice Owona</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le vendeur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <!-- #519: the confirmation's validation and busy states keep the two signatures; the offer still carries
-                 them, and the reader checks the same proof while the server re-renders. -->
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-error-title" data-screen-bar="sans-suite-form-error" hidden>
-                <h2 id="signatures-sans-suite-form-error-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-form-too-long-title" data-screen-bar="sans-suite-form-too-long" hidden>
-                <h2 id="signatures-sans-suite-form-too-long-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-busy-title" data-screen-bar="sans-suite-busy" hidden>
-                <h2 id="signatures-sans-suite-busy-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-busy-sale-title" data-screen-bar="sans-suite-busy-sale" hidden>
-                <h2 id="signatures-sans-suite-busy-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Patrice Owona</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le vendeur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-withdraw-form-signed-title" data-screen-bar="withdraw-form-signed" hidden>
-                <h2 id="signatures-withdraw-form-signed-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-withdraw-form-with-b-title" data-screen-bar="withdraw-form-with-b" hidden>
-                <h2 id="signatures-withdraw-form-with-b-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-withdraw-form-own-title" data-screen-bar="withdraw-form-own" hidden>
-                <h2 id="signatures-withdraw-form-own-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-title" data-screen-bar="sans-suite" hidden>
-                <h2 id="signatures-sans-suite-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-closed-title" data-screen-bar="closed" hidden>
-                <h2 id="signatures-closed-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-closed-sale-title" data-screen-bar="closed-sale" hidden>
-                <h2 id="signatures-closed-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre client</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de Patrice Owona (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Patrice Owona</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">b41d8e6a2c7f9035d1e4b8a6c2f75e9d3a0b6c8e4f1d7a2c9b5e3f0d8a6c4e71</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Le vendeur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du vendeur M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
+            <section class="offer-sheet" aria-labelledby="listing-closed-title" data-screen-bar="closed-by-acceptance" hidden>
+                <h2 id="listing-closed-title">L'annonce</h2>
+                <p class="field__hint">L'annonce n'est pas disponible pour cette offre close.</p>
             </section>
 
             <!--

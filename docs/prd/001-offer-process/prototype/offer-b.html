@@ -16,25 +16,24 @@
 </head>
 <!--
     Screen 6 — the offer page, agent B (PRD-001 §6). #592: the buyer's signature transmits the offer to the owner, so
-    B's normal state is with-owner — he follows the owner's answer, and the danger zone lets him relay a refusal; he has
-    no Transmettre. The fallback is to-send: when a handoff check failed, the offer stayed BUYER_SIGNED, A sent it on,
-    and B transmits it once, with no owner deadline before that. to-send-own is the same fallback on A's own listing.
-    The buyer's name and the announced documents are shown; no contact detail, no identity document.
-    States: with-owner (default), with-owner-sale, approved, refused, closed-by-acceptance, expired (#518), relay-form,
-    relay-form-sale, forward-error, sans-suite (#519), closed, closed-sale (#520), to-send, to-send-own, to-send-sale
-    (fallback); denied (a BUYER_SIGNED offer A has not sent yet, the server's 403), unknown and unavailable (the failed
-    reads). #518 adds the owner's seven-day deadline to the open owner states and the expired one; the fallback to-send
-    has no owner deadline. A competing offer closed by the acceptance shows its reason and no action; no PDF promise.
-    #590 (supersedes the #527 exception for B's page): in every state where B may relay (to-send, forward-error,
-    with-owner, expired and their sale variants), "Mon client refuse" appears once, as the page's last section, the
-    danger zone, after the Signature section (DESIGN.md, Danger zone (placement)): a heading naming the action, one
-    sentence on what it ends and that it cannot be undone, and one btn--danger link that opens the reason form in that
-    same section under the kept heading. #592 keeps #590's zones unchanged; its default is now with-owner, so that
-    state's zone is the one shown first. The state panel keeps only its own sentence and "Transmettre au propriétaire";
-    the "Chez votre propriétaire" and "Délai dépassé" alerts keep no action. A's own-listing relay (offer-a.html) keeps
-    the #527 in-panel exception, as does B's to-send-own (#590 left it out of scope).
-    #543: the buyer's (and, on the owner's approval, the owner's) signature proof is a Signature section after the
-    offer sheet, before the danger zone.
+    B's normal state is with-owner — he follows the owner's answer; he has no Transmettre. The fallback is to-send:
+    when a handoff check failed, the offer stayed BUYER_SIGNED, A sent it on, and B transmits it once, with no owner
+    deadline before that. to-send-own is the same fallback on A's own listing. The buyer's name and the announced
+    documents are shown; no contact detail, no identity document.
+    States: with-owner (default), with-owner-sale, approved, refused, closed-by-acceptance, expired (#518),
+    forward-error, sans-suite (#519), closed, closed-sale (#520), to-send, to-send-own, to-send-sale (fallback);
+    denied (a BUYER_SIGNED offer A has not sent yet, the server's 403), unknown and unavailable (the failed reads).
+    #518 adds the owner's seven-day deadline to the open owner states and the expired one; the fallback to-send has no
+    owner deadline. A competing offer closed by the acceptance shows its reason and no action; no PDF promise.
+    #629 removes relay-form and relay-form-sale with the relay they carried (owner's refusal and its reason form) and
+    every "Signature" section; a refusal relayed before the change only survives in the history.
+    #629: "Les parties" opens the sheet, above "Conditions de l'offre": the seller, the seller's agent, the buyer
+    and the buyer's agent, in that order (propriétaire / locataire for a rental, vendeur / acheteur for a sale).
+    Each agent is a plain parties row — role, full name in normal weight, the shipped light-blue
+    `btn btn--secondary btn--compact` « WhatsApp » button (no icon, no phone number) — never an
+    agent card; the signed-in agent (B, the seller's agent) is omitted. The parties leave "Conditions de l'offre",
+    which keeps only the offer's terms. "L'annonce" stays in the closed-by-acceptance state, where the listing is
+    readable.
 -->
 <body data-page="offer-b">
     <a class="skip-link" href="#main">Aller au contenu</a>
@@ -62,15 +61,9 @@
                 </div>
             </div>
 
-            <div class="alert alert--success alert--flash" role="status" tabindex="-1" data-flash="refused-relay" hidden>
-                <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <div>
-                    <p>Refus transmis à l'agent de l'acheteur.</p>
-                </div>
-            </div>
-
             <!-- #592: the fallback. A handoff check failed, so the signature left the offer BUYER_SIGNED; A sent it on and
-                 B transmits it once. No owner deadline before the transmission. #590's refusal danger zone is unchanged. -->
+                 B transmits it once. No owner deadline before the transmission; since #629 the page carries no relay
+                 action. -->
             <div data-screen-state="to-send" data-title="Offre n° OFF-2026-000042, à transmettre — Ndopify Partner Central" data-state-label="À transmettre — repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
@@ -95,8 +88,8 @@
             </div>
 
             <!-- #552/#592: own inventory. A is also the listing's agent and opens this received offer from A's with-b-own
-                 page; only a failed automatic handoff brings the offer here. The transmission step is the same as B's.
-                 The in-panel refusal stays the #527 exception here (#590 is B's page only, and leaves this one out). -->
+                 page; only a failed automatic handoff brings the offer here. The transmission step is the same as B's;
+                 #629 removes the in-panel refusal, so the panel keeps only the transmission. -->
             <div data-screen-state="to-send-own" data-deal="own" data-title="Offre n° OFF-2026-000045, à transmettre, votre annonce — Ndopify Partner Central" data-state-label="À transmettre — votre annonce, repli — #592" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000045</h1>
@@ -113,7 +106,6 @@
                     <div class="mandate-panel__actions">
                         <a class="btn btn--primary" href="offer-a.html?state=with-owner-own&amp;flash=forwarded">Transmettre au
                             propriétaire</a>
-                        <a class="btn btn--danger" href="offer-a.html?state=relay-form-own#relay-own-title">Mon client refuse</a>
                     </div>
                 </section>
 
@@ -139,7 +131,7 @@
                             <dd class="review__value">11 déc. 2026</dd>
                         </div>
                         <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dt class="review__term">Réponse attendue avant</dt>
                             <dd class="review__value">18 déc. 2026</dd>
                         </div>
                     </dl>
@@ -169,17 +161,18 @@
                 </div>
             </div>
 
-            <!-- #519: the deal fell through. The offer keeps its accepted terms and both signatures; B has no action. -->
-            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, sans suite — Ndopify Partner Central" data-state-label="Sans suite — #519" hidden>
+            <!-- #519: the deal fell through. The offer keeps its accepted terms; #629 reads its state "Annulée" in
+                 the danger tone, keeps the panel's "Sans suite" sentence, and gives B no action. -->
+            <div data-screen-state="sans-suite" data-title="Offre n° OFF-2026-000042, annulée — Ndopify Partner Central" data-state-label="Annulée — #629" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--neutral">Sans suite</span>
+                    <span class="status-tag status-tag--error">Annulée</span>
                 </div>
                 <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a> · acheteur : Sandrine Eboa</p>
 
-                <div class="alert alert--info">
-                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                <div class="alert alert--error">
+                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
                     <div>
                         <h2 class="alert__title">Sans suite</h2>
                         <p>L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et
@@ -205,11 +198,11 @@
 
             <!-- #520: the deal is closed. The offer stays OWNER_APPROVED (Acceptée); the mandates and the listing carry
                  the close, so this state says the deal is over and takes no action. -->
-            <div data-screen-state="closed" data-title="Location conclue — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Location conclue — #520" hidden>
+            <div data-screen-state="closed" data-title="Location conclue — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Clôturée" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
                     <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--success">Acceptée</span>
+                    <span class="status-tag status-tag--success">Clôturée</span>
                 </div>
                 <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=closed">annonce n° 3012</a> · acheteur : Sandrine Eboa</p>
 
@@ -333,30 +326,6 @@
                 </div>
             </div>
 
-            <div data-screen-state="relay-form" data-title="Mon client refuse — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Refus relayé — formulaire" hidden>
-                <div class="offer-head">
-                    <h1>Offre n° OFF-2026-000042</h1>
-                    <span class="status-tag status-tag--type">Location</span>
-                    <span class="status-tag status-tag--info">Chez le propriétaire</span>
-                </div>
-                <p class="offer-meta">Appartement · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 3012</a> · acheteur : Sandrine Eboa</p>
-
-                <section class="mandate-panel" aria-labelledby="relay-panel-title">
-                    <h2 class="mandate-panel__title" id="relay-panel-title">Chez votre propriétaire</h2>
-                    <p>La réponse de votre propriétaire est attendue.</p>
-                    <dl class="review review--reference signature-list">
-                        <div class="review__item">
-                            <dt class="review__term">Transmise au propriétaire</dt>
-                            <dd class="review__value">11 déc. 2026</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
-                            <dd class="review__value">18 déc. 2026</dd>
-                        </div>
-                    </dl>
-                </section>
-            </div>
-
             <div data-screen-state="forward-error" data-title="Transmission impossible — Offre n° OFF-2026-000042 — Ndopify Partner Central" data-state-label="Transmission refusée" hidden>
                 <div class="offer-head">
                     <h1>Offre n° OFF-2026-000042</h1>
@@ -459,7 +428,7 @@
                             <dd class="review__value">6 déc. 2026</dd>
                         </div>
                         <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
+                            <dt class="review__term">Réponse attendue avant</dt>
                             <dd class="review__value">13 déc. 2026</dd>
                         </div>
                     </dl>
@@ -467,11 +436,11 @@
             </div>
 
             <!-- #520: the sale's close, same as the rental's; the offer stays OWNER_APPROVED (Acceptée). -->
-            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Offre n° 8021 — Ndopify Partner Central" data-state-label="Vente conclue — #520" hidden>
+            <div data-screen-state="closed-sale" data-deal="sale" data-title="Vente conclue — Offre n° 8021 — Ndopify Partner Central" data-state-label="Clôturée — vente" hidden>
                 <div class="offer-head">
                     <h1>Offre n° 8021</h1>
                     <span class="status-tag status-tag--type">Vente</span>
-                    <span class="status-tag status-tag--success">Acceptée</span>
+                    <span class="status-tag status-tag--success">Clôturée</span>
                 </div>
                 <p class="offer-meta">Villa · Bonapriso, Douala · <a href="listing-public.html?state=closed-sale">annonce n° 601</a> · acheteur : Georges Nkoulou</p>
 
@@ -502,562 +471,243 @@
                 </div>
             </div>
 
-            <div data-screen-state="relay-form-sale" data-deal="sale" data-title="Mon client refuse — Offre n° 8021 — Ndopify Partner Central" data-state-label="Refus relayé — vente" hidden>
-                <div class="offer-head">
-                    <h1>Offre n° 8021</h1>
-                    <span class="status-tag status-tag--type">Vente</span>
-                    <span class="status-tag status-tag--info">Chez le propriétaire</span>
-                </div>
-                <p class="offer-meta">Villa · Bonapriso, Douala · <a href="listing-public.html?state=published">annonce n° 601</a> · acheteur : Georges Nkoulou</p>
-
-                <section class="mandate-panel" aria-labelledby="relay-sale-panel-title">
-                    <h2 class="mandate-panel__title" id="relay-sale-panel-title">Chez votre vendeur</h2>
-                    <p>La réponse de votre vendeur est attendue.</p>
-                    <dl class="review review--reference signature-list">
+            <!-- #629: Les parties opens the sheet, above the offer's terms, as on A's page: the seller, the seller's
+                 agent, the buyer, the buyer's agent — minus the signed-in agent (B, the seller's agent). Rental
+                 wording is propriétaire / locataire, sale wording vendeur / acheteur. Each agent is a plain list row
+                 like the customers: the role, the full name in normal weight, then the shipped
+                 `btn btn--secondary btn--compact` « WhatsApp » button (light blue, no icon, no phone number) — no
+                 agent card, no avatar and no bold. -->
+            <div data-sheet="rental">
+                <section class="offer-sheet" aria-labelledby="parties-b-rental">
+                    <h2 id="parties-b-rental">Les parties</h2>
+                    <dl class="review review--reference">
                         <div class="review__item">
-                            <dt class="review__term">Transmise au vendeur</dt>
-                            <dd class="review__value">6 déc. 2026</dd>
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Mme Ngo Bassong</dd>
                         </div>
                         <div class="review__item">
-                            <dt class="review__term">Réponse attendue avant le</dt>
-                            <dd class="review__value">13 déc. 2026</dd>
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent de l'acheteur</dt>
+                            <dd class="review__value">Clarisse Mbarga
+                                <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123458" target="_blank" rel="noopener"
+                                   aria-label="WhatsApp — Clarisse Mbarga">WhatsApp</a>
+                            </dd>
                         </div>
                     </dl>
                 </section>
+                <section class="offer-sheet" aria-labelledby="terms-b-rental">
+                    <h2 id="terms-b-rental">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">3 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">12 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois, avec
+                                3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</dd>
+                        </div>
+                    </dl>
+                    <h3>Documents</h3>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Bulletin de paie</span> —
+                            <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
+                        <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                            <span class="offer-documents__title">18 nov. 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                </section>
             </div>
 
-            <section class="offer-sheet" data-sheet="rental" aria-labelledby="terms-b-rental">
-                <h2 id="terms-b-rental">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Acheteur</dt>
-                        <dd class="review__value">Sandrine Eboa</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">235&nbsp;000&nbsp;FCFA / mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Avance</dt>
-                        <dd class="review__value">3 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Caution</dt>
-                        <dd class="review__value">2 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Durée du bail</dt>
-                        <dd class="review__value">12 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Le client propose 235 000 FCFA par mois, avec
-                            3 mois d'avance et 2 mois de caution, pour un bail de 12 mois.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 45&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
-            </section>
+            <div data-sheet="sale" hidden>
+                <section class="offer-sheet" aria-labelledby="parties-b-sale">
+                    <h2 id="parties-b-sale">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Vendeur</dt>
+                            <dd class="review__value">M. Etoundi</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Acheteur</dt>
+                            <dd class="review__value">Georges Nkoulou</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent de l'acheteur</dt>
+                            <dd class="review__value">Clarisse Mbarga
+                                <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123458" target="_blank" rel="noopener"
+                                   aria-label="WhatsApp — Clarisse Mbarga">WhatsApp</a>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="offer-sheet" aria-labelledby="terms-b-sale">
+                    <h2 id="terms-b-sale">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Prix</dt>
+                            <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Arrhes</dt>
+                            <dd class="review__value">5&nbsp;000&nbsp;000&nbsp;FCFA</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Offre au prix demandé, avec 5 000 000 FCFA
+                                d'arrhes à la signature du compromis.</dd>
+                        </div>
+                    </dl>
+                    <h3>Documents</h3>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Accord de principe bancaire</span> —
+                            <span class="offer-documents__title">18 nov. 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                        <li><span class="offer-documents__type">Justificatif de fonds</span> —
+                            <span class="offer-documents__title">12 nov. 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                </section>
+            </div>
 
-            <section class="offer-sheet" data-sheet="sale" aria-labelledby="terms-b-sale" hidden>
-                <h2 id="terms-b-sale">Conditions de l'offre</h2>
+            <!-- #552: own inventory. The same sheet as A's own sample (offer 000045, studio 4025), read here by A in
+                 the listing role; #629: both agents are the signed-in agent, so only the two customers are shown. -->
+            <div data-sheet="own" hidden>
+                <section class="offer-sheet" aria-labelledby="parties-b-own">
+                    <h2 id="parties-b-own">Les parties</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Mme Ngo Bassong</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="offer-sheet" aria-labelledby="terms-b-own">
+                    <h2 id="terms-b-own">Conditions de l'offre</h2>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Loyer mensuel</dt>
+                            <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Avance</dt>
+                            <dd class="review__value">2 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Caution</dt>
+                            <dd class="review__value">1 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail</dt>
+                            <dd class="review__value">9 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commentaire</dt>
+                            <dd class="review__value review__multiline">Le client propose 225 000 FCFA par mois, avec
+                                2 mois d'avance.</dd>
+                        </div>
+                    </dl>
+                    <h3>Documents</h3>
+                    <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
+                        propre.</p>
+                    <ul class="offer-documents">
+                        <li><span class="offer-documents__type">Bulletin de paie</span> —
+                            <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- #629: a competing offer closed by the acceptance keeps its "Les parties" and "L'annonce" sections, as
+                 every readable offer does. On B's side the offer is on listing 3012: the parties are this closed
+                 offer's buyer (Georges Nkoulou), the seller and the buyer's agent, B the seller's agent omitted; the
+                 listing is still readable under offer, so "L'annonce" shows it. The page's Conditions and Documents
+                 stay out (they belong to the accepted offer, not this one). -->
+            <section class="offer-sheet" aria-labelledby="parties-b-closed-title" data-screen-bar="closed-by-acceptance" hidden>
+                <h2 id="parties-b-closed-title">Les parties</h2>
                 <dl class="review review--reference">
                     <div class="review__item">
-                        <dt class="review__term">Acheteur</dt>
+                        <dt class="review__term">Propriétaire</dt>
+                        <dd class="review__value">Mme Ngo Bassong</dd>
+                    </div>
+                    <div class="review__item">
+                        <dt class="review__term">Locataire</dt>
                         <dd class="review__value">Georges Nkoulou</dd>
                     </div>
                     <div class="review__item">
-                        <dt class="review__term">Prix</dt>
-                        <dd class="review__value">240&nbsp;000&nbsp;000&nbsp;FCFA</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Arrhes</dt>
-                        <dd class="review__value">5&nbsp;000&nbsp;000&nbsp;FCFA</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Offre au prix demandé, avec 5 000 000 FCFA
-                            d'arrhes à la signature du compromis.</dd>
+                        <dt class="review__term">Agent de l'acheteur</dt>
+                        <dd class="review__value">Clarisse Mbarga
+                            <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123458" target="_blank" rel="noopener"
+                               aria-label="WhatsApp — Clarisse Mbarga">WhatsApp</a>
+                        </dd>
                     </div>
                 </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Accord de principe bancaire</span> —
-                        <span class="offer-documents__title">18 nov. 2026 · montant garanti 180&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                    <li><span class="offer-documents__type">Justificatif de fonds</span> —
-                        <span class="offer-documents__title">12 nov. 2026 · solde 65&nbsp;000&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
             </section>
-
-            <!-- #552: own inventory. The same sheet as A's own sample (offer 000045, studio 4025), read here by A in
-                 the listing role; existing components only. -->
-            <section class="offer-sheet" data-sheet="own" aria-labelledby="terms-b-own" hidden>
-                <h2 id="terms-b-own">Conditions de l'offre</h2>
-                <dl class="review review--reference">
-                    <div class="review__item">
-                        <dt class="review__term">Acheteur</dt>
-                        <dd class="review__value">Sandrine Eboa</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Loyer mensuel</dt>
-                        <dd class="review__value">225&nbsp;000&nbsp;FCFA / mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Avance</dt>
-                        <dd class="review__value">2 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Caution</dt>
-                        <dd class="review__value">1 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Durée du bail</dt>
-                        <dd class="review__value">9 mois</dd>
-                    </div>
-                    <div class="review__item">
-                        <dt class="review__term">Commentaire</dt>
-                        <dd class="review__value review__multiline">Le client propose 225 000 FCFA par mois, avec
-                            2 mois d'avance.</dd>
-                    </div>
-                </dl>
-                <h3>Documents</h3>
-                <p class="field__hint">Données lues sur les documents du mandat. L'original est présenté en main
-                    propre.</p>
-                <ul class="offer-documents">
-                    <li><span class="offer-documents__type">Bulletin de paie</span> —
-                        <span class="offer-documents__title">octobre 2026 · revenu net 450&nbsp;000&nbsp;FCFA</span></li>
-                </ul>
-            </section>
-
-            <!-- #543: the signatures leave the state panel for their own section, after the offer's conditions. One
-                 .signature card per signer, the shipped .signature-qr block inside; since #590, the relay danger
-                 zone is the page's last section after it. The owner's sample is #516's. -->
-            <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-title" data-screen-bar="to-send" hidden>
-                <h2 id="signatures-to-send-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+            <section class="offer-sheet" aria-labelledby="listing-b-closed-title" data-screen-bar="closed-by-acceptance" hidden>
+                <h2 id="listing-b-closed-title">L'annonce</h2>
+                <div class="offer-comparison">
+                    <ul class="listing-facts">
+                        <li>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                            <strong>2 chambres</strong>
+                        </li>
+                        <li>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                            <strong>2 salles de bains</strong>
+                        </li>
+                        <li>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                            <strong>95 m²</strong>
+                        </li>
+                        <li>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                            Meublé
+                        </li>
+                        <li>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 17h14l1-5-2-4H6L4 12z"/><path d="M6 17v2m12-2v2"/><circle cx="8" cy="14" r=".75"/><circle cx="16" cy="14" r=".75"/></svg>
+                            <strong>1 parking</strong>
+                        </li>
+                    </ul>
+                    <dl class="review review--specs">
+                        <div class="review__item">
+                            <dt class="review__term">Loyer demandé</dt>
+                            <dd class="review__value">300&nbsp;000&nbsp;FCFA / mois</dd>
                         </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-own-title" data-screen-bar="to-send-own" hidden>
-                <h2 id="signatures-to-send-own-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        <div class="review__item">
+                            <dt class="review__term">Avance demandée</dt>
+                            <dd class="review__value">3 mois</dd>
                         </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-owner-title" data-screen-bar="with-owner">
-                <h2 id="signatures-with-owner-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        <div class="review__item">
+                            <dt class="review__term">Caution demandée</dt>
+                            <dd class="review__value">2 mois</dd>
                         </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-approved-title" data-screen-bar="approved" hidden>
-                <h2 id="signatures-approved-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
+                        <div class="review__item">
+                            <dt class="review__term">Durée du bail demandée</dt>
+                            <dd class="review__value">12 mois</dd>
                         </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <!-- #519: the fall-through keeps both signatures; B reads the same proof under the Sans suite state. -->
-            <section class="home-section offer-signatures" aria-labelledby="signatures-sans-suite-title" data-screen-bar="sans-suite" hidden>
-                <h2 id="signatures-sans-suite-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-closed-title" data-screen-bar="closed" hidden>
-                <h2 id="signatures-closed-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire Mme Ngo Bassong (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Mme Ngo Bassong</p>
-                            <p>Signée le 13 déc. 2026 à 16:45</p>
-                            <p>Hash&nbsp;: <span class="hash">3f9c2e7a1b4d8f60c5e9a2d7b1f84c0e6a3d9f2b7c1e5a8d4f0b6c3e9a2d7f51</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-refused-title" data-screen-bar="refused" hidden>
-                <h2 id="signatures-refused-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-expired-title" data-screen-bar="expired" hidden>
-                <h2 id="signatures-expired-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-relay-form-title" data-screen-bar="relay-form" hidden>
-                <h2 id="signatures-relay-form-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-forward-error-title" data-screen-bar="forward-error" hidden>
-                <h2 id="signatures-forward-error-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Sandrine Eboa (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Sandrine Eboa</p>
-                            <p>Signée le 10 déc. 2026 à 09:14</p>
-                            <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-to-send-sale-title" data-screen-bar="to-send-sale" hidden>
-                <h2 id="signatures-to-send-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Georges Nkoulou (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Georges Nkoulou</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">c52e9b7d3a1f8064d2e5b9c7a3f68e0d4b1c7d9f5a2e8b3c0a6f4d1e9b7c5a82</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-with-owner-sale-title" data-screen-bar="with-owner-sale" hidden>
-                <h2 id="signatures-with-owner-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Georges Nkoulou (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Georges Nkoulou</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">c52e9b7d3a1f8064d2e5b9c7a3f68e0d4b1c7d9f5a2e8b3c0a6f4d1e9b7c5a82</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-relay-form-sale-title" data-screen-bar="relay-form-sale" hidden>
-                <h2 id="signatures-relay-form-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Georges Nkoulou (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Georges Nkoulou</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">c52e9b7d3a1f8064d2e5b9c7a3f68e0d4b1c7d9f5a2e8b3c0a6f4d1e9b7c5a82</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-
-            <section class="home-section offer-signatures" aria-labelledby="signatures-closed-sale-title" data-screen-bar="closed-sale" hidden>
-                <h2 id="signatures-closed-sale-title">Signature</h2>
-                <article class="signature card">
-                    <h3 class="signature__title">L'acheteur</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature de l'acheteur Georges Nkoulou (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">Georges Nkoulou</p>
-                            <p>Signée le 5 déc. 2026 à 11:20</p>
-                            <p>Hash&nbsp;: <span class="hash">c52e9b7d3a1f8064d2e5b9c7a3f68e0d4b1c7d9f5a2e8b3c0a6f4d1e9b7c5a82</span></p>
-                        </div>
-                    </div>
-                </article>
-                <article class="signature card">
-                    <h3 class="signature__title">Votre propriétaire</h3>
-                    <div class="signature-qr">
-                        <a class="signature-qr__code" href="verify-offer.html?state=valid">
-                            <img src="assets/images/qr-placeholder.svg" width="96" height="96" alt="Vérifier la signature du propriétaire M. Etoundi (QR code)">
-                        </a>
-                        <div class="signature-qr__lines">
-                            <p class="signature__name">M. Etoundi</p>
-                            <p>Signée le 8 déc. 2026 à 10:05</p>
-                            <p>Hash&nbsp;: <span class="hash">a7e1c3f59b2d8064e7a1c5f39b0d8264f1a7c3e59b4d8062e5a9c1f37b0d6e84</span></p>
-                        </div>
-                    </div>
-                </article>
-            </section>
-            <!--
-                The danger zone (#590; DESIGN.md, Destructive actions, Danger zone (placement)): the page's last
-                section in every state where B may relay the owner's refusal. The heading names the action, the
-                sentence says what it ends and that it cannot be undone, and the btn--danger link opens the reason
-                form in the same section (#relay-title). The state panels and alerts above keep no refusal action.
-                The link-state headings carry unique *-end-title ids (the #527 pattern: draft-end-title -> delete-title)
-                so the pre-rendered states never share an id; the anchor the links target is the open form's heading
-                (relay-title / relay-sale-title).
-            -->
-            <section class="home-section mandate-close" aria-labelledby="relay-end-title" data-screen-bar="to-send" hidden>
-                <h2 class="mandate-panel__title" id="relay-end-title">Déclarer le refus de mon client</h2>
-                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
-                <div class="mandate-panel__actions mandate-close__buttons">
-                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
+                    </dl>
+                    <p><a href="listing-public.html?state=under-offer">Voir l'annonce</a></p>
                 </div>
             </section>
 
-            <section class="home-section mandate-close" aria-labelledby="relay-end-forward-error-title" data-screen-bar="forward-error" hidden>
-                <h2 class="mandate-panel__title" id="relay-end-forward-error-title">Déclarer le refus de mon client</h2>
-                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
-                <div class="mandate-panel__actions mandate-close__buttons">
-                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
-                </div>
-            </section>
-
-            <section class="home-section mandate-close" aria-labelledby="relay-end-with-owner-title" data-screen-bar="with-owner">
-                <h2 class="mandate-panel__title" id="relay-end-with-owner-title">Déclarer le refus de mon client</h2>
-                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
-                <div class="mandate-panel__actions mandate-close__buttons">
-                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
-                </div>
-            </section>
-
-            <section class="home-section mandate-close" aria-labelledby="relay-end-expired-title" data-screen-bar="expired" hidden>
-                <h2 class="mandate-panel__title" id="relay-end-expired-title">Déclarer le refus de mon client</h2>
-                <p>Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.</p>
-                <div class="mandate-panel__actions mandate-close__buttons">
-                    <a class="btn btn--danger" href="offer-b.html?state=relay-form#relay-title">Mon client refuse</a>
-                </div>
-            </section>
-
-            <section class="home-section mandate-close" aria-labelledby="relay-sale-end-title" data-screen-bar="to-send-sale" hidden>
-                <h2 class="mandate-panel__title" id="relay-sale-end-title">Déclarer le refus de mon client</h2>
-                <p>Vous déclarez le refus de votre vendeur : l'offre s'arrêtera là, sans retour possible.</p>
-                <div class="mandate-panel__actions mandate-close__buttons">
-                    <a class="btn btn--danger" href="offer-b.html?state=relay-form-sale#relay-sale-title">Mon client refuse</a>
-                </div>
-            </section>
-
-            <section class="home-section mandate-close" aria-labelledby="relay-sale-end-with-owner-title" data-screen-bar="with-owner-sale" hidden>
-                <h2 class="mandate-panel__title" id="relay-sale-end-with-owner-title">Déclarer le refus de mon client</h2>
-                <p>Vous déclarez le refus de votre vendeur : l'offre s'arrêtera là, sans retour possible.</p>
-                <div class="mandate-panel__actions mandate-close__buttons">
-                    <a class="btn btn--danger" href="offer-b.html?state=relay-form-sale#relay-sale-title">Mon client refuse</a>
-                </div>
-            </section>
-
-            <!-- Step 2 (#590): the reason form renders in the same section, in place of the sentence and the link,
-                 under the kept heading. Its content is the #589 warning and the shipped fields, moved from the
-                 state panel. -->
-            <section class="home-section mandate-close" aria-labelledby="relay-title" data-screen-bar="relay-form" hidden>
-                <h2 class="mandate-panel__title" id="relay-title">Déclarer le refus de mon client</h2>
-                <form class="form mandate-close__form" novalidate aria-labelledby="relay-title">
-                    <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
-                        prévenu.</p>
-                    <div class="alert alert--warning">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
-                        </div>
-                    </div>
-                    <fieldset class="choices">
-                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                        <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
-                        <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
-                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
-                            indisponible</label>
-                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                    </fieldset>
-                    <div class="field">
-                        <label class="field__label" for="relayComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="relayComment" name="comment" rows="3"
-                                  maxlength="1000" aria-describedby="relayComment-hint"></textarea>
-                        <p class="field__hint" id="relayComment-hint">Ce que votre propriétaire vous a dit, en une phrase.</p>
-                    </div>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" href="offer-b.html?state=with-owner">Retour</a>
-                        <a class="btn btn--danger" href="offer-b.html?state=refused&amp;flash=refused-relay">Déclarer le refus</a>
-                    </div>
-                </form>
-            </section>
-
-            <section class="home-section mandate-close" aria-labelledby="relay-sale-title" data-screen-bar="relay-form-sale" hidden>
-                <h2 class="mandate-panel__title" id="relay-sale-title">Déclarer le refus de mon client</h2>
-                <form class="form mandate-close__form" novalidate aria-labelledby="relay-sale-title">
-                    <p>Vous déclarez le refus de votre vendeur, pour son compte. L'agent de l'acheteur en est
-                        prévenu.</p>
-                    <div class="alert alert--warning">
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
-                        </div>
-                    </div>
-                    <fieldset class="choices">
-                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                        <label class="choice"><input type="radio" name="reason" value="PRICE"> Prix</label>
-                        <label class="choice"><input type="radio" name="reason" value="TERMS"> Conditions</label>
-                        <label class="choice"><input type="radio" name="reason" value="PROPERTY_UNAVAILABLE"> Bien
-                            indisponible</label>
-                        <label class="choice"><input type="radio" name="reason" value="OTHER"> Autre</label>
-                    </fieldset>
-                    <div class="field">
-                        <label class="field__label" for="relaySaleComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="relaySaleComment" name="comment" rows="3"
-                                  maxlength="1000" aria-describedby="relaySaleComment-hint"></textarea>
-                        <p class="field__hint" id="relaySaleComment-hint">Ce que votre vendeur vous a dit, en une phrase.</p>
-                    </div>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" href="offer-b.html?state=with-owner-sale">Retour</a>
-                        <a class="btn btn--danger" href="offer-b.html?state=refused&amp;flash=refused-relay">Déclarer le refus</a>
-                    </div>
-                </form>
-            </section>
         </div>
     </main>
 

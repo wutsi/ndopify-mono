@@ -877,6 +877,14 @@ a:hover {
     color: var(--color-success-fg);
 }
 
+/* #629: a fallen-through offer's state ("Annulée"), copied from ndopify-partner-central's document.css; the
+   design-system tone table is amended by the plan. */
+.status-tag--error {
+    border-color: var(--color-error-border);
+    background: var(--color-error-bg);
+    color: var(--color-error-fg);
+}
+
 .status-tag--neutral {
     color: var(--color-fg);
 }

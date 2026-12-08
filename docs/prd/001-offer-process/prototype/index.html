@@ -57,7 +57,7 @@
                         s'ajoutent aux états déjà livrés.</p>
                     <p><strong>Histoire #516 :</strong> A envoie l'offre signée à l'agent du bien (le repli, depuis #592) ;
                         la signature la transmet au propriétaire, qui approuve ou refuse depuis le même lien ; B suit la
-                        réponse et peut relayer un refus, jamais une acceptation. L'acceptation met les deux mandats
+                        réponse, et n'a plus d'action de refus depuis #629 (il ne l'a jamais fait accepter à sa place). L'acceptation met les deux mandats
                         <em>Sous offre</em> et ferme les offres concurrentes (motif « fermée par l'acceptation de l'offre
                         n° … »). Aucune date limite du propriétaire dans #516 — #518 l'ajoute — et aucune promesse de PDF
                         (#521) : les pages de #516 disent seulement que la réponse est attendue ; l'acheteur qui rouvre
@@ -69,20 +69,20 @@
                         (voir #592) ou quand le repli la lui envoie. Les états marqués <strong>#552</strong> sont ceux du
                         repli.</p>
                     <p><strong>Histoire #592 :</strong> la signature du client transmet l'offre directement au
-                        propriétaire (<em>Chez le propriétaire</em>) ; B reçoit un message, suit la réponse et peut relayer
-                        un refus, sans étape <em>Transmettre</em>. Le fil <em>Offres reçues</em> montre l'offre dès la
+                        propriétaire (<em>Chez le propriétaire</em>) ; B reçoit un message et suit la réponse, sans étape
+                        <em>Transmettre</em> ni action de refus depuis #629. Le fil <em>Offres reçues</em> montre l'offre dès la
                         signature (<em>Attente du propriétaire</em>) et son état vide le dit. <em>Transmettre au
                         propriétaire</em> ne reste que si un contrôle échoue (mandat de recherche ou d'annonce plus actif,
                         annonce plus publiée) : l'offre reste signée, A l'envoie à l'agent du bien et B la transmet. Sur
                         son annonce, A va directement à <em>Chez votre propriétaire</em> ; le passage par <em>Chez
                         l'agent du bien</em> n'est que le repli. Les états marqués <strong>#592</strong> sont les
                         siens.</p>
-                    <p><strong>Histoire #590 :</strong> le refus de B est une seule action, dans la zone de danger en
+                    <p><strong>Histoire #590 :</strong> le refus de B était une seule action, dans la zone de danger en
                         dernière section de la page : <em>Déclarer le refus de mon client</em>, sa phrase et un seul lien
-                        <em>Mon client refuse</em> qui ouvre le formulaire de motif dans cette section. Les panneaux et
-                        alertes n'en portent plus. #592 garde cette zone telle quelle ; elle ne change que l'état par
-                        défaut. L'annonce propre à A (<code>to-send-own</code>) garde le refus dans le panneau. Les états
-                        marqués <strong>#590</strong> sont les siens.</p>
+                        <em>Mon client refuse</em> qui ouvre le formulaire de motif dans cette section ; les panneaux et
+                        alertes n'en portaient plus. #592 a gardé cette zone telle quelle, et <strong>#629 la retire</strong>
+                        avec son formulaire et ses états. Les états marqués <strong>#590</strong> sont ceux de cette
+                        histoire.</p>
                     <p><strong>Histoire #534 :</strong> la ligne d'activité compte les offres, en dernier — « 2 offres »
                         sur une recherche (toutes ses offres, le total du fil <em>Offres</em>), « 3 offres » sur
                         une annonce (les <em>Offres reçues</em> de #516) —, sur la page du mandat et sur les cartes de
@@ -101,18 +101,20 @@
                         siens ; les états fermés publics (Loué, Vendu) sont la base déjà livrée, inchangée.</p>
                     <p><strong>Histoire #518 :</strong> une offre transmise au propriétaire a
                         sept jours pour recevoir sa réponse (<code>ndopify.offer.owner.ttl-days</code>). Les pages
-                        ouvertes de A, de B et du propriétaire affichent <em>Réponse attendue avant le</em> la date,
-                        une date seulement, sans compte à rebours ; passé le délai, A, B et le lien du client lisent
-                        <em>Expirée</em>. A peut faire une nouvelle offre sur le même bien, signée de nouveau par
-                        l'acheteur ; B peut encore déclarer le refus qu'il a entendu ; le propriétaire ne décide plus.
-                        Aucune nouvelle pièce : les états réutilisent <code>alert--warning</code> /
+                        ouvertes de A, de B et du propriétaire affichent <em>Réponse attendue avant</em> la date
+                        (#629 retire « le » sur les deux pages d'offre), une date seulement, sans compte à rebours ;
+                        passé le délai, A, B et le lien du client lisent <em>Expirée</em>. A peut faire une nouvelle
+                        offre sur le même bien, signée de nouveau par l'acheteur ; B pouvait encore déclarer le refus
+                        qu'il a entendu, action retirée par #629 ; le propriétaire ne décide plus. Aucune nouvelle
+                        pièce : les états réutilisent <code>alert--warning</code> /
                         <code>alert--info</code>, <code>status-tag--warning</code>, la liste d'informations et les
                         boutons livrés. Les états marqués <strong>#518</strong> sont les siens.</p>
-                    <p><strong>Histoire #519 (cette histoire) :</strong> une offre acceptée peut encore échouer. A
+                    <p><strong>Histoire #519 :</strong> une offre acceptée peut encore échouer. A
                         déclare <em>Sans suite</em> avec une raison obligatoire (financement refusé, le client renonce,
                         le bien n'est plus disponible, autre) et des précisions facultatives ; les deux mandats
                         redeviennent actifs, l'annonce perd <em>Sous offre</em> et A peut refaire une offre depuis le
-                        même bien accepté. L'offre garde ses conditions, ses documents et ses deux signatures ; B lit
+                        même bien accepté. L'offre garde ses conditions et ses documents (les preuves vivent dans le
+                        PDF final, #629 a retiré la section <em>Signature</em> des pages d'offre) ; B lit
                         la même fin, sans action. Les états marqués <strong>#519</strong> sont les siens ; l'annonce
                         publique <em>Publiée</em> est déjà la sienne.</p>
                     <p><strong>Histoire #550 :</strong> <em>Mes mandats</em> liste les mandats <em>Sous offre</em> après
@@ -176,6 +178,16 @@
                         quatre caractères n'a pas de ligne ; un titre foncier garde son <em>Numéro du titre</em>. Les
                         autres lignes et la mise en page ne changent pas. Les états marqués <strong>#601</strong> sont
                         les siens.</p>
+                    <p><strong>Histoire #629 :</strong> les deux pages d'offre nomment leurs parties — le
+                        propriétaire ou vendeur, son agent, le locataire ou acheteur, son agent — dans une section
+                        <em>Les parties</em> au-dessus des conditions ; l'agent connecté est retiré, et sur sa propre
+                        annonce seuls les deux clients restent. Les parties quittent <em>Conditions de l'offre</em>.
+                        <em>L'annonce</em> reste toujours affichée : elle dit l'annonce indisponible quand elle ne peut
+                        pas être lue. Les sections <em>Signature</em> et les actions de refus relayé
+                        (<em>Mon client refuse</em>, son formulaire) disparaissent des deux pages ; un refus relayé
+                        avant le changement reste dans l'historique. L'offre sans suite lit <em>Annulée</em> (erreur) et
+                        son panneau garde <em>Sans suite</em> ; l'offre clôturée lit <em>Clôturée</em> (succès). Les
+                        états marqués <strong>#629</strong> sont les siens.</p>
                 </div>
             </div>
 
@@ -274,8 +286,8 @@
                             le panneau, les refus d'envoi, l'attente avec sa date limite, la signature avec son QR code,
                             le refus et l'expiration (offre close, <em>Faire une nouvelle offre</em>), le retrait.</p>
                         <p class="hub-note"><strong>#516 :</strong> l'envoi à l'agent du bien, l'offre chez B, puis chez le
-                            propriétaire ; son annonce (un seul <em>Transmettre au propriétaire</em>, <em>Mon client
-                            refuse</em>) ; l'acceptation et le refus relayé ; l'offre concurrente fermée par
+                            propriétaire ; son annonce (un seul <em>Transmettre au propriétaire</em>, et le refus relayé
+                            que #629 retire) ; l'acceptation et le refus relayé ; l'offre concurrente fermée par
                             l'acceptation.</p>
                         <p class="hub-note"><strong>#552 :</strong> le repli garde l'offre signée si un contrôle
                             échoue : <em>Envoyer à l'agent du bien</em> nomme le motif (recherche inactive, annonce
@@ -285,7 +297,7 @@
                             annonce), sans retrait. Le passage par <em>Chez l'agent du bien</em> n'est que le repli :
                             A y ouvre l'offre reçue et la transmet.</p>
                         <p class="hub-note"><strong>#518 :</strong> l'offre chez le propriétaire (normale et sur son
-                            annonce) affiche <em>Réponse attendue avant le</em> la date, à côté de la date de
+                            annonce) affiche <em>Réponse attendue avant</em> la date, à côté de la date de
                             transmission ; l'offre expirée lit <em>Expirée</em> (warning), <em>Le propriétaire n'a pas
                             répondu à temps</em>, <em>Délai dépassé le</em> la date et <em>Faire une nouvelle offre</em>,
                             sans autre action.</p>
@@ -296,20 +308,29 @@
                             (offre changée, plus acceptée, mandat plus sous offre).</p>
                         <p class="hub-note"><strong>#519 :</strong> la fin <em>Sans suite</em> d'une offre acceptée — la
                             confirmation et sa validation (raison requise, précisions facultatives), l'attente, le
-                            résultat qui garde les conditions et les deux signatures, et les mandats rouverts avec
-                            <em>Faire une offre</em>.</p>
-                        <p class="hub-note"><strong>#591 :</strong> la page a trois sections —
-                            <em>Conditions de l'offre</em>, <em>Documents</em>, <em>L'annonce</em>.
+                            résultat qui garde ses conditions et ses documents, et les mandats rouverts avec
+                            <em>Faire une offre</em>. Depuis #629 l'état lit <em>Annulée</em> (erreur), son panneau
+                            garde <em>Sans suite</em>.</p>
+                        <p class="hub-note"><strong>#591 :</strong> la page a quatre sections —
+                            <em>Les parties</em> (#629), <em>Conditions de l'offre</em>, <em>Documents</em>,
+                            <em>L'annonce</em>.
                             <em>L'annonce</em> montre les faits clés du bien et les demandes de l'annonce (loyer ou
                             prix, avance, caution, durée du bail), avec un lien <em>Voir l'annonce</em>. Une annonce
                             illisible (état <code>draft-listing-unreadable</code>, lecture secondaire) laisse
-                            <em>Conditions</em> et <em>Documents</em> et retire <em>L'annonce</em> ; une annonce
-                            retirée ou fermée reste lue. Sans document, <em>Documents</em> lit <em>Aucun document
-                            transmis</em> (état <code>draft-no-documents</code>).</p>
+                            <em>Conditions</em> et <em>Documents</em> et affiche <em>L'annonce</em> avec la mention
+                            indisponible (#629) ; une annonce retirée ou fermée reste lue. Sans document,
+                            <em>Documents</em> lit <em>Aucun document transmis</em> (état
+                            <code>draft-no-documents</code>).</p>
+                        <p class="hub-note"><strong>#629 :</strong> <em>Les parties</em> ouvre la fiche, au-dessus des
+                            conditions : propriétaire, son agent, locataire (vente : vendeur, son agent, acheteur),
+                            l'agent de l'acheteur étant l'agent connecté et donc retiré. Sur l'annonce propre à A, les
+                            deux agents disparaissent. Les parties ne sont plus dans les conditions. Aucune section
+                            <em>Signature</em> ni action de refus relayé ne reste : le refus déjà relayé garde sa page
+                            (<code>refused-own</code>), sans action.</p>
                         <ul class="hub-card__states">
-                            <li><strong>#591</strong> <a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
-                            <li><strong>#591</strong> <a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
-                            <li><strong>#591</strong> <a href="offer-a.html?state=draft-listing-unreadable">Brouillon — lecture de l'annonce en échec (lecture secondaire) <code>draft-listing-unreadable</code></a></li>
+                            <li><strong>#591 · #629</strong> <a href="offer-a.html?state=draft">Brouillon <code>draft</code></a></li>
+                            <li><strong>#591 · #629</strong> <a href="offer-a.html?state=draft-sale">Brouillon — vente <code>draft-sale</code></a></li>
+                            <li><strong>#591 · #629</strong> <a href="offer-a.html?state=draft-listing-unreadable">Brouillon — lecture de l'annonce en échec (lecture secondaire) <code>draft-listing-unreadable</code></a></li>
                             <li><strong>#591</strong> <a href="offer-a.html?state=draft-no-documents">Brouillon — aucun document, Documents vide <code>draft-no-documents</code></a></li>
                             <li><a href="offer-a.html?state=draft-delete">Supprimer — confirmation <code>draft-delete</code></a></li>
                             <li><a href="offer-a.html?state=draft-delete-sale">Supprimer — vente <code>draft-delete-sale</code></a></li>
@@ -333,18 +354,17 @@
                             <li><strong>#516 · #552 · #592</strong> <a href="offer-a.html?state=with-b">Chez l'agent du bien <code>with-b</code></a></li>
                             <li><strong>#552 · #591 · #592</strong> <a href="offer-a.html?state=with-b-own">Chez l'agent du bien — son annonce, repli <code>with-b-own</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=withdraw-form-with-b#withdraw-with-b-title">Retirer — chez l'agent du bien <code>withdraw-form-with-b</code></a></li>
-                            <li><strong>#516 · #518 · #592</strong> <a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
-                            <li><strong>#516 · #518</strong> <a href="offer-a.html?state=relay-form-own">Refus relayé — son annonce <code>relay-form-own</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=refused-own">Refusée — son annonce <code>refused-own</code></a></li>
-                            <li><strong>#516 · #518 · #592</strong> <a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
-                            <li><strong>#516 · #591</strong> <a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
+                            <li><strong>#516 · #518 · #592 · #629</strong> <a href="offer-a.html?state=with-owner-own">Chez votre propriétaire — son annonce <code>with-owner-own</code></a></li>
+                            <li><strong>#516 · #629</strong> <a href="offer-a.html?state=refused-own">Refusée — refus relayé dans l'historique, sans action <code>refused-own</code></a></li>
+                            <li><strong>#516 · #518 · #592 · #629</strong> <a href="offer-a.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
+                            <li><strong>#516 · #591 · #629</strong> <a href="offer-a.html?state=accepted">Acceptée <code>accepted</code></a></li>
                             <li><strong>#516</strong> <a href="offer-a.html?state=refused">Refusée (relayée) <code>refused</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-a.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
+                            <li><strong>#516 · #629</strong> <a href="offer-a.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
                             <li><strong>#518</strong> <a href="offer-a.html?state=expired">Expirée, propriétaire <code>expired</code></a></li>
-                            <li><strong>#519</strong> <a href="offer-a.html?state=sans-suite">Sans suite <code>sans-suite</code></a></li>
-                            <li><strong>#520</strong> <a href="offer-a.html?state=closed">Location conclue, clôturée le 22 déc. 2026 <code>closed</code></a></li>
-                            <li><strong>#516 · #591</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
-                            <li><strong>#520</strong> <a href="offer-a.html?state=closed-sale">Vente conclue, clôturée le 21 déc. 2026 <code>closed-sale</code></a></li>
+                            <li><strong>#519 · #629</strong> <a href="offer-a.html?state=sans-suite">Annulée (ex-« Sans suite ») <code>sans-suite</code></a></li>
+                            <li><strong>#520 · #629</strong> <a href="offer-a.html?state=closed">Location conclue, clôturée le 22 déc. 2026 <code>closed</code></a></li>
+                            <li><strong>#516 · #591 · #629</strong> <a href="offer-a.html?state=accepted-sale">Acceptée — vente <code>accepted-sale</code></a></li>
+                            <li><strong>#520 · #629</strong> <a href="offer-a.html?state=closed-sale">Vente conclue, clôturée le 21 déc. 2026 <code>closed-sale</code></a></li>
                             <li><strong>#552</strong> <a href="offer-a.html?state=withdraw-form-own#withdraw-own-title">Retirer — son annonce <code>withdraw-form-own</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm#close-title">Clôturer — confirmation <code>close-confirm</code></a></li>
                             <li><strong>#520</strong> <a href="offer-a.html?state=close-confirm-sale#close-sale-title">Clôturer — vente <code>close-confirm-sale</code></a></li>
@@ -397,9 +417,9 @@
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=offers-unavailable">Offres indisponibles <code>offers-unavailable</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=visits-unavailable">Visites indisponibles <code>visits-unavailable</code></a></li>
                             <li><strong>#516 · #596</strong> <a href="mandate-listing.html?state=under-offer">Sous offre <code>under-offer</code></a></li>
-                            <li><strong>#519 · #596</strong> <a href="mandate-listing.html?state=fall-through">Sans suite <code>fall-through</code></a></li>
-                            <li><strong>#520 · #596</strong> <a href="mandate-listing.html?state=closed">Fermé, la liste des offres <code>closed</code></a></li>
-                            <li><strong>#520 · #596</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
+                            <li><strong>#519 · #596 · #629</strong> <a href="mandate-listing.html?state=fall-through">Annulée (ex-« Sans suite ») <code>fall-through</code></a></li>
+                            <li><strong>#520 · #596 · #629</strong> <a href="mandate-listing.html?state=closed">Fermé, la liste des offres <code>closed</code></a></li>
+                            <li><strong>#520 · #596 · #629</strong> <a href="mandate-listing.html?state=closed-sale">Fermé — vente <code>closed-sale</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=closed-empty">Fermé, aucune offre <code>closed-empty</code></a></li>
                             <li><strong>#596</strong> <a href="mandate-listing.html?state=closed-offers-unavailable">Fermé, offres indisponibles <code>closed-offers-unavailable</code></a></li>
                         </ul>
@@ -424,46 +444,44 @@
 
                     <article class="card hub-card">
                         <h3>6. Offre — page B</h3>
-                        <p class="hub-note"><strong>#516 :</strong> à transmettre, chez le propriétaire, répondue,
-                            refus relayé (pour le compte du propriétaire), échec de transmission, offre concurrente
-                            fermée par l'acceptation. Aucun « Accepter », aucune modification.</p>
+                        <p class="hub-note"><strong>#516 :</strong> à transmettre, chez le propriétaire, répondue, échec
+                            de transmission, offre concurrente fermée par l'acceptation. Aucun « Accepter », aucune
+                            modification ; le refus relayé et sa zone de danger ont disparu avec #629.</p>
                         <p class="hub-note"><strong>#590 :</strong> le refus de B quitte le panneau et l'alerte pour la
                             dernière section, la zone de danger : <em>Déclarer le refus de mon client</em>, une phrase
                             et un seul lien <em>Mon client refuse</em>, sur <code>to-send</code>,
                             <code>forward-error</code>, <code>with-owner</code>, <code>expired</code> et les ventes ; le
-                            formulaire de motif s'ouvre dans la même section. <code>to-send-own</code> garde le refus
-                            dans le panneau.</p>
+                            formulaire de motif s'ouvre dans la même section. <strong>#629 retire cette action, son
+                            formulaire et ses états <code>relay-form*</code></strong> : un refus déjà relayé ne reste que
+                            dans l'historique.</p>
                         <p class="hub-note"><strong>#592 :</strong> B lit <em>Chez le propriétaire</em> dès la
-                            signature : il suit la réponse et relaie un refus depuis la zone de #590, sans
-                            <em>Transmettre</em>. <code>to-send</code> est le repli, <code>to-send-own</code> le même
-                            repli sur l'annonce propre à A ; une offre signée que A n'a pas envoyée est refusée (403,
-                            <code>denied</code>), et les lectures en échec restent <code>unknown</code> /
-                            <code>unavailable</code>. La zone de #590 reste la dernière section ; #592 ne la déplace
-                            pas.</p>
+                            signature : il suit la réponse, sans <em>Transmettre</em>. <code>to-send</code> est le
+                            repli, <code>to-send-own</code> le même repli sur l'annonce propre à A ; une offre signée
+                            que A n'a pas envoyée est refusée (403, <code>denied</code>), et les lectures en échec
+                            restent <code>unknown</code> / <code>unavailable</code>. Depuis #629 la page n'a plus aucune
+                            action de refus.</p>
                         <p class="hub-note"><strong>#518 :</strong> chez le propriétaire (location et vente),
-                            <em>Réponse attendue avant le</em> la date à côté de la date de transmission ; l'offre
+                            <em>Réponse attendue avant</em> la date à côté de la date de transmission ; l'offre
                             expirée lit <em>Expirée</em> (warning), <em>Délai dépassé</em>, <em>Votre propriétaire n'a
-                            pas répondu à temps</em>, <em>Délai dépassé le</em> la date et <em>Déclarer le refus de mon
-                            client</em>, jamais <em>Transmettre</em>.</p>
+                            pas répondu à temps</em> et <em>Délai dépassé le</em> la date, sans <em>Transmettre</em> ni
+                            action de refus (#629).</p>
                         <ul class="hub-card__states">
-                            <li><strong>#516 · #552 · #590 · #592</strong> <a href="offer-b.html?state=to-send">À transmettre — repli <code>to-send</code></a></li>
-                            <li><strong>#552 · #592</strong> <a href="offer-b.html?state=to-send-own">À transmettre — votre annonce, repli <code>to-send-own</code></a></li>
-                            <li><strong>#516 · #518 · #590 · #592</strong> <a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
+                            <li><strong>#516 · #552 · #590 · #592 · #629</strong> <a href="offer-b.html?state=to-send">À transmettre — repli <code>to-send</code></a></li>
+                            <li><strong>#552 · #592 · #629</strong> <a href="offer-b.html?state=to-send-own">À transmettre — votre annonce, repli <code>to-send-own</code></a></li>
+                            <li><strong>#516 · #518 · #590 · #592 · #629</strong> <a href="offer-b.html?state=with-owner">Chez le propriétaire <code>with-owner</code></a></li>
                             <li><strong>#592</strong> <a href="offer-b.html?state=denied">Offre non disponible — signée, pas encore envoyée <code>denied</code></a></li>
                             <li><strong>#592</strong> <a href="offer-b.html?state=unavailable">Offre indisponible, lecture en échec <code>unavailable</code></a></li>
                             <li><strong>#592</strong> <a href="offer-b.html?state=unknown">Offre introuvable <code>unknown</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
-                            <li><strong>#519</strong> <a href="offer-b.html?state=sans-suite">Sans suite, sans action <code>sans-suite</code></a></li>
-                            <li><strong>#520</strong> <a href="offer-b.html?state=closed">Location conclue, sans action <code>closed</code></a></li>
+                            <li><strong>#516 · #629</strong> <a href="offer-b.html?state=approved">Acceptée <code>approved</code></a></li>
+                            <li><strong>#519 · #629</strong> <a href="offer-b.html?state=sans-suite">Annulée (ex-« Sans suite »), sans action <code>sans-suite</code></a></li>
+                            <li><strong>#520 · #629</strong> <a href="offer-b.html?state=closed">Location conclue, sans action <code>closed</code></a></li>
                             <li><strong>#516</strong> <a href="offer-b.html?state=refused">Refusée <code>refused</code></a></li>
-                            <li><strong>#516</strong> <a href="offer-b.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
-                            <li><strong>#518 · #590</strong> <a href="offer-b.html?state=expired">Expirée <code>expired</code></a></li>
-                            <li><strong>#516 · #518 · #590</strong> <a href="offer-b.html?state=relay-form">Refus relayé — formulaire <code>relay-form</code></a></li>
-                            <li><strong>#516 · #590</strong> <a href="offer-b.html?state=forward-error">Transmission refusée <code>forward-error</code></a></li>
-                            <li><strong>#516 · #590 · #592</strong> <a href="offer-b.html?state=to-send-sale">À transmettre — vente <code>to-send-sale</code></a></li>
-                            <li><strong>#516 · #518 · #590 · #592</strong> <a href="offer-b.html?state=with-owner-sale">Chez le propriétaire — vente <code>with-owner-sale</code></a></li>
-                            <li><strong>#516 · #518 · #590</strong> <a href="offer-b.html?state=relay-form-sale#relay-sale-title">Refus relayé — vente <code>relay-form-sale</code></a></li>
-                            <li><strong>#520</strong> <a href="offer-b.html?state=closed-sale">Vente conclue, sans action <code>closed-sale</code></a></li>
+                            <li><strong>#516 · #629</strong> <a href="offer-b.html?state=closed-by-acceptance">Fermée par l'acceptation d'une autre offre <code>closed-by-acceptance</code></a></li>
+                            <li><strong>#518 · #629</strong> <a href="offer-b.html?state=expired">Expirée, sans action <code>expired</code></a></li>
+                            <li><strong>#516 · #590 · #629</strong> <a href="offer-b.html?state=forward-error">Transmission refusée <code>forward-error</code></a></li>
+                            <li><strong>#516 · #590 · #592 · #629</strong> <a href="offer-b.html?state=to-send-sale">À transmettre — vente <code>to-send-sale</code></a></li>
+                            <li><strong>#516 · #518 · #590 · #592 · #629</strong> <a href="offer-b.html?state=with-owner-sale">Chez le propriétaire — vente <code>with-owner-sale</code></a></li>
+                            <li><strong>#520 · #629</strong> <a href="offer-b.html?state=closed-sale">Vente conclue, sans action <code>closed-sale</code></a></li>
                         </ul>
                     </article>
                 </div>

@@ -41,10 +41,14 @@
         block.hidden = block !== chosen;
     });
 
-    // #591: a listing that can't be read leaves the comparison out; the offer line keeps the listing number.
+    // #629: a listing that can't be read keeps its L'annonce section; the section swaps its comparison for the
+    // unavailable sentence. The offer line keeps the listing number.
     var listingUnreadable = chosen.hasAttribute("data-listing-unreadable");
-    Array.prototype.slice.call(document.querySelectorAll("[data-comparison]")).forEach(function (block) {
+    Array.prototype.slice.call(document.querySelectorAll("[data-comparison-content]")).forEach(function (block) {
         block.hidden = listingUnreadable;
+    });
+    Array.prototype.slice.call(document.querySelectorAll("[data-comparison-unavailable]")).forEach(function (block) {
+        block.hidden = !listingUnreadable;
     });
 
     // #591: an offer with no documents replaces the list with the empty sentence.
