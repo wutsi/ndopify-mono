@@ -68,7 +68,8 @@
     date; *Ouvrir et transmettre* sits once, only on the WITH_AGENT offer, in *À faire*. A CLOSED listing mandate
     keeps its closed panel and a slim *Offres reçues* list, without intro or action. ?offers=unavailable leaves the
     cards without their offer lines and says the offers are unavailable; ?visits=unavailable drops their visits and
-    says those are unavailable; ?state=fall-through keeps the ended offer on its client's card (Sans suite).
+    says those are unavailable; ?state=fall-through keeps the ended offer on its client's card (badge Annulée,
+    error; its date line keeps « Sans suite le … »).
     #518 (approved 2026-12-06): the owner has seven days from the transmission. On the listing side the with-owner row
     reads "réponse attendue avant le …" and the expired row keeps its trace ("délai dépassé le …", Expirée warning,
     opening B's expired page); on the search side the owner-expired offer stays in the thread and its accepted match
@@ -80,8 +81,8 @@
     says unavailable, the mandate stays readable). No "Fermer le mandat": the close happens on the offer.
     #519 (approved 2026-12-06): a deal that fell through reads on the active page again.
     ?state=fall-through (the search; ?id=203&amp;listing=published the listing) keeps the mandate Actif (no Sous
-    offre), its thread row reads Sans suite with the declaration date and reason, and the accepted match's card
-    keeps the offer number, reads Sans suite and offers Faire une offre again. The competitor closed by the
+    offre), its thread row reads Annulée (error) with the declaration date and reason, and the accepted match's
+    card keeps the offer number, reads Annulée and offers Faire une offre again. The competitor closed by the
     acceptance stays Refusée.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers

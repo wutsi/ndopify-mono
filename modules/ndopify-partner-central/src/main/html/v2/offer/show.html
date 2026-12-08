@@ -31,9 +31,9 @@
 
     #516 (approved 2026-12-05, PRD-001's offer-a.html): the buyer-signed offer goes to the listing's agent. A's side
     adds with-b, with-owner, accepted, refused, accepted-sale and closed-by-acceptance; the own-inventory states
-    (with-b-own, with-owner-own, relay-form-own, refused-own) transmit from the listing mandate's received page and keep
-    Mon client refuse, never Approuver. No PDF promise. ?state=<name> opens a sampled state: signed, with-b,
-    with-b-own, with-owner, with-owner-own, relay-form-own, refused-own, accepted, refused, accepted-sale,
+    (with-b-own, with-owner-own, refused-own) transmit from the listing mandate's received page, never Approuver
+    nor a relayed refusal. No PDF promise. ?state=<name> opens a sampled state: signed, with-b,
+    with-b-own, with-owner, with-owner-own, refused-own, accepted, refused, accepted-sale,
     closed-by-acceptance; ?status= still opens BUYER_SIGNED, WITH_AGENT, WITH_OWNER, OWNER_APPROVED, OWNER_REFUSED or
     CLOSED_BY_ACCEPTANCE on ?id=.
 
@@ -48,7 +48,7 @@
     (#486/#487's old sent, forwarded, answered and closed offers) stay for those stories.
 
     #518 (approved 2026-12-06, PRD-001's offer-a.html): the owner has seven days from the transmission to answer.
-    with-owner and with-owner-own read Réponse attendue avant le (the date) beside Transmise au propriétaire, a date
+    with-owner and with-owner-own read Réponse attendue avant (the date) beside Transmise au propriétaire, a date
     only, never a countdown; ?state=expired opens the owner's expired offer (Expirée, Le propriétaire n'a pas répondu
     à temps., Délai dépassé le, Faire une nouvelle offre, the transmission date). The #515 buyer-expired stays
     (?status=EXPIRED on a sent offer, Non signée avant le).
@@ -58,9 +58,9 @@
     confirmation (?close=1#close-title) is a server-rendered form in that zone, with the offer number, the full
     non-editable price, the listing and what the close does (both mandates close, the listing leaves the market, its
     open visits are cancelled). ?state=close-confirm / close-confirm-sale, close-busy / close-busy-sale and closed /
-    closed-sale open those states; closed reads Clôturée (neutral); #560: its alert states only the closure date
+    closed-sale open those states; closed reads Clôturée (success); #560: its alert states only the closure date
     (a date only) with Voir le mandat fermé — the full price and both approval dates stay in Conditions de l'offre
-    and Signature — with no other action. The refused closes are the close-changed, close-not-accepted and
+    — with no other action. The refused closes are the close-changed, close-not-accepted and
     close-not-under-offer warning flashes. The close is never a JavaScript confirm().
 
     #519 (approved 2026-12-06, PRD-001's offer-a.html): a fall-through ends the deal without a close. On an accepted
@@ -68,8 +68,12 @@
     sans-suite-form-sale) is a server-rendered POST: a required reason (the four choices) and optional Précisions
     (1 000 at most, with their counter). The two validation failures re-render it with the answers kept
     (sans-suite-form-error for the reason, sans-suite-form-too-long for the comment), the busy submit is
-    sans-suite-busy / sans-suite-busy-sale, and the result (sans-suite, ?flash=sans-suite) reads Sans suite (warning:
-    A may offer again), the declaration date, the reason and the Précisions, with Faire une nouvelle offre only. The
+    sans-suite-busy / sans-suite-busy-sale, and the result (sans-suite, ?flash=sans-suite) reads Annulée (error; its
+    panel keeps « Sans suite » in the danger tone), the declaration date, the reason and the Précisions, with
+    Faire une nouvelle offre only. #629: Les parties opens the sheet above Conditions de l'offre (seller, seller's
+    agent with a light-blue WhatsApp button, buyer, buyer's agent; the signed-in agent omitted), Conditions keep
+    only the terms, L'annonce always renders (unavailable sentence when the listing can't be read), and there is
+    no Signature section nor relayed refusal. The
     offer keeps its accepted status: closedAt and closeReason FALL_THROUGH record the end, both mandates are approved
     again and the listing takes offers. B's page is offer/received.html.
 
@@ -221,6 +225,30 @@
                     </div>
                 </section>
 
+                <!-- #629: Les parties opens the sheet, above Conditions de l'offre: the seller, the seller's agent
+                     (a plain row with the light-blue WhatsApp button, no icon, no phone number), the buyer and the
+                     buyer's agent — the signed-in agent omitted (both omitted on own inventory). The script rebuilds
+                     them per reader and deal. -->
+                <section class="home-section offer-sheet" aria-labelledby="offer-parties-title" data-offer-parties>
+                    <h2 id="offer-parties-title">Les parties</h2>
+                    <dl class="review review--reference" data-offer-parties-list>
+                        <div class="review__item">
+                            <dt class="review__term">Propriétaire</dt>
+                            <dd class="review__value">Mme Ngo Bassong</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Agent du propriétaire</dt>
+                            <dd class="review__value">Marlyse Tchana
+                                <a class="btn btn--secondary btn--compact" href="https://wa.me/237677123456" target="_blank" rel="noopener" aria-label="WhatsApp — Marlyse Tchana">WhatsApp</a>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Locataire</dt>
+                            <dd class="review__value">Sandrine Eboa</dd>
+                        </div>
+                    </dl>
+                </section>
+
                 <!-- #591: three full sections both customers read — the frozen terms, the documents announced,
                      then the listing as read now (its key facts and asking figures beside the offer's own). -->
                 <section class="home-section offer-sheet" aria-labelledby="offer-terms-title">
@@ -258,7 +286,8 @@
 
                 <section class="home-section offer-sheet" aria-labelledby="offer-listing-title">
                     <h2 id="offer-listing-title">L'annonce</h2>
-                    <div class="offer-comparison">
+                    <p class="field__hint" data-offer-listing-unavailable hidden>L'annonce n'est pas disponible pour le moment.</p>
+                    <div class="offer-comparison" data-offer-listing-content>
                         <ul class="listing-facts">
                             <li>
                                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
@@ -301,77 +330,6 @@
                         </dl>
                         <p><a href="../listing.html?state=published">Voir l'annonce</a></p>
                     </div>
-                </section>
-
-                <!--
-                    #543: the signatures leave the state panel for their own section, after the offer's conditions and
-                    before the danger zone. One .signature card per signer, the shipped .signature-qr block inside; the
-                    list is rebuilt from the record by renderSignatures().
-                -->
-                <section class="home-section offer-signatures" aria-labelledby="offer-signatures-title"
-                         data-offer-signatures>
-                    <h2 id="offer-signatures-title">Signature</h2>
-                    <div data-offer-signatures-list>
-                        <article class="signature card">
-                            <h3 class="signature__title">Votre client</h3>
-                            <div class="signature-qr">
-                                <a class="signature-qr__code" href="#">
-                                    <img src="../assets/images/qr-placeholder.svg" width="96" height="96"
-                                         alt="Vérifier la signature de Sandrine Eboa (QR code)">
-                                </a>
-                                <div class="signature-qr__lines">
-                                    <p class="signature__name">Sandrine Eboa</p>
-                                    <p>Signée le 1 décembre 2026 à 09:14</p>
-                                    <p>Hash&nbsp;: <span class="hash">7d06aef8c977154cf1957c1fc783fddc9f9bc787642a9c2a1e28644acb2182dd</span></p>
-                                </div>
-                            </div>
-                        </article>
-                    </div>
-                </section>
-
-                <!--
-                    B's relayed refusal: the owner said no on the phone. A refusal closes nothing, so the weaker
-                    trace is accepted; only an acceptance is never relayed (it is the customer's own, on the portal).
-                    It stays apart from the forward, at the bottom of the sheet: a destructive action beside a
-                    constructive one is how a page gets clicked wrong.
-                -->
-                <section class="offer-ending" data-offer-refusal hidden>
-                    <div class="offer-ending__buttons">
-                        <button type="button" class="btn btn--danger" aria-expanded="false"
-                                aria-controls="offer-decline-form" data-offer-decline-open>Mon client refuse</button>
-                    </div>
-                <form class="form offer-ending__form alert alert--warning" id="offer-decline-form" data-offer-decline hidden novalidate
-                      aria-labelledby="offer-decline-title">
-                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                    <div>
-                        <h2 class="alert__title" id="offer-decline-title">Mon client refuse</h2>
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'offre s'arrêtera là.</p>
-                        <fieldset class="choices" aria-describedby="rejectionReason-error">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="rejectionReason" type="radio" value="PRICE"> Prix</label>
-                                <label class="choice"><input name="rejectionReason" type="radio" value="TERMS"> Conditions</label>
-                                <label class="choice"><input name="rejectionReason" type="radio" value="PROPERTY_UNAVAILABLE"> Bien indisponible</label>
-                                <label class="choice"><input name="rejectionReason" type="radio" value="OTHER"> Autre</label>
-                            </div>
-                            <p class="field__error" id="rejectionReason-error" hidden><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m7 7 6 6M13 7l-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span data-error-text></span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="rejectionComment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="rejectionComment" name="rejectionComment"
-                                      rows="3" maxlength="1000" aria-describedby="rejectionComment-hint"></textarea>
-                            <p class="field__hint" id="rejectionComment-hint">Ce que votre propriétaire vous a dit, en
-                                une&nbsp;phrase.</p>
-                        </div>
-                        <div class="form__actions">
-                            <button type="button" class="btn btn--outline" data-offer-decline-cancel>Annuler</button>
-                            <button type="submit" class="btn btn--danger" data-offer-decline-submit>Déclarer le
-                                refus</button>
-                        </div>
-                    </div>
-                </form>
-
                 </section>
 
                 <!--
