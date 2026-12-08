@@ -110,6 +110,14 @@ class GetMandateDocumentEndpointTest : AuthorizationAwareEndpointIntegrationTest
         assertEquals(listOf("DOCUMENT_EXPIRED"), document.problemCodes)
         assertEquals(java.time.LocalDate.of(2021, 1, 1), document.expiresAt)
         assertEquals(listOf("number", "firstName", "lastName", "expiryDate"), document.fields.map { it.key })
+        assertEquals("•••• 5678", document.fields.first { it.key == "number" }.value)
+    }
+
+    @Test
+    fun `get - an identity number is masked and the full number never leaves the server`() {
+        val body = rest.getForEntity("/v1/mandates/100/documents/14", String::class.java).body!!
+        assertFalse(body.contains("SYNTH12345678"), body)
+        assertTrue(body.contains("•••• 5678"), body)
     }
 
     @Test

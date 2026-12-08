@@ -593,6 +593,26 @@ class MandateDocumentTemplateTest {
     }
 
     @Test
+    fun `document - an identity number is shown masked and never in full`() {
+        doReturn(
+            document.copy(
+                type = DocumentType.NATIONAL_ID,
+                title = "Carte nationale d'identité",
+                fields = listOf(
+                    DocumentField("number", "•••• 6789", 0.96),
+                    DocumentField("firstName", "Synthetic", 0.95),
+                    DocumentField("lastName", "Person", 0.95),
+                ),
+            ),
+        ).whenever(documentClient).get(MANDATE_ID, DOCUMENT_ID)
+
+        val reading = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID")).selectFirst("[data-document-reading]")!!
+        assertEquals(listOf("Numéro", "Prénom(s)", "Nom"), reading.select(".doc-data .review__term").map { it.text() })
+        assertEquals(listOf("•••• 6789", "Synthetic", "Person"), reading.select(".doc-data .review__value").map { it.text() })
+        assertFalse(reading.html().contains("1038472659"))
+    }
+
+    @Test
     fun `document - an unknown key and the amounts' currency`() {
         doReturn(
             document.copy(

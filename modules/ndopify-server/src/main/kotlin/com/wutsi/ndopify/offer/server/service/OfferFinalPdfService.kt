@@ -23,7 +23,9 @@ import java.util.UUID
 
 /**
  * Generates an answered offer's final PDF, stores it once and e-mails it once to both customers (see
- * [OfferFinalPdfLabels] for what it carries). Mirrors the signed contract's pipeline: nothing is locked while
+ * [OfferFinalPdfLabels] for what it carries): each party's line also prints the masked identity its mandate
+ * holds, read by [OfferPartyIdentityService] from the buyer's search mandate and the owner's listing mandate.
+ * Mirrors the signed contract's pipeline: nothing is locked while
  * the PDF is rendered and stored, then [OfferFinalPdfRecordService] records the first copy under the offer's
  * lock — only the run that records sends the e-mails, the losing run deletes its own object. The owner's
  * signature row is the answer: the offer's status is never read, so a later close or fall-through does not
@@ -36,6 +38,7 @@ class OfferFinalPdfService(
     private val recordService: OfferFinalPdfRecordService,
     private val tenantService: TenantService,
     private val labels: OfferFinalPdfLabels,
+    private val identityService: OfferPartyIdentityService,
     private val renderer: OfferFinalPdfRenderer,
     private val mailet: OfferFinalMailet,
     private val storageProvider: StorageServiceProvider,
@@ -98,7 +101,11 @@ class OfferFinalPdfService(
 
         val tenant = tenantService.findById(offer.tenantId!!)
         val documents = OfferSnapshot.read(offer.snapshot, json)?.documents ?: emptyList()
-        val pdf = renderer.render(labels.view(offer, offer.listing, buyer, owner, tenant, documents))
+        val buyerIdentity = identityService.identity(offer.mandate.id!!)
+        val ownerIdentity = identityService.identity(offer.listing.mandate.id!!)
+        val pdf = renderer.render(
+            labels.view(offer, offer.listing, buyer, owner, tenant, documents, buyerIdentity, ownerIdentity),
+        )
 
         val storage = storageProvider.get()
         val path = "offer/${offer.id}/${offer.number}-${token()}.pdf"

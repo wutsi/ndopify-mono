@@ -1,20 +1,19 @@
 <article class="offer-final">
     <header class="offer-final__head">
-        <p class="offer-final__brand">{{tenantName}}</p>
-        <div class="offer-final__meta">
-            <p><strong>Offre n° {{offerNumber}}</strong> · {{listingType}}</p>
-            <p>Document final · {{documentDate}}</p>
-        </div>
+        <h1 class="offer-final__title">{{title}}</h1>
+        <p class="offer-final__meta">Offre n° {{offerNumber}} · {{documentDate}}</p>
     </header>
-
-    <h1>{{title}}</h1>
 
     <h2>Parties</h2>
     <table class="offer-final__terms">
         {{#parties}}
-        <tr><th>{{label}}</th><td>{{#name}}{{name}}{{/name}}{{#email}}<br/>{{email}}{{/email}}</td></tr>
+        <tr><th>{{label}}</th><td>{{#name}}{{name}}{{/name}}{{#email}}<br/>{{email}}{{/email}}{{#identity}}<br/>{{identity}}{{/identity}}</td></tr>
         {{/parties}}
     </table>
+
+    {{#ownerSignature}}
+    <p class="offer-final__answer offer-final__answer--{{tone}}">{{decision}}</p>
+    {{/ownerSignature}}
 
     <h2>Propriété</h2>
     <table class="offer-final__terms">
@@ -53,17 +52,12 @@
     {{#buyerSignature}}
     <table class="signature">
         <tr>
-            {{#qrCodeDataUri}}
-            <td class="signature__qr"><img src="{{qrCodeDataUri}}" width="96" height="96" alt="QR code de vérification"/></td>
-            {{/qrCodeDataUri}}
+            <td class="signature__qr">
+                {{#qrCodeDataUri}}<img src="{{qrCodeDataUri}}" width="96" height="96" alt="QR code de vérification"/>{{/qrCodeDataUri}}
+            </td>
             <td>
                 <p><strong>{{label}}</strong></p>
-                {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
-                {{#decision}}<p>{{decision}}</p>{{/decision}}
-                {{#reason}}<p>{{reason}}</p>{{/reason}}
-                {{#comment}}<p>« {{comment}} »</p>{{/comment}}
-                <p>{{decidedAt}}</p>
-                <p>{{method}}</p>
+                <p>Signée le {{decidedAt}}</p>
                 {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
             </td>
         </tr>
@@ -72,17 +66,15 @@
     {{#ownerSignature}}
     <table class="signature">
         <tr>
-            {{#qrCodeDataUri}}
-            <td class="signature__qr"><img src="{{qrCodeDataUri}}" width="96" height="96" alt="QR code de vérification"/></td>
-            {{/qrCodeDataUri}}
+            <td class="signature__qr">
+                {{#qrCodeDataUri}}<img src="{{qrCodeDataUri}}" width="96" height="96" alt="QR code de vérification"/>{{/qrCodeDataUri}}
+            </td>
             <td>
                 <p><strong>{{label}}</strong></p>
-                {{#legalName}}<p>{{legalName}}</p>{{/legalName}}
-                {{#decision}}<p>{{decision}}.</p>{{/decision}}
+                <p class="signature__answer signature__answer--{{tone}}">{{decision}} · {{decidedAt}}</p>
+                {{#declaration}}<p>{{declaration}}</p>{{/declaration}}
                 {{#reason}}<p>Motif : {{reason}}.</p>{{/reason}}
                 {{#comment}}<p>« {{comment}} »</p>{{/comment}}
-                <p>{{decidedAt}}</p>
-                <p>{{method}}</p>
                 {{#hash}}<p>Empreinte du document : <span class="hash">{{hash}}</span></p>{{/hash}}
             </td>
         </tr>
