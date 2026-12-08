@@ -151,7 +151,15 @@ cd modules/<module> && mvn test      # one module (endpoint tests need MySQL run
 mvn test -Dtest=ClassName#method     # one test
 mvn antrun:run@ktlint-format         # auto-format Kotlin
 mvn verify                           # tests + JaCoCo coverage gate
+
+# While iterating: only the touched tests, ktlint/JaCoCo/build metadata off (~20 s, not the whole module suite)
+mvn -Pfast test -Dtest='FooTest,BarTest'
+mvn -Pfast test-compile                # compile check only
+mvn -Pfast -T 1C install -DskipTests   # whole reactor, modules in parallel
 ```
+
+For the shortest command startup, run the same goals through the Maven Daemon (`sdk install mvnd`, then `mvnd -Pfast
+test …`): it keeps the JVM and the plugin classloaders warm. Don't use it in CI, whose runners start cold.
 
 The coverage thresholds are enforced by the build: see `jacoco.threshold.*` in the root `pom.xml` and any
 per-module override.

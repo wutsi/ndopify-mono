@@ -30,7 +30,6 @@ tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
 
-- `modules/<module>/` — the seven modules above.
 - `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`) for GitHub
   Packages.
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
@@ -56,10 +55,12 @@ mvn validate                            # ktlint, part of every build; antrun:ru
 mvn verify                              # ktlint + tests + the JaCoCo coverage gate
 ```
 
+While editing, run only the touched tests with `-Pfast` (no ktlint, JaCoCo or build metadata):
+`mvn -Pfast test -Dtest='FooTest'` (~20 s); `mvn verify` runs the whole suite and the coverage gate before the push.
+
 `ndopify-server` endpoint tests use `TestRestTemplate` against a real, Flyway-migrated MySQL (*Environment Setup*); the
 three web apps and `ndopify-web-core` are plain unit / standalone `MockMvc` tests needing neither MySQL nor a server,
-and `ndopify-dto` has no tests. Coverage thresholds are per module (`jacoco.threshold.line` / `.class` in the root
-`pom.xml` and a module's POM).
+and `ndopify-dto` has no tests.
 
 ## Running the Server
 
@@ -124,8 +125,7 @@ release then a version bump.
 - **Formatting**: user-facing dates and amounts (pages, e-mails, contracts) go through the module's `TenantFormatter`
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
-  DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`; not to be confused with
-  `.claude/references/`.
+  DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`.
 - **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
   never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.

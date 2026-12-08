@@ -127,6 +127,10 @@ Execute the plan with `superpowers:subagent-driven-development` (independent ste
   helpers and assertion library. Document a feature in its KDoc, tests and plan, not in the module's instructions file:
   that file changes only with a convention or a cross-cutting rule, within its size budget (`DOC-3`, `DOC-7`).
 - Every behavior change has a test; the coverage gate of a touched module must not drop.
+- While iterating, run only the tests the change touches: `mvn -pl modules/<module> -Pfast test -Dtest='FooTest'`
+  (`fast` turns ktlint, JaCoCo and the build metadata off), and `-Pfast test-compile` for a compile-only check. The
+  module's whole suite and the coverage gate run in §3 before the push (`verification.command`), never after every
+  edit.
 
 Shared modules — the profile's `shared_modules` (name, path, release workflow, tag and version property):
 
