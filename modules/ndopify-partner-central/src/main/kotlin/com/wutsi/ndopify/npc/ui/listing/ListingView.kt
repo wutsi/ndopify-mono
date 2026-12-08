@@ -5,6 +5,7 @@ import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.mandate.CoBrokerageCallout
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
+import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitStats
 
@@ -92,16 +93,20 @@ data class ProposalsView(
     val outcomes: String? = null,
     /** The visits couldn't be read: every card stays, without its visit block. */
     val visitsUnavailable: Boolean = false,
+    /** The received offers couldn't be read: every card stays, without its offer line. */
+    val offersUnavailable: Boolean = false,
 ) {
     val groups: List<ProposalGroupView>
         get() = rows.groupBy { it.group }.map { ProposalGroupView(it.key.label, it.value) }
 }
 
 /**
- * A client the listing was sent to. Another agent's client is "Client d'un autre agent" with no [url] and no [visit]:
- * that agent's mandate is protected, neither its customer nor its mandate is on the page; only that agent is, in the
- * standard card at the bottom of the row ([agent]). A visit the client asked for sits in the card as [visit]; the
- * visit another agent organizes for its own client sits there as [hostedVisit].
+ * A client the listing was sent to. Another agent's client is named only by the buyer of the received offer the
+ * listing carries ([offer]), "Client d'un autre agent" without one, with no [url]: that agent's mandate is protected,
+ * neither its customer nor its mandate is on the page; only that agent is, in the standard card at the bottom of the
+ * row ([agent]). A visit the client asked for sits in the card as [visit]; the visit another agent organizes for its
+ * own client sits there as [hostedVisit]. The offer the client made on the listing sits there as [offer] and decides
+ * [group] while it isn't ended.
  */
 data class ProposalRow(
     val matchId: Long,
@@ -122,6 +127,11 @@ data class ProposalRow(
     val visit: VisitCardView? = null,
     /** The visit another agent hosts on this listing for that client; null without one. Read-only: no action, no link. */
     val hostedVisit: ListingVisitView? = null,
+    /**
+     * The received offer this client made on the listing, its line in the card; null without one, or when the offers
+     * couldn't be read. Its status is the group's input; an ended one keeps its badge and no action.
+     */
+    val offer: ReceivedOfferCardView? = null,
     val group: ProposalGroup = ProposalGroup.WAITING,
 )
 
