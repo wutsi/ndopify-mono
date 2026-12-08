@@ -202,21 +202,21 @@
                                        th:href="@{|/?decline=${a.id}#assignment-${a.id}|}">Refuser</a>
                                 </div>
                             </div>
-                            <div class="alert alert--warning assignment__confirm" data-decline-confirm
-                                 th:attr="hidden=${confirming} ? null : 'hidden'">
+                            <form class="alert alert--warning assignment__confirm" method="post"
+                                  th:action="@{/assignments/{id}/decline(id=${a.id})}"
+                                  data-decline-confirm th:attr="hidden=${confirming} ? null : 'hidden'">
                                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                                 <div>
                                     <p class="alert__title">Refuser ce mandat ?</p>
                                     <p>Il passera à un autre agent, définitivement.</p>
-                                    <form class="assignment__actions" method="post"
-                                          th:action="@{/assignments/{id}/decline(id=${a.id})}">
-                                        <button type="submit" class="btn btn--primary" data-decline-confirmed>
-                                            Confirmer le refus</button>
+                                    <div class="form__actions">
                                         <a class="btn btn--outline" data-decline-cancel
                                            th:href="@{|/#assignment-${a.id}|}">Annuler</a>
-                                    </form>
+                                        <button type="submit" class="btn btn--primary" data-decline-confirmed>
+                                            Confirmer le refus</button>
+                                    </div>
                                 </div>
-                            </div>
+                            </form>
                         </article>
                     </li>
                 </ul>

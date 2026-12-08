@@ -42,20 +42,19 @@
                     <a class="btn btn--danger" th:href="@{/telegram(disconnect=1)}">Déconnecter Telegram</a>
                 </div>
 
-                <div id="disconnect-confirm" class="alert alert--warning connect-confirm"
-                     data-telegram-disconnect-confirm th:if="${telegramDisconnect}">
-                    <svg th:replace="~{fragments/icon :: close}"></svg>
+                <form id="disconnect-confirm" class="alert alert--warning connect-confirm" method="post"
+                      th:action="@{/telegram/disconnect}" th:if="${telegramDisconnect}"
+                      data-telegram-disconnect-confirm>
+                    <svg th:replace="~{fragments/icon :: warning}"></svg>
                     <div>
                         <p class="alert__title">Déconnecter Telegram&nbsp;?</p>
                         <p>Vos notifications reviendront par e-mail.</p>
-                        <form method="post" th:action="@{/telegram/disconnect}">
-                            <div class="connect-confirm__actions">
-                                <button type="submit" class="btn btn--danger">Déconnecter Telegram</button>
-                                <a class="btn btn--outline" th:href="@{/telegram}">Annuler</a>
-                            </div>
-                        </form>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/telegram}">Annuler</a>
+                            <button type="submit" class="btn btn--danger">Déconnecter Telegram</button>
+                        </div>
                     </div>
-                </div>
+                </form>
             </div>
 
             <div class="alert alert--success" role="status" data-telegram-disconnected

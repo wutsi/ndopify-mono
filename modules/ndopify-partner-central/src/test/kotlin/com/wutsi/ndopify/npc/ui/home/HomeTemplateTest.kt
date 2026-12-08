@@ -360,7 +360,12 @@ class HomeTemplateTest {
             card.selectFirst("[data-decline-confirm] .alert__title")?.nextElementSibling()?.text(),
         )
         assertTrue(card.selectFirst("[data-actions]")!!.hasAttr("hidden"))
-        assertEquals("/assignments/7/decline", card.selectFirst("[data-decline-confirm] form")?.attr("action"))
+        val confirm = card.selectFirst("[data-decline-confirm]")!!
+        assertTrue(confirm.hasClass("alert"))
+        assertTrue(confirm.hasClass("alert--warning"))
+        assertEquals("svg", confirm.children().first()?.tagName())
+        assertNull(confirm.select(".alert--warning, .alert--info").firstOrNull { it !== confirm })
+        assertEquals("/assignments/7/decline", confirm.attr("action"))
         assertEquals("/#assignment-7", card.selectFirst("[data-decline-cancel]")?.attr("href"))
     }
 
