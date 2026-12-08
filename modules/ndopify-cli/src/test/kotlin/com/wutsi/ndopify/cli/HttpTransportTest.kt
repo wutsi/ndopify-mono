@@ -48,4 +48,13 @@ class HttpTransportTest {
         assertEquals("""{"a":1}""", response.body)
         assertEquals("value", receivedHeader)
     }
+
+    @Test
+    fun `a connection failure is an UnreachableException`() {
+        val ex = kotlin.test.assertFailsWith<UnreachableException> {
+            JdkHttpTransport().execute(HttpRequest("GET", "http://127.0.0.1:1/"))
+        }
+
+        assertEquals("http://127.0.0.1:1/", ex.serverUrl)
+    }
 }

@@ -88,9 +88,6 @@ object Main {
             val response = client.whoAmI(client.exchange(key.value, key.tenantId))
             out.println(if (pretty) WhoAmI.pretty(response) else WhoAmI.json(response))
             0
-        } catch (ex: CliException) {
-            err.println("ndopify: ${ex.message}")
-            1
         } catch (ex: ApiCallException) {
             err.println("ndopify: ${CliErrors.message(ex)}")
             1

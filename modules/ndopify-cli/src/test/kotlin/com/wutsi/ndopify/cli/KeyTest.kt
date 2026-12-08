@@ -29,4 +29,12 @@ class KeyTest {
         assertEquals("invalid NDOPIFY_API_KEY: expected ndk_<tenant>.<secret>", result.message)
         assertFalse(result.message.contains("secret-thing"))
     }
+
+    @Test
+    fun `read - a tenant id too large for a Long is invalid`() {
+        val result = assertIs<KeyResult.Invalid>(
+            KeyReader.read(mapOf("NDOPIFY_API_KEY" to "ndk_9999999999999999999.${"A".repeat(43)}")),
+        )
+        assertEquals("invalid NDOPIFY_API_KEY: expected ndk_<tenant>.<secret>", result.message)
+    }
 }

@@ -313,7 +313,10 @@ class MainTest {
 
         val (code, out, err) = run(
             arrayOf("key", "mint", "--tenant", "1", "--email", "a@example.com", "--label", "laptop", "--password", "p@ss"),
-            transport = FakeTransport { requests += it; HttpResponse(200, "{}") },
+            transport = FakeTransport {
+                requests += it
+                HttpResponse(200, "{}")
+            },
             passwords = PasswordReader { "p@ss" },
         )
 
@@ -329,7 +332,10 @@ class MainTest {
 
         val (code, out, err) = run(
             arrayOf("key", "mint", "--tenant", "1", "--email", "a@example.com", "--label", "laptop"),
-            transport = FakeTransport { requests += it; HttpResponse(200, "{}") },
+            transport = FakeTransport {
+                requests += it
+                HttpResponse(200, "{}")
+            },
             passwords = PasswordReader { null },
         )
 
@@ -402,6 +408,94 @@ class MainTest {
         assertEquals(0, code)
         assertFalse(out.contains(sentinel))
         assertFalse(err.contains(sentinel))
+    }
+
+    @Test
+    fun `whoami - a bad configuration is one line`() {
+        val (code, out, err) = run(arrayOf("whoami"), environment = emptyMap())
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: missing NDOPIFY_SERVER_URL: set it to the ndopify-server base URL\n", err)
+    }
+
+    @Test
+    fun `whoami - a malformed key is one line and its value is not echoed`() {
+        val (code, out, err) = run(
+            arrayOf("whoami"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "secret-thing"),
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: invalid NDOPIFY_API_KEY: expected ndk_<tenant>.<secret>\n", err)
+    }
+
+    @Test
+    fun `whoami - an unknown option is one line`() {
+        val (code, out, err) = run(arrayOf("whoami", "--nope"))
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: unknown option: --nope\n", err)
+    }
+
+    @Test
+    fun `whoami - an unknown server code is named`() {
+        val transport = FakeTransport {
+            HttpResponse(400, """{"error":{"code":"${ErrorCode.API_KEY_SCOPE_INVALID}"}}""")
+        }
+
+        val (code, out, err) = run(
+            arrayOf("whoami"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = transport,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the server refused the request: ${ErrorCode.API_KEY_SCOPE_INVALID}\n", err)
+    }
+
+    @Test
+    fun `whoami - a non-JSON server error is a status line`() {
+        val transport = FakeTransport { HttpResponse(500, "boom") }
+
+        val (code, out, err) = run(
+            arrayOf("whoami"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = transport,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: the server refused the request: HTTP 500\n", err)
+    }
+
+    @Test
+    fun `whoami - an unreachable server is one plain line`() {
+        val transport = FakeTransport {
+            throw UnreachableException("https://api.example.com", java.io.IOException("connection refused"))
+        }
+
+        val (code, out, err) = run(
+            arrayOf("whoami"),
+            mapOf("NDOPIFY_SERVER_URL" to serverUrl, "NDOPIFY_API_KEY" to "ndk_1.${"A".repeat(43)}"),
+            transport = transport,
+        )
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: could not reach https://api.example.com: connection refused\n", err)
+    }
+
+    @Test
+    fun `run - --pretty with another argument is an unknown option`() {
+        val (code, out, err) = run(args = arrayOf("--pretty", "x"))
+
+        assertEquals(1, code)
+        assertEquals("", out)
+        assertEquals("ndopify: unknown option: --pretty x\n", err)
     }
 
     private fun whoAmI(): WhoAmIResponse = WhoAmIResponse(

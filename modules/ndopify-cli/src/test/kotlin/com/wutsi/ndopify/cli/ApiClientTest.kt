@@ -123,4 +123,16 @@ class ApiClientTest {
 
         assertEquals("https://api.example.com/v1/auth", captured!!.url)
     }
+
+    @Test
+    fun `an unreachable transport is reported with the configured server`() {
+        val client = ApiClient(
+            "https://api.example.com/",
+            FakeTransport { throw UnreachableException("endpoint", java.io.IOException("boom")) },
+        )
+
+        val ex = assertFailsWith<UnreachableException> { client.tenants() }
+        assertEquals("https://api.example.com/", ex.serverUrl)
+        assertEquals("boom", ex.cause?.message)
+    }
 }

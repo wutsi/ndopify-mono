@@ -21,7 +21,10 @@ class TenantResolverTest {
     fun `resolve - digits are an id and make no call`() {
         var calls = 0
         val resolver = TenantResolver(
-            ApiClient("https://api.example.com", FakeTransport { calls++; HttpResponse(500, "") }),
+            ApiClient("https://api.example.com", FakeTransport {
+                calls++
+                HttpResponse(500, "")
+            }),
         )
         assertEquals(12L, resolver.resolve("12"))
         assertEquals(0, calls)
@@ -38,5 +41,35 @@ class TenantResolverTest {
             TenantResolver(ApiClient("https://api.example.com", transport)).resolve("acme.io")
         }
         assertEquals("unknown tenant: acme.io", ex.message)
+    }
+
+    @Test
+    fun `resolve - an ambiguous domain stops`() {
+        val ambiguous = FakeTransport {
+            HttpResponse(
+                200,
+                jsonMapper.writeValueAsString(
+                    SearchTenantResponse(
+                        listOf(
+                            Tenant(id = 1, name = "A", domainName = "acme.io"),
+                            Tenant(id = 2, name = "B", domainName = "ACME.IO"),
+                        ),
+                    ),
+                ),
+            )
+        }
+
+        val ex = assertFailsWith<CliException> {
+            TenantResolver(ApiClient("https://api.example.com", ambiguous)).resolve("acme.io")
+        }
+        assertEquals("ambiguous tenant: acme.io", ex.message)
+    }
+
+    @Test
+    fun `resolve - a numeric id too large for a Long is invalid`() {
+        val ex = assertFailsWith<CliException> {
+            TenantResolver(ApiClient("https://api.example.com", transport)).resolve("99999999999999999999")
+        }
+        assertEquals("invalid tenant: 99999999999999999999", ex.message)
     }
 }
