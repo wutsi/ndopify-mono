@@ -2,7 +2,6 @@ package com.wutsi.ndopify.security.server.servlet
 
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.nhaarman.mockitokotlin2.any
 import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.mock
@@ -16,13 +15,14 @@ import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
+import tools.jackson.databind.json.JsonMapper
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ReadAccessLogFilterTest {
     private val log = mock<ApiKeyLog>()
-    private val filter = ReadAccessLogFilter(log, jacksonObjectMapper())
+    private val filter = ReadAccessLogFilter(log, JsonMapper())
     private val key = JwtPrincipal(
         JWT.decode(
             JWT.create()

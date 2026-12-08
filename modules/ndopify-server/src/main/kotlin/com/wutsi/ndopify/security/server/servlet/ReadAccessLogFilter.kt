@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.security.server.servlet
 
-import com.fasterxml.jackson.databind.ObjectMapper
 import com.wutsi.ndopify.security.dto.ApiKeyScope
 import com.wutsi.ndopify.security.dto.JwtPrincipal
 import com.wutsi.ndopify.security.server.service.ApiKeyLog
@@ -11,6 +10,7 @@ import org.springframework.http.HttpMethod
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.filter.OncePerRequestFilter
 import org.springframework.web.util.ContentCachingResponseWrapper
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * Writes one [ApiKeyLog.read] line per `GET` a key session makes, then copies the cached body back. The line carries
@@ -23,7 +23,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper
  * The response is cached only for the bounded page the API returns (at most 100 records) and is always copied back, so
  * the caller receives the body unchanged.
  */
-class ReadAccessLogFilter(private val log: ApiKeyLog, private val json: ObjectMapper) : OncePerRequestFilter() {
+class ReadAccessLogFilter(private val log: ApiKeyLog, private val json: JsonMapper) : OncePerRequestFilter() {
     override fun shouldNotFilter(request: HttpServletRequest): Boolean {
         val principal = SecurityContextHolder.getContext().authentication?.principal as? JwtPrincipal
         return principal?.getScope() != ApiKeyScope.READ_ONLY ||
