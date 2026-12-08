@@ -170,9 +170,10 @@
                 </section>
 
                 <!--/*
-                    #552: the buyer's signature forwards the offer to the listing's agent. When a handoff check failed
-                    the signature is recorded, the offer stays buyer-signed and A hands it over; the panel names the
-                    failed check, in the server's order. The signature proof is the Signature section.
+                    #592: the buyer's signature transmits the offer to the owner. When a handoff check failed the
+                    signature is recorded, the offer stays buyer-signed and A hands it over to the listing's agent;
+                    the panel names the failed check, in the server's order. The signature proof is the Signature
+                    section.
                 */-->
                 <section class="mandate-panel" aria-labelledby="signed-title" th:if="${offer.state == 'signed'}"
                          data-offer-panel>
