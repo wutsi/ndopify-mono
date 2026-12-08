@@ -8,6 +8,17 @@ object ErrorCode {
     val AGENT_TELEGRAM_ALREADY_CONNECTED = "$PREFIX:agent:telegram-already-connected"
     val AGENT_VERSION_CONFLICT = "$PREFIX:agent:version-conflict"
 
+    val API_KEY_INVALID = "$PREFIX:api-key:invalid"
+    val API_KEY_EXPIRED = "$PREFIX:api-key:expired"
+    val API_KEY_REVOKED = "$PREFIX:api-key:revoked"
+    val API_KEY_TENANT_MISMATCH = "$PREFIX:api-key:tenant-mismatch"
+    val API_KEY_USER_INVALID = "$PREFIX:api-key:user-invalid"
+    val API_KEY_USER_NOT_ADMIN = "$PREFIX:api-key:user-not-admin"
+    val API_KEY_SCOPE_INVALID = "$PREFIX:api-key:scope-invalid"
+    val API_KEY_NOT_FOUND = "$PREFIX:api-key:not-found"
+    val API_KEY_SESSION_REQUIRED = "$PREFIX:api-key:session-required"
+    val API_KEY_READ_ONLY = "$PREFIX:api-key:read-only"
+
     val APPLICATION_NOT_FOUND = "$PREFIX:application:not-found"
 
     val ASSIGNMENT_NOT_FOUND = "$PREFIX:assignment:not-found"
