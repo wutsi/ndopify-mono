@@ -24,8 +24,10 @@ import java.util.Base64
 
 /**
  * Builds the final PDF's view ([OfferFinalPdfView]) from an answered offer: its frozen terms and the snapshot's
- * documents (never the mandate's live ones), the two parties with their legal names and e-mail addresses, the
- * property's published description, the buyer's signature and the owner's answer. One document for both customers.
+ * documents (never the mandate's live ones), the two parties with their legal names, e-mail addresses and masked
+ * mandate identities, the property's published description, the buyer's signature and the owner's answer. One
+ * document for both customers. The identity arguments are the masked labels [OfferPartyIdentityService] read from
+ * each party's mandate; the full number never reaches this class.
  * Every date and amount goes through the tenant's [TenantFormatter]; document figures are the snapshot
  * [DocumentField]s keyed as Partner Central shows them, with full amounts on the PDF. Each signature's QR code is
  * built during rendering from [OfferMapper.verifyUrl] (a data URI, nothing fetched); a refusal, and a relayed
@@ -37,26 +39,11 @@ class OfferFinalPdfLabels(
     private val mapper: OfferMapper,
 ) {
     companion object {
-        private const val BUYER_METHOD =
-            "Signé électroniquement depuis le lien reçu par e-mail, après vérification par code."
-        private const val OWNER_APPROVED_METHOD =
-            "Signée électroniquement depuis le lien reçu par e-mail, après vérification par code."
-        private const val OWNER_REFUSED_METHOD =
-            "Réponse donnée depuis le lien reçu par e-mail, après vérification par code."
-        private const val RELAYED_METHOD =
+        private const val RELAYED_DECLARATION =
             "Refus déclaré par l'agent du bien, pour le compte du propriétaire."
         private const val DOCUMENTS_NOTE =
             "Données extraites des documents du mandat. L'original a été présenté en main propre ; " +
                 "aucune pièce d'identité n'est incluse."
-        private const val DISCLAIMER_APPROVED =
-            "Document généré par Ndopify. Une copie est envoyée à chaque client. " +
-                "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
-                "ni un contrat de vente."
-        private const val DISCLAIMER_REFUSED =
-            "Document généré par Ndopify. Une copie est envoyée à chaque client. " +
-                "Le refus met fin à cette offre ; l'agent de l'acheteur peut en proposer une nouvelle. " +
-                "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
-                "ni un contrat de vente."
 
         private const val CURRENCY = "currency"
         private val DATES = setOf("issueDate", "expiryDate", "validityDate", "statementDate", "dateOfBirth")
@@ -122,34 +109,51 @@ class OfferFinalPdfLabels(
         owner: OfferSignatureEntity,
         tenant: TenantEntity,
         documents: List<OfferDocument>,
+        buyerIdentity: String? = null,
+        ownerIdentity: String? = null,
     ): OfferFinalPdfView {
         val formatter = TenantFormatter(tenant)
         val sale = listing.listingType == ListingType.SALE
         val refused = owner.decision == OfferSignatureDecision.REFUSED
-        val kind = if (sale) "vente" else "location"
 
         return OfferFinalPdfView(
             tenantName = tenant.name,
-            title = "Offre de $kind — ${if (refused) "refus du propriétaire" else "décision du propriétaire"}",
+            title = if (sale) "Offre de vente" else "Offre de location",
             documentDate = formatter.date(owner.decidedAt),
             offerNumber = offer.number,
-            listingType = if (sale) "Vente" else "Location",
-            parties = parties(buyer, owner),
+            parties = parties(buyer, owner, buyerIdentity, ownerIdentity),
             property = property(listing, sale, formatter),
             terms = terms(offer, sale, formatter),
             documents = documents.map { document(it, tenant, formatter) },
             hasDocuments = documents.isNotEmpty(),
             buyerSignature = buyerSignature(buyer, offer, tenant, formatter),
             ownerSignature = ownerSignature(owner, offer, tenant, formatter),
-            disclaimer = if (refused) DISCLAIMER_REFUSED else DISCLAIMER_APPROVED,
+            disclaimer = disclaimer(tenant.name, refused),
             documentsNote = DOCUMENTS_NOTE,
         )
     }
 
-    private fun parties(buyer: OfferSignatureEntity, owner: OfferSignatureEntity): List<OfferFinalPdfParty> =
+    private fun disclaimer(tenantName: String, refused: Boolean): String {
+        val intro = "Document généré par $tenantName. Une copie est envoyée à chaque client. "
+        return if (refused) {
+            intro + "Le refus met fin à cette offre ; l'agent de l'acheteur peut en proposer une nouvelle. " +
+                "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
+                "ni un contrat de vente."
+        } else {
+            intro + "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
+                "ni un contrat de vente."
+        }
+    }
+
+    private fun parties(
+        buyer: OfferSignatureEntity,
+        owner: OfferSignatureEntity,
+        buyerIdentity: String?,
+        ownerIdentity: String?,
+    ): List<OfferFinalPdfParty> =
         listOf(
-            OfferFinalPdfParty("Acheteur", buyer.legalName.trim(), buyer.legalEmail.trim()),
-            OfferFinalPdfParty("Propriétaire", owner.legalName.trim(), owner.legalEmail.trim()),
+            OfferFinalPdfParty("Acheteur", buyer.legalName.trim(), buyer.legalEmail.trim(), buyerIdentity),
+            OfferFinalPdfParty("Propriétaire", owner.legalName.trim(), owner.legalEmail.trim(), ownerIdentity),
         )
 
     private fun terms(offer: OfferEntity, sale: Boolean, formatter: TenantFormatter): List<OfferFinalPdfRow> {
@@ -266,14 +270,13 @@ class OfferFinalPdfLabels(
     ): OfferFinalPdfSignature =
         OfferFinalPdfSignature(
             label = "Accord de l'acheteur",
-            legalName = buyer.legalName.ifBlank { null },
             decision = null,
+            tone = "",
             reason = null,
             comment = null,
             decidedAt = "${formatter.date(buyer.decidedAt)} à ${formatter.time(buyer.decidedAt)}",
-            method = BUYER_METHOD,
+            declaration = null,
             hash = buyer.signatureHash,
-            relayed = false,
             qrCodeDataUri = qrCode(tenant, offer.id ?: -1, buyer.signatureHash),
         )
 
@@ -287,22 +290,17 @@ class OfferFinalPdfLabels(
         val hash = if (!refused) owner.signatureHash else null
         return OfferFinalPdfSignature(
             label = "Décision du propriétaire",
-            legalName = null, // The owner is named in the Parties section; the signature block repeats no name
             decision = when (owner.decision) {
                 OfferSignatureDecision.SIGNED -> "Approuvée"
                 OfferSignatureDecision.REFUSED -> "Refusée"
                 else -> null
             },
+            tone = if (refused) "refused" else "approved",
             reason = if (refused) owner.reason?.let { REFUSAL_REASONS[it] } else null,
             comment = if (refused) owner.comment?.ifBlank { null } else null,
-            decidedAt = "${formatter.date(owner.decidedAt)} à ${formatter.time(owner.decidedAt)}",
-            method = when {
-                owner.relayed -> RELAYED_METHOD
-                refused -> OWNER_REFUSED_METHOD
-                else -> OWNER_APPROVED_METHOD
-            },
+            decidedAt = formatter.date(owner.decidedAt),
+            declaration = if (owner.relayed) RELAYED_DECLARATION else null,
             hash = hash,
-            relayed = owner.relayed,
             qrCodeDataUri = qrCode(tenant, offer.id ?: -1, hash),
         )
     }

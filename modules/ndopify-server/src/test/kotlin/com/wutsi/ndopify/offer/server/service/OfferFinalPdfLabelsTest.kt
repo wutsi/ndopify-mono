@@ -106,7 +106,10 @@ class OfferFinalPdfLabelsTest {
         buyer: OfferSignatureEntity = this.buyer,
         owner: OfferSignatureEntity = this.owner,
         documents: List<OfferDocument> = emptyList(),
-    ) = labels.view(offer, listing, buyer, owner, tenant, documents)
+        buyerIdentity: String? = "CNI •••• 6789",
+        ownerIdentity: String? = "Passeport •••• 1234",
+        tenant: TenantEntity = this.tenant,
+    ) = labels.view(offer, listing, buyer, owner, tenant, documents, buyerIdentity, ownerIdentity)
 
     private fun qrDataUri(hash: String): String = "data:image/png;base64," +
         Base64.getEncoder().encodeToString(QrCodes.png("https://esign.test/verify/offers/12/$hash"))
@@ -138,7 +141,7 @@ class OfferFinalPdfLabelsTest {
         val view = view(offer = saleOffer, listing = saleListing)
         val terms = view.terms.associate { it.label to it.value }
 
-        assertEquals("Vente", view.listingType)
+        assertEquals("Offre de vente", view.title)
         assertEquals("235 000 FCFA", terms["Prix"])
         assertEquals("5 000 000 FCFA", terms["Arrhes"])
         assertFalse(terms.containsKey("Loyer mensuel"))
@@ -209,14 +212,23 @@ class OfferFinalPdfLabelsTest {
     }
 
     @Test
-    fun `the parties are named with their e-mails`() {
+    fun `the parties carry their name, e-mail and masked identity`() {
         assertEquals(
             listOf(
-                OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com"),
-                OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com"),
+                OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com", "CNI •••• 6789"),
+                OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com", "Passeport •••• 1234"),
             ),
             view().parties,
         )
+    }
+
+    @Test
+    fun `a party without an identity still prints its name and e-mail`() {
+        val parties = view(buyerIdentity = null, ownerIdentity = null).parties
+
+        assertNull(parties.first().identity)
+        assertEquals("Sandrine Eboa", parties.first().name)
+        assertEquals("buyer@example.com", parties.first().email)
     }
 
     @Test
@@ -313,9 +325,14 @@ class OfferFinalPdfLabelsTest {
 
         assertEquals("Proprietaire Secret", view.parties.last().name)
         assertEquals("owner@example.com", view.parties.last().email)
+        assertEquals("Passeport •••• 1234", view.parties.last().identity)
+        assertEquals("refused", view.ownerSignature.tone)
         assertNull(view.ownerSignature.qrCodeDataUri)
         assertNull(view.ownerSignature.hash)
-        assertEquals("Refus déclaré par l'agent du bien, pour le compte du propriétaire.", view.ownerSignature.method)
+        assertEquals(
+            "Refus déclaré par l'agent du bien, pour le compte du propriétaire.",
+            view.ownerSignature.declaration,
+        )
         assertFalse(view.toString().contains("Kim Possible"))
     }
 
@@ -323,41 +340,42 @@ class OfferFinalPdfLabelsTest {
     fun `the approved copy`() {
         val view = view()
 
-        assertEquals("Offre de location — décision du propriétaire", view.title)
-        assertEquals("Location", view.listingType)
+        assertEquals("Offre de location", view.title)
         assertEquals("Ndopify", view.tenantName)
         assertEquals("OFF-2026-000042", view.offerNumber)
         assertEquals(formatter.date(owner.decidedAt), view.documentDate)
         assertEquals(
             listOf(
-                OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com"),
-                OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com"),
+                OfferFinalPdfParty("Acheteur", "Sandrine Eboa", "buyer@example.com", "CNI •••• 6789"),
+                OfferFinalPdfParty("Propriétaire", "Proprietaire Secret", "owner@example.com", "Passeport •••• 1234"),
             ),
             view.parties,
         )
-
         assertEquals("Accord de l'acheteur", view.buyerSignature.label)
-        assertEquals("Sandrine Eboa", view.buyerSignature.legalName)
+        assertNull(view.buyerSignature.decision)
+        assertEquals("", view.buyerSignature.tone)
+        assertEquals("${formatter.date(buyer.decidedAt)} à ${formatter.time(buyer.decidedAt)}", view.buyerSignature.decidedAt)
         assertEquals("b".repeat(64), view.buyerSignature.hash)
-        assertEquals(
-            "Signé électroniquement depuis le lien reçu par e-mail, après vérification par code.",
-            view.buyerSignature.method,
-        )
-
+        assertNull(view.buyerSignature.declaration)
         assertEquals("Décision du propriétaire", view.ownerSignature.label)
-        assertNull(view.ownerSignature.legalName)
         assertEquals("Approuvée", view.ownerSignature.decision)
+        assertEquals("approved", view.ownerSignature.tone)
+        assertEquals(formatter.date(owner.decidedAt), view.ownerSignature.decidedAt)
         assertEquals("a".repeat(64), view.ownerSignature.hash)
-        assertEquals(
-            "Signée électroniquement depuis le lien reçu par e-mail, après vérification par code.",
-            view.ownerSignature.method,
-        )
+        assertNull(view.ownerSignature.declaration)
         assertEquals(
             "Document généré par Ndopify. Une copie est envoyée à chaque client. " +
                 "Ce document est le relevé de l'accord des parties ; il ne constitue ni un contrat de location " +
                 "ni un contrat de vente.",
             view.disclaimer,
         )
+    }
+
+    @Test
+    fun `the tenant's name prints in the footer`() {
+        val view = view(tenant = tenant.copy(name = "Agence Test"))
+
+        assertTrue(view.disclaimer.startsWith("Document généré par Agence Test."))
     }
 
     @Test
@@ -371,16 +389,16 @@ class OfferFinalPdfLabelsTest {
 
         val view = view(owner = refused)
 
-        assertEquals("Offre de location — refus du propriétaire", view.title)
+        assertEquals("Offre de location", view.title)
         assertEquals("Refusée", view.ownerSignature.decision)
+        assertEquals("refused", view.ownerSignature.tone)
         assertEquals("Conditions", view.ownerSignature.reason)
         assertEquals("Je veux un bail de 2 ans minimum.", view.ownerSignature.comment)
+        assertEquals(formatter.date(owner.decidedAt), view.ownerSignature.decidedAt)
         assertNull(view.ownerSignature.hash)
         assertNull(view.ownerSignature.qrCodeDataUri)
-        assertEquals(
-            "Réponse donnée depuis le lien reçu par e-mail, après vérification par code.",
-            view.ownerSignature.method,
-        )
+        assertNull(view.ownerSignature.declaration)
+        assertTrue(view.disclaimer.contains("Document généré par Ndopify."))
         assertTrue(view.disclaimer.contains("Le refus met fin à cette offre"))
     }
 
