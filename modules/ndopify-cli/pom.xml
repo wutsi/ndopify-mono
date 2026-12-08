@@ -17,6 +17,14 @@
         <start-class>com.wutsi.ndopify.cli.MainKt</start-class>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>com.wutsi.ndopify</groupId>
+            <artifactId>ndopify-dto</artifactId>
+            <version>${ndopify-dto.version}</version>
+        </dependency>
+    </dependencies>
+
     <build>
         <finalName>ndopify</finalName>
         <plugins>
