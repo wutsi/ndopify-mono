@@ -2118,6 +2118,88 @@ propriétaire »): the title is nowrap and ellipsizes, the full text stays in th
 is never truncated; no smaller DESIGN.md type step exists, so the ellipsis is the documented fallback. The empty
 states follow the same breakpoint (their CTA on its own row below 640 px).
 
+**This slice — story #631** (the e-signature offer page's sign and decision forms drop their headings; epic #513,
+PRD-001 §6, 2026-12-08). The #514–#630 prototype is the approved baseline and is not redesigned: the offer page's
+shell, its terms sections, the sign-in steps, the confirmation steps and the closed states stay exactly as they were.
+The delta removes markup on `offer-customer.html` and adds no CSS:
+
+- **The buyer's forms.** `buyer-sign` (default, rental), `buyer-sign-sale`, `buyer-sign-error` and
+  `buyer-refuse-error` lose their `.section-head` — the `h2` *Votre signature* and its `À signer`
+  `status-tag--warning` — and the sentence *Lisez les conditions ci-dessus, puis signez-les ou refusez-les.* that
+  repeated the sheet above them. Each section keeps its accessible name: `aria-label="Votre signature"`, replacing the
+  `aria-labelledby` that pointed at the removed heading. The section still opens with the signature card
+  (`dl.review.signature`, whose own `aria-label="Votre signature"` is the #599 markup and stays), then, on the two
+  error states, the consent error summary before it — the error states' order is unchanged (summary first, then the
+  card, the field error, the consent box, both actions).
+- **The owner's forms.** `owner-review` and `owner-review-sale` lose their `.section-head` — the `h2`
+  *Votre décision* and its `À décider` tag — and keep everything else, including the `.sign-block` card (border, fill
+  and inset) and the buyer's approval sentence that now opens it. The section's accessible name is
+  `aria-label="Votre décision"`.
+- **Nothing else moves.** The six removed ids (`buyer-sign-title`, `buyer-sign-sale-title`,
+  `buyer-sign-error-title`, `buyer-refuse-error-title`, `owner-review-title`, `owner-review-sale-title`) leave with
+  their headings and nothing references them. The signature card and its rows, the consent box and its hint, both
+  actions, the owner's approval line, buyer name, deadline row, consent box and both actions are untouched. No
+  replacement state badge is added (grooming decision): the page title and the card's deadline row carry the state.
+- **The top gap (AC-4).** Both forms keep their `--space-4` margin from the section above with the shipped rules
+  only — `.form[data-consent-scope]` for the four buyer forms, `.sign-block` for the two owner ones. Measured in the
+  browser at 390, 768 and 1440 px: `margin-top: 24px` on all six. `app.css` is unchanged and no new class, token, hex,
+  size or rule is added.
+
+**#631 states.** `offer-customer.html`: `buyer-sign` (default), `buyer-sign-sale`, `buyer-sign-error`,
+`buyer-refuse-error`, `owner-review`, `owner-review-sale`. The other states are unchanged. The step has no empty or
+loading state (the sign and decision forms always render their card, consent and actions; loading stays the submit's
+busy state on the pages that have one). Every state is pre-rendered and `?state=` only reveals one, so the default
+`buyer-sign` is the complete no-JavaScript render; `offer-sign.js` still only makes the two buyer actions
+`aria-disabled` until the box is ticked.
+
+**#631 journey and risk (UX-1, UX-2).** The flow is #515's and #516's: the buyer opens his link, proves his address by
+code, reads the offer sheet in full, then signs or refuses; the owner opens hers, reads the frozen sheet and the
+buyer's approval, then approves or refuses. The audience and voice are the e-signature journey map's
+(`modules/ndopify-esignature/ux/journeys/esignature-journeys.md`) — the two customers, not the agents: the buyer fears
+a commitment taken for him, the owner fears deciding without the full offer and a trace. The map covers contract
+signing, not the offer flow; PRD-001 §6 is the source, as §1 records. The risk point this story answers is the
+redundancy at the moment of decision: the form repeated *Votre signature* / *Votre décision* and the offer's state in
+a tag right under a page that already names the offer and a card whose deadline row already says the deadline, and the
+buyer's helper sentence told a trained user to read what he had just scrolled through (DESIGN.md › *Field hints*).
+Removing both leaves one clear object at the decision point — the proof card or the buyer's approval line, then the
+consent, then the actions — with the state carried by the page title and the deadline row instead of a second badge.
+The states the flow implies are the two decisions (default), the sale variant of each, the consent error for both
+buyer actions, the site without JavaScript, and the narrow viewport (390 px) and 200 % zoom; the action summary is
+first in focus order on both error states.
+
+**#631 reuse (DS-1, DS-2).** No new component, variant, class, token or CSS rule; `app.css` is not touched. The
+sections are the shipped `.form[data-consent-scope]` (its `--space-4` top margin) and `.sign-block` (its card and
+`--space-4` margin), the buyer's box is the shipped `dl.review.signature` from #599, the owner's list the shipped
+`review review--reference`, and the form rows, consent `field`/`choice`, `sign-actions` and buttons are unchanged. The
+`.section-head` / `.status-tag` markup this delta deletes needs no CSS retirement: `.section-head` and its title class
+are shared with other screens and the badge variants stay in the stylesheet.
+
+**#631 critique (UX-4).** `⚠️ DEGRADED: single-context (delegated read-only run)`: Assessment A inline, Assessment B
+by the detector; no sub-agent isolation. `impeccable detect` ran on `offer-customer.html` (source) and on the page at
+390 × 844, 768 × 1024 and 1440 × 900 for `buyer-sign` and `owner-review`. Source scan: 20 findings, all the standing
+ones — *cramped padding* on the info list's rows (DESIGN.md's own `md` block padding, pre-existing), *low contrast* on
+`btn--primary` (white on the brand primary, documented and pre-existing) and *overused font* (Montserrat is
+DESIGN.md's body face). Browser scan: the same *low contrast* and *overused font* plus two *straggler* advisories on
+copy this slice does not touch —
+the consent hint's last word and the prototype-only *Prototype :* note — kept as they are (advisory, pre-existing, and
+changing the copy is out of this delta). No new finding. The 390 / 768 / 1440 px renders of all six states were
+captured with the cached Playwright Chromium (`IMPECCABLE_BROWSER`), plus `buyer-sign` and `owner-review` at 195 px
+(390 at 200 %). At 390 px each form is one column — the proof card, the consent and both full-width actions, or the
+owner's sentence, list, consent and actions — with no heading, no badge and no horizontal scroll; at 768 px the owner's
+list goes to its two columns and the actions sit side by side; at 1440 px the column widens and the actions spread.
+The card's top gap reads the same as before (24 px). At 195 px the consent label's long word (*électroniquement.*)
+overflows by ~25 px — measured on the pre-#631 markup as well, so it is pre-existing on the shipped consent box, not
+this delta, and no CSS rule is in this slice's scope.
+
+**#631 assumptions.** (1) The section's `aria-label` repeats the signature card's *Votre signature* word for word, as
+AC-5 asks and as the grooming decision keeps the card's label: the region and the list are announced with the same
+name, which is the approved wording. (2) No replacement badge is drawn for either state (grooming decision): the page
+title and the owner card's *Réponse attendue avant le* row carry it. (3) The owner's form keeps its `.sign-block` card
+and only loses the heading and the badge, as decided. (4) `index.html` is unchanged: no state is added, renamed or
+removed, so the hub's existing #515/#516/#518 rows already link every changed state. (5) The static prototype keeps one
+page per state; production renders the same section once, with the accessible name on the element the template
+labels.
+
 ---
 
 ## 1. Journey and emotional risk points (UX-1)
@@ -2982,7 +3064,7 @@ prototype/
   mandate-listing.html          screen 5 — listing mandate, Suivi des correspondances (#596: one grouped section, each card with its newest offer, Ouvrir et transmettre in À faire, co-brokered cards, the closed offers list; #597: the section renamed, no content moved; empty, offers-unavailable, visits-unavailable, closed-empty, closed-offers-unavailable; #516: under-offer; #519: fall-through; #520: closed, closed-sale; #629: the fall-through offer badge Annulée, the closed offers' Clôturée)
   mandates.html                 screen 10 — Mes mandats cards (#534: activity lines with offers, stats unavailable; #550: under-offer search and listing after every Actif card)
   offer-b.html                  screen 6 — offer page, agent B (#516 relay, answer, relayed refusal, closed-by-acceptance; #518 owner deadline and expired; #519 sans-suite; #520: closed, closed-sale; #552: to-send-own; #590: the refusal danger zone in every relayable state; #592: with-owner default, to-send fallback, denied, unknown, unavailable; #629 Les parties, the renamed deadline, L'annonce always shown, no Signature section, no relay action, Annulée/Clôturée tones)
-  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view; #599: the sign step's signature card, on the page — the buyer sections are not a card)
+  offer-customer.html           screen 7 — e-signature offer page (buyer, #515: sign-in, sign, refuse, closed; #516: owner review/decision and the buyer's read-only answer; #518: owner deadline and the shared expired view; #599: the sign step's signature card, on the page — the buyer sections are not a card; #631: the sign and decision forms carry no heading, no state badge and no read-the-terms sentence, only their accessible name)
   verify-offer.html             screen 9 — public check of an offer signature (#515)
   listing-public.html           screen 8 — public listing (#517: under-offer rental/sale; #519: published is the fall-through state; closed Loué/Vendu confirmed as the #520 baseline, unchanged)
   listing.html                  screen 12 — Partner Central listing page (#556: under-offer read-only lens and owner's lens; published and closed unchanged; locked, unavailable)
