@@ -18,6 +18,7 @@ object ErrorCode {
     val API_KEY_NOT_FOUND = "$PREFIX:api-key:not-found"
     val API_KEY_SESSION_REQUIRED = "$PREFIX:api-key:session-required"
     val API_KEY_READ_ONLY = "$PREFIX:api-key:read-only"
+    val API_KEY_READ_EXCLUDED = "$PREFIX:api-key:read-excluded"
 
     val APPLICATION_NOT_FOUND = "$PREFIX:application:not-found"
 
