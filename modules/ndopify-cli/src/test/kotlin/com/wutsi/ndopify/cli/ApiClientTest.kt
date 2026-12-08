@@ -4,6 +4,8 @@ import com.wutsi.ndopify.security.dto.CreateApiKeyResponse
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ApiClientTest {
@@ -82,6 +84,66 @@ class ApiClientTest {
         val who = requests.first { it.url.endsWith("/v1/api-keys/me") }
         assertEquals("GET", who.method)
         assertEquals("Bearer $token", who.headers["Authorization"])
+    }
+
+    @Test
+    fun `search - the get, bearer, path, filter pairs and page`() {
+        var sent: HttpRequest? = null
+        val client = ApiClient(
+            "https://api.example.com/",
+            FakeTransport {
+                sent = it
+                HttpResponse(200, """{"mandates":[]}""")
+            },
+        )
+
+        val body = client.search(
+            "tok",
+            "/v1/mandates",
+            linkedMapOf("status" to listOf("APPROVED"), "id" to listOf("1", "2")),
+            limit = 5,
+            offset = 10,
+        )
+
+        assertEquals("""{"mandates":[]}""", body)
+        assertEquals("GET", sent!!.method)
+        assertEquals("https://api.example.com/v1/mandates?status=APPROVED&id=1&id=2&limit=5&offset=10", sent!!.url)
+        assertEquals("Bearer tok", sent!!.headers["Authorization"])
+        assertEquals("application/json", sent!!.headers["Accept"])
+        assertNull(sent!!.body)
+        assertFalse(sent!!.url.contains("tok"))
+    }
+
+    @Test
+    fun `get - the path segment is encoded and the body returned`() {
+        var sent: HttpRequest? = null
+        val client = ApiClient(
+            "https://api.example.com",
+            FakeTransport {
+                sent = it
+                HttpResponse(200, """{"contract":{}}""")
+            },
+        )
+
+        assertEquals("""{"contract":{}}""", client.get("tok", "/v1/contracts", "c 1"))
+        assertEquals("GET", sent!!.method)
+        assertEquals("https://api.example.com/v1/contracts/c%201", sent!!.url)
+        assertEquals("Bearer tok", sent!!.headers["Authorization"])
+        assertNull(sent!!.body)
+    }
+
+    @Test
+    fun `read errors are ApiCallException with the code`() {
+        val client = ApiClient(
+            "https://api.example.com",
+            FakeTransport { HttpResponse(403, """{"error":{"code":"API_KEY_READ_EXCLUDED"}}""") },
+        )
+
+        val ex = assertFailsWith<ApiCallException> {
+            client.search("tok", "/v1/payment-methods", emptyMap(), limit = 5, offset = 0)
+        }
+        assertEquals("API_KEY_READ_EXCLUDED", ex.code)
+        assertEquals(403, ex.status)
     }
 
     @Test
