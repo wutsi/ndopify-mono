@@ -17,12 +17,18 @@
 <!--
     Screen 1 — the search mandate's Suivi des correspondances (PRD-001 §5.10 and §6; story #557, renamed by #597). The page has one section:
     the match cards grouped by what the agent does next, in this order: Nouveaux · Retenus, À confirmer, À faire,
-    En attente, Sous offre. The summary line gives each non-empty group's count in that order; the group headings
-    carry only the label. Each accepted match keeps one primary state, its visit line and its offer line: the offer
+    En attente, Sous offre. #630 removes #557's summary line: each group heading carries its own count. Each accepted
+    match keeps one primary state, its visit line and its offer line: the offer
     number (linked to its page), the offer's compact price, the relevant date and the status badge. A match with no
     offer reads "Aucune offre" and "Faire une offre"; an open offer hides the action; a closed re-offerable offer
-    shows it again; an accepted or competing-closed offer shows none. The separate Offres thread is gone from this
-    search page (a listing mandate keeps its Offres reçues). The anchor stays matches-title for existing links.
+    shows it again; an accepted or competing-closed offer shows none. #630: the visit and the offer share one fragment
+    layout (column 1: icon + linked title + badge — the visit's date and hour, the offer's number — then the hint line;
+    a filled fragment's one secondary CTA sits on its own row under the body below 640 px, right-aligned, and in the
+    right-hand column from 640 px, while an empty state keeps its message and CTA on one row at every width); an
+    accepted match with no visit shows the unlinked « Aucune visite » scheduling state only on a bookable mandate (not
+    under offer). The separate Offres thread is
+    gone from this search page (a listing mandate keeps its Offres reçues). The anchor stays matches-title for
+    existing links.
     States: tracking (default), under-offer, empty, unavailable, visits-unavailable, offers-unavailable, unsigned,
     closed, closed-sale, and the #520 closed-legacy / closed-offer-unavailable baseline. ?state= chooses one; the
     others are pre-rendered and hidden. Without JavaScript the default (tracking) shows.
@@ -73,10 +79,8 @@
                         </div>
                     </div>
 
-                    <p class="section-intro" data-match-summary>Nouveaux&nbsp;·&nbsp;Retenus&nbsp;(2) · À&nbsp;confirmer&nbsp;(1) · À&nbsp;faire&nbsp;(3) · En&nbsp;attente&nbsp;(1) · Sous&nbsp;offre&nbsp;(1)</p>
-
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Nouveaux · Retenus</h3>
+                        <h3 class="home-offers__title">Nouveaux · Retenus (2)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9014">
                                 <div class="offer-row__head">
@@ -98,7 +102,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer</h3>
+                        <h3 class="home-offers__title">À confirmer (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975">
                                 <div class="offer-row__head">
@@ -106,29 +110,27 @@
                                 </div>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <p class="visit-detail__timer">
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong>2 jours</strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Appartement 1 chambre, annonce n° 2975 — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 12 déc. 2026 à 10:30</span><span class="visually-hidden"> — Appartement 1 chambre, annonce n° 2975, visite sur place</span></a>
+                                            <span class="status-tag status-tag--warning">À confirmer</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span> · <span data-visit-timer>Il reste <strong>2 jours</strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link href="visit.html" aria-label="Confirmer la visite — Appartement 1 chambre, annonce n° 2975 — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
                                 </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000045</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>210K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000045</a>
+                                            <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>210K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -136,7 +138,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À faire</h3>
+                        <h3 class="home-offers__title">À faire (3)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9008">
                                 <div class="offer-row__head">
@@ -145,25 +147,25 @@
                                 </div>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement meublé 2 chambres, annonce n° 3012">Planifier une visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Appartement meublé 2 chambres, annonce n° 3012">Planifier une visite</a>
                                 </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=draft">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Brouillon</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 9 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=draft">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Brouillon</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 9 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -174,27 +176,27 @@
                                 </div>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Studio, annonce n° 2985">Planifier une visite</a>
-                                </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=buyer-declined">Offre n° OFF-2026-000039</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>Refusée par votre client</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>170K FCFA / mois</strong> <span data-match-offer-date>· refusée le 30 nov. 2026</span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-form.html?state=rental" aria-label="Faire une offre pour Studio, annonce n° 2985">Faire une offre</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Studio, annonce n° 2985">Planifier une visite</a>
+                                </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=buyer-declined">Offre n° OFF-2026-000039</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>Refusée par votre client</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>170K FCFA / mois</strong> <span data-match-offer-date>· refusée le 30 nov. 2026</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-offer-new href="offer-form.html?state=rental" aria-label="Faire une offre pour Studio, annonce n° 2985">Faire une offre</a>
                                 </div>
                             </li>
                             <li class="card match-card" id="match-9011">
@@ -204,30 +206,32 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 3021">Planifier une visite</a>
-                                </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <p class="match__offer-none">
-                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                            Aucune offre
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
                                         </p>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-form.html?state=rental" aria-label="Faire une offre pour Appartement 2 chambres, annonce n° 3021">Faire une offre</a>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 3021">Planifier une visite</a>
+                                </div>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-offer-new href="offer-form.html?state=rental" aria-label="Faire une offre pour Appartement 2 chambres, annonce n° 3021">Faire une offre</a>
                                 </div>
                             </li>
                         </ul>
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente</h3>
+                        <h3 class="home-offers__title">En attente (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2990">
                                 <div class="offer-row__head">
@@ -236,25 +240,25 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 2990">Planifier une visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 2990">Planifier une visite</a>
                                 </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000044</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000044</a>
+                                            <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -262,34 +266,34 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre</h3>
+                        <h3 class="home-offers__title">Sous offre (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
-                                    <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Appartement 2 chambres, annonce n° 3050 — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 19 déc. 2026 à 10:30</span><span class="visually-hidden"> — Appartement 2 chambres, annonce n° 3050, visite sur place</span></a>
+                                            <span class="status-tag status-tag--success">Confirmée</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span></p>
+                                    </div>
                                 </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=accepted">Offre n° OFF-2026-000046</a>
-                                                <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=accepted">Offre n° OFF-2026-000046</a>
+                                            <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -318,10 +322,8 @@
 
                 <section class="home-section" aria-labelledby="matches-under-offer-title">
                     <h2 id="matches-under-offer-title">Suivi des correspondances</h2>
-                    <p class="section-intro" data-match-summary>Nouveaux&nbsp;·&nbsp;Retenus&nbsp;(2) · À&nbsp;confirmer&nbsp;(1) · À&nbsp;faire&nbsp;(3) · En&nbsp;attente&nbsp;(1) · Sous&nbsp;offre&nbsp;(1)</p>
-
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Nouveaux · Retenus</h3>
+                        <h3 class="home-offers__title">Nouveaux · Retenus (2)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9014-under-offer">
                                 <div class="offer-row__head">
@@ -343,7 +345,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer</h3>
+                        <h3 class="home-offers__title">À confirmer (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975-under-offer">
                                 <div class="offer-row__head">
@@ -351,29 +353,27 @@
                                 </div>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <p class="visit-detail__timer">
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong>2 jours</strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Appartement 1 chambre, annonce n° 2975 — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 12 déc. 2026 à 10:30</span><span class="visually-hidden"> — Appartement 1 chambre, annonce n° 2975, visite sur place</span></a>
+                                            <span class="status-tag status-tag--warning">À confirmer</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span> · <span data-visit-timer>Il reste <strong>2 jours</strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link href="visit.html" aria-label="Confirmer la visite — Appartement 1 chambre, annonce n° 2975 — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
                                 </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=closed-by-acceptance">Offre n° OFF-2026-000045</a>
-                                                <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>210K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=closed-by-acceptance">Offre n° OFF-2026-000045</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>210K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -381,7 +381,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À faire</h3>
+                        <h3 class="home-offers__title">À faire (3)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9008-under-offer">
                                 <div class="offer-row__head">
@@ -390,25 +390,14 @@
                                 </div>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement meublé 2 chambres, annonce n° 3012">Planifier une visite</a>
-                                </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=draft">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Brouillon</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 9 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=draft">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Brouillon</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 9 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -419,25 +408,14 @@
                                 </div>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Studio, annonce n° 2985">Planifier une visite</a>
-                                </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=buyer-declined">Offre n° OFF-2026-000039</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>Refusée par votre client</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>170K FCFA / mois</strong> <span data-match-offer-date>· refusée le 30 nov. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=buyer-declined">Offre n° OFF-2026-000039</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>Refusée par votre client</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>170K FCFA / mois</strong> <span data-match-offer-date>· refusée le 30 nov. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -448,20 +426,11 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 3021">Planifier une visite</a>
-                                </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <p class="match__offer-none">
-                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                            Aucune offre
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
                                         </p>
                                     </div>
                                 </div>
@@ -470,7 +439,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente</h3>
+                        <h3 class="home-offers__title">En attente (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2990-under-offer">
                                 <div class="offer-row__head">
@@ -479,25 +448,14 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 2990">Planifier une visite</a>
-                                </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=closed-by-acceptance">Offre n° OFF-2026-000044</a>
-                                                <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=closed-by-acceptance">Offre n° OFF-2026-000044</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -505,34 +463,34 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre</h3>
+                        <h3 class="home-offers__title">Sous offre (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050-under-offer">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
-                                    <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Appartement 2 chambres, annonce n° 3050 — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 19 déc. 2026 à 10:30</span><span class="visually-hidden"> — Appartement 2 chambres, annonce n° 3050, visite sur place</span></a>
+                                            <span class="status-tag status-tag--success">Confirmée</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span></p>
+                                    </div>
                                 </div>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=accepted">Offre n° OFF-2026-000046</a>
-                                                <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=accepted">Offre n° OFF-2026-000046</a>
+                                            <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -611,10 +569,8 @@
                             <p>Les visites de ce mandat ne peuvent pas être affichées pour le moment.</p>
                         </div>
                     </div>
-                    <p class="section-intro" data-match-summary>Nouveaux&nbsp;·&nbsp;Retenus&nbsp;(2) · À&nbsp;faire&nbsp;(3) · En&nbsp;attente&nbsp;(2) · Sous&nbsp;offre&nbsp;(1)</p>
-
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Nouveaux · Retenus</h3>
+                        <h3 class="home-offers__title">Nouveaux · Retenus (2)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9014-visits-unavailable">
                                 <div class="offer-row__head">
@@ -636,7 +592,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À faire</h3>
+                        <h3 class="home-offers__title">À faire (3)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9008-visits-unavailable">
                                 <div class="offer-row__head">
@@ -645,16 +601,14 @@
                                 </div>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=draft">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Brouillon</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 9 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=draft">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Brouillon</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 9 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -665,18 +619,16 @@
                                 </div>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=buyer-declined">Offre n° OFF-2026-000039</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>Refusée par votre client</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>170K FCFA / mois</strong> <span data-match-offer-date>· refusée le 30 nov. 2026</span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-form.html?state=rental" aria-label="Faire une offre pour Studio, annonce n° 2985">Faire une offre</a>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=buyer-declined">Offre n° OFF-2026-000039</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>Refusée par votre client</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>170K FCFA / mois</strong> <span data-match-offer-date>· refusée le 30 nov. 2026</span></p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-offer-new href="offer-form.html?state=rental" aria-label="Faire une offre pour Studio, annonce n° 2985">Faire une offre</a>
                                 </div>
                             </li>
                             <li class="card match-card" id="match-9011-visits-unavailable">
@@ -686,21 +638,21 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <p class="match__offer-none">
-                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                            Aucune offre
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
                                         </p>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-form.html?state=rental" aria-label="Faire une offre pour Appartement 2 chambres, annonce n° 3021">Faire une offre</a>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-offer-new href="offer-form.html?state=rental" aria-label="Faire une offre pour Appartement 2 chambres, annonce n° 3021">Faire une offre</a>
                                 </div>
                             </li>
                         </ul>
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente</h3>
+                        <h3 class="home-offers__title">En attente (2)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975-visits-unavailable">
                                 <div class="offer-row__head">
@@ -709,16 +661,14 @@
                                 </div>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000045</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>210K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000045</a>
+                                            <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>210K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -729,16 +679,14 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000044</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=with-owner">Offre n° OFF-2026-000044</a>
+                                            <span class="status-tag status-tag--info" data-match-offer-tag>Chez le propriétaire</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· modifiée le 11 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -746,7 +694,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Sous offre</h3>
+                        <h3 class="home-offers__title">Sous offre (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050-visits-unavailable">
                                 <div class="offer-row__head">
@@ -755,16 +703,14 @@
                                 </div>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-a.html?state=accepted">Offre n° OFF-2026-000046</a>
-                                                <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-a.html?state=accepted">Offre n° OFF-2026-000046</a>
+                                            <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -801,10 +747,8 @@
                             <p><a href="mandate-search.html?state=tracking">Recharger</a></p>
                         </div>
                     </div>
-                    <p class="section-intro" data-match-summary>Nouveaux&nbsp;·&nbsp;Retenus&nbsp;(2) · À&nbsp;confirmer&nbsp;(1) · À&nbsp;faire&nbsp;(4) · En&nbsp;attente&nbsp;(1)</p>
-
                     <div class="home-offers">
-                        <h3 class="home-offers__title">Nouveaux · Retenus</h3>
+                        <h3 class="home-offers__title">Nouveaux · Retenus (2)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9014-offers-unavailable">
                                 <div class="offer-row__head">
@@ -826,7 +770,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À confirmer</h3>
+                        <h3 class="home-offers__title">À confirmer (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-2975-offers-unavailable">
                                 <div class="offer-row__head">
@@ -834,25 +778,25 @@
                                 </div>
                                 <p class="offer-row__facts">Makepe, Douala · <strong>210K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2975 · 1 chambre · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <p class="visit-detail__timer">
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong>2 jours</strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Appartement 1 chambre, annonce n° 2975 — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 12 déc. 2026 à 10:30</span><span class="visually-hidden"> — Appartement 1 chambre, annonce n° 2975, visite sur place</span></a>
+                                            <span class="status-tag status-tag--warning">À confirmer</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span> · <span data-visit-timer>Il reste <strong>2 jours</strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link href="visit.html" aria-label="Confirmer la visite — Appartement 1 chambre, annonce n° 2975 — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
                                 </div>
                             </li>
                         </ul>
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">À faire</h3>
+                        <h3 class="home-offers__title">À faire (4)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-9008-offers-unavailable">
                                 <div class="offer-row__head">
@@ -861,14 +805,16 @@
                                 </div>
                                 <p class="offer-row__facts">Bonapriso, Douala · <strong>300K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3012 · 2 chambres · meublé</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement meublé 2 chambres, annonce n° 3012">Planifier une visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Appartement meublé 2 chambres, annonce n° 3012">Planifier une visite</a>
                                 </div>
                             </li>
                             <li class="card match-card" id="match-2985-offers-unavailable">
@@ -878,14 +824,16 @@
                                 </div>
                                 <p class="offer-row__facts">Bonamoussadi, Douala · <strong>170K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2985 · studio · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Studio, annonce n° 2985">Planifier une visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Studio, annonce n° 2985">Planifier une visite</a>
                                 </div>
                             </li>
                             <li class="card match-card" id="match-9011-offers-unavailable">
@@ -895,14 +843,16 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>260K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3021 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 3021">Planifier une visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 3021">Planifier une visite</a>
                                 </div>
                             </li>
                             <li class="card match-card" id="match-2990-offers-unavailable">
@@ -912,37 +862,41 @@
                                 </div>
                                 <p class="offer-row__facts">Akwa, Douala · <strong>240K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 2990 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 2990">Planifier une visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-match-schedule-link href="visit.html" aria-label="Planifier une visite pour Appartement 2 chambres, annonce n° 2990">Planifier une visite</a>
                                 </div>
                             </li>
                         </ul>
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente</h3>
+                        <h3 class="home-offers__title">En attente (1)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="match-3050-offers-unavailable">
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="listing-public.html?state=under-offer">Appartement 2 chambres<span class="visually-hidden">, annonce n° 3050</span></a></h4>
-                                    <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__facts">Bonanjo, Douala · <strong>245K FCFA / mois</strong></p>
                                 <p class="offer-row__context">Annonce n° 3050 · 2 chambres · disponible</p>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Appartement 2 chambres, annonce n° 3050 — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 19 déc. 2026 à 10:30</span><span class="visually-hidden"> — Appartement 2 chambres, annonce n° 3050, visite sur place</span></a>
+                                            <span class="status-tag status-tag--success">Confirmée</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span></p>
+                                    </div>
                                 </div>
                             </li>
                         </ul>

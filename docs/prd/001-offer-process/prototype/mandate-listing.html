@@ -17,11 +17,18 @@
 <!--
     Screen 5 — the listing mandate's Suivi des correspondances (PRD-001 §5.10 and §6; story #596, renamed by #597). One section, grouped by
     whose turn it is: À confirmer · Visites à venir · À faire · Intéressés · En attente · Sous offre, each heading
-    carrying its count. Each card carries the client's whole deal: the proposal (its sent/interest line), the visit it
-    asked for, and the newest received offer (number linked to its page, compact price, relevant date, B's badge). An
+    carrying its count. Each card carries the client's whole deal: the sent/interest meta line directly under the
+    header (and the co-brokerage block when present), then the visit it asked for and the newest received offer
+    (number linked to its page, compact price, relevant date, B's badge). An
     offer waiting for B (WITH_AGENT) sits in À faire and carries Ouvrir et transmettre on its offer line; the page-level
     "Une offre attend votre transmission" / "Une offre attend la réponse du propriétaire" panels and the separate
-    Offres reçues thread are gone. The own-inventory card (A is also B) carries the same action. A co-brokered client
+    Offres reçues thread are gone. #630: the visit and the offer share one fragment layout (column 1: icon + linked
+    title + badge — the visit's date and hour, the offer's number — then the hint line; a filled fragment's one
+    secondary CTA sits on its own row under the body below 640 px, right-aligned, and in the right-hand column from
+    640 px, while an empty state keeps its message and CTA on one row at every width); an interested
+    client with no offer shows the empty offer fragment (message only
+    on B's side), a sent, unanswered client shows neither fragment, and a card with no visit has no visit fragment (B
+    cannot book). The own-inventory card (A is also B) carries the same action. A co-brokered client
     keeps the other agent's standard card and the listing agent's co-brokerage block; it is named only when it has a
     received offer, otherwise it reads Client d'un autre agent. A CLOSED mandate has no client cards: its panel still
     names the deal's offer, and a slim list of the mandate's offers (newest first) follows.
@@ -75,20 +82,28 @@
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Ariane Tchouta</a></h4>
                                 </div>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <p class="visit-detail__timer">
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong>5 jours</strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Ariane Tchouta — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
-                                </div>
                                 <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 12 déc. 2026 à 10:30</span><span class="visually-hidden"> — Ariane Tchouta, visite sur place</span></a>
+                                            <span class="status-tag status-tag--warning">À confirmer</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span> · <span data-visit-timer>Il reste <strong>5 jours</strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link href="visit.html" aria-label="Confirmer la visite — Ariane Tchouta — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                </div>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                </div>
                             </li>
                         </ul>
                     </div>
@@ -100,16 +115,27 @@
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Patrice Owona</a></h4>
                                 </div>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Patrice Owona — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
-                                </div>
                                 <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 19 déc. 2026 à 10:30</span><span class="visually-hidden"> — Patrice Owona, visite sur place</span></a>
+                                            <span class="status-tag status-tag--success">Confirmée</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span></p>
+                                    </div>
+                                </div>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                </div>
                             </li>
                         </ul>
                     </div>
@@ -125,18 +151,16 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000042">Ouvrir et transmettre</a>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-proposal-offer-send href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000042">Ouvrir et transmettre</a>
                                 </div>
                             </li>
                             <!-- Another agent's client, named as the offer carries him; the listing agent's co-brokerage
@@ -151,18 +175,16 @@
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000048</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000048">Ouvrir et transmettre</a>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000048</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-proposal-offer-send href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000048">Ouvrir et transmettre</a>
                                 </div>
                                 <div class="agent-card">
                                     <span class="agent-card__avatar" aria-hidden="true">SK</span>
@@ -185,16 +207,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=refused">Offre n° OFF-2026-000049</a>
-                                                <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>290K FCFA / mois</strong> <span data-match-offer-date>· refusée le 9 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=refused">Offre n° OFF-2026-000049</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>290K FCFA / mois</strong> <span data-match-offer-date>· refusée le 9 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -208,6 +228,14 @@
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                </div>
                                 <div class="agent-card">
                                     <span class="agent-card__avatar" aria-hidden="true">CM</span>
                                     <span class="agent-card__name">Clarisse Mbarga</span>
@@ -221,7 +249,7 @@
                     </div>
 
                     <div class="home-offers">
-                        <h3 class="home-offers__title">En attente (1)</h3>
+                        <h3 class="home-offers__title">En attente (2)</h3>
                         <ul class="match-list">
                             <li class="card match-card" id="proposal-9105">
                                 <div class="offer-row__head">
@@ -229,18 +257,24 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=with-owner">Offre n° OFF-2026-000052</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Attente du propriétaire</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>260K FCFA / mois</strong> <span data-match-offer-date>· réponse attendue avant le 18 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=with-owner">Offre n° OFF-2026-000052</a>
+                                            <span class="status-tag status-tag--info" data-match-offer-tag>Attente du propriétaire</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>260K FCFA / mois</strong> <span data-match-offer-date>· réponse attendue avant le 18 déc. 2026</span></p>
                                     </div>
                                 </div>
+                            </li>
+                            <!-- #630 (AC-7): a sent, unanswered client is a card with neither fragment. -->
+                            <li class="card match-card" id="proposal-9109">
+                                <div class="offer-row__head">
+                                    <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Yannick Fotso</a></h4>
+                                    <span class="status-tag status-tag--neutral">En attente</span>
+                                </div>
+                                <p class="offer-row__answer">Envoyé le 3 déc. 2026</p>
                             </li>
                         </ul>
                     </div>
@@ -254,16 +288,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=approved">Offre n° OFF-2026-000053</a>
-                                                <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=approved">Offre n° OFF-2026-000053</a>
+                                            <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -329,20 +361,20 @@
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Ariane Tchouta</a></h4>
                                 </div>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                        </span>
-                                        <span>sam. 12 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <p class="visit-detail__timer">
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong>5 jours</strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Confirmer la visite — Ariane Tchouta — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
-                                </div>
                                 <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="requested" data-urgent>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 12 déc. 2026 à 10:30</span><span class="visually-hidden"> — Ariane Tchouta, visite sur place</span></a>
+                                            <span class="status-tag status-tag--warning">À confirmer</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span> · <span data-visit-timer>Il reste <strong>5 jours</strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link href="visit.html" aria-label="Confirmer la visite — Ariane Tchouta — sam. 12 déc. 2026 à 10:30">Confirmer la visite</a>
+                                </div>
                             </li>
                         </ul>
                     </div>
@@ -354,16 +386,19 @@
                                 <div class="offer-row__head">
                                     <h4 class="offer-row__title"><a href="mandate-search.html#matches-title">Patrice Owona</a></h4>
                                 </div>
-                                <div class="visit-detail visit-detail--match">
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>sam. 19 déc. 2026 à 10:30 · Sur place</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" href="visit.html" aria-label="Voir la visite — Patrice Owona — sam. 19 déc. 2026 à 10:30">Voir la visite</a>
-                                </div>
                                 <p class="offer-row__answer">Envoyé le 28 oct. 2026</p>
+                                <div class="visit-detail visit-detail--match match-fragment" data-state="confirmed">
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" href="visit.html"><span data-visit-when>sam. 19 déc. 2026 à 10:30</span><span class="visually-hidden"> — Patrice Owona, visite sur place</span></a>
+                                            <span class="status-tag status-tag--success">Confirmée</span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span> <span data-visit-medium>Sur place</span></p>
+                                    </div>
+                                </div>
                             </li>
                         </ul>
                     </div>
@@ -476,18 +511,16 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000042">Ouvrir et transmettre</a>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-proposal-offer-send href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000042">Ouvrir et transmettre</a>
                                 </div>
                             </li>
                             <li class="card match-card" id="proposal-9102-visits-unavailable">
@@ -500,18 +533,16 @@
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000048</a>
-                                                <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new" href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000048">Ouvrir et transmettre</a>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=to-send">Offre n° OFF-2026-000048</a>
+                                            <span class="status-tag status-tag--warning" data-match-offer-tag>À transmettre</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· signée le 10 déc. 2026</span></p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-proposal-offer-send href="offer-b.html?state=to-send" aria-label="Ouvrir et transmettre l'offre n° OFF-2026-000048">Ouvrir et transmettre</a>
                                 </div>
                                 <div class="agent-card">
                                     <span class="agent-card__avatar" aria-hidden="true">SK</span>
@@ -534,16 +565,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=refused">Offre n° OFF-2026-000049</a>
-                                                <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>290K FCFA / mois</strong> <span data-match-offer-date>· refusée le 9 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=refused">Offre n° OFF-2026-000049</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>290K FCFA / mois</strong> <span data-match-offer-date>· refusée le 9 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -557,6 +586,14 @@
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                </div>
                                 <div class="agent-card">
                                     <span class="agent-card__avatar" aria-hidden="true">CM</span>
                                     <span class="agent-card__name">Clarisse Mbarga</span>
@@ -572,6 +609,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                </div>
                             </li>
                             <li class="card match-card" id="proposal-9108-visits-unavailable">
                                 <div class="offer-row__head">
@@ -579,6 +624,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
+                                <div class="match__offer match-fragment match-fragment--empty" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-none>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
+                                    </div>
+                                </div>
                             </li>
                         </ul>
                     </div>
@@ -592,16 +645,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=with-owner">Offre n° OFF-2026-000052</a>
-                                                <span class="status-tag status-tag--info" data-match-offer-tag>Attente du propriétaire</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>260K FCFA / mois</strong> <span data-match-offer-date>· réponse attendue avant le 18 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=with-owner">Offre n° OFF-2026-000052</a>
+                                            <span class="status-tag status-tag--info" data-match-offer-tag>Attente du propriétaire</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>260K FCFA / mois</strong> <span data-match-offer-date>· réponse attendue avant le 18 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -617,16 +668,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=approved">Offre n° OFF-2026-000053</a>
-                                                <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=approved">Offre n° OFF-2026-000053</a>
+                                            <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>245K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -675,16 +724,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=approved">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=approved">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--success" data-match-offer-tag>Acceptée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· accord du propriétaire le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -704,16 +751,14 @@
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048</a>
-                                                <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                                 <div class="agent-card">
@@ -758,16 +803,14 @@
                                     <span class="status-tag status-tag--success">Intéressé</span>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=sans-suite">Offre n° OFF-2026-000042</a>
-                                                <span class="status-tag status-tag--error" data-match-offer-tag>Annulée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· sans suite le 20 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=sans-suite">Offre n° OFF-2026-000042</a>
+                                            <span class="status-tag status-tag--error" data-match-offer-tag>Annulée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>235K FCFA / mois</strong> <span data-match-offer-date>· sans suite le 20 déc. 2026</span></p>
                                     </div>
                                 </div>
                             </li>
@@ -781,16 +824,14 @@
                                     <strong class="co-brokerage-highlight__value">50 % - 150K FCFA</strong>
                                 </div>
                                 <p class="offer-row__answer">Intéressé le 9 déc. 2026</p>
-                                <div class="match__offer">
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048</a>
-                                                <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
-                                            </div>
-                                            <p data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
-                                        </div>
+                                <div class="match__offer match-fragment" data-match-offer>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link href="offer-b.html?state=closed-by-acceptance">Offre n° OFF-2026-000048</a>
+                                            <span class="status-tag status-tag--neutral" data-match-offer-tag>Refusée</span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price>300K FCFA / mois</strong> <span data-match-offer-date>· fermée le 13 déc. 2026</span></p>
                                     </div>
                                 </div>
                                 <div class="agent-card">
