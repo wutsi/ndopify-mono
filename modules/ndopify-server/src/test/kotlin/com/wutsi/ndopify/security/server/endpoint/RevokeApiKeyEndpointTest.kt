@@ -22,6 +22,7 @@ import kotlin.test.assertNull
 @Sql(value = ["/db/test/clean.sql", "/db/test/security/ApiKeyEndpoint.sql"])
 class RevokeApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired private lateinit var repository: ApiKeyRepository
+
     @MockitoBean private lateinit var log: ApiKeyLog
 
     @Test

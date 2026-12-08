@@ -3,6 +3,7 @@ package com.wutsi.ndopify.security.server.service
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
 import com.nhaarman.mockitokotlin2.any
+import com.nhaarman.mockitokotlin2.anyOrNull
 import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.doReturn
 import com.nhaarman.mockitokotlin2.mock
@@ -66,7 +67,7 @@ class AuthenticationServiceTest {
         doReturn(membership).whenever(membershipService).findByUserOrNull(user)
         doReturn(application).whenever(applicationService).findByCodeOrNull(any())
         doReturn(access).whenever(userApplicationService).findByMembershipAndApplicationOrNull(membership, application)
-        doReturn("new-token").whenever(tokenService).create(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        doReturn("new-token").whenever(tokenService).create(any(), any(), any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
         doReturn(token(now.minus(Duration.ofDays(1)), now.minus(Duration.ofDays(2))))
             .whenever(tokenService).getAccessToken()
     }
@@ -88,6 +89,8 @@ class AuthenticationServiceTest {
             issuedAt = now,
             sessionStartedAt = now.minus(Duration.ofDays(40)),
             nonRenewable = false,
+            scope = null,
+            apiKeyId = null,
         )
     }
 
@@ -99,7 +102,7 @@ class AuthenticationServiceTest {
         service.refresh()
 
         val captor = argumentCaptor<Int>()
-        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any(), any())
+        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
         assertEquals(Duration.ofDays(5).seconds.toInt(), captor.firstValue)
     }
 
@@ -118,7 +121,7 @@ class AuthenticationServiceTest {
         service.refresh()
 
         val captor = argumentCaptor<Int>()
-        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any(), any())
+        verify(tokenService).create(any(), any(), any(), any(), captor.capture(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
         assertEquals(Duration.ofDays(355).seconds.toInt(), captor.firstValue) // now + 355 days == its original exp
     }
 
@@ -128,7 +131,7 @@ class AuthenticationServiceTest {
             .whenever(tokenService).getAccessToken()
 
         assertEquals(ErrorCode.AUTH_CREDENTIALS_EXPIRED, assertFailsWith<ConflictException> { service.refresh() }.error.code)
-        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
@@ -139,7 +142,7 @@ class AuthenticationServiceTest {
         val ex = assertFailsWith<ConflictException> { service.refresh() }
 
         assertEquals(ErrorCode.AUTH_CREDENTIALS_EXPIRED, ex.error.code)
-        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any())
+        verify(tokenService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull())
     }
 
     @Test
