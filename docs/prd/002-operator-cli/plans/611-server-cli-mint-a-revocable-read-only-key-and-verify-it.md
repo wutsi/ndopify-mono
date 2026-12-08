@@ -4,7 +4,7 @@
 
 **Goal:** Let an operator mint a revocable read-only API key for one tenant after a one-time admin sign-in, list and revoke their keys, exchange a key for a short-lived non-renewable admin session that the server refuses to use for writes, and run `whoami` to see the key's user, tenant, scope and expiry — with every key call logged without content.
 
-**Architecture:** `ndopify-server` gains an `api-key` area under `security/server`: a tenant-scoped `T_API_KEY` table (user, label, SHA-256 secret hash, scope, expiry, revocation) and a tenant-scoped `T_API_KEY_ACCESS` access log. The key string is `ndk_<tenantId>.<secret>`, so `POST /v1/api-keys/exchange` is an ordinary public tenant route (`PublicEndpoints.TENANT`): the header names the key's tenant, the lookup is Hibernate-tenant-filtered, and the key's user is re-checked (membership, `admin-console` application, `admin` role) before the exchange issues a non-renewable `admin-console` JWT carrying the `read-only` scope and the key id. A servlet filter refuses every non-GET/HEAD request for that scope. `ndopify-cli` gains a small HTTP client, a tenant resolver (numeric id or domain through the public tenant list), a hidden-password/stdin reader, and the `whoami` and `key mint|list|revoke` commands that print the API's JSON or a human form. The shared contracts live in `ndopify-dto` and are released before the server and CLI build against them.
+**Architecture:** `ndopify-server` gains an `api-key` area under `security/server`: a tenant-scoped `T_API_KEY` table (user, label, SHA-256 secret hash, scope, expiry, revocation) and **no access table** — every key action is a KV line written through the repository's existing logger (`KVLogger` / `DefaultKVLogger` / `KVLoggerFilter`), as the event listeners already do. The key string is `ndk_<tenantId>.<secret>`, so `POST /v1/api-keys/exchange` is an ordinary public tenant route (`PublicEndpoints.TENANT`): the header names the key's tenant, the lookup is Hibernate-tenant-filtered, and the key's user is re-checked (membership, `admin-console` application, `admin` role) before the exchange issues a non-renewable `admin-console` JWT carrying the `read-only` scope and the key id. A servlet filter refuses every non-GET/HEAD request for that scope. `ndopify-cli` gains a small HTTP client, a tenant resolver (numeric id or domain through the public tenant list), a hidden-password/stdin reader, and the `whoami` and `key mint|list|revoke` commands that print the API's JSON or a human form. The shared contracts live in `ndopify-dto` and are released before the server and CLI build against them.
 
 **Tech Stack:** Kotlin 2.3.10, JDK 25, Maven, Spring Boot 4 (server), Spring Data JPA/Hibernate multi-tenancy, `java-jwt` (HS256), Flyway, Jackson; the CLI is plain Kotlin/JVM with the JDK `HttpClient` and Jackson, no Spring context, no database.
 
@@ -13,17 +13,17 @@
 ## Global Constraints
 
 - **Key string:** `ndk_<tenantId>.<secret>`. `<secret>` is 32 random bytes in unpadded base64url (43 characters, `[A-Za-z0-9_-]`); the tenant id is not secret. The server parses it, requires the parsed tenant id to equal `X-Tenant-ID`, hashes only the secret, and looks the key up by SHA-256 hex inside that tenant. Never store, log, print or put in an error the plaintext secret — the one exception is the `apiKey` of the create response, shown once (SEC-4, TRUST-5, PRIV-13).
-- **Storage:** `T_API_KEY` is tenant-scoped (`@TenantId`): `id`, `tenant_id`, `user_id`, `label` (required, ≤ 100 characters), `secret_hash`, `scope`, `expires_at`, `revoked_at`, `created_at`, `UNIQUE(tenant_id, secret_hash)`. `T_API_KEY_ACCESS` is tenant-scoped: `id`, `tenant_id`, `api_key_id` (nullable), `user_id` (nullable — an unknown key has none), `action`, `outcome`, `reason`, `created_at`, indexed on `(tenant_id, created_at)`. Never a hand-written tenant predicate: the exchange's `X-Tenant-ID` is the credential's tenant, checked against the key string, and every lookup stays under `TenantContext` (TEN-1, TEN-2, TEN-4, DATA-3, DATA-4).
+- **Storage:** `T_API_KEY` is tenant-scoped (`@TenantId`): `id`, `tenant_id`, `user_id`, `label` (required, ≤ 100 characters), `secret_hash`, `scope`, `expires_at`, `revoked_at`, `created_at`, `UNIQUE(tenant_id, secret_hash)`. It is the only table this slice adds — no `T_API_KEY_ACCESS`, no second migration. Never a hand-written tenant predicate: the exchange's `X-Tenant-ID` is the credential's tenant, checked against the key string, and every lookup stays under `TenantContext` (TEN-1, TEN-2, TEN-4, DATA-3, DATA-4).
 - **Expiry and scope:** `ndopify.api-key.ttl` defaults to 90 days; there is no per-key duration. `read-only` is the only scope v1 accepts; a missing or other scope is 400 `API_KEY_SCOPE_INVALID`, in every environment — production can never mint a writable key.
 - **Exchange:** `POST /v1/api-keys/exchange` is a public tenant route; its body is the key string (never in a URL). It re-checks the key's state, the user's membership, the `admin-console` application and the `admin` role on every call (AUTH-5), and issues a token with `application = admin-console`, the user's current roles, `scope = read-only`, `apiKeyId`, and `nonRenewable = true`; the lifetime is the admin-console TTL (1h, `AccessTokenProperties`). The token is non-renewable (`nonRenewable`), and the read-only guard refuses the refresh POST with 403 `API_KEY_READ_ONLY`, so no refresh path can extend it or drop the scope (TRUST-3, API-1).
 - **Read-only guard:** a servlet filter after JWT authentication refuses every non-`GET`/`HEAD` request whose verified principal carries the `read-only` scope, with 403 `API_KEY_READ_ONLY`, before the endpoint runs. A normal `admin-console` token (no scope) is unaffected. The excluded-read policy (KYC, identifications, payment methods, mandate documents) is #612's (AUTH-2).
-- **Access log:** every exchange and `whoami` records the outcome and reason, every mint/list/revoke the action, with user and tenant when known, key id when known, and the time — never the key, the password or any record content. A daily job deletes rows older than `ndopify.api-key.access-log.retention` (365d) per active tenant (PRIV-3, PRIV-8, OPS-7, OPS-10).
+- **Audit trail:** every mint, list, revoke, exchange and `whoami` writes one KV line through the existing logger (`KVLogger` / `DefaultKVLogger` through `DynamicKVLogger`, which resolves the request-scoped `DefaultKVLogger` on a request and the `KVLoggerThreadLocal` logger off one; `KVLoggerFilter` keeps its own per-request line): `api_key_action` (`mint`, `list`, `revoke`, `exchange`, `whoami`), `api_key_outcome` (`success` or `denied`), `api_key_reason` when denied (`unknown`, `expired`, `revoked`, `tenant_mismatch`, `user_invalid`, `user_not_admin`, `not_admin`, `scope_invalid`, `session_required`, `not_found`), `api_key_id` and `user_id` when known, and `tenant_id` from `TenantContext`. The line is written **before** the exception is thrown, so a denied exchange or `whoami` still leaves it; the filter's own per-request line (status, endpoint, masked headers) stays. It never carries the key string, the admin password, the request body or any record content. There is **no table, no purge job and no `ndopify.api-key.access-log.*` property**: the application keeps no history of its own, and the log is **not queryable like a table** — finding a call means reading the log drain, whose configured retention (12 months, PRD-002 §5.6) is the retention rule. (PRIV-3, PRIV-8, PRIV-13, OPS-14, OPS-18, SEC-4)
 - **Ownership:** `key list` and `key revoke` act on the signed-in admin's own keys; another admin's or another tenant's key is 404 `API_KEY_NOT_FOUND` (AUTH-3, AUTH-4). Revocation is idempotent (API-6).
 - **CLI contract:** bare `ndopify`/`--pretty` is unchanged (configuration check). `whoami` and `key mint|list|revoke` print one compact JSON object on stdout, or the human form with `--pretty`; errors are exactly one `ndopify: …` line on stderr, no stack trace, exit 1; no pager, no colour, and the data commands never read stdin. The key commands sign in with the admin e-mail and password: a hidden terminal prompt, or one line piped on stdin; no `--password` flag; never echoed, stored or logged. `--tenant` accepts a numeric id or a domain name resolved through the public `GET /v1/tenants` (KISS-1, SEC-5, API-1).
 - **Shared contract:** the key DTOs, the new error codes and the two JWT claims live in `ndopify-dto`. The dto commit touches only `modules/ndopify-dto`; release it before the server and CLI build against it (developer §4: cherry-pick to `main`, wait for `ndopify-dto-main.yml`, tag `ndopify-dto-<version>`), then bump `ndopify-dto.version` and merge `main` into the branch. Never depend on an unpublished snapshot in a pushed commit (API-2, API-5).
 - **HTTP:** the CLI's every call has an explicit connect timeout (10 s) and request timeout (30 s); an unreachable server is one plain line and exit 1 (OPS-1).
 - **Tests:** `kotlin.test` assertions, synthetic fixtures only, no network in the unit tests (TDD-2, TDD-3, PRIV-19).
-- **Rule IDs this change commits to:** `SOC-1`, `SOC-2`, `DRY-1`, `KISS-1`, `KISS-5`, `TDD-1`, `TDD-2`, `TDD-3`, `YAGNI-1`, `DOC-3`, `DOC-7`, `BIND-1`, `API-1`, `API-2`, `API-3`, `API-4`, `API-5`, `API-6`, `AUTH-1`, `AUTH-2`, `AUTH-3`, `AUTH-4`, `AUTH-5`, `TRUST-3`, `TRUST-4`, `TRUST-5`, `TEN-1`, `TEN-2`, `TEN-4`, `SEC-4`, `SEC-5`, `OPS-1`, `OPS-7`, `OPS-10`, `OPS-19`, `PRIV-2`, `PRIV-3`, `PRIV-8`, `PRIV-13`.
+- **Rule IDs this change commits to:** `SOC-1`, `SOC-2`, `DRY-1`, `KISS-1`, `KISS-5`, `TDD-1`, `TDD-2`, `TDD-3`, `YAGNI-1`, `DOC-3`, `DOC-7`, `BIND-1`, `API-1`, `API-2`, `API-3`, `API-4`, `API-5`, `API-6`, `AUTH-1`, `AUTH-2`, `AUTH-3`, `AUTH-4`, `AUTH-5`, `TRUST-3`, `TRUST-4`, `TRUST-5`, `TEN-1`, `TEN-2`, `TEN-4`, `SEC-4`, `SEC-5`, `OPS-1`, `OPS-14`, `OPS-18`, `OPS-19`, `PRIV-2`, `PRIV-3`, `PRIV-8`, `PRIV-13`.
 - **Verification:** `mvn -q -s settings.xml --non-recursive install` at the root; `cd modules/ndopify-dto && mvn -s ../../settings.xml package`; `cd modules/ndopify-server && mvn -s ../../settings.xml verify` (local MySQL 8, `root` with no password); `cd modules/ndopify-cli && mvn -s ../../settings.xml verify`; `python3 .github/tools/check_agents.py`. `modules/ndopify-server/CLAUDE.md` stays at or below 16,000 B (15,985 B today): do not add to it without an equal-size prune — the key's behaviour is documented in KDoc, tests and this plan. `modules/ndopify-cli/CLAUDE.md` stays below 16,000 B.
 
 ## Review Focus
@@ -33,8 +33,8 @@
 - **A key usable outside its tenant.** The tenant in the key string, the `X-Tenant-ID` header and `TenantContext` must agree; a key of tenant 2 with header 1 is 403 `API_KEY_TENANT_MISMATCH`, and a tenant-scoped lookup is the only lookup. Task 4 and 5 cover the mismatch and a cross-tenant revoke.
 - **The admin password reaching argv, history or a log.** The CLI must never accept `--password`; the prompt writes to the console and reads no echo; a piped line is read once; the sign-in body is the only place it travels. Task 9 pins the absence of `--password` and that the sentinel never reaches stdout or stderr.
 - **The DTO release order.** The server, the CLI and CI resolve `ndopify-dto` from GitHub Packages; a branch built against an unreleased contract is red, and a `fix dependencies` commit that jumps the release is wrong. Task 10 verifies the released version and the root property; never commit a `-SNAPSHOT` override.
-- **A missed or content-bearing access-log row.** A denied exchange must still leave a row (its own transaction), a successful mint must not log a key that a rollback discarded, and no row may carry the secret, the password or a record. Task 3 and the endpoint tests pin the outcomes and the absence of content.
-- **An access log that grows forever.** The purge must run per active tenant with `TenantContext` set and delete only rows older than the retention; a global delete would either miss rows or cross tenants. Task 3 pins the tenant loop and the cutoff.
+- **A missing or leaking log line.** The KV line is now the only trace of a key call: a denial logged after the throw leaves the filter's line without its reason, a line that carries the key or the password copies it into the drain, and a line that is never flushed is lost. Task 3 pins the exact line from a captured SLF4J message and that it carries neither the sentinel secret nor the password; Tasks 4 and 5 pin the action, outcome and reason per path with a mocked `ApiKeyLog`. Read every `add` with the key and the admin password in mind; the exchange key travels in the body (a query parameter would be logged as `http_param_*`), and `Authorization` / `X-Api-Key` stay masked by the filter.
+- **Retention mistaken for the application's.** The app keeps no access history; the retention is the log drain's. A table, a purge job, a `retention` property or an audit viewer reappearing here is a regression against the product owner's decision — and the plan must keep saying plainly that the log is not queryable like a table.
 - **The 90-day clock and the state.** `ACTIVE`/`EXPIRED`/`REVOKED` are computed from the `Clock`, not stored; an equality at the expiry instant is `EXPIRED`, and the exchange uses the same comparison. The endpoint tests use fixture dates at `2099`/`2020` (the real `Clock`); a mapper unit test may mock the `Clock` to pin the boundary.
 - **The CLI's tenant resolution.** Digits are an id, never a domain; a domain is matched case-insensitively and an unknown or ambiguous value stops with one line. Task 7 pins both paths and the zero-call numeric path.
 
@@ -54,24 +54,21 @@
 - `.../error/dto/ErrorCode.kt` — the `API_KEY_*` codes.
 
 **Create — ndopify-server**
-- `modules/ndopify-server/src/main/resources/db/migration/common/V40_0__api-key.sql`
-- `.../security/server/domain/ApiKeyEntity.kt`, `ApiKeyAction.kt`, `ApiKeyAccessOutcome.kt`,
-  `ApiKeyAccessReason.kt`, `ApiKeyAccessEntity.kt`
-- `.../security/server/dao/ApiKeyRepository.kt`, `ApiKeyAccessRepository.kt`
-- `.../security/server/service/ApiKeySecret.kt`, `ApiKeyProperties.kt`, `ApiKeyAccessService.kt`,
-  `ApiKeyAccessLogService.kt`, `ApiKeyService.kt`, `ApiKeyExchangeService.kt`
+- `modules/ndopify-server/src/main/resources/db/migration/common/V40_0__api-key.sql` — `T_API_KEY` only.
+- `.../security/server/domain/ApiKeyEntity.kt`
+- `.../security/server/dao/ApiKeyRepository.kt`
+- `.../security/server/service/ApiKeySecret.kt`, `ApiKeyProperties.kt`, `ApiKeyLog.kt`, `ApiKeyService.kt`,
+  `ApiKeyExchangeService.kt`
 - `.../security/server/mapper/ApiKeyMapper.kt`
 - `.../security/server/endpoint/ApiKeyEndpoints.kt`
 - `.../security/server/servlet/ReadOnlyScopeFilter.kt`
-- `.../security/server/job/ApiKeyAccessJobs.kt`
 
 **Modify — ndopify-server**
 - `.../security/server/service/AccessTokenService.kt` — `scope`/`apiKeyId` claims.
 - `.../config/SecurityConfiguration.kt` — the read-only filter.
 - `.../security/server/servlet/PublicEndpoints.kt` — the exchange route.
-- `.../util/jpa/EnumConverters.kt` — the three access-log enums.
-- `.../resources/application.yml` — the `ndopify.api-key.*` defaults.
-- `src/test/resources/db/test/clean.sql` — the two new tables.
+- `.../resources/application.yml` — the `ndopify.api-key.ttl` default.
+- `src/test/resources/db/test/clean.sql` — the one new table.
 - New fixtures and tests under `src/test/...` (Task 2, 3, 4, 5, 6).
 
 **Modify/Create — ndopify-cli**
@@ -165,11 +162,9 @@ released version and merge `main` into the story branch. During development, use
 
 **Files:**
 - Create: `modules/ndopify-server/src/main/resources/db/migration/common/V40_0__api-key.sql`
-- Create: `.../security/server/domain/ApiKeyEntity.kt`, `ApiKeyAction.kt`, `ApiKeyAccessOutcome.kt`,
-  `ApiKeyAccessReason.kt`, `ApiKeyAccessEntity.kt`
-- Create: `.../security/server/dao/ApiKeyRepository.kt`, `ApiKeyAccessRepository.kt`
+- Create: `.../security/server/domain/ApiKeyEntity.kt`
+- Create: `.../security/server/dao/ApiKeyRepository.kt`
 - Create: `.../security/server/service/ApiKeySecret.kt`, `ApiKeyProperties.kt`
-- Modify: `.../util/jpa/EnumConverters.kt`
 - Test: `.../security/server/service/ApiKeySecretTest.kt`
 - Modify: `src/test/resources/db/test/clean.sql`
 
@@ -177,10 +172,9 @@ released version and merge `main` into the story branch. During development, use
 - Consumes: the DTO `ApiKeyScope`.
 - Produces:
   - `object ApiKeySecret { const val PREFIX = "ndk_"; data class Parsed(val tenantId: Long, val secret: String); fun generate(): String; fun hash(secret: String): String; fun format(tenantId: Long, secret: String): String; fun parse(value: String): Parsed? }`
-  - `data class ApiKeyProperties(val ttl: Duration = Duration.ofDays(90), val accessLog: AccessLog = AccessLog()) { data class AccessLog(val retention: Duration = Duration.ofDays(365)) }`
-  - `ApiKeyEntity`, `ApiKeyAccessEntity`, `ApiKeyAction`, `ApiKeyAccessOutcome`, `ApiKeyAccessReason`
+  - `data class ApiKeyProperties(val ttl: Duration = Duration.ofDays(90))` — `ttl` only; there is no access-log setting.
+  - `ApiKeyEntity`
   - `ApiKeyRepository : CrudRepository<ApiKeyEntity, Long>` with `findByUserOrderByCreatedAtDesc(user: UserEntity): List<ApiKeyEntity>` and `findBySecretHash(secretHash: String): ApiKeyEntity?`
-  - `ApiKeyAccessRepository : CrudRepository<ApiKeyAccessEntity, Long>` with a `@Modifying @Query` `deleteByCreatedAtBefore(before: Date): Int`
 
 - [ ] **Step 1: Write the failing secret tests**
 
@@ -233,7 +227,9 @@ Expected: FAIL — `ApiKeySecret` is unresolved.
 
 - [ ] **Step 3: Create the migration**
 
-`V40_0__api-key.sql` (the next version after `V39_0`):
+`V40_0__api-key.sql` — the next free version after `V39_0`, and the only migration this slice adds. It creates
+`T_API_KEY` and nothing else; the access table the first draft planned is gone, so there is no `V40_1` and no empty
+migration to keep the numbering:
 
 ```sql
 CREATE TABLE T_API_KEY(
@@ -253,45 +249,16 @@ CREATE TABLE T_API_KEY(
 ) ENGINE = InnoDB;
 
 CREATE INDEX IDX_API_KEY_user ON T_API_KEY(user_id);
-
-CREATE TABLE T_API_KEY_ACCESS(
-  id           BIGINT NOT NULL AUTO_INCREMENT,
-  tenant_id    BIGINT NOT NULL,
-  api_key_id   BIGINT,
-  user_id      BIGINT,
-  action       VARCHAR(30) NOT NULL,
-  outcome      VARCHAR(30) NOT NULL,
-  reason       VARCHAR(30),
-  created_at   DATETIME NOT NULL DEFAULT NOW(),
-  CONSTRAINT FK_API_KEY_ACCESS_tenant FOREIGN KEY(tenant_id) REFERENCES T_TENANT(id),
-  CONSTRAINT FK_API_KEY_ACCESS_key FOREIGN KEY(api_key_id) REFERENCES T_API_KEY(id),
-  CONSTRAINT FK_API_KEY_ACCESS_user FOREIGN KEY(user_id) REFERENCES T_USER(id),
-  PRIMARY KEY(id)
-) ENGINE = InnoDB;
-
-CREATE INDEX IDX_API_KEY_ACCESS_tenant_created ON T_API_KEY_ACCESS(tenant_id, created_at);
 ```
 
-Migration rules: expand only (new tables), tenant key from the first migration, indexed by the purge (DATA-1,
-DATA-3, DATA-4). `user_id` is nullable on the access log because an unknown key has no user; `api_key_id` because a
-refused malformed key has no row.
+Migration rules: expand only (a new table), tenant key from the first migration (DATA-1, DATA-3, DATA-4).
 
-- [ ] **Step 4: Create the entities, enums and repositories**
+- [ ] **Step 4: Create the entity, repository and properties**
 
 `ApiKeyEntity` is tenant-scoped (`@TenantId val tenantId: Long? = null`, left null on construction so Hibernate fills
 it), with `@ManyToOne @JoinColumn(name = "user_id") val user: UserEntity`, `label`, `secretHash`, `scope: String`,
-`expiresAt: Date`, `revokedAt: Date?`, `createdAt: Date`. `ApiKeyAccessEntity` is tenant-scoped, with nullable
-`apiKeyId`/`userId`, the three enums and `createdAt`. The enums:
-
-```kotlin
-enum class ApiKeyAction { UNKNOWN, EXCHANGE, WHOAMI, MINT, LIST, REVOKE }
-enum class ApiKeyAccessOutcome { UNKNOWN, SUCCESS, DENIED }
-enum class ApiKeyAccessReason { UNKNOWN, INVALID_KEY, EXPIRED, REVOKED, TENANT_MISMATCH, USER_INVALID, USER_NOT_ADMIN, NOT_ADMIN, SCOPE_INVALID }
-```
-
-Add their converters in `EnumConverters.kt` (import the three, one `@Converter(autoApply = true)` class each):
-`ApiKeyActionConverter`, `ApiKeyAccessOutcomeConverter`, `ApiKeyAccessReasonConverter` (the last default `null`, a
-nullable enum). Store by name, never ordinal.
+`expiresAt: Date`, `revokedAt: Date?`, `createdAt: Date`. There is no access entity and no access enum, so
+`EnumConverters.kt` is untouched.
 
 - [ ] **Step 5: Create `ApiKeySecret`**
 
@@ -329,30 +296,23 @@ object ApiKeySecret {
 The KDoc states: a fast SHA-256 is right because the secret is 256 random bits, not a password; only the hash is
 stored; the tenant is not secret; never log or return the value.
 
-- [ ] **Step 6: Create the repositories and properties**
+- [ ] **Step 6: Create the repository and properties**
 
 `ApiKeyRepository.findByUserOrderByCreatedAtDesc(user)` and `findBySecretHash(secretHash)`; both tenant-filtered.
-`ApiKeyAccessRepository` deletes with a `@Modifying @Query("DELETE FROM ApiKeyAccessEntity e WHERE e.createdAt < :before")`
-returning `Int` (the derived delete would load rows; a bounded bulk delete is the job's intent; it skips `@Version`
-deliberately, DATA-9). `ApiKeyProperties` is a `@ConfigurationProperties("ndopify.api-key")` data class with the two
-defaults; enable it with `@EnableConfigurationProperties(ApiKeyProperties::class)` on `ApiKeyService` (Task 4). Add
-the defaults to `application.yml`:
+`ApiKeyProperties` is a `@ConfigurationProperties("ndopify.api-key")` data class with the single `ttl` default; enable
+it with `@EnableConfigurationProperties(ApiKeyProperties::class)` on `ApiKeyService` (Task 4). Add the default to
+`application.yml` — no access-log block, since there is no access table and no purge job to configure:
 
 ```yaml
         api-key:
             ttl: 90d                         # A key's life; no per-key duration in v1
-            access-log:
-                retention: 365d              # PRIV-8: the access log is kept 12 months
-                purge:
-                    cron: "0 0 3 * * ?"
 ```
 
-- [ ] **Step 7: Add the new tables to the test cleanup**
+- [ ] **Step 7: Add the new table to the test cleanup**
 
 In `src/test/resources/db/test/clean.sql`, before `DELETE FROM T_AUTH_FACTOR;` (children first):
 
 ```sql
-DELETE FROM T_API_KEY_ACCESS;
 DELETE FROM T_API_KEY;
 ```
 
@@ -369,7 +329,6 @@ git add modules/ndopify-server/src/main/resources/db/migration/common/V40_0__api
   modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/dao \
   modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/ApiKeySecret.kt \
   modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyProperties.kt \
-  modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/util/jpa/EnumConverters.kt \
   modules/ndopify-server/src/main/resources/application.yml \
   modules/ndopify-server/src/test/resources/db/test/clean.sql \
   modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/security/server/service/ApiKeySecretTest.kt
@@ -378,156 +337,170 @@ git commit -m "feat(server): add the API-key schema and secret" -m "Refs #611"
 
 ---
 
-### Task 3: The access log and its purge (ndopify-server)
+### Task 3: Trace every key action in the KV logger (ndopify-server)
 
 **Files:**
-- Create: `.../security/server/service/ApiKeyAccessLogService.kt`
-- Create: `.../security/server/job/ApiKeyAccessJobs.kt`
-- Test: `.../security/server/service/ApiKeyAccessLogServiceTest.kt`
-- Test: `.../security/server/job/ApiKeyAccessJobsTest.kt`
-- Test fixture: `src/test/resources/db/test/security/ApiKeyAccessLogService.sql`
+- Create: `.../security/server/service/ApiKeyLog.kt`
+- Test: `.../security/server/service/ApiKeyLogTest.kt`
 
 **Interfaces:**
-- Consumes: `ApiKeyAccessEntity`, `ApiKeyAccessRepository`, `ApiKeyAction`, `ApiKeyAccessOutcome`,
-  `ApiKeyAccessReason`, `ApiKeyProperties`, `TenantService`.
+- Consumes: `KVLogger` (the `DynamicKVLogger` bean: the request-scoped `DefaultKVLogger` inside a request, the
+  `KVLoggerThreadLocal` logger otherwise), `TenantContext`.
 - Produces:
-  - `ApiKeyAccessLogService.record(apiKeyId: Long?, userId: Long?, action: ApiKeyAction, outcome: ApiKeyAccessOutcome, reason: ApiKeyAccessReason? = null)` — joins the caller's transaction, so a success row exists iff the action commits.
-  - `ApiKeyAccessLogService.recordDenied(apiKeyId: Long?, userId: Long?, action: ApiKeyAction, reason: ApiKeyAccessReason)` — `@Transactional(propagation = Propagation.REQUIRES_NEW)`, so a refused call's row survives the exception.
-  - `ApiKeyAccessLogService.purgeOlderThan(retention: Duration): Int` — `@Transactional`, deletes rows before
-    `Clock.instant() - retention` in the current tenant, returns the count.
-  - `ApiKeyAccessJobs.purge()` — `@Scheduled(cron = "\${ndopify.api-key.access-log.purge.cron}")`, per active tenant
-    with `TenantContext` set, removed afterwards; a failing tenant is logged and skipped.
+  - `ApiKeyLog(logger: KVLogger)` with `success(action: String, apiKeyId: Long? = null, userId: Long? = null)` and
+    `denied(action: String, reason: String, apiKeyId: Long? = null, userId: Long? = null)` — each adds the pairs and
+    flushes one line.
+  - The action constants `MINT`, `LIST`, `REVOKE`, `EXCHANGE`, `WHOAMI`, and the reason constants `REASON_UNKNOWN`,
+    `REASON_EXPIRED`, `REASON_REVOKED`, `REASON_TENANT_MISMATCH`, `REASON_USER_INVALID`, `REASON_USER_NOT_ADMIN`,
+    `REASON_NOT_ADMIN`, `REASON_SCOPE_INVALID`, `REASON_SESSION_REQUIRED`, `REASON_NOT_FOUND`.
 
-- [ ] **Step 1: Write the failing purge tests**
+- [ ] **Step 1: Write the failing line test**
 
 ```kotlin
 package com.wutsi.ndopify.security.server.service
 
-import com.wutsi.ndopify.TenantAwareEndpointIntegrationTest
-import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.security.server.dao.ApiKeyAccessRepository
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.test.context.jdbc.Sql
-import java.time.Duration
-import kotlin.test.Test
-import kotlin.test.assertEquals
-
-@Sql(value = ["/db/test/clean.sql", "/db/test/security/ApiKeyAccessLogService.sql"])
-class ApiKeyAccessLogServiceTest : TenantAwareEndpointIntegrationTest() {
-    @Autowired private lateinit var service: ApiKeyAccessLogService
-    @Autowired private lateinit var repository: ApiKeyAccessRepository
-
-    @Test
-    fun `purge - deletes only this tenant's rows past the retention`() {
-        val deleted = service.purgeOlderThan(Duration.ofDays(365))
-
-        assertEquals(1, deleted)
-        assertEquals(listOf(2L), repository.findAll().mapNotNull { it.id }.toList())
-
-        // tenant 2's rows are untouched by tenant 1's purge
-        TenantContext.set(2)
-        assertEquals(listOf(3L, 4L), repository.findAll().mapNotNull { it.id }.sorted().toList())
-    }
-}
-```
-
-The fixture inserts four rows: tenant 1 old (id 1, `created_at` 2020-01-01) and recent (id 2, `NOW()`), tenant 2 old
-(id 3) and recent (id 4), all with a null user and key. The final `TenantContext.set(2)` proves the bulk delete is
-tenant-filtered; the base's `@AfterEach` removes the context. A `user_id` nullable lets an unknown key's denial be
-logged without inventing a user.
-
-- [ ] **Step 2: Write the failing job tests**
-
-```kotlin
-package com.wutsi.ndopify.security.server.job
-
-import com.nhaarman.mockitokotlin2.doAnswer
-import com.nhaarman.mockitokotlin2.doReturn
+import com.nhaarman.mockitokotlin2.argumentCaptor
 import com.nhaarman.mockitokotlin2.mock
-import com.nhaarman.mockitokotlin2.times
 import com.nhaarman.mockitokotlin2.verify
-import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.platform.logger.DefaultKVLogger
+import com.wutsi.ndopify.platform.logger.LoggerEncoder
 import com.wutsi.ndopify.platform.tenant.TenantContext
-import com.wutsi.ndopify.refdata.server.domain.TenantEntity
-import com.wutsi.ndopify.refdata.server.service.TenantService
-import com.wutsi.ndopify.security.server.service.ApiKeyAccessLogService
-import com.wutsi.ndopify.security.server.service.ApiKeyProperties
-import java.time.Duration
+import org.slf4j.Logger
 import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertFalse
 
-class ApiKeyAccessJobsTest {
-    private val log = mock<ApiKeyAccessLogService>()
-    private val tenantService = mock<TenantService>()
-    private val properties = ApiKeyProperties()
-    private val jobs = ApiKeyAccessJobs(log, tenantService, properties)
-    private val tenants = mutableListOf<Long?>()
+class ApiKeyLogTest {
+    private val slf4j = mock<Logger>()
+    private val log = ApiKeyLog(DefaultKVLogger(slf4j, LoggerEncoder()))
 
-    @BeforeTest
-    fun setUp() {
-        doReturn(listOf(TenantEntity(id = 1L), TenantEntity(id = 2L))).whenever(tenantService).search(true)
-        doAnswer { tenants.add(TenantContext.get()); 3 }.whenever(log)
-            .purgeOlderThan(Duration.ofDays(365))
-    }
+    // The sentinels the line must never carry; ApiKeyLog has no parameter that could receive them
+    private val secret = "A".repeat(43)
+    private val password = "p@ss"
 
     @AfterTest
     fun tearDown() = TenantContext.remove()
 
     @Test
-    fun `purge - each active tenant, with its tenant set, and removed afterwards`() {
-        jobs.purge()
+    fun `denied - names the action, reason, ids and tenant, never the secret or the password`() {
+        TenantContext.set(1)
 
-        assertEquals(listOf<Long?>(1L, 2L), tenants)
-        assertNull(TenantContext.get())
-        verify(log, times(2)).purgeOlderThan(Duration.ofDays(365))
+        log.denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_REVOKED, apiKeyId = 5, userId = 11)
+
+        val line = capture()
+        assertEquals(
+            "api_key_action=exchange api_key_id=5 api_key_outcome=denied api_key_reason=revoked tenant_id=1 user_id=11",
+            line,
+        )
+        assertFalse(line.contains(secret))
+        assertFalse(line.contains(password))
     }
 
     @Test
-    fun `purge - a failing tenant does not stop the others`() {
-        doAnswer {
-            tenants.add(TenantContext.get())
-            if (TenantContext.get() == 1L) throw IllegalStateException("boom")
-            0
-        }.whenever(log).purgeOlderThan(Duration.ofDays(365))
+    fun `success - the ids are left out when unknown`() {
+        TenantContext.set(2)
 
-        jobs.purge()
+        log.success(ApiKeyLog.MINT)
 
-        assertEquals(listOf<Long?>(1L, 2L), tenants)
-        assertNull(TenantContext.get())
+        assertEquals("api_key_action=mint api_key_outcome=success tenant_id=2", capture())
+    }
+
+    private fun capture(): String {
+        val captor = argumentCaptor<String>()
+        verify(slf4j).info(captor.capture())
+        return captor.firstValue
     }
 }
 ```
 
-- [ ] **Step 3: Run the tests to verify they fail**
+This follows two existing precedents: `DefaultKVLoggerTest` captures the encoded line from a mocked SLF4J `Logger`
+(whose keys `DefaultKVLogger` sorts), and `KVLoggerFilterTest` verifies the `add` calls on a mocked `KVLogger` — here
+the line itself is captured, so the outcome and the reason are pinned by value. The test also asserts the line carries
+neither a key-shaped secret nor a password, so a later `ApiKeyLog` change that adds either as a field makes this test
+the place the change is seen.
 
-Run: `cd modules/ndopify-server && mvn -q -s ../../settings.xml -Pfast test -Dtest=ApiKeyAccessLogServiceTest,ApiKeyAccessJobsTest`
-Expected: FAIL — the service and job are unresolved.
+- [ ] **Step 2: Run the test to verify it fails**
 
-- [ ] **Step 4: Implement the access-log service**
+Run: `cd modules/ndopify-server && mvn -q -s ../../settings.xml -Pfast test -Dtest=ApiKeyLogTest`
+Expected: FAIL — `ApiKeyLog` is unresolved.
 
-`record` builds `ApiKeyAccessEntity(apiKeyId = apiKeyId, userId = userId, action = action, outcome = outcome, reason = reason, createdAt = Date.from(clock.instant()))`, leaving `tenantId` null (Hibernate fills it), and saves it. `recordDenied` is `@Transactional(propagation = Propagation.REQUIRES_NEW)` and calls `record` with `DENIED`. `purgeOlderThan` calls the repository with `Date.from(clock.instant().minus(retention))`. The KDoc says: who/what/when/why, never content; who/user null for an unknown key; the retention is enforced by the job (PRIV-8, PRIV-3).
+- [ ] **Step 3: Implement `ApiKeyLog`**
 
-- [ ] **Step 5: Implement the job**
+```kotlin
+package com.wutsi.ndopify.security.server.service
 
-Follow `ContractJobs`' `forEachTenant` shape (set `TenantContext`, call, log the count, remove in `finally`; a tenant's exception is logged and skipped). The KDoc names the owner, cadence, catch-up (the next run covers it) and the failure log (OPS-10).
+import com.wutsi.ndopify.platform.logger.KVLogger
+import com.wutsi.ndopify.platform.tenant.TenantContext
+import org.springframework.stereotype.Component
 
-- [ ] **Step 6: Run the tests to verify they pass**
+/**
+ * The only trace of a key action: this slice has no access table. Adds the action, the outcome, the denial reason, the
+ * key and user ids when known, and the request's tenant to the request's [KVLogger], then flushes one line — the
+ * event listeners' pattern, with `DynamicKVLogger` picking the request-scoped logger. Call it **before** throwing a
+ * denial, so the line survives the error response.
+ *
+ * Ids and rule names only: never the key string, the admin password, the request body or a record. The retention is
+ * the log drain's, not this application's, and the line is not queryable like a table.
+ */
+@Component
+class ApiKeyLog(private val logger: KVLogger) {
+    companion object {
+        const val MINT = "mint"
+        const val LIST = "list"
+        const val REVOKE = "revoke"
+        const val EXCHANGE = "exchange"
+        const val WHOAMI = "whoami"
 
-Run: `cd modules/ndopify-server && mvn -q -s ../../settings.xml -Pfast test -Dtest=ApiKeyAccessLogServiceTest,ApiKeyAccessJobsTest`
+        const val REASON_UNKNOWN = "unknown"
+        const val REASON_EXPIRED = "expired"
+        const val REASON_REVOKED = "revoked"
+        const val REASON_TENANT_MISMATCH = "tenant_mismatch"
+        const val REASON_USER_INVALID = "user_invalid"
+        const val REASON_USER_NOT_ADMIN = "user_not_admin"
+        const val REASON_NOT_ADMIN = "not_admin"
+        const val REASON_SCOPE_INVALID = "scope_invalid"
+        const val REASON_SESSION_REQUIRED = "session_required"
+        const val REASON_NOT_FOUND = "not_found"
+
+        private const val SUCCESS = "success"
+        private const val DENIED = "denied"
+    }
+
+    fun success(action: String, apiKeyId: Long? = null, userId: Long? = null) =
+        record(action, SUCCESS, null, apiKeyId, userId)
+
+    fun denied(action: String, reason: String, apiKeyId: Long? = null, userId: Long? = null) =
+        record(action, DENIED, reason, apiKeyId, userId)
+
+    private fun record(action: String, outcome: String, reason: String?, apiKeyId: Long?, userId: Long?) {
+        logger.add("api_key_action", action)
+        logger.add("api_key_outcome", outcome)
+        logger.add("api_key_reason", reason)
+        logger.add("api_key_id", apiKeyId)
+        logger.add("user_id", userId)
+        logger.add("tenant_id", TenantContext.get())
+        logger.log()
+    }
+}
+```
+
+The string constants stand in for the three enums the first draft stored: nothing is persisted, so `EnumConverters.kt`
+needs no entry. `TenantContext.get()` is the tenant the token or the exchange's `X-Tenant-ID` resolved; the
+`KVLoggerFilter`'s own line adds the header's `tenant_id` separately, after this line has been flushed, so a line never
+repeats the key. The filter's line also stays for every request (status, endpoint, masked `Authorization`/`X-Api-Key`).
+
+- [ ] **Step 4: Run the test to verify it passes**
+
+Run: `cd modules/ndopify-server && mvn -q -s ../../settings.xml -Pfast test -Dtest=ApiKeyLogTest`
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
-git add modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyAccessLogService.kt \
-  modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/job/ApiKeyAccessJobs.kt \
-  modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyAccessLogServiceTest.kt \
-  modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/security/server/job/ApiKeyAccessJobsTest.kt \
-  modules/ndopify-server/src/test/resources/db/test/security/ApiKeyAccessLogService.sql
-git commit -m "feat(server): log and purge the API-key access" -m "Refs #611"
+git add modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyLog.kt \
+  modules/ndopify-server/src/test/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyLogTest.kt
+git commit -m "feat(server): trace key actions in the KV logger" -m "Refs #611"
 ```
 
 ---
@@ -536,20 +509,21 @@ git commit -m "feat(server): log and purge the API-key access" -m "Refs #611"
 
 **Files:**
 - Create: `.../security/server/mapper/ApiKeyMapper.kt`
-- Create: `.../security/server/service/ApiKeyAccessService.kt`, `ApiKeyService.kt`
+- Create: `.../security/server/service/ApiKeyService.kt`
 - Create: `.../security/server/endpoint/ApiKeyEndpoints.kt`
 - Test fixture: `src/test/resources/db/test/security/ApiKeyEndpoint.sql`
 - Test: `.../security/server/endpoint/CreateApiKeyEndpointTest.kt`, `SearchApiKeyEndpointTest.kt`,
   `RevokeApiKeyEndpointTest.kt`
 
 **Interfaces:**
-- Consumes: `ApiKeyRepository`, `ApiKeyAccessLogService`, `ApiKeySecret`, `ApiKeyProperties`, `UserService`,
+- Consumes: `ApiKeyRepository`, `ApiKeyLog`, `ApiKeySecret`, `ApiKeyProperties`, `UserService`,
   `MembershipService`, `TenantService`, `CallerService`, the DTOs.
 - Produces:
   - `ApiKeyMapper.toApiKey(entity: ApiKeyEntity, tenantName: String): ApiKey` — computes the state from the `Clock`
     (`revokedAt != null` → `REVOKED`; `!expiresAt.after(now)` → `EXPIRED`; else `ACTIVE`).
-  - `ApiKeyAccessService.ensureAdmin(principal: JwtPrincipal, action: ApiKeyAction)` — 403 `AUTH_ACCESS_DENIED`
-    unless `CallerService.isAdmin`, logging a denied row with reason `NOT_ADMIN`.
+  - `ApiKeyService` with a private `ensureAdmin(principal: JwtPrincipal, action: String)` — 403 `AUTH_ACCESS_DENIED`
+    unless `CallerService.isAdmin`, logging `denied` with reason `NOT_ADMIN` first; there is no separate access
+    service, because each action carries its own log line.
   - `ApiKeyService.mint(principal: JwtPrincipal, request: CreateApiKeyRequest): CreateApiKeyResponse`,
     `list(principal: JwtPrincipal): SearchApiKeyResponse`, `revoke(principal: JwtPrincipal, id: Long): ApiKey`.
   - `ApiKeyEndpoints` (`/v1/api-keys`): `POST /` (create), `GET /` (list), `POST /{id}/revoke`; 200 on success.
@@ -624,6 +598,7 @@ tenants would also collide only within one tenant; all differ here in any case.
 ```kotlin
 package com.wutsi.ndopify.security.server.endpoint
 
+import com.nhaarman.mockitokotlin2.verify
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
@@ -633,9 +608,11 @@ import com.wutsi.ndopify.security.dto.ApiKeyState
 import com.wutsi.ndopify.security.dto.CreateApiKeyRequest
 import com.wutsi.ndopify.security.dto.CreateApiKeyResponse
 import com.wutsi.ndopify.security.server.dao.ApiKeyRepository
+import com.wutsi.ndopify.security.server.service.ApiKeyLog
 import com.wutsi.ndopify.security.server.service.ApiKeySecret
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import java.time.Duration
 import java.time.Instant
@@ -648,6 +625,7 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/security/ApiKeyEndpoint.sql"])
 class CreateApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired private lateinit var repository: ApiKeyRepository
+    @MockitoBean private lateinit var log: ApiKeyLog
 
     @Test
     fun create() {
@@ -674,6 +652,9 @@ class CreateApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         assertEquals(body.key.id, stored.id)
         assertNotEquals(body.apiKey, stored.secretHash)
         assertFalse(stored.secretHash.contains(body.apiKey.substringAfter('.')))
+
+        // The only trace of the mint: its id and the caller, never the secret
+        verify(log).success(ApiKeyLog.MINT, apiKeyId = body.key.id, userId = 11L)
     }
 
     @Test
@@ -688,6 +669,7 @@ class CreateApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
         assertEquals(ErrorCode.API_KEY_SCOPE_INVALID, response.body?.error?.code)
+        verify(log).denied(ApiKeyLog.MINT, ApiKeyLog.REASON_SCOPE_INVALID, userId = 11L)
     }
 
     @Test
@@ -703,6 +685,7 @@ class CreateApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.AUTH_ACCESS_DENIED, response.body?.error?.code)
+        verify(log).denied(ApiKeyLog.MINT, ApiKeyLog.REASON_NOT_ADMIN, userId = 11L)
     }
 }
 ```
@@ -712,35 +695,44 @@ class CreateApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
 
 - [ ] **Step 3: Write the failing list and revoke tests**
 
-`SearchApiKeyEndpointTest`: `asAdmin` → 200; exactly keys 1, 4 and 5 (not 2, 3, 6, 7 or 8); the states `ACTIVE`,
-`EXPIRED`, `REVOKED` for keys 1, 4, 5; no `apiKey`/`secret` in the body; a user with no keys (16: set `userId = 16` and
-use `asAdmin`) gets `{"apiKeys":[]}`; the tenant-2 keys never appear.
+`SearchApiKeyEndpointTest` and `RevokeApiKeyEndpointTest` also take `@MockitoBean private lateinit var log: ApiKeyLog`, so
+the audit line's content is pinned at the HTTP level (Task 3 pins its exact format). `SearchApiKeyEndpointTest`:
+`asAdmin` → 200; exactly keys 1, 4 and 5 (not 2, 3, 6, 7 or 8); the states `ACTIVE`, `EXPIRED`, `REVOKED` for keys 1,
+4, 5; no `apiKey`/`secret` in the body; a user with no keys (16: set `userId = 16` and use `asAdmin`) gets
+`{"apiKeys":[]}`; the tenant-2 keys never appear; `verify(log).success(ApiKeyLog.LIST, userId = 11L)` on the first
+call and the same with `userId = 16L` on the empty one.
 
 `RevokeApiKeyEndpointTest`: `asAdmin` revoke key 1 → 200, `state = REVOKED`, `revokedAt` set; reload the row; a second
-revoke → 200, same state; key 2 (another admin) → 404 `API_KEY_NOT_FOUND`; key 3 (another tenant) → 404; key 999 →
-404; a support token → 403; the access log row has `action = REVOKE`, `outcome = SUCCESS`, `apiKeyId = 1`, `userId = 11`.
+revoke → 200, same state (`verify(log, times(2)).success(ApiKeyLog.REVOKE, apiKeyId = 1L, userId = 11L)`); key 2
+(another admin) → 404 `API_KEY_NOT_FOUND` and `denied(REVOKE, REASON_NOT_FOUND, apiKeyId = 2L, userId = 11L)`; key 3
+(another tenant) → 404; key 999 → 404; a support token → 403 and `denied(REVOKE, REASON_NOT_ADMIN, userId = 11L)`.
+Never a `success` line for a refused revoke.
 
 - [ ] **Step 4: Run the tests to verify they fail**
 
 Run: `cd modules/ndopify-server && mvn -q -s ../../settings.xml -Pfast test -Dtest=CreateApiKeyEndpointTest,SearchApiKeyEndpointTest,RevokeApiKeyEndpointTest`
 Expected: FAIL — `/v1/api-keys` is 404 or the classes are unresolved.
 
-- [ ] **Step 5: Implement the mapper, access service and key service**
+- [ ] **Step 5: Implement the mapper and key service**
 
 - `ApiKeyMapper` (a `@Component` with the `Clock`): the state computation above; `tenantName` from the caller.
-- `ApiKeyService` is `@Transactional` on the writes. Each method starts with `accessService.ensureAdmin(principal,
-  action)`. `mint`: validate `request.scope == ApiKeyScope.READ_ONLY` else log a denied `MINT` row with reason
-  `SCOPE_INVALID`, throw `BadRequestException(Error(API_KEY_SCOPE_INVALID))`; otherwise `val secret =
-  ApiKeySecret.generate()`, save `ApiKeyEntity(user = userService.findById(principal.getUserId()),
-  label = request.label.trim(), secretHash = ApiKeySecret.hash(secret), scope = request.scope,
-  expiresAt = Date.from(clock.instant().plus(properties.ttl)),
-  createdAt = Date.from(clock.instant()))`, log `MINT`/`SUCCESS`, and return the key mapped with
-  the current tenant's name plus `ApiKeySecret.format(tenantId, secret)`. `list`: the current user's keys ordered by
-  `createdAt` descending, mapped with the current tenant name, log `LIST`/`SUCCESS`. `revoke`: find the key by id in
-  the current tenant; `null` or `user.id != principal.getUserId()` → 404 `API_KEY_NOT_FOUND`; if already revoked return
-  it (idempotent); else save `copy(revokedAt = now)`, log `REVOKE`/`SUCCESS`, return it.
-- `ApiKeyAccessService` logs the `NOT_ADMIN` denial through `recordDenied` and throws
-  `ForbiddenException(Error(AUTH_ACCESS_DENIED))`.
+- `ApiKeyService` is `@Transactional` on the writes and injects `ApiKeyLog`. Each method starts with
+  `ensureAdmin(principal, action)`; it logs `denied(action, REASON_NOT_ADMIN, userId = principal.getUserId())` then
+  throws `ForbiddenException(Error(AUTH_ACCESS_DENIED))`. `mint`: validate `request.scope == ApiKeyScope.READ_ONLY`
+  else log `denied(MINT, REASON_SCOPE_INVALID, userId = principal.getUserId())` and throw
+  `BadRequestException(Error(API_KEY_SCOPE_INVALID))`; otherwise `val secret = ApiKeySecret.generate()`, save
+  `ApiKeyEntity(user = userService.findById(principal.getUserId()), label = request.label.trim(),
+  secretHash = ApiKeySecret.hash(secret), scope = request.scope,
+  expiresAt = Date.from(clock.instant().plus(properties.ttl)), createdAt = Date.from(clock.instant()))`, log
+  `success(MINT, entity.id, principal.getUserId())`, and return the key mapped with the current tenant's name plus
+  `ApiKeySecret.format(tenantId, secret)` — the **only** place the plaintext is returned. `list`: the current user's
+  keys ordered by `createdAt` descending, mapped with the current tenant name, log `success(LIST, userId =
+  principal.getUserId())`. `revoke`: find the key by id in the current tenant; `null` or `user.id !=
+  principal.getUserId()` → log `denied(REVOKE, REASON_NOT_FOUND, apiKeyId = id, userId = principal.getUserId())` and
+  404 `API_KEY_NOT_FOUND`; if already revoked return it (idempotent) after `success(REVOKE, id, userId)`; else save
+  `copy(revokedAt = now)`, log `success(REVOKE, id, userId)`, return it.
+- Each `denied` runs **before** its exception: the KV line must exist even though the endpoint throws. Nothing in the
+  service passes the key, the password, the request or an entity to `ApiKeyLog` — only ids and reason constants.
 
 - [ ] **Step 6: Implement the endpoint**
 
@@ -775,7 +767,6 @@ Expected: PASS.
 
 ```bash
 git add modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/mapper/ApiKeyMapper.kt \
-  modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyAccessService.kt \
   modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/service/ApiKeyService.kt \
   modules/ndopify-server/src/main/kotlin/com/wutsi/ndopify/security/server/endpoint/ApiKeyEndpoints.kt \
   modules/ndopify-server/src/test/resources/db/test/security/ApiKeyEndpoint.sql \
@@ -800,7 +791,7 @@ git commit -m "feat(server): mint, list and revoke operator keys" -m "Refs #611"
 
 **Interfaces:**
 - Consumes: `ApiKeyRepository`, `ApiKeySecret`, `UserService`, `MembershipService`, `ApplicationService`,
-  `UserApplicationService`, `AccessTokenService`, `TenantService`, `ApiKeyAccessLogService`.
+  `UserApplicationService`, `AccessTokenService`, `TenantService`, `ApiKeyLog`.
 - Produces:
   - `AccessTokenService.create(..., scope: String? = null, apiKeyId: Long? = null)` writes the `scope` and `apiKeyId`
     claims; existing callers are unchanged (the parameters default to null).
@@ -822,6 +813,8 @@ and paste the lowercase hex.
 package com.wutsi.ndopify.security.server.endpoint
 
 import com.auth0.jwt.JWT
+import com.nhaarman.mockitokotlin2.times
+import com.nhaarman.mockitokotlin2.verify
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
@@ -830,8 +823,10 @@ import com.wutsi.ndopify.refdata.dto.RoleCode
 import com.wutsi.ndopify.security.dto.AuthenticateResponse
 import com.wutsi.ndopify.security.dto.ExchangeApiKeyRequest
 import com.wutsi.ndopify.security.server.service.AccessTokenService
+import com.wutsi.ndopify.security.server.service.ApiKeyLog
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpStatus
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.jdbc.Sql
 import java.time.Duration
 import kotlin.test.Test
@@ -842,6 +837,7 @@ import kotlin.test.assertTrue
 @Sql(value = ["/db/test/clean.sql", "/db/test/security/ApiKeyEndpoint.sql"])
 class ExchangeApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     @Autowired private lateinit var tokenService: AccessTokenService
+    @MockitoBean private lateinit var log: ApiKeyLog
     private val liveKey = "ndk_1.${"A".repeat(43)}"
 
     @Test
@@ -865,25 +861,38 @@ class ExchangeApiKeyEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         val jwt = JWT.decode(response.body!!.accessToken)
         assertEquals(3600L, Duration.between(jwt.issuedAtAsInstant, jwt.expiresAtAsInstant).seconds)
         assertTrue(jwt.getClaim(AccessTokenService.CLAIM_NON_RENEWABLE).asBoolean())
+
+        verify(log).success(ApiKeyLog.EXCHANGE, apiKeyId = 1L, userId = 11L)
     }
 
     @Test
     fun `an expired, revoked, unknown or malformed key is refused`() {
         assertRefused("ndk_1.${"E".repeat(43)}", HttpStatus.UNAUTHORIZED, ErrorCode.API_KEY_EXPIRED)
+        verify(log).denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_EXPIRED, apiKeyId = 4L, userId = 11L)
+
         assertRefused("ndk_1.${"R".repeat(43)}", HttpStatus.UNAUTHORIZED, ErrorCode.API_KEY_REVOKED)
+        verify(log).denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_REVOKED, apiKeyId = 5L, userId = 11L)
+
         assertRefused("ndk_1.${"Z".repeat(43)}", HttpStatus.UNAUTHORIZED, ErrorCode.API_KEY_INVALID)
         assertRefused("not-a-key", HttpStatus.UNAUTHORIZED, ErrorCode.API_KEY_INVALID)
+        // An unknown or malformed key has no id and no user to log
+        verify(log, times(2)).denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_UNKNOWN)
     }
 
     @Test
     fun `a key of another tenant is a tenant mismatch`() {
         assertRefused("ndk_2.${"T".repeat(43)}", HttpStatus.FORBIDDEN, ErrorCode.API_KEY_TENANT_MISMATCH)
+        // Refused before the lookup: no key id, no user
+        verify(log).denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_TENANT_MISMATCH)
     }
 
     @Test
     fun `a user no longer a member, or no longer an admin, is refused`() {
         assertRefused("ndk_1.${"N".repeat(43)}", HttpStatus.FORBIDDEN, ErrorCode.API_KEY_USER_INVALID)
+        verify(log).denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_USER_INVALID, apiKeyId = 7L, userId = 15L)
+
         assertRefused("ndk_1.${"S".repeat(43)}", HttpStatus.FORBIDDEN, ErrorCode.API_KEY_USER_NOT_ADMIN)
+        verify(log).denied(ApiKeyLog.EXCHANGE, ApiKeyLog.REASON_USER_NOT_ADMIN, apiKeyId = 6L, userId = 14L)
     }
 
     private fun assertRefused(key: String, status: HttpStatus, code: String) {
@@ -899,13 +908,16 @@ The base installs its own admin token on every request; the exchange is public a
 `TenantContextFilter` on tenant 1, which the header also names. `WhoAmIEndpointTest` uses `as(token)` to install the
 exchanged token; the refresh refusal is Task 6's guard case.
 
-`WhoAmIEndpointTest` extends `AuthorizationAwareEndpointIntegrationTest`, exchanges the live key, then `as(token)`
-`GET /v1/api-keys/me` → 200 with `userId=11`, `email="admin@example.com"`, `tenantId=1`, `tenantName="Ndopify"`,
-`scope="read-only"`, `expiresAt` equal to key 1's expiry; a normal admin token → 403 `API_KEY_SESSION_REQUIRED`.
+`WhoAmIEndpointTest` extends `AuthorizationAwareEndpointIntegrationTest` and takes `@MockitoBean private lateinit var
+log: ApiKeyLog`; it exchanges the live key, then `as(token)` `GET /v1/api-keys/me` → 200 with `userId=11`,
+`email="admin@example.com"`, `tenantId=1`, `tenantName="Ndopify"`, `scope="read-only"`, `expiresAt` equal to key 1's
+expiry, and `verify(log).success(ApiKeyLog.WHOAMI, apiKeyId = 1L, userId = 11L)`; a normal admin token → 403
+`API_KEY_SESSION_REQUIRED` and `verify(log).denied(ApiKeyLog.WHOAMI, ApiKeyLog.REASON_SESSION_REQUIRED, userId = 11L)`.
 
 Add a rotation test to `ExchangeApiKeyEndpointTest`: mint a key as admin (`CreateApiKeyRequest("rotated",
 ApiKeyScope.READ_ONLY)`), revoke key 1 as admin, assert the live key's exchange is 401 `API_KEY_REVOKED` and the minted
-key's exchange is 200. That is AC-13 end to end.
+key's exchange is 200. That is AC-13 end to end; the log verifies that the mint and revoke are `success` lines and the
+old key's exchange a `denied` line with reason `REVOKED` and key id 1.
 
 - [ ] **Step 3: Run the tests to verify they fail**
 
@@ -930,19 +942,24 @@ The KDoc says: only the exchange sets them; a token with `readOnly` is non-renew
 - [ ] **Step 5: Implement the exchange and `me`**
 
 `exchange` reads the tenant from `TenantContext` (the `TenantContextFilter` resolved the `X-Tenant-ID`), parses the
-key (`ApiKeySecret.parse`; null → deny `INVALID_KEY` and 401 `API_KEY_INVALID`), checks the parsed tenant equals the
-context (else deny `TENANT_MISMATCH` and 403), looks the key up by `findBySecretHash`, then checks in this order:
-missing row → 401 `API_KEY_INVALID`; `revokedAt != null` → 401 `API_KEY_REVOKED`; `!expiresAt.after(now)` → 401
-`API_KEY_EXPIRED`; `userService.findByIdOrNull(key.user.id)` null → 403 `API_KEY_USER_INVALID`; the membership null →
-403 `API_KEY_USER_INVALID`; the `admin-console` application's user-application null or without `RoleCode.ADMIN` → 403
-`API_KEY_USER_NOT_ADMIN`. Each denial logs `recordDenied` with the key id/user when known and the reason. On success
-issue `tokenService.create(application = ADMIN_CONSOLE, userId, roles = userApplication.roles.map { it.code }.toTypedArray(),
-tenantId = membership.tenantId, partyId = membership.party?.id, nonRenewable = true, scope = ApiKeyScope.READ_ONLY,
-apiKeyId = key.id)` (no `ttlSeconds`: the admin-console TTL), log `EXCHANGE`/`SUCCESS`, return
-`AuthenticateResponse(token)`.
-`me` takes the principal, requires `getScope() == READ_ONLY` and a non-null `getApiKeyId()` (else 403
-`API_KEY_SESSION_REQUIRED`), loads the key by id in the current tenant (null → 404 `API_KEY_NOT_FOUND`), the user
-(through `UserService`, which checks membership), the tenant name, logs `WHOAMI`/`SUCCESS`, and returns
+key (`ApiKeySecret.parse`; null → `log.denied(EXCHANGE, REASON_UNKNOWN)` and 401 `API_KEY_INVALID`), checks the parsed
+tenant equals the context (else `log.denied(EXCHANGE, REASON_TENANT_MISMATCH)` and 403), looks the key up by
+`findBySecretHash`, then checks in this order: missing row → `denied(EXCHANGE, REASON_UNKNOWN)` and 401
+`API_KEY_INVALID`; `revokedAt != null` → `denied(EXCHANGE, REASON_REVOKED, key.id, key.user.id)` and 401
+`API_KEY_REVOKED`; `!expiresAt.after(now)` → `denied(EXCHANGE, REASON_EXPIRED, key.id, key.user.id)` and 401
+`API_KEY_EXPIRED`; `userService.findByIdOrNull(key.user.id)` null → `denied(EXCHANGE, REASON_USER_INVALID, key.id,
+key.user.id)` and 403 `API_KEY_USER_INVALID`; the membership null → the same; the `admin-console` application's
+user-application null or without `RoleCode.ADMIN` → `denied(EXCHANGE, REASON_USER_NOT_ADMIN, key.id, key.user.id)` and
+403 `API_KEY_USER_NOT_ADMIN`. Every `denied` call is before its exception, and never receives the key string or the
+request. On success issue `tokenService.create(application = ADMIN_CONSOLE, userId, roles =
+userApplication.roles.map { it.code }.toTypedArray(), tenantId = membership.tenantId, partyId = membership.party?.id,
+nonRenewable = true, scope = ApiKeyScope.READ_ONLY, apiKeyId = key.id)` (no `ttlSeconds`: the admin-console TTL), call
+`success(EXCHANGE, key.id, key.user.id)`, and return `AuthenticateResponse(token)`.
+`me` takes the principal, requires `getScope() == READ_ONLY` and a non-null `getApiKeyId()` (else
+`denied(WHOAMI, REASON_SESSION_REQUIRED, userId = principal.getUserId())` and 403 `API_KEY_SESSION_REQUIRED`), loads the
+key by id in the current tenant (null → `denied(WHOAMI, REASON_NOT_FOUND, apiKeyId = principal.getApiKeyId(), userId)` and
+404 `API_KEY_NOT_FOUND`), the user (through `UserService`, which checks membership), the tenant name, calls
+`success(WHOAMI, key.id, key.user.id)`, and returns
 `WhoAmIResponse(user.id, user.email, tenant.id, tenant.name, key.scope, key.expiresAt)`.
 
 - [ ] **Step 6: Wire the routes**
@@ -1515,7 +1532,7 @@ git commit -m "fix dependencies: ndopify-dto <version>" -m "Refs #611"
 ## Self-review
 
 - **Spec coverage:** AC-1/2 → Tasks 1, 4; AC-3/4 → Task 4; AC-5/6/7 → Tasks 5, 8; AC-8 → Task 6; AC-9 → Tasks 1, 4, 5, 7–9; AC-10 → Task 3 and the endpoint tests; AC-11/12 → Tasks 7, 9; AC-13 → Tasks 4, 5 (mint+revoke then a failed exchange); AC-14 → Task 8's `MainTest` regressions; AC-15 → Task 10.
-- **Type consistency:** `ApiKeySecret.Parsed`, `ApiKey`, `ApiKeyState`, `WhoAmIResponse`, `SearchApiKeyResponse`, `CreateApiKeyResponse` are the same names in the tasks that produce and consume them; `ApiKeyAccessLogService.record/recordDenied/purgeOlderThan` are used with the same signatures in Tasks 3–6.
-- **Review Focus:** each line has a test — the secret hash and the no-echo assertions (Tasks 4, 5, 7–9), the non-renewable claim (Task 5) and the refresh refusal (Task 6), the guard (Task 6), the tenant mismatch (Task 5), the `--password` refusal (Task 9), the release/version check (Task 10), the access-log reasons and the purge (Tasks 3–5), the clock/state (Tasks 2–5), the resolver (Task 7).
+- **Type consistency:** `ApiKeySecret.Parsed`, `ApiKey`, `ApiKeyState`, `WhoAmIResponse`, `SearchApiKeyResponse`, `CreateApiKeyResponse` are the same names in the tasks that produce and consume them; `ApiKeyLog.success/denied` and its action/reason constants are used with the same signatures in Tasks 3–6.
+- **Review Focus:** each line has a test — the log line's outcome, reason, ids and the absence of the secret and the password (Task 3), the per-path `denied` reasons (Tasks 4–5), the secret hash and the no-echo assertions (Tasks 4, 5, 7–9), the non-renewable claim (Task 5) and the refresh refusal (Task 6), the guard (Task 6), the tenant mismatch (Task 5), the `--password` refusal (Task 9), the release/version check (Task 10), the clock/state (Tasks 2–5), the resolver (Task 7).
 - **Proportion:** the plan names the interfaces, the exact error codes, the messages and the tests; the bodies are left to the implementer except where the algorithm (the key parse/hash, the guard, the exchange checks) is the contract.
-- **Open decisions recorded:** own keys only, 90-day server property, access-log table + purge, `read-only` only, non-renewable session, the guard now and the excluded reads in #612, dto dependency in the CLI, API-millis JSON with ISO pretty dates, and the admin password prompt/stdin (from the product owner's answers).
+- **Open decisions recorded:** own keys only, 90-day server property, KV-line traceability with the log drain's retention (no access table, no purge), `read-only` only, non-renewable session, the guard now and the excluded reads in #612, dto dependency in the CLI, API-millis JSON with ISO pretty dates, and the admin password prompt/stdin (from the product owner's answers).
