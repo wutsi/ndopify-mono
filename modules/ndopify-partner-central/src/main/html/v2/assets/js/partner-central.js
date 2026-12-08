@@ -3944,12 +3944,40 @@
         NONE: ["En attente", "neutral"]
     };
 
-    function renderListingProposals(box, mandateId, published) {
+    function renderListingProposals(box, mandateId, published, endedOffer) {
         if (!box) return;
         box.hidden = !published;
         if (box.hidden) return;
+        var params = new URLSearchParams(window.location.search);
+        // #596: the approved offers- and visits-unavailable states. A failed read leaves the cards without that
+        // information — no offer lines, or no visits — and the section says so; it never reads as an empty list.
+        var offersUnavailable = params.get("offers") === "unavailable";
+        var visitsUnavailable = params.get("visits") === "unavailable";
         var matches = listingProposalsOf(mandateId);
+        // #519 / #596: the ended offer of a fallen-through deal stays on its client's card — badge Sans suite and
+        // declaration date — matched by its search mandate, as the search page matches it by its match id.
+        if (endedOffer) {
+            matches.forEach(function (m) {
+                if (String(m.mandateId) === String(endedOffer.searchMandateId)) {
+                    m.offer = endedOffer;
+                }
+            });
+        }
+        matches.forEach(function (m) {
+            if (offersUnavailable) m.offer = null;
+            if (visitsUnavailable) {
+                m.visit = null;
+                m.hostedVisit = null;
+            }
+        });
         $("[data-proposals-empty]", box).hidden = matches.length > 0;
+        var offersAlert = $("[data-proposals-offers-unavailable]", box);
+        offersAlert.hidden = !offersUnavailable;
+        if (offersUnavailable) {
+            $("[data-proposals-offers-reload]", offersAlert).href = "mandate.html?id=" + encodeURIComponent(mandateId) +
+                "&listing=published";
+        }
+        $("[data-proposals-visits-unavailable]", box).hidden = !visitsUnavailable;
 
         var shown = matches.filter(function (m) {
             return answerOf(m) !== "REJECTED";
@@ -3968,6 +3996,7 @@
         }, PROPOSAL_GROUP_LABELS, function (m, index) {
             var item = template.content.firstElementChild.cloneNode(true);
             var offer = m.offer || null;
+            var fallThrough = !!offer && offer.closeReason === "FALL_THROUGH";
             var answer = answerOf(m) || "NONE";
             var visit = answer === "VISIT" ? m.visit : null;
             var hosted = m.hostedVisit;
@@ -4004,8 +4033,11 @@
                 summary += " · intéressé le " + formatShortDate(m.answeredAt);
             }
             $("[data-proposal-summary]", item).textContent = summary;
+            // #596: only another agent's client may be named by his received offer; an own client's visit keeps the
+            // card's own name (his offer's buyer is always him, but never assume it).
             fillVisit($("[data-proposal-visit]", item), visit,
-                (offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client), m.agent);
+                (m.otherAgent && offer && offer.buyerName) || (m.otherAgent ? "Client d'un autre agent" : m.client),
+                m.agent);
             fillHostedVisit($("[data-proposal-hosted-visit]", item), hosted);
             // #596: the client's newest received offer, in the search card's shipped offer box — row 1 the linked
             // number and B's badge, row 2 the compact price and the date; *Ouvrir et transmettre* once, only while
@@ -4015,15 +4047,18 @@
             if (offer) {
                 var offerLink = $("[data-match-offer-link]", offerBox);
                 offerLink.href = "offer/received.html?id=" + encodeURIComponent(offer.id) +
-                    "&state=" + (RECEIVED_OFFER_STATES[offer.status] || "with-owner");
+                    "&state=" + (fallThrough ? "sans-suite" : (RECEIVED_OFFER_STATES[offer.status] || "with-owner"));
                 offerLink.textContent = "Offre n° " + offerNumber(offer.id);
-                var offerTagText = receivedOfferTag(offer.status);
+                // #519 / #596: the ended offer reads Sans suite (neutral on the listing side) and its declaration date.
+                var offerTagText = fallThrough ? offerTag(offer, { a: false, b: true }) : receivedOfferTag(offer.status);
                 var offerPill = $("[data-match-offer-tag]", offerBox);
                 offerPill.hidden = false;
                 offerPill.textContent = offerTagText[0];
                 offerPill.className = "status-tag status-tag--" + offerTagText[1];
                 $("[data-match-offer-price]", offerBox).textContent = offerAmount(offer, true);
-                $("[data-match-offer-date]", offerBox).textContent = " · " + matchOfferDateText(offer);
+                $("[data-match-offer-date]", offerBox).textContent = " · " + (fallThrough
+                    ? "sans suite le " + formatShortDate(offer.closedAt)
+                    : matchOfferDateText(offer));
                 var send = $("[data-proposal-offer-send]", offerBox);
                 send.hidden = offer.status !== "WITH_AGENT";
                 if (!send.hidden) {
@@ -5088,7 +5123,8 @@
             var stats = $("[data-listing-stats]", listingBox);
             stats.hidden = !listing || listing.status !== "PUBLISHED";
             $("[data-listing-stats-text]", stats).textContent = statsSummary(id, true);
-            renderListingProposals($("[data-listing-proposals]"), id, !!listing && listing.status === "PUBLISHED");
+            renderListingProposals($("[data-listing-proposals]"), id, !!listing && listing.status === "PUBLISHED",
+                fallThroughOffer);
             listingCreate.hidden = !!listing;
             listingLink.hidden = !listing;
             var text = $("[data-listing-text]", listingBox);

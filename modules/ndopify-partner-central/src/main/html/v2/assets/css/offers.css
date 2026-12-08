@@ -245,6 +245,28 @@
     font-size: var(--step-hint);
 }
 
+/* #596: the listing client card's filled line is two rows at every width — row 1 the head (decorative icon, linked
+   number, badge), row 2 the facts (compact price, date) — ported from the approved mandate-listing screen. Hooks:
+   data-match-offer-head / data-match-offer-facts. The search card's line keeps its shipped one row. */
+.proposal-card .match__offer-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+}
+
+.proposal-card .match__offer-line > [data-match-offer-head] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.proposal-card .match__offer-line > [data-match-offer-facts] {
+    font-size: var(--step-hint);
+    line-height: 1.4;
+}
+
 .match__offer-line .status-tag {
     margin: 0;
     padding-inline: var(--space-2);
