@@ -396,7 +396,7 @@
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
-                    <h2 id="proposals-title">Propositions et visites</h2>
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
                     <p>Les visites à confirmer d'abord.</p>
 
                     <div class="alert alert--warning" th:if="${p.visitsUnavailable}" data-visits-unavailable>
@@ -465,7 +465,7 @@
 
                     <p class="assignments__empty" th:if="${#lists.isEmpty(p.rows) && p.outcomes == null}"
                        data-proposals-empty>
-                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des biens des clients dont la recherche correspond.
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la recherche correspond.
                     </p>
                 </section>
 
@@ -492,7 +492,7 @@
                          th:if="${matchSection != null}"
                          th:with="ms=${matchSection}" data-matches-section>
                     <div class="matches__head">
-                        <h2 id="matches-title">Suivi des biens</h2>
+                        <h2 id="matches-title">Suivi des correspondances</h2>
                     </div>
 
                     <div class="alert alert--warning" th:if="${ms.offersUnavailable}" data-offers-unavailable>
