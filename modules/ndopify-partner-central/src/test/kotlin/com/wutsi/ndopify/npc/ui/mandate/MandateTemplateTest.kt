@@ -2937,6 +2937,10 @@ class MandateTemplateTest {
                 "Les offres reçues sur votre annonce, de la plus récente à la plus ancienne.",
             ),
         )
+        assertTrue(
+            plain(section.selectFirst("[data-offers-received-intro]"))!!
+                .contains("Une offre apparaît dès que son acheteur la signe"),
+        )
         val row = section.selectFirst("[data-offers-received-list] .offer-row")!!
         assertEquals("/mandates/201/offers-received/8010", row.selectFirst("a[data-received-offer-link]")?.attr("href"))
         assertEquals("Ariane Tchouta", plain(row.selectFirst("[data-received-offer-buyer]")))
@@ -2984,8 +2988,8 @@ class MandateTemplateTest {
 
         val section = page.selectFirst("[data-offers-received-section]")!!
         assertEquals(
-            "Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, " +
-                "prête à être transmise à votre propriétaire.",
+            "Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand l'agent de l'acheteur la " +
+                "transmet.",
             plain(section.selectFirst("[data-offers-received-empty]")),
         )
     }

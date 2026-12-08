@@ -4,9 +4,11 @@
 <!--/*
   The *Offres reçues* thread of a LISTING mandate (#516): the offers received on its listing, newest first, each
   opening B's page (`offer/received.html`). One row per offer: its linked number and short price, the buyer's name,
-  B's badge and the step's date; an acceptance and a competing closure add their sentence. The newest offer with the
-  listing's agent is the section's next action (*Ouvrir et transmettre*). "section" is the ReceivedOfferSectionView,
-  "mandateId" the listing mandate's id; an unavailable read says so and is never "Aucune offre".
+  B's badge and the step's date; an acceptance and a competing closure add their sentence. #592: an offer appears once
+  its buyer signed it (the signature transmits it to the owner, or A forwards it after a failed hand-off); the newest
+  offer still with the listing's agent is the section's next action (*Ouvrir et transmettre*). "section" is the
+  ReceivedOfferSectionView, "mandateId" the listing mandate's id; an unavailable read says so and is never
+  "Aucune offre".
 */-->
 <section th:fragment="offers(section, mandateId)" class="home-section offers" aria-labelledby="offers-title"
          data-offers-received-section>
@@ -26,8 +28,9 @@
     </div>
 
     <p class="offers__intro" th:if="${!section.unavailable and !#lists.isEmpty(section.rows)}" data-offers-received-intro>Les
-        offres reçues sur votre annonce, de la plus récente à la plus ancienne. Transmettez au propriétaire celles qui
-        attendent sa réponse : il répond depuis le lien reçu par e-mail.</p>
+        offres reçues sur votre annonce, de la plus récente à la plus ancienne. Une offre apparaît dès que son
+        acheteur la signe ; une offre retirée avant d'être transmise au propriétaire quitte ce fil. Aucune ne s'accepte
+        ici : le propriétaire répond depuis le lien reçu par e-mail.</p>
 
     <div class="offer-ending" th:if="${section.next != null}" data-received-next-panel>
         <p>Une offre attend votre transmission.</p>
@@ -57,8 +60,8 @@
 
     <div class="assignments__empty" th:if="${!section.unavailable and #lists.isEmpty(section.rows)}"
          data-offers-received-empty>
-        <p>Aucune offre à suivre. Quand l'acheteur d'une de vos visites approuve une offre, elle apparaît ici, prête à
-            être transmise à votre propriétaire.</p>
+        <p>Aucune offre reçue. Une offre apparaît ici dès que son acheteur la signe, pas quand l'agent de l'acheteur la
+            transmet.</p>
     </div>
 </section>
 </body>
