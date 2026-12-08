@@ -223,7 +223,7 @@
     margin-top: var(--space-4);
 }
 
-/* The card groups of Biens correspondants / Propositions et visites: one small heading per group, then its list. */
+/* The card groups of Suivi des correspondances (both mandates): one small heading per group, then its list. */
 .assignments__group-title {
     font-size: var(--step-hint);
     font-weight: 600;
@@ -1247,7 +1247,7 @@
     box-shadow: none;
 }
 
-/* ---------- Matches (index.html › Mes mandats, mandate.html › Biens correspondants) ---------- */
+/* ---------- Matches (index.html › Mes mandats, mandate.html › Suivi des correspondances) ---------- */
 
 .matches__head {
     display: flex;

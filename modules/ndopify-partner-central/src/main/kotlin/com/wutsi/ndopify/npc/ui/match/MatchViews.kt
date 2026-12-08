@@ -21,7 +21,7 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 import java.time.LocalDate
 
 /**
- * Builds the mandate page's *Suivi des biens* from the matches, their listings, the open visits and each match's
+ * Builds the mandate page's *Suivi des correspondances* from the matches, their listings, the open visits and each match's
  * newest offer. Each open visit sits in the card of the match that led to it, and the cards are grouped by whose
  * turn it is ([group]).
  */

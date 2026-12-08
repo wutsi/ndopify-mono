@@ -405,7 +405,7 @@ class ListingControllerTest {
         )["listing"] as ListingView
 
         assertEquals("/mandates/204#matches-title", view.backUrl)
-        assertEquals("← Retour aux biens correspondants", view.backLabel)
+        assertEquals("← Retour au suivi des correspondances", view.backLabel)
     }
 
     @Test

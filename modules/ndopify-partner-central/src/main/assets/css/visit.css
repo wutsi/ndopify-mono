@@ -58,7 +58,7 @@
     color: var(--color-warning-fg);
 }
 
-/* ---------- mandate.html › the visit inside a card (Biens correspondants, Propositions et visites) ---------- */
+/* ---------- mandate.html › the visit inside a card (Suivi des correspondances (both mandates)) ---------- */
 .visit-detail {
     display: flex;
     flex-direction: column;

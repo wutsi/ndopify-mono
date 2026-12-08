@@ -1008,7 +1008,7 @@ class MandateControllerTest {
         verify(visitClient, never()).search(any(), any(), any(), any())
     }
 
-    // The match offers (#514, #557: on the cards of Suivi des biens, no separate thread)
+    // The match offers (#514, #557: on the cards of Suivi des correspondances, no separate thread)
 
     private fun offerSummary(
         id: Long = 8002,
@@ -1942,7 +1942,7 @@ class MandateControllerTest {
         assertEquals("/offers/8010", view.underOffer?.href)
         assertEquals("10 déc. 2026", view.underOffer?.buyerSignedAt)
         assertEquals("11 déc. 2026", view.underOffer?.ownerDecidedAt)
-        // #557: the under-offer search keeps its Suivi des biens, the accepted offer's card under Sous offre.
+        // #557: the under-offer search keeps its Suivi des correspondances, the accepted offer's card under Sous offre.
         val section = section(result)
         assertEquals(MatchGroup.UNDER_OFFER, section.matches.single().group)
         val offers = model(result)["matchOffers"] as Map<Long, MatchOfferCardView>

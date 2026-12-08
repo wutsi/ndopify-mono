@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.match
 
-/** The card groups of *Suivi des biens*, in the order of whose turn it is (the prototype's groups). */
+/** The card groups of *Suivi des correspondances*, in the order of whose turn it is (the prototype's groups). */
 enum class MatchGroup(val label: String) {
     NEW("Nouveaux · Retenus"),
     REQUESTED("À confirmer"),
