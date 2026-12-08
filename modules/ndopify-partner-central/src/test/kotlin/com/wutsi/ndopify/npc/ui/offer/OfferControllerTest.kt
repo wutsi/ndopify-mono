@@ -1129,7 +1129,6 @@ class OfferControllerTest {
 
         val view = model(result)["offer"] as OfferView
         assertFalse(view.forwardable)
-        assertFalse(view.relayable)
         assertEquals(false, model(result)["forwarding"])
         assertEquals(false, model(result)["relaying"])
     }

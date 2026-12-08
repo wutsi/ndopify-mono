@@ -68,7 +68,7 @@ object ReceivedOfferViews {
             price = OfferRules.price(offer.price, formatter),
             signatures = offer.signatures
                 .filter { it.decision == OfferSignatureDecision.SIGNED }
-                .map { OfferViews.signatureView(it, formatter, roleLabel = signatureLabel(it.role)) },
+                .map { OfferViews.signatureView(it, formatter) },
             buyerApprovedAt = buyerSignature?.let { formatter.date(it.decidedAt) },
             transmittedAt = offer.transmittedAt?.let { OfferViews.dateTime(it, formatter) },
             ownerDeadline = offer.ownerDeadline?.let { formatter.date(it) },
@@ -79,16 +79,9 @@ object ReceivedOfferViews {
             fallThroughReasonLabel = if (fellThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
             fallThroughComment = if (fellThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
             transmittable = actor && offer.status == OfferStatus.WITH_AGENT,
-            relayable = actor && OfferViews.relayable(offer),
+            relayable = false, // #629: no relayed refusal any more (the field goes with Task 5's rework).
             listingMandateId = listingMandateId,
         )
-    }
-
-    /** B's labels: the reader is the listing's agent, so the buyer is *L'acheteur* and the owner *Votre propriétaire*. */
-    private fun signatureLabel(role: OfferSignatureRole): String = when (role) {
-        OfferSignatureRole.BUYER -> "L'acheteur"
-        OfferSignatureRole.OWNER -> "Votre propriétaire"
-        else -> "Signataire"
     }
 
     /**

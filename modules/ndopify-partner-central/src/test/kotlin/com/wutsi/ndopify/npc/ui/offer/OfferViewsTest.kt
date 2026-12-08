@@ -3,6 +3,7 @@ package com.wutsi.ndopify.npc.ui.offer
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
+import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.mandate.MandateRules
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.AWAITING_OFFER
 import com.wutsi.ndopify.npc.ui.offer.OfferFixtures.CLOSED
@@ -220,7 +221,6 @@ class OfferViewsTest {
         assertFalse(view.sendable)
         assertTrue(view.withdrawable)
         assertNull(view.reofferUrl)
-        assertTrue(view.signatures.isEmpty())
         assertNull(view.refusal)
     }
 
@@ -232,47 +232,11 @@ class OfferViewsTest {
     }
 
     @Test
-    fun `a signed offer exposes each signed signature with its label, date, hash and QR`() {
+    fun `a signed offer keeps the buyer's approval date and no signature block`() {
         val view = of(SIGNED_OFFER)
 
-        assertEquals(listOf("Votre client"), view.signatures.map { it.roleLabel })
-        val signature = view.signatures.single()
-        assertEquals("Sandrine Eboa", signature.legalName)
-        assertEquals(dateTime(DECIDED), signature.decidedAt)
-        assertEquals(HASH, signature.hash)
-        assertEquals(
-            "https://cdn.ndopify.com/offer/OFF-2026-000042-abc-signature-buyer.png",
-            signature.qrCodeUrl,
-        )
-        assertEquals("https://sign.ndopify.com/verify/offers/8002/$HASH", signature.verifyUrl)
-        assertEquals("Vérifier la signature de Sandrine Eboa (QR code)", signature.qrAlt)
-    }
-
-    @Test
-    fun `the signed signatures keep their server order`() {
-        val second = OfferFixtures.SIGNATURE.copy(legalName = "Mme Ngo Bassong")
-        val view = of(SIGNED_OFFER.copy(signatures = listOf(OfferFixtures.SIGNATURE, second)))
-
-        assertEquals(listOf("Sandrine Eboa", "Mme Ngo Bassong"), view.signatures.map { it.legalName })
-    }
-
-    @Test
-    fun `a refused answer is not a signature block`() {
-        val view = of(REFUSED_OFFER)
-
-        assertTrue(view.signatures.isEmpty())
-        assertNotNull(view.refusal)
-    }
-
-    @Test
-    fun `an unknown signature role gets a neutral label`() {
-        val view = of(
-            SIGNED_OFFER.copy(
-                signatures = listOf(OfferFixtures.SIGNATURE.copy(role = OfferSignatureRole.UNKNOWN)),
-            ),
-        )
-
-        assertEquals("Signataire", view.signatures.single().roleLabel)
+        assertEquals(FORMATTER.date(DECIDED), view.buyerApprovedAt)
+        assertNull(view.refusal)
     }
 
     @Test
@@ -283,7 +247,6 @@ class OfferViewsTest {
         assertEquals(MandateRules.Tag("Refusée par votre client", "warning"), view.tag)
         assertEquals(dateTime(DECIDED), view.refusal?.decidedAt)
         assertEquals("Le loyer dépasse mon budget, je peux aller jusqu'à 220 000 FCFA.", view.refusal?.comment)
-        assertTrue(view.signatures.isEmpty())
         assertFalse(view.withdrawable)
         assertEquals("/mandates/204/offers/new?match=9008", view.reofferUrl)
     }
@@ -407,7 +370,6 @@ class OfferViewsTest {
         assertTrue(view.forwardable)
         assertEquals("search-mandate", view.forwardBlocked)
         assertNull(view.receivedOfferUrl)
-        assertFalse(view.relayable)
         assertTrue(view.withdrawable)
     }
 
@@ -418,7 +380,6 @@ class OfferViewsTest {
         assertTrue(view.forwardable)
         assertNull(view.receivedOfferUrl)
         assertTrue(view.selfListing)
-        assertFalse(view.relayable)
     }
 
     @Test
@@ -445,7 +406,6 @@ class OfferViewsTest {
         assertEquals(MandateRules.Tag("Chez l'agent du bien", "info"), view.tag)
         assertEquals(dateTime(forwarded), view.forwardedAt)
         assertFalse(view.forwardable)
-        assertFalse(view.relayable)
         assertTrue(view.withdrawable)
         assertNull(view.reofferUrl)
     }
@@ -467,7 +427,6 @@ class OfferViewsTest {
         assertEquals("with-owner", view.state)
         assertEquals(MandateRules.Tag("Chez le propriétaire", "info"), view.tag)
         assertEquals(dateTime(forwarded), view.transmittedAt)
-        assertTrue(view.relayable)
         assertNull(view.ownerSignature)
         assertNull(view.ownerRefusal)
     }
@@ -488,12 +447,6 @@ class OfferViewsTest {
         assertTrue(view.expiredByOwner)
         assertEquals(FORMATTER.date(DEADLINE), view.ownerDeadline)
         assertEquals("/mandates/204/offers/new?match=9008", view.reofferUrl)
-    }
-
-    @Test
-    fun `expired by the owner is relayable, a buyer-stage expiry is not`() {
-        assertTrue(handoff(ownerExpiredOffer, listingAgent = true).relayable)
-        assertFalse(handoff(EXPIRED_OFFER, listingAgent = true).relayable)
     }
 
     @Test
@@ -567,15 +520,11 @@ class OfferViewsTest {
     }
 
     @Test
-    fun `the owner's signature is labelled by its side, the seller's on a sale`() {
-        assertEquals(
-            listOf("Votre client", "Le propriétaire"),
-            handoff(ownerApprovedOffer).signatures.map { it.roleLabel },
-        )
-        assertEquals(
-            listOf("Votre client", "Le vendeur"),
-            handoff(ownerApprovedOffer.copy(listingType = ListingType.SALE)).signatures.map { it.roleLabel },
-        )
+    fun `the owner signature keeps its name and date, no proof`() {
+        val view = handoff(ownerApprovedOffer)
+
+        assertEquals("Rodrigue Essomba", view.ownerSignature?.legalName)
+        assertEquals(dateTime(DECIDED), view.ownerSignature?.decidedAt)
     }
 
     // #520: the accepted offer closed at its price.
@@ -597,7 +546,7 @@ class OfferViewsTest {
         val view = handoff(CLOSED_OFFER, underOffer = true)
 
         assertEquals("closed", view.state)
-        assertEquals(MandateRules.Tag("Clôturée", "neutral"), view.tag)
+        assertEquals(MandateRules.Tag("Clôturée", "success"), view.tag)
         assertEquals(dateTime(CLOSED), view.closedAt)
         assertEquals(FORMATTER.date(CLOSED), view.closedOn)
         assertEquals(FORMATTER.date(DECIDED), view.buyerApprovedAt)
@@ -613,7 +562,7 @@ class OfferViewsTest {
         val view = handoff(FALLEN_THROUGH_OFFER)
 
         assertEquals("sans-suite", view.state)
-        assertEquals(MandateRules.Tag("Sans suite", "warning"), view.tag)
+        assertEquals(MandateRules.Tag("Annulée", "error"), view.tag)
         assertEquals(dateTime(CLOSED), view.closedAt)
         assertNull(view.closedOn)
         assertEquals("Le bien n'est plus disponible", view.fallThroughReasonLabel)
@@ -645,6 +594,110 @@ class OfferViewsTest {
     @Test
     fun `a closed accepted offer does not reoffer`() {
         assertNull(handoff(CLOSED_OFFER, searchActive = true).reofferUrl)
+    }
+
+    // #629: Les parties — the seller, both agents and the buyer, the signed-in agent omitted.
+
+    private val sellerAgent = AgentCardView(
+        id = 30,
+        name = "Marlyse Tchana",
+        initials = "MT",
+        photoUrl = null,
+        whatsappUrl = "https://wa.me/237677123456",
+        profileUrl = "/agent?id=30",
+    )
+    private val buyerAgent = AgentCardView(
+        id = 20,
+        name = "Serge Ngono",
+        initials = "SN",
+        photoUrl = null,
+        whatsappUrl = "https://wa.me/237670000001",
+        profileUrl = "/agent?id=20",
+    )
+
+    private fun partiesView(
+        offer: com.wutsi.ndopify.offer.dto.Offer,
+        listing: com.wutsi.ndopify.listing.dto.Listing?,
+        seller: AgentCardView? = sellerAgent,
+        buyer: AgentCardView? = buyerAgent,
+        agentId: Long = 20,
+    ) = OfferViews.of(
+        offer,
+        listing,
+        LOCATIONS,
+        offer.customerName.ifBlank { null },
+        FORMATTER,
+        sellerAgent = seller,
+        buyerAgent = buyer,
+        agentId = agentId,
+    )
+
+    @Test
+    fun `the parties list the seller, the seller's agent and the buyer, and omit A`() {
+        val view = partiesView(RENTAL_OFFER.copy(customerName = "Sandrine Eboa"), RENTAL)
+
+        assertEquals(
+            listOf(
+                OfferPartyView("Propriétaire", "Mme Ngo Bassong"),
+                OfferPartyView("Agent du propriétaire", "Marlyse Tchana", "https://wa.me/237677123456"),
+                OfferPartyView("Locataire", "Sandrine Eboa"),
+            ),
+            view.parties,
+        )
+    }
+
+    @Test
+    fun `the sale parties read Vendeur, Acheteur and their agents`() {
+        val view = partiesView(
+            SALE_OFFER.copy(customerName = "Patrice Owona", sellerName = "M. Etoundi"),
+            SALE,
+        )
+
+        assertEquals(
+            listOf("Vendeur", "Agent du vendeur", "Acheteur"),
+            view.parties.map { it.role },
+        )
+        assertEquals(listOf("M. Etoundi", "Marlyse Tchana", "Patrice Owona"), view.parties.map { it.name })
+    }
+
+    @Test
+    fun `an own-inventory offer shows only the two customers`() {
+        val view = partiesView(
+            RENTAL_OFFER.copy(customerName = "Sandrine Eboa", sellerAgentId = 20),
+            RENTAL,
+            seller = buyerAgent,
+        )
+
+        assertEquals(listOf("Propriétaire", "Locataire"), view.parties.map { it.role })
+    }
+
+    @Test
+    fun `an admin sees both agents`() {
+        val view = partiesView(RENTAL_OFFER.copy(customerName = "Sandrine Eboa"), RENTAL, agentId = -1)
+
+        assertEquals(
+            listOf("Propriétaire", "Agent du propriétaire", "Locataire", "Agent de l'acheteur"),
+            view.parties.map { it.role },
+        )
+        assertEquals("Serge Ngono", view.parties.last().name)
+        assertEquals("https://wa.me/237670000001", view.parties.last().whatsappUrl)
+    }
+
+    @Test
+    fun `an unreadable agent reads un autre agent`() {
+        val view = partiesView(RENTAL_OFFER.copy(customerName = "Sandrine Eboa"), RENTAL, seller = null)
+
+        assertEquals("un autre agent", view.parties[1].name)
+        assertNull(view.parties[1].whatsappUrl)
+    }
+
+    @Test
+    fun `the parties survive a failed listing read`() {
+        val view = partiesView(RENTAL_OFFER.copy(customerName = "Sandrine Eboa"), null)
+
+        assertNull(view.listing)
+        assertEquals(3, view.parties.size)
+        assertEquals("Mme Ngo Bassong", view.parties.first().name)
     }
 
     // #591: the offer page compares the frozen offer with the listing as read now.

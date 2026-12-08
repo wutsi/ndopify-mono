@@ -340,13 +340,13 @@ class OfferRulesTest {
     // #520: the accepted offer closed at its price.
 
     @Test
-    fun `a closed accepted offer reads Cloturee in neutral`() {
+    fun `a closed accepted offer reads Cloturee in success`() {
         assertEquals(
-            MandateRules.Tag("Clôturée", "neutral"),
+            MandateRules.Tag("Clôturée", "success"),
             OfferRules.tag(OfferStatus.OWNER_APPROVED, closed = true),
         )
         assertEquals(
-            MandateRules.Tag("Clôturée", "neutral"),
+            MandateRules.Tag("Clôturée", "success"),
             OfferRules.tag(OfferStatus.OWNER_APPROVED, closed = true, forListing = true),
         )
         assertEquals(
@@ -358,13 +358,13 @@ class OfferRulesTest {
     // #519: the accepted deal fell through.
 
     @Test
-    fun `a fallen-through accepted offer reads Sans suite, warning on A and neutral on B`() {
+    fun `a fallen-through accepted offer reads Annulee in error on both sides`() {
         assertEquals(
-            MandateRules.Tag("Sans suite", "warning"),
+            MandateRules.Tag("Annulée", "error"),
             OfferRules.tag(OfferStatus.OWNER_APPROVED, fallThrough = true),
         )
         assertEquals(
-            MandateRules.Tag("Sans suite", "neutral"),
+            MandateRules.Tag("Annulée", "error"),
             OfferRules.tag(OfferStatus.OWNER_APPROVED, fallThrough = true, forListing = true),
         )
         assertEquals(

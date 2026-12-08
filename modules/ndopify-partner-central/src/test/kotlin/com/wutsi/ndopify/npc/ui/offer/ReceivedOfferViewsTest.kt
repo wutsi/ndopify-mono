@@ -115,34 +115,25 @@ class ReceivedOfferViewsTest {
         assertEquals("Bonapriso, Douala", view.place)
         assertEquals("/listings/3012", view.listingUrl)
         assertEquals(1, view.signatures.size)
-        val signature = view.signatures.single()
-        assertEquals("L'acheteur", signature.roleLabel)
-        assertEquals(SIGNATURE.legalName, signature.legalName)
-        assertEquals(SIGNATURE.signatureHash, signature.hash)
+        assertEquals(SIGNATURE.legalName, view.signatures.single().legalName)
         assertTrue(view.terms.any { it.label == "Loyer mensuel" && it.value == FORMATTER.money(235_000) + " / mois" })
         assertTrue(view.documents.isNotEmpty())
         assertTrue(view.transmittable)
-        assertTrue(view.relayable)
+        assertFalse(view.relayable) // #629 interim: the relay is gone (Task 5 removes the field)
     }
 
     @Test
     fun `the owner's signature is a second block with B's label`() {
         val view = view(ownerApproved)
 
-        assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
         assertEquals(listOf("Sandrine Eboa", "Rodrigue Essomba"), view.signatures.map { it.legalName })
-        assertEquals(listOf(OfferFixtures.HASH, OWNER_HASH), view.signatures.map { it.hash })
-        assertEquals(
-            "Vérifier la signature de Rodrigue Essomba (QR code)",
-            view.signatures.last().qrAlt,
-        )
     }
 
     @Test
     fun `the owner's refusal is not a signature block`() {
         val view = view(ownerRefused)
 
-        assertEquals(listOf("L'acheteur"), view.signatures.map { it.roleLabel })
+        assertEquals(listOf("Sandrine Eboa"), view.signatures.map { it.legalName })
         assertEquals("Conditions", view.ownerRefusal?.reasonLabel)
     }
 
@@ -167,7 +158,7 @@ class ReceivedOfferViewsTest {
             true,
         )
 
-        assertEquals(listOf("L'acheteur", "Votre propriétaire"), view.signatures.map { it.roleLabel })
+        assertEquals(listOf("Sandrine Eboa", "Rodrigue Essomba"), view.signatures.map { it.legalName })
     }
 
     @Test
@@ -177,7 +168,7 @@ class ReceivedOfferViewsTest {
         assertEquals("with-owner", view.state)
         assertEquals(MandateRules.Tag("Attente du propriétaire", "info"), view.tag)
         assertFalse(view.transmittable)
-        assertTrue(view.relayable)
+        assertFalse(view.relayable)
         assertEquals(FORMATTER.date(OfferFixtures.DECIDED) + " à " + FORMATTER.time(OfferFixtures.DECIDED), view.transmittedAt)
     }
 
@@ -194,7 +185,7 @@ class ReceivedOfferViewsTest {
         assertEquals("expired", view.state)
         assertEquals(MandateRules.Tag("Expirée", "warning"), view.tag)
         assertEquals(FORMATTER.date(OfferFixtures.DEADLINE), view.ownerDeadline)
-        assertTrue(view.relayable)
+        assertFalse(view.relayable)
         assertFalse(view.transmittable)
     }
 

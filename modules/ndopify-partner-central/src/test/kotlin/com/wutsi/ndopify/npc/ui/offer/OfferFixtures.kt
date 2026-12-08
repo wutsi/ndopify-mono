@@ -12,8 +12,10 @@ import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.DocumentField
 import com.wutsi.ndopify.mandate.dto.DocumentType
+import com.wutsi.ndopify.agent.dto.Agent
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.service.TenantFixtures
+import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferDocument
@@ -157,6 +159,10 @@ object OfferFixtures {
             "pour un bail de 12 mois.",
         documentIds = listOf(1),
         documents = listOf(DOCUMENT),
+        // #629: the parties ride on the agent-side read — seller Mme Ngo Bassong, her agent 30, the buyer's agent 20.
+        sellerName = "Mme Ngo Bassong",
+        sellerAgentId = 30,
+        buyerAgentId = 20,
         createdAt = CREATED,
         modifiedAt = CREATED,
         version = 4,
@@ -173,6 +179,9 @@ object OfferFixtures {
         price = Money(240_000_000, "XAF", PeriodicityType.NONE),
         earnestMoney = Money(5_000_000, "XAF", PeriodicityType.NONE),
         comment = "Offre au prix demandé, avec 5 000 000 FCFA d'arrhes à la signature du compromis.",
+        sellerName = "Mme Ngo Bassong",
+        sellerAgentId = 30,
+        buyerAgentId = 20,
         createdAt = CREATED,
         modifiedAt = CREATED,
         version = 3,
@@ -202,6 +211,13 @@ object OfferFixtures {
         price = SALE_OFFER.price,
         createdAt = Date(CREATED.time - 86_400_000),
         modifiedAt = Date(CREATED.time - 86_400_000),
+    )
+
+    /** The other agent of the parties samples (id 30): Marlyse Tchana, reached on her WhatsApp number. */
+    val OTHER_AGENT: Agent = ProfileFixtures.AGENT.copy(
+        id = 30,
+        party = ProfileFixtures.AGENT.party.copy(firstName = "Marlyse", lastName = "Tchana"),
+        whatsappNumber = "+237677123456",
     )
 
     /** The rental offer, sent to Sandrine Eboa: frozen, awaiting her answer until the deadline. */

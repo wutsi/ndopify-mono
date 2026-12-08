@@ -346,7 +346,7 @@ class OfferController(
         val blocked = outcome?.let { OfferOutcomes.blocked(it) }?.takeIf { view.state == "draft" }
         val sending = send == "1" && view.sendable && blocked == null
         val forwarding = forward == "1" && view.forwardable && blocked == null
-        val relaying = (relay == "1" || relayErrors.isNotEmpty() || relayError != null) && view.relayable
+        val relaying = false // #629: ?relay=1 is ignored (the relay routes go with the controller rework).
         model.addAttribute("pageTitle", "Offre n° ${offer.number} — Ndopify Partner Central")
         model.addAttribute("offer", view)
         model.addAttribute("back", BACK.format(offer.mandateId))
@@ -445,7 +445,7 @@ class OfferController(
                 reason!!,
                 form.comment.trim().ifEmpty { null },
             )
-            "redirect:/offers/$offerId?outcome=${OfferOutcomes.RELAYED}"
+            "redirect:/offers/$offerId?outcome=${OfferOutcomes.CHANGED}" // #629 interim, handler removed next.
         } catch (ex: HttpClientErrorException) {
             LOGGER.warn("Offer $offerId not relayed: ${ex.statusCode} ${errorCode(ex)}")
             when (ex.statusCode.value()) {
