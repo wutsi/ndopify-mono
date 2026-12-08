@@ -42,6 +42,11 @@ class DocumentFieldValuesTest {
     }
 
     @Test
+    fun `an identity number is rendered as sent`() {
+        assertEquals("•••• 6789", value("number", "•••• 6789"))
+    }
+
+    @Test
     fun `a surface is a grouped count`() {
         assertEquals(
             "1 200 m²",
