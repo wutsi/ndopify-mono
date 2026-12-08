@@ -380,21 +380,20 @@ class ReceivedOfferTemplateTest {
         )
         assertEquals("1000", form.selectFirst("textarea[name=comment]")?.attr("maxlength"))
         assertTrue(plain(form)!!.contains("Ce que votre propriétaire vous a dit"))
-        val intro = form.selectFirst("p")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("relay-title", form.attr("aria-labelledby"))
         assertEquals(
-            "Vous déclarez le refus de votre propriétaire, pour son compte. " +
-                "L'agent de l'acheteur en est prévenu.",
-            plain(intro),
+            "Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est prévenu. L'offre s'arrêtera là.",
+            plain(form.selectFirst("div > p")),
         )
-        val warning = form.selectFirst(".alert.alert--warning")!!
-        assertEquals(
-            listOf("Sans retour possible", "L'offre s'arrêtera là."),
-            warning.select("p").map { plain(it) },
-        )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.nextElementSibling()!!.hasClass("choices"))
-        assertEquals("", warning.attr("role"))
-        assertEquals("", warning.attr("tabindex"))
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("", form.attr("role"))
+        assertEquals("", form.attr("tabindex"))
     }
 
     @Test

@@ -334,57 +334,53 @@
                                 client refuse</a>
                         </div>
                     </th:block>
-                    <form class="form mandate-close__form" method="post" novalidate data-received-relay-form
+                    <form class="form mandate-close__form alert alert--warning" method="post" novalidate data-received-relay-form
                           th:if="${relaying}"
                           th:action="@{/mandates/{id}/offers-received/{offerId}/relay-refusal(id=${received.listingMandateId}, offerId=${received.id})}"
                           aria-labelledby="relay-title">
-                        <input type="hidden" name="version" th:value="${offerVersion}">
-                        <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
-                            prévenu.</p>
-                        <div class="alert alert--warning">
-                            <svg th:replace="~{fragments/icon :: warning}"></svg>
-                            <div>
-                                <p class="alert__title">Sans retour possible</p>
-                                <p>L'offre s'arrêtera là.</p>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <input type="hidden" name="version" th:value="${offerVersion}">
+                            <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'agent de l'acheteur en est
+                                prévenu. L'offre s'arrêtera là.</p>
+                            <fieldset class="choices" aria-describedby="received-relay-reason-error">
+                                <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                                <div class="choices__grid">
+                                    <label class="choice"><input name="reason" type="radio" value="PRICE"
+                                                                 th:checked="${relayForm.reason == 'PRICE'}"> Prix</label>
+                                    <label class="choice"><input name="reason" type="radio" value="TERMS"
+                                                                 th:checked="${relayForm.reason == 'TERMS'}"> Conditions</label>
+                                    <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
+                                                                 th:checked="${relayForm.reason == 'PROPERTY_UNAVAILABLE'}"> Bien indisponible</label>
+                                    <label class="choice"><input name="reason" type="radio" value="OTHER"
+                                                                 th:checked="${relayForm.reason == 'OTHER'}"> Autre</label>
+                                </div>
+                                <p class="field__error" id="received-relay-reason-error" th:if="${relayErrors['reason']}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                        th:text="${relayErrors['reason']}">Choisissez la raison du refus.</span></p>
+                            </fieldset>
+                            <div class="field">
+                                <label class="field__label" for="received-relay-comment">Précisions
+                                    <span class="field__optional">(facultatif)</span></label>
+                                <textarea class="input input--textarea" id="received-relay-comment" name="comment" rows="3"
+                                          maxlength="1000" aria-describedby="received-relay-hint"
+                                          th:text="${relayForm.comment}"></textarea>
+                                <p class="field__hint" id="received-relay-hint">Ce que votre propriétaire vous a dit, en une
+                                    phrase.</p>
+                                <p class="field__error" th:if="${relayErrors['comment']}">
+                                    <svg th:replace="~{fragments/icon :: close}"></svg><span
+                                        th:text="${relayErrors['comment']}">Les précisions dépassent 1 000 caractères.</span>
+                                </p>
                             </div>
-                        </div>
-                        <fieldset class="choices" aria-describedby="received-relay-reason-error">
-                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                            <div class="choices__grid">
-                                <label class="choice"><input name="reason" type="radio" value="PRICE"
-                                                             th:checked="${relayForm.reason == 'PRICE'}"> Prix</label>
-                                <label class="choice"><input name="reason" type="radio" value="TERMS"
-                                                             th:checked="${relayForm.reason == 'TERMS'}"> Conditions</label>
-                                <label class="choice"><input name="reason" type="radio" value="PROPERTY_UNAVAILABLE"
-                                                             th:checked="${relayForm.reason == 'PROPERTY_UNAVAILABLE'}"> Bien indisponible</label>
-                                <label class="choice"><input name="reason" type="radio" value="OTHER"
-                                                             th:checked="${relayForm.reason == 'OTHER'}"> Autre</label>
+                            <div class="alert alert--error" role="alert" th:if="${relayError}">
+                                <svg th:replace="~{fragments/icon :: close}"></svg><p th:text="${relayError}">Action
+                                    impossible.</p>
                             </div>
-                            <p class="field__error" id="received-relay-reason-error" th:if="${relayErrors['reason']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${relayErrors['reason']}">Choisissez la raison du refus.</span></p>
-                        </fieldset>
-                        <div class="field">
-                            <label class="field__label" for="received-relay-comment">Précisions
-                                <span class="field__optional">(facultatif)</span></label>
-                            <textarea class="input input--textarea" id="received-relay-comment" name="comment" rows="3"
-                                      maxlength="1000" aria-describedby="received-relay-hint"
-                                      th:text="${relayForm.comment}"></textarea>
-                            <p class="field__hint" id="received-relay-hint">Ce que votre propriétaire vous a dit, en une
-                                phrase.</p>
-                            <p class="field__error" th:if="${relayErrors['comment']}">
-                                <svg th:replace="~{fragments/icon :: close}"></svg><span
-                                    th:text="${relayErrors['comment']}">Les précisions dépassent 1 000 caractères.</span>
-                            </p>
-                        </div>
-                        <div class="alert alert--error" role="alert" th:if="${relayError}">
-                            <svg th:replace="~{fragments/icon :: close}"></svg><p th:text="${relayError}">Action
-                                impossible.</p>
-                        </div>
-                        <div class="form__actions">
-                            <a class="btn btn--outline"
-                               th:href="@{/mandates/{id}/offers-received/{offerId}(id=${received.listingMandateId}, offerId=${received.id})}">Retour</a>
-                            <button type="submit" class="btn btn--danger">Déclarer le refus</button>
+                            <div class="form__actions">
+                                <a class="btn btn--outline"
+                                   th:href="@{/mandates/{id}/offers-received/{offerId}(id=${received.listingMandateId}, offerId=${received.id})}">Retour</a>
+                                <button type="submit" class="btn btn--danger">Déclarer le refus</button>
+                            </div>
                         </div>
                     </form>
                 </section>
