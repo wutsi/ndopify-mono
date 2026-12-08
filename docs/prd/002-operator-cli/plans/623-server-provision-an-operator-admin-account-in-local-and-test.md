@@ -4,7 +4,7 @@
 
 **Goal:** Seed one bootstrap `admin@ndopify.com` admin (password `admin`) in tenant 1 for the LOCAL and TEST environments, never in PROD, so the operator CLI can sign in and mint its read-only key.
 
-**Architecture:** A new shared Flyway seed location, `db/migration/seed/`, holds one idempotent SQL migration that creates the user, its tenant-1 membership, its BCrypt password factor, its `admin-console` access and its `admin` role. `application.yml` (LOCAL) and `application-test.yml` (TEST) load that location; `application-prod.yml` is made explicit as schema-only. An endpoint test signs in and mints a key through the real API, and a configuration test pins the three profile location sets.
+**Architecture:** A new shared Flyway seed location, `db/migration/seed/`, holds one idempotent SQL migration that creates the user, its tenant-1 membership, its BCrypt password factor, its `admin-console` access and its `admin` role. `application.yml` (LOCAL) and `application-test.yml` (TEST) load that location; `application-prod.yml` keeps the `common` and `local` locations PROD already applies and excludes only the seed. An endpoint test signs in and mints a key through the real API, and a configuration test pins the three profile location sets.
 
 **Tech Stack:** Kotlin 2.3.10, JDK 25, Maven, Spring Boot 4, Flyway, MySQL 8+, JUnit 5 with `kotlin.test`, `TestRestTemplate`.
 
@@ -17,7 +17,8 @@
     `classpath:db/migration/common,classpath:db/migration/local,classpath:db/migration/seed`
   - `application-test.yml` (TEST):
     `classpath:db/migration/common,classpath:db/migration/test,classpath:db/migration/seed`
-  - `application-prod.yml` (PROD): `classpath:db/migration/common` — schema only, never a seed (OPS-19).
+  - `application-prod.yml` (PROD): `classpath:db/migration/common,classpath:db/migration/local` — the seed location
+    excluded, the already-applied `local/` migrations kept (OPS-19).
 - **The account:** `T_USER` `admin@ndopify.com`; `T_MEMBERSHIP` of tenant 1 with no party; one `T_AUTH_FACTOR`
   (`PASSWORD`) whose `data` is a BCrypt strength-10 hash of `admin`,
   `$2a$10$iXHhR6st8AI21vXU4trWae9Tdupuw6i9ni1H9UhHyXTzqiPIYW4uq` (verified: matches `admin`, not another secret, with
@@ -33,7 +34,8 @@
 - **No startup job:** the account is versioned seed data applied once by Flyway, never a `@Component`,
   `ApplicationRunner` or `@PostConstruct`. A job would reset a rotated password on the next deploy.
 - **Never in production:** the seed file lives only under `db/migration/seed/`. `application.yml` is the base of every
-  profile, so PROD's explicit `common` location is what keeps it out; do not rely on the file's directory name alone.
+  profile, so PROD's explicit `common,local` value is what keeps the seed out; never drop `local` from it (PROD has
+  already applied those migrations), and do not rely on the file's directory name alone.
 - **Deliberate deviation — TRUST-5:** the TEST-only bootstrap password `admin` is committed because the story fixes it
   and the account grants only LOCAL/TEST. Only its BCrypt hash reaches the database; no production secret is in the
   diff; the operator rotates it in TEST once their key exists (PRD-002 §8).
@@ -53,7 +55,7 @@
 
 - **The seed reaching PROD.** `application.yml` is inherited by the PROD profile; a missing or partial
   `application-prod.yml` override, or a file mistakenly placed under `common/` or `local/`, provisions the account in
-  production. Step 2's configuration test pins the exact three location sets.
+  production. Step 2's configuration test pins the exact three location sets, and PROD's set must keep `local/`.
 - **A hash that does not verify `admin`.** A hand-typed BCrypt string, a different strength, or a `$2y$`/`$2b$` value
   an older encoder rejects leaves the operator unable to sign in. Step 1's test pins the right password (200) and a
   wrong one (409 `AUTH_INVALID_CREDENTIALS`), run in Step 7.
@@ -264,7 +266,7 @@ import org.springframework.core.io.ClassPathResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** #623 loads the operator admin seed in LOCAL and TEST only: PROD is schema-only. */
+/** #623 loads the operator admin seed in LOCAL and TEST only: PROD never loads the seed location. */
 class OperatorAdminSeedConfigurationTest {
     private val loader = YamlPropertySourceLoader()
 
@@ -286,8 +288,8 @@ class OperatorAdminSeedConfigurationTest {
     )
 
     @Test
-    fun `PROD loads the schema only`() = assertEquals(
-        "classpath:db/migration/common",
+    fun `PROD loads common and local, never the shared seed`() = assertEquals(
+        "classpath:db/migration/common,classpath:db/migration/local",
         locations("application-prod.yml"),
     )
 }
@@ -375,10 +377,12 @@ In `application-prod.yml`, the `spring.flyway` block becomes:
 ```yaml
     flyway:
         clean-disabled: true
-        locations: "classpath:db/migration/common"
+        locations: "classpath:db/migration/common,classpath:db/migration/local"
 ```
 
-`application.yml` is inherited by PROD, so this explicit value is the exclusion; do not leave PROD without it.
+`application.yml` is inherited by PROD, so this explicit value is the exclusion: it drops only `seed/`, while keeping
+`local/`, whose migrations PROD has already applied (Flyway fails the next deploy with a migration applied but not
+resolved if the location disappears). Do not leave PROD without it, and never reduce it to `common` alone.
 
 - [ ] **Step 7: Run the tests and verify they pass**
 
@@ -396,7 +400,7 @@ Flyway, locations per profile YAML:
 
 - `src/main/resources/db/migration/common/` — schema, `V{version}__{description}.sql`.
 - `db/migration/local/` (default profile), `db/migration/test/` (`application-test.yml`) and `db/migration/seed/`
-  (LOCAL and TEST) — seed data; `application-prod.yml` loads `common/` only.
+  (LOCAL and TEST) — seed data; `application-prod.yml` loads `common/`+`local/` only.
 ```
 
 (The third bullet, *The test environment's database is deployed…*, stays unchanged.) In
@@ -432,7 +436,8 @@ git commit -m "feat(server): provision the operator admin account in LOCAL and T
 ## Self-review
 
 - **Spec coverage:** AC-1 and AC-3 → the sign-in and wrong-password tests; AC-2 → the mint test; AC-4 and AC-5 → the
-  configuration test (TEST loads the seed, PROD loads `common` only); AC-6 → the double-application test.
+  configuration test (TEST loads the seed; PROD loads `common` and `local`, never the seed); AC-6 → the
+  double-application test.
 - **Type consistency:** the test uses the existing `AuthenticateRequest`, `AuthenticateResponse`, `CreateApiKeyRequest`,
   `CreateApiKeyResponse`, `ApiKeyScope.READ_ONLY`, `ApplicationCode.ADMIN_CONSOLE`, `AuthType.PASSWORD` and
   `RoleCode.ADMIN`; no new type is introduced.
@@ -441,4 +446,4 @@ git commit -m "feat(server): provision the operator admin account in LOCAL and T
 - **Proportion:** one SQL file, three YAML lines, two tests and two doc edits; the plan carries the exact values and
   leaves the trivial mechanics to the implementer.
 - **Open decisions recorded:** the provisioning is a Flyway seed (not a startup job), the password rotation is an
-  operational step, and PROD's schema-only location is made explicit here so the shared seed cannot leak.
+  operational step, and PROD's explicit `common`+`local` location excludes only the shared seed here.
