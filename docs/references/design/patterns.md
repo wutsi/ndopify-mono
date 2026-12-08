@@ -116,8 +116,9 @@ inside the button, never widening the page.
 One `.match-fragment` layout serves the visit and the offer inside a match card on either mandate — a page-level
 composition, not a new variant:
 
-- **Column 1:** line 1 holds the decorative icon, the linked title (bold, hint size) and the status badge; line 2
-  holds the hint.
+- **Column 1:** line 1 holds the decorative icon, the linked title (bold, hint size) and the status badge on one
+  unwrapped line — a too-long title ellipsizes, the badge never truncates, and the full title remains the link's
+  accessible name (shown in full if space allows); line 2 holds the hint.
 - **Column 2:** at most one CTA, in the shipped compact `btn--secondary`. The title is the link; there is no view
   CTA.
 - **Empty states:** (« Aucune visite », « Aucune offre ») read at body weight 400.
