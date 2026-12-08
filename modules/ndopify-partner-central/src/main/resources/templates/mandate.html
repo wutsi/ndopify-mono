@@ -440,8 +440,12 @@
                                                th:class="|status-tag status-tag--${row.tag.style}|"
                                                th:text="${row.tag.label}" data-proposal-tag>Intéressé</p>
                                         </div>
+                                        <!-- #630: the sent line first, directly under the card's title, above the
+                                             co-brokerage block, the visit and the offer; its wording is unchanged. -->
+                                        <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
+                                           th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
                                         <!-- #427: another agent's client only — the listing agent's own share and estimate,
-                                             under the card's title and above the visit, the rate the leading figure. -->
+                                             under the card's sent line and above the visit, the rate the leading figure. -->
                                         <div class="co-brokerage-highlight" th:if="${row.coBrokerage != null}"
                                              th:with="b=${row.coBrokerage}" data-proposal-co-brokerage>
                                             <span class="co-brokerage-highlight__label" th:text="${b.label}"
@@ -467,8 +471,6 @@
                                                 <span class="status-tag status-tag--info" th:if="${v.inProgress}" data-hosted-visit-progress>En cours</span>
                                             </p>
                                         </div>
-                                        <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
-                                           th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
                                         <!-- #630: the client's newest received offer as the one shared
                                              `.match-fragment` (fragments/match-offer-line, the search card's too):
                                              an interested client only, never while the offers can't be read, so an
@@ -562,8 +564,8 @@
                     <th:block th:unless="${ms.unavailable}">
                         <!--
                             Compact, for phones: grouped by what the agent does next. The title opens the listing (new
-                            tab), then one line of facts and, once sent, one line of what became of it; a visit the
-                            client asked for fills the same card and carries its state. A refused one isn't shown: the
+                            tab), then, once sent, one line of what became of it directly under the title, then one
+                            line of facts; a visit the client asked for fills the same card and carries its state. A refused one isn't shown: the
                             outcomes line below counts it.
                         -->
                         <div data-match-list th:if="${!#lists.isEmpty(ms.matches)}">
@@ -584,22 +586,9 @@
                                                    th:class="|status-tag status-tag--${match.tag.style}|"
                                                    th:text="${match.tag.label}" data-match-tag>Nouveau</p>
                                             </div>
-                                            <!-- The listing agent's co-brokerage (#427): its own share and estimate, under the
-                                                 card's title and above its facts and its visit, the rate the leading figure. -->
-                                            <div class="co-brokerage-highlight" th:if="${match.coBrokerage != null}"
-                                                 th:with="b=${match.coBrokerage}" data-match-co-brokerage>
-                                                <span class="co-brokerage-highlight__label" th:text="${b.label}"
-                                                      data-co-brokerage-label>Co-courtage :</span>
-                                                <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
-                                                        data-co-brokerage-figure>50 % - 150K FCFA</strong>
-                                            </div>
-                                            <dl class="match__facts" data-match-facts>
-                                                <div th:each="fact : ${match.facts}">
-                                                    <dt class="visually-hidden" th:text="${fact.first}">Quartier</dt>
-                                                    <dd th:text="${fact.second}" th:classappend="${fact.first == 'Loyer' or fact.first == 'Prix'} ? 'match__rent'">Bonapriso</dd>
-                                                </div>
-                                            </dl>
-                                            <!-- Sent: one meta line. A sent, unanswered match (or one the client is interested in
+                                            <!-- #630: the sent line first, directly under the card's title, above the
+                                                 co-brokerage block, the facts and the fragments; its wording is unchanged.
+                                                 Sent: one meta line. A sent, unanswered match (or one the client is interested in
                                                  but hasn't booked) also offers the link again, inline: the card keeps its height. -->
                                             <div class="match__status"
                                                  th:if="${match.visit != null ? !#strings.isEmpty(match.sent) : match.answer != null}"
@@ -614,6 +603,21 @@
                                                     </form>
                                                 </div>
                                             </div>
+                                            <!-- The listing agent's co-brokerage (#427): its own share and estimate, under the
+                                                 card's sent line and above its facts and its visit, the rate the leading figure. -->
+                                            <div class="co-brokerage-highlight" th:if="${match.coBrokerage != null}"
+                                                 th:with="b=${match.coBrokerage}" data-match-co-brokerage>
+                                                <span class="co-brokerage-highlight__label" th:text="${b.label}"
+                                                      data-co-brokerage-label>Co-courtage :</span>
+                                                <strong class="co-brokerage-highlight__value" th:text="${b.figure}"
+                                                        data-co-brokerage-figure>50 % - 150K FCFA</strong>
+                                            </div>
+                                            <dl class="match__facts" data-match-facts>
+                                                <div th:each="fact : ${match.facts}">
+                                                    <dt class="visually-hidden" th:text="${fact.first}">Quartier</dt>
+                                                    <dd th:text="${fact.second}" th:classappend="${fact.first == 'Loyer' or fact.first == 'Prix'} ? 'match__rent'">Bonapriso</dd>
+                                                </div>
+                                            </dl>
                                             <!--
                                                 #630: the accepted match's visit, or its scheduling state, as the one
                                                 shared `.match-fragment` (fragments/visit-detail): a visit fills it;

@@ -2954,8 +2954,65 @@ class MandateTemplateTest {
         val block = other.selectFirst("[data-proposal-co-brokerage]")!!
         assertEquals("Votre co-courtage :", block.selectFirst(".co-brokerage-highlight__label")?.text())
         assertEquals("50 % - 6,25M FCFA", block.selectFirst(".co-brokerage-highlight__value")?.text()?.replace('\u00a0', ' '))
-        assertEquals("assignment__head", block.previousElementSibling()?.className())
+        // Directly under the card's sent line, itself directly under the title (#630)
+        assertEquals("proposal-card__meta", block.previousElementSibling()?.className())
+        assertEquals("assignment__head", block.previousElementSibling()?.previousElementSibling()?.className())
         assertNull(own.selectFirst("[data-proposal-co-brokerage]"))
+    }
+
+    @Test
+    fun `a card reads its sent line directly under the title, above its facts and fragments`() {
+        // Listing: #proposal-9002 carries a requested visit and a received (WITH_OWNER) offer; #proposal-9003 the
+        // co-brokerage block. On both, the sent line (.proposal-card__meta) is the first element after the header.
+        doReturn(VisitFixtures.NOW).whenever(clock).millis()
+        publishedListing()
+        doReturn(CoBrokerage(50, Money(6_250_000, "XAF"), Money(250_000_000, "XAF")))
+            .whenever(mandateClient).coBrokerage(201)
+        doReturn(
+            listOf(
+                VisitFixtures.summary(
+                    VisitFixtures.requested().copy(matchId = 9002, mandateId = 204, listingId = 501, customerId = 14),
+                ),
+            ),
+        ).whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
+        doReturn(listOf(receivedSummary(OfferStatus.WITH_OWNER, matchId = 9002))).whenever(offerClient)
+            .searchByListingMandate(201L)
+
+        val listingPage = render(listingMandate())
+
+        val listingCard = listingPage.selectFirst("#proposal-9002 article")!!
+        assertNotNull(listingCard.selectFirst("[data-proposal-visit] .match-fragment"))
+        assertNotNull(listingCard.selectFirst("[data-proposal-offer] .match-fragment"))
+        val listingChildren = listingCard.children()
+        val listingMeta = listingChildren.indexOfFirst { it.hasClass("proposal-card__meta") }
+        assertTrue(listingMeta == 1, "listing meta index $listingMeta in ${listingChildren.map { it.className() }}")
+        assertTrue(listingMeta < listingChildren.indexOfFirst { it.hasAttr("data-proposal-visit") })
+        assertTrue(listingMeta < listingChildren.indexOfFirst { it.hasAttr("data-proposal-offer") })
+
+        val otherCard = listingPage.selectFirst("#proposal-9003 article")!!
+        val otherChildren = otherCard.children()
+        val otherMeta = otherChildren.indexOfFirst { it.hasClass("proposal-card__meta") }
+        assertTrue(otherMeta == 1, "other-agent meta index $otherMeta in ${otherChildren.map { it.className() }}")
+        assertTrue(otherMeta < otherChildren.indexOfFirst { it.hasAttr("data-proposal-co-brokerage") })
+
+        // Search: a proposed, co-brokered match carries its status line, its co-brokerage and its facts.
+        withMatches(
+            MatchFixtures.MATCH_A.copy(
+                mandateId = 201,
+                status = MatchStatus.PROPOSED,
+                proposedAt = proposedAt,
+                coBrokerage = true,
+            ),
+        )
+        doReturn(mapOf(3012L to CoBrokerage(50, Money(150_000, "XAF"), Money(1_500_000, "XAF"))))
+            .whenever(listingClient).coBrokerage(listOf(3012L))
+
+        val searchCard = render(APPROVED).selectFirst("[data-match-id=9001] article")!!
+        val searchChildren = searchCard.children()
+        val searchStatus = searchChildren.indexOfFirst { it.hasAttr("data-match-status") }
+        assertTrue(searchStatus == 1, "search status index $searchStatus in ${searchChildren.map { it.className() }}")
+        assertTrue(searchStatus < searchChildren.indexOfFirst { it.hasAttr("data-match-co-brokerage") })
+        assertTrue(searchStatus < searchChildren.indexOfFirst { it.hasAttr("data-match-facts") })
     }
 
     @Test
