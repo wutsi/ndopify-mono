@@ -395,10 +395,12 @@
                     agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
                     interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
                     its own client both sit inside that card, and so does the client's newest received offer (#596),
-                    with Ouvrir et transmettre once on the one waiting for this agent. The outcomes line only counts
-                    the refused ones. Each card opens its search's mandate page; a co-brokered client is named only by
-                    its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate is protected).
-                    A hosted visit with no proposal row is not shown here; the Espace agent still lists it.
+                    with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
+                    common case, yet also on a requested visit's card that carries such an offer. The outcomes line
+                    only counts the refused ones. Each card opens its search's mandate page; a co-brokered client is
+                    named only by its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate
+                    is protected). A hosted visit with no proposal row is not shown here; the Espace agent still lists
+                    it.
                 -->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
@@ -468,7 +470,9 @@
                                         <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
                                            th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
                                         <!-- #596: the client's newest received offer, the search card's two-row line,
-                                             with Ouvrir et transmettre once, only while it waits for this agent. -->
+                                             with Ouvrir et transmettre once, on the transmittable (WITH_AGENT) offer's
+                                             card only — *À faire* in the common case, but also a requested visit's
+                                             card when it carries one. -->
                                         <div class="match__offer" th:if="${row.offer != null}" data-proposal-offer>
                                             <div class="match__offer-box">
                                                 <div th:replace="~{fragments/match-offer-line :: line(${row.offer})}"></div>
