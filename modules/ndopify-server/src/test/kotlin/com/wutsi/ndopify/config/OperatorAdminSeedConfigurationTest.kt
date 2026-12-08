@@ -5,7 +5,7 @@ import org.springframework.core.io.ClassPathResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** #623 loads the operator admin seed in LOCAL and TEST only: PROD is schema-only. */
+/** #623 loads the operator admin seed in LOCAL and TEST only: PROD never loads the seed location. */
 class OperatorAdminSeedConfigurationTest {
     private val loader = YamlPropertySourceLoader()
 
@@ -27,8 +27,8 @@ class OperatorAdminSeedConfigurationTest {
     )
 
     @Test
-    fun `PROD loads the schema only`() = assertEquals(
-        "classpath:db/migration/common",
+    fun `PROD loads common and local, never the shared seed`() = assertEquals(
+        "classpath:db/migration/common,classpath:db/migration/local",
         locations("application-prod.yml"),
     )
 }

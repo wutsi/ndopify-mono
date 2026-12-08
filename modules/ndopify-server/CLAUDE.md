@@ -208,7 +208,7 @@ Flyway, locations per profile YAML:
 
 - `src/main/resources/db/migration/common/` — schema, `V{version}__{description}.sql`.
 - `db/migration/local/` (default profile), `db/migration/test/` (`application-test.yml`) and `db/migration/seed/`
-  (LOCAL and TEST) — seed data; `application-prod.yml` loads `common/` only.
+  (LOCAL and TEST) — seed data; `application-prod.yml` loads `common/`+`local/` only.
 - The test environment's database is deployed: **never modify an existing migration**; always add a new one later.
   Prefer expand-only changes (add, backfill, read with a fallback); drop the old column later.
 

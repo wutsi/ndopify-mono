@@ -149,5 +149,6 @@ change over time so are not duplicated here.
 
 Flyway-managed, versioned as `V{version}__{description}.sql`: the schema in `src/main/resources/db/migration/common/`,
 plus environment-specific seed data in `db/migration/local/` (default profile) or `db/migration/test/` (`test`
-profile), and the shared LOCAL/TEST seed in `db/migration/seed/` (`application-prod.yml` loads the schema only).
+profile), and the shared LOCAL/TEST seed in `db/migration/seed/` (`application-prod.yml` loads `common/` and
+`local/`, never `seed/`).
 Never modify an existing migration — always add a new one.
