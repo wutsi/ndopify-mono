@@ -194,6 +194,7 @@ prototype or a stylesheet — resolves to that heading's row below.
 | [Alerts and outcome flashes](docs/references/design/patterns.md#alerts-and-outcome-flashes) | `patterns.md` |
 | [Message length (mobile first)](docs/references/design/patterns.md#message-length-mobile-first) | `patterns.md` |
 | [State actions](docs/references/design/patterns.md#state-actions) | `patterns.md` |
+| [Match fragments (visit and offer)](docs/references/design/patterns.md#match-fragments-visit-and-offer) | `patterns.md` |
 | [Live regions](docs/references/design/patterns.md#live-regions) | `patterns.md` |
 | [Empty states](docs/references/design/patterns.md#empty-states) | `patterns.md` |
 | [Form fields](docs/references/design/forms.md#form-fields) | `forms.md` |

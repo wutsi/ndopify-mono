@@ -111,6 +111,22 @@ alert, so the sentence never sizes its action. Below 640px, every CTA of a state
 whatever the length of the sentence above it; from 640px it keeps its natural or compact width. A long label wraps
 inside the button, never widening the page.
 
+## Match fragments (visit and offer)
+
+One `.match-fragment` layout serves the visit and the offer inside a match card on either mandate — a page-level
+composition, not a new variant:
+
+- **Column 1:** line 1 holds the decorative icon, the linked title (bold, hint size) and the status badge; line 2
+  holds the hint.
+- **Column 2:** at most one CTA, in the shipped compact `btn--secondary`. The title is the link; there is no view
+  CTA.
+- **Empty states:** (« Aucune visite », « Aucune offre ») read at body weight 400.
+- **Below 640 px:** the body is row 1 and the CTA its own right-aligned row, for a filled and an empty fragment
+  alike.
+- **Visit scheduling:** the scheduling CTA appears only when the agent can book.
+
+No new variant, token or component.
+
 ## Live regions
 
 A change a script makes without a page load (a status that updates, a list reloaded, "Envoi en cours…", a link copied)
