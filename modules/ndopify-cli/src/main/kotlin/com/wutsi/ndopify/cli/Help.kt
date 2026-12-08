@@ -83,7 +83,7 @@ object Help {
         appendLine("Each command signs in once with the admin's e-mail and a password read from the terminal, or one piped line.")
         appendLine()
         appendLine("Example:")
-        appendLine("  ndopify key list --tenant ndopify.com")
+        appendLine("  ndopify key list --tenant ndopify.com --email admin@example.com")
         appendLine()
         append("Run `ndopify key <command> --help` for a command's options and an example.")
     }
@@ -99,7 +99,7 @@ object Help {
         appendLine("  --tenant <id|domain>  the tenant id, or a domain resolved through GET /v1/tenants")
         appendLine("  --email <address>     the admin signing in")
         appendLine("  --label <name>        the key's label")
-        appendLine("  --pretty              print five human lines; the apiKey is printed once either way")
+        appendLine("  --pretty              print five key lines plus the apiKey, which is printed once either way")
         appendLine()
         appendLine("Example:")
         append("  ndopify key mint --tenant 1 --email admin@example.com --label laptop")
@@ -118,7 +118,7 @@ object Help {
         appendLine("  --pretty              print one line per key instead of one JSON object")
         appendLine()
         appendLine("Example:")
-        append("  ndopify key list --tenant ndopify.com")
+        append("  ndopify key list --tenant ndopify.com --email admin@example.com")
     }
 
     /** `key revoke`: revoke one key of the signed-in admin. */
@@ -132,7 +132,7 @@ object Help {
         appendLine("  <key-id>              the key's numeric id, from `ndopify key list`")
         appendLine("  --tenant <id|domain>  the tenant id, or a domain resolved through GET /v1/tenants")
         appendLine("  --email <address>     the admin signing in")
-        appendLine("  --pretty              print three human lines instead of one JSON object")
+        appendLine("  --pretty              print two human lines instead of one JSON object")
         appendLine()
         appendLine("Example:")
         append("  ndopify key revoke 4 --tenant 1 --email admin@example.com")

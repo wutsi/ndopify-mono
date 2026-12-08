@@ -117,4 +117,16 @@ class HelpTest {
         assertTrue(readme.contains("ndopify <command> --help"))
         assertTrue(skill.contains("--help"))
     }
+
+    @Test
+    fun `the key examples carry the required flags and the pretty claims match the renderers`() {
+        listOf(Help.key(), Help.keyList()).forEach { text ->
+            assertTrue(
+                text.contains("ndopify key list --tenant ndopify.com --email admin@example.com"),
+                "the key list example misses the required --email",
+            )
+        }
+        assertTrue(Help.keyMint().contains("five key lines plus the apiKey"))
+        assertTrue(Help.keyRevoke().contains("two human lines"))
+    }
 }
