@@ -521,7 +521,7 @@ class ListingTemplateTest {
         assertNull(page.selectFirst("[data-listing-verification]"))
         assertNull(page.selectFirst(".listing-private"))
         assertEquals("/mandates/204#matches-title", page.selectFirst(".back-link a")?.attr("href"))
-        assertEquals("← Retour aux biens correspondants", page.selectFirst(".back-link a")?.text())
+        assertEquals("← Retour au suivi des correspondances", page.selectFirst(".back-link a")?.text())
         assertNotNull(page.selectFirst("[data-listing-agent]"))
         val agent = page.selectFirst("[data-listing-agent] .agent-card--standalone")!!
         assertEquals("Serge Ngono", agent.selectFirst(".agent-card__name")?.text())

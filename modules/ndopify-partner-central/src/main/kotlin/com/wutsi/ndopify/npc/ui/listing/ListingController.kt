@@ -165,7 +165,7 @@ class ListingController(
                 else -> "/mandates/${listing.mandateId}"
             },
             backLabel = when {
-                match != null -> "← Retour aux biens correspondants"
+                match != null -> "← Retour au suivi des correspondances"
                 backPath != null -> "← Retour"
                 readOnly -> "← Retour à l'espace agent"
                 else -> "← Retour au mandat"

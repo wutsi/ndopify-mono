@@ -174,6 +174,15 @@ class OfferFormTemplateTest {
     }
 
     @Test
+    fun `the form returns to the search's Suivi des correspondances`() {
+        val page = render(get("/mandates/204/offers/new").param("match", "9008"))
+
+        val back = page.selectFirst("[data-back-link]")!!
+        assertEquals("← Retour au suivi des correspondances", back.text())
+        assertEquals("/mandates/204#matches-title", back.attr("href"))
+    }
+
+    @Test
     fun `the rental form has a real label per control and the listing's terms`() {
         val page = render(get("/mandates/204/offers/new").param("match", "9008"))
 

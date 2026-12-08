@@ -23,7 +23,7 @@
     <main id="main" class="page">
         <div class="column">
             <p class="back-link">
-                <a th:href="${back}" data-back-link>← Retour aux biens correspondants</a>
+                <a th:href="${back}" data-back-link>← Retour au suivi des correspondances</a>
             </p>
 
             <!--/* The four locked views: nothing can be created, and each says why and the way back. */-->
@@ -56,7 +56,7 @@
                         <p>Votre client doit avoir accepté ce bien avant que vous puissiez faire une offre. Une offre
                             ne peut être faite que sur un bien correspondant que votre client a accepté.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
+                            <a class="btn btn--secondary" th:href="${back}">Retour au suivi des correspondances</a>
                         </div>
                     </div>
                 </div>
@@ -74,7 +74,7 @@
                             offre ne peut être faite sur ce bien. Votre client peut accepter un autre bien
                             correspondant.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
+                            <a class="btn btn--secondary" th:href="${back}">Retour au suivi des correspondances</a>
                             <a class="btn btn--outline" th:href="@{/mandates/{id}(id=${mandate.id})}">Voir le
                                 mandat</a>
                         </div>
@@ -93,7 +93,7 @@
                         <h2 class="alert__title">Ce bien est sous offre</h2>
                         <p>L'annonce reste visible et visitable, mais n'accepte plus d'offres.</p>
                         <div class="mandate-panel__actions">
-                            <a class="btn btn--secondary" th:href="${back}">Retour aux biens correspondants</a>
+                            <a class="btn btn--secondary" th:href="${back}">Retour au suivi des correspondances</a>
                         </div>
                     </div>
                 </div>
@@ -126,7 +126,7 @@
                         <div class="mandate-panel__actions">
                             <a class="btn btn--secondary" th:href="@{/offers/{id}(id=${conflictOfferId})}"
                                data-conflict-offer>Voir l'offre</a>
-                            <a class="btn btn--outline" th:href="${back}">Retour aux biens correspondants</a>
+                            <a class="btn btn--outline" th:href="${back}">Retour au suivi des correspondances</a>
                         </div>
                     </div>
                 </div>
