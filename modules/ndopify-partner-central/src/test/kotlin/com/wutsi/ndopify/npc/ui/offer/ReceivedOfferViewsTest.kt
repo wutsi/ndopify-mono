@@ -277,7 +277,6 @@ class ReceivedOfferViewsTest {
                 ),
             ),
             mandate,
-            listing,
             FORMATTER,
         ).rows.single()
 
@@ -302,7 +301,6 @@ class ReceivedOfferViewsTest {
                 ),
             ),
             mandate,
-            listing,
             FORMATTER,
         )
 
@@ -314,7 +312,6 @@ class ReceivedOfferViewsTest {
         assertEquals("Ariane Tchouta", closed.customerName)
         assertEquals(MandateLabels.price(RENTAL_SUMMARY.price, FORMATTER), closed.price)
         assertTrue(closed.dateLine.contains("fermée par l'acceptation"))
-        assertNull(section.next)
 
         val approved = section.rows.last()
         assertEquals(MandateRules.Tag("Acceptée", "success"), approved.tag)
@@ -325,17 +322,44 @@ class ReceivedOfferViewsTest {
     }
 
     @Test
-    fun `a with-agent offer is the next action`() {
-        val section = ReceivedOfferViews.section(
-            listOf(summary(OfferStatus.WITH_AGENT)),
-            mandate,
-            listing,
-            FORMATTER,
-        )
+    fun `the card carries the offer's number, price, date and B's badge`() {
+        val card = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER).values.single()
 
-        assertEquals(8010L, section.next?.id)
-        assertEquals("OFF-2026-000042", section.next?.number)
-        assertEquals("/mandates/203/offers-received/8010", section.next?.url)
+        assertEquals(8010L, card.offerId)
+        assertEquals("OFF-2026-000042", card.number)
+        assertEquals("/mandates/203/offers-received/8010", card.href)
+        assertEquals(MandateLabels.price(RENTAL_SUMMARY.price, FORMATTER), card.price)
+        assertEquals("envoyée à l'agent du bien le ${FORMATTER.date(OfferFixtures.DECIDED)}", card.date)
+        assertEquals(MandateRules.Tag("À transmettre", "warning"), card.tag)
+        assertTrue(card.transmittable)
+        assertEquals("Ariane Tchouta", card.buyerName)
+    }
+
+    @Test
+    fun `an admin sees the card without the transmission`() {
+        val card = ReceivedOfferViews.byMatch(listOf(summary(OfferStatus.WITH_AGENT)), 203, FORMATTER, mayAct = false)
+            .values.single()
+
+        assertFalse(card.transmittable)
+    }
+
+    @Test
+    fun `a match keeps its newest offer`() {
+        val older = summary(OfferStatus.OWNER_REFUSED).copy(id = 8001, createdAt = OfferFixtures.DECIDED, modifiedAt = OfferFixtures.DECIDED)
+        val newer = summary(OfferStatus.WITH_OWNER).copy(id = 8020)
+
+        val cards = ReceivedOfferViews.byMatch(listOf(newer, older), 203, FORMATTER)
+
+        assertEquals(1, cards.size)
+        assertEquals(8020L, cards.values.single().offerId)
+    }
+
+    @Test
+    fun `the closed list has no next action`() {
+        val section = ReceivedOfferViews.section(listOf(summary(OfferStatus.WITH_AGENT)), mandate, FORMATTER)
+
+        assertEquals(1, section.rows.size)
+        assertFalse(section.unavailable)
         assertTrue(section.rows.single().dateLine.contains("accord de l'acheteur"))
     }
 
@@ -350,7 +374,7 @@ class ReceivedOfferViewsTest {
 
     @Test
     fun `an owner-refused row keeps its date and carries no reason segment`() {
-        val row = ReceivedOfferViews.section(listOf(summary(OfferStatus.OWNER_REFUSED)), mandate, listing, FORMATTER)
+        val row = ReceivedOfferViews.section(listOf(summary(OfferStatus.OWNER_REFUSED)), mandate, FORMATTER)
             .rows.single()
 
         assertEquals("refus le ${FORMATTER.date(OfferFixtures.DECIDED)}", row.dateLine)
@@ -362,7 +386,6 @@ class ReceivedOfferViewsTest {
         val withOwner = ReceivedOfferViews.section(
             listOf(summary(OfferStatus.WITH_OWNER).copy(ownerDeadline = OfferFixtures.DEADLINE)),
             mandate,
-            listing,
             FORMATTER,
         ).rows.single()
         assertEquals("réponse attendue avant le ${FORMATTER.date(OfferFixtures.DEADLINE)}", withOwner.dateLine)
@@ -370,32 +393,17 @@ class ReceivedOfferViewsTest {
         val expired = ReceivedOfferViews.section(
             listOf(summary(OfferStatus.EXPIRED).copy(ownerDeadline = OfferFixtures.DEADLINE)),
             mandate,
-            listing,
             FORMATTER,
         ).rows.single()
         assertEquals("délai dépassé le ${FORMATTER.date(OfferFixtures.DEADLINE)}", expired.dateLine)
     }
 
     @Test
-    fun `a non-actor reads the rows without the next action`() {
-        val section = ReceivedOfferViews.section(
-            listOf(summary(OfferStatus.WITH_AGENT)),
-            mandate,
-            listing,
-            FORMATTER,
-            mayAct = false,
-        )
-
-        assertEquals(1, section.rows.size)
-        assertNull(section.next)
-    }
-
-    @Test
     fun `offers null is unavailable, empty is not`() {
-        assertTrue(ReceivedOfferViews.section(null, mandate, listing, FORMATTER).unavailable)
-        assertTrue(ReceivedOfferViews.section(null, mandate, listing, FORMATTER).rows.isEmpty())
+        assertTrue(ReceivedOfferViews.section(null, mandate, FORMATTER).unavailable)
+        assertTrue(ReceivedOfferViews.section(null, mandate, FORMATTER).rows.isEmpty())
 
-        val empty = ReceivedOfferViews.section(emptyList(), mandate, listing, FORMATTER)
+        val empty = ReceivedOfferViews.section(emptyList(), mandate, FORMATTER)
         assertFalse(empty.unavailable)
         assertTrue(empty.rows.isEmpty())
     }

@@ -472,9 +472,7 @@ class MandateController(
                 ReceivedOfferViews.section(
                     received,
                     mandate,
-                    listing,
                     formatter(),
-                    mayAct = mandate.agentId != null && mandate.agentId == agent.id,
                 )
             } else {
                 null

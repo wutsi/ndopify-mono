@@ -1907,7 +1907,6 @@ class MandateControllerTest {
             as com.wutsi.ndopify.npc.ui.offer.ReceivedOfferSectionView
         assertEquals(1, section.rows.size)
         assertEquals("/mandates/201/offers-received/8010", section.rows.single().href)
-        assertEquals(8010L, section.next?.id)
         verify(offerClient).searchByListingMandate(201L)
         verify(offerClient, never()).search(anyLong())
     }
