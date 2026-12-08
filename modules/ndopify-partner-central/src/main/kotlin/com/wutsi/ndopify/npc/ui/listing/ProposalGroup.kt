@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.npc.ui.listing
 
-/** The card groups of a published listing's *Propositions et visites* (the prototype's groups). */
+/** The card groups of a published listing's *Suivi des correspondances* (the prototype's groups). */
 enum class ProposalGroup(val label: String) {
     REQUESTED("À confirmer"),
     UPCOMING("Visites à venir"),

@@ -59,7 +59,7 @@ data class ListingView(
     /** Another agent's read-only sheet: that agent's co-brokerage share and estimate, a quiet note; null otherwise. */
     val coBrokerage: CoBrokerageCallout? = null,
     /**
-     * The return link: the mandate for its agent; for another agent, the search's *Biens correspondants* when a visible
+     * The return link: the mandate for its agent; for another agent, the search's *Suivi des correspondances* when a visible
      * match was given, else a same-origin `?back=`, else `/` (the Espace agent).
      */
     val backUrl: String = "/mandates/$mandateId",
@@ -73,7 +73,7 @@ data class ListingView(
 }
 
 /**
- * A published listing's clients (`ListingViews.clients`), on its mandate's page: its *Propositions et visites*.
+ * A published listing's clients (`ListingViews.clients`), on its mandate's page: its *Suivi des correspondances*.
  */
 data class ListingClientsView(
     /** The listing's clients, the visits to confirm first; [ProposalsView.visitsUnavailable] when they can't be read. */
@@ -84,7 +84,7 @@ data class ListingClientsView(
     val interested: Int,
 )
 
-/** A published listing's *Propositions et visites* (`ListingViews.clients`), on its mandate's page. */
+/** A published listing's *Suivi des correspondances* (`ListingViews.clients`), on its mandate's page. */
 data class ProposalsView(
     /** One card per client who didn't refuse it, grouped by what the agent does next (the refused ones are only counted). */
     val rows: List<ProposalRow>,
@@ -106,7 +106,7 @@ data class ProposalsView(
 data class ProposalRow(
     val matchId: Long,
     val client: String,
-    /** The search's *Biens correspondants*, where the match is handled; null for another agent's. */
+    /** The search's *Suivi des correspondances*, where the match is handled; null for another agent's. */
     val url: String?,
     /** Another agent's client only: true even when the agent can't be read (the footer says "un autre agent"). */
     val otherAgent: Boolean = false,

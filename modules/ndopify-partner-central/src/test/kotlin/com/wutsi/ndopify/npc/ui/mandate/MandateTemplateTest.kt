@@ -591,7 +591,7 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
-        // After the progress, under the contract terms, where a search has its Biens correspondants
+        // After the progress, under the contract terms, where a search has its Suivi des correspondances
         val above = section.previousElementSiblings().first { it.tagName() == "section" }
         assertTrue(above.hasAttr("data-terms-section"), above.outerHtml())
         assertEquals(
@@ -1367,7 +1367,7 @@ class MandateTemplateTest {
         assertFalse(page.selectFirst("#cancellationReason-error")!!.hasAttr("hidden"))
     }
 
-    // Biens correspondants
+    // Suivi des correspondances
 
     private val proposedAt = date("2026-10-28T10:00:00Z")
 
@@ -3034,7 +3034,7 @@ class MandateTemplateTest {
 
         val page = render(get("/mandates/201"))
 
-        // #557: the Suivi des biens section is shown, but no card offers a new offer.
+        // #557: the Suivi des correspondances section is shown, but no card offers a new offer.
         val section = page.selectFirst("[data-matches-section]")!!
         assertEquals("À faire", section.select(".matches__group-title").single().text())
         assertFalse(section.text().contains("Faire une offre"))

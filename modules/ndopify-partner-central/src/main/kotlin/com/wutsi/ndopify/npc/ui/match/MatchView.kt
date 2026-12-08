@@ -9,7 +9,7 @@ import com.wutsi.ndopify.visit.dto.VisitStatus
 /** One line of "Pourquoi ce bien ?": a partial score in words, [full] when the listing fully meets that criterion. */
 data class FitLine(val full: Boolean, val text: String)
 
-/** A listing matched to the mandate, as a card of *Suivi des biens*. */
+/** A listing matched to the mandate, as a card of *Suivi des correspondances*. */
 data class MatchView(
     val id: Long,
     val listingId: Long,
@@ -45,7 +45,7 @@ data class MatchView(
 )
 
 /**
- * The *Suivi des biens* section: the cards grouped by whose turn it is ([groups]), the refused and unanswered ones
+ * The *Suivi des correspondances* section: the cards grouped by whose turn it is ([groups]), the refused and unanswered ones
  * only counted ([outcomes]), how many were set aside, and [unavailable] when the matches or their listings couldn't
  * be read. [visitsUnavailable] leaves every card without its visit block; [offersUnavailable] leaves them without
  * their offer lines.

@@ -95,11 +95,11 @@ import java.time.ZoneOffset
  *
  * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): "Créer l'annonce", posted to
  * `ListingController`, then where the listing stands and, once published, how many clients it interests (its ACCEPTED
- * matches, a failure leaves the line out), and its *Propositions et visites* ([listingClients]): one card per client,
+ * matches, a failure leaves the line out), and its *Suivi des correspondances* ([listingClients]): one card per client,
  * grouped by what the agent does next, the visit they asked for inside that card. The refused clients are only counted
  * by the section's outcomes line. Another agent's client is neither named nor linked.
  *
- * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des biens* ([MatchViews]): its
+ * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des correspondances* ([MatchViews]): its
  * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"). Their
  * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
  * Each match's client may have asked for a visit: it sits in that match's card and orders the groups, and the one
@@ -110,7 +110,7 @@ import java.time.ZoneOffset
  * search. The offers are one secondary read: failing, the cards render without their offer lines and the section
  * says the offers are unavailable ([MatchSectionView.offersUnavailable]), never "Aucune offre". A LISTING mandate
  * shows the *Offres reçues* it received instead ([ReceivedOfferViews], #516), and an UNDER_OFFER mandate names the
- * accepted offer and its two answer dates; a search parked under offer keeps its *Suivi des biens* — its accepted
+ * accepted offer and its two answer dates; a search parked under offer keeps its *Suivi des correspondances* — its accepted
  * offer's card under *Sous offre* — but offers no new offer anywhere.
  *
  * Out of scope for now (and not checked by ndopify-server either): that the mandate is the signed-in agent's.
@@ -886,7 +886,7 @@ class MandateController(
     }
 
     /**
-     * A landlord's PUBLISHED listing's clients: its *Propositions et visites*. Its sent matches, the agent's own
+     * A landlord's PUBLISHED listing's clients: its *Suivi des correspondances*. Its sent matches, the agent's own
      * mandates among theirs, and those mandates' customers, in one read ([MandateDealCandidates.clients]). Null before
      * it's published, or when the matches or mandates can't be had: no section, rather than another agent's client
      * shown as the agent's or the other way round. Customers failing only leave the names out.

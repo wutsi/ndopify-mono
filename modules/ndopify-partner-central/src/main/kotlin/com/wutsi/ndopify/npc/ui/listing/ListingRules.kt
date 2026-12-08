@@ -207,7 +207,7 @@ object ListingRules {
      * is the listing page's own variant for a VERIFIED listing that isn't published yet; every other caller keeps the
      * plain *Vérifiée* (the mandate line and the Espace agent's cards). [underOffer] is the listing page's own variant
      * too, for a PUBLISHED listing whose mandate is under offer: the one caller that passes it reads *Sous offre*,
-     * while every other page keeps the status's wording (the mandate line, *Mes mandats*, *Suivi des biens*).
+     * while every other page keeps the status's wording (the mandate line, *Mes mandats*, *Suivi des correspondances*).
      */
     fun tag(listing: Listing, publicationHold: Boolean = false, underOffer: Boolean = false): Tag = when {
         underOffer && listing.status == ListingStatus.PUBLISHED -> UNDER_OFFER_TAG

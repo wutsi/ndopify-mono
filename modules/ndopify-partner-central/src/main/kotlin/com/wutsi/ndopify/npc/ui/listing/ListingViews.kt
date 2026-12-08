@@ -60,7 +60,7 @@ object ListingViews {
 
     private const val OTHER_AGENT = "Client d'un autre agent"
 
-    /** The sent matches with a card in *Propositions et visites*: a refused one is only counted. */
+    /** The sent matches with a card in *Suivi des correspondances*: a refused one is only counted. */
     val PROPOSAL_ROWS: Set<MatchStatus> = setOf(MatchStatus.ACCEPTED, MatchStatus.PROPOSED)
 
     private const val TITLE_PREFIX = "Annonce · "
@@ -426,7 +426,7 @@ object ListingViews {
     }
 
     /**
-     * A published listing's clients: its *Propositions et visites*, one card per client who didn't refuse it, the
+     * A published listing's clients: its *Suivi des correspondances*, one card per client who didn't refuse it, the
      * visit they asked for inside that card, grouped by what the agent does next. [matches] are its sent matches,
      * [mandates] the agent's own among the matches' (`NdMandateClient.searchByIds`), and [customers] theirs: a match of
      * any other mandate is another agent's, whose client is never named nor linked. A client whose name can't be had is
