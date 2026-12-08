@@ -38,7 +38,7 @@
     <main id="main" class="page">
         <p class="visually-hidden" aria-live="polite" data-live></p>
         <div class="column" th:classappend="${view.step == 'sign'} ? 'column--wide'" data-column>
-            <div class="page-intro" th:classappend="${view.step == 'done'} ? 'page-intro--center'" data-page-intro>
+            <div class="page-intro" th:classappend="${view.step == 'done' or view.step == 'signed-out'} ? 'page-intro--center'" data-page-intro>
                 <h1>Signature de votre contrat</h1>
             </div>
 
@@ -284,6 +284,15 @@
                     <strong class="nowrap" th:text="${view.contractNumber}">MNDT-2026-000042</strong>
                     <th:block th:if="${view.signedAt != null}">le <span th:text="${view.signedAt}">18 octobre 2026 à 14 h 32</span></th:block>.</p>
                 <p>Vous n'avez rien d'autre à faire.</p>
+            </section>
+
+            <!-- The accepted signature cleared the session: the terminal page carries nothing of the contract. -->
+            <section class="confirmation stack" th:if="${view.step == 'signed-out'}" aria-labelledby="signed-out-title" data-step="signed-out">
+                <span class="confirmation__mark" aria-hidden="true">
+                    <svg class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <h2 id="signed-out-title">Votre signature est enregistrée.</h2>
+                <p>Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page.</p>
             </section>
         </div>
     </main>

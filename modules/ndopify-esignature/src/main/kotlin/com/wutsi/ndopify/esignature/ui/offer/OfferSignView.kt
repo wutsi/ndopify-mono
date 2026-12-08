@@ -5,7 +5,8 @@ package com.wutsi.ndopify.esignature.ui.offer
  * terms and documents are carried by the steps that show or prove the frozen offer: the buyer's `sign`, `refuse`,
  * `signed`, `buyer-approved` and `buyer-refused-owner`, and the owner's `owner-review`, `owner-approve-confirm`,
  * `owner-refuse-form`, `owner-approved` and `owner-refused`. The sign-in steps, `not-yours` and the closed states
- * (`refused`, `withdrawn`, `expired`, `owner-expired`, `buyer-closed`, `owner-closed`) carry nothing of it. [owner]
+ * (`refused`, `withdrawn`, `expired`, `owner-expired`, `buyer-closed`, `owner-closed`) carry nothing of it, and
+ * `signed-out` carries only the outcome and the side. [owner]
  * says which side is reading, so the page words its errors and flashes for that side. Never a contact detail nor the
  * identity of the other party.
  */
@@ -49,6 +50,8 @@ data class OfferSignView(
     val relayedBy: String? = null,
     val maskedEmail: String? = null,
     val codeExpiresAt: String? = null,
+    /** The completed answer's outcome on `signed-out`; null on every other step. */
+    val outcome: String? = null,
 ) {
     companion object {
         const val STEP_INTRO = "intro"
@@ -83,6 +86,9 @@ data class OfferSignView(
 
         /** `?step=done`: the page after an answer, which shows the offer's actual state. */
         const val STEP_DONE = "done"
+
+        /** After a completed answer cleared the session: only the outcome and the side are carried. */
+        const val STEP_SIGNED_OUT = "signed-out"
     }
 }
 

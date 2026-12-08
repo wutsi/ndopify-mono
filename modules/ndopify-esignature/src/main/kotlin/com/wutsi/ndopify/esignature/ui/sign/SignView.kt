@@ -2,7 +2,7 @@ package com.wutsi.ndopify.esignature.ui.sign
 
 /**
  * What `sign.html` shows (model attribute `view`), dates already in the tenant's format. Only the `sign` step carries
- * the contract's content; `blocked` / `done` never do, and `not-yours` carries nothing of the contract.
+ * the contract's content; `blocked` / `done` never do, and `signed-out` / `not-yours` carry nothing of the contract.
  */
 data class SignView(
     val step: String,
@@ -29,6 +29,7 @@ data class SignView(
         const val STEP_CODE = "code"
         const val STEP_SIGN = "sign"
         const val STEP_DONE = "done"
+        const val STEP_SIGNED_OUT = "signed-out"
         const val STEP_BLOCKED = "blocked"
 
         const val BLOCKED_EXPIRED = "expired"

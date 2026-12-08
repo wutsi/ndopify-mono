@@ -18,6 +18,7 @@ import com.wutsi.ndopify.esignature.client.ndopify.NdListingClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOfferClient
 import com.wutsi.ndopify.esignature.client.ndopify.NdOtpClient
+import com.wutsi.ndopify.esignature.config.NoStoreFilter
 import com.wutsi.ndopify.esignature.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_APPROVED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.BUYER_CLOSED
@@ -36,6 +37,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
 import com.wutsi.ndopify.esignature.ui.signin.SignInSteps
+import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.offer.dto.Offer
 import com.wutsi.ndopify.offer.dto.OfferRefusalReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
@@ -62,12 +64,15 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.ResourceAccessException
 import org.springframework.web.servlet.view.InternalResourceViewResolver
 import java.time.Clock
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -98,6 +103,7 @@ class OfferSignControllerTest {
         )
         mvc = MockMvcBuilders.standaloneSetup(controller)
             .setViewResolvers(InternalResourceViewResolver("/templates/", ".html"))
+            .addFilters<StandaloneMockMvcBuilder>(NoStoreFilter())
             .build()
         session = MockHttpSession()
         doReturn(LISTING).whenever(listingClient).get(LISTING.id)
@@ -236,6 +242,7 @@ class OfferSignControllerTest {
             answer("sign")
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
                 .header("X-Forwarded-For", "1.2.3.4")
+                .session(session)
                 .with { it.apply { remoteAddr = "41.202.1.2" } },
         ).andReturn()
 
@@ -243,7 +250,13 @@ class OfferSignControllerTest {
         verify(offerClient).sign(eq(LINK_ID), request.capture())
         assertEquals(SignOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0"), request.firstValue)
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
-        assertEquals("signed", result.flashMap["outcome"])
+        verify(accessTokenService).remove()
+        assertTrue(session.isInvalid)
+        val notice = result.request.getSession(false)!!
+            .getAttribute(SignedOutNotice.SESSION_ATTRIBUTE) as SignedOutNotice
+        assertEquals("offer:$LINK_ID", notice.linkKey)
+        assertEquals(SignedOutNotice.SIGNED, notice.outcome)
+        assertEquals(false, notice.owner)
     }
 
     @Test
@@ -255,6 +268,52 @@ class OfferSignControllerTest {
 
         assertEquals(OfferSignView.STEP_SIGNED, view.step)
         assertEquals(SIGNED.signatures[0].signatureHash, view.signature?.hash)
+    }
+
+    @Test
+    fun `a signed-out done renders the approved answer, not the offer`() {
+        val fresh = MockHttpSession()
+        fresh.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice("offer:$LINK_ID", SignedOutNotice.APPROVED, owner = true, NOW.toEpochMilli() + 300_000),
+        )
+
+        val result = mvc.perform(get(path).param("step", "done").session(fresh)).andReturn()
+
+        assertEquals("no-store", result.response.getHeader("Cache-Control"))
+        val view = view(result)
+        assertEquals(OfferSignView.STEP_SIGNED_OUT, view.step)
+        assertEquals(SignedOutNotice.APPROVED, view.outcome)
+        assertTrue(view.owner)
+        assertNull(fresh.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+        verify(offerClient, never()).getByLink(any())
+        verify(listingClient, never()).get(any())
+    }
+
+    @Test
+    fun `another link's signed-out notice shows the intro`() {
+        session.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice("offer:other", SignedOutNotice.APPROVED, owner = true, NOW.toEpochMilli() + 300_000),
+        )
+
+        val result = mvc.perform(get(path).param("step", "done").session(session)).andReturn()
+
+        assertEquals(OfferSignView.STEP_INTRO, view(result).step)
+        assertNotNull(session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
+    }
+
+    @Test
+    fun `an expired signed-out notice shows the intro`() {
+        session.setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice("offer:$LINK_ID", SignedOutNotice.APPROVED, owner = true, NOW.toEpochMilli() - 1),
+        )
+
+        val result = mvc.perform(get(path).param("step", "done").session(session)).andReturn()
+
+        assertEquals(OfferSignView.STEP_INTRO, view(result).step)
+        assertNull(session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE))
     }
 
     @Test
@@ -279,6 +338,7 @@ class OfferSignControllerTest {
             refusal()
                 .param("comment", "  Trop cher  ")
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .session(session)
                 .with { it.apply { remoteAddr = "41.202.1.2" } },
         ).andReturn()
 
@@ -286,7 +346,13 @@ class OfferSignControllerTest {
         verify(offerClient).refuse(eq(LINK_ID), request.capture())
         assertEquals(RefuseOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0", "Trop cher"), request.firstValue)
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
-        assertEquals("refused", result.flashMap["outcome"])
+        verify(accessTokenService).remove()
+        assertTrue(session.isInvalid)
+        val notice = result.request.getSession(false)!!
+            .getAttribute(SignedOutNotice.SESSION_ATTRIBUTE) as SignedOutNotice
+        assertEquals("offer:$LINK_ID", notice.linkKey)
+        assertEquals(SignedOutNotice.REFUSED, notice.outcome)
+        assertEquals(false, notice.owner)
     }
 
     @Test
@@ -368,10 +434,12 @@ class OfferSignControllerTest {
         listOf(ErrorCode.OFFER_NOT_AWAITING_BUYER, ErrorCode.OFFER_EXPIRED).forEach { code ->
             doThrow(error(HttpStatus.CONFLICT, code)).whenever(offerClient).sign(any(), any())
 
-            val result = mvc.perform(answer("sign")).andReturn()
+            val result = mvc.perform(answer("sign").session(session)).andReturn()
 
             assertEquals("redirect:$path?step=done", result.modelAndView?.viewName, code)
             assertNull(result.flashMap["outcome"], code)
+            verify(accessTokenService, never()).remove()
+            assertFalse(session.isInvalid)
         }
 
         givenOffer(SIGNED)
@@ -429,9 +497,11 @@ class OfferSignControllerTest {
 
     @Test
     fun `answers need a token`() {
-        assertEquals("redirect:$path", mvc.perform(answer("sign")).andReturn().modelAndView?.viewName)
-        assertEquals("redirect:$path", mvc.perform(refusal()).andReturn().modelAndView?.viewName)
+        assertEquals("redirect:$path", mvc.perform(answer("sign").session(session)).andReturn().modelAndView?.viewName)
+        assertEquals("redirect:$path", mvc.perform(refusal().session(session)).andReturn().modelAndView?.viewName)
         verify(offerClient, never()).getByLink(any())
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
     }
 
     @Test
@@ -439,10 +509,12 @@ class OfferSignControllerTest {
         signIn()
         doThrow(error(HttpStatus.FORBIDDEN, ErrorCode.OFFER_ACCESS_DENIED)).whenever(offerClient).getByLink(LINK_ID)
 
-        assertEquals(OfferSignView.STEP_NOT_YOURS, view(mvc.perform(answer("sign")).andReturn()).step)
-        assertEquals(OfferSignView.STEP_NOT_YOURS, view(mvc.perform(refusal()).andReturn()).step)
+        assertEquals(OfferSignView.STEP_NOT_YOURS, view(mvc.perform(answer("sign").session(session)).andReturn()).step)
+        assertEquals(OfferSignView.STEP_NOT_YOURS, view(mvc.perform(refusal().session(session)).andReturn()).step)
         verify(offerClient, never()).sign(any(), any())
         verify(offerClient, never()).refuse(any(), any())
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
     }
 
     @Test
@@ -495,6 +567,7 @@ class OfferSignControllerTest {
         val result = mvc.perform(
             approve()
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .session(session)
                 .with { it.apply { remoteAddr = "41.202.1.2" } },
         ).andReturn()
 
@@ -502,7 +575,13 @@ class OfferSignControllerTest {
         verify(offerClient).approve(eq(LINK_ID), request.capture())
         assertEquals(SignOfferRequest(CONTENT_HASH, "41.202.1.2", "Mozilla/5.0"), request.firstValue)
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
-        assertEquals("approved", result.flashMap["outcome"])
+        verify(accessTokenService).remove()
+        assertTrue(session.isInvalid)
+        val notice = result.request.getSession(false)!!
+            .getAttribute(SignedOutNotice.SESSION_ATTRIBUTE) as SignedOutNotice
+        assertEquals("offer:$LINK_ID", notice.linkKey)
+        assertEquals(SignedOutNotice.APPROVED, notice.outcome)
+        assertEquals(true, notice.owner)
 
         givenOffer(OWNER_APPROVED)
         val page = mvc.perform(get(path).param("step", "done")).andReturn()
@@ -532,6 +611,7 @@ class OfferSignControllerTest {
                 .param("reason", "PRICE")
                 .param("comment", "  Prix trop bas  ")
                 .header(HttpHeaders.USER_AGENT, "Mozilla/5.0")
+                .session(session)
                 .with { it.apply { remoteAddr = "41.202.1.2" } },
         ).andReturn()
 
@@ -542,7 +622,13 @@ class OfferSignControllerTest {
             request.firstValue,
         )
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
-        assertEquals("refused", result.flashMap["outcome"])
+        verify(accessTokenService).remove()
+        assertTrue(session.isInvalid)
+        val notice = result.request.getSession(false)!!
+            .getAttribute(SignedOutNotice.SESSION_ATTRIBUTE) as SignedOutNotice
+        assertEquals("offer:$LINK_ID", notice.linkKey)
+        assertEquals(SignedOutNotice.REFUSED, notice.outcome)
+        assertEquals(true, notice.owner)
 
         givenOffer(OWNER_REFUSED)
         assertEquals(OfferSignView.STEP_OWNER_REFUSED, view(mvc.perform(get(path)).andReturn()).step)
@@ -573,10 +659,12 @@ class OfferSignControllerTest {
         signIn()
         doThrow(error(HttpStatus.FORBIDDEN, ErrorCode.OFFER_ACCESS_DENIED)).whenever(offerClient).getByLink(LINK_ID)
 
-        val result = mvc.perform(get(path)).andReturn()
+        val result = mvc.perform(get(path).session(session)).andReturn()
 
         assertEquals(OfferSignView(step = OfferSignView.STEP_NOT_YOURS), view(result))
         verify(listingClient, never()).get(any())
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
     }
 
     @Test
@@ -685,13 +773,15 @@ class OfferSignControllerTest {
         signIn()
         givenOffer(WITH_OWNER.copy(ownerDeadline = java.util.Date.from(java.time.Instant.parse("2026-12-10T08:13:00Z"))))
 
-        val approveResult = mvc.perform(approve()).andReturn()
+        val approveResult = mvc.perform(approve().session(session)).andReturn()
         assertEquals("redirect:$path?step=done", approveResult.modelAndView?.viewName)
         verify(offerClient, never()).approve(any(), any())
 
-        val refuseResult = mvc.perform(ownerRefusal().param("reason", "PRICE")).andReturn()
+        val refuseResult = mvc.perform(ownerRefusal().param("reason", "PRICE").session(session)).andReturn()
         assertEquals("redirect:$path?step=done", refuseResult.modelAndView?.viewName)
         verify(offerClient, never()).refuseByOwner(any(), any())
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
     }
 
     @Test
@@ -700,10 +790,12 @@ class OfferSignControllerTest {
         givenOffer(WITH_OWNER)
         doThrow(error(HttpStatus.CONFLICT, ErrorCode.OFFER_NOT_WITH_OWNER)).whenever(offerClient).approve(any(), any())
 
-        val result = mvc.perform(approve()).andReturn()
+        val result = mvc.perform(approve().session(session)).andReturn()
 
         assertEquals("redirect:$path?step=done", result.modelAndView?.viewName)
         assertNull(result.flashMap["outcome"])
+        verify(accessTokenService, never()).remove()
+        assertFalse(session.isInvalid)
 
         givenOffer(OWNER_APPROVED)
         assertEquals(OfferSignView.STEP_OWNER_APPROVED, view(mvc.perform(get(path).param("step", "done")).andReturn()).step)

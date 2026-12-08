@@ -22,9 +22,9 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNATURE_HASH
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.SIGNED
 import com.wutsi.ndopify.esignature.ui.offer.OfferFixtures.WITH_OWNER
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
+import com.wutsi.ndopify.esignature.ui.signin.SignedOutNotice
 import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
-import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.web.core.service.TenantContext
 import com.wutsi.ndopify.web.core.service.TenantFormatter
 import org.jsoup.Jsoup
@@ -285,9 +285,9 @@ class OfferSignTemplateTest {
 
     @Test
     fun `signed shows the QR code, then what was signed`() {
-        val page = render(views.build(SIGNED, LISTING, LOCATIONS, null), "outcome" to "signed")
+        val page = render(views.build(SIGNED, LISTING, LOCATIONS, null))
 
-        assertEquals("Offre signée.", page.selectFirst("[data-flash=signed]")?.text())
+        assertNull(page.selectFirst("[data-flash]"))
         assertEquals("Votre signature est enregistrée", page.selectFirst("h1.alert__title")?.text())
         val qr = page.selectFirst("[data-signature-proof] .signature-qr__code img")
         assertEquals(SIGNED.signatures[0].qrCodeUrl, qr?.attr("src"))
@@ -317,14 +317,6 @@ class OfferSignTemplateTest {
         }
         val notYours = render(views.notYours())
         assertEquals("Se déconnecter", notYours.selectFirst("form[method=post][action=$action/logout] button")?.text())
-    }
-
-    @Test
-    fun `the refused flash`() {
-        val view = views.build(OFFER.copy(status = OfferStatus.BUYER_REFUSED), LISTING, LOCATIONS, null)
-
-        assertEquals("Offre refusée.", render(view, "outcome" to "refused").selectFirst("[data-flash=refused]")?.text())
-        assertNull(render(view).selectFirst("[data-flash=refused]"))
     }
 
     @Test
@@ -505,9 +497,9 @@ class OfferSignTemplateTest {
 
     @Test
     fun `the owner's approval shows the QR proof then the frozen sheet`() {
-        val page = render(views.build(OWNER_APPROVED, LISTING, LOCATIONS, null), "outcome" to "approved")
+        val page = render(views.build(OWNER_APPROVED, LISTING, LOCATIONS, null))
 
-        assertEquals("Offre approuvée.", page.selectFirst("[data-flash=approved]")?.text())
+        assertNull(page.selectFirst("[data-flash]"))
         assertEquals("Vous avez approuvé cette offre", page.selectFirst("h1.alert__title")?.text())
         assertTrue(text(page).contains("les deux mandats sont sous offre"))
         val qr = page.selectFirst("[data-owner-proof] .signature-qr__code img")
@@ -522,9 +514,9 @@ class OfferSignTemplateTest {
 
     @Test
     fun `the owner's own refusal and the relayed one`() {
-        val own = render(views.build(OWNER_REFUSED, LISTING, LOCATIONS, null), "outcome" to "refused")
+        val own = render(views.build(OWNER_REFUSED, LISTING, LOCATIONS, null))
 
-        assertEquals("Offre refusée.", own.selectFirst("[data-flash=refused]")?.text())
+        assertNull(own.selectFirst("[data-flash]"))
         assertEquals("Vous avez refusé cette offre", own.selectFirst("h1.alert__title")?.text())
         assertTrue(text(own).contains("Votre refus est enregistré : l'agent de l'acheteur en est prévenu."))
         assertNotNull(own.selectFirst("[data-offer-sheet]"))
@@ -618,5 +610,73 @@ class OfferSignTemplateTest {
         assertEquals("Offre n° OFF-2026-000042 à signer — Ndopify", sign().title())
         assertEquals("Offre signée — Ndopify", render(views.build(SIGNED, LISTING, LOCATIONS, null)).title())
         assertEquals("Votre offre à signer — Ndopify", render(views.intro()).title())
+    }
+
+    @Test
+    fun `signed out after signing shows only the confirmation`() {
+        val page = render(views.signedOut(SignedOutNotice.SIGNED, owner = false))
+
+        assertEquals("Votre signature est enregistrée.", page.selectFirst("#signed-out-title")?.text())
+        assertTrue(text(page).contains("Votre agent en est prévenu et vous tient informé de la suite."))
+        assertTrue(text(page).contains("Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page."))
+        assertEquals("Offre enregistrée — Ndopify", page.title())
+        assertFalse(page.html().contains("OFF-2026"))
+        assertNull(page.selectFirst("[data-offer-header]"))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("form"))
+        assertNull(page.selectFirst("[role=status]"))
+        assertNull(page.selectFirst("[data-flash]"))
+        assertFalse(page.selectFirst(".confirmation__mark")!!.hasClass("confirmation__mark--refused"))
+    }
+
+    @Test
+    fun `signed out after approving shows only the confirmation`() {
+        val page = render(views.signedOut(SignedOutNotice.APPROVED, owner = true))
+
+        assertEquals("Vous avez approuvé cette offre.", page.selectFirst("#signed-out-title")?.text())
+        assertTrue(text(page).contains("Votre décision est enregistrée : les deux mandats sont sous offre."))
+        assertTrue(text(page).contains("Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page."))
+        assertEquals("Offre enregistrée — Ndopify", page.title())
+        assertFalse(page.html().contains("OFF-2026"))
+        assertNull(page.selectFirst("[data-offer-header]"))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("form"))
+        assertNull(page.selectFirst("[role=status]"))
+        assertNull(page.selectFirst("[data-flash]"))
+        assertFalse(page.selectFirst(".confirmation__mark")!!.hasClass("confirmation__mark--refused"))
+    }
+
+    @Test
+    fun `signed out after the buyer refused shows only the confirmation`() {
+        val page = render(views.signedOut(SignedOutNotice.REFUSED, owner = false))
+
+        assertEquals("Vous avez refusé cette offre.", page.selectFirst("#signed-out-title")?.text())
+        assertTrue(text(page).contains("Votre agent en est prévenu et peut vous proposer une nouvelle offre."))
+        assertTrue(text(page).contains("Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page."))
+        assertEquals("Offre enregistrée — Ndopify", page.title())
+        assertFalse(page.html().contains("OFF-2026"))
+        assertNull(page.selectFirst("[data-offer-header]"))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("form"))
+        assertNull(page.selectFirst("[role=status]"))
+        assertNull(page.selectFirst("[data-flash]"))
+        assertTrue(page.selectFirst(".confirmation__mark")!!.hasClass("confirmation__mark--refused"))
+    }
+
+    @Test
+    fun `signed out after the owner refused shows only the confirmation`() {
+        val page = render(views.signedOut(SignedOutNotice.REFUSED, owner = true))
+
+        assertEquals("Vous avez refusé cette offre.", page.selectFirst("#signed-out-title")?.text())
+        assertTrue(text(page).contains("Votre refus est enregistré : l'agent de l'acheteur en est prévenu."))
+        assertTrue(text(page).contains("Vous avez été déconnecté par sécurité. Vous pouvez fermer cette page."))
+        assertEquals("Offre enregistrée — Ndopify", page.title())
+        assertFalse(page.html().contains("OFF-2026"))
+        assertNull(page.selectFirst("[data-offer-header]"))
+        assertNull(page.selectFirst("[data-offer-sheet]"))
+        assertNull(page.selectFirst("form"))
+        assertNull(page.selectFirst("[role=status]"))
+        assertNull(page.selectFirst("[data-flash]"))
+        assertTrue(page.selectFirst(".confirmation__mark")!!.hasClass("confirmation__mark--refused"))
     }
 }

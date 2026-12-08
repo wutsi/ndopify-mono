@@ -18,6 +18,7 @@ import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_REFUSE
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_REFUSED
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_SIGN
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_SIGNED
+import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_SIGNED_OUT
 import com.wutsi.ndopify.esignature.ui.offer.OfferSignView.Companion.STEP_WITHDRAWN
 import com.wutsi.ndopify.esignature.ui.sign.SignViews
 import com.wutsi.ndopify.esignature.ui.signin.PendingSignIn
@@ -77,6 +78,10 @@ class OfferSignViews(
 
     /** Signed in, but neither the offer's buyer nor its owner: no offer data. */
     fun notYours(): OfferSignView = OfferSignView(step = STEP_NOT_YOURS)
+
+    /** Signed out after a completed answer: only the outcome and the side, nothing of the offer. */
+    fun signedOut(outcome: String, owner: Boolean): OfferSignView =
+        OfferSignView(step = STEP_SIGNED_OUT, outcome = outcome, owner = owner)
 
     /**
      * The offer as the link's caller reads it. [listing] is the property's, null when it can't be read;

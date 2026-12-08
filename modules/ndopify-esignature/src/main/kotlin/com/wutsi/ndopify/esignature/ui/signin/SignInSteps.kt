@@ -153,6 +153,35 @@ class SignInSteps(
         session.invalidate()
     }
 
+    /**
+     * Ends the completed answer's session (cookie, invalidation) and records its [SignedOutNotice] in the new one,
+     * for the terminal page to render once. A settled or refused answer never calls it: only a completed one does.
+     */
+    fun complete(
+        request: HttpServletRequest,
+        session: HttpSession,
+        linkKey: String,
+        outcome: String,
+        owner: Boolean = false,
+    ) {
+        logout(session)
+        request.getSession(true).setAttribute(
+            SignedOutNotice.SESSION_ATTRIBUTE,
+            SignedOutNotice(linkKey, outcome, owner, clock.millis() + SignedOutNotice.TTL.toMillis()),
+        )
+    }
+
+    /**
+     * Returns this link's notice, removing it: the terminal page renders it once. Null when absent, another
+     * link's (which is left in place), or expired (which is removed).
+     */
+    fun notice(session: HttpSession, linkKey: String): SignedOutNotice? {
+        val notice = session.getAttribute(SignedOutNotice.SESSION_ATTRIBUTE) as? SignedOutNotice ?: return null
+        if (notice.linkKey != linkKey) return null
+        session.removeAttribute(SignedOutNotice.SESSION_ATTRIBUTE)
+        return notice.takeIf { it.expiresAt > clock.millis() }
+    }
+
     private fun codeMessage(ex: HttpClientErrorException, emailUnknown: String): String {
         val error = ServerErrors.of(ex)
         return when (error?.code) {
