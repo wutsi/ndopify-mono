@@ -15,8 +15,9 @@
   A page is replaced by an image or a PDF of one page (a multi-page, protected or unreadable PDF comes back as the
   field's error): an image is sent straight to the storage, a PDF posts this form, ndopify-server rendering its page.
   Then *Renommer* (the title and the version the page was loaded with; a blank or over-100 title is a field error,
-  [conflict] is ndopify-server's 409 MANDATE_DOCUMENT_VERSION_CONFLICT with the current title) and *Supprimer le
-  document* (a confirmation; without JS a link to ?delete=1 opens it on this same page, [deleting]).
+  [conflict] is ndopify-server's 409 MANDATE_DOCUMENT_VERSION_CONFLICT with the current title). *Supprimer le
+  document* is the page's last section, the danger zone, under its kept heading (a confirmation; without JS a link
+  to ?delete=1 opens it on this same page, [deleting]).
   "document" is the DocumentView, "mandate" the MandateView (number and back link). "replaceErrors" holds the
   replacement error of a page, by page id, and "outcomeText" / "outcomeStyle" the last action's outcome.
   A CLOSED / CANCELLED mandate shows the document read-only: its fields, instructions and notice stay readable, its
@@ -156,7 +157,7 @@
                     </ol>
                 </section>
 
-                <!-- Renommer and Supprimer: rare, under the pages. Absent on a closed or cancelled mandate. -->
+                <!-- Renommer: rare, under the pages. Absent on a closed or cancelled mandate. -->
                 <div class="doc-manage" th:if="${d.writable}" data-document-manage>
                     <details class="edit-group" th:attr="open=${conflict or renameErrors['title'] != null ? 'open' : null}"
                              data-rename>
@@ -196,33 +197,35 @@
                             </form>
                         </div>
                     </details>
+                </div>
 
-                    <div class="doc-manage__box">
+                <!-- The deletion is final: the page's last section, away from Renommer (danger zone). -->
+                <section class="home-section mandate-close" aria-labelledby="delete-title"
+                         th:if="${d.writable}" data-document-delete-section>
+                    <h2 class="mandate-panel__title" id="delete-title" tabindex="-1">Supprimer le document</h2>
+                    <p data-delete-lead th:unless="${deleting}">Le document et ses pages seront supprimés définitivement.</p>
+                    <div class="mandate-panel__actions mandate-close__buttons" th:unless="${deleting}">
                         <a class="btn btn--danger"
-                           th:href="@{/mandates/{id}/documents/{documentId}(id=${d.mandateId},documentId=${d.id},delete=1)}"
-                           th:attr="aria-expanded=${deleting},aria-controls=delete-confirm" data-delete-open>Supprimer le
-                            document</a>
-                        <!-- Without JS: ?delete=1 renders this page with the panel open. -->
-                        <div id="delete-confirm" class="alert alert--warning" th:hidden="${!deleting}" data-delete-confirm>
-                            <svg th:replace="~{fragments/icon :: warning}"></svg>
-                            <div>
-                                <p class="alert__title" tabindex="-1">Supprimer ce document&nbsp;?</p>
-                                <p><span th:text="${#lists.size(d.pages) > 1 ? 'Ses ' + #lists.size(d.pages) + ' pages seront supprimées' : 'Sa page sera supprimée'}">Ses
-                                    2 pages seront supprimées</span> définitivement.</p>
-                                <form method="post"
-                                      th:action="@{/mandates/{id}/documents/{documentId}/delete(id=${d.mandateId},documentId=${d.id})}"
-                                      data-delete-form>
-                                    <div class="assignment__actions">
-                                        <button type="submit" class="btn btn--danger">Supprimer</button>
-                                        <a class="btn btn--outline"
-                                           th:href="@{/mandates/{id}/documents/{documentId}(id=${d.mandateId},documentId=${d.id})}"
-                                           data-delete-cancel>Annuler</a>
-                                    </div>
-                                </form>
+                           th:href="@{|/mandates/${d.mandateId}/documents/${d.id}?delete=1#delete-title|}"
+                           th:attr="aria-expanded=${deleting},aria-controls=delete-confirm" data-delete-open>Supprimer le document</a>
+                    </div>
+                    <!-- Without JS: ?delete=1 renders this page with the panel open. -->
+                    <form id="delete-confirm" class="alert alert--warning" method="post"
+                          th:action="@{/mandates/{id}/documents/{documentId}/delete(id=${d.mandateId},documentId=${d.id})}"
+                          th:hidden="${!deleting}" aria-labelledby="delete-title"
+                          data-delete-confirm data-delete-form>
+                        <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <div>
+                            <p><span th:text="${#lists.size(d.pages) > 1 ? 'Ses ' + #lists.size(d.pages) + ' pages seront supprimées' : 'Sa page sera supprimée'}">Ses 2 pages seront supprimées</span> définitivement.</p>
+                            <div class="form__actions">
+                                <a class="btn btn--outline"
+                                   th:href="@{/mandates/{id}/documents/{documentId}(id=${d.mandateId},documentId=${d.id})}"
+                                   data-delete-cancel>Annuler</a>
+                                <button type="submit" class="btn btn--danger">Supprimer</button>
                             </div>
                         </div>
-                    </div>
-                </div>
+                    </form>
+                </section>
             </div>
         </div>
     </main>

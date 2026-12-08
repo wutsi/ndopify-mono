@@ -502,12 +502,16 @@
         var cancel = $("[data-delete-cancel]", documentRoot);
         if (!open || !confirm) return;
 
+        var buttons = open.closest(".mandate-close__buttons");
+        var lead = $("[data-delete-lead]", documentRoot);
+
         function show(visible) {
             confirm.hidden = !visible;
-            open.hidden = visible;
+            if (buttons) buttons.hidden = visible;
+            if (lead) lead.hidden = visible;
             open.setAttribute("aria-expanded", visible ? "true" : "false");
             if (visible) {
-                var heading = $(".alert__title", confirm);
+                var heading = $("#delete-title", documentRoot);
                 if (heading) heading.focus();
             }
         }

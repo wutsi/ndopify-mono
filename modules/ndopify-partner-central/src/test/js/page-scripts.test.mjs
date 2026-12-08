@@ -518,6 +518,7 @@ test("mandate documents, document page: the delete confirmation opens in place",
     assert.equal(confirm.hidden, true);
     open.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     assert.equal(confirm.hidden, false);
+    assert.equal(page.document.activeElement.id, "delete-title");
     assert.equal(open.getAttribute("aria-expanded"), "true");
     page.document.querySelector("[data-delete-cancel]")
         .dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
