@@ -325,26 +325,22 @@
                 <div class="page-intro">
                     <h1>Approuver cette offre</h1>
                 </div>
-                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="owner-approve-title"
+                <form class="form offer-ending__form alert alert--warning" method="post" novalidate aria-labelledby="owner-approve-title"
                       th:action="@{/offers/{id}/approve(id=${linkId})}" data-offer-owner-approve-form>
-                    <h2 class="mandate-panel__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
-                    <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
-                        n'acceptera plus d'offres.</p>
-                    <p>L'agent de l'acheteur en sera prévenu.</p>
-                    <div class="alert alert--warning">
-                        <th:block th:replace="~{::warning-icon}"></th:block>
-                        <div>
-                            <p class="alert__title">Décision définitive</p>
-                            <p>Une fois approuvée, l'offre ne pourra plus être refusée.</p>
+                    <th:block th:replace="~{::warning-icon}"></th:block>
+                    <div>
+                        <h2 class="alert__title" id="owner-approve-title">Approuver cette offre&nbsp;?</h2>
+                        <p>L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais
+                            n'acceptera plus d'offres&nbsp;; l'agent de l'acheteur en sera prévenu. Une fois approuvée,
+                            l'offre ne pourra plus être refusée.</p>
+                        <!-- The consent was gated on the review; the confirmation still carries it, and the controller refuses without it. -->
+                        <input type="hidden" name="consent" value="yes">
+                        <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                        <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                            <button class="btn btn--primary" type="submit" data-submit>Approuver l'offre</button>
                         </div>
-                    </div>
-                    <!-- The consent was gated on the review; the confirmation still carries it, and the controller refuses without it. -->
-                    <input type="hidden" name="consent" value="yes">
-                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
-                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
-                        <button class="btn btn--primary" type="submit" data-submit>Approuver l'offre</button>
                     </div>
                 </form>
             </th:block>
@@ -407,33 +403,29 @@
                 <div class="page-intro">
                     <h1>Refuser cette offre</h1>
                 </div>
-                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="buyer-refuse-title"
+                <form class="form offer-ending__form alert alert--warning" method="post" novalidate aria-labelledby="buyer-refuse-title"
                       th:action="@{/offers/{id}/refuse(id=${linkId})}" data-offer-refuse-form>
-                    <h2 class="mandate-panel__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>Votre agent en sera prévenu.</p>
-                    <div class="alert alert--warning">
-                        <th:block th:replace="~{::warning-icon}"></th:block>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
+                    <th:block th:replace="~{::warning-icon}"></th:block>
+                    <div>
+                        <h2 class="alert__title" id="buyer-refuse-title">Refuser cette offre&nbsp;?</h2>
+                        <p>Votre agent en sera prévenu. L'offre s'arrêtera là.</p>
+                        <input type="hidden" name="consent" value="yes">
+                        <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                        <div class="field">
+                            <label class="field__label" for="buyerRefuseComment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="buyerRefuseComment" name="comment" rows="3"
+                                      maxlength="500" th:text="${comment}"
+                                      th:attr="aria-describedby=${commentError != null} ? 'buyerRefuseComment-error buyerRefuseComment-counter' : 'buyerRefuseComment-counter'"
+                                      th:aria-invalid="${commentError != null} ? 'true' : null"></textarea>
+                            <p class="field__error" id="buyerRefuseComment-error" th:if="${commentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${commentError}"></span></p>
+                            <p class="field__counter" id="buyerRefuseComment-counter" th:text="|${comment == null ? 0 : #strings.length(comment)} / 500|" data-counter>0 / 500</p>
                         </div>
-                    </div>
-                    <input type="hidden" name="consent" value="yes">
-                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
-                    <div class="field">
-                        <label class="field__label" for="buyerRefuseComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="buyerRefuseComment" name="comment" rows="3"
-                                  maxlength="500" th:text="${comment}"
-                                  th:attr="aria-describedby=${commentError != null} ? 'buyerRefuseComment-error buyerRefuseComment-counter' : 'buyerRefuseComment-counter'"
-                                  th:aria-invalid="${commentError != null} ? 'true' : null"></textarea>
-                        <p class="field__error" id="buyerRefuseComment-error" th:if="${commentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${commentError}"></span></p>
-                        <p class="field__counter" id="buyerRefuseComment-counter" th:text="|${comment == null ? 0 : #strings.length(comment)} / 500|" data-counter>0 / 500</p>
-                    </div>
-                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
-                        <button class="btn btn--danger" type="submit" data-submit>Refuser l'offre</button>
+                        <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                            <button class="btn btn--danger" type="submit" data-submit>Refuser l'offre</button>
+                        </div>
                     </div>
                 </form>
             </th:block>
@@ -443,53 +435,49 @@
                 <div class="page-intro">
                     <h1>Refuser cette offre</h1>
                 </div>
-                <form class="form offer-ending__form" method="post" novalidate aria-labelledby="owner-refuse-title"
+                <form class="form offer-ending__form alert alert--warning" method="post" novalidate aria-labelledby="owner-refuse-title"
                       th:action="@{/offers/{id}/refuse(id=${linkId})}" data-offer-owner-refuse-form data-offer-refuse-form>
-                    <h2 class="mandate-panel__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
-                    <p>L'agent de l'acheteur en sera prévenu.</p>
-                    <div class="alert alert--warning">
-                        <th:block th:replace="~{::warning-icon}"></th:block>
-                        <div>
-                            <p class="alert__title">Sans retour possible</p>
-                            <p>L'offre s'arrêtera là.</p>
+                    <th:block th:replace="~{::warning-icon}"></th:block>
+                    <div>
+                        <h2 class="alert__title" id="owner-refuse-title">Refuser cette offre&nbsp;?</h2>
+                        <p>L'agent de l'acheteur en sera prévenu. L'offre s'arrêtera là.</p>
+                        <div class="alert alert--error" role="alert" tabindex="-1" th:if="${reasonError != null}" data-reason-summary>
+                            <th:block th:replace="~{::error-icon}"></th:block>
+                            <div>
+                                <p class="alert__title">Offre non refusée</p>
+                                <ul>
+                                    <li><a href="#ownerRefuseReason">Choisissez une raison de refus</a></li>
+                                    <li th:text="${reasonError}">Choisissez une raison de refus.</li>
+                                </ul>
+                            </div>
                         </div>
-                    </div>
-                    <div class="alert alert--error" role="alert" tabindex="-1" th:if="${reasonError != null}" data-reason-summary>
-                        <th:block th:replace="~{::error-icon}"></th:block>
-                        <div>
-                            <p class="alert__title">Offre non refusée</p>
-                            <ul>
-                                <li><a href="#ownerRefuseReason">Choisissez une raison de refus</a></li>
-                                <li th:text="${reasonError}">Choisissez une raison de refus.</li>
-                            </ul>
+                        <input type="hidden" name="consent" value="yes">
+                        <input type="hidden" name="contentHash" th:value="${view.contentHash}">
+                        <fieldset class="choices" id="ownerRefuseReason"
+                                  th:attr="aria-describedby=${reasonError != null} ? 'ownerRefuseReason-error' : null">
+                            <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
+                            <label class="choice" th:each="option : ${view.reasons}">
+                                <input type="radio" name="reason" th:value="${option.value}"
+                                       th:checked="${reason == option.value}"> <span th:text="${option.label}">Prix</span>
+                            </label>
+                        </fieldset>
+                        <p class="field__error" id="ownerRefuseReason-error" th:if="${reasonError != null}" th:text="${reasonError}">Choisissez une raison de refus.</p>
+                        <div class="field">
+                            <label class="field__label" for="ownerRefuseComment">Précisions
+                                <span class="field__optional">(facultatif)</span></label>
+                            <textarea class="input input--textarea" id="ownerRefuseComment" name="comment" rows="3"
+                                      maxlength="1000" th:text="${comment}"
+                                      th:attr="aria-describedby=${commentError != null} ? 'ownerRefuseComment-error ownerRefuseComment-counter' : 'ownerRefuseComment-counter'"
+                                      th:aria-invalid="${commentError != null} ? 'true' : null"></textarea>
+                            <p class="field__error" id="ownerRefuseComment-error" th:if="${commentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${commentError}"></span></p>
+                            <p class="field__counter" id="ownerRefuseComment-counter" th:text="|${comment == null ? 0 : #strings.length(comment)} / 1000|" data-counter>0 / 1000</p>
+                            <p class="field__hint">Ce qui ne vous convient pas, en une phrase.</p>
                         </div>
-                    </div>
-                    <input type="hidden" name="consent" value="yes">
-                    <input type="hidden" name="contentHash" th:value="${view.contentHash}">
-                    <fieldset class="choices" id="ownerRefuseReason"
-                              th:attr="aria-describedby=${reasonError != null} ? 'ownerRefuseReason-error' : null">
-                        <legend class="choices__legend">Pour quelle raison&nbsp;?</legend>
-                        <label class="choice" th:each="option : ${view.reasons}">
-                            <input type="radio" name="reason" th:value="${option.value}"
-                                   th:checked="${reason == option.value}"> <span th:text="${option.label}">Prix</span>
-                        </label>
-                    </fieldset>
-                    <p class="field__error" id="ownerRefuseReason-error" th:if="${reasonError != null}" th:text="${reasonError}">Choisissez une raison de refus.</p>
-                    <div class="field">
-                        <label class="field__label" for="ownerRefuseComment">Précisions
-                            <span class="field__optional">(facultatif)</span></label>
-                        <textarea class="input input--textarea" id="ownerRefuseComment" name="comment" rows="3"
-                                  maxlength="1000" th:text="${comment}"
-                                  th:attr="aria-describedby=${commentError != null} ? 'ownerRefuseComment-error ownerRefuseComment-counter' : 'ownerRefuseComment-counter'"
-                                  th:aria-invalid="${commentError != null} ? 'true' : null"></textarea>
-                        <p class="field__error" id="ownerRefuseComment-error" th:if="${commentError != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${commentError}"></span></p>
-                        <p class="field__counter" id="ownerRefuseComment-counter" th:text="|${comment == null ? 0 : #strings.length(comment)} / 1000|" data-counter>0 / 1000</p>
-                        <p class="field__hint">Ce qui ne vous convient pas, en une phrase.</p>
-                    </div>
-                    <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
-                    <div class="form__actions">
-                        <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
-                        <button class="btn btn--danger" type="submit" data-submit>Confirmer le refus</button>
+                        <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
+                        <div class="form__actions">
+                            <a class="btn btn--outline" th:href="@{/offers/{id}(id=${linkId})}">Retour</a>
+                            <button class="btn btn--danger" type="submit" data-submit>Confirmer le refus</button>
+                        </div>
                     </div>
                 </form>
             </th:block>

@@ -272,15 +272,16 @@ class OfferSignTemplateTest {
         assertEquals(action, form.selectFirst("a.btn--outline")?.attr("href"))
         assertNull(page.selectFirst("[data-offer-sheet]"))
         assertNull(page.selectFirst("[data-offer-sign-form]"))
-        val intro = form.selectFirst("p")!!
-        assertEquals("Votre agent en sera prévenu.", intro.text())
-        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form!!.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        val title = form.selectFirst(".alert__title")!!
+        assertEquals("Refuser cette offre ?", title.text())
         assertEquals(
-            listOf("Sans retour possible", "L'offre s'arrêtera là."),
-            warning.select("p").map { it.text() },
+            "Votre agent en sera prévenu. L'offre s'arrêtera là.",
+            title.nextElementSibling()!!.text(),
         )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.elementSiblingIndex() < form.selectFirst("div.field")!!.elementSiblingIndex())
     }
 
     @Test
@@ -421,15 +422,20 @@ class OfferSignTemplateTest {
         assertEquals("yes", form.selectFirst("input[type=hidden][name=consent]")?.attr("value"))
         assertEquals(CONTENT_HASH, form.selectFirst("input[type=hidden][name=contentHash]")?.attr("value"))
         val formText = form.text().replace('\u00A0', ' ').replace('\u202F', ' ')
-        assertTrue(formText.contains("L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais n'acceptera plus d'offres."))
-        assertTrue(formText.contains("L'agent de l'acheteur en sera prévenu."))
-        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertTrue(formText.contains("L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible mais n'acceptera plus d'offres ;"))
+        assertTrue(formText.contains("l'agent de l'acheteur en sera prévenu."))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form!!.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        val title = form.selectFirst(".alert__title")!!
+        assertEquals("Approuver cette offre ?", title.text())
         assertEquals(
-            listOf("Décision définitive", "Une fois approuvée, l'offre ne pourra plus être refusée."),
-            warning.select("p").map { it.text() },
+            "L'offre sera acceptée, les deux mandats passeront sous offre et l'annonce restera visible " +
+                "mais n'acceptera plus d'offres ; l'agent de l'acheteur en sera prévenu. " +
+                "Une fois approuvée, l'offre ne pourra plus être refusée.",
+            title.nextElementSibling()!!.text().replace('\u00A0', ' '),
         )
-        assertEquals("L'agent de l'acheteur en sera prévenu.", warning.previousElementSibling()?.text())
-        assertTrue(warning.elementSiblingIndex() < form.selectFirst(".form__actions")!!.elementSiblingIndex())
         assertEquals(action, form.selectFirst("a.btn--outline")?.attr("href"))
         assertEquals("Approuver l'offre", form.selectFirst("button[type=submit]")?.text())
         assertNull(form.selectFirst("input[type=checkbox]")) // The review gated the consent box
@@ -482,17 +488,20 @@ class OfferSignTemplateTest {
         assertEquals("13 / 1000", form.selectFirst(".field__counter")?.text())
         assertEquals("Confirmer le refus", form.selectFirst("button[type=submit]")?.text())
 
-        val intro = form.selectFirst("p")!!
-        assertEquals("L'agent de l'acheteur en sera prévenu.", intro.text())
-        val warning = form.selectFirst(".alert.alert--warning")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form!!.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        val title = form.selectFirst(".alert__title")!!
+        assertEquals("Refuser cette offre ?", title.text())
         assertEquals(
-            listOf("Sans retour possible", "L'offre s'arrêtera là."),
-            warning.select("p").map { it.text() },
+            "L'agent de l'acheteur en sera prévenu. L'offre s'arrêtera là.",
+            title.nextElementSibling()!!.text(),
         )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.elementSiblingIndex() < form.selectFirst("fieldset.choices")!!.elementSiblingIndex())
-        assertEquals("", warning.attr("role"))
-        assertEquals("", warning.attr("tabindex"))
+        assertTrue(
+            form.selectFirst("[data-reason-summary]")!!.elementSiblingIndex() <
+                form.selectFirst("fieldset.choices")!!.elementSiblingIndex(),
+        )
     }
 
     @Test
