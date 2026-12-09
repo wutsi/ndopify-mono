@@ -878,8 +878,8 @@ class MandateController(
 
     /**
      * A landlord's mandate: the id of its listing, null before it's created or when it can't be searched. A closed
-     * mandate's listing (RENTED / SOLD) is resolved too, so its hosted visits still show; the *Actif* panel itself
-     * stays for the signed (APPROVED) mandate only.
+     * mandate's listing (RENTED / SOLD) is resolved too, so its hosted visits still show; *L'annonce* itself
+     * ([ListingViews.forMandate]) stays for the signed mandate only ([MandateRules.listed]).
      */
     private fun listingId(mandate: Mandate): Long? {
         val listed = mandate.status in setOf(

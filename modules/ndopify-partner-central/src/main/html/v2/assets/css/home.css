@@ -490,9 +490,8 @@
     margin-top: var(--space-4);
 }
 
-/* A landlord's signed mandate: its listing's number and status (the card, and mandate.html's Actif panel). */
-.mandate-card__listing,
-.mandate-listing__status {
+/* A landlord's signed mandate: its listing's number and status on the Espace agent's card. */
+.mandate-card__listing {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -559,8 +558,7 @@
     }
 }
 
-.mandate-card__listing a,
-.mandate-listing__status a {
+.mandate-card__listing a {
     display: inline-flex;
     align-items: center;
     min-height: var(--target);
@@ -571,15 +569,8 @@
     flex: none;
 }
 
-/* On its own mandate's page, before the listing exists: not a link */
-.mandate-listing__status a:not([href]) {
-    color: inherit;
-    text-decoration: none;
-}
-
 /* Not created yet: no colour, nothing is under way. */
-.mandate-card__listing .status-tag--neutral,
-.mandate-listing__status .status-tag--neutral {
+.mandate-card__listing .status-tag--neutral {
     color: var(--color-fg);
 }
 

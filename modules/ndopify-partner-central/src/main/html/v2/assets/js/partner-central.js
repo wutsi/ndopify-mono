@@ -4582,7 +4582,10 @@
         function renderMandateStats() {
             var stats = searchStatsOf(id, true);
             var line = $("[data-mandate-search-stats]");
-            line.hidden = !hasMatches(id) || stats.properties === 0;
+            // Approved only, as production (MatchRules.matched): ?offers=under-offer parks the sample under offer
+            // on the local state copy, which hasMatches (the saved state) cannot see.
+            var underOffer = new URLSearchParams(window.location.search).get("offers") === "under-offer";
+            line.hidden = underOffer || !hasMatches(id) || stats.properties === 0;
             $("[data-mandate-search-stats-text]", line).textContent = stats.label;
         }
 
@@ -5476,13 +5479,6 @@
                     showFlash((again ? "Mandat renvoyé à " : "Mandat envoyé à ") + c.email + " pour signature.");
                 }, 600);
             });
-        });
-
-        // PROTOTYPE: the client signs the contract (ContractService.sign → MandateService.onContractSigned).
-        var simulateSignature = $("[data-simulate-signature]");
-        if (simulateSignature) simulateSignature.addEventListener("click", function () {
-            update({ status: "APPROVED", approvedAt: Date.now() });
-            showFlash(p.The + " a signé le mandat : il est maintenant actif.");
         });
 
         /* Fermer has its own page (mandate/close.html): a link, not a form here. Annuler stays, one form. */

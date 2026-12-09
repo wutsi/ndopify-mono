@@ -127,7 +127,7 @@
         full width on phones.
       - Modifier le mandat (Assigné, En approbation): an outline button next to the step's one (under it on
         phones), to mandate/edit.html.
-        Not available once approved. Edited while En approbation, the panel asks to send it again.
+        Not available once approved. Edited while En approbation, its contract is cancelled and must be sent again.
       - Créer l'annonce (Actif, a landlord's LISTING mandate only): creates its listing, to complete during the
         visit of the property (listing.html); the step's main button until the listing is sent.
       - Fermer (Actif: lease signed) and Annuler (any step: no lease, with a reason, danger style): two buttons at
@@ -142,15 +142,13 @@
         never proposed again for this mandate); no Retenir action and no group send. A sent one shows the client's
         answer on the public portal (ndopify-web's proposition.html): interested, a visit asked (an icon for on site
         or by video, then day and time), or none yet ("En attente"). The cards are grouped by whose turn it is:
-        "Nouveaux · Retenus", "À confirmer", "À faire", "En attente", "Sous offre", with one summary line of the
-        group counts and headings carrying only the label. Each accepted match keeps its visit line and its offer
+        "Nouveaux · Retenus", "À confirmer", "À faire", "En attente", "Sous offre", each heading carrying its count
+        when more than one. Each accepted match keeps its visit line and its offer
         line (linked number, compact price, relevant date, badge). One the client refused isn't shown; the section's
         small outcomes line counts it and the unanswered ("1 refusé · 1 sans réponse"). The search's activity
-        ("6 biens · 3 intéressés · 3 visites") is in the approved panel, where the agent follows the mandate, not
-        in the section.
-        The one urgent visit is repeated at the top of the approved panel ("1 visite à confirmer · 8 h — Sandrine
-        Eboa"), a link down to its card; while a visit is pending, Envoyer is secondary and only the visit CTAs are
-        primary.
+        ("6 biens · 3 intéressés · 3 visites") sits under the steps, where the agent follows the mandate, not in
+        the section. While a visit is pending, Envoyer is secondary and only the visit CTAs are primary; the visit
+        is confirmed in its card.
         The visit the client asked for sits inside the card it belongs to, rather than in a separate Visites section:
         GET /v1/visits?mandate-id= (in person only) gives the visit of an ACCEPTED match, shown in that match's card,
         linking to visit.html?id=, its type as the icon and as the medium ("Sur place" / "Visite vidéo"). #509: the
@@ -919,7 +917,7 @@
                     EXTRACTING) nothing is missing: the check runs on its own, and an info block, *Vérification du
                     propriétaire en cours*, says the reading is in progress.
                     VERIFIED: *Propriétaire vérifié* and the hint that a verified owner is what allows publication
-                    (#299), with a link to the mandate's listing (the *Actif* panel's read) — no link, and no dead
+                    (#299), with a link to the mandate's listing (the *L'annonce* section's read, #632) — no link, and no dead
                     one, when the mandate has no listing yet. No date, since the verdict has none.
                     #377: the same VERIFIED verdict can come from an admin's override of the owner verification.
                     That is a state of its own: the pill reads *Vérifiée par Ndopify*, its intro is the party
