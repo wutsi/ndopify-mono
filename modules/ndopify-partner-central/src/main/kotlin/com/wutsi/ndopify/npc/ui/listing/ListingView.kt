@@ -149,28 +149,38 @@ data class ChecklistRow(
 )
 
 /**
- * The listing's line on the mandate page (an approved LISTING mandate only): "Créer l'annonce" (a form posting to
- * [createUrl]) until it exists, then where it stands and a link to it ([url]).
+ * A signed LISTING mandate's *L'annonce* section (#632): the creation control ([createUrl], a form posting to it)
+ * and one empty sentence until a listing exists ([card] null), then its card.
  */
 data class MandateListingView(
-    /** Its number and status, above the text. */
-    val line: ListingLineView,
-    /** Null until the listing exists. */
-    val url: String?,
     val createUrl: String,
-    /** Null when the listing couldn't be loaded (only the link is shown), or published: the line says it all. */
-    val text: String?,
-    /** The button's label; null once published: the line's number is the link. */
-    val action: String?,
-    /** The step's main button while there's something for the agent to do. */
-    val primary: Boolean,
-    /** Published only: "2 personnes intéressées · 3 visites"; null else, or when it can't be had. */
-    val stats: String? = null,
+    val card: MandateListingCardView? = null,
 )
 
 /**
- * The listing of a landlord's signed mandate, as one line (the Espace agent's card, the mandate page): "Annonce n° 501"
- * and its status ("Annonce" on the card, to fit one line on a phone), "Annonce" "À créer" before it's created.
+ * The listing of a signed LISTING mandate, as one card under *Termes du contrat* (#632): its hero photo (or
+ * [photoPlaceholder] when it has none or its images couldn't be read), its linked number and status tag, its title
+ * once published, and its one action — *Modifier l'annonce* on a draft (the only status [ListingRules.editable]
+ * edits), *Voir l'annonce* otherwise (a sent, published or under-offer listing is read-only). A listing that
+ * couldn't be loaded keeps its number link, with no tag or title and *Photo indisponible*.
+ */
+data class MandateListingCardView(
+    val url: String,
+    val number: String,
+    /** Null when the listing couldn't be loaded: only its number is shown. */
+    val tag: ListingRules.Tag?,
+    /** The shipped listing title without its *Annonce ·* prefix; null before publication. */
+    val title: String?,
+    /** The listing's hero photo; null when it has none, or the images couldn't be read. */
+    val photo: GalleryPhotoView?,
+    /** *Aucune photo* when the listing has no photo, *Photo indisponible* when it or its images couldn't be read. */
+    val photoPlaceholder: String,
+    val action: String,
+)
+
+/**
+ * The listing of a landlord's signed mandate, as one line on the Espace agent's card: "Annonce" (without its number,
+ * to fit one line on a phone) and its status, "Annonce" "À créer" before it's created.
  */
 data class ListingLineView(
     val label: String,

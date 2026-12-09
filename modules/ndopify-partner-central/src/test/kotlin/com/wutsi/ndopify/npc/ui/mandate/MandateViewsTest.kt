@@ -540,8 +540,6 @@ class MandateViewsTest {
         assertEquals("Le bailleur", owner.words.theUpper)
         assertTrue(owner.owner)
         assertEquals("Propriétaire · Maison", owner.title)
-        assertEquals("Proposez des biens au client et organisez les visites.", client.nextStepHint)
-        assertEquals("Présentez le bien aux locataires et organisez les visites.", owner.nextStepHint)
     }
 
     @Test
@@ -553,7 +551,6 @@ class MandateViewsTest {
         assertEquals("Acheteur", view.words.role)
         assertEquals(ReviewRowView("Budget", "15M\u00a0FCFA", multiline = true), view.keyCriteria[1])
         assertEquals(ReviewRowView("Achat prévu", "Dans 1 à 3\u00a0mois", multiline = true), view.keyCriteria[2])
-        assertEquals("Proposez des biens à l'acheteur et organisez les visites.", view.nextStepHint)
     }
 
     @Test
@@ -571,7 +568,6 @@ class MandateViewsTest {
         assertEquals("Vendeur", view.words.role)
         assertEquals(ReviewRowView("Prix", "45M\u00a0FCFA", multiline = true), view.keyCriteria[1])
         assertEquals(ReviewRowView("Disponibilité", "Dans 1 à 3\u00a0mois", multiline = true), view.keyCriteria[2])
-        assertEquals("Présentez le bien aux acheteurs et organisez les visites.", view.nextStepHint)
     }
 
     @Test
