@@ -47,6 +47,9 @@ sprint:
   # How many story lanes `ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
   # multiplier. The locks still serialize the server and shared-module stories (see the skill).
   lanes: 4
+  # Minutes of silence before `ship-sprint`'s alarm wakes the root to re-read the run file and resume a lane that
+  # never reported. It is the backstop for a lost subagent notification, so it costs one root step per interval.
+  watchdog: 40
 
 design:
   # Long-lived branch holding the process records: story plans (plans.dir and every PRD's plans/) and design specs

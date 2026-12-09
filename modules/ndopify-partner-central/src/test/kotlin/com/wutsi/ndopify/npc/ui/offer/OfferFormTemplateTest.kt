@@ -16,6 +16,7 @@ import com.wutsi.ndopify.mandate.dto.DocumentStatus
 import com.wutsi.ndopify.mandate.dto.DocumentType
 import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
@@ -67,6 +68,7 @@ class OfferFormTemplateTest {
     private val listingClient = mock<NdListingClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
     private val customerClient = mock<NdCustomerClient>()
+    private val agentClient = mock<NdAgentClient>()
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
@@ -126,6 +128,7 @@ class OfferFormTemplateTest {
                     listingClient,
                     documentClient,
                     customerClient,
+                    agentClient,
                     offerClient,
                     locationClient,
                     tenantContext,

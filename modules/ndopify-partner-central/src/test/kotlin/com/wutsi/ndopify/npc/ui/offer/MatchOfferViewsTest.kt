@@ -104,7 +104,7 @@ class MatchOfferViewsTest {
     // #519: an accepted deal that fell through frees the match again.
 
     @Test
-    fun `the fallen-through card reads Sans suite and offers a new offer`() {
+    fun `the fallen-through card reads Annulee and offers a new offer`() {
         val card = MatchOfferViews.byMatch(
             listOf(
                 RENTAL_SUMMARY.copy(
@@ -116,7 +116,7 @@ class MatchOfferViewsTest {
             FORMATTER,
         )[9008L]!!
 
-        assertEquals(MandateRules.Tag("Sans suite", "warning"), card.tag)
+        assertEquals(MandateRules.Tag("Annulée", "error"), card.tag)
         assertFalse(card.open)
         assertTrue(card.reofferable)
     }

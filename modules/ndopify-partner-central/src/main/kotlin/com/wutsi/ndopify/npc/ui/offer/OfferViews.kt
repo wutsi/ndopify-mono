@@ -1,6 +1,7 @@
 package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.listing.dto.Listing
+import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
@@ -66,8 +67,8 @@ data class OfferPriceDeltaView(
  * one (refused, withdrawn, expired) offers a new offer on the same match. Every action is only for the mandate's agent
  * ([actor] false for an admin, who reads). The sheet shows its terms and the figures of its announced documents —
  * ndopify-server sends the frozen ones once the offer is sent. The deadline is a date only; the send, the signature,
- * the refusal and the withdrawal show their date and time. Every signed answer becomes one [OfferSignatureView], in
- * the server's order; the state panel keeps only the offer's own dates.
+ * the refusal and the withdrawal show their date and time. The state panel keeps only the offer's own dates; the
+ * owner's approval keeps his name and date ([OfferSignatureView], no proof — #629).
  *
  * An accepted offer is `closed` once its deal closed at its price ([Offer.closedAt]): it then reads *Clôturée* on A's
  * page and takes no action. [underOffer] is the search mandate's `UNDER_OFFER`: only then does the page offer the close
@@ -87,6 +88,9 @@ object OfferViews {
         searchActive: Boolean = true,
         searchUnderOffer: Boolean = false,
         forwardBlocked: String? = null,
+        sellerAgent: AgentCardView? = null,
+        buyerAgent: AgentCardView? = null,
+        agentId: Long = -1,
     ): OfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val draft = offer.status == OfferStatus.DRAFT
@@ -118,15 +122,10 @@ object OfferViews {
             place = listing?.let { place(it, locations) },
             listingUrl = "/listings/${offer.listingId}",
             listingId = offer.listingId,
+            parties = parties(offer, sale, customerName, sellerAgent, buyerAgent, agentId),
             terms = terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
-            listing = listing?.let {
-                OfferListingView(
-                    facts = PublishedListingViews.facts(it, formatter),
-                    asks = listingAsks(it, formatter),
-                    url = "/listings/${it.id}",
-                )
-            },
+            listing = listing?.let { listingView(it, formatter) },
             price = OfferRules.price(offer.price, formatter),
             createdAt = formatter.date(offer.createdAt),
             customerName = customerName,
@@ -135,9 +134,6 @@ object OfferViews {
             ownerDeadline = offer.ownerDeadline?.let { formatter.date(it) },
             expiredByOwner = offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null,
             withdrawnAt = offer.withdrawnAt?.let { dateTime(it, formatter) },
-            signatures = offer.signatures
-                .filter { it.decision == OfferSignatureDecision.SIGNED }
-                .map { signatureView(it, formatter, sale) },
             buyerApprovedAt = signature?.let { formatter.date(it.decidedAt) },
             refusal = refusal?.let {
                 OfferRefusalView(dateTime(it.decidedAt, formatter), it.comment?.trim()?.ifEmpty { null })
@@ -159,7 +155,6 @@ object OfferViews {
             forwardable = actor && offer.status == OfferStatus.BUYER_SIGNED,
             forwardBlocked = if (offer.status == OfferStatus.BUYER_SIGNED) forwardBlocked else null,
             receivedOfferUrl = receivedOfferUrl(offer, listing, actor && listingAgent),
-            relayable = listingAgent && relayable(offer),
             closeable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
             fallThroughable = actor && searchUnderOffer && !ended && offer.status == OfferStatus.OWNER_APPROVED,
             selfListing = actor && listingAgent,
@@ -169,30 +164,68 @@ object OfferViews {
     }
 
     /**
-     * One signed answer as a page shows it. [roleLabel] names the signer's side for the page's reader: it defaults to
-     * A's labels (*Votre client* for the buyer, *Le propriétaire* / *Le vendeur* on a sale for the owner). B passes its
-     * own (*L'acheteur* / *Votre propriétaire*), so the same block repeats on both pages.
+     * The owner's approval as a page shows it: his legal name and approval date and time, no proof (#629 — the
+     * *Signature* section and its QR/hash stay on the e-signature portal).
      */
     internal fun signatureView(
         signature: com.wutsi.ndopify.offer.dto.OfferSignature,
         formatter: TenantFormatter,
-        sale: Boolean = false,
-        roleLabel: String = signatureLabel(signature.role, sale),
     ) = OfferSignatureView(
-        roleLabel = roleLabel,
         legalName = signature.legalName,
         decidedAt = dateTime(signature.decidedAt, formatter),
-        hash = signature.signatureHash.orEmpty(),
-        qrCodeUrl = signature.qrCodeUrl?.ifBlank { null },
-        verifyUrl = signature.verifyUrl?.ifBlank { null },
     )
 
-    /** The signer's side on A's page: the buyer is his customer, the owner is the seller on a sale. */
-    private fun signatureLabel(role: OfferSignatureRole, sale: Boolean): String = when (role) {
-        OfferSignatureRole.BUYER -> "Votre client"
-        OfferSignatureRole.OWNER -> if (sale) "Le vendeur" else "Le propriétaire"
-        else -> "Signataire"
+    /**
+     * The offer's parties (#629), in order: the seller, the seller's agent, the buyer, the buyer's agent — worded
+     * by the offer's kind. The customers always show; the signed-in agent's row ([agentId]) is omitted (both agents
+     * on an own-inventory offer, neither for an admin). An agent whose read failed reads *un autre agent*; an
+     * agent id the payload doesn't carry (-1) shows only when its card was loaded.
+     */
+    internal fun parties(
+        offer: Offer,
+        sale: Boolean,
+        buyerName: String?,
+        sellerAgent: AgentCardView?,
+        buyerAgent: AgentCardView?,
+        agentId: Long,
+    ): List<OfferPartyView> {
+        val rows = mutableListOf<OfferPartyView>()
+        offer.sellerName.trim().ifEmpty { null }?.let { name ->
+            rows += OfferPartyView(if (sale) "Vendeur" else "Propriétaire", name)
+        }
+        agentRow(
+            rows,
+            if (sale) "Agent du vendeur" else "Agent du propriétaire",
+            offer.sellerAgentId,
+            sellerAgent,
+            agentId,
+        )
+        (buyerName?.trim()?.ifEmpty { null } ?: offer.customerName.trim().ifEmpty { null })?.let { name ->
+            rows += OfferPartyView(if (sale) "Acheteur" else "Locataire", name)
+        }
+        agentRow(rows, "Agent de l'acheteur", offer.buyerAgentId, buyerAgent, agentId)
+        return rows
     }
+
+    private fun agentRow(
+        rows: MutableList<OfferPartyView>,
+        role: String,
+        id: Long,
+        agent: AgentCardView?,
+        agentId: Long,
+    ) {
+        if (id > 0 && id == agentId) return
+        if (id <= 0 && agent == null) return
+        rows += OfferPartyView(role, agent?.name ?: "un autre agent", agent?.whatsappUrl)
+    }
+
+    /** The listing as the offer page compares it (#591): its current facts and asking figures. Shared by both pages. */
+    internal fun listingView(listing: Listing, formatter: TenantFormatter): OfferListingView =
+        OfferListingView(
+            facts = PublishedListingViews.facts(listing, formatter),
+            asks = listingAsks(listing, formatter),
+            url = "/listings/${listing.id}",
+        )
 
     internal fun refusalView(refusal: com.wutsi.ndopify.offer.dto.OfferSignature, formatter: TenantFormatter) =
         OfferRefusalView(
@@ -260,16 +293,6 @@ object OfferViews {
         OfferStatus.OWNER_REFUSED to "owner-refused",
         OfferStatus.CLOSED_BY_ACCEPTANCE to "closed-by-acceptance",
     )
-
-    /** The statuses B may relay the owner's refusal from: the handoff and the owner's wait. */
-    val RELAYABLE: Set<OfferStatus> = setOf(OfferStatus.WITH_AGENT, OfferStatus.WITH_OWNER)
-
-    /**
-     * Whether B may relay the owner's refusal: [RELAYABLE], or an expiry after the offer reached the owner (a
-     * buyer-stage expiry never did, and is A's alone). Mirrors ndopify-server's relay gate.
-     */
-    fun relayable(offer: Offer): Boolean =
-        offer.status in RELAYABLE || (offer.status == OfferStatus.EXPIRED && offer.transmittedAt != null)
 
     /** A's new offer is possible after a refusal only; an acceptance and a competing closure never free the match. */
     private val REOFFERABLE: Set<OfferStatus> = setOf(

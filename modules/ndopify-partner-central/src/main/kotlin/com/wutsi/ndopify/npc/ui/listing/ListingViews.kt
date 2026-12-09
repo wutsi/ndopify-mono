@@ -101,7 +101,7 @@ object ListingViews {
         val rejections = ListingRules.rejections(listing)
         val toFix = rejections.mapNotNull { it.section }.toSet()
         val neighborhood = listing.neighborhoodId?.let { locations[it]?.name }
-        val title = title(listing, neighborhood ?: locations[listing.cityId]?.name)
+        val title = title(listing, place(listing, locations))
 
         return ListingView(
             id = listing.id,
@@ -594,66 +594,45 @@ object ListingViews {
             else -> b.compareTo(a)
         }
 
+    /** The listing's place name for its title: its neighbourhood's, else its city's (known or not). */
+    private fun place(listing: Listing, locations: Map<Long, Location>): String? =
+        listing.neighborhoodId?.let { locations[it]?.name } ?: locations[listing.cityId]?.name
+
+    /** The shipped listing title without its *Annonce ·* prefix: the mandate card's title once published. */
+    fun summaryTitle(listing: Listing, place: String?): String = title(listing, place).removePrefix(TITLE_PREFIX)
+
     /**
-     * The listing's line on the page of [mandate] (the prototype's `renderListing`); null for a mandate that has none
-     * to have: a search, or a landlord's not signed yet. [listingId] is null before it's created; [listing] is also
-     * null when it can't be loaded (only the link is then shown). The photos aren't loaded here: what's left names the
-     * section only. Once published, [stats] is its activity (like the Espace agent's card), null when it can't be had:
-     * no line then.
+     * The *L'annonce* section of [mandate] (#632); null for a mandate that has none to have: a search, or a
+     * landlord's not signed yet. [listingId] is null before it's created, and the section then holds only the
+     * creation control. [listing] is also null when it can't be loaded (the card then keeps its number link,
+     * with no tag, title or photo — *Photo indisponible*). [images] is null when they couldn't be loaded: the
+     * hero is then unavailable, never a broken image. The card is composed by [PublishedListingViews.hero] and
+     * [summaryTitle], so the mandate page and the listing page share both rules.
      */
     fun forMandate(
         mandate: Mandate,
         listingId: Long?,
         listing: Listing?,
-        formatter: TenantFormatter,
-        stats: ListingStatsView? = null,
+        locations: Map<Long, Location>,
+        images: List<ListingImage>?,
     ): MandateListingView? {
         if (!MandateRules.listed(mandate)) return null
 
         val createUrl = "/mandates/${mandate.id}/listing"
-        if (listingId == null) {
-            return MandateListingView(
-                line = line(mandate.id, null, null, null, formatter),
-                url = null,
-                createUrl = createUrl,
-                text = "Visitez le bien pour vérifier ses caractéristiques et prendre les photos : " +
-                    "l'annonce est publiée une fois vérifiée.",
-                action = "Créer l'annonce",
-                primary = true,
-            )
-        }
+        if (listingId == null) return MandateListingView(createUrl)
 
-        val url = "/listings/$listingId"
-        val draft = listing != null && ListingRules.editable(listing)
-        val toFix = listing != null && ListingRules.rejections(listing).isNotEmpty()
-        val text = when {
-            listing == null -> null
-            toFix -> "Annonce à corriger : voyez les points signalés."
-            draft -> {
-                val left = ListingRules.sections(listing)
-                    .filter { ListingRules.required(listing, it) && !ListingRules.done(listing, it) }
-                    .map { ListingRules.label(listing, it) }
-                "Annonce en brouillon : " +
-                    if (left.isEmpty()) "prête à être envoyée." else "encore à faire, ${left.joinToString(", ")}."
-            }
-
-            ListingRules.sent(listing.status) -> "Annonce envoyée le ${formatter.date(listing.modifiedAt)}, en vérification."
-            else -> null
-        }
-        val published = listing?.status == ListingStatus.PUBLISHED
         return MandateListingView(
-            line = line(mandate.id, listingId, listing?.let { ListingRules.tag(it) }, listing?.publishedAt, formatter),
-            url = url,
-            createUrl = createUrl,
-            text = text,
-            action = when {
-                published -> null
-                toFix -> "Corriger l'annonce"
-                draft -> "Continuer l'annonce"
-                else -> "Voir l'annonce"
-            },
-            primary = draft,
-            stats = if (published) stats?.label else null,
+            createUrl,
+            MandateListingCardView(
+                url = "/listings/$listingId",
+                number = "Annonce n° $listingId",
+                tag = listing?.let { ListingRules.tag(it, underOffer = it.underOffer) },
+                title = listing?.takeIf { it.status == ListingStatus.PUBLISHED }
+                    ?.let { summaryTitle(it, place(it, locations)) },
+                photo = listing?.let { PublishedListingViews.hero(it, images) },
+                photoPlaceholder = if (listing == null || images == null) "Photo indisponible" else "Aucune photo",
+                action = if (listing != null && ListingRules.editable(listing)) "Modifier l'annonce" else "Voir l'annonce",
+            ),
         )
     }
 
@@ -665,7 +644,7 @@ object ListingViews {
      */
     fun line(mandate: Mandate, listing: ListingSummary?, formatter: TenantFormatter): ListingLineView? =
         if (MandateRules.listed(mandate)) {
-            line(mandate.id, listing?.id, listing?.let { ListingRules.tag(it.status) }, listing?.publishedAt, formatter, card = true)
+            line(mandate.id, listing?.id, listing?.let { ListingRules.tag(it.status) }, listing?.publishedAt, formatter)
         } else {
             null
         }
@@ -677,7 +656,6 @@ object ListingViews {
         tag: ListingRules.Tag?,
         publishedAt: Date?,
         formatter: TenantFormatter,
-        card: Boolean = false,
     ): ListingLineView {
         if (listingId == null) return ListingLineView("Annonce", "/mandates/$mandateId", TO_CREATE)
 
@@ -686,7 +664,8 @@ object ListingViews {
         } else {
             tag
         }
-        return ListingLineView(if (card) "Annonce" else "Annonce n° $listingId", "/listings/$listingId", dated)
+        // "Annonce", without its number, to fit one line on a phone with its tag (the card's line).
+        return ListingLineView("Annonce", "/listings/$listingId", dated)
     }
 
     // "https://ndopify.com" + "/douala/bonapriso/listing/123/maison-a-louer"

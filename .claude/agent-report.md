@@ -5,7 +5,8 @@
 
 Every agent in `.claude/agents/` ends its run with this report, one key per line, in this order. Your final message is
 the report and nothing else; put any explanation in `NOTES`. Use `-` when a value does not apply. The orchestrator reads
-it.
+it. Never write it while a child you dispatched is still running: dispatch children in the foreground, so the report is
+emitted only after they return. An idle session is not a finished phase.
 
 ```
 OUTCOME: done|handoff|gate|blocked

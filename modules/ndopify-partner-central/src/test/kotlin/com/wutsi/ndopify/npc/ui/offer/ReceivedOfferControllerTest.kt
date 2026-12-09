@@ -17,6 +17,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -49,6 +50,7 @@ class ReceivedOfferControllerTest {
     private val currentAgent = mock<CurrentAgent>()
     private val mandateClient = mock<NdMandateClient>()
     private val listingClient = mock<NdListingClient>()
+    private val agentClient = mock<NdAgentClient>()
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
@@ -68,6 +70,9 @@ class ReceivedOfferControllerTest {
         status = OfferStatus.WITH_AGENT,
         forwardedAt = OfferFixtures.DECIDED,
         modifiedAt = OfferFixtures.DECIDED,
+        // #629: B (20) is the seller's agent, the buyer's agent is 30.
+        sellerAgentId = 20,
+        buyerAgentId = 30,
     )
 
     @BeforeEach
@@ -77,11 +82,13 @@ class ReceivedOfferControllerTest {
         doReturn(listingMandate).whenever(mandateClient).get(203)
         doReturn(listing).whenever(listingClient).get(3012)
         doReturn(offer).whenever(offerClient).get(8002)
+        doReturn(OfferFixtures.OTHER_AGENT).whenever(agentClient).get(30)
 
         val controller = ReceivedOfferController(
             currentAgent,
             mandateClient,
             listingClient,
+            agentClient,
             offerClient,
             locationClient,
             tenantContext,
@@ -117,7 +124,6 @@ class ReceivedOfferControllerTest {
         assertEquals("OFF-2026-000042", view.number)
         assertEquals("Ariane Tchouta", view.customerName)
         assertTrue(view.transmittable)
-        assertTrue(view.relayable)
         assertEquals("/mandates/203#offers-title", model(result)["back"])
         assertNull(model(result)["denied"])
     }
@@ -180,18 +186,72 @@ class ReceivedOfferControllerTest {
     }
 
     @Test
-    fun `a relay on an owner-stage expired offer posts`() {
-        doReturn(offer.copy(status = OfferStatus.EXPIRED, transmittedAt = OfferFixtures.DECIDED))
-            .whenever(offerClient).get(8002)
+    fun `the page loads the buyer's agent and omits B`() {
+        val result = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
 
+        verify(agentClient).get(30)
+        verify(agentClient, never()).get(20)
+        val view = model(result)["received"] as ReceivedOfferView
+        assertEquals("Marlyse Tchana", view.parties.last().name)
+    }
+
+    @Test
+    fun `a failed listing read still renders with its parties`() {
+        doThrow(ResourceAccessException("down")).whenever(listingClient).get(3012)
+
+        val result = mvc.perform(get("/mandates/203/offers-received/8002")).andReturn()
+
+        assertEquals("offer/received", result.modelAndView?.viewName)
+        assertNull(model(result)["denied"])
+        val view = model(result)["received"] as ReceivedOfferView
+        assertNull(view.listing)
+        assertEquals(3, view.parties.size)
+    }
+
+    @Test
+    fun `a relay query is ignored`() {
+        val result = mvc.perform(get("/mandates/203/offers-received/8002").param("relay", "1")).andReturn()
+
+        assertEquals("offer/received", result.modelAndView?.viewName)
+        assertNull(model(result)["relaying"])
+        assertNull(model(result)["relayForm"])
+    }
+
+    @Test
+    fun `the relay route is gone`() {
         val result = mvc.perform(
-            post("/mandates/203/offers-received/8002/relay-refusal")
-                .param("version", "4")
-                .param("reason", "PRICE"),
+            post("/mandates/203/offers-received/8002/relay-refusal").param("version", "4").param("reason", "PRICE"),
         ).andReturn()
 
-        verify(offerClient).relayRefusal(8002L, 4L, OfferRefusalReason.PRICE, null)
-        assertEquals("redirect:/mandates/203/offers-received/8002?outcome=relayed", result.modelAndView?.viewName)
+        assertEquals(404, result.response.status)
+    }
+
+    @Test
+    fun `a refusal relayed before this change still reads as relayed`() {
+        doReturn(
+            offer.copy(
+                status = OfferStatus.OWNER_REFUSED,
+                transmittedAt = OfferFixtures.DECIDED,
+                signatures = listOf(
+                    OfferFixtures.SIGNATURE,
+                    com.wutsi.ndopify.offer.dto.OfferSignature(
+                        role = com.wutsi.ndopify.offer.dto.OfferSignatureRole.OWNER,
+                        decision = com.wutsi.ndopify.offer.dto.OfferSignatureDecision.REFUSED,
+                        legalName = "Mme Ngo Bassong",
+                        decidedAt = OfferFixtures.DECIDED,
+                        reason = OfferRefusalReason.PRICE,
+                        comment = "Trop cher.",
+                        relayed = true,
+                        relayedBy = "Serge Ngono",
+                    ),
+                ),
+            ),
+        ).whenever(offerClient).get(8002)
+
+        val view = model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["received"] as ReceivedOfferView
+
+        assertTrue(view.ownerRefusal!!.relayed)
+        assertEquals("Serge Ngono", view.ownerRefusal?.relayedBy)
     }
 
     @Test
@@ -202,7 +262,6 @@ class ReceivedOfferControllerTest {
         val view = model(mvc.perform(get("/mandates/203/offers-received/8002")).andReturn())["received"] as ReceivedOfferView
 
         assertFalse(view.transmittable)
-        assertFalse(view.relayable)
     }
 
     @Test
@@ -215,7 +274,6 @@ class ReceivedOfferControllerTest {
         val view = model(result)["received"] as ReceivedOfferView
         assertEquals("closed", view.state)
         assertFalse(view.transmittable)
-        assertFalse(view.relayable)
         verify(offerClient, never()).close(any(), any())
     }
 
@@ -236,69 +294,6 @@ class ReceivedOfferControllerTest {
         val result = mvc.perform(post("/mandates/203/offers-received/8002/transmit").param("version", "4")).andReturn()
 
         assertEquals("redirect:/mandates/203/offers-received/8002?outcome=changed", result.modelAndView?.viewName)
-    }
-
-    @Test
-    fun `a relay posts its version, reason and comment`() {
-        val result = mvc.perform(
-            post("/mandates/203/offers-received/8002/relay-refusal")
-                .param("version", "4")
-                .param("reason", "PROPERTY_UNAVAILABLE")
-                .param("comment", "Le bien vient d'être loué."),
-        ).andReturn()
-
-        verify(offerClient).relayRefusal(
-            8002L,
-            4L,
-            OfferRefusalReason.PROPERTY_UNAVAILABLE,
-            "Le bien vient d'être loué.",
-        )
-        assertEquals("redirect:/mandates/203/offers-received/8002?outcome=relayed", result.modelAndView?.viewName)
-    }
-
-    @Test
-    fun `a relay without a reason or with a server 400 re-renders the form`() {
-        val noReason = mvc.perform(
-            post("/mandates/203/offers-received/8002/relay-refusal").param("version", "4"),
-        ).andReturn()
-        assertEquals("offer/received", noReason.modelAndView?.viewName)
-        assertEquals(true, model(noReason)["relaying"])
-        assertEquals("Choisissez la raison du refus.", (model(noReason)["relayErrors"] as Map<*, *>)["reason"])
-        verify(offerClient, never()).relayRefusal(any(), any(), any(), any())
-
-        doThrow(badRequest("comment")).whenever(offerClient)
-            .relayRefusal(8002L, 4L, OfferRefusalReason.PRICE, null)
-        val server = mvc.perform(
-            post("/mandates/203/offers-received/8002/relay-refusal")
-                .param("version", "4")
-                .param("reason", "PRICE"),
-        ).andReturn()
-        assertEquals("offer/received", server.modelAndView?.viewName)
-        assertEquals(
-            "Les précisions dépassent 1 000 caractères.",
-            (model(server)["relayErrors"] as Map<*, *>)["comment"],
-        )
-    }
-
-    @Test
-    fun `a relayed refusal's 409 is changed and its 403 goes back to the page`() {
-        doThrow(conflict(ErrorCode.OFFER_NOT_RELAYABLE)).whenever(offerClient)
-            .relayRefusal(8002L, 4L, OfferRefusalReason.PRICE, null)
-        assertEquals(
-            "redirect:/mandates/203/offers-received/8002?outcome=changed",
-            mvc.perform(
-                post("/mandates/203/offers-received/8002/relay-refusal").param("version", "4").param("reason", "PRICE"),
-            ).andReturn().modelAndView?.viewName,
-        )
-
-        doThrow(HttpClientErrorException(HttpStatus.FORBIDDEN)).whenever(offerClient)
-            .relayRefusal(8002L, 4L, OfferRefusalReason.PRICE, null)
-        assertEquals(
-            "redirect:/mandates/203/offers-received/8002",
-            mvc.perform(
-                post("/mandates/203/offers-received/8002/relay-refusal").param("version", "4").param("reason", "PRICE"),
-            ).andReturn().modelAndView?.viewName,
-        )
     }
 
     @Test

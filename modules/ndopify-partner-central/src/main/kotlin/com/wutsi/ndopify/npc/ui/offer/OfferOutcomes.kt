@@ -2,7 +2,7 @@ package com.wutsi.ndopify.npc.ui.offer
 
 /**
  * The wording of an offer action's outcome shown on the offer's own page — the form's save and the edit, the send,
- * the withdrawal, the handoff, the relayed refusal and the accepted offer's close.
+ * the withdrawal, the handoff and the accepted offer's close.
  * [text] is the sentence, null for an outcome it doesn't know; [title] the flash's bold first line when
  * it has one; [style] its alert tone, like the mandate page's [com.wutsi.ndopify.npc.ui.mandate.MandateOutcomes]. The
  * deletion is worded by the mandate page, not here.
@@ -19,7 +19,6 @@ object OfferOutcomes {
     const val SENT = "sent"
     const val WITHDRAWN = "withdrawn"
     const val FORWARDED = "forwarded"
-    const val RELAYED = "relayed"
     const val SEND_CHANGED = "send-changed"
     const val ALREADY_SENT = "already-sent"
     const val SEND_UNPUBLISHED = "send-unpublished"
@@ -55,7 +54,6 @@ object OfferOutcomes {
         SENT -> "Offre envoyée à votre client."
         WITHDRAWN -> "Offre retirée."
         FORWARDED -> "Offre envoyée à l'agent du bien."
-        RELAYED -> "Refus déclaré. L'agent de l'acheteur est prévenu."
         SEND_CHANGED -> "Le brouillon a changé entre-temps. Relisez-le, puis envoyez-le."
         ALREADY_SENT -> "Elle attend la signature de votre client."
         CLOSED -> if (sale) "Vente clôturée." else "Location clôturée."

@@ -22,6 +22,7 @@ import com.wutsi.ndopify.mandate.dto.MandateDocument
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
 import com.wutsi.ndopify.match.dto.MatchStatus
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdCustomerClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
@@ -69,6 +70,7 @@ class OfferControllerTest {
     private val listingClient = mock<NdListingClient>()
     private val documentClient = mock<NdMandateDocumentClient>()
     private val customerClient = mock<NdCustomerClient>()
+    private val agentClient = mock<NdAgentClient>()
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
@@ -99,6 +101,7 @@ class OfferControllerTest {
         doReturn(documents).whenever(documentClient).search(204)
         doReturn(CUSTOMER).whenever(customerClient).get(300)
         doReturn(offer).whenever(offerClient).get(8002)
+        doReturn(OfferFixtures.OTHER_AGENT).whenever(agentClient).get(30)
 
         val controller = OfferController(
             currentAgent,
@@ -107,6 +110,7 @@ class OfferControllerTest {
             listingClient,
             documentClient,
             customerClient,
+            agentClient,
             offerClient,
             locationClient,
             tenantContext,
@@ -1034,89 +1038,52 @@ class OfferControllerTest {
     }
 
     @Test
-    fun `relay=1 opens the refusal form on the own inventory`() {
-        withOwner(
-            OfferFixtures.SIGNED_OFFER.copy(
-                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_OWNER,
-                forwardedAt = OfferFixtures.DECIDED,
-                transmittedAt = OfferFixtures.DECIDED,
-            ),
-        )
+    fun `the page loads the seller's agent and omits A`() {
+        val result = mvc.perform(get("/offers/8002")).andReturn()
 
+        verify(agentClient).get(30)
+        verify(agentClient, never()).get(20)
+        val view = model(result)["offer"] as OfferView
+        assertEquals("Marlyse Tchana", view.parties[1].name)
+        assertEquals("https://wa.me/237677123456", view.parties[1].whatsappUrl)
+    }
+
+    @Test
+    fun `an admin loads both agents`() {
+        doReturn(AGENT.copy(id = 99)).whenever(currentAgent).get()
+        doReturn(AGENT).whenever(agentClient).get(20)
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        verify(agentClient).get(30)
+        verify(agentClient).get(20)
+        assertEquals(4, (model(result)["offer"] as OfferView).parties.size)
+    }
+
+    @Test
+    fun `a failed agent read still renders the page`() {
+        doThrow(ResourceAccessException("down")).whenever(agentClient).get(30)
+
+        val result = mvc.perform(get("/offers/8002")).andReturn()
+
+        assertEquals("offer/show", result.modelAndView?.viewName)
+        assertEquals("un autre agent", (model(result)["offer"] as OfferView).parties[1].name)
+    }
+
+    @Test
+    fun `a relay query is ignored`() {
         val result = mvc.perform(get("/offers/8002").param("relay", "1")).andReturn()
 
-        assertEquals(true, model(result)["relaying"])
-        assertEquals(4L, model(result)["offerVersion"])
-        assertTrue((model(result)["relayErrors"] as Map<*, *>).isEmpty())
-    }
-
-    @Test
-    fun `a relay posts its version, reason and comment`() {
-        val result = mvc.perform(
-            post("/offers/8002/relay-refusal")
-                .param("version", "4")
-                .param("reason", "TERMS")
-                .param("comment", "  Le propriétaire veut un bail de 2 ans.  "),
-        ).andReturn()
-
-        verify(offerClient).relayRefusal(8002L, 4L, com.wutsi.ndopify.offer.dto.OfferRefusalReason.TERMS, "Le propriétaire veut un bail de 2 ans.")
-        assertEquals("redirect:/offers/8002?outcome=relayed", result.modelAndView?.viewName)
-    }
-
-    @Test
-    fun `a relay without a reason or with too long Precisions re-renders the form`() {
-        withOwner(
-            OfferFixtures.SIGNED_OFFER.copy(
-                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_OWNER,
-                forwardedAt = OfferFixtures.DECIDED,
-                transmittedAt = OfferFixtures.DECIDED,
-            ),
-        )
-        val noReason = mvc.perform(post("/offers/8002/relay-refusal").param("version", "4")).andReturn()
-        assertEquals("offer/show", noReason.modelAndView?.viewName)
-        assertEquals("Choisissez la raison du refus.", (model(noReason)["relayErrors"] as Map<*, *>)["reason"])
-        assertEquals(true, model(noReason)["relaying"])
-        verify(offerClient, never()).relayRefusal(any(), any(), any(), any())
-
-        val tooLong = mvc.perform(
-            post("/offers/8002/relay-refusal")
-                .param("version", "4")
-                .param("reason", "OTHER")
-                .param("comment", "x".repeat(1001)),
-        ).andReturn()
-        assertEquals(
-            "Les précisions dépassent 1 000 caractères.",
-            (model(tooLong)["relayErrors"] as Map<*, *>)["comment"],
-        )
-        verify(offerClient, never()).relayRefusal(any(), any(), any(), any())
-    }
-
-    @Test
-    fun `a refused relay maps its 409 and its server 400`() {
-        withOwner(
-            OfferFixtures.SIGNED_OFFER.copy(
-                status = com.wutsi.ndopify.offer.dto.OfferStatus.WITH_OWNER,
-                forwardedAt = OfferFixtures.DECIDED,
-                transmittedAt = OfferFixtures.DECIDED,
-            ),
-        )
-        doThrow(conflict(ErrorCode.OFFER_NOT_RELAYABLE)).whenever(offerClient)
-            .relayRefusal(8002L, 4L, com.wutsi.ndopify.offer.dto.OfferRefusalReason.PRICE, null)
-        assertEquals(
-            "redirect:/offers/8002?outcome=changed",
-            mvc.perform(post("/offers/8002/relay-refusal").param("version", "4").param("reason", "PRICE"))
-                .andReturn().modelAndView?.viewName,
-        )
-
-        doThrow(badRequest("comment")).whenever(offerClient)
-            .relayRefusal(8002L, 4L, com.wutsi.ndopify.offer.dto.OfferRefusalReason.PRICE, null)
-        val result = mvc.perform(post("/offers/8002/relay-refusal").param("version", "4").param("reason", "PRICE"))
-            .andReturn()
         assertEquals("offer/show", result.modelAndView?.viewName)
-        assertEquals(
-            "Les précisions dépassent 1 000 caractères.",
-            (model(result)["relayErrors"] as Map<*, *>)["comment"],
-        )
+        assertNull(model(result)["relaying"])
+        assertNull(model(result)["relayForm"])
+    }
+
+    @Test
+    fun `the relay route is gone`() {
+        val result = mvc.perform(post("/offers/8002/relay-refusal").param("version", "4").param("reason", "PRICE")).andReturn()
+
+        assertEquals(404, result.response.status)
     }
 
     @Test
@@ -1129,9 +1096,8 @@ class OfferControllerTest {
 
         val view = model(result)["offer"] as OfferView
         assertFalse(view.forwardable)
-        assertFalse(view.relayable)
         assertEquals(false, model(result)["forwarding"])
-        assertEquals(false, model(result)["relaying"])
+        assertNull(model(result)["relaying"])
     }
 
     // #520: A closes the accepted offer at its price.

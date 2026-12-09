@@ -49,9 +49,12 @@ names below.
   | `warning` | the agent has something to do           | En approbation, À confirmer, À corriger, Absence, Expirée (a match, which can be sent again) |
   | `success` | done, or a positive answer              | Actif, Confirmée, Terminée, Intéressé, Analysé, Vérifié                                      |
   | `neutral` | over, nothing left to do                | Fermé, Annulé(e), Expirée (a visit), En attente (the customer's move)                        |
-  | `error`   | a failure                               | outcome flashes only — never a status badge                                                  |
+  | `error`   | a failure                               | outcome flashes, and the one offer end-state exception below                                 |
 
   So the same word can take two tones: an expired match is `warning` (re-sendable), an expired visit `neutral`.
+  The exception (#629): the offer end states use `error` — the *Annulée* badge (a fallen-through deal) and the
+  *Sans suite* state panel's alert — because that failure is what the reader must see; every other status badge
+  stays out of `error`.
 - **Kind badges:** `--type` (Vente / Location) says what the item is, not its state: an ink keyline (`text-default`
   border and text on white), never a status colour. A time marker such as *Expirée* on a document sits beside the
   status the same way. `--profile` (*Expat*, #448) says what the **customer** is: a filled ink pill (`text-default`
@@ -108,8 +111,9 @@ component):
 
 ## Signature block
 
-A signed answer's proof: the offer page's *Signature* section (established pattern, in `offers.css`). One block per
-signer, repeated from the list the view builds.
+A signed answer's proof: the **e-signature portal's** offer page *Signature* section (established pattern, in
+`offers.css`). The agent offer pages dropped theirs in #629, so this block is never a guarantee for them; the state
+panels there keep only their own dates. One block per signer, repeated from the list the view builds.
 
 - **Anatomy:** the section is `.home-section.offer-signatures`, `aria-labelledby` its `h2` *Signature*; one
   `article.signature.card` per signed answer, in the server's order, with an `h3.signature__title` naming the

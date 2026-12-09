@@ -123,12 +123,6 @@ object MandateViews {
             words = MandateRules.words(mandate.mandateType, mandate.listingType),
             owner = owner,
             sale = sale,
-            nextStepHint = when {
-                sale && owner -> "Présentez le bien aux acheteurs et organisez les visites."
-                sale -> "Proposez des biens à l'acheteur et organisez les visites."
-                owner -> "Présentez le bien aux locataires et organisez les visites."
-                else -> "Proposez des biens au client et organisez les visites."
-            },
             acceptedAt = format(accepted?.modifiedAt),
             steps = steps,
             currentStep = current,

@@ -188,19 +188,6 @@
     margin-top: var(--space-4);
 }
 
-/* The destructive actions of the page, apart from the state's own action (never adjacent to it). */
-.offer-ending {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-}
-
-.offer-ending__buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
 [data-page="offer-received"] .field__hint {
     font-size: var(--step-hint);
 }
@@ -215,82 +202,4 @@
 
 .offer-ending__form > * + * {
     margin-top: var(--space-3);
-}
-
-/* A signature's proof (#515): the QR code beside the signer, the date and time and the hash — the shipped contract
-   signature block (96 px QR, then the lines), laid out with tokens only. The QR wraps above the lines when the row is
-   too narrow. */
-.signature-qr {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-3);
-}
-
-.signature-qr__code {
-    flex: none;
-    display: inline-flex;
-    border: 1px solid var(--color-border);
-}
-
-.signature-qr__lines {
-    flex: 1 1 12rem;
-    min-width: 0;
-}
-
-.signature-qr__lines > * + * {
-    margin-top: var(--space-1);
-}
-
-/* A 64-character SHA-256: monospace, so that it can be compared character by character, and wrapped anywhere on a
-   phone. The e-signature portal's .hash, re-declared. */
-.hash {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.9375em;
-    overflow-wrap: anywhere;
-}
-
-/* #543: the offer page's Signature section. The wrapper is the shipped .home-section; each signer is the shipped
-   .card box around the shipped .signature-qr block. The block is deliberately denser than the card default:
-   DESIGN.md's Cards allows a card that declares its own smaller inset, and the signature record is short. */
-.offer-sheet + .offer-signatures {
-    margin-top: var(--space-4);
-    padding-top: var(--space-4);
-    border-top: 1px solid var(--color-border);
-}
-
-.signature.card {
-    padding: var(--space-3);
-}
-
-.signature + .signature {
-    margin-top: var(--space-3);
-}
-
-.signature > * + * {
-    margin-top: var(--space-3);
-}
-
-.signature__title {
-    font-size: var(--step-h4);
-}
-
-.signature__name {
-    font-weight: 600;
-}
-
-/* The details sit at the hint step; the shipped .hash keeps its monospace face and inherits this size. */
-.signature .signature-qr__lines {
-    font-size: var(--step-hint);
-}
-
-/* At 390 px (and 200 % zoom) the two columns stack: the QR above, the details below; the hash wraps in .hash. */
-@media (max-width: 639.98px) {
-    .signature .signature-qr {
-        flex-direction: column;
-    }
-
-    .signature .signature-qr__lines {
-        flex: none;
-    }
 }
