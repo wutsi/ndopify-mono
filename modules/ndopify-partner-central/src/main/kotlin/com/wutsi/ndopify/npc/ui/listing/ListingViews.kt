@@ -514,6 +514,7 @@ object ListingViews {
                         null
                     },
                     tag = MatchRules.tag(match),
+                    interested = match.status == MatchStatus.ACCEPTED,
                     sent = if (visit != null || hostedVisit != null) {
                         match.proposedAt?.let { "Envoyé le ${formatter.date(it)}" }.orEmpty()
                     } else {

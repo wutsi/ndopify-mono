@@ -2,23 +2,42 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--/*
-  A match's newest offer, as its card shows it: two rows at every width — row 1 the decorative price-tag icon, the
-  linked offer number ("Offre n° OFF-…") and the badge, row 2 the compact price and the relevant date. The date is
-  always rendered: OfferLabels.date always resolves, so no host state can drop the price or the date.
+  A match's newest offer, as its card shows it: the one `.match-fragment` shared by the search and the listing
+  card. Line 1: the decorative price-tag icon, the linked offer number ("Offre n° OFF-…") and the badge; line 2:
+  the compact price and the relevant date. The date is always rendered: OfferLabels.date always resolves, so no
+  host state can drop the price or the date. Without an offer, the same box is the empty state ("Aucune offre",
+  unlinked, no badge, no facts). The one CTA sits in the fragment's right-hand column from 640 px and under the
+  body below: "Faire une offre" on the search card, "Ouvrir et transmettre" on the listing card, only when its
+  URL is given — a listing client with no offer therefore reads "Aucune offre" with no CTA.
   offer: any view with number, href, price, date and tag (MatchOfferCardView, the listing card's
-  ReceivedOfferCardView) — nothing else is read, so both mandate pages include this same line.
+  ReceivedOfferCardView) — nothing else is read, so both mandate pages include this same line. ctaUrl: the
+  action's link, or null for no CTA. ctaHook: 'offer-new' (the search card's new offer) or 'offer-send' (the
+  listing card's transmission), carried as a presence hook on the CTA; the listing CTA's accessible name names
+  its offer ("Ouvrir et transmettre l'offre n° …", as before the sharing), never rendered otherwise.
 */-->
-<div th:fragment="line(offer)" class="match__offer-line" data-match-offer-line>
-    <div class="match__offer-head" data-match-offer-head>
-        <span class="match__offer-icon"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
-        <a class="match__offer-link" data-match-offer-link th:href="@{${offer.href}}"
-           th:text="|Offre n° ${offer.number}|">Offre n° OFF-2026-000042</a>
-        <span th:class="|status-tag status-tag--${offer.tag.style}|" th:text="${offer.tag.label}"
-              data-match-offer-tag>Brouillon</span>
+<div th:fragment="line(offer, ctaUrl, ctaLabel, ctaHook)" class="match__offer match-fragment" data-match-offer-line
+     th:classappend="${offer == null} ? 'match-fragment--empty' : null">
+    <div class="match-fragment__body">
+        <p class="match-fragment__head" data-match-offer-head th:if="${offer != null}">
+            <span class="match-fragment__icon" aria-hidden="true"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
+            <a class="match-fragment__title" data-match-offer-link th:href="@{${offer.href}}"
+               th:text="|Offre n° ${offer.number}|">Offre n° OFF-2026-000042</a>
+            <span th:class="|status-tag status-tag--${offer.tag.style}|" th:text="${offer.tag.label}"
+                  data-match-offer-tag>Brouillon</span>
+        </p>
+        <p class="match-fragment__facts" data-match-offer-facts th:if="${offer != null}"><strong data-match-offer-price
+                th:text="${offer.price}">235K FCFA / mois</strong> <span data-match-offer-date
+                th:text="|· ${offer.date}|">· modifiée le 09 déc. 2026</span></p>
+        <p class="match-fragment__head" data-match-offer-none th:if="${offer == null}">
+            <span class="match-fragment__icon" aria-hidden="true"><svg th:replace="~{fragments/icon :: offer}"></svg></span>
+            <span class="match-fragment__title">Aucune offre</span>
+        </p>
     </div>
-    <p class="match__offer-facts" data-match-offer-facts><strong data-match-offer-price
-            th:text="${offer.price}">235K FCFA / mois</strong> <span data-match-offer-date
-            th:text="|· ${offer.date}|">· modifiée le 09 déc. 2026</span></p>
+    <a class="btn btn--secondary btn--compact match-fragment__cta" th:if="${ctaUrl != null}"
+       th:href="${ctaUrl}" th:text="${ctaLabel}"
+       th:attr="data-match-offer-new=${ctaHook == 'offer-new'} ? 'true' : null,
+                data-proposal-offer-send=${ctaHook == 'offer-send'} ? 'true' : null,
+                aria-label=${ctaHook == 'offer-send' and offer != null} ? |Ouvrir et transmettre l'offre n° ${offer.number}| : null">Faire une offre</a>
 </div>
 </body>
 </html>

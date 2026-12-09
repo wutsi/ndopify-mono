@@ -10,5 +10,7 @@ enum class ProposalGroup(val label: String) {
     UNDER_OFFER("Sous offre"),
 }
 
-/** A group of proposal cards under its visible heading: "À confirmer (1)". */
+/**
+ * A group of proposal cards under its visible heading: the label, then its card count when more than one.
+ */
 data class ProposalGroupView(val label: String, val rows: List<ProposalRow>)

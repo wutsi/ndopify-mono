@@ -5,6 +5,8 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.PropertyCategory
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.CoBrokerage
+import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
@@ -24,6 +26,7 @@ import com.wutsi.ndopify.npc.ui.offer.OfferFixtures
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitCardView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
+import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.offer.dto.OfferCloseReason
 import com.wutsi.ndopify.offer.dto.OfferStatus
 import com.wutsi.ndopify.refdata.dto.Money
@@ -38,11 +41,12 @@ import kotlin.test.assertTrue
 class MatchViewsTest {
     private fun section(
         matches: List<com.wutsi.ndopify.match.dto.Match> = listOf(MATCH_B, MATCH_A, MATCH_C),
+        mandate: Mandate = MANDATE,
         visits: Map<Long, VisitCardView> = emptyMap(),
         agents: Map<Long, Agent> = emptyMap(),
         coBrokerage: Map<Long, CoBrokerage> = emptyMap(),
         offers: Map<Long, MatchOfferCardView> = emptyMap(),
-    ) = MatchViews.section(MANDATE, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage, offers)
+    ) = MatchViews.section(mandate, matches, LISTINGS, visits, LOCATIONS, TODAY, FORMATTER, agents, coBrokerage, offers)
 
     private fun offerCard(status: OfferStatus) =
         MatchOfferViews.byMatch(listOf(OfferFixtures.RENTAL_SUMMARY.copy(status = status)), FORMATTER)[9008L]!!
@@ -69,6 +73,13 @@ class MatchViewsTest {
         kindLabel = "Visite demandée",
         whenText = "pour le sam. 7 novembre 2026 à 10:30",
         tag = null,
+        stateTag = VisitRules.tag(
+            when (status) {
+                VisitStatus.CONFIRMED -> VisitRules.Panel.CONFIRMED
+                VisitStatus.CHECKED_IN -> VisitRules.Panel.CHECKED_IN
+                else -> VisitRules.Panel.REQUESTED
+            },
+        ),
         whenLabel = "sam. 7 novembre 2026 à 10:30",
         at = at,
         listing = "Sur place · Appartement 3 chambres · Bonapriso",
@@ -88,6 +99,7 @@ class MatchViewsTest {
         assertEquals(0, section.dismissed)
         assertEquals(listOf(9001L, 9002L, 9003L), section.matches.map { it.id })
         assertEquals(listOf("Nouveaux · Retenus"), section.groups.map { it.label })
+        assertEquals(listOf(3), section.groups.map { it.matches.size })
         assertFalse(section.hasPendingVisit)
         assertNull(section.outcomes)
 
@@ -206,6 +218,15 @@ class MatchViewsTest {
     }
 
     @Test
+    fun `an accepted match on an under-offer mandate is not schedulable`() {
+        val section = section(
+            mandate = MANDATE.copy(status = MandateStatus.UNDER_OFFER),
+            matches = listOf(MATCH_A.copy(status = MatchStatus.ACCEPTED)),
+        )
+        assertFalse(section.matches.single().schedulable)
+    }
+
+    @Test
     fun `co-brokerage card links with its match`() {
         val section = section(listOf(MATCH_A.copy(coBrokerage = true)))
 
@@ -312,6 +333,7 @@ class MatchViewsTest {
         assertEquals(visit, requested.visit)
         assertEquals("Envoyé le 01 nov. 2026", requested.sent)
         assertEquals(listOf("Nouveaux · Retenus", "À confirmer"), section.groups.map { it.label })
+        assertEquals(listOf(1, 1), section.groups.map { it.matches.size })
         assertTrue(section.hasPendingVisit)
     }
 
@@ -369,6 +391,7 @@ class MatchViewsTest {
         val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
 
         assertEquals(listOf("À faire", "En attente", "Sous offre"), section.groups.map { it.label })
+        assertEquals(listOf(3, 2, 1), section.groups.map { it.matches.size })
     }
 
     @Test
@@ -383,6 +406,7 @@ class MatchViewsTest {
         val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
 
         assertEquals(listOf(MatchGroup.TO_DO), section.matches.map { it.group }.distinct())
+        assertEquals(listOf(4), section.groups.map { it.matches.size })
     }
 
     @Test
@@ -395,6 +419,7 @@ class MatchViewsTest {
         val section = section(cards.map { it.first }, offers = cards.mapNotNull { (m, o) -> o?.let { m.id to it } }.toMap())
 
         assertEquals(listOf(MatchGroup.WAITING), section.matches.map { it.group }.distinct())
+        assertEquals(listOf(2), section.groups.map { it.matches.size })
     }
 
     @Test

@@ -31,7 +31,10 @@ data class MatchView(
     /** PROPOSED or ACCEPTED without an open visit: the client's link can be e-mailed again. */
     val resendable: Boolean = false,
 
-    /** ACCEPTED and no open visit: the match card books it (*Planifier une visite*, with the property preselected). */
+    /**
+     * ACCEPTED with no asked visit on an APPROVED mandate (never under offer): the match card books it
+     * (*Planifier une visite*, with the property preselected).
+     */
     val schedulable: Boolean = false,
 
     /** ACCEPTED: the client accepted the property, so it is the only entry point of an offer. */

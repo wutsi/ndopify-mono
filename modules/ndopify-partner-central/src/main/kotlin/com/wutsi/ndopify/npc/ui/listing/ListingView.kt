@@ -121,6 +121,8 @@ data class ProposalRow(
     val coBrokerage: CoBrokerageCallout? = null,
     /** "Intéressé", "En attente". */
     val tag: MandateRules.Tag,
+    /** The other party accepted the listing; only then do the visit and offer fragments render. */
+    val interested: Boolean = false,
     /** "Envoyé le 28 oct. 2026" / "Intéressé le 29 oct. 2026"; for a visit card, the sent date only. */
     val sent: String,
     /** The visit the client asked for, inside the card that led to it; null without one. */

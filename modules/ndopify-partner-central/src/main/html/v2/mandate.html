@@ -83,6 +83,19 @@
     offre), its thread row reads Sans suite with the declaration date and reason, and the accepted match's card
     keeps the offer number, reads Sans suite and offers Faire une offre again. The competitor closed by the
     acceptance stays Refusée.
+    #630 (approved 2026-12-08, PRD-001's mandate-search.html / mandate-listing.html): a match card's visit and offer
+    share one `.match-fragment` layout on both mandates — calendar or offer icon, linked title (the visit's date and
+    hour, the offer's number) and status badge on line 1, the medium with its type icon and the countdown (visit)
+    or the compact price and date (offer) on line 2, and at most one secondary CTA: on its own row under the body
+    below 640 px, right-aligned, and in the right-hand column from 640 px, filled or empty alike (an empty state's
+    message is body size at weight 400). The title is the link: a confirmed visit has no CTA. An accepted search
+    match with no visit shows the empty « Aucune visite » fragment with *Planifier une visite* only on a bookable
+    mandate (APPROVED, never under offer); a listing card with no visit has no visit fragment (B cannot book); an
+    interested listing client with no offer shows the empty offer fragment, message only. The fragments render
+    only for an interested (ACCEPTED) match — a sent, unanswered one shows neither. The sent/interest line sits
+    directly under the card title, before the co-brokerage block, the facts and the fragments. A group heading
+    carries its count only when the group holds more than one card (#557's summary line is gone). The hosted visit
+    keeps its `visit-detail--hosted` block, unchanged.
     v2: a SALE mandate (?id=301, a seller's villa, signed; ?id=302, a seller's plot of land whose criteria show its
     "Document de propriété"; ?id=104 once its offer is accepted, a buyer's land search; ?id=303 and ?id=304, the buyers
     of the villa of 301) reads as a sale: "Vendeur" / "Acheteur" and a "Vente" type badge, "Prix" / "Budget"
@@ -142,8 +155,9 @@
         never proposed again for this mandate); no Retenir action and no group send. A sent one shows the client's
         answer on the public portal (ndopify-web's proposition.html): interested, a visit asked (an icon for on site
         or by video, then day and time), or none yet ("En attente"). The cards are grouped by whose turn it is:
-        "Nouveaux · Retenus", "À confirmer", "À faire", "En attente", "Sous offre", each heading carrying its count
-        when more than one. Each accepted match keeps its visit line and its offer
+        "Nouveaux · Retenus", "À confirmer", "À faire", "En attente", "Sous offre", with no summary line and
+        headings carrying their count only when the group holds more than one card (#630). Each accepted match
+        keeps its visit fragment and its offer
         line (linked number, compact price, relevant date, badge). One the client refused isn't shown; the section's
         small outcomes line counts it and the unanswered ("1 refusé · 1 sans réponse"). The search's activity
         ("6 biens · 3 intéressés · 3 visites") sits under the steps, where the agent follows the mandate, not in
@@ -413,7 +427,6 @@
                             <p><a href="mandate.html">Recharger</a></p>
                         </div>
                     </div>
-
                     <div class="alert alert--success" role="status" hidden data-match-flash>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <p data-match-flash-text></p>
@@ -444,6 +457,18 @@
                                         onglet)</span></a></h3>
                                     <p class="status-tag" data-match-tag></p>
                                 </div>
+                                <!-- #630: the sent/interest meta line directly under the card title, before the
+                                     co-brokerage block, the facts and the fragments. Sent: one meta line. A sent,
+                                     unanswered match (or one the client is interested in but hasn't booked) also
+                                     offers the link again, inline: the card keeps its height. -->
+                                <div class="match__status" hidden data-match-status>
+                                    <span class="match__answer" data-match-answer></span>
+                                    <div class="match__resend" data-match-resend-actions hidden>
+                                        <button type="button" class="link-button link-button--inline"
+                                                data-match-resend>Renvoyer le lien<span
+                                                class="visually-hidden"> au client</span></button>
+                                    </div>
+                                </div>
                                 <!-- #427: the listing agent's share and estimate as a highlighted block under the title
                                      and above the facts and the visit, the rate the leading figure. An own-inventory
                                      match hides it. -->
@@ -454,29 +479,21 @@
                                             data-co-brokerage-amount hidden></span></strong>
                                 </div>
                                 <dl class="match__facts" data-match-facts></dl>
-                                <!-- Sent: one meta line. A sent, unanswered match (or one the client is interested in
-                                     but hasn't booked) also offers the link again, inline: the card keeps its height. -->
-                                <div class="match__status" hidden data-match-status>
-                                    <span class="match__answer" data-match-answer></span>
-                                    <div class="match__resend" data-match-resend-actions hidden>
-                                        <button type="button" class="link-button link-button--inline"
-                                                data-match-resend>Renvoyer le lien<span
-                                                class="visually-hidden"> au client</span></button>
+                                <!-- #630: the accepted client's visit as a `.match-fragment` — calendar icon, linked
+                                     date title, state badge; the medium ("Sur place" / "Visite vidéo") with its icon,
+                                     then the countdown; the requested visit's CTA only, no "Voir la visite". -->
+                                <div class="visit-detail visit-detail--match match-fragment" data-match-visit hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" data-visit-title href="visit.html"><span data-visit-when></span><span class="visually-hidden" data-visit-context></span></a>
+                                            <span class="status-tag" data-visit-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon></span></span> <span data-visit-kind></span><span data-visit-timer hidden> · Il reste <strong data-visit-left></strong> pour confirmer</span></p>
                                     </div>
-                                </div>
-                                <!-- #509: the accepted client's visit, one compact line: the date and time, then the
-                                     medium ("Sur place" / "Visite vidéo"); the requested visit's timer under it and
-                                     the action at the right (under the information on a phone). -->
-                                <div class="visit-detail visit-detail--match" data-match-visit hidden>
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" data-visit-icon aria-hidden="true"></span>
-                                        <span><span data-visit-when></span> · <span data-visit-kind></span></span>
-                                    </p>
-                                    <p class="visit-detail__timer" data-visit-timer hidden>
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong data-visit-left></strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta" data-visit-link></a>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link hidden></a>
                                     <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
                                     <div class="agent-card" data-visit-agent-card hidden>
                                         <span class="agent-card__avatar" aria-hidden="true">
@@ -495,17 +512,20 @@
                                         </a>
                                     </div>
                                 </div>
-                                <!-- #509: an accepted property with no visit yet — the same grey box, with the action
-                                     that opens mandate/visit.html with this match preselected. Never shown for an
-                                     unsent/kept match nor one whose visit is still open. -->
-                                <div class="visit-detail visit-detail--match" data-match-schedule hidden>
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span>Aucune visite planifiée</span>
-                                    </p>
-                                    <a class="btn btn--secondary btn--compact visit-detail__cta"
+                                <!-- #630: an accepted property with no visit yet — the empty visit fragment, with the
+                                     action that opens mandate/visit.html with this match preselected. Only on a
+                                     bookable mandate (APPROVED, never under offer); never shown for an unsent/kept
+                                     match nor one whose visit is still open. -->
+                                <div class="visit-detail visit-detail--match match-fragment match-fragment--empty" data-match-schedule hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <span class="match-fragment__title">Aucune visite</span>
+                                        </p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
                                        data-match-schedule-link>Planifier une visite</a>
                                 </div>
                                 <!--
@@ -520,25 +540,24 @@
                                     no-JavaScript route too. #541: the empty box leads with the same decorative offer
                                     icon as the filled line, "Aucune offre" unchanged.
                                 -->
-                                <div class="match__offer" data-match-offer hidden>
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line hidden>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link></a>
-                                                <span class="status-tag" data-match-offer-tag hidden></span>
-                                            </div>
-                                            <p data-match-offer-facts><strong
-                                                    data-match-offer-price></strong> <span
-                                                    data-match-offer-date hidden></span></p>
-                                        </div>
-                                        <p class="match__offer-none" data-match-offer-none hidden>
-                                            <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                            Aucune offre
+                                <!-- #630: the offer as a `.match-fragment` — linked number and badge, then the
+                                     compact price and the date; the empty « Aucune offre » fragment with
+                                     "Faire une offre" when the match can take one. -->
+                                <div class="match__offer match-fragment" data-match-offer hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head hidden>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link></a>
+                                            <span class="status-tag" data-match-offer-tag hidden></span>
                                         </p>
-                                        <a class="btn btn--secondary btn--compact match__offer-new"
-                                           data-match-offer-new hidden>Faire une offre</a>
+                                        <p class="match-fragment__facts" data-match-offer-facts hidden><strong data-match-offer-price></strong> <span data-match-offer-date hidden></span></p>
+                                        <p class="match-fragment__head" data-match-offer-none hidden>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-match-offer-new hidden>Faire une offre</a>
                                 </div>
                                 <details class="assignment__details">
                                     <summary>Pourquoi ce bien&nbsp;?</summary>
@@ -645,6 +664,9 @@
                                             data-proposal-client></span></a></h3>
                                     <p class="status-tag" data-proposal-tag></p>
                                 </div>
+                                <!-- #630: the sent/interest meta line directly under the card title, before the
+                                     co-brokerage block and the fragments. -->
+                                <p class="proposal-card__meta" data-proposal-summary></p>
                                 <!-- #427: another agent's client only — the listing agent's own share and estimate
                                      as a highlighted block under the title and above the visit, the rate the leading
                                      figure; an own-client card hides it. -->
@@ -654,16 +676,21 @@
                                             data-co-brokerage-share></span><span
                                             data-co-brokerage-amount hidden></span></strong>
                                 </div>
-                                <div class="visit-detail" data-proposal-visit hidden>
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" data-visit-icon aria-hidden="true"></span>
-                                        <span><strong data-visit-kind></strong> · <span data-visit-when></span></span>
-                                    </p>
-                                    <p class="visit-detail__timer" data-visit-timer hidden>
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong data-visit-left></strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--primary btn--compact visit-detail__cta" data-visit-link></a>
+                                <!-- #630: the client's visit as a `.match-fragment` — calendar icon, linked date
+                                     title, state badge; medium with its icon, then the countdown; the requested
+                                     visit's CTA only, no "Voir la visite". -->
+                                <div class="visit-detail visit-detail--match match-fragment" data-proposal-visit hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head">
+                                            <span class="match-fragment__icon" aria-hidden="true">
+                                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                            </span>
+                                            <a class="match-fragment__title" data-visit-title href="visit.html"><span data-visit-when></span><span class="visually-hidden" data-visit-context></span></a>
+                                            <span class="status-tag" data-visit-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts"><span class="match-fragment__icon" aria-hidden="true"><span data-visit-icon></span></span> <span data-visit-kind></span><span data-visit-timer hidden> · Il reste <strong data-visit-left></strong> pour confirmer</span></p>
+                                    </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta" data-visit-link hidden></a>
                                     <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
                                     <div class="agent-card" data-visit-agent-card hidden>
                                         <span class="agent-card__avatar" aria-hidden="true">
@@ -701,27 +728,27 @@
                                         <span class="status-tag status-tag--info" data-hosted-visit-progress hidden>En cours</span>
                                     </p>
                                 </div>
-                                <p class="proposal-card__meta" data-proposal-summary></p>
-                                <!-- #596: the client's newest received offer, in the search card's shipped offer box:
+                                <!-- #630: the client's newest received offer as a `.match-fragment`, or the empty
+                                     « Aucune offre » fragment (message only on B's side) when he has none:
                                      row 1 the decorative icon, the linked number and B's badge;
                                      row 2 the compact price and the date, never dropped. *Ouvrir et transmettre*,
                                      in the light blue secondary style, sits at the right of the box while the offer
                                      waits for the listing's agent (À faire) — the same action as on B's own page. -->
-                                <div class="match__offer" data-proposal-offer hidden>
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link></a>
-                                                <span class="status-tag" data-match-offer-tag hidden></span>
-                                            </div>
-                                            <p data-match-offer-facts><strong
-                                                    data-match-offer-price></strong> <span
-                                                    data-match-offer-date></span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new"
-                                           data-proposal-offer-send hidden>Ouvrir et transmettre</a>
+                                <div class="match__offer match-fragment" data-proposal-offer hidden>
+                                    <div class="match-fragment__body">
+                                        <p class="match-fragment__head" data-match-offer-head>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <a class="match-fragment__title" data-match-offer-link></a>
+                                            <span class="status-tag" data-match-offer-tag hidden></span>
+                                        </p>
+                                        <p class="match-fragment__facts" data-match-offer-facts><strong data-match-offer-price></strong> <span data-match-offer-date></span></p>
+                                        <p class="match-fragment__head" data-match-offer-none hidden>
+                                            <span class="match-fragment__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                            <span class="match-fragment__title">Aucune offre</span>
+                                        </p>
                                     </div>
+                                    <a class="btn btn--secondary btn--compact match-fragment__cta"
+                                       data-proposal-offer-send hidden>Ouvrir et transmettre</a>
                                 </div>
                                 <!-- Another agent's client: their agent sits in the standard footer, at the bottom. -->
                                 <div class="agent-card" data-agent-card hidden>
