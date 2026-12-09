@@ -566,6 +566,19 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `a closed landlord mandate never reads the images`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.CLOSED))
+            .whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(result)["mandateListing"])
+        verify(listingClient, never()).images(any())
+    }
+
+    @Test
     fun `approved search - no listing`() {
         doReturn(APPROVED).whenever(mandateClient).get(201)
 
