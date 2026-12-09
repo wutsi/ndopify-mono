@@ -26,6 +26,11 @@ data class VisitCardView(
     val whenText: String,
     /** Null for a requested visit (the card shows the timer instead). */
     val tag: VisitRules.Tag?,
+    /**
+     * The badge the match fragment shows for every status, including a requested visit (À confirmer): unlike
+     * [tag], which the Visites page's requested card leaves null.
+     */
+    val stateTag: VisitRules.Tag,
     val whenLabel: String,
     /** Epoch ms of the visit itself, for ordering; null without a requested or scheduled date. */
     val at: Long?,

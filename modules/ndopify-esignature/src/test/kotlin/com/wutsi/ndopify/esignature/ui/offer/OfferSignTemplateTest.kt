@@ -222,6 +222,59 @@ class OfferSignTemplateTest {
     }
 
     @Test
+    fun `the sign form has no heading, badge nor read-the-terms sentence`() {
+        val page = sign()
+        val form = page.selectFirst("form[data-offer-sign-form]")
+        assertNotNull(form)
+
+        assertNull(form.selectFirst(".section-head"))
+        assertNull(page.selectFirst("#buyer-sign-title"))
+        assertFalse(form.text().contains("Votre signature"))
+        assertFalse(text(page).contains("Lisez les conditions ci-dessus, puis signez-les ou refusez-les."))
+        assertNull(form.selectFirst(".status-tag"))
+        // The removed heading's id is gone with it; the form keeps its accessible name another way.
+        assertEquals("Votre signature", form.attr("aria-label"))
+        assertEquals("", form.attr("aria-labelledby"))
+        // The shipped #599 rule gives the top gap: .form[data-consent-scope] { margin-top: var(--space-4) }
+        assertTrue(form.hasAttr("data-consent-scope"))
+    }
+
+    @Test
+    fun `the sign consent errors open with their summary and no sentence`() {
+        listOf("sign" to "Offre non signée", "refuse" to "Offre non refusée").forEach { (error, title) ->
+            val page = sign("consentError" to error)
+            val form = page.selectFirst("form[data-offer-sign-form]")
+            assertNotNull(form)
+
+            assertNull(form.selectFirst(".section-head"))
+            assertFalse(form.text().contains("Lisez les conditions ci-dessus"))
+            val summary = form.selectFirst("[data-consent-summary]")
+            assertNotNull(summary)
+            assertEquals(title, summary.selectFirst(".alert__title")?.text())
+            assertEquals(0, summary.elementSiblingIndex()) // First in focus order
+        }
+    }
+
+    @Test
+    fun `the owner's decision form has no heading nor badge`() {
+        val page = render(views.build(WITH_OWNER, LISTING, LOCATIONS, null))
+        val form = page.selectFirst("form[data-offer-owner-form]")
+        assertNotNull(form)
+
+        assertNull(form.selectFirst(".section-head"))
+        assertNull(page.selectFirst("#owner-review-title"))
+        assertFalse(form.text().contains("Votre décision"))
+        assertFalse(form.text().contains("À décider"))
+        assertNull(form.selectFirst(".status-tag"))
+        // The removed heading's id is gone with it; the form keeps its accessible name another way.
+        assertEquals("Votre décision", form.attr("aria-label"))
+        assertEquals("", form.attr("aria-labelledby"))
+        // The owner's card keeps its own --space-4 top margin: .sign-block { margin-top: var(--space-4) }
+        assertTrue(form.hasClass("sign-block"))
+        assertTrue(form.hasAttr("data-consent-scope"))
+    }
+
+    @Test
     fun `the card has no deadline row without one`() {
         val form = render(views.build(OFFER.copy(deadline = null), LISTING, LOCATIONS, null))
             .selectFirst("form[data-offer-sign-form]")

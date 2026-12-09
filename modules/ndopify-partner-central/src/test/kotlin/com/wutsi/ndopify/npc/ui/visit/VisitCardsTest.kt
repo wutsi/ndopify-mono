@@ -39,6 +39,8 @@ class VisitCardsTest {
         assertEquals("Sandrine Eboa", card.customerName)
         assertEquals("Sur place", card.type)
         assertNull(card.tag)
+        assertEquals("À confirmer", card.stateTag.label)
+        assertEquals("warning", card.stateTag.style)
         assertEquals("sam. 7 novembre 2026 à 10:30", card.whenLabel)
         assertEquals("Sur place · Appartement 3 chambres · Bonapriso", card.listing)
         assertEquals("47 h", card.expiresIn)
@@ -91,6 +93,7 @@ class VisitCardsTest {
 
         val confirmed = cards.upcoming[1]
         assertEquals("Confirmée", confirmed.tag?.label)
+        assertEquals("Confirmée", confirmed.stateTag.label)
         assertEquals("sam. 7 novembre 2026 à 10:30", confirmed.whenLabel)
         assertTrue(cards.requested.isEmpty())
     }
