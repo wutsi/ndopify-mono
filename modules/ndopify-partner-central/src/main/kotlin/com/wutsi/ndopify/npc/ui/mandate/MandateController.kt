@@ -91,20 +91,25 @@ import java.time.ZoneOffset
  * checked again when it's saved. ndopify-server refuses it too once signed or closed (409, shown as [CHANGED]), and
  * cancels the contract of one out for signature: the customer can't sign the old version, the agent sends it again.
  *
- * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): "Créer l'annonce", posted to
- * `ListingController`, then where the listing stands and, once published, how many clients it interests (its ACCEPTED
- * matches, a failure leaves the line out), and its *Suivi des correspondances* ([listingClients]): one card per client,
+ * A landlord's signed mandate also shows its listing ([ListingViews.forMandate]): its *L'annonce* section under the
+ * terms — "Créer l'annonce", posted to `ListingController`, until one exists, then one card (its hero from a
+ * secondary images read, failing to *Photo indisponible*, its linked number and status tag, its title once
+ * published) with one action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise. Its published listing's
+ * activity line ([ListingStatsView]: how many clients it interests — its ACCEPTED matches, a failure leaves the line
+ * out —, its visits and the offers it received) sits under the steps, and its *Suivi des correspondances* leads the
+ * page after them ([listingClients]): one card per client,
  * grouped by what the agent does next, the visit they asked for inside that card and, once the listing received any,
  * the client's newest offer there too. The refused clients are only counted by the section's outcomes line. Another
  * agent's client is named only by the buyer of the offer it made, *Client d'un autre agent* without one, and is never
  * linked.
  *
  * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des correspondances* ([MatchViews]): its
- * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"). Their
+ * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"), and its
+ * activity line ([SearchStatsView], approved only) under the steps. Their
  * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
  * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed, and orders
- * the groups. The visits are another secondary
- * read: failing, they leave the section's "visits unavailable" and hide no match. Past visits aren't shown.
+ * the groups. The visits are another secondary read: failing, they leave the section's "visits unavailable" and
+ * hide no match. Past visits aren't shown.
  *
  * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
  * search. The offers are one secondary read: failing, the cards render without their offer lines and the section

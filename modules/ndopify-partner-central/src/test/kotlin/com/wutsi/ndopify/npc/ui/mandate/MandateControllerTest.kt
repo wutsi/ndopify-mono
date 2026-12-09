@@ -46,8 +46,8 @@ import com.wutsi.ndopify.npc.service.security.CurrentAgent
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.document.DocumentSectionView
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
-import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
 import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
+import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
 import com.wutsi.ndopify.npc.ui.listing.MandateListingView
 import com.wutsi.ndopify.npc.ui.listing.ProposalGroup
 import com.wutsi.ndopify.npc.ui.listing.ProposalsView

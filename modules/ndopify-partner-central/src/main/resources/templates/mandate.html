@@ -14,6 +14,10 @@
       a reason): at the bottom of the page, since it's rare and final. A CLOSED mandate words its panel as the deal:
       "Location conclue" / "Vente conclue", the close date, the offer it closed on (linked), the full price and both
       approval dates; a legacy close keeps its price and date and shows no offer line.
+  The page leads with the day's work (#632): the steps and their activity lines, then *Suivi des correspondances*,
+  then *Termes du contrat*, then *L'annonce* on a listing mandate. There is no per-status panel: what the panels
+  carried moved here (the two activity lines under the steps, the contract's send date and signature deadline into
+  the terms while pending approval) or was dropped on purpose (the pending-visit shortcut, *Et ensuite ?*).
   "mandate" is the MandateView, absent when "locked" (mandate not found, or a status the page doesn't show).
   "end" is the cancel form open without JS ("cancel" or null), "form" its values (MandateEndForm)
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
@@ -35,6 +39,10 @@
   leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
+  "mandateListing" is a signed listing mandate's *L'annonce* section (MandateListingView: the creation control until
+  a listing exists, then its card — hero, linked number, status tag and, once published, its title — with its one
+  action, *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise), null for any other mandate;
+  "listingStats" is that listing's activity line under the steps (ListingStatsView), null when it can't be had.
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).

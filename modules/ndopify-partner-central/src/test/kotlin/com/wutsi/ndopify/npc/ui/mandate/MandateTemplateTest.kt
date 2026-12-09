@@ -625,7 +625,6 @@ class MandateTemplateTest {
         assertEquals("1 refusé", page.selectFirst("[data-proposal-outcomes]")?.text())
         assertNull(page.selectFirst("section[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
-
     }
 
     @Test

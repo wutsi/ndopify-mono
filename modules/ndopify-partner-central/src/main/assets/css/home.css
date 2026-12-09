@@ -968,32 +968,6 @@
     margin-top: var(--space-3);
 }
 
-/* The one urgent visit, at the top of the panel: a link down to its card. */
-.mandate-pending {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-warning-border);
-    background: var(--color-warning-bg);
-    color: var(--color-warning-fg);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.mandate-pending:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-}
-
-.mandate-pending .icon {
-    flex: none;
-}
-
-.mandate-pending__arrow {
-    margin-left: auto;
-}
-
 .mandate-panel__title {
     font: 600 var(--step-h4) / 1.3 var(--font-body);
 }
