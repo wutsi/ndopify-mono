@@ -119,6 +119,8 @@ as `blob/<design.branch>/<path>`.
 
 Execute the plan with `superpowers:subagent-driven-development` (independent steps), or
 `superpowers:executing-plans` when subagents are unavailable, following `superpowers:test-driven-development`.
+Dispatch each implementation agent in the foreground — independent steps in one step, where they still run together
+— and never with the background flag: your report ends the phase, so no report may name an agent still running.
 
 - For a story that changes user-facing UI, the plan's first step ports the approved prototype (from the prototype
   directory the story, the profile's `prototype.dir` or the repo instructions name) into the production templates. It

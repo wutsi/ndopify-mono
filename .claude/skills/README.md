@@ -56,8 +56,9 @@ for a UI feature; `prd-to-story` a `gh` login with board write access and a user
 - **`experimental.subagent_depth: 3`** for `ship-sprint` — the chain is the skill → the sprint subagent → the story's
   phase agents → the developer's implementation agents and the analyst's designer. `story` alone needs depth 2 for the
   same nesting. It is set in [`../../opencode.jsonc`](../../opencode.jsonc).
-- **Background subagents** for the lane cap plus the merge child — the profile's `sprint.lanes`, four when absent;
-  without them, `ship-sprint` runs one lane and says so.
+- **Background subagents at the root** for the lane cap plus the merge child — the profile's `sprint.lanes`, four
+  when absent; a lane dispatches its phases in the foreground, so it cannot park with one still running. Without
+  background, `ship-sprint` runs one lane and says so.
 - **A `gh` login with board access and a `platform: github` profile** — the board read, the PR search and every status
   move go through `gh`, and the profile supplies the labels; see
   [`../agents/README.md#what-a-run-also-needs`](../agents/README.md#what-a-run-also-needs).

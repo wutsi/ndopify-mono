@@ -35,6 +35,11 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
 
 ## Dispatch
 
+- **Dispatch in the foreground.** Never set the subagent tool's background flag: the call returns the child's report,
+  so this session cannot end its turn with a phase still running. Independent children of one step go in that same
+  step, where they still run together. Background belongs to `ship-sprint`'s root alone.
+- **A report is the completion signal.** `OUTCOME: done` while `NOTES` names a child still running is a parked
+  session, not a finished phase: resume its session, never treat it as done. An idle child is not a finished child.
 - Use the harness's subagent tool with the agent ID above (`analyst`, `developer`, `reviewer`, `deployer`), passing the
   mode's id and the repository path. Never a generic agent, never `fork`. A prompt is enough:
 
