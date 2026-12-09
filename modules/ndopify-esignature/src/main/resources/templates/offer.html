@@ -35,6 +35,8 @@
     on what cannot be undone (#589). `view` dates and amounts are already formatted by TenantFormatter.
     #599: the buyer's signer details are the contract page's signature card (dl.review.signature), the section is the
     contract page's plain form with no outer card, and the offer's deadline is the card's third row.
+    #631: the buyer's sign form and the owner's decision form carry no section head and no state badge, and the
+    buyer's read-the-terms sentence is gone; both keep their aria-label and the #599 top gap.
     Prototype: src/main/html/offer.html (never served).
 */-->
 <body data-page="offer" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
@@ -273,12 +275,8 @@
 
             <!-- ===== #516: the owner's decision. One form, two submits; both wait for the box (esignature.js) ===== -->
             <form th:if="${view.step == 'owner-review'}" class="sign-block" method="post" novalidate
-                  th:action="@{/offers/{id}(id=${linkId})}" aria-labelledby="owner-review-title"
+                  th:action="@{/offers/{id}(id=${linkId})}" aria-label="Votre décision"
                   data-consent-scope data-offer-owner-form>
-                <div class="section-head">
-                    <h2 class="sign-block__title" id="owner-review-title">Votre décision</h2>
-                    <span class="status-tag status-tag--warning">À décider</span>
-                </div>
                 <p th:if="${view.buyerDecidedDate != null}" th:text="|L'acheteur a approuvé ces conditions le ${view.buyerDecidedDate}.|">L'acheteur a approuvé ces conditions le 10 déc. 2026.</p>
                 <dl class="review review--reference">
                     <div class="review__item">
@@ -351,12 +349,8 @@
 
             <!-- ===== Étape 3 : the buyer's answer. One form, two submits; both wait for the box (esignature.js) ===== -->
             <form th:if="${view.step == 'sign'}" class="form" method="post" novalidate
-                  th:action="@{/offers/{id}(id=${linkId})}" aria-labelledby="buyer-sign-title"
+                  th:action="@{/offers/{id}(id=${linkId})}" aria-label="Votre signature"
                   data-consent-scope data-offer-sign-form>
-                <div class="section-head">
-                    <h2 class="sign-block__title" id="buyer-sign-title">Votre signature</h2>
-                    <span class="status-tag status-tag--warning">À signer</span>
-                </div>
                 <div class="alert alert--error" role="alert" tabindex="-1" th:if="${consentError != null}" data-consent-summary>
                     <th:block th:replace="~{::error-icon}"></th:block>
                     <div>
@@ -366,7 +360,6 @@
                         </ul>
                     </div>
                 </div>
-                <p>Lisez les conditions ci-dessus, puis signez-les ou refusez-les.</p>
                 <dl class="review signature" aria-label="Votre signature">
                     <div class="review__item">
                         <dt class="review__term">Signataire</dt>
