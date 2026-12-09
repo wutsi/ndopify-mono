@@ -644,7 +644,7 @@ object ListingViews {
      */
     fun line(mandate: Mandate, listing: ListingSummary?, formatter: TenantFormatter): ListingLineView? =
         if (MandateRules.listed(mandate)) {
-            line(mandate.id, listing?.id, listing?.let { ListingRules.tag(it.status) }, listing?.publishedAt, formatter, card = true)
+            line(mandate.id, listing?.id, listing?.let { ListingRules.tag(it.status) }, listing?.publishedAt, formatter)
         } else {
             null
         }
@@ -656,7 +656,6 @@ object ListingViews {
         tag: ListingRules.Tag?,
         publishedAt: Date?,
         formatter: TenantFormatter,
-        card: Boolean = false,
     ): ListingLineView {
         if (listingId == null) return ListingLineView("Annonce", "/mandates/$mandateId", TO_CREATE)
 
@@ -665,7 +664,8 @@ object ListingViews {
         } else {
             tag
         }
-        return ListingLineView(if (card) "Annonce" else "Annonce n° $listingId", "/listings/$listingId", dated)
+        // "Annonce", without its number, to fit one line on a phone with its tag (the card's line).
+        return ListingLineView("Annonce", "/listings/$listingId", dated)
     }
 
     // "https://ndopify.com" + "/douala/bonapriso/listing/123/maison-a-louer"

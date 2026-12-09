@@ -758,6 +758,16 @@ class ListingViewsTest {
     }
 
     @Test
+    fun `mandate - sent back`() {
+        val listing = COMPLETE.copy(status = ListingStatus.DRAFT, errorCodes = listOf(ErrorCode.LISTING_MISSING_LAT_LONG))
+        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES)!!.card!!
+
+        assertEquals(ListingRules.Tag("À corriger", "warning"), card.tag)
+        assertEquals("Modifier l'annonce", card.action)
+        assertNull(card.title)
+    }
+
+    @Test
     fun `mandate - published`() {
         val listing = COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT)
         val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES)!!.card!!

@@ -754,6 +754,24 @@ class MandateTemplateTest {
     }
 
     @Test
+    fun `approved - landlord with listing published under offer - activity line and card tag`() {
+        publishedListing()
+        doReturn(
+            ListingViewsTest.COMPLETE.copy(
+                status = ListingStatus.PUBLISHED,
+                publishedAt = ListingViewsTest.SENT,
+                underOffer = true,
+            ),
+        ).whenever(listingClient).get(501)
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING, status = MandateStatus.UNDER_OFFER))
+
+        assertNotNull(page.selectFirst("[data-listing-stats]"))
+        assertEquals("Sous offre", page.selectFirst("[data-listing-card] [data-listing-status-tag]")?.text())
+        assertEquals("Voir l'annonce", page.selectFirst("[data-listing-action]")?.text())
+    }
+
+    @Test
     fun `approved - search has no listing`() {
         assertNull(render(APPROVED).selectFirst("[data-listing-section]"))
     }
