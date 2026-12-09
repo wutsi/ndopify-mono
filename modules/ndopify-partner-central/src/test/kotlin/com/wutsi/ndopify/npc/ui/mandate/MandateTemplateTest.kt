@@ -233,9 +233,10 @@ class MandateTemplateTest {
         assertEquals("15 oct. 2026", steps[1].selectFirst("[data-step-date]")?.text())
         assertEquals("Étape 2 sur 4 · En approbation, le 15 oct. 2026", page.selectFirst("[data-step-summary]")?.text())
 
-        assertEquals(listOf("PENDING_APPROVAL"), page.select("[data-panel]").map { it.attr("data-panel") })
-        val panel = page.selectFirst("[data-panel=PENDING_APPROVAL]")!!
-        assertEquals("Envoyé le 15 oct. 2026 · à signer avant le 22 oct. 2026.", panel.selectFirst("p")?.text())
+        // #632: no status panel follows the steps; the terms carry the dates instead.
+        assertTrue(page.select("[data-panel]").none { it.attr("data-panel") in setOf("ASSIGNED", "PENDING_APPROVAL", "APPROVED") })
+        assertNull(page.selectFirst("[data-search-stats]"))
+        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
         val section = page.selectFirst("[data-terms-section]")!!
         val resend = section.selectFirst("a[data-send-link]")!!
         assertEquals("/mandates/201/contract", resend.attr("href"))
@@ -246,22 +247,7 @@ class MandateTemplateTest {
         assertEquals("15 oct. 2026", section.selectFirst("[data-terms-requested-at]")?.text())
         assertEquals("À signer avant le", section.selectFirst("[data-signature-deadline]")?.closest(".review__item")?.selectFirst(".review__term")?.text())
         assertEquals("22 oct. 2026", section.selectFirst("[data-signature-deadline]")?.text())
-        assertNull(panel.selectFirst("a[data-send-link]"))
-        assertNull(panel.selectFirst("a[data-edit-link]"))
-        assertTrue(panel.text().contains("Le mandat a été envoyé à ray@gmail.com."))
-        assertTrue(panel.text().contains("le client a de nouveau 7 jours pour le signer."))
         assertFalse(page.text().contains("Simuler"))
-    }
-
-    @Test
-    fun `pending approval - no request date`() {
-        doReturn(CONTRACT.copy(signatureRequestedAt = null)).whenever(contractClient).get("c-201")
-
-        val page = render(get("/mandates/201"))
-
-        val panel = page.selectFirst("[data-panel=PENDING_APPROVAL]")!!
-        assertTrue(panel.text().contains("renvoyez-le : le client pourra de nouveau le signer."), panel.text())
-        assertFalse(panel.text().contains("jours"))
     }
 
     @Test
@@ -413,25 +399,13 @@ class MandateTemplateTest {
     fun assigned() {
         val page = render(MANDATE)
 
-        val panel = page.selectFirst("[data-panel=ASSIGNED]")!!
-        assertEquals(
-            "Confirmez sa recherche avec le client, puis envoyez-lui le mandat à signer.",
-            panel.selectFirst("p")?.text(),
-        )
+        assertTrue(page.select("[data-panel]").none { it.attr("data-panel") == "ASSIGNED" })
         val section = page.selectFirst("[data-terms-section]")!!
         val send = section.selectFirst("a[data-send-link]")!!
         assertEquals("Envoyer au client", send.text())
         assertEquals("btn btn--secondary btn--compact", send.className())
         assertEquals("/mandates/201/contract", send.attr("href"))
         assertEquals("/mandates/201/edit", page.selectFirst("a[data-edit-link]")?.attr("href"))
-        assertNull(panel.selectFirst("a[data-send-link]"))
-        assertNull(panel.selectFirst("a[data-edit-link]"))
-        // No contract yet: no number of days
-        assertTrue(
-            panel.text().contains("qui le signe en ligne avant la date limite indiquée dans l'e-mail."),
-            panel.text(),
-        )
-        assertFalse(panel.text().contains("jours"))
         // Cancel only: closing needs the approval.
         assertNull(page.selectFirst("a[data-end-open=close]"))
         assertNull(page.selectFirst("a[data-close-link]"))
@@ -446,9 +420,14 @@ class MandateTemplateTest {
     fun approved() {
         val page = render(APPROVED)
 
-        val panel = page.selectFirst("[data-panel=APPROVED]")!!
-        assertEquals("Signé le 20 oct. 2026 · valable jusqu'au 28 mars 2027.", panel.selectFirst("p")?.text())
-        assertTrue(panel.text().contains("Proposez des biens au client et organisez les visites."))
+        assertTrue(page.select("[data-panel]").none { it.attr("data-panel") == "APPROVED" })
+        assertFalse(page.text().contains("Et ensuite"))
+        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
+        val terms = page.selectFirst("[data-terms-section]")!!
+        assertTrue(terms.text().contains("Signé le"))
+        assertTrue(terms.text().contains("20 oct. 2026"))
+        assertTrue(terms.text().contains("Valable jusqu'au"))
+        assertTrue(terms.text().contains("28 mars 2027"))
         assertNull(page.selectFirst("a[data-edit-link]"))
         assertNull(page.selectFirst("[data-terms-section] a[data-send-link]"))
         assertNull(page.selectFirst("a[data-close-link]"))
@@ -464,7 +443,6 @@ class MandateTemplateTest {
         assertEquals("Bailleur", page.selectFirst("[data-contact-role]")?.text())
         assertNull(page.selectFirst("[data-contact-edit]"))
         assertEquals("Son bien", page.selectFirst("#search-title")?.text())
-        assertTrue(page.text().contains("Présentez le bien aux locataires et organisez les visites."))
     }
 
     @Test
@@ -654,9 +632,6 @@ class MandateTemplateTest {
         assertNull(page.selectFirst("section[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
 
-        val pending = page.selectFirst("[data-mandate-pending-visit]")!!
-        assertEquals("1 visite à confirmer · 47 h — Sandrine Eboa", pending.text())
-        assertEquals("#proposal-9002", pending.attr("href"))
     }
 
     @Test
@@ -740,7 +715,6 @@ class MandateTemplateTest {
             section.selectFirst("[data-visits-unavailable]")?.text(),
         )
         assertEquals(3, page.select("[data-proposals-list] li").size)
-        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
     }
 
     @Test
@@ -856,30 +830,6 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `a sale's next hint words the deed of sale`() {
-        val page = render(APPROVED.copy(listingType = ListingType.SALE))
-
-        assertTrue(
-            page.text().contains(
-                "Une fois l'acte de vente signé, clôturez l'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.",
-            ),
-        )
-        assertFalse(page.text().contains("Une fois le bail signé"))
-    }
-
-    @Test
-    fun `a rental's next hint is unchanged`() {
-        val page = render(APPROVED)
-
-        assertTrue(
-            page.text().contains(
-                "Une fois le bail signé, clôturez l'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.",
-            ),
-        )
-        assertEquals("Location", page.selectFirst(".mandate-intro__tags [data-deal-tag]")?.text())
-    }
-
-    @Test
     fun `an unknown listing type reads Location`() {
         val page = render(APPROVED.copy(listingType = ListingType.UNKNOWN))
 
@@ -899,8 +849,7 @@ class MandateTemplateTest {
         assertEquals("Acheteur", page.selectFirst("[data-contact-role]")?.text())
         assertEquals("L'acheteur", page.selectFirst("#contact-title")?.text())
         assertNull(page.selectFirst("[data-contact-edit]"))
-        assertTrue(page.text().contains("Proposez des biens à l'acheteur et organisez les visites."))
-        assertFalse(page.text().contains("Proposez des biens au client"))
+        assertFalse(page.text().contains("Proposez des biens"))
         assertFalse(page.text().contains("au loyer de"))
         assertFalse(page.text().contains("locataire"))
     }
@@ -914,8 +863,7 @@ class MandateTemplateTest {
         assertEquals("Vendeur", page.selectFirst("[data-contact-role]")?.text())
         assertEquals("Le vendeur", page.selectFirst("#contact-title")?.text())
         assertNull(page.selectFirst("[data-contact-edit]"))
-        assertTrue(page.text().contains("Présentez le bien aux acheteurs et organisez les visites."))
-        assertFalse(page.text().contains("Présentez le bien aux locataires"))
+        assertFalse(page.text().contains("Présentez le bien"))
         assertFalse(page.text().contains("bailleur"))
     }
 
@@ -1221,7 +1169,7 @@ class MandateTemplateTest {
         assertNull(page.selectFirst(".contact-card"))
         assertNotNull(page.selectFirst("[data-contact-unavailable]"))
         assertNull(page.selectFirst("[data-contact-edit]"))
-        assertTrue(page.selectFirst("[data-panel=PENDING_APPROVAL]")!!.text().contains("Le mandat a été envoyé au client."))
+        assertNotNull(page.selectFirst("[data-terms-section]"))
     }
 
     @Test
@@ -1564,10 +1512,6 @@ class MandateTemplateTest {
         val send = page.selectFirst("[data-matches-section] [data-match-send]")!!
         assertEquals("btn btn--secondary", send.className())
 
-        val pending = page.selectFirst("[data-mandate-pending-visit]")!!
-        assertEquals("1 visite à confirmer · 47 h — Appartement · 3 chambres · annonce n° 3012", pending.text())
-        assertEquals("#match-9001", pending.attr("href"))
-
         assertEquals("À confirmer", page.selectFirst("[data-matches-section] .matches__group-title")?.text())
         assertTrue(page.select("[data-matches-section] .matches__group-title").all { !it.text().contains("(") })
         assertEquals("1 refusé · 1 sans réponse", page.selectFirst("[data-match-outcomes]")?.text())
@@ -1599,7 +1543,6 @@ class MandateTemplateTest {
             listOf("À faire", "En attente"),
             page.select("[data-matches-section] .matches__group-title").map { it.text() },
         )
-        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
     }
 
     @Test
@@ -1659,10 +1602,9 @@ class MandateTemplateTest {
             "Les visites de ce mandat ne peuvent pas être affichées pour le moment.",
             section.selectFirst("[data-visits-unavailable]")?.text(),
         )
-        // Without the visits, no match block is shown and no pending callout points at one.
+        // Without the visits, no match block is shown.
         assertEquals(listOf("9001"), page.select("[data-match]").map { it.attr("data-match-id") })
         assertNull(page.selectFirst("[data-visit-kind]"))
-        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
     }
 
     @Test
@@ -1681,14 +1623,16 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `no requested visit - no pending callout`() {
-        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
+    fun `no pending visit shortcut anywhere`() {
+        withVisits(VisitFixtures.summary(VisitFixtures.requested().copy(mandateId = 201, matchId = 9001)))
 
-        val page = render(APPROVED)
+        val search = render(APPROVED)
+        assertNull(search.selectFirst("[data-mandate-pending-visit]"))
+        // The visit is confirmed in its card, under À confirmer.
+        assertNotNull(search.selectFirst("[data-match-id=9001] [data-visit-link]"))
 
-        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
-        assertNull(page.selectFirst("[data-match-id=9001] [data-visit-kind]"))
-        assertNull(page.selectFirst("section[data-mandate-visits]"))
+        val listing = render(APPROVED.copy(mandateType = MandateType.LISTING))
+        assertNull(listing.selectFirst("[data-mandate-pending-visit]"))
     }
 
     @Test
@@ -1742,15 +1686,6 @@ class MandateTemplateTest {
 
         assertNull(page.selectFirst("[data-match-id=9001] [data-match-resend]"))
         assertNotNull(page.selectFirst("[data-match-id=9003] [data-match-resend]"))
-    }
-
-    @Test
-    fun `not a search - no pending visit`() {
-        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
-
-        assertNull(page.selectFirst("[data-mandate-pending-visit]"))
-        assertNull(page.selectFirst("section[data-mandate-visits]"))
-        verify(visitClient, never()).search(any(), any(), any(), any())
     }
 
     @Test
@@ -1992,6 +1927,7 @@ class MandateTemplateTest {
         val page = render(APPROVED)
 
         assertEquals("2 biens · 1 intéressé · 2 visites", searchStatsLabel(page))
+        assertSearchStatsUnderSteps(page)
     }
 
     @Test
@@ -2000,8 +1936,10 @@ class MandateTemplateTest {
         doReturn(listOf(offerSummary(), offerSummary(id = 8003, number = "OFF-2026-000043")))
             .whenever(offerClient).search(201L)
 
-        val label = render(APPROVED).selectFirst("[data-search-stats] > span > span:last-child")!!
+        val page = render(APPROVED)
+        val label = page.selectFirst("[data-search-stats] > span > span:last-child")!!
         assertEquals("1\u00A0bien · 1\u00A0intéressé · 2\u00A0offres", label.wholeText())
+        assertSearchStatsUnderSteps(page)
     }
 
     @Test
@@ -2012,9 +1950,11 @@ class MandateTemplateTest {
             listOf(VisitFixtures.summary(VisitFixtures.completed().copy(id = 7002, mandateId = 201, matchId = 9003))),
         ).whenever(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
 
-        val section = render(APPROVED).selectFirst("section[data-matches-section]")!!
+        val page = render(APPROVED)
+        val section = page.selectFirst("section[data-matches-section]")!!
 
         assertEquals("1 visite", searchStatsLabel(section))
+        assertSearchStatsUnderSteps(page)
     }
 
     @Test
@@ -2372,10 +2312,19 @@ class MandateTemplateTest {
         assertEquals("-1", flash.attr("tabindex"))
     }
 
-    /** The activity line, in the approved panel of [element]'s page. */
+    /** The activity line of [element]'s page, directly under the steps. */
     private fun searchStatsLabel(element: Element): String? =
-        element.ownerDocument()!!.selectFirst("[data-panel=APPROVED] [data-search-stats] .visually-hidden")
+        element.ownerDocument()!!.selectFirst("[data-search-stats] .visually-hidden")
             ?.nextElementSibling()?.text()
+
+    /** [data-search-stats] sits with the steps in [data-mandate], outside any panel, right after their summary. */
+    private fun assertSearchStatsUnderSteps(page: Document) {
+        val stats = page.selectFirst("[data-search-stats]")!!
+        val steps = page.selectFirst("[data-mandate-steps]")!!
+        assertEquals(steps.parent(), stats.parent())
+        assertTrue(page.selectFirst("[data-step-summary]")!!.nextElementSibling() === stats)
+        assertTrue(stats.parents().none { it.hasAttr("data-panel") })
+    }
 
     // mandate.js
 
@@ -3172,6 +3121,7 @@ class MandateTemplateTest {
 
         val page = render(get("/mandates/201"))
 
+        assertNull(page.selectFirst("[data-search-stats]"))
         // #557: the Suivi des correspondances section is shown, but no card offers a new offer.
         val section = page.selectFirst("[data-matches-section]")!!
         assertEquals("À faire", section.select(".matches__group-title").single().text())

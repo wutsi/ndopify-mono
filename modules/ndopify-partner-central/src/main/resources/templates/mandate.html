@@ -35,15 +35,13 @@
   leaves the cards without offer lines and the section says they are unavailable, never "Aucune offre".
   "receivedOfferSection" is a CLOSED listing mandate's slim Offres reçues list (ReceivedOfferSectionView, #516): its
   rows newest first, or its "unavailable"; null on any other mandate.
-  "pendingVisit" is the one visit to confirm repeated at the top of the approved panel (PendingVisitView: label and
-  the card anchor it links to), null when none waits for an answer or when the visits can't be read.
   "documentSection" is the mandate's Documents section (DocumentSectionView): its documents newest first, or its
   "unavailable" when they can't be read; "documentOutcomeText" / "documentOutcomeStyle" the outcome of an add or a
   delete (MandateDocumentController's flash attributes, worded here).
-  "searchStats" is a signed search's one-line activity in the approved panel (SearchStatsView: its pool, the
+  "searchStats" is a signed search's one-line activity under the steps (#632, SearchStatsView: its pool, the
   client's interest, its visits and its offers), null for any other mandate or when the matches can't be read.
-  A visit read is secondary: failing, the cards still render without their visit block, the section says the visits
-  are unavailable, and no pending callout is shown. Past visits are never shown.
+  A visit read is secondary: failing, the cards still render without their visit block and the section says the
+  visits are unavailable. Past visits are never shown.
 */-->
 <body data-page="mandate" th:attr="data-currency=${currency}">
     <th:block th:replace="~{fragments/site-header :: header(@{/}, true)}"></th:block>
@@ -184,69 +182,19 @@
                     </ol>
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary th:text="${m.stepSummary}"></p>
 
+                    <!-- #632: a signed search's activity (APPROVED only, absent Sous offre), directly under the
+                         steps and their summary, outside any panel; with no numbers, nothing renders there. -->
+                    <p class="search-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
+                        <svg th:replace="~{fragments/icon :: chart}"></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
+                    </p>
+
                     <!-- #632: a published listing's activity, directly under the steps and their summary, outside
                          any panel (Sous offre included); with no stats, nothing renders there. -->
                     <p class="listing-stats" th:if="${listingStats != null}" data-listing-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 personnes intéressées · 3 visites</span></span>
                     </p>
-
-                    <!-- The current status's panel: one or two lines, the step's button, and the details folded away. -->
-                    <div class="mandate-panel" th:if="${m.status.name() == 'ASSIGNED'}" data-panel="ASSIGNED">
-                        <p>Confirmez <span th:text="${m.words.search}">sa recherche</span> avec
-                            <span th:text="${m.words.the}">le client</span>, puis envoyez-lui le mandat à signer.</p>
-                        <details class="assignment__details">
-                            <summary>Comment ça marche&nbsp;?</summary>
-                            <div class="assignment__details-body">
-                                <p>Le mandat est envoyé par e-mail
-                                    <th:block th:if="${m.contact}">à <strong th:text="${m.contact.email}">ray@gmail.com</strong></th:block><th:block
-                                        th:unless="${m.contact}" th:text="${m.words.to}">au client</th:block>, qui le signe
-                                    en ligne avant la date limite indiquée dans l'e-mail. Vous commencez vos
-                                    recherches dès sa signature.</p>
-                            </div>
-                        </details>
-                    </div>
-
-                    <div class="mandate-panel" th:if="${m.status.name() == 'PENDING_APPROVAL'}" data-panel="PENDING_APPROVAL">
-                        <p th:if="${m.signatureDeadline}">Envoyé le <span th:text="${m.requestedAt}">15 octobre 2026</span> · à signer avant le
-                            <strong data-signature-deadline th:text="${m.deadlinePassed} ? |${m.signatureDeadline} (dépassé)| : ${m.signatureDeadline}">22 octobre 2026</strong>.</p>
-                        <details class="assignment__details">
-                            <summary>Comment ça marche&nbsp;?</summary>
-                            <div class="assignment__details-body">
-                                <p>Le mandat a été envoyé
-                                    <th:block th:if="${m.contact}">à <strong th:text="${m.contact.email}">ray@gmail.com</strong></th:block><th:block
-                                        th:unless="${m.contact}" th:text="${m.words.to}">au client</th:block>. Passé le délai,
-                                    renvoyez-le&nbsp;: <span th:text="${m.words.the}">le client</span><th:block
-                                        th:if="${m.signatureTtlDays}"> a de nouveau <span th:text="${m.signatureTtlDays}">7</span>&nbsp;jours
-                                        pour le signer</th:block><th:block th:unless="${m.signatureTtlDays}"> pourra de nouveau
-                                        le signer</th:block>.</p>
-                            </div>
-                        </details>
-                    </div>
-
-                    <div class="mandate-panel" th:if="${m.status.name() == 'APPROVED'}" data-panel="APPROVED">
-                        <p>Signé le <span th:text="${m.approvedAt}">20 octobre 2026</span><th:block th:if="${m.validUntil}"> · valable
-                            jusqu'au <strong th:text="${m.validUntil}">28 mars 2027</strong></th:block>.</p>
-                        <!-- The one visit to confirm, above the mandate's activity: one tap goes to its card. -->
-                        <a class="mandate-pending" th:if="${pendingVisit}" th:href="${pendingVisit.url}"
-                           data-mandate-pending-visit>
-                            <svg th:replace="~{fragments/icon :: clock}"></svg>
-                            <span th:text="${pendingVisit.label}">1 visite à confirmer · 8 h — Sandrine Eboa</span>
-                            <svg class="icon mandate-pending__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-                        </a>
-                        <!-- A signed search: its pool, the client's interest, its visits and its offers, like the Espace agent's card. -->
-                        <p class="search-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
-                            <svg th:replace="~{fragments/icon :: chart}"></svg>
-                            <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
-                        </p>
-                        <details class="assignment__details">
-                            <summary>Et ensuite&nbsp;?</summary>
-                            <div class="assignment__details-body">
-                                <p><span th:text="${m.nextStepHint}">Proposez des biens au client et organisez les visites.</span> <span
-                                    th:text="${m.sale} ? 'Une fois l\'acte de vente signé, clôturez l\'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.' : 'Une fois le bail signé, clôturez l\'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.'">Une fois le bail signé, clôturez l'offre acceptée depuis sa page : les deux mandats se fermeront ensemble.</span></p>
-                            </div>
-                        </details>
-                    </div>
 
                     <div class="alert alert--success" th:if="${m.status.name() == 'CLOSED'}" data-panel="CLOSED">
                         <svg th:replace="~{fragments/icon :: check('icon')}"></svg>

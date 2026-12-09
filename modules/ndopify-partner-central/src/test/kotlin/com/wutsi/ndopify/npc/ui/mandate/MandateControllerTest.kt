@@ -71,7 +71,6 @@ import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.AKWA
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BASTOS
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.BONAPRISO
 import com.wutsi.ndopify.npc.ui.profile.ProfileFixtures.DOUALA
-import com.wutsi.ndopify.npc.ui.visit.PendingVisitView
 import com.wutsi.ndopify.npc.ui.visit.VisitFixtures
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
 import com.wutsi.ndopify.offer.dto.Offer
@@ -233,7 +232,6 @@ class MandateControllerTest {
 
         assertEquals("2\u00A0personnes intéressées · 2\u00A0visites", (model(result)["listingStats"] as ListingStatsView).label)
         assertTrue(model(result)["listingProposals"] is ProposalsView)
-        assertNull(model(result)["pendingVisit"])
         verify(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
         // The agent is resolved once for the whole page, not again for the listing's clients.
         verify(currentAgent, times(1)).get()
@@ -410,7 +408,6 @@ class MandateControllerTest {
         assertEquals("Sandrine Eboa", proposals.rows.first().client)
         assertEquals(ProposalGroup.REQUESTED, proposals.rows.first().group)
         assertEquals(VisitStatus.REQUESTED, proposals.rows.first().visit?.status)
-        assertEquals("#proposal-9002", (model(result)["pendingVisit"] as PendingVisitView).url)
         verify(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
     }
 
@@ -426,7 +423,6 @@ class MandateControllerTest {
         assertEquals("1 refusé", proposals.outcomes)
         assertEquals(3, proposals.rows.size)
         assertTrue(proposals.rows.all { it.visit == null })
-        assertNull(model(result)["pendingVisit"])
     }
 
     @Test
@@ -928,7 +924,6 @@ class MandateControllerTest {
         assertEquals(VisitStatus.REQUESTED, section.matches[0].visit?.status)
         assertEquals(MatchGroup.REQUESTED, section.matches[0].group)
         assertTrue(section.hasPendingVisit)
-        assertEquals("#match-9001", (model(result)["pendingVisit"] as PendingVisitView).url)
         verify(visitClient).search(AGENT.id, VisitRules.COUNTED, 20, 201L)
     }
 
@@ -995,7 +990,6 @@ class MandateControllerTest {
 
         assertTrue(section(result).visitsUnavailable)
         assertEquals(listOf(9001L, 9003L), section(result).matches.map { it.id })
-        assertNull(model(result)["pendingVisit"])
     }
 
     @Test
@@ -1015,7 +1009,6 @@ class MandateControllerTest {
 
         assertEquals(listOf(9001L, 9003L), section(result).matches.map { it.id })
         assertNull(section(result).matches[0].visit)
-        assertNull(model(result)["pendingVisit"])
     }
 
     @Test
@@ -1040,8 +1033,6 @@ class MandateControllerTest {
         doReturn(MANDATE).whenever(mandateClient).get(201)
         val assigned = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertNull(model(landlord)["pendingVisit"])
-        assertNull(model(assigned)["pendingVisit"])
         verify(visitClient, never()).search(any(), any(), any(), any())
     }
 

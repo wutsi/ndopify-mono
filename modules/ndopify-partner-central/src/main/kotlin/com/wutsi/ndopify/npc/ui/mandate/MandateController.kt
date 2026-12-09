@@ -46,9 +46,6 @@ import com.wutsi.ndopify.npc.ui.offer.MatchOfferViews
 import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferCardView
 import com.wutsi.ndopify.npc.ui.offer.ReceivedOfferViews
 import com.wutsi.ndopify.npc.ui.profile.ProfileRules
-import com.wutsi.ndopify.npc.ui.visit.PendingVisit
-import com.wutsi.ndopify.npc.ui.visit.PendingVisitCandidate
-import com.wutsi.ndopify.npc.ui.visit.PendingVisitView
 import com.wutsi.ndopify.npc.ui.visit.VisitAgents
 import com.wutsi.ndopify.npc.ui.visit.VisitCards
 import com.wutsi.ndopify.npc.ui.visit.VisitRules
@@ -105,8 +102,8 @@ import java.time.ZoneOffset
  * A signed search ([MatchRules.tracked]) shows the listings matched to it, *Suivi des correspondances* ([MatchViews]): its
  * matches and their listings in one search each, both secondary (a failure is the section's "unavailable"). Their
  * actions are `MatchController`'s; the dismiss confirmation opens without JS through `GET /mandates/{id}?dismiss=`.
- * Each match's client may have asked for a visit: it sits in that match's card and orders the groups, and the one
- * visit to confirm is repeated at the top of the approved panel ([PendingVisit]). The visits are another secondary
+ * Each match's client may have asked for a visit: it sits in that match's card, where it is confirmed, and orders
+ * the groups. The visits are another secondary
  * read: failing, they leave the section's "visits unavailable" and hide no match. Past visits aren't shown.
  *
  * Each accepted match's card carries its newest offer ([MatchOfferViews]); there is no separate offers thread for a
@@ -511,7 +508,6 @@ class MandateController(
             "searchStats",
             if (matched) matches?.let { SearchStatsView.of(mandate, it, visitStats, offers?.size) } else null,
         )
-        var pendingVisit: PendingVisitView? = null
         if (tracked) {
             val formatter = formatter()
             val cards = VisitCards.of(
@@ -542,13 +538,6 @@ class MandateController(
             ).copy(visitsUnavailable = cards.unavailable, offersUnavailable = offers == null)
             model.addAttribute("matchSection", section)
             model.addAttribute("dismissing", dismissing(section, dismiss))
-            pendingVisit = PendingVisit.of(
-                section.matches.mapNotNull { match ->
-                    match.visit?.let {
-                        PendingVisitCandidate(it, "${match.title} · annonce n° ${match.listingId}", "match-${match.id}")
-                    }
-                },
-            )
         }
         model.addAttribute("end", end?.takeIf { it == END_CANCEL && view.cancellable })
         model.addAttribute("form", form)
@@ -564,14 +553,6 @@ class MandateController(
         )
         model.addAttribute("listingStats", listingStats)
         model.addAttribute("listingProposals", clients?.proposals)
-        pendingVisit = clients?.proposals?.let { proposals ->
-            PendingVisit.of(
-                proposals.rows.mapNotNull { row ->
-                    row.visit?.let { PendingVisitCandidate(it, row.client, "proposal-${row.matchId}") }
-                },
-            )
-        } ?: pendingVisit
-        model.addAttribute("pendingVisit", pendingVisit)
         model.addAttribute(
             "documentSection",
             MandateDocumentViews.section(
