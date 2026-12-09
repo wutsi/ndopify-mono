@@ -1350,10 +1350,9 @@
     margin-top: var(--space-2);
 }
 
-/* #643: the client cards of a group (the prototype's list is flat, the page's nests each group in its own list) sit as
-   close as the match cards do. */
-[data-proposals-list] .assignment + .assignment {
-    margin-top: var(--space-2);
+/* #643: the sent line of a client card is hint-size, like the search card's (.match__status). */
+.proposal-card__meta {
+    font-size: var(--step-hint);
 }
 
 /* The tag stays on the title's first line; the title uses the room left, wrapping on the narrowest phones. */

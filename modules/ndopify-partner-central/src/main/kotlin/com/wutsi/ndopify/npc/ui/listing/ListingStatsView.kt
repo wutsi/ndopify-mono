@@ -8,7 +8,8 @@ import com.wutsi.ndopify.npc.ui.visit.VisitStats
 data class ListingStatsView(val interest: String, val visits: VisitStats?, val offers: Int) {
     /**
      * "2 personnes intéressées · 3 visites · 3 offres"; the visits are left out when they can't be read, and a zero
-     * segment is left out.
+     * segment is left out. The mandate page builds [interest] with `MatchRules.interestShort` and so reads
+     * "2 intéressées · 3 visites · 3 offres".
      */
     val label: String
         get() = listOfNotNull(

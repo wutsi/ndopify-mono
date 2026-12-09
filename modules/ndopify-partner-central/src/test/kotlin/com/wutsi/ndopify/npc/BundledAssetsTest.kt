@@ -53,6 +53,11 @@ class BundledAssetsTest {
             "the client card's title takes the match card's type scale",
         )
         assertTrue(
+            Regex("\\.proposal-card__meta\\{[^}]*--step-hint").containsMatchIn(css),
+            "the client card's sent line takes the search card's hint size",
+        )
+        assertFalse(css.contains("[data-proposals-list] .assignment+.assignment"), "the cards keep the shared spacing")
+        assertTrue(
             Regex("\\.listing-summary \\.listing-facts\\{[^}]*border:0").containsMatchIn(css),
             "the listing card's facts lose the box",
         )
