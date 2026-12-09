@@ -606,7 +606,7 @@ object ListingViews {
      * landlord's not signed yet. [listingId] is null before it's created, and the section then holds only the
      * creation control. [listing] is also null when it can't be loaded (the card then keeps its number link,
      * with no tag, title or photo — *Photo indisponible*). [images] is null when they couldn't be loaded: the
-     * hero is then unavailable, never a broken image. The card is composed by [PublishedListingViews.hero] and
+     * hero is then unavailable, never a broken image. [formatter] words the card's facts. The card is composed by [PublishedListingViews.hero] and
      * [summaryTitle], so the mandate page and the listing page share both rules.
      */
     fun forMandate(
@@ -615,6 +615,7 @@ object ListingViews {
         listing: Listing?,
         locations: Map<Long, Location>,
         images: List<ListingImage>?,
+        formatter: TenantFormatter,
     ): MandateListingView? {
         if (!MandateRules.listed(mandate)) return null
 
@@ -632,6 +633,7 @@ object ListingViews {
                 photo = listing?.let { PublishedListingViews.hero(it, images) },
                 photoPlaceholder = if (listing == null || images == null) "Photo indisponible" else "Aucune photo",
                 action = if (listing != null && ListingRules.editable(listing)) "Modifier l'annonce" else "Voir l'annonce",
+                facts = listing?.let { PublishedListingViews.cardFacts(it, formatter) } ?: emptyList(),
             ),
         )
     }

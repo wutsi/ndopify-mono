@@ -38,6 +38,32 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun theMandatePageBandCardsAndFactsShipScoped() {
+        val css = resource("public/assets/dist/app.min.css")
+        val band = Regex("\\[data-page=mandate\\] \\.listing-stats\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        assertTrue(
+            band != null && band.contains("max-width:none") && band.contains("background:var(--color-surface-alt)"),
+            "the activity band is scoped to the mandate page and spans its section",
+        )
+        val plain = Regex("(?<![\\w\\]\\s-])\\.listing-stats\\{([^}]*)\\}").findAll(css).map { it.groupValues[1] }.toList()
+        assertTrue(plain.isNotEmpty() && plain.none { it.contains("background") }, "the plain activity line keeps no band")
+        assertTrue(css.contains(".match,.proposal-card{"), "the client card shares the match card's box")
+        assertTrue(
+            Regex("\\.match__title,\\.proposal-card \\.assignment__type\\{[^}]*--step-body").containsMatchIn(css),
+            "the client card's title takes the match card's type scale",
+        )
+        assertTrue(
+            Regex("\\.proposal-card__meta\\{[^}]*--step-hint").containsMatchIn(css),
+            "the client card's sent line takes the search card's hint size",
+        )
+        assertFalse(css.contains("[data-proposals-list] .assignment+.assignment"), "the cards keep the shared spacing")
+        assertTrue(
+            Regex("\\.listing-summary \\.listing-facts\\{[^}]*border:0").containsMatchIn(css),
+            "the listing card's facts lose the box",
+        )
+    }
+
+    @Test
     fun stateSectionsGiveTheirActionsTheFullWidthOnAPhone() {
         val css = resource("public/assets/dist/app.min.css")
         assertTrue(css.contains(".alert>div{flex:1;min-width:0}"), "the alert content fills the alert")

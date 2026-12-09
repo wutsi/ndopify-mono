@@ -727,7 +727,7 @@ class ListingViewsTest {
 
     @Test
     fun `mandate - no listing yet`() {
-        val view = ListingViews.forMandate(approved, null, null, locations, null)!!
+        val view = ListingViews.forMandate(approved, null, null, locations, null, formatter)!!
 
         assertEquals("/mandates/203/listing", view.createUrl)
         assertNull(view.card)
@@ -735,7 +735,7 @@ class ListingViewsTest {
 
     @Test
     fun `mandate - draft`() {
-        val view = ListingViews.forMandate(approved, 501, LISTING, locations, emptyList())!!
+        val view = ListingViews.forMandate(approved, 501, LISTING, locations, emptyList(), formatter)!!
         val card = view.card!!
 
         assertEquals("/listings/501", card.url)
@@ -750,7 +750,7 @@ class ListingViewsTest {
     @Test
     fun `mandate - sent`() {
         val listing = COMPLETE.copy(status = ListingStatus.UNDER_VERIFICATION)
-        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES)!!.card!!
+        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES, formatter)!!.card!!
 
         assertEquals(ListingRules.Tag("En vérification", "warning"), card.tag)
         assertNull(card.title)
@@ -760,7 +760,7 @@ class ListingViewsTest {
     @Test
     fun `mandate - sent back`() {
         val listing = COMPLETE.copy(status = ListingStatus.DRAFT, errorCodes = listOf(ErrorCode.LISTING_MISSING_LAT_LONG))
-        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES)!!.card!!
+        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES, formatter)!!.card!!
 
         assertEquals(ListingRules.Tag("À corriger", "warning"), card.tag)
         assertEquals("Modifier l'annonce", card.action)
@@ -770,7 +770,7 @@ class ListingViewsTest {
     @Test
     fun `mandate - published`() {
         val listing = COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT)
-        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES)!!.card!!
+        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES, formatter)!!.card!!
 
         assertEquals("Appartement, Bonapriso", card.title)
         assertEquals("https://cdn/1.jpg", card.photo?.url)
@@ -779,16 +779,45 @@ class ListingViewsTest {
     }
 
     @Test
+    fun `mandate - facts stated, draft or published`() {
+        val stated = COMPLETE.copy(
+            rooms = 3,
+            bathrooms = 2,
+            area = 120,
+            parkings = 1,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+        )
+        val facts = listOf(
+            FactView("bed", "3 chambres"),
+            FactView("bath", "2 salles de bains"),
+            FactView("area", "120 m²"),
+            FactView("furnished", "Meublé"),
+        )
+
+        assertEquals(facts, ListingViews.forMandate(approved, 501, stated, locations, IMAGES, formatter)!!.card!!.facts)
+        val published = stated.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT)
+        assertEquals(facts, ListingViews.forMandate(approved, 501, published, locations, IMAGES, formatter)!!.card!!.facts)
+    }
+
+    @Test
+    fun `mandate - no facts when none is stated or the listing is unavailable`() {
+        val none = COMPLETE.copy(rooms = null, area = null)
+
+        assertEquals(emptyList(), ListingViews.forMandate(approved, 501, none, locations, IMAGES, formatter)!!.card!!.facts)
+        assertEquals(emptyList(), ListingViews.forMandate(approved, 501, null, locations, null, formatter)!!.card!!.facts)
+    }
+
+    @Test
     fun `mandate - published under offer`() {
         val listing = COMPLETE.copy(status = ListingStatus.PUBLISHED, underOffer = true)
-        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES)!!.card!!
+        val card = ListingViews.forMandate(approved, 501, listing, locations, IMAGES, formatter)!!.card!!
 
         assertEquals("Sous offre", card.tag?.label)
     }
 
     @Test
     fun `mandate - listing unavailable`() {
-        val card = ListingViews.forMandate(approved, 501, null, locations, null)!!.card!!
+        val card = ListingViews.forMandate(approved, 501, null, locations, null, formatter)!!.card!!
 
         assertEquals("/listings/501", card.url)
         assertEquals("Annonce n° 501", card.number)
@@ -801,7 +830,7 @@ class ListingViewsTest {
 
     @Test
     fun `mandate - images unavailable`() {
-        val card = ListingViews.forMandate(approved, 501, COMPLETE, locations, null)!!.card!!
+        val card = ListingViews.forMandate(approved, 501, COMPLETE, locations, null, formatter)!!.card!!
 
         assertNull(card.photo)
         assertEquals("Photo indisponible", card.photoPlaceholder)
@@ -823,8 +852,8 @@ class ListingViewsTest {
 
     @Test
     fun `mandate - none for a search or before approval`() {
-        assertNull(ListingViews.forMandate(approved.copy(mandateType = MandateType.SEARCH), null, null, locations, null))
-        assertNull(ListingViews.forMandate(approved.copy(status = MandateStatus.PENDING_APPROVAL), null, null, locations, null))
+        assertNull(ListingViews.forMandate(approved.copy(mandateType = MandateType.SEARCH), null, null, locations, null, formatter))
+        assertNull(ListingViews.forMandate(approved.copy(status = MandateStatus.PENDING_APPROVAL), null, null, locations, null, formatter))
     }
 
     private fun visit(

@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The listing's key facts, shared by the listing page and the offer page's L'annonce section (#591): each fact
-     the listing states, its icon and value; nothing when it states none. */-->
+<!--/* The listing's key facts, shared by the listing page, the offer page's L'annonce section (#591) and the mandate
+     page's L'annonce card (#643): each fact the listing states, its icon and value; nothing when it states none. */-->
 <ul class="listing-facts" th:fragment="facts(items)" th:if="${!#lists.isEmpty(items)}" data-listing-facts>
     <li th:each="fact : ${items}">
         <th:block th:switch="${fact.icon}">
