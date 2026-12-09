@@ -4477,13 +4477,6 @@
         $all("[data-signature-ttl]").forEach(function (el) {
             el.textContent = SIGNATURE_TTL_DAYS;
         });
-        var approvedNext = $("[data-approved-next]");
-        if (approvedNext) approvedNext.textContent = mandate.party === "bailleur"
-            ? (isSale(id)
-                ? "Créez l'annonce et visitez le bien pour la compléter ; une fois publiée, présentez le bien aux acheteurs."
-                : "Créez l'annonce et visitez le bien pour la compléter ; une fois publiée, organisez les visites.")
-            : "Proposez des biens " + (isSale(id) ? "à l'acheteur" : "au client") + " et organisez les visites.";
-
         // The unboxed contact: role, name and best time to call, then the number (tel:) with its WhatsApp button, then
         // the e-mail. "Modifier" corrects it until the mandate is closed.
         var name = contactName(c);
@@ -5062,14 +5055,6 @@
                 var deadline = signatureDeadline(state);
                 fill("[data-requested-at]", formatDate(state.requestedAt));
                 fill("[data-signature-deadline]", formatDate(deadline) + (deadline < Date.now() ? " (dépassé)" : ""));
-            }
-            // Edited since sent: sending it again becomes the step's main action.
-            var edited = state.editedAt > state.requestedAt;
-            var editedEl = $("[data-edited-since]");
-            if (editedEl) editedEl.hidden = !edited;
-            if (state.approvedAt) {
-                fill("[data-approved-at]", formatDate(state.approvedAt));
-                fill("[data-valid-until]", formatDate(addMonths(state.approvedAt, CONTRACT_MONTHS)));
             }
             if (closed) {
                 fill("[data-closed-at]", tightDate(formatDate(state.closedAt)));
