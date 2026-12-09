@@ -47,6 +47,7 @@ import com.wutsi.ndopify.npc.ui.common.ReviewRowView
 import com.wutsi.ndopify.npc.ui.document.DocumentSectionView
 import com.wutsi.ndopify.npc.ui.layout.HttpClientErrorHandler
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
+import com.wutsi.ndopify.npc.ui.listing.ListingStatsView
 import com.wutsi.ndopify.npc.ui.listing.MandateListingView
 import com.wutsi.ndopify.npc.ui.listing.ProposalGroup
 import com.wutsi.ndopify.npc.ui.listing.ProposalsView
@@ -217,8 +218,8 @@ class MandateControllerTest {
 
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
-        assertEquals("/listings/501", view.url)
-        assertEquals("Continuer l'annonce", view.action)
+        assertEquals("/listings/501", view.card?.url)
+        assertEquals("Modifier l'annonce", view.card?.action)
     }
 
     @Test
@@ -230,7 +231,7 @@ class MandateControllerTest {
         val result = mvc.perform(get("/mandates/201")).andReturn()
         val view = model(result)["mandateListing"] as MandateListingView
 
-        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites", view.stats)
+        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites", (model(result)["listingStats"] as ListingStatsView).label)
         assertTrue(model(result)["listingProposals"] is ProposalsView)
         assertNull(model(result)["pendingVisit"])
         verify(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
@@ -246,9 +247,9 @@ class MandateControllerTest {
         doReturn(listOf(receivedSummary(OfferStatus.WITH_AGENT), receivedSummary(OfferStatus.WITH_OWNER, id = 8011)))
             .whenever(offerClient).searchByListingMandate(201L)
 
-        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+        val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites · 2\u00A0offres", view.stats)
+        assertEquals("2\u00A0personnes intéressées · 2\u00A0visites · 2\u00A0offres", (model(result)["listingStats"] as ListingStatsView).label)
     }
 
     @Test
@@ -257,9 +258,9 @@ class MandateControllerTest {
         doThrow(ResourceAccessException("down"))
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
 
-        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+        val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertEquals("2\u00A0personnes intéressées", view.stats)
+        assertEquals("2\u00A0personnes intéressées", (model(result)["listingStats"] as ListingStatsView).label)
     }
 
     @Test
@@ -482,10 +483,11 @@ class MandateControllerTest {
         doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED)).whenever(listingClient).get(501)
         doThrow(ResourceAccessException("down")).whenever(matchClient).searchByListings(any(), any(), any())
 
-        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+        val view = model(result)["mandateListing"] as MandateListingView
 
-        assertEquals("/listings/501", view.url)
-        assertNull(view.stats)
+        assertEquals("/listings/501", view.card?.url)
+        assertNull(model(result)["listingStats"])
     }
 
     @Test
@@ -494,9 +496,9 @@ class MandateControllerTest {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
 
-        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+        val result = mvc.perform(get("/mandates/201")).andReturn()
 
-        assertNull(view.stats)
+        assertNull(model(result)["listingStats"])
         verify(matchClient, never()).searchByListings(any(), any(), any())
     }
 
@@ -508,8 +510,9 @@ class MandateControllerTest {
 
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
-        assertEquals("/listings/501", view.url)
-        assertNull(view.text)
+        assertEquals("/listings/501", view.card?.url)
+        assertNull(view.card?.tag)
+        assertNull(view.card?.title)
     }
 
     @Test
@@ -518,8 +521,8 @@ class MandateControllerTest {
 
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
-        assertNull(view.url)
-        assertEquals("Créer l'annonce", view.action)
+        assertEquals("/mandates/201/listing", view.createUrl)
+        assertNull(view.card)
         verify(listingClient, never()).get(any())
     }
 
@@ -530,7 +533,40 @@ class MandateControllerTest {
 
         val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
 
-        assertEquals("Créer l'annonce", view.action)
+        assertNull(view.card)
+    }
+
+    @Test
+    fun `approved landlord - the listing's images are read`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+
+        mvc.perform(get("/mandates/201")).andReturn()
+
+        verify(listingClient).images(501)
+    }
+
+    @Test
+    fun `approved landlord - a failed images read keeps the card`() {
+        doReturn(APPROVED.copy(mandateType = MandateType.LISTING)).whenever(mandateClient).get(201)
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doThrow(ResourceAccessException("down")).whenever(listingClient).images(501)
+
+        val view = model(mvc.perform(get("/mandates/201")).andReturn())["mandateListing"] as MandateListingView
+
+        assertEquals("Photo indisponible", view.card?.photoPlaceholder)
+        assertNull(view.card?.photo)
+    }
+
+    @Test
+    fun `a search mandate never reads the images`() {
+        doReturn(APPROVED).whenever(mandateClient).get(201)
+
+        mvc.perform(get("/mandates/201")).andReturn()
+
+        verify(listingClient, never()).images(any())
     }
 
     @Test

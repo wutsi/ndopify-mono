@@ -184,6 +184,13 @@
                     </ol>
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary th:text="${m.stepSummary}"></p>
 
+                    <!-- #632: a published listing's activity, directly under the steps and their summary, outside
+                         any panel (Sous offre included); with no stats, nothing renders there. -->
+                    <p class="listing-stats" th:if="${listingStats != null}" data-listing-stats>
+                        <svg th:replace="~{fragments/icon :: chart}"></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 personnes intéressées · 3 visites</span></span>
+                    </p>
+
                     <!-- The current status's panel: one or two lines, the step's button, and the details folded away. -->
                     <div class="mandate-panel" th:if="${m.status.name() == 'ASSIGNED'}" data-panel="ASSIGNED">
                         <p>Confirmez <span th:text="${m.words.search}">sa recherche</span> avec
@@ -232,32 +239,6 @@
                             <svg th:replace="~{fragments/icon :: chart}"></svg>
                             <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
                         </p>
-                        <!--
-                            A landlord's mandate only (LISTING): its listing. "Créer l'annonce" (POST /mandates/{id}/listing)
-                            opens it; once created, its number (a link to it) and status, then where it stands and a button to it,
-                            none once published: the line says it all.
-                        -->
-                        <div class="mandate-listing" th:if="${mandateListing}" th:with="ml=${mandateListing}" data-listing-actions>
-                            <p class="mandate-listing__status" data-listing-line>
-                                <a th:if="${ml.url}" th:href="@{${ml.url}}" th:text="${ml.line.label}" data-listing-number>Annonce n° 501</a>
-                                <strong th:unless="${ml.url}" th:text="${ml.line.label}" data-listing-number>Annonce</strong>
-                                <span th:if="${ml.line.tag}" th:class="|status-tag status-tag--${ml.line.tag.style}|"
-                                      th:text="${ml.line.tag.label}" data-listing-status-tag>Brouillon</span>
-                            </p>
-                            <!-- Published only: its activity, like the Espace agent's card. -->
-                            <p class="listing-stats" th:if="${ml.stats}" data-listing-stats>
-                                <svg th:replace="~{fragments/icon :: chart}"></svg>
-                                <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${ml.stats}">2 personnes intéressées · 3 visites</span></span>
-                            </p>
-                            <p th:if="${ml.text}" th:text="${ml.text}" data-listing-text></p>
-                            <div class="mandate-panel__actions" th:if="${ml.action}">
-                                <form th:unless="${ml.url}" method="post" th:action="@{${ml.createUrl}}" data-listing-create-form>
-                                    <button type="submit" class="btn btn--primary" th:text="${ml.action}" data-listing-create>Créer l'annonce</button>
-                                </form>
-                                <a th:if="${ml.url}" th:href="@{${ml.url}}" th:class="${ml.primary} ? 'btn btn--primary' : 'btn btn--outline'"
-                                   th:text="${ml.action}" data-listing-link>Continuer l'annonce</a>
-                            </div>
-                        </div>
                         <details class="assignment__details">
                             <summary>Et ensuite&nbsp;?</summary>
                             <div class="assignment__details-body">
@@ -387,6 +368,57 @@
                         peuvent pas être affichés pour le moment.</p>
                     <p class="section-note" th:if="${!m.contractExpected and !m.hasContract and !m.termsPreview}">Le
                         contrat n'a pas été envoyé.</p>
+                </section>
+
+                <!--
+                    #632: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
+                    before a listing exists, one empty sentence and the creation control (POST
+                    /mandates/{id}/listing, no JavaScript needed); with one, one card — its hero photo (or its
+                    placeholder), its linked number, its status tag and, once published, its title — and one
+                    light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
+                -->
+                <section class="home-section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
+                         th:with="ml=${mandateListing}" data-listing-section>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="listing-title">L'annonce</h2>
+                        </div>
+                        <form th:if="${ml.card == null}" method="post" th:action="@{${ml.createUrl}}"
+                              data-listing-create-form>
+                            <button type="submit" class="btn btn--secondary btn--compact"
+                                    data-listing-create>Créer l'annonce</button>
+                        </form>
+                        <a th:if="${ml.card != null}" th:href="@{${ml.card.url}}"
+                           class="btn btn--secondary btn--compact" th:text="${ml.card.action}"
+                           data-listing-action>Voir l'annonce</a>
+                    </div>
+                    <p class="assignments__empty" th:if="${ml.card == null}" data-listing-empty>Aucune annonce :
+                        créez-la pour proposer le bien aux clients.</p>
+                    <article class="listing-summary" th:if="${ml.card != null}" th:with="card=${ml.card}"
+                             data-listing-card>
+                        <div class="listing-summary__media">
+                            <img th:if="${card.photo != null}" th:src="${card.photo.url}"
+                                 th:srcset="${card.photo.srcSet}" th:width="${card.photo.width}"
+                                 th:height="${card.photo.height}" th:alt="${card.photo.alt}"
+                                 data-listing-hero>
+                            <div class="listing-summary__placeholder" th:if="${card.photo == null}"
+                                 data-listing-hero-placeholder>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span th:text="${card.photoPlaceholder}"
+                                      data-listing-hero-placeholder-text>Aucune photo</span>
+                            </div>
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a th:href="@{${card.url}}"
+                                                                  th:text="${card.number}"
+                                                                  data-listing-number>Annonce n° 501</a><span
+                                    th:if="${card.tag != null}"
+                                    th:class="|status-tag status-tag--${card.tag.style}|"
+                                    th:text="${card.tag.label}" data-listing-status-tag>Brouillon</span></p>
+                            <p class="listing-summary__title" th:if="${card.title != null}" th:text="${card.title}"
+                               data-listing-title>Appartement, Bonapriso</p>
+                        </div>
+                    </article>
                 </section>
 
                 <!--

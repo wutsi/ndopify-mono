@@ -47,6 +47,12 @@ object PublishedListingViews {
             privateLocation = if (owner) privateLocation(listing) else null,
         )
 
+    /**
+     * The listing's hero photo: [photos]' first, the mandate card's and the listing page's shared rule. Null when
+     * the listing has no photo, or [images] is null (they couldn't be loaded).
+     */
+    fun hero(listing: Listing, images: List<ListingImage>?): GalleryPhotoView? = photos(listing, images).firstOrNull()
+
     // The hero first, then the others in image order; a refused or blank image never shows.
     private fun photos(listing: Listing, images: List<ListingImage>?): List<GalleryPhotoView> {
         val good = images.orEmpty().filter { it.status != ImageStatus.REJECTED && it.url.isNotBlank() }

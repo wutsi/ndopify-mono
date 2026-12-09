@@ -465,6 +465,13 @@ class MandateController(
         }
         val listingId = listingId(mandate)
         val listing = listingId?.let { listing(mandate, it) }
+        // #632: the listing card's hero, one secondary read: failing, only its placeholder says so. Never for a
+        // search or before signature ([MandateRules.listed]): no listing exists there to have photos.
+        val listingImages = if (listing != null && MandateRules.listed(mandate)) {
+            lookup("images of listing ${listing.id}") { listingClient.images(listing.id) }
+        } else {
+            null
+        }
         // A LISTING mandate's co-brokerage share and its estimate: an arrangement between agents, read with the page's
         // other secondary reads. Failing, the section is left out. A SEARCH mandate's share is never consumed (#525),
         // so its page never asks and renders no section.
@@ -553,8 +560,9 @@ class MandateController(
         }
         model.addAttribute(
             "mandateListing",
-            ListingViews.forMandate(mandate, listingId, listing, formatter(), listingStats),
+            ListingViews.forMandate(mandate, listingId, listing, locations, listingImages),
         )
+        model.addAttribute("listingStats", listingStats)
         model.addAttribute("listingProposals", clients?.proposals)
         pendingVisit = clients?.proposals?.let { proposals ->
             PendingVisit.of(

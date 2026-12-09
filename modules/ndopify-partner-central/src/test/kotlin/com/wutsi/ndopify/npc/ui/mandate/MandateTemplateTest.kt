@@ -8,6 +8,7 @@ import com.nhaarman.mockitokotlin2.mock
 import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
+import com.wutsi.ndopify.listing.dto.ListingImage
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -462,54 +463,66 @@ class MandateTemplateTest {
     fun `approved - landlord without listing`() {
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
-        val box = page.selectFirst("[data-panel=APPROVED] [data-listing-actions]")!!
-        assertEquals("Annonce", box.selectFirst("strong[data-listing-number]")?.text())
-        assertEquals("À créer", box.selectFirst("[data-listing-status-tag]")?.text())
-        assertTrue(box.selectFirst("[data-listing-text]")!!.text().startsWith("Visitez le bien"))
-        val form = box.selectFirst("form[data-listing-create-form]")!!
+        val section = page.selectFirst("[data-listing-section]")!!
+        assertEquals("L'annonce", section.selectFirst("#listing-title")?.text())
+        assertEquals(
+            "Aucune annonce : créez-la pour proposer le bien aux clients.",
+            section.selectFirst("[data-listing-empty]")?.text(),
+        )
+        val form = section.selectFirst("form[data-listing-create-form]")!!
         assertEquals("/mandates/201/listing", form.attr("action"))
         assertEquals("post", form.attr("method"))
         assertEquals("Créer l'annonce", form.selectFirst("button[data-listing-create]")?.text())
-        assertNull(box.selectFirst("a[data-listing-link]"))
+        assertEquals("btn btn--secondary btn--compact", form.selectFirst("button[data-listing-create]")?.className())
+        assertNull(section.selectFirst("[data-listing-card]"))
+        assertNull(section.selectFirst("[data-listing-action]"))
     }
 
     @Test
     fun `approved - landlord with listing`() {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doReturn(emptyList<ListingImage>()).whenever(listingClient).images(501)
 
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
-        val box = page.selectFirst("[data-listing-actions]")!!
-        val link = box.selectFirst("a[data-listing-link]")!!
-        assertEquals("/listings/501", link.attr("href"))
-        assertEquals("Continuer l'annonce", link.text())
-        assertEquals("btn btn--primary", link.className())
-        assertTrue(box.selectFirst("[data-listing-text]")!!.text().startsWith("Annonce en brouillon : encore à faire"))
-        assertNull(box.selectFirst("form[data-listing-create-form]"))
-        val number = box.selectFirst("a[data-listing-number]")!!
+        val section = page.selectFirst("[data-listing-section]")!!
+        val card = section.selectFirst("[data-listing-card]")!!
+        val number = card.selectFirst("a[data-listing-number]")!!
         assertEquals("Annonce n° 501", number.text())
         assertEquals("/listings/501", number.attr("href"))
-        assertEquals("status-tag status-tag--info", box.selectFirst("[data-listing-status-tag]")?.className())
+        assertEquals("status-tag status-tag--info", card.selectFirst("[data-listing-status-tag]")?.className())
+        assertEquals("Brouillon", card.selectFirst("[data-listing-status-tag]")?.text())
+        val action = section.selectFirst("[data-listing-action]")!!
+        assertEquals("Modifier l'annonce", action.text())
+        assertEquals("/listings/501", action.attr("href"))
+        assertEquals("btn btn--secondary btn--compact", action.className())
+        assertNull(card.selectFirst("[data-listing-title]"))
+        assertEquals("Aucune photo", card.selectFirst("[data-listing-hero-placeholder-text]")?.text())
+        assertNull(section.selectFirst("form[data-listing-create-form]"))
+        assertNull(section.selectFirst("[data-listing-empty]"))
     }
 
     @Test
-    fun `approved - landlord with listing published - the line only`() {
-        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
-        doReturn(ListingViewsTest.COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = ListingViewsTest.SENT))
-            .whenever(listingClient).get(501)
+    fun `approved - landlord with listing published - the card`() {
+        publishedListing()
+        doReturn(ListingViewsTest.IMAGES).whenever(listingClient).images(501)
 
         val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
-        val box = page.selectFirst("[data-listing-actions]")!!
-        assertEquals("/listings/501", box.selectFirst("a[data-listing-number]")?.attr("href"))
-        assertEquals("Publiée le 22 oct. 2026", box.selectFirst("[data-listing-status-tag]")?.text())
-        assertNull(box.selectFirst("[data-listing-text]"))
-        assertNull(box.selectFirst(".mandate-panel__actions"))
-        assertEquals(
-            "Aucune personne intéressée · Aucune visite",
-            box.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
-        )
+        val section = page.selectFirst("[data-listing-section]")!!
+        val card = section.selectFirst("[data-listing-card]")!!
+        assertEquals("/listings/501", card.selectFirst("a[data-listing-number]")?.attr("href"))
+        assertEquals("Annonce n° 501", card.selectFirst("a[data-listing-number]")?.text())
+        assertEquals("Publiée", card.selectFirst("[data-listing-status-tag]")?.text())
+        assertEquals("status-tag status-tag--success", card.selectFirst("[data-listing-status-tag]")?.className())
+        assertEquals("Appartement, Bonapriso", card.selectFirst("[data-listing-title]")?.text())
+        assertEquals("https://cdn/1.jpg", card.selectFirst("img[data-listing-hero]")?.attr("src"))
+        val action = section.selectFirst("[data-listing-action]")!!
+        assertEquals("Voir l'annonce", action.text())
+        assertEquals("/listings/501", action.attr("href"))
+        assertEquals("btn btn--secondary btn--compact", action.className())
+        assertNull(page.selectFirst("[data-listing-text]"))
         assertNull(page.selectFirst("[data-mandate-visit-stats]")) // no duplicate visits line
     }
 
@@ -519,12 +532,16 @@ class MandateTemplateTest {
         doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed()), VisitFixtures.summary(VisitFixtures.completed())))
             .whenever(visitClient).searchByListings(AGENT.id, VisitRules.COUNTED, listOf(501L), 100)
 
-        val box = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-actions]")!!
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
         assertEquals(
             "2 personnes intéressées · 2 visites",
-            box.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
+            page.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
+        // Directly under the steps and their summary, outside any panel
+        val stats = page.selectFirst("[data-listing-stats]")!!
+        assertTrue(page.selectFirst("[data-step-summary]")!!.nextElementSibling() === stats)
+        assertNull(page.selectFirst("[data-panel=APPROVED] [data-listing-stats]"))
     }
 
     private fun publishedListing() {
@@ -591,12 +608,14 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
-        // After the progress, under the contract terms, where a search has its Suivi des correspondances
+        // After the progress, under the contract terms and L'annonce (#632; #632 Task 5 moves Suivi above the terms)
         val above = section.previousElementSiblings().first { it.tagName() == "section" }
-        assertTrue(above.hasAttr("data-terms-section"), above.outerHtml())
+        assertTrue(above.hasAttr("data-listing-section"), above.outerHtml())
+        val terms = above.previousElementSiblings().first { it.tagName() == "section" }
+        assertTrue(terms.hasAttr("data-terms-section"), terms.outerHtml())
         assertEquals(
             "mandate-progress",
-            above.previousElementSiblings().first { it.tagName() == "section" }.className(),
+            terms.previousElementSiblings().first { it.tagName() == "section" }.className(),
         )
     }
 
@@ -742,18 +761,33 @@ class MandateTemplateTest {
     }
 
     @Test
-    fun `approved - landlord with listing not published - no interest line`() {
+    fun `approved - landlord with listing not published - no activity line`() {
         doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
         doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
 
-        val box = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-actions]")!!
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
 
-        assertNull(box.selectFirst("[data-listing-stats]"))
+        assertNull(page.selectFirst("[data-listing-stats]"))
     }
 
     @Test
     fun `approved - search has no listing`() {
-        assertNull(render(APPROVED).selectFirst("[data-listing-actions]"))
+        assertNull(render(APPROVED).selectFirst("[data-listing-section]"))
+    }
+
+    @Test
+    fun `approved - landlord with listing - images unavailable - the placeholder, the section kept`() {
+        doReturn(501L).whenever(listingClient).findIdByMandate(201, APPROVED.agentId!!)
+        doReturn(ListingViewsTest.LISTING).whenever(listingClient).get(501)
+        doThrow(ResourceAccessException("down")).whenever(listingClient).images(501)
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+
+        val section = page.selectFirst("[data-listing-section]")!!
+        val card = section.selectFirst("[data-listing-card]")!!
+        assertEquals("Photo indisponible", card.selectFirst("[data-listing-hero-placeholder-text]")?.text())
+        assertNull(card.selectFirst("img[data-listing-hero]"))
+        assertEquals("Annonce n° 501", card.selectFirst("a[data-listing-number]")?.text())
     }
 
     @Test

@@ -5,11 +5,6 @@
  * only, no new colours. Ported from the prototype (src/main/html/assets/css/listing.css).
  */
 
-/* templates/mandate.html: the listing's line and button, under the Actif step's dates. */
-.mandate-listing > * + * {
-    margin-top: var(--space-3);
-}
-
 .status-tag--neutral {
     color: var(--color-fg);
 }
