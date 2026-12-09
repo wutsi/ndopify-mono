@@ -144,6 +144,16 @@ object MatchRules {
             else -> "$accepted\u00A0" + plural(accepted, "personne intéressée", "personnes intéressées")
         }
 
+    /**
+     * The mandate page's activity band: "2 intéressées", "1 intéressée" or "Aucune intéressée". The band already says it
+     * is the listing's, so no *personnes* ([interest] keeps it for Mes mandats and the listing page).
+     */
+    fun interestShort(accepted: Int): String =
+        when (accepted) {
+            0 -> "Aucune intéressée"
+            else -> "$accepted\u00A0" + plural(accepted, "intéressée", "intéressées")
+        }
+
     /** "95 %", with a no-break space. */
     fun score(match: Match): String = percent((match.score * 100).roundToInt())
 

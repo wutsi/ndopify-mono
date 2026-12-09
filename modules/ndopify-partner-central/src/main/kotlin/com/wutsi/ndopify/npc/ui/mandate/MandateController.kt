@@ -550,7 +550,7 @@ class MandateController(
         model.addAttribute("currency", formatter().currency())
         val clients = listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
         val listingStats = clients?.let {
-            ListingStatsView(MatchRules.interest(it.interested), it.stats ?: visitStats, received?.size ?: 0)
+            ListingStatsView(MatchRules.interestShort(it.interested), it.stats ?: visitStats, received?.size ?: 0)
         }
         model.addAttribute(
             "mandateListing",

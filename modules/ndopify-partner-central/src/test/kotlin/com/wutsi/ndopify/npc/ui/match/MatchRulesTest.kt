@@ -464,6 +464,13 @@ class MatchRulesTest {
         assertEquals("3\u00A0personnes intéressées", MatchRules.interest(3))
     }
 
+    @Test
+    fun interestShort() {
+        assertEquals("Aucune intéressée", MatchRules.interestShort(0))
+        assertEquals("1\u00A0intéressée", MatchRules.interestShort(1))
+        assertEquals("3\u00A0intéressées", MatchRules.interestShort(3))
+    }
+
     private fun date(year: Int, month: Int, day: Int): Date =
         Date.from(ZonedDateTime.of(year, month, day, 12, 0, 0, 0, ZoneId.of("Africa/Douala")).toInstant())
 
