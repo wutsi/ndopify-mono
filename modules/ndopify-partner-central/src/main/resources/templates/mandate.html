@@ -352,6 +352,17 @@
                             <dt class="review__term">Frais de visite</dt>
                             <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
                         </div>
+                        <!-- #632: while pending approval, the send date and the signature deadline (with its
+                             (dépassé) marker once passed) sit here, where the removed status panel carried them. -->
+                        <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.requestedAt != null}">
+                            <dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value" data-terms-requested-at th:text="${m.requestedAt}">15 oct. 2026</dd>
+                        </div>
+                        <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.signatureDeadline != null}">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong data-signature-deadline
+                                th:text="${m.deadlinePassed} ? |${m.signatureDeadline} (dépassé)| : ${m.signatureDeadline}">22 oct. 2026</strong></dd>
+                        </div>
                         <!-- Once signed only: before, there is no signature date and no end date. -->
                         <div class="review__item" th:if="${m.approvedAt != null}">
                             <dt class="review__term">Signé le</dt>

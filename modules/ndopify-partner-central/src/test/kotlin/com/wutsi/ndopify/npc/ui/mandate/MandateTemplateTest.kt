@@ -242,6 +242,10 @@ class MandateTemplateTest {
         assertEquals("btn btn--secondary btn--compact", resend.className())
         assertEquals("Renvoyer", resend.text())
         assertEquals("/mandates/201/edit", page.selectFirst("a[data-edit-link]")?.attr("href"))
+        assertEquals("Envoyé le", section.selectFirst("[data-terms-requested-at]")?.previousElementSibling()?.text())
+        assertEquals("15 oct. 2026", section.selectFirst("[data-terms-requested-at]")?.text())
+        assertEquals("À signer avant le", section.selectFirst("[data-signature-deadline]")?.closest(".review__item")?.selectFirst(".review__term")?.text())
+        assertEquals("22 oct. 2026", section.selectFirst("[data-signature-deadline]")?.text())
         assertNull(panel.selectFirst("a[data-send-link]"))
         assertNull(panel.selectFirst("a[data-edit-link]"))
         assertTrue(panel.text().contains("Le mandat a été envoyé à ray@gmail.com."))
@@ -266,7 +270,7 @@ class MandateTemplateTest {
 
         val page = render(get("/mandates/201"))
 
-        assertEquals("22 oct. 2026 (dépassé)", page.selectFirst("[data-signature-deadline]")?.text())
+        assertEquals("22 oct. 2026 (dépassé)", page.selectFirst("[data-terms-section] [data-signature-deadline]")?.text())
     }
 
     @Test
@@ -300,6 +304,8 @@ class MandateTemplateTest {
         assertTrue(section.text().contains("20 oct. 2026"))
         assertTrue(section.text().contains("Valable jusqu'au"))
         assertTrue(section.text().contains("28 mars 2027"))
+        assertFalse(section.text().contains("Envoyé le"))
+        assertFalse(section.text().contains("À signer avant le"))
     }
 
     @Test
@@ -314,6 +320,8 @@ class MandateTemplateTest {
         assertEquals("6 mois", section.select(".review__value")[0].text())
         assertTrue(section.text().contains("Aucun frais de visite"))
         assertTrue(section.text().contains("Valeurs par défaut"))
+        assertFalse(section.text().contains("Envoyé le"))
+        assertFalse(section.text().contains("À signer avant le"))
         assertNull(section.selectFirst("[data-terms-commission-hint]"))
     }
 
