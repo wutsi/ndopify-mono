@@ -168,4 +168,35 @@ class PublishedListingViewsTest {
         assertTrue(view.photos.isEmpty())
         assertTrue(view.facts.isNotEmpty())
     }
+
+    @Test
+    fun `card facts - rooms, bathrooms, area and furnishing, never parking`() {
+        val stated = listing.copy(
+            rooms = 3,
+            bathrooms = 2,
+            area = 120,
+            parkings = 1,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+        )
+
+        assertEquals(
+            listOf(
+                FactView("bed", "3 chambres"),
+                FactView("bath", "2 salles de bains"),
+                FactView("area", "120 m²"),
+                FactView("furnished", "Meublé"),
+            ),
+            PublishedListingViews.cardFacts(stated, formatter),
+        )
+        assertTrue(PublishedListingViews.facts(stated, formatter).any { it.icon == "parking" })
+    }
+
+    @Test
+    fun `card facts - a sale or an unknown furnishing states no furnishing, a bare listing no fact`() {
+        val furnished = listing.copy(furnitureType = FurnitureType.FULLY_FURNISHED)
+
+        assertTrue(PublishedListingViews.cardFacts(furnished.copy(listingType = ListingType.SALE), formatter).none { it.icon == "furnished" })
+        assertTrue(PublishedListingViews.cardFacts(furnished.copy(furnitureType = FurnitureType.UNKNOWN), formatter).none { it.icon == "furnished" })
+        assertTrue(PublishedListingViews.cardFacts(listing.copy(rooms = null, bathrooms = null, area = null, parkings = null), formatter).isEmpty())
+    }
 }

@@ -162,7 +162,8 @@ data class MandateListingView(
  * [photoPlaceholder] when it has none or its images couldn't be read), its linked number and status tag, its title
  * once published, and its one action — *Modifier l'annonce* on a draft (the only status [ListingRules.editable]
  * edits), *Voir l'annonce* otherwise (a sent, published or under-offer listing is read-only). A listing that
- * couldn't be loaded keeps its number link, with no tag or title and *Photo indisponible*.
+ * couldn't be loaded keeps its number link, with no tag or title and *Photo indisponible*. Its [facts] are the ones
+ * the listing states (#643), a draft's too; none when it states none or couldn't be loaded.
  */
 data class MandateListingCardView(
     val url: String,
@@ -176,6 +177,8 @@ data class MandateListingCardView(
     /** *Aucune photo* when the listing has no photo, *Photo indisponible* when it or its images couldn't be read. */
     val photoPlaceholder: String,
     val action: String,
+    /** Rooms, bathrooms, area and furnishing, as the listing states them; never parking. */
+    val facts: List<FactView> = emptyList(),
 )
 
 /**

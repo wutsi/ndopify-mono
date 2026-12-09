@@ -9,6 +9,7 @@ import com.nhaarman.mockitokotlin2.never
 import com.nhaarman.mockitokotlin2.verify
 import com.nhaarman.mockitokotlin2.whenever
 import com.wutsi.ndopify.listing.dto.ListingImage
+import com.wutsi.ndopify.listing.dto.FurnitureType
 import com.wutsi.ndopify.listing.dto.ListingStatus
 import com.wutsi.ndopify.listing.dto.ListingSummary
 import com.wutsi.ndopify.listing.dto.ListingType
@@ -511,6 +512,52 @@ class MandateTemplateTest {
         assertEquals("btn btn--secondary btn--compact", action.className())
         assertNull(page.selectFirst("[data-listing-text]"))
         assertNull(page.selectFirst("[data-mandate-visit-stats]")) // no duplicate visits line
+    }
+
+    @Test
+    fun `approved - landlord with listing - the card states its facts under its title`() {
+        publishedListing()
+        val stated = ListingViewsTest.COMPLETE.copy(
+            status = ListingStatus.PUBLISHED,
+            publishedAt = ListingViewsTest.SENT,
+            rooms = 3,
+            bathrooms = 2,
+            area = 120,
+            parkings = 1,
+            furnitureType = FurnitureType.FULLY_FURNISHED,
+        )
+        doReturn(stated).whenever(listingClient).get(501)
+
+        val card = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-card]")!!
+
+        assertEquals(
+            listOf("3 chambres", "2 salles de bains", "120 m²", "Meublé"),
+            card.select("[data-listing-facts] li").map { it.text() },
+        )
+        assertTrue(card.selectFirst("[data-listing-title]")!!.nextElementSibling()!!.hasAttr("data-listing-facts"))
+
+        // A draft states its facts too
+        doReturn(stated.copy(status = ListingStatus.DRAFT, publishedAt = null)).whenever(listingClient).get(501)
+        val draft = render(APPROVED.copy(mandateType = MandateType.LISTING)).selectFirst("[data-listing-card]")!!
+        assertEquals(4, draft.select("[data-listing-facts] li").size)
+    }
+
+    @Test
+    fun `approved - landlord with listing - a listing stating no fact shows no facts row`() {
+        publishedListing()
+        doReturn(
+            ListingViewsTest.COMPLETE.copy(
+                status = ListingStatus.PUBLISHED,
+                publishedAt = ListingViewsTest.SENT,
+                rooms = null,
+                area = null,
+            ),
+        ).whenever(listingClient).get(501)
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+
+        assertNotNull(page.selectFirst("[data-listing-card]"))
+        assertNull(page.selectFirst("[data-listing-card] [data-listing-facts]"))
     }
 
     @Test

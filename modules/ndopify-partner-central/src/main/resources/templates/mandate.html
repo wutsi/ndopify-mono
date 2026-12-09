@@ -709,6 +709,8 @@
                                     th:text="${card.tag.label}" data-listing-status-tag>Brouillon</span></p>
                             <p class="listing-summary__title" th:if="${card.title != null}" th:text="${card.title}"
                                data-listing-title>Appartement, Bonapriso</p>
+                            <!--/* #643: the facts the listing states (rooms, bathrooms, area, furnishing), none when it states none. */-->
+                            <th:block th:replace="~{fragments/listing-facts :: facts(${card.facts})}"></th:block>
                         </div>
                     </article>
                 </section>

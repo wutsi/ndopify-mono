@@ -554,7 +554,7 @@ class MandateController(
         }
         model.addAttribute(
             "mandateListing",
-            ListingViews.forMandate(mandate, listingId, listing, locations, listingImages),
+            ListingViews.forMandate(mandate, listingId, listing, locations, listingImages, formatter()),
         )
         model.addAttribute("listingStats", listingStats)
         model.addAttribute("listingProposals", clients?.proposals)

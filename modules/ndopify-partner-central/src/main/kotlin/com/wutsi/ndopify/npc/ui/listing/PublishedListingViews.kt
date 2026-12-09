@@ -92,6 +92,13 @@ object PublishedListingViews {
         listing.parkings?.let { FactView("parking", plural(it, "parking", "parkings")) },
     )
 
+    /**
+     * The facts of the mandate page's *L'annonce* card (#643): [facts] without the parking, in the same order and
+     * wording, so the card never states more than rooms, bathrooms, area and furnishing.
+     */
+    internal fun cardFacts(listing: Listing, formatter: TenantFormatter): List<FactView> =
+        facts(listing, formatter).filter { it.icon != "parking" }
+
     private fun property(listing: Listing, formatter: TenantFormatter): List<SpecView> = listOfNotNull(
         listing.propertyType?.let { type -> MandateLabels.PROPERTY_TYPE_LABELS[type]?.let { SpecView("Type de bien", it) } },
         furniture(listing)?.let { type -> MandateLabels.FURNITURE_TYPE_LABELS[type]?.let { SpecView("Ameublement", it) } },
