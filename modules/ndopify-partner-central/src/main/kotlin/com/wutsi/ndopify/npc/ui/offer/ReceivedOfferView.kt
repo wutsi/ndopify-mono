@@ -6,13 +6,13 @@ import com.wutsi.ndopify.offer.dto.OfferStatus
 
 /**
  * The offer received on a listing's mandate, as agent B's page shows it (`offer/received.html`): the property, the
- * buyer's frozen terms in full, one signature block per signed answer (buyer and, once he answered, owner) and the
- * owner's answer. [state] picks the panel: `with-owner` (the signature transmitted the offer: B's normal state),
+ * offer's parties (#629), the buyer's frozen terms in full, the listing as read now and the owner's answer.
+ * [state] picks the panel: `with-owner` (the signature transmitted the offer: B's normal state),
  * `to-send` (the fallback: the automatic hand-off failed and A sent it on), `expired` (the owner's missed
- * deadline, still relayable), `owner-approved`, `owner-refused`, `closed-by-acceptance`, `closed` (an accepted offer
+ * deadline), `owner-approved`, `owner-refused`, `closed-by-acceptance`, `closed` (an accepted offer
  * whose deal closed at its price), `sans-suite` (an accepted offer whose deal fell through), or `other`. B follows
- * the owner's answer, transmits a fallback offer and relays; he never accepts, edits, closes nor declares a
- * fall-through, and an admin ([transmittable] and [relayable] false) only reads.
+ * the owner's answer and transmits a fallback offer; he never accepts, edits, closes nor declares a
+ * fall-through, and an admin ([transmittable] false) only reads.
  */
 data class ReceivedOfferView(
     val id: Long,
@@ -29,16 +29,19 @@ data class ReceivedOfferView(
     val listingId: Long,
     /** The buyer's full name, as the offer carries it; never his contact. */
     val customerName: String?,
+    /** The offer's parties (#629): the seller, the buyer and the buyer's agent — B, the seller's agent, omitted. */
+    val parties: List<OfferPartyView> = emptyList(),
     /** The buyer's frozen terms, in full amounts, and the documents it announced. */
     val terms: List<ReviewRowView>,
     val documents: List<OfferDocumentView>,
+    /**
+     * The listing as read now, for the page's always-shown *L'annonce* section (#629): its current facts and
+     * asking figures. Null when the listing can't be read — the section then says it is unavailable, and the
+     * parties (whose ids travel in the offer) survive.
+     */
+    val listing: OfferListingView? = null,
     /** The frozen price in full, the tenant's money; a monthly price adds " / mois". */
     val price: String,
-    /**
-     * The signed answers as B's page shows them: one block per signature ndopify-server returned, in its order, with
-     * B's labels (*L'acheteur*, *Votre propriétaire*). The dates list keeps only the offer's own dates.
-     */
-    val signatures: List<OfferSignatureView>,
     /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
     val buyerApprovedAt: String? = null,
     /** "1 déc. 2026 à 09:14"; null until the offer reached the owner. */
@@ -58,9 +61,6 @@ data class ReceivedOfferView(
     val fallThroughComment: String? = null,
     /** The offer is with the listing's agent: *Transmettre au propriétaire*. */
     val transmittable: Boolean,
-    /** With the agent or the owner: *Mon client refuse*. */
-    val relayable: Boolean,
-    val listingMandateId: Long,
 )
 
 /** One row of a listing mandate's *Offres reçues*: its linked number, short price, buyer, B-tone badge and dates. */

@@ -160,6 +160,39 @@ class GetOfferEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
     }
 
     @Test
+    fun `A's read carries the seller and both agents`() {
+        // 7002: search mandate 7 (agent 20, customer 11), listing 130 (agent 30, mandate 30, customer 12)
+        val offer = get(7002)
+
+        assertEquals("Other Customer", offer.customerName)
+        assertEquals("Synthetic Owner", offer.sellerName)
+        assertEquals(30, offer.sellerAgentId)
+        assertEquals(20, offer.buyerAgentId)
+    }
+
+    @Test
+    fun `B's read carries the seller and both agents`() {
+        userId = 12L // The listing mandate's agent
+
+        val offer = get(7002)
+
+        assertEquals("Synthetic Owner", offer.sellerName)
+        assertEquals(30, offer.sellerAgentId)
+        assertEquals(20, offer.buyerAgentId)
+    }
+
+    @Test
+    fun `an admin's read carries the parties`() {
+        admin = true
+
+        val offer = get(7002)
+
+        assertEquals("Synthetic Owner", offer.sellerName)
+        assertEquals(30, offer.sellerAgentId)
+        assertEquals(20, offer.buyerAgentId)
+    }
+
+    @Test
     fun `a sent offer reads the snapshot`() {
         val sent = "2026-12-01 10:00:00"
         jdbc.update(

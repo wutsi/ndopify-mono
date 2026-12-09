@@ -41,6 +41,10 @@ class GetOfferLinkEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(OfferSignatureRole.BUYER, offer.callerRole)
         assertTrue(offer.documentIds.isEmpty())
         assertTrue(offer.signatures.isEmpty())
+        // #629: the link read never carries the other side's name nor an agent id
+        assertEquals("", offer.sellerName)
+        assertEquals(-1, offer.sellerAgentId)
+        assertEquals(-1, offer.buyerAgentId)
 
         // The snapshot, never the live documents (1001 and 1002 are announced, the snapshot froze a single one)
         assertEquals(listOf(DocumentType.PAY_SLIP), offer.documents.map { it.type })
@@ -85,6 +89,10 @@ class GetOfferLinkEndpointTest : AbstractOwnerAnswerEndpointTest() {
         assertEquals(OfferSignatureRole.OWNER, offer.callerRole)
         assertEquals(BUYER_NAME, offer.customerName)
         assertEquals(CONTENT_HASH_WITH_OWNER, offer.contentHash)
+        // #629: the owner link read carries no seller name nor agent id either
+        assertEquals("", offer.sellerName)
+        assertEquals(-1, offer.sellerAgentId)
+        assertEquals(-1, offer.buyerAgentId)
         assertNotNull(offer.forwardedAt)
         assertNotNull(offer.transmittedAt)
         assertNull(offer.closedAt)

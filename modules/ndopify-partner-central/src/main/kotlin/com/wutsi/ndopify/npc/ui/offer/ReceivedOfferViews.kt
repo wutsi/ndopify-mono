@@ -2,6 +2,7 @@ package com.wutsi.ndopify.npc.ui.offer
 
 import com.wutsi.ndopify.listing.dto.Listing
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.findproperty.FindPropertyRules
 import com.wutsi.ndopify.npc.ui.listing.ListingViews
 import com.wutsi.ndopify.npc.ui.mandate.MandateLabels
@@ -17,22 +18,23 @@ import com.wutsi.ndopify.web.core.service.TenantFormatter
 /**
  * Builds agent B's offer page and a listing mandate's *Offres reçues* thread from ndopify-server's offer(s).
  *
- * The page shows the buyer's frozen terms in full amounts, then one signature block per signed answer, in the server's
- * order and labelled for B (*L'acheteur*, *Votre propriétaire*). The owner's answer adds its date, its reason and its
- * *Précisions*; the dates list keeps the handoff, the owner's decision, the refusal and the close. B follows the
- * owner's answer, transmits a fallback offer (one still with the listing's agent because the automatic hand-off
- * failed) and relays the owner's refusal; he never accepts for him and never edits (an admin only reads). The thread
- * keeps the received offers newest first, names the buyer, and leaves the next action to each match card's offer
- * ([byMatch]). [section] null is *unavailable*, never an empty thread.
+ * The page shows the offer's parties (#629), then the buyer's frozen terms in full amounts and the listing as read
+ * now. The owner's answer adds its date, its reason and its *Précisions*; the dates list keeps the handoff, the
+ * owner's decision, the refusal and the close. B follows the owner's answer and transmits a fallback offer (one
+ * still with the listing's agent because the automatic hand-off failed); he never accepts for him and never edits
+ * (an admin only reads). The thread keeps the received offers newest first, names the buyer, and leaves the next
+ * action to each match card's offer ([byMatch]). [section] null is *unavailable*, never an empty thread.
  */
 object ReceivedOfferViews {
     fun of(
         offer: Offer,
-        listingMandateId: Long,
         listing: Listing?,
         locations: Map<Long, Location>,
         formatter: TenantFormatter,
         actor: Boolean,
+        sellerAgent: AgentCardView? = null,
+        buyerAgent: AgentCardView? = null,
+        agentId: Long = -1,
     ): ReceivedOfferView {
         val sale = FindPropertyRules.isSale(offer.listingType)
         val buyer = offer.signatures.filter { it.role == OfferSignatureRole.BUYER }
@@ -48,7 +50,7 @@ object ReceivedOfferViews {
         return ReceivedOfferView(
             id = offer.id,
             number = offer.number,
-            tag = tag(offer.status, fellThrough),
+            tag = tag(offer.status, closed, fellThrough),
             state = when {
                 fellThrough -> "sans-suite"
                 closed -> "closed"
@@ -63,12 +65,11 @@ object ReceivedOfferViews {
             listingUrl = "/listings/${offer.listingId}",
             listingId = offer.listingId,
             customerName = offer.customerName.trim().ifEmpty { null },
+            parties = OfferViews.parties(offer, sale, offer.customerName, sellerAgent, buyerAgent, agentId),
             terms = OfferViews.terms(offer, sale, formatter),
             documents = offer.documents.map { document -> OfferDocumentViews.of(document, formatter) },
+            listing = listing?.let { OfferViews.listingView(it, formatter) },
             price = OfferRules.price(offer.price, formatter),
-            signatures = offer.signatures
-                .filter { it.decision == OfferSignatureDecision.SIGNED }
-                .map { OfferViews.signatureView(it, formatter, roleLabel = signatureLabel(it.role)) },
             buyerApprovedAt = buyerSignature?.let { formatter.date(it.decidedAt) },
             transmittedAt = offer.transmittedAt?.let { OfferViews.dateTime(it, formatter) },
             ownerDeadline = offer.ownerDeadline?.let { formatter.date(it) },
@@ -79,16 +80,7 @@ object ReceivedOfferViews {
             fallThroughReasonLabel = if (fellThrough) OfferRules.fallThroughLabel(offer.fallThroughReason) else null,
             fallThroughComment = if (fellThrough) offer.fallThroughComment?.trim()?.ifEmpty { null } else null,
             transmittable = actor && offer.status == OfferStatus.WITH_AGENT,
-            relayable = actor && OfferViews.relayable(offer),
-            listingMandateId = listingMandateId,
         )
-    }
-
-    /** B's labels: the reader is the listing's agent, so the buyer is *L'acheteur* and the owner *Votre propriétaire*. */
-    private fun signatureLabel(role: OfferSignatureRole): String = when (role) {
-        OfferSignatureRole.BUYER -> "L'acheteur"
-        OfferSignatureRole.OWNER -> "Votre propriétaire"
-        else -> "Signataire"
     }
 
     /**
@@ -109,13 +101,14 @@ object ReceivedOfferViews {
             .mapValues { (_, ofMatch) ->
                 val offer = ofMatch.maxWith(compareBy<OfferSummary> { it.modifiedAt.time }.thenBy { it.id })
                 val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
+                val closed = OfferRules.ended(offer.status, offer.closedAt) && !fellThrough
                 ReceivedOfferCardView(
                     offerId = offer.id,
                     number = offer.number,
                     href = url(listingMandateId, offer.id),
                     price = OfferLabels.price(offer, formatter),
                     date = OfferLabels.date(offer, formatter),
-                    tag = tag(offer.status, fellThrough),
+                    tag = tag(offer.status, closed, fellThrough),
                     status = offer.status,
                     ended = OfferRules.ended(offer.status, offer.closedAt),
                     buyerName = offer.customerName.trim().ifEmpty { null },
@@ -142,13 +135,14 @@ object ReceivedOfferViews {
 
     private fun row(offer: OfferSummary, listingMandateId: Long, formatter: TenantFormatter): ReceivedOfferRowView {
         val fellThrough = OfferRules.fellThrough(offer.status, offer.closedAt, offer.closeReason)
+        val closed = OfferRules.ended(offer.status, offer.closedAt) && !fellThrough
         return ReceivedOfferRowView(
             id = offer.id,
             number = offer.number,
             href = url(listingMandateId, offer.id),
             price = MandateLabels.price(offer.price, formatter),
             customerName = offer.customerName.trim().ifEmpty { null },
-            tag = tag(offer.status, fellThrough),
+            tag = tag(offer.status, closed, fellThrough),
             dateLine = dateLine(offer, formatter),
             answer = when {
                 fellThrough -> null
@@ -198,13 +192,16 @@ object ReceivedOfferViews {
 
     /**
      * B's badge ([OfferRules.receivedTag]): an offer with the listing's agent is B's next move (*À transmettre*,
-     * warning), where A's thread reads *Chez l'agent du bien* (info); a fall-through keeps its own label.
+     * warning), where A's thread reads *Chez l'agent du bien* (info); a closed deal reads *Clôturée* `success`
+     * and a fallen-through one *Annulée* `error` (#629).
      */
     private fun tag(
         status: OfferStatus,
+        closed: Boolean = false,
         fallThrough: Boolean = false,
     ): com.wutsi.ndopify.npc.ui.mandate.MandateRules.Tag = when {
         fallThrough -> OfferRules.tag(status, forListing = true, fallThrough = true)
+        closed -> OfferRules.tag(status, forListing = true, closed = true)
         else -> OfferRules.receivedTag(status)
     }
 

@@ -9,6 +9,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.mandate.dto.Mandate
 import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.mandate.dto.MandateType
+import com.wutsi.ndopify.npc.client.ndopify.NdAgentClient
 import com.wutsi.ndopify.npc.client.ndopify.NdListingClient
 import com.wutsi.ndopify.npc.client.ndopify.NdLocationClient
 import com.wutsi.ndopify.npc.client.ndopify.NdMandateClient
@@ -43,6 +44,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.HttpServerErrorException
+import org.springframework.web.client.ResourceAccessException
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.spring6.view.ThymeleafViewResolver
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
@@ -62,6 +64,7 @@ class ReceivedOfferTemplateTest {
     private val currentAgent = mock<CurrentAgent>()
     private val mandateClient = mock<NdMandateClient>()
     private val listingClient = mock<NdListingClient>()
+    private val agentClient = mock<NdAgentClient>()
     private val offerClient = mock<NdOfferClient>()
     private val locationClient = mock<NdLocationClient>()
     private val tenantContext = mock<TenantContext>()
@@ -84,6 +87,9 @@ class ReceivedOfferTemplateTest {
         status = OfferStatus.WITH_AGENT,
         forwardedAt = OfferFixtures.DECIDED,
         modifiedAt = OfferFixtures.DECIDED,
+        // #629: B (20) is the seller's agent, the buyer's agent is 30.
+        sellerAgentId = 20,
+        buyerAgentId = 30,
     )
 
     @BeforeEach
@@ -94,6 +100,8 @@ class ReceivedOfferTemplateTest {
         doReturn(listingMandate).whenever(mandateClient).get(203)
         doReturn(listing).whenever(listingClient).get(3012)
         doReturn(withAgent).whenever(offerClient).get(8002)
+        doReturn(OfferFixtures.OTHER_AGENT).whenever(agentClient).get(30)
+        doReturn(AGENT).whenever(agentClient).get(20)
 
         val engine = SpringTemplateEngine().apply {
             setTemplateResolver(
@@ -114,6 +122,7 @@ class ReceivedOfferTemplateTest {
                     currentAgent,
                     mandateClient,
                     listingClient,
+                    agentClient,
                     offerClient,
                     locationClient,
                     tenantContext,
@@ -168,56 +177,21 @@ class ReceivedOfferTemplateTest {
         assertFalse(page.selectFirst("main")!!.text().contains("Modifier"))
 
         val sheet = page.selectFirst("[data-received-sheet]")!!
-        assertEquals(listOf("Acheteur", "Loyer mensuel", "Avance", "Caution", "Durée du bail", "Commentaire"), rows(sheet).map { it.first })
-        assertTrue(plain(sheet)!!.contains("Ariane Tchouta"))
+        assertEquals(listOf("Loyer mensuel", "Avance", "Caution", "Durée du bail", "Commentaire"), rows(sheet).map { it.first })
+        assertTrue(plain(page.selectFirst("[data-received-parties]"))!!.contains("Ariane Tchouta"))
         assertTrue(plain(page)!!.contains(TenantFixtures.FORMATTER.money(235_000).replace('\u00a0', ' ') + " / mois"))
         assertTrue(plain(sheet)!!.contains("L'original est présenté en main propre."))
     }
 
     @Test
-    fun `the refusal is the page's last section, in the danger zone`() {
-        val page = render(get("/mandates/203/offers-received/8002"))
-
-        val zone = page.selectFirst("section[data-received-danger]")!!
-        assertTrue(zone.hasClass("mandate-close"))
-        assertEquals("relay-title", zone.attr("aria-labelledby"))
-        assertEquals("Déclarer le refus de mon client", zone.selectFirst("h2#relay-title")?.text())
-        assertEquals(
-            "Vous déclarez le refus de votre propriétaire : l'offre s'arrêtera là, sans retour possible.",
-            plain(zone.selectFirst("p")),
-        )
-        val link = zone.selectFirst(".mandate-close__buttons a[data-received-relay-open]")!!
-        assertEquals("/mandates/203/offers-received/8002?relay=1#relay-title", link.attr("href"))
-        assertEquals("Mon client refuse", link.text())
-        assertTrue(link.hasClass("btn--danger"))
-        assertNull(zone.selectFirst("form"))
-        assertNull(zone.nextElementSibling())
-        assertEquals(1, page.select("#relay-title").size)
-    }
-
-    @Test
-    fun `the relay form opens in the danger zone under the kept heading`() {
-        val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
-
-        val zone = page.selectFirst("section[data-received-danger]")!!
-        assertEquals("relay-title", zone.attr("aria-labelledby"))
-        assertEquals("Déclarer le refus de mon client", zone.selectFirst("h2#relay-title")?.text())
-        assertNull(zone.selectFirst("a[data-received-relay-open]"))
-        val form = zone.selectFirst("form[data-received-relay-form]")!!
-        assertEquals("/mandates/203/offers-received/8002/relay-refusal", form.attr("action"))
-        assertEquals(1, page.select("#relay-title").size)
-    }
-
-    @Test
-    fun `an offer B may not relay has no danger zone, even with relay=1`() {
-        doReturn(withAgent.copy(status = OfferStatus.OWNER_APPROVED, transmittedAt = OfferFixtures.DECIDED))
-            .whenever(offerClient).get(8002)
-
+    fun `no relay danger zone, even with relay=1`() {
         val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
 
         assertNull(page.selectFirst("section[data-received-danger]"))
         assertNull(page.selectFirst("form[data-received-relay-form]"))
         assertNull(page.selectFirst("a[data-received-relay-open]"))
+        assertFalse(page.text().contains("Mon client refuse"))
+        assertFalse(page.text().contains("Déclarer le refus de mon client"))
     }
 
     @Test
@@ -243,36 +217,53 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `the Signature section follows the sheet and the dates list keeps no signature`() {
+    fun `the parties list the seller and the buyer's agent, B omitted`() {
         val page = render(get("/mandates/203/offers-received/8002"))
 
-        val section = page.selectFirst("section[data-received-signatures]")!!
-        assertEquals("Signature", section.selectFirst("h2")?.text())
-        assertTrue(section.previousElementSibling()!!.hasAttr("data-received-sheet"))
-        val block = section.selectFirst("article.signature")!!
-        assertTrue(block.hasClass("card"))
-        assertEquals("L'acheteur", block.selectFirst("h3")?.text())
-        val link = block.selectFirst("a.signature-qr__code")!!
-        assertEquals(OfferFixtures.SIGNATURE.verifyUrl, link.attr("href"))
-        val img = link.selectFirst("img")!!
-        assertEquals(OfferFixtures.SIGNATURE.qrCodeUrl, img.attr("src"))
-        assertEquals("96", img.attr("width"))
-        assertEquals("96", img.attr("height"))
-        assertEquals("Vérifier la signature de Sandrine Eboa (QR code)", img.attr("alt"))
-        assertNull(link.selectFirst(".signature-qr__label"))
+        val parties = page.selectFirst("[data-received-parties]")!!
+        assertEquals("Les parties", parties.selectFirst("h2")?.text())
         assertEquals(
-            listOf(
-                "Sandrine Eboa",
-                "Signée le " + OfferViews.dateTime(OfferFixtures.DECIDED, TenantFixtures.FORMATTER),
-                "Hash : ${OfferFixtures.HASH}",
-            ),
-            block.select(".signature-qr__lines p").map { plain(it) },
+            listOf("Propriétaire", "Locataire", "Agent de l'acheteur"),
+            parties.select(".review__item").map { it.selectFirst(".review__term")?.text() },
         )
+        assertTrue(plain(parties)!!.contains("Mme Ngo Bassong"))
+        assertTrue(plain(parties)!!.contains("Ariane Tchouta"))
+        assertTrue(plain(parties)!!.contains("Marlyse Tchana"))
+        val whatsapp = parties.selectFirst("a.btn--secondary.btn--compact")!!
+        assertEquals("WhatsApp", whatsapp.text())
+        assertEquals("https://wa.me/237677123456", whatsapp.attr("href"))
+        assertEquals("WhatsApp — Marlyse Tchana", whatsapp.attr("aria-label"))
+        assertNull(parties.selectFirst(".agent-card"))
+        assertEquals(parties, page.selectFirst("[data-received-sheet]")!!.previousElementSibling())
+    }
 
-        val dates = page.selectFirst("[data-received-dates]")!!
-        assertNull(dates.selectFirst(".signature-qr"))
-        assertNull(dates.selectFirst(".signature__name"))
-        assertFalse(dates.text().contains("Signature de l'acheteur"))
+    @Test
+    fun `the terms carry no buyer row`() {
+        val sheet = render(get("/mandates/203/offers-received/8002")).selectFirst("[data-received-sheet]")!!
+
+        assertFalse(rows(sheet).any { it.first == "Acheteur" })
+    }
+
+    @Test
+    fun `the page carries L'annonce`() {
+        val section = render(get("/mandates/203/offers-received/8002")).selectFirst("section[data-received-listing]")!!
+
+        assertEquals("L'annonce", section.selectFirst("h2")?.text())
+        assertEquals("2 chambres", section.selectFirst("[data-listing-facts] li")?.text())
+        assertEquals("Loyer demandé", section.selectFirst("dl.review--specs dt")?.text())
+        assertEquals("/listings/3012", section.selectFirst("a[data-received-listing-link]")?.attr("href"))
+    }
+
+    @Test
+    fun `a failed listing read keeps L'annonce and says it is unavailable`() {
+        doThrow(ResourceAccessException("down")).whenever(listingClient).get(3012)
+
+        val page = render(get("/mandates/203/offers-received/8002"))
+
+        val section = page.selectFirst("section[data-received-listing]")!!
+        assertEquals("L'annonce n'est pas disponible pour le moment.", plain(section.selectFirst("[data-received-listing-unavailable]")))
+        assertNull(section.selectFirst("a[data-received-listing-link]"))
+        assertNotNull(page.selectFirst("[data-received-parties]"))
     }
 
     private val ownerSignature = OfferFixtures.OWNER_SIGNATURE.copy(
@@ -282,7 +273,7 @@ class ReceivedOfferTemplateTest {
     )
 
     @Test
-    fun `each signed signature is one block, in server order`() {
+    fun `no Signature section on an approved offer, and the dates list keeps its dates`() {
         doReturn(
             withAgent.copy(
                 status = OfferStatus.OWNER_APPROVED,
@@ -292,26 +283,9 @@ class ReceivedOfferTemplateTest {
         ).whenever(offerClient).get(8002)
 
         val page = render(get("/mandates/203/offers-received/8002"))
-        val blocks = page.select("[data-received-signatures] article.signature")
 
-        assertEquals(listOf("L'acheteur", "Votre propriétaire"), blocks.map { plain(it.selectFirst("h3")) })
-        assertEquals(
-            listOf("Sandrine Eboa", "Rodrigue Essomba"),
-            blocks.map { plain(it.selectFirst(".signature__name")) },
-        )
-        assertEquals(
-            listOf(
-                "Vérifier la signature de Sandrine Eboa (QR code)",
-                "Vérifier la signature de Rodrigue Essomba (QR code)",
-            ),
-            blocks.map { it.selectFirst("img")?.attr("alt") },
-        )
-        assertEquals(
-            listOf(OfferFixtures.HASH, OWNER_HASH),
-            blocks.map { plain(it.selectFirst(".hash")) },
-        )
-
-        // AC-7: the dates list holds the offer's own dates only — the owner's row is a date, never a date and time.
+        assertNull(page.selectFirst("[data-received-signatures]"))
+        assertFalse(page.text().contains("Hash"))
         assertEquals(
             listOf(
                 "Transmise au propriétaire" to
@@ -321,80 +295,6 @@ class ReceivedOfferTemplateTest {
             ),
             rows(page.selectFirst("[data-received-dates]")!!),
         )
-    }
-
-    @Test
-    fun `an offer without a signed signature has no Signature section`() {
-        doReturn(withAgent.copy(signatures = emptyList())).whenever(offerClient).get(8002)
-
-        val page = render(get("/mandates/203/offers-received/8002"))
-
-        assertNull(page.selectFirst("[data-received-signatures]"))
-        assertNull(page.selectFirst(".signature-qr"))
-        assertFalse(page.text().contains("Signature de l'acheteur"))
-    }
-
-    @Test
-    fun `the closed-by-acceptance keeps the buyer block without a sheet`() {
-        doReturn(
-            withAgent.copy(
-                status = OfferStatus.CLOSED_BY_ACCEPTANCE,
-                transmittedAt = OfferFixtures.DECIDED,
-                closedAt = OfferFixtures.DECIDED,
-                closeReason = OfferCloseReason.OTHER_OFFER_ACCEPTED,
-            ),
-        ).whenever(offerClient).get(8002)
-
-        val page = render(get("/mandates/203/offers-received/8002"))
-
-        assertNull(page.selectFirst("[data-received-sheet]"))
-        assertEquals("L'acheteur", page.selectFirst("[data-received-signatures] article.signature h3")?.text())
-    }
-
-    @Test
-    fun `a signature without a QR renders its details and no link`() {
-        doReturn(
-            withAgent.copy(
-                signatures = listOf(OfferFixtures.SIGNATURE.copy(qrCodeUrl = null, verifyUrl = null)),
-            ),
-        ).whenever(offerClient).get(8002)
-
-        val block = render(get("/mandates/203/offers-received/8002"))
-            .selectFirst("[data-received-signatures] article.signature")!!
-
-        assertNull(block.selectFirst("a.signature-qr__code"))
-        assertNotNull(block.selectFirst(".signature-qr__lines"))
-    }
-
-    @Test
-    fun `the relay form has the four reasons and 1 000 characters`() {
-        val page = render(get("/mandates/203/offers-received/8002").param("relay", "1"))
-        val zone = page.selectFirst("section[data-received-danger]")!!
-        val form = zone.selectFirst("form[data-received-relay-form]")!!
-
-        assertEquals("/mandates/203/offers-received/8002/relay-refusal", form.attr("action"))
-        assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
-        assertEquals(
-            listOf("Prix", "Conditions", "Bien indisponible", "Autre"),
-            form.select("input[name=reason]").map { it.parent()!!.text() },
-        )
-        assertEquals("1000", form.selectFirst("textarea[name=comment]")?.attr("maxlength"))
-        assertTrue(plain(form)!!.contains("Ce que votre propriétaire vous a dit"))
-        val intro = form.selectFirst("p")!!
-        assertEquals(
-            "Vous déclarez le refus de votre propriétaire, pour son compte. " +
-                "L'agent de l'acheteur en est prévenu.",
-            plain(intro),
-        )
-        val warning = form.selectFirst(".alert.alert--warning")!!
-        assertEquals(
-            listOf("Sans retour possible", "L'offre s'arrêtera là."),
-            warning.select("p").map { plain(it) },
-        )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.nextElementSibling()!!.hasClass("choices"))
-        assertEquals("", warning.attr("role"))
-        assertEquals("", warning.attr("tabindex"))
     }
 
     @Test
@@ -410,7 +310,7 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `with the owner the alert keeps no action and the danger zone holds the refusal`() {
+    fun `with the owner the alert keeps no action and there is no relay`() {
         doReturn(withAgent.copy(status = OfferStatus.WITH_OWNER, transmittedAt = OfferFixtures.DECIDED))
             .whenever(offerClient).get(8002)
 
@@ -420,10 +320,7 @@ class ReceivedOfferTemplateTest {
         assertEquals("Chez votre propriétaire", state.selectFirst("h2")?.text())
         assertNull(state.selectFirst("a[data-received-relay-open]"))
         assertNull(state.selectFirst(".btn--danger"))
-        assertEquals(
-            "/mandates/203/offers-received/8002?relay=1#relay-title",
-            page.selectFirst("section[data-received-danger] a[data-received-relay-open]")?.attr("href"),
-        )
+        assertNull(page.selectFirst("section[data-received-danger]"))
     }
 
     @Test
@@ -440,13 +337,13 @@ class ReceivedOfferTemplateTest {
 
         val state = page.selectFirst("[data-received-state]")!!
         assertEquals(
-            listOf("Réponse attendue avant le" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
+            listOf("Réponse attendue avant" to TenantFixtures.FORMATTER.date(OfferFixtures.DEADLINE)),
             rows(state),
         )
     }
 
     @Test
-    fun `the expired page says the owner did not answer and still offers the relay`() {
+    fun `the expired page says the owner did not answer and offers no relay`() {
         doReturn(
             withAgent.copy(
                 status = OfferStatus.EXPIRED,
@@ -468,10 +365,7 @@ class ReceivedOfferTemplateTest {
         )
         assertNull(state.selectFirst("a[data-received-relay-open]"))
         assertNull(state.selectFirst(".btn--danger"))
-        assertEquals(
-            "/mandates/203/offers-received/8002?relay=1#relay-title",
-            page.selectFirst("section[data-received-danger] a[data-received-relay-open]")?.attr("href"),
-        )
+        assertNull(page.selectFirst("section[data-received-danger]"))
         assertNull(page.selectFirst("form[data-received-transmit]"))
     }
 
@@ -506,7 +400,7 @@ class ReceivedOfferTemplateTest {
         assertTrue(plain(dates)!!.contains("Conditions"))
         assertTrue(plain(dates)!!.contains("« Je veux un bail de 2 ans minimum. »"))
         assertFalse(page.text().contains("Accepter"))
-        assertEquals(1, page.select("[data-received-signatures] article.signature").size)
+        assertNull(page.selectFirst("[data-received-signatures]"))
     }
 
     @Test
@@ -534,16 +428,13 @@ class ReceivedOfferTemplateTest {
         assertEquals("Votre propriétaire a accepté", panel.selectFirst("h2")?.text())
         assertEquals("/listings/3012", panel.selectFirst("a")?.attr("href"))
         assertTrue(plain(panel)!!.contains("L'annonce reste visible et visitable sous offre"))
-        assertEquals(
-            listOf("L'acheteur", "Votre propriétaire"),
-            page.select("[data-received-signatures] article.signature h3").map { it.text() },
-        )
+        assertNull(page.selectFirst("[data-received-signatures]"))
         assertNull(page.selectFirst("form[data-received-transmit]"))
         assertNull(page.selectFirst("section[data-received-danger]"))
     }
 
     @Test
-    fun `a competing offer closed by an acceptance hides the sheet`() {
+    fun `a competing offer closed by an acceptance shows L'annonce`() {
         doReturn(
             withAgent.copy(
                 status = OfferStatus.CLOSED_BY_ACCEPTANCE,
@@ -558,7 +449,9 @@ class ReceivedOfferTemplateTest {
         assertEquals("Offre fermée", page.selectFirst("[data-received-state] h2")?.text())
         assertTrue(plain(page.selectFirst("[data-received-state]"))!!.contains("Votre propriétaire a accepté une autre offre"))
         assertNull(page.selectFirst("[data-received-sheet]"))
-        // The signature row went; the dates list keeps the offer's own rows.
+        assertNotNull(page.selectFirst("[data-received-parties]"))
+        assertNotNull(page.selectFirst("section[data-received-listing]"))
+        // The dates list keeps the offer's own rows.
         assertEquals(
             listOf(
                 "Transmise au propriétaire" to
@@ -599,7 +492,7 @@ class ReceivedOfferTemplateTest {
         val page = render(get("/mandates/203/offers-received/8002"))
 
         val tag = page.selectFirst(".offer-head [data-received-tag]")!!
-        assertEquals("Acceptée", tag.text())
+        assertEquals("Clôturée", tag.text())
         assertTrue(tag.hasClass("status-tag--success"))
         val state = page.selectFirst("[data-received-state]")!!
         assertTrue(state.hasClass("alert--success"))
@@ -641,10 +534,10 @@ class ReceivedOfferTemplateTest {
         val page = render(get("/mandates/203/offers-received/8002"))
 
         val tag = page.selectFirst(".offer-head [data-received-tag]")!!
-        assertEquals("Sans suite", tag.text())
-        assertTrue(tag.hasClass("status-tag--neutral"))
+        assertEquals("Annulée", tag.text())
+        assertTrue(tag.hasClass("status-tag--error"))
         val state = page.selectFirst("[data-received-state]")!!
-        assertTrue(state.hasClass("alert--info"))
+        assertTrue(state.hasClass("alert--error"))
         assertEquals("Sans suite", state.selectFirst("h2.alert__title")?.text())
         assertTrue(plain(state)!!.contains("Aucune action n'est attendue de votre part."))
         assertEquals(
@@ -693,16 +586,15 @@ class ReceivedOfferTemplateTest {
     }
 
     @Test
-    fun `the transmitted and relayed outcomes are worded`() {
+    fun `the transmitted outcome is worded`() {
         assertEquals(
             "Offre transmise à votre propriétaire.",
             plain(render(get("/mandates/203/offers-received/8002").param("outcome", "transmitted"))
                 .selectFirst("[data-received-flash]")),
         )
-        assertEquals(
-            "Refus transmis à l'agent de l'acheteur.",
-            plain(render(get("/mandates/203/offers-received/8002").param("outcome", "relayed"))
-                .selectFirst("[data-received-flash]")),
+        assertNull(
+            render(get("/mandates/203/offers-received/8002").param("outcome", "relayed"))
+                .selectFirst("[data-received-flash]"),
         )
     }
 }

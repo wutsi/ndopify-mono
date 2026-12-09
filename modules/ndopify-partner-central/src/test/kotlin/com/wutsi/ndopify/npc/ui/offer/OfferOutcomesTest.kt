@@ -76,21 +76,12 @@ class OfferOutcomesTest {
         assertNull(OfferOutcomes.text("unknown"))
     }
 
-    // #516: the handoff, the transmission and the relayed refusal.
+    // #516: the handoff and the transmission. #629: the relayed refusal outcome is gone.
 
     @Test
     fun `a forward to the listing's agent says so`() {
         assertEquals("Offre envoyée à l'agent du bien.", OfferOutcomes.text(OfferOutcomes.FORWARDED))
         assertEquals("success", OfferOutcomes.style(OfferOutcomes.FORWARDED))
-    }
-
-    @Test
-    fun relayed() {
-        assertEquals(
-            "Refus déclaré. L'agent de l'acheteur est prévenu.",
-            OfferOutcomes.text(OfferOutcomes.RELAYED),
-        )
-        assertEquals("success", OfferOutcomes.style(OfferOutcomes.RELAYED))
     }
 
     // #520: the accepted offer's close.

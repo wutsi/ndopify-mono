@@ -11,11 +11,10 @@ import com.wutsi.ndopify.npc.ui.mandate.MandateRules
  * `withdrawn`, `expired`, `with-agent`, `with-owner`, `owner-approved`, `owner-refused`, `closed-by-acceptance`,
  * `closed` (an accepted offer whose deal was closed at its price), `sans-suite` (an accepted offer whose deal fell
  * through), or `other` for a status the page doesn't know.
- * [signatures] carries each signed answer, one block per signer; the panel keeps the offer's own state and dates.
  *
  * The actions are the side's that may take them: [editable], [deletable], [sendable] and [withdrawable] are A's (the
  * search mandate's agent), [forwardable] hands the signed offer to the listing's agent when the automatic hand-off to
- * the owner failed, [relayable] is the listing's agent's (B's) relayed refusal and [closeable] closes the accepted deal.
+ * the owner failed, and [closeable] closes the accepted deal.
  * An admin
  * reads, never writes. A buyer-signed offer on A's own inventory links the listing mandate's received page
  * ([receivedOfferUrl]); it is no longer transmitted from the search page.
@@ -36,13 +35,15 @@ data class OfferView(
     val listingUrl: String,
     /** The listing's id, for the reference "annonce n° …". */
     val listingId: Long,
+    /** The offer's parties (#629): the seller, both agents and the buyer in that order — the signed-in agent omitted. */
+    val parties: List<OfferPartyView> = emptyList(),
     /** The offer's conditions, in the prototype's order; the comment is multiline. Frozen once sent. */
     val terms: List<ReviewRowView>,
     val documents: List<OfferDocumentView>,
     /**
      * The listing as read now, for the page's *L'annonce* comparison (#591): its current facts and asking figures,
-     * never part of the offer's frozen record above. Null when the listing can't be read — the section is then
-     * omitted and the property line keeps the listing number.
+     * never part of the offer's frozen record above. Null when the listing can't be read — the section stays and
+     * says it is unavailable (#629), and the property line keeps the listing number.
      */
     val listing: OfferListingView? = null,
     /** The frozen price in full, the tenant's money; a monthly price adds " / mois". */
@@ -59,8 +60,6 @@ data class OfferView(
     val expiredByOwner: Boolean = false,
     /** "11 déc. 2026 à 08:40"; null unless withdrawn. */
     val withdrawnAt: String?,
-    /** One block per signed signature, in the order ndopify-server returns them: the buyer's and the owner's. */
-    val signatures: List<OfferSignatureView>,
     /** "10 déc. 2026"; the buyer's approval date; null unless he signed. */
     val buyerApprovedAt: String? = null,
     val refusal: OfferRefusalView?,
@@ -95,8 +94,6 @@ data class OfferView(
     val forwardBlocked: String? = null,
     /** A forwarded offer whose listing A also holds: the listing mandate's received offer page; null otherwise. */
     val receivedOfferUrl: String? = null,
-    /** The listing's agent, with the agent or the owner: *Mon client refuse*. */
-    val relayable: Boolean = false,
     /** The accepted offer may be closed: A reads it, it is not closed and both mandates are under offer. */
     val closeable: Boolean = false,
     /** The close confirmation is open on the page. */
@@ -124,26 +121,23 @@ data class OfferListingView(
 )
 
 /**
- * One signed answer as the offer page shows it: the signer's side, name, date, hash and QR links. The label and the
- * QR link's accessible name are built here, once, so the page repeats one block per signer without a per-signer copy.
+ * One party of the offer (#629): its role in the offer's words, its full name, and — for an agent — the tenant's
+ * WhatsApp link. A plain info-list row, never the boxed agent card, and never a phone number.
+ */
+data class OfferPartyView(
+    val role: String,
+    val name: String,
+    val whatsappUrl: String? = null,
+)
+
+/**
+ * The owner's approval as the offer page shows it: his legal name and the date and time he approved. The signed
+ * answers' proofs (hash, QR code) stay on the e-signature portal; the agent pages carry no *Signature* section (#629).
  */
 data class OfferSignatureView(
-    /**
-     * The signer's side as the page's reader sees it, built by the view: A reads *Votre client* / *Le propriétaire*
-     * (*Le vendeur* on a sale), B *L'acheteur* / *Votre propriétaire*; *Signataire* for an unknown role.
-     */
-    val roleLabel: String,
     val legalName: String,
     val decidedAt: String,
-    val hash: String,
-    /** The QR code's image; null when the server stored none. */
-    val qrCodeUrl: String?,
-    /** The public check page the QR code opens. */
-    val verifyUrl: String?,
-) {
-    /** The QR link's accessible name: the action and the signer, so repeated blocks stay distinct. */
-    val qrAlt: String get() = "Vérifier la signature de $legalName (QR code)"
-}
+)
 
 /**
  * A refusal: its date and time, and the comment shown as *Précisions*, null without one. The owner's refusal also

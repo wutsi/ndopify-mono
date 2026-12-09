@@ -412,6 +412,13 @@
     color: var(--color-success-fg);
 }
 
+/* #629: an offer's fallen-through end state (Annulée) takes the error tone on the offer pages and threads. */
+.status-tag--error {
+    border-color: var(--color-error-border);
+    background: var(--color-error-bg);
+    color: var(--color-error-fg);
+}
+
 /* The mandate's type (Vente / Location): an ink keyline on white, so it reads on the page and stays apart from
    every status hue and from the grey neutral status. The type is not a state. */
 .status-tag--type {

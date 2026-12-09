@@ -3545,18 +3545,49 @@
     function offerTag(offer, reader) {
         if (offer.status === "SUBMITTED" && reader.b) return ["À transmettre", "warning"];
         if (offer.status === "PENDING_OWNER" && reader.b && !reader.a) return ["Attente du propriétaire", "info"];
-        // #519: a fall-through keeps the offer accepted but reopens both mandates: A may offer again (warning), B
-        // has nothing left to do (neutral).
+        // #519/#629: a fall-through keeps the offer accepted but reopens both mandates; its badge reads Annulée
+        // in the error tone on both sides (the panel keeps « Sans suite », also danger-toned).
         if (offer.status === "OWNER_APPROVED" && offer.closeReason === "FALL_THROUGH") {
-            return reader.a ? ["Sans suite", "warning"] : ["Sans suite", "neutral"];
+            return ["Annulée", "error"];
         }
-        // #520: the deal is closed; the offer keeps its accepted status but nothing is left to do (neutral).
-        if (offer.status === "OWNER_APPROVED" && offer.closedAt) return ["Clôturée", "neutral"];
+        // #520/#629: the deal is closed at its price; the badge reads Clôturée in success.
+        if (offer.status === "OWNER_APPROVED" && offer.closedAt) return ["Clôturée", "success"];
         // #516: B reads a refusal as neutral, A as the warning that lets it offer again; a closure is neutral.
         if (offer.status === "OWNER_REFUSED") {
             return reader.a && !reader.b ? ["Refusée", "warning"] : ["Refusée", "neutral"];
         }
         return OFFER_TAGS[offer.status];
+    }
+
+    // #629: Les parties as plain info-list rows (never the boxed agent card): the role, the full name in normal
+    // weight, then the shipped light-blue WhatsApp button (btn btn--secondary btn--compact), no icon, no number.
+    function offerPartiesList(container, rows) {
+        container.textContent = "";
+        rows.forEach(function (party) {
+            if (!party.name) return;
+            var item = document.createElement("div");
+            item.className = "review__item";
+            var dt = document.createElement("dt");
+            dt.className = "review__term";
+            dt.textContent = party.role;
+            var dd = document.createElement("dd");
+            dd.className = "review__value";
+            dd.textContent = party.name;
+            if (party.whatsapp) {
+                var link = document.createElement("a");
+                link.className = "btn btn--secondary btn--compact";
+                link.href = party.whatsapp;
+                link.target = "_blank";
+                link.rel = "noopener";
+                link.setAttribute("aria-label", "WhatsApp \u2014 " + party.name);
+                link.textContent = "WhatsApp";
+                dd.appendChild(document.createTextNode(" "));
+                dd.appendChild(link);
+            }
+            item.appendChild(dt);
+            item.appendChild(dd);
+            container.appendChild(item);
+        });
     }
 
     function offerAmount(offer, compact) {
@@ -4753,8 +4784,8 @@
             if (offer.status === "PENDING_OWNER") {
                 return ["Chez " + (offer.listingType === "SALE" ? "le vendeur" : "le bailleur"), "info"];
             }
-            // #519: the fell-through offer keeps its accepted terms; the deal is over, A may offer again.
-            if (offer.closeReason === "FALL_THROUGH") return ["Sans suite", "warning"];
+            // #519/#629: the fell-through offer keeps its accepted terms; the deal is over (Annulée, error).
+            if (offer.closeReason === "FALL_THROUGH") return ["Annulée", "error"];
             return offerTag(offer, { a: true, b: !!offer.selfB });
         }
 
@@ -4939,7 +4970,7 @@
                     "&state=" + (dealOffer ? (isSale(id) ? "closed-sale" : "closed")
                         : (RECEIVED_OFFER_STATES[offer.status] || "with-owner"));
                 link.textContent = "Offre n° " + offerNumber(offer.id) + " · " + offerAmount(offer, true);
-                var tag = dealOffer ? ["Clôturée", "neutral"] : receivedOfferTag(offer.status);
+                var tag = dealOffer ? ["Clôturée", "success"] : receivedOfferTag(offer.status);
                 var pill = $("[data-offer-tag]", item);
                 pill.textContent = tag[0];
                 pill.className = "status-tag status-tag--" + tag[1];
@@ -6289,7 +6320,7 @@
                     // #519: a fall-through ends the deal without a close. The offer keeps its accepted terms;
                     // both mandates are active again and the listing takes offers. A may offer again.
                     if (record.closeReason === "FALL_THROUGH") {
-                        tone = "warning";
+                        tone = "error";
                         title = "Sans suite";
                         body.push("Les deux mandats sont de nouveau actifs et l'annonce accepte les offres.");
                         body.push(fallThroughFacts());
@@ -6475,6 +6506,8 @@
         }
 
         function renderSignatures() {
+            // #629: no Signature section any more; the panels keep their own dates.
+            if (!signatureList || !signatureSection) return;
             signatureList.textContent = "";
             if (SIGNED_STATUSES.indexOf(record.status) !== -1) {
                 signatureList.appendChild(signatureBlock("Votre client"));
@@ -6514,7 +6547,7 @@
             if (record.status === "WITH_OWNER") {
                 row("Transmise au propriétaire", offerDateTime(record.transmittedAt || record.forwardedAt));
                 // #518: the owner's seven-day deadline, a date only.
-                row("Réponse attendue avant le", formatShortDate(record.ownerDeadline));
+                row("Réponse attendue avant", formatShortDate(record.ownerDeadline));
             }
             if (record.status === "OWNER_APPROVED" ||
                 record.status === "OWNER_REFUSED" || record.status === "CLOSED_BY_ACCEPTANCE") {
@@ -6672,10 +6705,11 @@
             syncEnding();
             syncClose();
             syncPrototype();
-            var canRefuse = !!reader.b && canRelay();
-            refusal.hidden = !canRefuse;
-            refusalOpen.setAttribute("aria-expanded", declineForm.hidden ? "false" : "true");
-            if (!canRefuse) declineForm.hidden = true;
+            // #629: the relayed refusal is gone; a refusal relayed before still reads in the dates list.
+            if (refusal && declineForm && refusalOpen) {
+                refusal.hidden = true;
+                declineForm.hidden = true;
+            }
         }
 
         function canEnd() {
@@ -6998,6 +7032,7 @@
         }
 
         function showDecline(show) {
+            if (!declineForm || !refusalOpen) return;
             declineForm.hidden = !show;
             refusalOpen.setAttribute("aria-expanded", show ? "true" : "false");
             if (show) {
@@ -7025,8 +7060,7 @@
             item.appendChild(dd);
             terms.appendChild(item);
         }
-        // B doesn't know the buyer: the sheet names them, whichever state the offer is in. A's own page is unchanged.
-        if (reader.b) term("Acheteur", record.buyerName);
+        // #629: the buyer is named in Les parties above, never in Conditions de l'offre.
         term(sale ? "Prix" : "Loyer mensuel", offerAmount(record, false));
         if (!sale) {
             term("Avance", record.advanceRent ? record.advanceRent + " mois" : "Aucune");
@@ -7036,6 +7070,24 @@
             term("Arrhes", formatAmount(record.depositAmount) + "\u00A0FCFA");
         }
         term("Commentaire", record.comment);
+
+        // #629: Les parties above Conditions: seller, seller's agent, buyer, buyer's agent — the signed-in agent
+        // omitted (both on own inventory); the customers always show.
+        var partiesList = $("[data-offer-parties-list]");
+        if (partiesList) {
+            var ownInventory = record.selfA && record.selfB;
+            var partyRows = [{role: sale ? "Vendeur" : "Propriétaire", name: sale ? "M. Etoundi" : "Mme Ngo Bassong"}];
+            if (!ownInventory && reader.a) {
+                partyRows.push({role: sale ? "Agent du vendeur" : "Agent du propriétaire",
+                    name: "Marlyse Tchana", whatsapp: "https://wa.me/237677123456"});
+            }
+            partyRows.push({role: sale ? "Acheteur" : "Locataire", name: record.buyerName});
+            if (!ownInventory && reader.b) {
+                partyRows.push({role: "Agent de l'acheteur", name: "Clarisse Mbarga",
+                    whatsapp: "https://wa.me/237677123458"});
+            }
+            offerPartiesList(partiesList, partyRows);
+        }
 
         var documents = $("[data-offer-documents]");
         var documentsEmpty = $("[data-offer-documents-empty]");
@@ -7128,7 +7180,8 @@
             showFlash("Offre acceptée : le mandat est clôturé et l'annonce retirée du marché.");
         });
 
-        // B relays the owner's refusal: a reason is required, the comment is optional and kept.
+        // #629: no relayed refusal any more (the form is gone); the block stays guarded for older samples.
+        if (declineForm) {
         var declineSubmit = $("[data-offer-decline-submit]", declineForm);
         var reasonError = $("#rejectionReason-error", declineForm);
         var reasons = $all('input[name="rejectionReason"]', declineForm);
@@ -7165,6 +7218,7 @@
             }, 600);
         });
 
+        }
         // Withdraw (or delete a draft): a confirmation, named on its button, never a confirm().
         endingOpen.addEventListener("click", function () {
             endingButtons.hidden = true;
@@ -7201,8 +7255,11 @@
 
         // #516: a competing offer closed by an acceptance shows only its reason and facts; the sheet belongs to the
         // accepted offer, not to this one.
-        var sheetSection = $(".offer-sheet");
-        if (sheetSection) sheetSection.hidden = record.status === "CLOSED_BY_ACCEPTANCE";
+        // #629: a competing closure keeps Les parties and L'annonce; only Conditions and Documents belong to
+        // the accepted offer.
+        $all('[aria-labelledby="offer-terms-title"], [aria-labelledby="offer-documents-title"]').forEach(function (section) {
+            section.hidden = record.status === "CLOSED_BY_ACCEPTANCE";
+        });
         renderState();
         // #519: the validation samples re-render the confirmation with the answers kept (the server's own
         // re-render, pre-rendered here): the reason missing, or the crafted Précisions over 1 000.
@@ -10615,12 +10672,12 @@
             "approved": ["Acceptée", "success"],
             "refused": ["Refusée", "neutral"],
             "closed": ["Refusée", "neutral"],
-            // #520: the offer is still accepted (OWNER_APPROVED); the deal's close is the mandates' and the listing's.
-            "deal-closed": ["Acceptée", "success"],
+            // #520/#629: the offer is still accepted (OWNER_APPROVED) but reads Clôturée in success.
+            "deal-closed": ["Clôturée", "success"],
             // #518: the owner did not answer in time; the property can be offered again.
             "expired": ["Expirée", "warning"],
-            // #519: the deal fell through; the offer keeps its accepted terms and B has nothing to do.
-            "fall-through": ["Sans suite", "neutral"]
+            // #519/#629: the deal fell through; the badge reads Annulée in error, the panel stays Sans suite.
+            "fall-through": ["Annulée", "error"]
         };
         var tag = TAGS[key];
         var tagEl = $("[data-received-tag]");
@@ -10710,6 +10767,8 @@
         }
 
         function renderSignatures() {
+            // #629: no Signature section any more; the dates list keeps the offer's own dates.
+            if (!signatureList || !signatureSection) return;
             signatureList.textContent = "";
             signatureList.appendChild(signatureBlock(
                 "L'acheteur",
@@ -10751,7 +10810,7 @@
                 dateTime(record.transmittedAt || record.forwardedAt || record.answeredAt || record.closedAt));
         }
         // #518: the owner's deadline on the open state, and the missed one on the expired state, a date only.
-        if (key === "with-owner") row("Réponse attendue avant le", formatShortDate(record.ownerDeadline));
+        if (key === "with-owner") row("Réponse attendue avant", formatShortDate(record.ownerDeadline));
         if (key === "expired") {
             row("Transmise au " + ownerWord, dateTime(record.transmittedAt || record.forwardedAt));
             row("Délai dépassé le", formatShortDate(record.ownerDeadline));
@@ -10816,7 +10875,7 @@
                 "Le mandat d'annonce a été clôturé le " + closedAtText +
                 " et l'annonce retirée du marché."],
             // #519: the buyer's agent ended the project. Both mandates are active again; B does nothing.
-            "fall-through": ["info", "Sans suite",
+            "fall-through": ["error", "Sans suite",
                 "L'agent de l'acheteur a mis fin au projet : les deux mandats sont de nouveau actifs et l'annonce a " +
                 "retiré la mention Sous offre. Aucune action n'est attendue de votre part."]
         };
@@ -10853,6 +10912,20 @@
             stateActions.appendChild(transmit);
         }
 
+        // #629: Les parties above Conditions: seller, buyer, buyer's agent — B (the seller's agent) omitted,
+        // both agents omitted on own inventory; the customers always show.
+        var partiesList = $("[data-received-parties-list]");
+        if (partiesList) {
+            var ownInventory = record.selfA && record.selfB;
+            var partyRows = [{role: sale ? "Vendeur" : "Propriétaire", name: sale ? "M. Etoundi" : "Mme Ngo Bassong"},
+                {role: sale ? "Acheteur" : "Locataire", name: record.buyerName}];
+            if (!ownInventory) {
+                partyRows.push({role: "Agent de l'acheteur", name: "Clarisse Mbarga",
+                    whatsapp: "https://wa.me/237677123458"});
+            }
+            offerPartiesList(partiesList, partyRows);
+        }
+
         // The frozen sheet, in full amounts: this is the offer B transmits, not a card.
         var terms = $("[data-received-terms]");
         terms.textContent = "";
@@ -10870,7 +10943,6 @@
             item.appendChild(dd);
             terms.appendChild(item);
         }
-        term("Acheteur", record.buyerName);
         term(sale ? "Prix" : "Loyer mensuel", offerAmount(record, false));
         if (!sale) {
             term("Avance", record.advanceRent ? record.advanceRent + " mois" : "Aucune");
@@ -10901,9 +10973,14 @@
         documents.hidden = !(record.documents || []).length;
         documentsEmpty.hidden = !!(record.documents || []).length;
 
-        var sheet = $(".offer-sheet");
-        sheet.hidden = key === "closed";
+        // #629: a competing closure keeps Les parties and L'annonce; Conditions (with Documents) belong to the
+        // accepted offer.
+        var sheet = $('[aria-labelledby="received-terms-title"]');
+        if (sheet) sheet.hidden = key === "closed";
 
+        // #629: no relayed refusal any more: the danger zone is gone, a refusal relayed before still reads
+        // in the dates list. The block below only runs if a sample still carries the zone.
+        if ($("[data-received-danger]")) {
         // #590: the danger zone, the page's last section, rendered only when the relay is possible.
         var relayZone = $("[data-received-danger]");
         var relayStep = $("[data-received-relay-step]");
@@ -10953,6 +11030,8 @@
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
                 "&state=refused&flash=refused-relay";
         });
+            if (relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) showRelay(true);
+        }
         function onTransmit() {
             var button = $("[data-received-transmit]", stateActions);
             if (!button || button.getAttribute("aria-disabled") === "true") return;
@@ -10964,7 +11043,6 @@
             window.location.href = "received.html?id=" + encodeURIComponent(record.id) +
                 "&state=with-owner&flash=forwarded";
         }
-        if (relayOpen && (key === "to-send" || key === "with-owner" || key === "expired")) showRelay(true);
     }
 
     /* ---------- Boot ---------- */
