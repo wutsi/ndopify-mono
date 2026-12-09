@@ -42,6 +42,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
@@ -2000,6 +2001,30 @@ class MandateTemplateTest {
         assertEquals("/mandates/201/matches/9001/dismiss", confirm.attr("action"))
         assertEquals("post", confirm.attr("method"))
         assertEquals("/mandates/201#match-9001-title", confirm.selectFirst("a[data-match-dismiss-cancel]")?.attr("href"))
+    }
+
+    @Test
+    fun `matches - two dismissable matches for the page script`() {
+        withMatches(
+            MatchFixtures.MATCH_A.copy(mandateId = 201),
+            MatchFixtures.MATCH_C.copy(mandateId = 201),
+        )
+
+        val page = render(APPROVED)
+        ScriptFixtures.write("mandate", page)
+
+        // The fixture the page-script test loads: two matches whose Écarter opens the confirmation in place,
+        // the confirmation itself being the form the script guards (#628 F1).
+        val cards = page.select("[data-matches-section] [data-match]")
+        assertEquals(2, cards.size)
+        cards.forEach { card ->
+            assertFalse(card.selectFirst("[data-match-actions]")!!.hasAttr("hidden"))
+            val confirm = card.selectFirst("form[data-match-confirm]")!!
+            assertTrue(confirm.hasAttr("hidden"))
+            assertNotNull(card.selectFirst("[data-match-dismiss]"))
+            assertNotNull(confirm.selectFirst("[data-match-dismiss-cancel]"))
+            assertEquals("Confirmer", confirm.selectFirst("[data-match-dismiss-confirmed]")?.text()?.trim())
+        }
     }
 
     @Test

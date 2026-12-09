@@ -128,6 +128,7 @@
 
     // A form's submit button, once pressed: disabled and relabelled, so the form can't be posted twice.
     function guardSubmit(form, label) {
+        if (!form) return;
         var button = $('[type="submit"]', form);
         if (!button) return;
         form.addEventListener("submit", function (event) {
@@ -187,7 +188,8 @@
             });
 
             guardSubmit($("[data-match-send-form]", actions), "Envoi…");
-            guardSubmit($("form", confirm), "Envoi…");
+            // The confirmation is the form itself (#628): guard it, not a nested form.
+            guardSubmit(confirm, "Envoi…");
         });
     }
 
