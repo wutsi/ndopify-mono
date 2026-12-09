@@ -594,15 +594,9 @@ class MandateTemplateTest {
         assertNull(section.selectFirst("[data-visits-unavailable]"))
         assertNull(page.selectFirst("[data-listing-visits]"))
         assertNull(page.selectFirst("[data-proposals-in-visit]"))
-        // After the progress, under the contract terms and L'annonce (#632; #632 Task 5 moves Suivi above the terms)
+        // #632: after the progress, before the search's Suivi and the terms
         val above = section.previousElementSiblings().first { it.tagName() == "section" }
-        assertTrue(above.hasAttr("data-listing-section"), above.outerHtml())
-        val terms = above.previousElementSiblings().first { it.tagName() == "section" }
-        assertTrue(terms.hasAttr("data-terms-section"), terms.outerHtml())
-        assertEquals(
-            "mandate-progress",
-            terms.previousElementSiblings().first { it.tagName() == "section" }.className(),
-        )
+        assertEquals("mandate-progress", above.className(), above.outerHtml())
     }
 
     @Test
@@ -1538,9 +1532,9 @@ class MandateTemplateTest {
         assertEquals("Voir la visite", card.selectFirst("[data-visit-link]")?.text())
         assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--secondary"))
         assertTrue(card.selectFirst("[data-visit-link]")!!.hasClass("btn--compact"))
-        // The confirmed visit waits in En attente (after the expired match's À faire).
+        // The confirmed visit waits in En attente (after the expired match's À faire), its heading counting its cards.
         assertEquals(
-            listOf("À faire", "En attente"),
+            listOf("À faire", "En attente (2)"),
             page.select("[data-matches-section] .matches__group-title").map { it.text() },
         )
     }
@@ -1819,18 +1813,46 @@ class MandateTemplateTest {
 
     @Test
     fun `the section is Suivi des correspondances without an intro paragraph`() {
-        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
+        withMatches(
+            MatchFixtures.MATCH_A.copy(mandateId = 201),
+            MatchFixtures.MATCH_C.copy(mandateId = 201),
+        )
 
         val page = render(APPROVED)
 
         val section = page.selectFirst("[data-matches-section]")!!
         assertEquals("Suivi des correspondances", section.selectFirst("#matches-title")?.text())
-        assertNull(section.selectFirst("[data-matches-intro]"))
+        assertNull(section.selectFirst("[data-matches-summary]"))
+        assertNull(section.selectFirst(".matches__intro"))
+        // The group heading carries its count (more than one card); the outcomes line below counts the rest.
         assertEquals(
-            "Nouveaux · Retenus (1)",
-            section.selectFirst("[data-matches-summary]")?.text()?.replace('\u00a0', ' '),
+            listOf("Nouveaux · Retenus (2)"),
+            section.select(".matches__group-title").map { it.text() },
         )
-        assertTrue(section.select(".matches__group-title").all { !it.text().contains("(") })
+    }
+
+    @Test
+    fun `Suivi des correspondances comes before the terms`() {
+        withMatches(MatchFixtures.MATCH_A.copy(mandateId = 201))
+
+        val page = render(APPROVED)
+
+        assertEquals(
+            listOf("matches-title", "terms-title"),
+            page.select("#matches-title, #terms-title").map { it.id() },
+        )
+    }
+
+    @Test
+    fun `a listing's Suivi sits between its activity and its terms`() {
+        publishedListing()
+
+        val page = render(APPROVED.copy(mandateType = MandateType.LISTING))
+
+        assertEquals(
+            listOf("proposals-title", "terms-title", "listing-title"),
+            page.select("#proposals-title, #terms-title, #listing-title").map { it.id() },
+        )
     }
 
     @Test

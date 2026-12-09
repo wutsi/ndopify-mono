@@ -19,8 +19,8 @@
   and "errors" its errors per field. "outcomeText" / "outcomeStyle" are the last action's outcome (flash attribute
   "outcome", worded by MandateController).
   "matchSection" is a tracked signed search's Suivi des correspondances (MatchSectionView), null for any other mandate; its
-  cards are grouped by whose turn it is (the summary line counts each group, the group headings carry only their
-  label), the visit the client asked for sits inside its match's card, the section's outcomes line counts the refused
+  cards are grouped by whose turn it is (each group heading carries its card count when more than one), the visit
+  the client asked for sits inside its match's card, the section's outcomes line counts the refused
   and unanswered ones; "dismissing" the id of the match whose dismiss confirmation is open without JS;
   "matchOutcomeText" / "matchOutcomeStyle" the outcome of MatchController's last action (flash attribute "match").
   There is no separate Offres thread for a search: "matchOffers" maps an accepted match's id to its newest offer
@@ -262,125 +262,6 @@
                 </section>
 
                 <!--
-                    The contract's terms: reference data about the mandate, like the search below, not one step's
-                    action — and always visible, right under the progress. Before a contract exists on an editable
-                    mandate, the rows show the send page's defaults (MandateContractRules.prefill) with the note that
-                    they can be adjusted before sending; an ended mandate without a contract says it was never sent; a
-                    contract that can't be read says so and keeps the send action. Its one action, Envoyer au client /
-                    Renvoyer, sits on the heading's line as a light-blue compact link to the contract page; editing the
-                    mandate is the page-level action of the toolbar above.
-                -->
-                <section class="home-section" aria-labelledby="terms-title" data-terms-section>
-                    <div class="section-head">
-                        <div class="section-head__title">
-                            <h2 id="terms-title">Termes du contrat</h2>
-                        </div>
-                        <a class="btn btn--secondary btn--compact" th:if="${m.editable}"
-                           th:href="@{/mandates/{id}/contract(id=${m.id})}" data-send-link
-                           th:text="${m.status.name() == 'PENDING_APPROVAL'} ? 'Renvoyer' : 'Envoyer au client'">Envoyer au client</a>
-                    </div>
-                    <dl class="review review--reference" th:if="${m.hasContract or m.termsPreview}">
-                        <div class="review__item">
-                            <dt class="review__term">Durée</dt>
-                            <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
-                        </div>
-                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
-                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). -->
-                        <div class="review__item" th:if="${m.commission}">
-                            <dt class="review__term">Commission</dt>
-                            <dd class="review__value">
-                                <span th:text="${m.commission}" data-terms-commission>7 % — 17,5M FCFA</span>
-                                <div class="hint terms__hint" th:if="${m.commissionHint != null}" data-terms-commission-hint>
-                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                                    <p th:text="${m.commissionHint}">Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
-                                </div>
-                            </dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Frais de visite</dt>
-                            <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
-                        </div>
-                        <!-- #632: while pending approval, the send date and the signature deadline (with its
-                             (dépassé) marker once passed) sit here, where the removed status panel carried them. -->
-                        <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.requestedAt != null}">
-                            <dt class="review__term">Envoyé le</dt>
-                            <dd class="review__value" data-terms-requested-at th:text="${m.requestedAt}">15 oct. 2026</dd>
-                        </div>
-                        <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.signatureDeadline != null}">
-                            <dt class="review__term">À signer avant le</dt>
-                            <dd class="review__value"><strong data-signature-deadline
-                                th:text="${m.deadlinePassed} ? |${m.signatureDeadline} (dépassé)| : ${m.signatureDeadline}">22 oct. 2026</strong></dd>
-                        </div>
-                        <!-- Once signed only: before, there is no signature date and no end date. -->
-                        <div class="review__item" th:if="${m.approvedAt != null}">
-                            <dt class="review__term">Signé le</dt>
-                            <dd class="review__value" th:text="${m.approvedAt}">20 octobre 2026</dd>
-                        </div>
-                        <div class="review__item" th:if="${m.approvedAt != null and m.validUntil != null}">
-                            <dt class="review__term">Valable jusqu'au</dt>
-                            <dd class="review__value" th:text="${m.validUntil}">28 mars 2027</dd>
-                        </div>
-                    </dl>
-                    <p class="section-note" th:if="${m.termsPreview}">Valeurs par défaut : vous pourrez les ajuster juste
-                        avant l'envoi.</p>
-                    <p class="section-note" th:if="${m.contractExpected and !m.hasContract}">Les termes du contrat ne
-                        peuvent pas être affichés pour le moment.</p>
-                    <p class="section-note" th:if="${!m.contractExpected and !m.hasContract and !m.termsPreview}">Le
-                        contrat n'a pas été envoyé.</p>
-                </section>
-
-                <!--
-                    #632: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
-                    before a listing exists, one empty sentence and the creation control (POST
-                    /mandates/{id}/listing, no JavaScript needed); with one, one card — its hero photo (or its
-                    placeholder), its linked number, its status tag and, once published, its title — and one
-                    light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
-                -->
-                <section class="home-section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
-                         th:with="ml=${mandateListing}" data-listing-section>
-                    <div class="section-head">
-                        <div class="section-head__title">
-                            <h2 id="listing-title">L'annonce</h2>
-                        </div>
-                        <form th:if="${ml.card == null}" method="post" th:action="@{${ml.createUrl}}"
-                              data-listing-create-form>
-                            <button type="submit" class="btn btn--secondary btn--compact"
-                                    data-listing-create>Créer l'annonce</button>
-                        </form>
-                        <a th:if="${ml.card != null}" th:href="@{${ml.card.url}}"
-                           class="btn btn--secondary btn--compact" th:text="${ml.card.action}"
-                           data-listing-action>Voir l'annonce</a>
-                    </div>
-                    <p class="assignments__empty" th:if="${ml.card == null}" data-listing-empty>Aucune annonce :
-                        créez-la pour proposer le bien aux clients.</p>
-                    <article class="listing-summary" th:if="${ml.card != null}" th:with="card=${ml.card}"
-                             data-listing-card>
-                        <div class="listing-summary__media">
-                            <img th:if="${card.photo != null}" th:src="${card.photo.url}"
-                                 th:srcset="${card.photo.srcSet}" th:width="${card.photo.width}"
-                                 th:height="${card.photo.height}" th:alt="${card.photo.alt}"
-                                 data-listing-hero>
-                            <div class="listing-summary__placeholder" th:if="${card.photo == null}"
-                                 data-listing-hero-placeholder>
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
-                                <span th:text="${card.photoPlaceholder}"
-                                      data-listing-hero-placeholder-text>Aucune photo</span>
-                            </div>
-                        </div>
-                        <div class="listing-summary__body">
-                            <p class="listing-summary__number"><a th:href="@{${card.url}}"
-                                                                  th:text="${card.number}"
-                                                                  data-listing-number>Annonce n° 501</a><span
-                                    th:if="${card.tag != null}"
-                                    th:class="|status-tag status-tag--${card.tag.style}|"
-                                    th:text="${card.tag.label}" data-listing-status-tag>Brouillon</span></p>
-                            <p class="listing-summary__title" th:if="${card.title != null}" th:text="${card.title}"
-                               data-listing-title>Appartement, Bonapriso</p>
-                        </div>
-                    </article>
-                </section>
-
-                <!--
                     A landlord's mandate with its listing published: the clients the listing was sent to, where a
                     search has its Suivi des correspondances. One card per client who didn't refuse it, grouped by what
                     the agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
@@ -491,18 +372,9 @@
                     </p>
                 </section>
 
-                <!--/*
-                    #516/#596: a CLOSED listing mandate's slim *Offres reçues* list; a published or under-offer listing
-                    has no thread, its received offers sit on its clients' cards. "receivedOfferSection" is null on any
-                    other mandate, unavailable when the offers can't be read (never "Aucune offre").
-                */-->
-                <th:block th:if="${receivedOfferSection != null}">
-                    <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
-                </th:block>
-
                 <!--
                     Suivi des correspondances (#557, renamed by #597): a tracked signed search's matches (MatchSectionView), APPROVED or
-                    UNDER_OFFER. The cards are grouped by whose turn it is, with one summary line of the group counts;
+                    UNDER_OFFER. The cards are grouped by whose turn it is, each heading carrying its count when more than one;
                     the visit the client asked for sits in its match's card, each accepted match carries its offer
                     line, and the outcomes line counts the refused and unanswered ones. Each ACTIVE, SHORTLISTED or
                     EXPIRED one can be sent to the client (POST …/matches/{id}/propose) or set aside, after a
@@ -526,9 +398,6 @@
                             <p><a th:href="@{/mandates/{id}(id=${m.id})}">Recharger</a></p>
                         </div>
                     </div>
-
-                    <p class="matches__intro" data-matches-summary th:if="${!#strings.isEmpty(ms.summary)}"
-                       th:text="${ms.summary}">Nouveaux · Retenus (2) · À confirmer (1) · À faire (3) · En attente (1) · Sous offre (1)</p>
 
                     <div th:if="${offerOutcomeText}" th:class="|alert alert--${offerOutcomeStyle}|" tabindex="-1"
                          th:attr="role=${offerOutcomeStyle == 'error'} ? 'alert' : 'status'" data-offer-flash>
@@ -563,7 +432,8 @@
                         -->
                         <div data-match-list th:if="${!#lists.isEmpty(ms.matches)}">
                             <th:block th:each="group : ${ms.groups}">
-                                <h3 class="matches__group-title" th:text="${group.label}">Nouveaux · Retenus</h3>
+                                <h3 class="matches__group-title"
+                                    th:text="|${group.label}${#lists.size(group.matches) > 1 ? ' (' + #lists.size(group.matches) + ')' : ''}|">Nouveaux · Retenus (2)</h3>
                                 <ul class="assignments">
                                     <li class="assignment match" th:each="match : ${group.matches}"
                                         th:id="|match-${match.id}|" data-match
@@ -730,6 +600,134 @@
                     estimate when a figure is known; the Modifier link only while the mandate is active. It sits after
                     the proposals and the matches.
                 -->
+                <!--
+                    The contract's terms: reference data about the mandate, like the search below, not one step's
+                    action — and always visible. Before a contract exists on an editable
+                    mandate, the rows show the send page's defaults (MandateContractRules.prefill) with the note that
+                    they can be adjusted before sending; an ended mandate without a contract says it was never sent; a
+                    contract that can't be read says so and keeps the send action. Its one action, Envoyer au client /
+                    Renvoyer, sits on the heading's line as a light-blue compact link to the contract page; editing the
+                    mandate is the page-level action of the toolbar above.
+                -->
+                <section class="home-section" aria-labelledby="terms-title" data-terms-section>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                        <a class="btn btn--secondary btn--compact" th:if="${m.editable}"
+                           th:href="@{/mandates/{id}/contract(id=${m.id})}" data-send-link
+                           th:text="${m.status.name() == 'PENDING_APPROVAL'} ? 'Renvoyer' : 'Envoyer au client'">Envoyer au client</a>
+                    </div>
+                    <dl class="review review--reference" th:if="${m.hasContract or m.termsPreview}">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
+                        </div>
+                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
+                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). -->
+                        <div class="review__item" th:if="${m.commission}">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span th:text="${m.commission}" data-terms-commission>7 % — 17,5M FCFA</span>
+                                <div class="hint terms__hint" th:if="${m.commissionHint != null}" data-terms-commission-hint>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p th:text="${m.commissionHint}">Estimée sur le prix du mandat ; le montant définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
+                        </div>
+                        <!-- #632: while pending approval, the send date and the signature deadline (with its
+                             (dépassé) marker once passed) sit here, where the removed status panel carried them. -->
+                        <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.requestedAt != null}">
+                            <dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value" data-terms-requested-at th:text="${m.requestedAt}">15 oct. 2026</dd>
+                        </div>
+                        <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.signatureDeadline != null}">
+                            <dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong data-signature-deadline
+                                th:text="${m.deadlinePassed} ? |${m.signatureDeadline} (dépassé)| : ${m.signatureDeadline}">22 oct. 2026</strong></dd>
+                        </div>
+                        <!-- Once signed only: before, there is no signature date and no end date. -->
+                        <div class="review__item" th:if="${m.approvedAt != null}">
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" th:text="${m.approvedAt}">20 octobre 2026</dd>
+                        </div>
+                        <div class="review__item" th:if="${m.approvedAt != null and m.validUntil != null}">
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" th:text="${m.validUntil}">28 mars 2027</dd>
+                        </div>
+                    </dl>
+                    <p class="section-note" th:if="${m.termsPreview}">Valeurs par défaut : vous pourrez les ajuster juste
+                        avant l'envoi.</p>
+                    <p class="section-note" th:if="${m.contractExpected and !m.hasContract}">Les termes du contrat ne
+                        peuvent pas être affichés pour le moment.</p>
+                    <p class="section-note" th:if="${!m.contractExpected and !m.hasContract and !m.termsPreview}">Le
+                        contrat n'a pas été envoyé.</p>
+                </section>
+
+                <!--
+                    #632: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
+                    before a listing exists, one empty sentence and the creation control (POST
+                    /mandates/{id}/listing, no JavaScript needed); with one, one card — its hero photo (or its
+                    placeholder), its linked number, its status tag and, once published, its title — and one
+                    light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
+                -->
+                <section class="home-section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
+                         th:with="ml=${mandateListing}" data-listing-section>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="listing-title">L'annonce</h2>
+                        </div>
+                        <form th:if="${ml.card == null}" method="post" th:action="@{${ml.createUrl}}"
+                              data-listing-create-form>
+                            <button type="submit" class="btn btn--secondary btn--compact"
+                                    data-listing-create>Créer l'annonce</button>
+                        </form>
+                        <a th:if="${ml.card != null}" th:href="@{${ml.card.url}}"
+                           class="btn btn--secondary btn--compact" th:text="${ml.card.action}"
+                           data-listing-action>Voir l'annonce</a>
+                    </div>
+                    <p class="assignments__empty" th:if="${ml.card == null}" data-listing-empty>Aucune annonce :
+                        créez-la pour proposer le bien aux clients.</p>
+                    <article class="listing-summary" th:if="${ml.card != null}" th:with="card=${ml.card}"
+                             data-listing-card>
+                        <div class="listing-summary__media">
+                            <img th:if="${card.photo != null}" th:src="${card.photo.url}"
+                                 th:srcset="${card.photo.srcSet}" th:width="${card.photo.width}"
+                                 th:height="${card.photo.height}" th:alt="${card.photo.alt}"
+                                 data-listing-hero>
+                            <div class="listing-summary__placeholder" th:if="${card.photo == null}"
+                                 data-listing-hero-placeholder>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span th:text="${card.photoPlaceholder}"
+                                      data-listing-hero-placeholder-text>Aucune photo</span>
+                            </div>
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a th:href="@{${card.url}}"
+                                                                  th:text="${card.number}"
+                                                                  data-listing-number>Annonce n° 501</a><span
+                                    th:if="${card.tag != null}"
+                                    th:class="|status-tag status-tag--${card.tag.style}|"
+                                    th:text="${card.tag.label}" data-listing-status-tag>Brouillon</span></p>
+                            <p class="listing-summary__title" th:if="${card.title != null}" th:text="${card.title}"
+                               data-listing-title>Appartement, Bonapriso</p>
+                        </div>
+                    </article>
+                </section>
+
+                <!--/*
+                    #516/#596: a CLOSED listing mandate's slim *Offres reçues* list; a published or under-offer listing
+                    has no thread, its received offers sit on its clients' cards. "receivedOfferSection" is null on any
+                    other mandate, unavailable when the offers can't be read (never "Aucune offre").
+                */-->
+                <th:block th:if="${receivedOfferSection != null}">
+                    <th:block th:replace="~{fragments/mandate-offers-received :: offers(${receivedOfferSection}, ${m.id})}"></th:block>
+                </th:block>
+
                 <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title"
                          th:if="${m.coBrokerage != null}" data-co-brokerage>
                     <div class="co-brokerage__head">

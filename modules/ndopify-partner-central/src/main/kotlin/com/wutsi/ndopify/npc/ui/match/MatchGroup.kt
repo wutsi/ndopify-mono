@@ -9,5 +9,5 @@ enum class MatchGroup(val label: String) {
     UNDER_OFFER("Sous offre"),
 }
 
-/** A group of cards under its visible heading: the label alone, its count is in the section's summary line. */
+/** A group of cards under its visible heading: the label, then its card count when more than one; no summary line. */
 data class MatchGroupView(val label: String, val matches: List<MatchView>)
