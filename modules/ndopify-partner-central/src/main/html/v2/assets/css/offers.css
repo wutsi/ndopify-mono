@@ -211,106 +211,21 @@
     font-size: var(--step-hint);
 }
 
-/* ---------- The match's offer line and its "Faire une offre" action (search mandate page) ---------- */
+/* ---------- The match's offer fragment and its "Faire une offre" action (search mandate page) ---------- */
 
-/* The offer follows the match's facts, in a grey box like the visit detail: the linked number "Offre n° ..." and its
-   status badge, or "Aucune offre" when there is none, and "Faire une offre" (the secondary action) at the right of
-   that same line. The link keeps the mandate card's listing-link style (weight and target height), so the number
-   reads as the way into the offer, not as body text. */
+/* #630: the offer shares the visit's `.match-fragment` layout (visit.css, copied from the approved PRD-001 prototype
+   with the same names and values): the linked number "Offre n° ..." and its status badge on line 1, the compact price
+   and the date on line 2, or "Aucune offre" when there is none, and the one CTA ("Faire une offre" on the search
+   side, "Ouvrir et transmettre" on the listing side) under the body below 640 px and in the right-hand column from
+   640 px. The old `.match__offer-box` / `-line` / `-none` / `-new` rules are gone. */
 .match__offer {
     margin-top: var(--space-2);
-}
-
-/* The same box as the match's visit detail (.visit-detail): a bordered, light surface. Its line and the action share
-   one row, the action pushed to the right. */
-.match__offer-box {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-alt);
-}
-
-/* The empty box carries the same decorative price-tag icon as the filled line (#541), so both offer lines read
-   alike: one flex row, the icon in the info tone, its text at the hint size. */
-.match__offer-line,
-.match__offer-none {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    font-size: var(--step-hint);
-}
-
-/* #596: the filled line is two rows at every width, on the search card and on the listing client card — row 1 the
-   head (decorative icon, linked number, badge), row 2 the facts (compact price, date) — ported from the approved
-   mandate-listing screen. Hooks: data-match-offer-head / data-match-offer-facts. */
-.match__offer-line {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-}
-
-.match__offer-line > [data-match-offer-head] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-}
-
-.match__offer-line > [data-match-offer-facts] {
-    font-size: var(--step-hint);
-    line-height: 1.4;
-}
-
-.match__offer-line .status-tag {
-    margin: 0;
-    padding-inline: var(--space-2);
-}
-
-/* #535: the offer line starts with a decorative offer icon, in the info tone of the document rows' icon. */
-.match__offer-icon {
-    display: inline-flex;
-    color: var(--color-info-fg);
-}
-
-.match__offer-icon .icon {
-    margin-top: 0;
-}
-
-/* .mandate-card__listing a: weight 600 and the target height, so "Offre" is a real target inside the card. */
-.match__offer-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target);
-    font-weight: 600;
-}
-
-/* #514: the secondary (light blue) "Faire une offre" action sits at the right of the offer line, inside the box, and
-   wraps under it rather than widening the page at 390 px. */
-.match__offer-new {
-    flex: 0 1 auto;
-    margin-inline-start: auto;
-}
-
-/* #557: on a phone the action drops under the offer line, right-aligned; from 640 px it shares the line. The
-   .match__offer-box already wraps; the line takes the full width and the auto start margin pushes the button right. */
-@media (max-width: 639.98px) {
-    .match__offer-line,
-    .match__offer-none {
-        flex: 1 1 100%;
-    }
 }
 
 /* ---------- The mandate's "Offres" section (search roll-up and listing receipts) ---------- */
 
 /* #535: the Offres and Suivi des correspondances intros take the Documents intro's hint size. */
-.offers__intro,
-.matches__intro {
+.offers__intro {
     font-size: var(--step-hint);
 }
 

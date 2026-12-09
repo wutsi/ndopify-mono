@@ -935,6 +935,15 @@ class ListingViewsTest {
     }
 
     @Test
+    fun `a proposed client is not interested and an accepted one is`() {
+        val clients = clients()
+
+        assertFalse(clients.proposals.rows.single { it.matchId == 9001L }.interested)
+        assertTrue(clients.proposals.rows.single { it.matchId == 9002L }.interested)
+        assertTrue(clients.proposals.rows.single { it.matchId == 9003L }.interested)
+    }
+
+    @Test
     fun `a hosted visit sits in its match's card, under visits to come`() {
         val view = clients(hostedVisits = listOf(hosted())).proposals
 

@@ -1,14 +1,9 @@
-/* PRD-001, story #514 — the mandate's Offres thread, the accepted match's offer box and the offer form's document rows.
+/* PRD-001, story #514 — the mandate's Offres thread, the accepted match's offer fragment and the offer form's document rows.
    Ported from the approved prototype (docs/prd/001-offer-process/prototype/assets/css/app.css): the same tokens, no
    new colour, size, radius or spacing value. The match cards, the empty state and the alerts reuse the shipped
    components (.card, .match__facts, .assignments__empty, .alert, .status-tag, .btn). */
 
 /* ---------- The mandate's Offres thread ---------- */
-
-/* #535: the Suivi des correspondances intro takes the Documents intro's hint size (no new token). */
-.matches__intro {
-    font-size: var(--step-hint);
-}
 
 .offer-list {
     margin: var(--space-3) 0 0;
@@ -22,7 +17,7 @@
 }
 
 /* #535: a bordered card like the document row, the first row included. Applies to .offer-row itself only: the match
-   cards use the .match__offer-* classes, never .offer-row. */
+   cards use the shared .match-fragment block, never .offer-row. */
 .offer-row {
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border);
@@ -61,97 +56,16 @@
     font-size: var(--step-hint);
 }
 
-/* ---------- The accepted match's offer box ---------- */
+/* ---------- The match's offer fragment and its action (search mandate page) ---------- */
 
-/* A grey box like the visit detail: the offer line and "Faire une offre" share one row, the action pushed right. It
-   wraps so the long offer number and the action still reflow at 390 px and at 200 % zoom. */
+/* #630: the offer shares the visit's `.match-fragment` layout (visit.css, copied from the approved PRD-001 prototype
+   with the same names and values): the linked number "Offre n° ..." and its status badge on line 1, the compact price
+   and the date on line 2, or "Aucune offre" when there is none, and the one CTA ("Faire une offre" on the search
+   side, "Ouvrir et transmettre" on the listing side) under the body below 640 px and in the right-hand column from
+   640 px. The old `.match__offer-box` / `-line` / `-none` / `-new` rules are gone; `.match__offer` remains only as
+   the fragment's outer class, for its top margin in the card. */
 .match__offer {
     margin-top: var(--space-2);
-}
-
-.match__offer-box {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border: 1px solid var(--color-border);
-    background: var(--color-surface-alt);
-}
-
-/* The empty box carries the same decorative price-tag icon as the filled line (#541), so both offer lines read
-   alike: the icon in the info tone, the text at the hint size. The empty one stays one flex row. */
-.match__offer-line,
-.match__offer-none {
-    min-width: 0;
-    font-size: var(--step-hint);
-}
-
-.match__offer-none {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-}
-
-/* #596: the filled line is two rows at every width, on the search card and on the listing card — row 1 the head
-   (decorative icon, linked number, badge), row 2 the facts (compact price, date) — so no host state can drop the
-   price or the date. */
-.match__offer-line {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-1);
-}
-
-.match__offer-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-}
-
-.match__offer-facts {
-    font-size: var(--step-hint);
-    line-height: 1.4;
-}
-
-.match__offer-line .status-tag {
-    margin: 0;
-    padding-inline: var(--space-2);
-}
-
-/* #535: the offer line starts with a decorative offer icon, in the info tone of the document rows' icon. The icon's
-   default top margin (partner-central.css) misaligns it in the flex line, so it is zeroed. */
-.match__offer-icon {
-    display: inline-flex;
-    color: var(--color-info-fg);
-}
-
-.match__offer-icon .icon {
-    margin-top: 0;
-}
-
-.match__offer-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target);
-    font-weight: 600;
-}
-
-.match__offer-new {
-    flex: 0 1 auto;
-    margin-inline-start: auto;
-}
-
-/* #557: on a phone the action drops under the offer line, right-aligned; from 640 px it shares the line. The
-   .match__offer-box already wraps; the line takes the full width and the auto start margin pushes the button right. */
-@media (max-width: 639.98px) {
-    .match__offer-line,
-    .match__offer-none {
-        flex: 1 1 100%;
-    }
 }
 
 /* ---------- The offer form's document rows ---------- */

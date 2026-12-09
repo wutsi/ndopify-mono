@@ -55,6 +55,7 @@ class PendingVisitTest {
         kindLabel = "Visite demandée",
         whenText = "pour le sam. 7 novembre 2026 à 10:30",
         tag = null,
+        stateTag = VisitRules.tag(VisitRules.Panel.REQUESTED),
         whenLabel = "sam. 7 novembre 2026 à 10:30",
         at = 1_000L,
         listing = "Sur place · Annonce n° 3012",
