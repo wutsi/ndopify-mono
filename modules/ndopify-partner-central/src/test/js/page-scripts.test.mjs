@@ -515,14 +515,24 @@ test("mandate documents, document page: the delete confirmation opens in place",
 
     const open = page.document.querySelector("[data-delete-open]");
     const confirm = page.document.querySelector("[data-delete-confirm]");
+    const lead = page.document.querySelector("[data-delete-lead]");
+    const buttons = open.closest(".mandate-close__buttons");
+    assert.ok(lead, "the step-1 lead is on the page");
+    assert.ok(buttons, "the step-1 buttons wrapper is on the page");
     assert.equal(confirm.hidden, true);
+    assert.equal(lead.hidden, false);
+    assert.equal(buttons.hidden, false);
     open.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     assert.equal(confirm.hidden, false);
+    assert.equal(lead.hidden, true);
+    assert.equal(buttons.hidden, true);
     assert.equal(page.document.activeElement.id, "delete-title");
     assert.equal(open.getAttribute("aria-expanded"), "true");
     page.document.querySelector("[data-delete-cancel]")
         .dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     assert.equal(confirm.hidden, true);
+    assert.equal(lead.hidden, false);
+    assert.equal(buttons.hidden, false);
     assert.deepEqual(page.errors, []);
 });
 
