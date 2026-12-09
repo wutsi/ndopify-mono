@@ -4143,7 +4143,12 @@
     function cardListingOf(mandateId) {
         var listing = listingOf(mandateId);
         if (listing) return listing;
-        if (new URLSearchParams(window.location.search).get("listing") !== "published") return null;
+        var listingParam = new URLSearchParams(window.location.search).get("listing");
+        // #632: ?listing=draft shows 203 with a draft listing (no photo yet), like ?listing=published below.
+        if (listingParam === "draft" && String(mandateId) === "203") {
+            return { id: "501", mandateId: "203", status: "DRAFT", photos: [] };
+        }
+        if (listingParam !== "published") return null;
         if (String(mandateId) === "203") {
             return { id: "501", mandateId: "203", status: "PUBLISHED", publishedAt: Date.now() - 5 * DAY_MS };
         }
@@ -4453,7 +4458,8 @@
         $all("[data-signature-ttl]").forEach(function (el) {
             el.textContent = SIGNATURE_TTL_DAYS;
         });
-        $("[data-approved-next]").textContent = mandate.party === "bailleur"
+        var approvedNext = $("[data-approved-next]");
+        if (approvedNext) approvedNext.textContent = mandate.party === "bailleur"
             ? (isSale(id)
                 ? "Créez l'annonce et visitez le bien pour la compléter ; une fois publiée, présentez le bien aux acheteurs."
                 : "Créez l'annonce et visitez le bien pour la compléter ; une fois publiée, organisez les visites.")
@@ -4572,50 +4578,12 @@
             });
         }
 
-        // The approved panel's activity line: the signed search's pool, interest and visits.
+        // #632: the search's activity line under the steps: the signed search's pool, interest and visits.
         function renderMandateStats() {
             var stats = searchStatsOf(id, true);
             var line = $("[data-mandate-search-stats]");
             line.hidden = !hasMatches(id) || stats.properties === 0;
             $("[data-mandate-search-stats-text]", line).textContent = stats.label;
-        }
-
-        // The one urgent visit, above the mandate's activity: a link down to its card.
-        function renderPendingVisit() {
-            var line = $("[data-mandate-pending-visit]");
-            var blocks = $all(".visit-detail[data-state=requested]");
-            if (!blocks.length) {
-                line.hidden = true;
-                return;
-            }
-            blocks.sort(function (a, b) {
-                return Number(a.getAttribute("data-expires-at") || 0) - Number(b.getAttribute("data-expires-at") || 0);
-            });
-            var first = blocks[0];
-            var card = first.closest("[data-proposal], [data-match]");
-            if (!card || !card.id) {
-                line.hidden = true;
-                return;
-            }
-            var name = "";
-            var client = $("[data-proposal-client]", card);
-            var title = $("[data-match-title]", card);
-            if (client) {
-                name = client.textContent;
-            } else if (title) {
-                name = title.textContent;
-                var ref = $("[data-match-ref]", card);
-                if (ref) name += " · annonce n° " + ref.textContent;
-            }
-            var left = $("[data-visit-left]", first);
-            var leftText = left ? left.textContent : "";
-            var count = blocks.length;
-            var text = count === 1 ? "1 visite à confirmer" : count + " visites à confirmer · la plus urgente";
-            if (leftText) text += count === 1 ? " · " + leftText : " dans " + leftText;
-            if (count === 1 && name) text += " — " + name;
-            $("[data-mandate-pending-visit-text]", line).textContent = text;
-            line.setAttribute("href", "#" + card.id);
-            line.hidden = false;
         }
 
         // The contract's terms (#257, #424), the section above the Documents one: always shown. Before the contract on
@@ -4648,6 +4616,8 @@
                 $("[data-terms-visit-fee]").textContent = "Aucun frais de visite";
                 $("[data-terms-signed]").hidden = true;
                 $("[data-terms-valid]").hidden = true;
+                $("[data-terms-requested]").hidden = true;
+                $("[data-terms-deadline]").hidden = true;
                 return;
             }
             $("[data-terms-duration]").textContent = contract.durationMonths + " mois";
@@ -4658,6 +4628,17 @@
             if (commissionNote) $("[data-terms-commission-hint-text]", commissionHintEl).textContent = commissionNote;
             $("[data-terms-visit-fee]").textContent = contract.visitFee > 0
                 ? formatAmount(contract.visitFee) + "\u00A0FCFA" : "Aucun frais de visite";
+            // #632: while pending approval, the send date and the signature deadline join the terms; the
+            // deadline reads "(dépassé)" once passed, as the removed panel said it.
+            var pendingApproval = state.status === "PENDING_APPROVAL" && !!state.requestedAt;
+            $("[data-terms-requested]").hidden = !pendingApproval;
+            $("[data-terms-deadline]").hidden = !pendingApproval;
+            if (pendingApproval) {
+                $("[data-requested-at]").textContent = formatDate(state.requestedAt);
+                var deadlineDate = signatureDeadline(state);
+                $("[data-signature-deadline]").textContent =
+                    formatDate(deadlineDate) + (deadlineDate < Date.now() ? " (dépassé)" : "");
+            }
             var signed = !!state.approvedAt;
             $("[data-terms-signed]").hidden = !signed;
             $("[data-terms-valid]").hidden = !signed;
@@ -5021,10 +5002,9 @@
             $("[data-step-summary]").textContent = "Étape " + (current + 1) + " sur " + MANDATE_STEPS.length + " · " +
                 label + (date ? ", le " + tightDate(formatDate(date)) : "");
 
+            // #632: only the CLOSED / CANCELLED alerts remain; the per-status panels are gone.
             $all("[data-panel]").forEach(function (panel) {
-                var shown = panel.getAttribute("data-panel") === state.status ||
-                    (state.status === "UNDER_OFFER" && panel.getAttribute("data-panel") === "APPROVED");
-                panel.hidden = !shown;
+                panel.hidden = panel.getAttribute("data-panel") !== state.status;
             });
             // #516: the under-offer notice, on both mandate types. The accepted offer stays followable.
             var underBox = $("[data-under-offer]");
@@ -5054,7 +5034,8 @@
             }
             // Edited since sent: sending it again becomes the step's main action.
             var edited = state.editedAt > state.requestedAt;
-            $("[data-edited-since]").hidden = !edited;
+            var editedEl = $("[data-edited-since]");
+            if (editedEl) editedEl.hidden = !edited;
             if (state.approvedAt) {
                 fill("[data-approved-at]", formatDate(state.approvedAt));
                 fill("[data-valid-until]", formatDate(addMonths(state.approvedAt, CONTRACT_MONTHS)));
@@ -5100,7 +5081,6 @@
             renderListing();
             renderMatches();
             renderMandateStats();
-            renderPendingVisit();
             renderTerms(state);
             renderCoBrokerage(state);
             renderOffers();
@@ -5108,62 +5088,80 @@
             $("[data-close]").hidden = closed;
         }
 
-        // The listing of an approved LISTING mandate: "Créer l'annonce", then its status and a link to it.
-        var listingBox = $("[data-listing-actions]");
-        var listingCreate = $("[data-listing-create]", listingBox);
-        var listingLink = $("[data-listing-link]", listingBox);
+        // #632: a signed listing mandate's *L'annonce* section: the creation control and one empty sentence
+        // before a listing exists, then its card and one light-blue action.
+        var listingSection = $("[data-listing-section]");
+        var listingCreateForm = $("[data-listing-create-form]", listingSection);
+        var listingCreate = $("[data-listing-create]", listingSection);
+
+        // The shipped listing title without its "Annonce · " prefix, from the mandate's fields when the sample
+        // listing carries none (the simulated published listing of ?listing=published).
+        function listingSummaryTitle(mandateId) {
+            var f = fieldsOf(mandateId);
+            var type = PROPERTY_TYPE_SHORT[f.propertyType] || PROPERTY_TYPE_LABELS[f.propertyType] || "Bien";
+            return type + ", " + (f.neighbourhoods[0] || f.city);
+        }
 
         function renderListing() {
             var show = canList(id);
-            listingBox.hidden = !show;
+            listingSection.hidden = !show;
+            var listing = show ? cardListingOf(id) : null;
+            var published = !!listing && listing.status === "PUBLISHED";
+            // #632: the listing's activity line sits directly under the steps; it follows its published listing,
+            // Sous offre included, and renders nothing without one.
+            var statsLine = $("[data-listing-stats]");
+            statsLine.hidden = !published;
+            if (published) {
+                $("[data-listing-stats-text]", statsLine).textContent = statsSummary(id, true);
+            }
             if (!show) {
                 // Closed or cancelled: its Propositions go with the listing
                 $("[data-listing-proposals]").hidden = true;
                 return;
             }
-            var listing = cardListingOf(id);
-            var line = $("[data-listing-line]", listingBox);
-            fillListingLine(line, id, listing, true);
-            // Published: its activity (views, interested clients, visits), like the Espace agent's card
-            var stats = $("[data-listing-stats]", listingBox);
-            stats.hidden = !listing || listing.status !== "PUBLISHED";
-            $("[data-listing-stats-text]", stats).textContent = statsSummary(id, true);
-            renderListingProposals($("[data-listing-proposals]"), id, !!listing && listing.status === "PUBLISHED",
-                fallThroughOffer);
-            listingCreate.hidden = !!listing;
-            listingLink.hidden = !listing;
-            var text = $("[data-listing-text]", listingBox);
-            text.hidden = false;
-            if (!listing) {
-                // On its own mandate's page, not a link
-                $("[data-listing-number]", line).removeAttribute("href");
-                text.textContent = "Visitez le bien pour vérifier ses caractéristiques et prendre les photos : " +
-                    "l'annonce est publiée une fois vérifiée.";
-                return;
+            renderListingProposals($("[data-listing-proposals]"), id, published, fallThroughOffer);
+            var action = $("[data-listing-action]", listingSection);
+            var empty = $("[data-listing-empty]", listingSection);
+            var card = $("[data-listing-card]", listingSection);
+            card.hidden = !listing;
+            empty.hidden = !!listing;
+            listingCreateForm.hidden = !!listing;
+            action.hidden = !listing;
+            if (!listing) return;
+            action.href = "listing.html?id=" + encodeURIComponent(listing.id);
+            action.textContent = listing.status === "DRAFT" ? "Modifier l'annonce" : "Voir l'annonce";
+            // The hero: the listing's first photo, else the placeholder ("Aucune photo", or
+            // "Photo indisponible" for the ?images=unavailable sample).
+            var heroImg = $("[data-listing-hero]", card);
+            var heroPlaceholder = $("[data-listing-hero-placeholder]", card);
+            var imagesUnavailable = new URLSearchParams(window.location.search).get("images") === "unavailable";
+            var photo = !imagesUnavailable && listing.photos && listing.photos.length ? listing.photos[0] : null;
+            heroImg.hidden = !photo;
+            heroPlaceholder.hidden = !!photo;
+            if (photo) {
+                heroImg.src = photo.src;
+                heroImg.alt = photo.alt || "";
             }
-            var tag = listingTag(listing);
-            // Published: the line says it all, its number is the link
-            if (tag === "PUBLISHED") {
-                text.hidden = true;
-                listingLink.hidden = true;
-                return;
+            $("[data-listing-hero-placeholder-text]", heroPlaceholder).textContent =
+                imagesUnavailable ? "Photo indisponible" : "Aucune photo";
+            var number = $("[data-listing-number]", card);
+            number.textContent = "Annonce n° " + listing.id;
+            number.href = "listing.html?id=" + encodeURIComponent(listing.id);
+            var tagEl = $("[data-listing-status-tag]", card);
+            var tagKey = listingTag(listing);
+            tagEl.textContent = LISTING_TAGS[tagKey][0];
+            tagEl.className = "status-tag status-tag--" + LISTING_TAGS[tagKey][1];
+            // The title once published only: the shipped listing title without its "Annonce · " prefix.
+            var titleEl = $("[data-listing-title]", card);
+            titleEl.hidden = !published;
+            if (published) {
+                titleEl.textContent = listing.fields ? listingTitle(listing) : listingSummaryTitle(id);
             }
-            listingLink.href = "listing.html?id=" + encodeURIComponent(listing.id);
-            listingLink.textContent = listing.status === "DRAFT"
-                ? (listing.rejection ? "Corriger l'annonce" : "Continuer l'annonce") : "Voir l'annonce";
-            listingLink.className = "btn " + (listing.status === "DRAFT" ? "btn--primary" : "btn--outline");
-            text.textContent = tag === "PUBLISHED" ? "Annonce publiée le " + formatDate(listing.publishedAt) + "."
-                : tag === "PENDING" ? "Annonce envoyée le " + formatDate(listing.submittedAt) + ", en vérification."
-                    : tag === "REJECTED" ? "Annonce à corriger : " + listing.rejection.reason
-                        // #375: the line keeps the plain tag; the publication wait is explained on its own page only.
-                        : tag === "VERIFIED" ? "Annonce vérifiée."
-                            : "Annonce en brouillon : " + (missingSections(listing).length
-                                ? "encore à faire, " + missingSections(listing).join(", ") + "."
-                                : "prête à être envoyée.");
         }
 
         // PROTOTYPE: simulates POST /v1/listings { mandateId }, then opens the listing.
-        listingCreate.addEventListener("click", function () {
+        listingCreateForm.addEventListener("submit", function (event) {
+            event.preventDefault();
             if (!isActive(listingCreate)) return;
             setActive(listingCreate, false);
             listingCreate.textContent = "Création…";
@@ -5435,19 +5433,6 @@
             // None at all: those refused are still a match.
             $("[data-match-empty]", matchBox).hidden = shown.length > 0 || countMatches(matches, "PROPOSED") > 0;
 
-            // #557: one summary line of the group counts, in group order; the headings carry only the label.
-            var summary = GROUP_ORDER.map(function (key) {
-                var count = shown.filter(function (m) {
-                    return groupOf(m) === key;
-                }).length;
-                return count ? GROUP_LABELS[key] + " (" + count + ")" : null;
-            }).filter(function (line) {
-                return !!line;
-            }).join(" · ");
-            var summaryLine = $("[data-matches-summary]", matchBox);
-            summaryLine.hidden = !summary;
-            summaryLine.textContent = summary;
-
             // What the cards hide or only tag individually, in one small line: refused and unanswered.
             var refused = matches.filter(function (m) {
                 return answerOf(m) === "REJECTED";
@@ -5494,7 +5479,8 @@
         });
 
         // PROTOTYPE: the client signs the contract (ContractService.sign → MandateService.onContractSigned).
-        $("[data-simulate-signature]").addEventListener("click", function () {
+        var simulateSignature = $("[data-simulate-signature]");
+        if (simulateSignature) simulateSignature.addEventListener("click", function () {
             update({ status: "APPROVED", approvedAt: Date.now() });
             showFlash(p.The + " a signé le mandat : il est maintenant actif.");
         });

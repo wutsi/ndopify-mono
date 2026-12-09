@@ -341,80 +341,17 @@
                     </ol>
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary></p>
 
-                    <!-- One panel per status: one or two lines, the step's button, and the details folded away. -->
-                    <div class="mandate-panel" hidden data-panel="ASSIGNED">
-                        <p>Confirmez <span data-search-label>sa recherche</span> avec <span data-party-label>le
-                            client</span>, puis envoyez-lui le mandat à signer.</p>
-                        <details class="assignment__details">
-                            <summary>Comment ça marche&nbsp;?</summary>
-                            <div class="assignment__details-body">
-                                <p>Le mandat est envoyé par e-mail à <strong data-party-email></strong>, qui le signe
-                                    en ligne sous <span data-signature-ttl>7</span>&nbsp;jours. Vous commencez vos
-                                    recherches dès sa signature.</p>
-                            </div>
-                        </details>
-                    </div>
-
-                    <div class="mandate-panel" hidden data-panel="PENDING_APPROVAL">
-                        <p>Envoyé le <span data-requested-at></span> · à signer avant le
-                            <strong data-signature-deadline></strong>.</p>
-                        <p class="mandate-panel__edited" hidden data-edited-since>Modifié depuis l'envoi&nbsp;:
-                            renvoyez-le pour faire signer la nouvelle version.</p>
-                        <details class="assignment__details">
-                            <summary>Comment ça marche&nbsp;?</summary>
-                            <div class="assignment__details-body">
-                                <p>Le mandat a été envoyé à <strong data-party-email></strong>. Passé le délai,
-                                    renvoyez-le&nbsp;: <span data-party-label>le client</span> a de nouveau
-                                    <span data-signature-ttl>7</span>&nbsp;jours pour le signer.</p>
-                            </div>
-                        </details>
-                        <p class="mandate-panel__prototype">
-                            <button type="button" class="link-button" data-simulate-signature>Simuler la signature (prototype)</button>
-                        </p>
-                    </div>
-
-                    <div class="mandate-panel" hidden data-panel="APPROVED">
-                        <p>Signé le <span data-approved-at></span> · valable jusqu'au <strong data-valid-until></strong>.</p>
-                        <!-- The urgent visit, above the mandate's activity: one tap goes to its card. -->
-                        <a class="mandate-pending" hidden data-mandate-pending-visit>
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                            <span data-mandate-pending-visit-text></span>
-                            <svg class="icon mandate-pending__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-                        </a>
-                        <!-- The mandate's activity, where the agent follows the mandate: its pool, interest and visits. -->
-                        <p class="search-stats" hidden data-mandate-search-stats>
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                            <span><span class="visually-hidden">Activité de la recherche : </span><span data-mandate-search-stats-text></span></span>
-                        </p>
-                        <!--
-                            A landlord's mandate only (LISTING): its listing. "Créer l'annonce" (POST /v1/listings) opens
-                            listing.html; once created, its number (a link to it) and status, the line says where it stands and the button
-                            opens it; once published, the number and status only.
-                        -->
-                        <div class="mandate-listing" hidden data-listing-actions>
-                            <p class="mandate-listing__status" data-listing-line>
-                                <a data-listing-number>Annonce</a>
-                                <span class="status-tag status-tag--neutral" data-listing-status-tag>À créer</span>
-                            </p>
-                            <!-- Published only: its activity — page views, interested clients, visits — like the Espace agent's card. -->
-                            <p class="listing-stats" hidden data-listing-stats>
-                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
-                                <span><span class="visually-hidden">Activité de l'annonce : </span><span data-listing-stats-text></span></span>
-                            </p>
-                            <p data-listing-text></p>
-                            <div class="mandate-panel__actions">
-                                <button type="button" class="btn btn--primary" data-listing-create>Créer l'annonce</button>
-                                <a class="btn btn--primary" hidden data-listing-link>Continuer l'annonce</a>
-                            </div>
-                        </div>
-                        <details class="assignment__details">
-                            <summary>Et ensuite&nbsp;?</summary>
-                            <div class="assignment__details-body">
-                                <p><span data-approved-next>Proposez des biens au client et organisez les
-                                    visites.</span> <span data-sale-text="Le mandat se ferme quand le vendeur accepte une offre, et l'annonce est retirée du marché.">Le mandat se ferme quand le bailleur accepte une offre, et l'annonce est retirée du marché.</span></p>
-                            </div>
-                        </details>
-                    </div>
+                    <!-- #632: the two activity lines sit directly under the steps (and their summary), outside any
+                         panel: a search's line keeps its APPROVED gate, a listing's follows its published listing
+                         (Sous offre included); a line with no numbers renders nothing. -->
+                    <p class="search-stats" hidden data-mandate-search-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de la recherche : </span><span data-mandate-search-stats-text></span></span>
+                    </p>
+                    <p class="listing-stats" hidden data-listing-stats>
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
+                        <span><span class="visually-hidden">Activité de l'annonce : </span><span data-listing-stats-text></span></span>
+                    </p>
 
                     <div class="alert alert--success" hidden data-panel="CLOSED">
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -466,245 +403,6 @@
                     </div>
                 </section>
 
-                <!--
-                    The contract's terms (#257, #424, #504): reference data about the mandate, like the search below, not
-                    one step's action — and always visible. Before a contract exists on an ASSIGNED mandate, the rows
-                    show the send page's defaults with the note that they can be adjusted before sending; an ended
-                    mandate without a contract says it was never sent. *Durée*, the *Commission* — a rate of the base
-                    the mandate states: the final sale price, or the signed lease's total rent on its duration — then
-                    the *Frais de visite*, then the signing dates once signed. The commission reads like the
-                    co-brokerage, the rate then its amount on that base (*7 % — 17,5M FCFA*, revision 2026-12-01);
-                    without a base it names what the rate applies to (*8,33 % du loyer total sur la durée du bail
-                    signé* / *7 % du prix de vente*). Every row is server-rendered in production; the script fills the
-                    sample's contract or its defaults. Its one action (*Envoyer au client* / *Renvoyer*) sits on the
-                    heading's line; the edit is at the page level.
-                -->
-                <section class="home-section" aria-labelledby="terms-title" data-terms-section hidden>
-                    <div class="section-head">
-                        <div class="section-head__title">
-                            <h2 id="terms-title">Termes du contrat</h2>
-                        </div>
-                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
-                                data-terms-actions="ASSIGNED" hidden>Envoyer au client</button>
-                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
-                                data-terms-actions="PENDING_APPROVAL" hidden>Renvoyer</button>
-                    </div>
-                    <dl class="review review--reference">
-                        <div class="review__item">
-                            <dt class="review__term">Durée</dt>
-                            <dd class="review__value" data-terms-duration>6 mois</dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Commission</dt>
-                            <dd class="review__value">
-                                <span data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</span>
-                                <!-- The commission's note (2026-12-01): right under its amount, the co-brokerage hint's
-                                     blue info block, saying what it is computed on — an estimate on the mandate's price
-                                     or its rent × lease term, then, once closed, the final figure. Absent when the row
-                                     shows no amount. -->
-                                <div class="hint terms__hint" data-terms-commission-hint hidden>
-                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
-                                    <p data-terms-commission-hint-text>Estimée sur le prix du mandat ; le montant
-                                        définitif dépend de la vente.</p>
-                                </div>
-                            </dd>
-                        </div>
-                        <div class="review__item">
-                            <dt class="review__term">Frais de visite</dt>
-                            <dd class="review__value" data-terms-visit-fee>Aucun frais de visite</dd>
-                        </div>
-                        <div class="review__item" data-terms-signed hidden>
-                            <dt class="review__term">Signé le</dt>
-                            <dd class="review__value" data-terms-signed-at></dd>
-                        </div>
-                        <div class="review__item" data-terms-valid hidden>
-                            <dt class="review__term">Valable jusqu'au</dt>
-                            <dd class="review__value" data-terms-valid-until></dd>
-                        </div>
-                    </dl>
-                    <p class="section-note" data-terms-default-hint hidden>Valeurs par défaut : vous pourrez les
-                        ajuster juste avant l'envoi.</p>
-                    <p class="section-note" data-terms-empty hidden>Le contrat n'a pas été envoyé.</p>
-                </section>
-
-                <!--
-                    A landlord's mandate, its listing published: the clients the listing was sent to
-                    (GET /v1/matches?listing-id=), where a search has its Suivi des correspondances. One card per
-                    client who didn't refuse it, opening the search's mandate page where the match is handled. #596:
-                    the cards are grouped by whose turn it is — À confirmer · Visites à venir · À faire · Intéressés ·
-                    En attente · Sous offre — and each carries its client's newest received offer in the shipped
-                    .match__offer box: the linked number and B's badge above, the compact price and the date below, and
-                    *Ouvrir et transmettre* while the offer waits for the listing's agent (À faire). A client who
-                    asked for a visit has its details and action in the same card. A refused one isn't listed. A
-                    client of another agent's search is not a link: that agent's mandate is protected, neither its
-                    client nor its mandate shown; only its received offer may name him, otherwise it reads "Client
-                    d'un autre agent". #427: that card also carries the listing agent's own highlighted co-brokerage
-                    block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the
-                    visit info, the rate as the leading figure; an own client's card shows none. The visit another
-                    agent hosts on the listing sits inside its own match's card: its slot, its type and "En cours" once
-                    checked in, never A's customer, note, code, address, report or feedback, and no visit-page link. A
-                    hosted visit with no proposal card (a listing no longer published, a lingering check-in) isn't
-                    shown here; the Espace agent still lists it.
-                -->
-                <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
-                    <h2 id="proposals-title">Suivi des correspondances</h2>
-                    <!-- #596: the approved offers-unavailable and visits-unavailable states — a failed read leaves the
-                         cards without the missing information (their offer lines, their visits) and says so here,
-                         never an empty list. -->
-                    <div class="alert alert--warning" hidden data-proposals-offers-unavailable>
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <div>
-                            <p class="alert__title">Offres indisponibles</p>
-                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
-                            <p><a data-proposals-offers-reload>Recharger</a></p>
-                        </div>
-                    </div>
-                    <div class="alert alert--warning" role="status" hidden data-proposals-visits-unavailable>
-                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
-                        <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
-                    </div>
-                    <ul class="assignments" data-proposals-list></ul>
-                    <p class="match__outcomes" hidden data-proposal-outcomes></p>
-                    <p class="assignments__empty" hidden data-proposals-empty>
-                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
-                        recherche correspond.
-                    </p>
-                    <template data-proposals-template>
-                        <li class="assignment proposal-card" data-proposal>
-                            <article>
-                                <div class="assignment__head">
-                                    <h3 class="assignment__type"><a data-proposal-link><span
-                                            data-proposal-client></span></a></h3>
-                                    <p class="status-tag" data-proposal-tag></p>
-                                </div>
-                                <!-- #427: another agent's client only — the listing agent's own share and estimate
-                                     as a highlighted block under the title and above the visit, the rate the leading
-                                     figure; an own-client card hides it. -->
-                                <div class="co-brokerage-highlight" data-proposal-co-brokerage hidden>
-                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label></span>
-                                    <strong class="co-brokerage-highlight__value"><span
-                                            data-co-brokerage-share></span><span
-                                            data-co-brokerage-amount hidden></span></strong>
-                                </div>
-                                <div class="visit-detail" data-proposal-visit hidden>
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" data-visit-icon aria-hidden="true"></span>
-                                        <span><strong data-visit-kind></strong> · <span data-visit-when></span></span>
-                                    </p>
-                                    <p class="visit-detail__timer" data-visit-timer hidden>
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                                        <span>Il reste <strong data-visit-left></strong> pour confirmer</span>
-                                    </p>
-                                    <a class="btn btn--primary btn--compact visit-detail__cta" data-visit-link></a>
-                                    <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
-                                    <div class="agent-card" data-visit-agent-card hidden>
-                                        <span class="agent-card__avatar" aria-hidden="true">
-                                            <img data-agent-photo hidden alt="">
-                                            <span data-agent-initials></span>
-                                            <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
-                                        </span>
-                                        <a class="agent-card__name" data-agent-link hidden>
-                                            <span data-agent-name></span>
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-                                        </a>
-                                        <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
-                                        <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
-                                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-                                            WhatsApp
-                                        </a>
-                                    </div>
-                                </div>
-                                <!-- The visit another agent hosts on this listing, attached to this match by its id:
-                                     read-only, the slot and the type only (the card is the listing, and the
-                                     organizer is its agent footer below), plus "En cours" once checked in. Never the
-                                     other agent's customer, note, code, address, report or feedback, and no visit
-                                     page: the listing agent has none. -->
-                                <div class="visit-detail visit-detail--hosted" data-proposal-hosted-visit hidden>
-                                    <p class="visit-detail__when">
-                                        <span class="visit-detail__icon" aria-hidden="true">
-                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-                                        </span>
-                                        <span data-hosted-visit-when></span>
-                                    </p>
-                                    <p class="co-visit-detail__type">
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-hosted-visit-type-icon="ON_SITE"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden data-hosted-visit-type-icon="VIDEO"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
-                                        <span data-hosted-visit-type></span>
-                                        <span class="status-tag status-tag--info" data-hosted-visit-progress hidden>En cours</span>
-                                    </p>
-                                </div>
-                                <p class="proposal-card__meta" data-proposal-summary></p>
-                                <!-- #596: the client's newest received offer, in the search card's shipped offer box:
-                                     row 1 the decorative icon, the linked number and B's badge;
-                                     row 2 the compact price and the date, never dropped. *Ouvrir et transmettre*,
-                                     in the light blue secondary style, sits at the right of the box while the offer
-                                     waits for the listing's agent (À faire) — the same action as on B's own page. -->
-                                <div class="match__offer" data-proposal-offer hidden>
-                                    <div class="match__offer-box">
-                                        <div class="match__offer-line" data-match-offer-line>
-                                            <div data-match-offer-head>
-                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
-                                                <a class="match__offer-link" data-match-offer-link></a>
-                                                <span class="status-tag" data-match-offer-tag hidden></span>
-                                            </div>
-                                            <p data-match-offer-facts><strong
-                                                    data-match-offer-price></strong> <span
-                                                    data-match-offer-date></span></p>
-                                        </div>
-                                        <a class="btn btn--secondary btn--compact match__offer-new"
-                                           data-proposal-offer-send hidden>Ouvrir et transmettre</a>
-                                    </div>
-                                </div>
-                                <!-- Another agent's client: their agent sits in the standard footer, at the bottom. -->
-                                <div class="agent-card" data-agent-card hidden>
-                                    <span class="agent-card__avatar" aria-hidden="true">
-                                        <img data-agent-photo hidden alt="">
-                                        <span data-agent-initials></span>
-                                        <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
-                                    </span>
-                                    <a class="agent-card__name" data-agent-link hidden>
-                                        <span data-agent-name></span>
-                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-                                    </a>
-                                    <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
-                                    <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
-                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-                                        WhatsApp
-                                    </a>
-                                </div>
-                            </article>
-                        </li>
-                    </template>
-                </section>
-
-                <!--
-                    #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest
-                    received offer sits on its card in *Suivi des correspondances*. Only a CLOSED listing mandate keeps
-                    this slim *Offres reçues* list: the mandate's offers, newest first, each linking its number and
-                    price to the offer page, without the thread's intro, panels or actions. A SEARCH mandate renders no
-                    section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
-                    instead.
-                -->
-                <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
-                    <h2 id="offers-title" data-offers-title>Offres reçues</h2>
-                    <ul class="offer-list" data-offer-list></ul>
-                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
-                        sans offre.</p>
-                    <p class="assignments__empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
-                        être lues pour le moment.</p>
-                    <template data-offers-template>
-                        <li class="offer-row" data-offer-row>
-                            <div class="offer-row__head">
-                                <h3 class="offer-row__title"><a data-offer-link></a></h3>
-                                <p class="status-tag" data-offer-tag></p>
-                            </div>
-                            <p class="offer-row__facts" data-offer-date></p>
-                            <p class="offer-row__context" data-offer-context></p>
-                            <p class="offer-row__answer" data-offer-answer hidden></p>
-                        </li>
-                    </template>
-                </section>
-
                 <section class="home-section" aria-labelledby="matches-title" hidden data-matches-section>
                     <div class="matches__head">
                         <h2 id="matches-title">Suivi des correspondances</h2>
@@ -717,7 +415,6 @@
                             <p><a href="mandate.html">Recharger</a></p>
                         </div>
                     </div>
-                    <p class="matches__intro" data-matches-summary hidden></p>
 
                     <div class="alert alert--success" role="status" hidden data-match-flash>
                         <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.5 10.5 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -900,6 +597,280 @@
                     ?price=none state (a mandate whose price is unknown). Since #525 the section is a LISTING
                     mandate's only: a SEARCH mandate's page hides it (and its Modifier link).
                 -->
+                <!--
+                    A landlord's mandate, its listing published: the clients the listing was sent to
+                    (GET /v1/matches?listing-id=), where a search has its Suivi des correspondances. One card per
+                    client who didn't refuse it, opening the search's mandate page where the match is handled. #596:
+                    the cards are grouped by whose turn it is — À confirmer · Visites à venir · À faire · Intéressés ·
+                    En attente · Sous offre — and each carries its client's newest received offer in the shipped
+                    .match__offer box: the linked number and B's badge above, the compact price and the date below, and
+                    *Ouvrir et transmettre* while the offer waits for the listing's agent (À faire). A client who
+                    asked for a visit has its details and action in the same card. A refused one isn't listed. A
+                    client of another agent's search is not a link: that agent's mandate is protected, neither its
+                    client nor its mandate shown; only its received offer may name him, otherwise it reads "Client
+                    d'un autre agent". #427: that card also carries the listing agent's own highlighted co-brokerage
+                    block ("Votre co-courtage : 50 % — 6,25M FCFA", or the share alone) under its title, above the
+                    visit info, the rate as the leading figure; an own client's card shows none. The visit another
+                    agent hosts on the listing sits inside its own match's card: its slot, its type and "En cours" once
+                    checked in, never A's customer, note, code, address, report or feedback, and no visit-page link. A
+                    hosted visit with no proposal card (a listing no longer published, a lingering check-in) isn't
+                    shown here; the Espace agent still lists it.
+                -->
+                <section class="home-section" aria-labelledby="proposals-title" hidden data-listing-proposals>
+                    <h2 id="proposals-title">Suivi des correspondances</h2>
+                    <!-- #596: the approved offers-unavailable and visits-unavailable states — a failed read leaves the
+                         cards without the missing information (their offer lines, their visits) and says so here,
+                         never an empty list. -->
+                    <div class="alert alert--warning" hidden data-proposals-offers-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <div>
+                            <p class="alert__title">Offres indisponibles</p>
+                            <p>Les offres de cette annonce ne peuvent pas être lues pour le moment.</p>
+                            <p><a data-proposals-offers-reload>Recharger</a></p>
+                        </div>
+                    </div>
+                    <div class="alert alert--warning" role="status" hidden data-proposals-visits-unavailable>
+                        <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 2.5 18.5 17h-17z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 8v4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.5" r="1" fill="currentColor"/></svg>
+                        <p>Les visites de ce bien ne peuvent pas être affichées pour le moment.</p>
+                    </div>
+                    <ul class="assignments" data-proposals-list></ul>
+                    <p class="match__outcomes" hidden data-proposal-outcomes></p>
+                    <p class="assignments__empty" hidden data-proposals-empty>
+                        Aucun client pour l'instant : ce bien apparaîtra dans le Suivi des correspondances des clients dont la
+                        recherche correspond.
+                    </p>
+                    <template data-proposals-template>
+                        <li class="assignment proposal-card" data-proposal>
+                            <article>
+                                <div class="assignment__head">
+                                    <h3 class="assignment__type"><a data-proposal-link><span
+                                            data-proposal-client></span></a></h3>
+                                    <p class="status-tag" data-proposal-tag></p>
+                                </div>
+                                <!-- #427: another agent's client only — the listing agent's own share and estimate
+                                     as a highlighted block under the title and above the visit, the rate the leading
+                                     figure; an own-client card hides it. -->
+                                <div class="co-brokerage-highlight" data-proposal-co-brokerage hidden>
+                                    <span class="co-brokerage-highlight__label" data-co-brokerage-label></span>
+                                    <strong class="co-brokerage-highlight__value"><span
+                                            data-co-brokerage-share></span><span
+                                            data-co-brokerage-amount hidden></span></strong>
+                                </div>
+                                <div class="visit-detail" data-proposal-visit hidden>
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" data-visit-icon aria-hidden="true"></span>
+                                        <span><strong data-visit-kind></strong> · <span data-visit-when></span></span>
+                                    </p>
+                                    <p class="visit-detail__timer" data-visit-timer hidden>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                                        <span>Il reste <strong data-visit-left></strong> pour confirmer</span>
+                                    </p>
+                                    <a class="btn btn--primary btn--compact visit-detail__cta" data-visit-link></a>
+                                    <!-- Another agent's listing: the standard agent footer, unless the card above names them. -->
+                                    <div class="agent-card" data-visit-agent-card hidden>
+                                        <span class="agent-card__avatar" aria-hidden="true">
+                                            <img data-agent-photo hidden alt="">
+                                            <span data-agent-initials></span>
+                                            <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
+                                        </span>
+                                        <a class="agent-card__name" data-agent-link hidden>
+                                            <span data-agent-name></span>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                        </a>
+                                        <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
+                                        <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
+                                            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                            WhatsApp
+                                        </a>
+                                    </div>
+                                </div>
+                                <!-- The visit another agent hosts on this listing, attached to this match by its id:
+                                     read-only, the slot and the type only (the card is the listing, and the
+                                     organizer is its agent footer below), plus "En cours" once checked in. Never the
+                                     other agent's customer, note, code, address, report or feedback, and no visit
+                                     page: the listing agent has none. -->
+                                <div class="visit-detail visit-detail--hosted" data-proposal-hosted-visit hidden>
+                                    <p class="visit-detail__when">
+                                        <span class="visit-detail__icon" aria-hidden="true">
+                                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+                                        </span>
+                                        <span data-hosted-visit-when></span>
+                                    </p>
+                                    <p class="co-visit-detail__type">
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" data-hosted-visit-type-icon="ON_SITE"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" hidden data-hosted-visit-type-icon="VIDEO"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>
+                                        <span data-hosted-visit-type></span>
+                                        <span class="status-tag status-tag--info" data-hosted-visit-progress hidden>En cours</span>
+                                    </p>
+                                </div>
+                                <p class="proposal-card__meta" data-proposal-summary></p>
+                                <!-- #596: the client's newest received offer, in the search card's shipped offer box:
+                                     row 1 the decorative icon, the linked number and B's badge;
+                                     row 2 the compact price and the date, never dropped. *Ouvrir et transmettre*,
+                                     in the light blue secondary style, sits at the right of the box while the offer
+                                     waits for the listing's agent (À faire) — the same action as on B's own page. -->
+                                <div class="match__offer" data-proposal-offer hidden>
+                                    <div class="match__offer-box">
+                                        <div class="match__offer-line" data-match-offer-line>
+                                            <div data-match-offer-head>
+                                                <span class="match__offer-icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg></span>
+                                                <a class="match__offer-link" data-match-offer-link></a>
+                                                <span class="status-tag" data-match-offer-tag hidden></span>
+                                            </div>
+                                            <p data-match-offer-facts><strong
+                                                    data-match-offer-price></strong> <span
+                                                    data-match-offer-date></span></p>
+                                        </div>
+                                        <a class="btn btn--secondary btn--compact match__offer-new"
+                                           data-proposal-offer-send hidden>Ouvrir et transmettre</a>
+                                    </div>
+                                </div>
+                                <!-- Another agent's client: their agent sits in the standard footer, at the bottom. -->
+                                <div class="agent-card" data-agent-card hidden>
+                                    <span class="agent-card__avatar" aria-hidden="true">
+                                        <img data-agent-photo hidden alt="">
+                                        <span data-agent-initials></span>
+                                        <svg class="icon" data-agent-generic viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" focusable="false" hidden><circle cx="10" cy="6.5" r="3.25"/><path d="M4 17c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" stroke-linecap="round"/></svg>
+                                    </span>
+                                    <a class="agent-card__name" data-agent-link hidden>
+                                        <span data-agent-name></span>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+                                    </a>
+                                    <span class="agent-card__name" data-agent-fallback hidden>un autre agent</span>
+                                    <a class="agent-card__whatsapp" data-agent-whatsapp target="_blank" rel="noopener" hidden>
+                                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                                        WhatsApp
+                                    </a>
+                                </div>
+                            </article>
+                        </li>
+                    </template>
+                </section>
+
+                <!--
+                    The contract's terms (#257, #424, #504): reference data about the mandate, like the search below, not
+                    one step's action — and always visible. Before a contract exists on an ASSIGNED mandate, the rows
+                    show the send page's defaults with the note that they can be adjusted before sending; an ended
+                    mandate without a contract says it was never sent. *Durée*, the *Commission* — a rate of the base
+                    the mandate states: the final sale price, or the signed lease's total rent on its duration — then
+                    the *Frais de visite*, then the signing dates once signed. The commission reads like the
+                    co-brokerage, the rate then its amount on that base (*7 % — 17,5M FCFA*, revision 2026-12-01);
+                    without a base it names what the rate applies to (*8,33 % du loyer total sur la durée du bail
+                    signé* / *7 % du prix de vente*). Every row is server-rendered in production; the script fills the
+                    sample's contract or its defaults. Its one action (*Envoyer au client* / *Renvoyer*) sits on the
+                    heading's line; the edit is at the page level.
+                -->
+                <section class="home-section" aria-labelledby="terms-title" data-terms-section hidden>
+                    <div class="section-head">
+                        <div class="section-head__title">
+                            <h2 id="terms-title">Termes du contrat</h2>
+                        </div>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
+                                data-terms-actions="ASSIGNED" hidden>Envoyer au client</button>
+                        <button type="button" class="btn btn--secondary btn--compact" data-request-approval
+                                data-terms-actions="PENDING_APPROVAL" hidden>Renvoyer</button>
+                    </div>
+                    <dl class="review review--reference">
+                        <div class="review__item">
+                            <dt class="review__term">Durée</dt>
+                            <dd class="review__value" data-terms-duration>6 mois</dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Commission</dt>
+                            <dd class="review__value">
+                                <span data-terms-commission>8,33 % du loyer total sur la durée du bail&nbsp;signé</span>
+                                <!-- The commission's note (2026-12-01): right under its amount, the co-brokerage hint's
+                                     blue info block, saying what it is computed on — an estimate on the mandate's price
+                                     or its rent × lease term, then, once closed, the final figure. Absent when the row
+                                     shows no amount. -->
+                                <div class="hint terms__hint" data-terms-commission-hint hidden>
+                                    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 9v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.25" r="1" fill="currentColor"/></svg>
+                                    <p data-terms-commission-hint-text>Estimée sur le prix du mandat ; le montant
+                                        définitif dépend de la vente.</p>
+                                </div>
+                            </dd>
+                        </div>
+                        <div class="review__item">
+                            <dt class="review__term">Frais de visite</dt>
+                            <dd class="review__value" data-terms-visit-fee>Aucun frais de visite</dd>
+                        </div>
+                        <div class="review__item" hidden data-terms-requested><dt class="review__term">Envoyé le</dt>
+                            <dd class="review__value"><span data-requested-at></span></dd></div>
+                        <div class="review__item" hidden data-terms-deadline><dt class="review__term">À signer avant le</dt>
+                            <dd class="review__value"><strong data-signature-deadline></strong></dd></div>
+                        <div class="review__item" data-terms-signed hidden>
+                            <dt class="review__term">Signé le</dt>
+                            <dd class="review__value" data-terms-signed-at></dd>
+                        </div>
+                        <div class="review__item" data-terms-valid hidden>
+                            <dt class="review__term">Valable jusqu'au</dt>
+                            <dd class="review__value" data-terms-valid-until></dd>
+                        </div>
+                    </dl>
+                    <p class="section-note" data-terms-default-hint hidden>Valeurs par défaut : vous pourrez les
+                        ajuster juste avant l'envoi.</p>
+                    <p class="section-note" data-terms-empty hidden>Le contrat n'a pas été envoyé.</p>
+                </section>
+
+                <!--
+                    #632: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
+                    before a listing exists, one empty sentence and the creation control; with one, one card —
+                    its hero photo (or placeholder), its linked number, its status tag and, once published, its
+                    title — and one light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
+                -->
+                <section class="home-section" aria-labelledby="listing-title" hidden data-listing-section>
+                    <div class="section-head">
+                        <div class="section-head__title"><h2 id="listing-title">L'annonce</h2></div>
+                        <a class="btn btn--secondary btn--compact" hidden data-listing-action></a>
+                        <form method="post" action="listing.html" hidden data-listing-create-form>
+                            <button type="submit" class="btn btn--secondary btn--compact" data-listing-create>Créer l'annonce</button>
+                        </form>
+                    </div>
+                    <p class="assignments__empty" hidden data-listing-empty>Aucune annonce : créez-la pour proposer le bien aux clients.</p>
+                    <article class="listing-summary" hidden data-listing-card>
+                        <div class="listing-summary__media">
+                            <img data-listing-hero alt="" width="320" height="213" hidden>
+                            <div class="listing-summary__placeholder" hidden data-listing-hero-placeholder>
+                                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
+                                <span data-listing-hero-placeholder-text>Aucune photo</span>
+                            </div>
+                        </div>
+                        <div class="listing-summary__body">
+                            <p class="listing-summary__number"><a data-listing-number></a>
+                                <span class="status-tag" data-listing-status-tag></span></p>
+                            <p class="listing-summary__title" hidden data-listing-title></p>
+                        </div>
+                    </article>
+                </section>
+
+                <!--
+                    #596: a published or under-offer listing keeps no *Offres reçues* thread — each client's newest
+                    received offer sits on its card in *Suivi des correspondances*. Only a CLOSED listing mandate keeps
+                    this slim *Offres reçues* list: the mandate's offers, newest first, each linking its number and
+                    price to the offer page, without the thread's intro, panels or actions. A SEARCH mandate renders no
+                    section here (#557): each accepted match's card in Suivi des correspondances carries its offer line
+                    instead.
+                -->
+                <section class="home-section" aria-labelledby="offers-title" hidden data-offers>
+                    <h2 id="offers-title" data-offers-title>Offres reçues</h2>
+                    <ul class="offer-list" data-offer-list></ul>
+                    <p class="assignments__empty" hidden data-offers-empty>Aucune offre reçue : ce mandat a été clôturé
+                        sans offre.</p>
+                    <p class="assignments__empty" hidden data-offers-error>Les offres de cette annonce ne peuvent pas
+                        être lues pour le moment.</p>
+                    <template data-offers-template>
+                        <li class="offer-row" data-offer-row>
+                            <div class="offer-row__head">
+                                <h3 class="offer-row__title"><a data-offer-link></a></h3>
+                                <p class="status-tag" data-offer-tag></p>
+                            </div>
+                            <p class="offer-row__facts" data-offer-date></p>
+                            <p class="offer-row__context" data-offer-context></p>
+                            <p class="offer-row__answer" data-offer-answer hidden></p>
+                        </li>
+                    </template>
+                </section>
+
                 <section class="home-section co-brokerage" aria-labelledby="co-brokerage-title" data-co-brokerage>
                     <div class="co-brokerage__head">
                         <h2 id="co-brokerage-title">Co-courtage</h2>
