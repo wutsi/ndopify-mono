@@ -34,8 +34,10 @@ when absent). If the profile is missing or its `platform` is not `github`, stop 
   `"experimental": { "subagent_depth": 3 }`. Never fall back to running the stories in the main thread.
 - The dispatched `general` subagent must load the `story` skill. If it reports that it cannot, it reads
   `.claude/skills/story/SKILL.md` and follows it; if that is unreadable, stop.
-- The harness must run subagents in the background: `sprint.lanes` lanes plus the merge child. When it cannot, run
-  one lane and say so in the report; when it can run fewer lanes at once, run as many as it can and say so.
+- The harness must run subagents in the background: `sprint.lanes` lanes plus the merge child. They are the run's only
+  background subagent dispatch: every dispatch below them is in the foreground (the `story` skill's *Dispatch*), so a
+  lane cannot end its turn with a phase still running. When the harness cannot run them in the background, run one
+  lane and say so in the report; when it can run fewer lanes at once, run as many as it can and say so.
 - Never guess a story, a blocker or a pull request. When a value is ambiguous, stop and ask.
 
 ## Snapshot
@@ -192,7 +194,8 @@ Dispatch with the `general` agent, the story id and the repository path:
 
 ```text
 Run the `story` skill's `ship <id> --to-review` mode in <repository path>: developer then reviewer, stopping before
-the deployer. You are its orchestrator: dispatch the developer and reviewer agents as it says, and relay its gates.
+the deployer. You are its orchestrator: dispatch the developer and reviewer agents as it says, in the foreground and
+never in the background — your turn ends only when the phase reports — and relay its gates.
 A library-only story ends the chain at the developer. End your final message with exactly:
 
 SPRINT-STORY: #<id>
@@ -205,7 +208,8 @@ NOTES: <one or more lines; for GATE, one question per line or the prototype path
 
 Start a lane in the background and wait for its completion; up to the lane cap may run together, and you never poll
 for a report. Keep each lane's session id and read only its final report, never its tool transcript. Read the whole
-report: `NOTES` carries the questions or the prototype paths, one per line.
+report: `NOTES` carries the questions or the prototype paths, one per line. A report that still names a running phase
+is a parked lane, not a completion: resume that session, and never record it or free its locks.
 
 ### A merge
 
@@ -219,6 +223,15 @@ OUTCOME: done|handoff|gate|blocked
 STATUS: <board status>|-
 NOTES: <one or more lines>
 ```
+
+## Wake-up
+
+A completion below this session is a notification, and a lost one must cost latency, never silence. Before the first
+dispatch, and again each time an alarm fires, start one alarm: the `shell` tool with `background: true` running a
+`sleep` of `sprint.watchdog` minutes (40 when absent) and nothing else. Its finish is a wake-up — re-read the run
+file and the board, resume any lane still in flight without a report, then start the next alarm. One alarm pending at
+a time, and none once the run is finished. A lane's own report ends its wait the moment it arrives; the alarm only
+covers the case where none does.
 
 ## Before each dispatch
 
@@ -246,7 +259,7 @@ NOTES: <one or more lines>
 | merge `handoff`, `NEXT: review <pr>` — a mechanical conflict resolved, new head | record it, drop the PR from the merge queue, dispatch a lane (`ship <id> --to-review`) for that story when its locks are free: the new head needs a review before it merges |
 | merge `handoff`, `NEXT: implement <id>` — a semantic conflict or the exhausted cap, nothing pushed | record it, drop the PR from the merge queue, dispatch a lane that runs `implement <id>` then `ship <id> --to-review` for that story when its locks are free — the approved head is unchanged, so never dispatch `ship --to-review` alone: it would stage the same PR straight back into the merge queue |
 | merge `blocked` — a deployment still red after its restarts, a refused merge, a surviving worktree or branch | record the reason, stop the run; a story whose merge succeeded stays in `tracker.statuses.deploying` (a refused merge, before any deployment, leaves it in `tracker.statuses.review`) |
-| missing, unreadable or no contract block | stop; never guess |
+| missing, unreadable, no contract block, or a report that still names a running phase | resume the lane's session, or stop; never guess |
 
 If the harness cannot resume the child session, stop and ask. Never dispatch a new child to answer a gate: the
 questions and the answers live only in the session that asked.
