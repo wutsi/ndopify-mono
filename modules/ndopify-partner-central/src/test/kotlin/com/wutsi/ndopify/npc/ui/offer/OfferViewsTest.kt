@@ -1,6 +1,5 @@
 package com.wutsi.ndopify.npc.ui.offer
 
-import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.ui.agent.AgentCardView
 import com.wutsi.ndopify.npc.ui.common.ReviewRowView
@@ -36,7 +35,6 @@ import org.junit.jupiter.api.Test
 import java.util.Date
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
