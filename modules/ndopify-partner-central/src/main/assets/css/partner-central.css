@@ -761,6 +761,28 @@ button.user-menu__item:hover {
     border-color: var(--color-error-border);
 }
 
+/*
+ * DESIGN.md › Confirmations: the step 2 form is itself the warning block. Its page-specific form class
+ * (.offer-ending__form, .mandate-close__form, .visit-close__form, .connect-confirm) may paint a white card; the
+ * warning surface wins, the content div fills the block, and the title, consequence, fields, error and actions keep
+ * the block's rhythm.
+ */
+form.alert--warning {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-fg);
+    border-color: var(--color-warning-border);
+}
+
+form.alert--warning > div {
+    flex: 1;
+    min-width: 0;
+    margin-top: 0;
+}
+
+form.alert--warning > div > * + * {
+    margin-top: var(--space-3);
+}
+
 /* Phones: a state section's CTA takes the panel's full width, whatever the sentence above it (#548). */
 @media (max-width: 639.98px) {
     .alert .btn {

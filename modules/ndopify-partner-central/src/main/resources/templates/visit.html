@@ -186,20 +186,23 @@
                                aria-controls="close-form-refuse" data-close-open="refuse"
                                th:attr="aria-expanded=${close == 'refuse'} ? 'true' : 'false'">Refuser la demande…</a>
                         </p>
-                        <form id="close-form-refuse" class="form visit-close__form" method="post" novalidate
+                        <form id="close-form-refuse" class="form visit-close__form alert alert--warning" method="post" novalidate
                               th:action="@{/visits/{id}/cancel(id=${p.id})}"
                               th:attr="hidden=${close == 'refuse'} ? null : 'hidden'"
                               data-close-form="refuse" data-cancel-form>
-                            <h2 class="visit-form__title"
-                                th:id="${close == 'refuse'} ? 'close-title-refuse' : null">Refuser la demande</h2>
-                            <p>Le client est prévenu par e-mail et peut demander un autre créneau.</p>
-                            <div class="field">
-                                <label class="field__label" for="refuse-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                <textarea class="input input--textarea" id="refuse-reason" name="reason" rows="3" maxlength="500"></textarea>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Refuser la demande</button>
-                                <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <h2 class="alert__title"
+                                    th:id="${close == 'refuse'} ? 'close-title-refuse' : null">Refuser la demande</h2>
+                                <p>Le client est prévenu par e-mail et peut demander un autre créneau.</p>
+                                <div class="field">
+                                    <label class="field__label" for="refuse-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                    <textarea class="input input--textarea" id="refuse-reason" name="reason" rows="3" maxlength="500"></textarea>
+                                </div>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <button type="submit" class="btn btn--danger">Refuser la demande</button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -236,20 +239,23 @@
                                aria-controls="close-form-cancel" data-close-open="cancel"
                                th:attr="aria-expanded=${close == 'cancel'} ? 'true' : 'false'">Annuler la visite…</a>
                         </p>
-                        <form id="close-form-cancel" class="form visit-close__form" method="post" novalidate
+                        <form id="close-form-cancel" class="form visit-close__form alert alert--warning" method="post" novalidate
                               th:action="@{/visits/{id}/cancel(id=${p.id})}"
                               th:attr="hidden=${close == 'cancel'} ? null : 'hidden'"
                               data-close-form="cancel" data-cancel-form>
-                            <h2 class="visit-form__title"
-                                th:id="${close == 'cancel'} ? 'close-title-cancel' : null">Annuler la visite</h2>
-                            <p>Le client est prévenu par e-mail.</p>
-                            <div class="field">
-                                <label class="field__label" for="confirmed-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                <textarea class="input input--textarea" id="confirmed-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Annuler la visite</button>
-                                <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <h2 class="alert__title"
+                                    th:id="${close == 'cancel'} ? 'close-title-cancel' : null">Annuler la visite</h2>
+                                <p>Le client est prévenu par e-mail.</p>
+                                <div class="field">
+                                    <label class="field__label" for="confirmed-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                    <textarea class="input input--textarea" id="confirmed-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
+                                </div>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <button type="submit" class="btn btn--danger">Annuler la visite</button>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -354,58 +360,59 @@
                             </div>
                         </div>
 
-                        <form id="close-form-no-show" class="form visit-close__form" method="post" novalidate
+                        <form id="close-form-no-show" class="form visit-close__form alert alert--warning" method="post" novalidate
                               th:if="${p.canNoShow}"
                               th:action="@{/visits/{id}/no-show(id=${p.id})}"
                               th:attr="hidden=${close == 'no-show'} ? null : 'hidden'"
                               data-close-form="no-show" data-noshow-form>
-                            <h2 class="visit-form__title"
-                                th:id="${close == 'no-show'} ? 'close-title-noshow' : null">Déclarer l'absence</h2>
-                            <fieldset class="choices">
-                                <legend class="choices__legend">Que s'est-il passé&nbsp;?</legend>
-                                <div class="choices__grid choices__grid--2">
-                                    <label class="choice"><input name="reason" type="radio" value="CUSTOMER_ABSENT">
-                                        <span th:if="${p.type.name() == 'ON_SITE'}">Client absent</span><span
-                                                th:unless="${p.type.name() == 'ON_SITE'}">Le client ne répond pas</span></label>
-                                    <label class="choice"><input name="reason" type="radio" value="CODE_REFUSED"> Code refusé</label>
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <h2 class="alert__title"
+                                    th:id="${close == 'no-show'} ? 'close-title-noshow' : null">Déclarer l'absence</h2>
+                                <p>L'absence ou le refus du code sera enregistré avec votre position. Faites la déclaration devant le bien.</p>
+                                <fieldset class="choices">
+                                    <legend class="choices__legend">Que s'est-il passé&nbsp;?</legend>
+                                    <div class="choices__grid choices__grid--2">
+                                        <label class="choice"><input name="reason" type="radio" value="CUSTOMER_ABSENT">
+                                            <span th:if="${p.type.name() == 'ON_SITE'}">Client absent</span><span
+                                                    th:unless="${p.type.name() == 'ON_SITE'}">Le client ne répond pas</span></label>
+                                        <label class="choice"><input name="reason" type="radio" value="CODE_REFUSED"> Code refusé</label>
+                                    </div>
+                                    <p class="field__error" id="noshow-error" hidden><span data-error-text></span></p>
+                                </fieldset>
+                                <input type="hidden" name="latitude" data-position-input>
+                                <input type="hidden" name="longitude" data-position-input>
+                                <input type="hidden" name="accuracyMeters" data-position-input>
+                                <div class="visit-position" hidden data-position-status
+                                     data-none-text="Position non disponible&nbsp;: la déclaration est quand même enregistrée.">
+                                    <svg th:replace="~{fragments/icon :: pin}"></svg>
+                                    <span role="status" data-position-text></span>
+                                    <button type="button" class="link-button" hidden data-position-retry>Relever à nouveau</button>
                                 </div>
-                                <p class="field__error" id="noshow-error" hidden><span data-error-text></span></p>
-                            </fieldset>
-                            <div class="alert alert--warning">
-                                <div>
-                                    <p class="alert__title">Déclaration géolocalisée</p>
-                                    <p>Faites la déclaration devant le bien.</p>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <button type="submit" class="btn btn--danger">Déclarer l'absence</button>
                                 </div>
-                            </div>
-                            <input type="hidden" name="latitude" data-position-input>
-                            <input type="hidden" name="longitude" data-position-input>
-                            <input type="hidden" name="accuracyMeters" data-position-input>
-                            <div class="visit-position" hidden data-position-status
-                                 data-none-text="Position non disponible&nbsp;: la déclaration est quand même enregistrée.">
-                                <svg th:replace="~{fragments/icon :: pin}"></svg>
-                                <span role="status" data-position-text></span>
-                                <button type="button" class="link-button" hidden data-position-retry>Relever à nouveau</button>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Déclarer l'absence</button>
-                                <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
                             </div>
                         </form>
 
-                        <form id="close-form-cancel" class="form visit-close__form" method="post" novalidate
+                        <form id="close-form-cancel" class="form visit-close__form alert alert--warning" method="post" novalidate
                               th:action="@{/visits/{id}/cancel(id=${p.id})}"
                               th:attr="hidden=${close == 'cancel'} ? null : 'hidden'"
                               data-close-form="cancel" data-cancel-form>
-                            <h2 class="visit-form__title"
-                                th:id="${close == 'cancel'} ? 'close-title-cancel' : null">Annuler la visite</h2>
-                            <p>Annulez la visite&nbsp;: le client est prévenu par e-mail.</p>
-                            <div class="field">
-                                <label class="field__label" for="window-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
-                                <textarea class="input input--textarea" id="window-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
-                            </div>
-                            <div class="mandate-panel__actions">
-                                <button type="submit" class="btn btn--danger">Annuler la visite</button>
-                                <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                            <svg th:replace="~{fragments/icon :: warning}"></svg>
+                            <div>
+                                <h2 class="alert__title"
+                                    th:id="${close == 'cancel'} ? 'close-title-cancel' : null">Annuler la visite</h2>
+                                <p>Annulez la visite&nbsp;: le client est prévenu par e-mail.</p>
+                                <div class="field">
+                                    <label class="field__label" for="window-cancel-reason">Raison <span class="field__optional">(facultatif, envoyée au client)</span></label>
+                                    <textarea class="input input--textarea" id="window-cancel-reason" name="reason" rows="3" maxlength="500"></textarea>
+                                </div>
+                                <div class="form__actions">
+                                    <a class="btn btn--outline" th:href="@{/visits/{id}(id=${p.id})}" data-close-back>Retour</a>
+                                    <button type="submit" class="btn btn--danger">Annuler la visite</button>
+                                </div>
                             </div>
                         </form>
                     </div>

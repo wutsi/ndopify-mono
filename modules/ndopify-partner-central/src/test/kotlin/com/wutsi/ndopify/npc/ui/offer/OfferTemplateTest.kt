@@ -263,6 +263,14 @@ class OfferTemplateTest {
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/delete", form.attr("action"))
         assertEquals("delete-title", form.attr("aria-labelledby"))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("delete-title", form.attr("aria-labelledby"))
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
         assertEquals(
             "Le brouillon OFF-2026-000042 sera supprimé et le bien pourra recevoir une autre offre. Définitif.",
             plain(form.selectFirst("p")),
@@ -361,22 +369,23 @@ class OfferTemplateTest {
         assertEquals("/offers/8002/send", form.attr("action"))
         assertEquals("send-title", form.attr("aria-labelledby"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        // Outside the content div: a hidden first child there would push the title below the icon (#628 F2).
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals("Envoyer au client ?", plain(form.selectFirst("h3#send-title")))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--primary", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("send-title", form.selectFirst(".alert__title")?.id())
         val deadline = TenantFixtures.FORMATTER.date(Date(OfferFixtures.NOW.time + 7 * 86_400_000L))
-        val intro = form.selectFirst("p")!!
         assertEquals(
-            norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline."),
-            plain(intro),
+            norm("Ray Sponsible la recevra par e-mail, à signer avant le $deadline. Une fois envoyée, l'offre ne pourra plus être modifiée."),
+            plain(form.selectFirst(".alert__title")?.nextElementSibling()),
         )
-        val warning = form.selectFirst(".alert.alert--warning")!!
-        assertEquals(
-            listOf("Conditions figées", "Une fois envoyée, l'offre ne pourra plus être modifiée."),
-            warning.select("p").map { plain(it) },
-        )
-        assertEquals(intro, warning.previousElementSibling())
-        assertTrue(warning.nextElementSibling()!!.hasClass("form__actions"))
-        assertEquals("", warning.attr("role"))
-        assertEquals("", warning.attr("tabindex"))
+        assertEquals("", form.attr("role"))
+        assertEquals("", form.attr("tabindex"))
         val back = form.selectFirst(".form__actions a.btn--outline")!!
         assertEquals("Retour", back.text())
         assertEquals("/offers/8002", back.attr("href"))
@@ -440,6 +449,14 @@ class OfferTemplateTest {
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/withdraw", form.attr("action"))
         assertEquals("withdraw-title", form.attr("aria-labelledby"))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("withdraw-title", form.attr("aria-labelledby"))
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", form.selectFirst(".form__actions button[type=submit]")?.className())
         assertEquals(
             "Le lien de votre client ne permettra plus de la signer, et d'autres conditions demanderont une " +
                 "nouvelle offre. Définitif.",
@@ -767,7 +784,19 @@ class OfferTemplateTest {
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/forward", form.attr("action"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals("Envoyer à l'agent du bien", form.selectFirst("button[type=submit]")?.text())
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--primary", form.selectFirst(".form__actions button[type=submit]")?.className())
+        assertEquals("forward-title", form.selectFirst(".alert__title")?.id())
+        assertEquals(
+            norm("L'agent du bien la transmettra au propriétaire, qui répond depuis le lien reçu par e-mail. Ses conditions ne pourront plus être modifiées."),
+            plain(form.selectFirst(".alert__title")?.nextElementSibling()),
+        )
     }
 
     @Test
@@ -969,7 +998,16 @@ class OfferTemplateTest {
         val form = confirm.selectFirst("form[data-offer-close-form]")!!
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/close", form.attr("action"))
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals("close-title", form.attr("aria-labelledby"))
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("close-title", form.attr("aria-labelledby"))
+        assertEquals("btn btn--outline", form.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--primary", form.selectFirst(".form__actions button[type=submit]")?.className())
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         val price = norm(TenantFixtures.FORMATTER.money(235_000) + " / mois")
         assertEquals(
@@ -1089,6 +1127,13 @@ class OfferTemplateTest {
         assertEquals("post", confirm.attr("method"))
         assertEquals("/offers/8002/fall-through", confirm.attr("action"))
         assertEquals("fall-through-title", confirm.attr("aria-labelledby"))
+        assertTrue(confirm.hasClass("alert"))
+        assertTrue(confirm.hasClass("alert--warning"))
+        assertEquals("svg", confirm.children().first()?.tagName())
+        assertNull(confirm.select(".alert--warning, .alert--info").firstOrNull { it !== confirm })
+        assertEquals("fall-through-title", confirm.selectFirst(".alert__title")?.id())
+        assertEquals("btn btn--outline", confirm.selectFirst(".form__actions a")?.className())
+        assertEquals("btn btn--danger", confirm.selectFirst(".form__actions button[type=submit]")?.className())
         assertEquals("4", confirm.selectFirst("input[type=hidden][name=version]")?.attr("value"))
         assertEquals(
             listOf("FINANCING_DECLINED", "BUYER_WITHDRAWS", "PROPERTY_UNAVAILABLE", "OTHER"),
@@ -1114,6 +1159,9 @@ class OfferTemplateTest {
         )
 
         val summary = page.selectFirst("form[data-offer-fall-through-form] .alert--error")!!
+        val form = page.selectFirst("form[data-offer-fall-through-form]")!!
+        assertEquals("alert alert--error", form.selectFirst(".alert--error")?.className())
+        assertEquals(form.selectFirst(".alert--error"), form.selectFirst("div")?.children()?.first())
         assertEquals("Corrigez ces champs", plain(summary.selectFirst(".alert__title")))
         assertEquals("#fall-through-reason", summary.selectFirst("a")?.attr("href"))
         assertEquals("true", page.selectFirst("#fall-through-reason")?.attr("aria-invalid"))

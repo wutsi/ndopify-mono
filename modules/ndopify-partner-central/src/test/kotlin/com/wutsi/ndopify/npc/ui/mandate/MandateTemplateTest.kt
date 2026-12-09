@@ -43,6 +43,7 @@ import com.wutsi.ndopify.npc.client.ndopify.NdVisitClient
 import com.wutsi.ndopify.npc.config.Parallel
 import com.wutsi.ndopify.npc.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.npc.service.security.CurrentAgent
+import com.wutsi.ndopify.npc.ui.ScriptFixtures
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdvice
 import com.wutsi.ndopify.npc.ui.layout.SignedInAdviceTest
 import com.wutsi.ndopify.npc.ui.listing.ListingViewsTest
@@ -1352,6 +1353,14 @@ class MandateTemplateTest {
         assertEquals("Le mandat s'arrêtera sans bail. Définitif.", form.selectFirst("h2")?.nextElementSibling()?.text())
         assertEquals("Confirmer l'annulation", form.selectFirst("button[type=submit]")?.text())
         assertEquals("btn btn--danger", form.selectFirst("button[type=submit]")?.className())
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("end-title", form.selectFirst("h2")?.id())
+        assertEquals("Confirmer l'annulation", form.selectFirst(".form__actions button[type=submit]")?.text())
+        assertEquals("Retour", form.selectFirst(".form__actions a")?.text())
         assertEquals(
             listOf("FOUND_INDEPENDENTLY", "FOUND_VIA_OTHER_AGENT", "CHANGE_OF_PLANS", "UNREALISTIC_CRITERIA", "UNSATISFACTORY_SERVICE", "OTHER"),
             form.select("input[name=cancellationCode]").map { it.attr("value") },
@@ -2034,10 +2043,37 @@ class MandateTemplateTest {
         val confirm = card.selectFirst("[data-match-confirm]")!!
         assertFalse(confirm.hasAttr("hidden"))
         assertEquals("Écarter ce bien ?", confirm.selectFirst(".alert__title")?.text())
-        val form = confirm.selectFirst("form")!!
-        assertEquals("/mandates/201/matches/9001/dismiss", form.attr("action"))
-        assertEquals("post", form.attr("method"))
+        assertTrue(confirm.hasClass("alert"))
+        assertTrue(confirm.hasClass("alert--warning"))
+        assertEquals("svg", confirm.children().first()?.tagName())
+        assertNull(confirm.select(".alert--warning, .alert--info").firstOrNull { it !== confirm })
+        assertEquals("/mandates/201/matches/9001/dismiss", confirm.attr("action"))
+        assertEquals("post", confirm.attr("method"))
         assertEquals("/mandates/201#match-9001-title", confirm.selectFirst("a[data-match-dismiss-cancel]")?.attr("href"))
+    }
+
+    @Test
+    fun `matches - two dismissable matches for the page script`() {
+        withMatches(
+            MatchFixtures.MATCH_A.copy(mandateId = 201),
+            MatchFixtures.MATCH_C.copy(mandateId = 201),
+        )
+
+        val page = render(APPROVED)
+        ScriptFixtures.write("mandate", page)
+
+        // The fixture the page-script test loads: two matches whose Écarter opens the confirmation in place,
+        // the confirmation itself being the form the script guards (#628 F1).
+        val cards = page.select("[data-matches-section] [data-match]")
+        assertEquals(2, cards.size)
+        cards.forEach { card ->
+            assertFalse(card.selectFirst("[data-match-actions]")!!.hasAttr("hidden"))
+            val confirm = card.selectFirst("form[data-match-confirm]")!!
+            assertTrue(confirm.hasAttr("hidden"))
+            assertNotNull(card.selectFirst("[data-match-dismiss]"))
+            assertNotNull(confirm.selectFirst("[data-match-dismiss-cancel]"))
+            assertEquals("Confirmer", confirm.selectFirst("[data-match-dismiss-confirmed]")?.text()?.trim())
+        }
     }
 
     @Test

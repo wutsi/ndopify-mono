@@ -354,7 +354,7 @@ class MandateDocumentTemplateTest {
 
         assertEquals("3", page.selectFirst("form[data-rename-form] input[name=version]")?.attr("value"))
         assertEquals("Titre foncier n° 4521", page.selectFirst("#documentTitle")?.attr("value"))
-        assertEquals("/mandates/301/documents/3103?delete=1", page.selectFirst("[data-delete-open]")?.attr("href"))
+        assertEquals("/mandates/301/documents/3103?delete=1#delete-title", page.selectFirst("[data-delete-open]")?.attr("href"))
         assertTrue(page.selectFirst("[data-delete-confirm]")!!.hasAttr("hidden"))
         assertNull(page.selectFirst("[data-rename-conflict]"))
     }
@@ -464,14 +464,35 @@ class MandateDocumentTemplateTest {
     fun `document - the delete confirmation open without JS`() {
         val page = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID").param("delete", "1"))
 
-        val panel = page.selectFirst("[data-delete-confirm]")!!
-        assertEquals("Supprimer ce document ?", panel.selectFirst(".alert__title")?.text()?.replace('\u00A0', ' '))
+        val zone = page.selectFirst("section[data-document-delete-section]")!!
+        assertEquals("delete-title", zone.attr("aria-labelledby"))
+        assertEquals("Supprimer le document", zone.selectFirst("h2#delete-title")?.text())
+        assertNull(zone.nextElementSibling())
+        val form = zone.selectFirst("form[data-delete-confirm]")!!
+        assertTrue(form.hasClass("alert"))
+        assertTrue(form.hasClass("alert--warning"))
+        assertEquals("svg", form.children().first()?.tagName())
+        assertNull(form.select(".alert--warning, .alert--info").firstOrNull { it !== form })
+        assertNull(form.selectFirst(".alert__title"))
+        assertEquals("delete-title", form.attr("aria-labelledby"))
+        assertEquals("/mandates/301/documents/3103/delete", form.attr("action"))
+        assertNull(zone.selectFirst("a[data-delete-open]")) // step 2 replaces the step-1 link
+    }
+
+    @Test
+    fun `document - the delete danger zone is the last section`() {
+        val page = render(get("/mandates/$MANDATE_ID/documents/$DOCUMENT_ID"))
+
+        val zone = page.selectFirst("section[data-document-delete-section]")!!
+        assertNull(zone.nextElementSibling())
+        assertEquals("Supprimer le document", zone.selectFirst("h2#delete-title")?.text())
+        assertTrue(zone.selectFirst("form[data-delete-confirm]")!!.hasAttr("hidden"))
+        val link = zone.selectFirst("a[data-delete-open]")!!
         assertEquals(
-            "Ses 2 pages seront supprimées définitivement.",
-            panel.selectFirst(".alert__title")?.nextElementSibling()?.text(),
+            "/mandates/301/documents/3103?delete=1#delete-title",
+            link.attr("href"),
         )
-        assertEquals("/mandates/301/documents/3103/delete", panel.selectFirst("form")?.attr("action"))
-        assertEquals("true", page.selectFirst("[data-delete-open]")?.attr("aria-expanded"))
+        assertEquals("btn btn--danger", link.className())
     }
 
     @Test
@@ -482,7 +503,7 @@ class MandateDocumentTemplateTest {
 
         assertEquals(
             "Sa page sera supprimée définitivement.",
-            page.selectFirst("[data-delete-confirm] .alert__title")?.nextElementSibling()?.text(),
+            page.selectFirst("section[data-document-delete-section]")?.selectFirst("form[data-delete-confirm] p")?.text(),
         )
     }
 
@@ -805,6 +826,7 @@ class MandateDocumentTemplateTest {
         assertEquals(2, page.select("a.doc-page__view").size)
         assertTrue(page.select(".doc-page details").isEmpty())
         assertNull(page.selectFirst("[data-document-manage]"))
+        assertNull(page.selectFirst("section[data-document-delete-section]"))
         assertTrue(page.select("[data-document] form").isEmpty())
     }
 }

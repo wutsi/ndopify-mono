@@ -45,20 +45,19 @@ Exceptions — the action stays where it is, still `btn--danger` and still two s
 - **Not an object's page:** wizards, forms and public pages have no danger zone; leaving one is *Retour* or
   *Annuler*, never `btn--danger`.
 
-## Consequential confirmations
+## Confirmations
 
-A confirmation that leads to an irreversible action — sending an offer freezes its terms; an approval or a refusal
-ends the negotiation — asks once, in its own form, and **leads with the consequence**:
+A step 2 confirmation is the `alert alert--warning` block itself, never an alert nested inside a card:
 
-- an `alert alert--warning` inside the form, immediately after the introduction, before the fields and the action;
-- a short title naming the consequence (*Conditions figées*, *Sans retour possible*, *Décision définitive*) and one
-  sentence saying what cannot be undone;
-- the introduction says who is told or what happens next, never the irreversible consequence;
-- the confirmation keeps its card and its single action button unchanged; the warning adds no new component, token,
-  colour or accent.
-
-An action that leaves a way back — a handoff another step can withdraw, a reversible state change — takes no such
-warning: *cannot be undone* must be true.
+- the step 2 `<form>` carries `alert alert--warning`; its warning icon comes first, then one `<div>` holding the
+  title (the question, `.alert__title`; none in a danger zone, whose kept heading names the action), the consequence,
+  the fields, the outcome error and the actions (`.form__actions`);
+- the consequence is one or two sentences; say "cannot be undone" only when it is true;
+- never an `alert--warning` or `alert--info` inside it; a refused submit's `alert--error` summary is the only nested
+  alert and comes first;
+- fields keep their white surface; the submit keeps its style (`btn--danger` destructive, `btn--primary`
+  consequential), with the way back `btn--outline` first;
+- the danger zone (placement above) keeps its heading and anchor, and its confirmation has no title of its own.
 
 ## Alerts and outcome flashes
 

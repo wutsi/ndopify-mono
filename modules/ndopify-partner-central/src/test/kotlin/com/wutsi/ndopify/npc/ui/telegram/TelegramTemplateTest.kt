@@ -137,8 +137,12 @@ class TelegramTemplateTest {
             "Vos notifications reviendront par e-mail.",
             panel.selectFirst(".alert__title")?.nextElementSibling()?.text(),
         )
-        assertEquals("/telegram/disconnect", panel.selectFirst("form")?.attr("action"))
-        assertEquals("Annuler", panel.selectFirst("a")?.text())
+        assertTrue(panel.hasClass("alert"))
+        assertTrue(panel.hasClass("alert--warning"))
+        assertEquals("svg", panel.children().first()?.tagName())
+        assertNull(panel.select(".alert--warning, .alert--info").firstOrNull { it !== panel })
+        assertEquals("/telegram/disconnect", panel.attr("action"))
+        assertEquals("Annuler", panel.selectFirst(".form__actions a")?.text())
         assertEquals("/telegram", panel.selectFirst("a")?.attr("href"))
         assertNull(page.selectFirst("[data-telegram-disconnect-action] a"))
     }

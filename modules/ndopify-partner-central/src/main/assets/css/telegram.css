@@ -93,31 +93,8 @@
     margin-top: var(--space-4);
 }
 
-/* The confirmation panel's two actions: stacked and full width on a phone, side by side above 640px. */
-.connect-confirm__actions {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    margin-top: var(--space-3);
-}
-
-.connect-confirm__actions .btn {
-    width: 100%;
-}
-
 @media (min-width: 640px) {
     .connect-cta .btn {
         width: auto;
-    }
-
-    .connect-confirm__actions {
-        flex-direction: row;
-        justify-content: flex-end;
-    }
-
-    .connect-confirm__actions .btn {
-        flex: 0 0 auto;
-        width: auto;
-        min-width: 10rem;
     }
 }

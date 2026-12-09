@@ -173,7 +173,9 @@ const ALL_FIXTURES = [
     /* #448: the two contact steps sent back without a nationality, with their error summary. */
     "find-contact-errors", "offer-contact-errors",
     /* #514: the offer form, with its comment counter and busy submit. */
-    "offer-form"
+    "offer-form",
+    /* #628: the mandate page, with two matches whose Écarter opens its confirmation in place. */
+    "mandate"
 ];
 
 for (const name of ALL_FIXTURES) {
@@ -515,13 +517,24 @@ test("mandate documents, document page: the delete confirmation opens in place",
 
     const open = page.document.querySelector("[data-delete-open]");
     const confirm = page.document.querySelector("[data-delete-confirm]");
+    const lead = page.document.querySelector("[data-delete-lead]");
+    const buttons = open.closest(".mandate-close__buttons");
+    assert.ok(lead, "the step-1 lead is on the page");
+    assert.ok(buttons, "the step-1 buttons wrapper is on the page");
     assert.equal(confirm.hidden, true);
+    assert.equal(lead.hidden, false);
+    assert.equal(buttons.hidden, false);
     open.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     assert.equal(confirm.hidden, false);
+    assert.equal(lead.hidden, true);
+    assert.equal(buttons.hidden, true);
+    assert.equal(page.document.activeElement.id, "delete-title");
     assert.equal(open.getAttribute("aria-expanded"), "true");
     page.document.querySelector("[data-delete-cancel]")
         .dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
     assert.equal(confirm.hidden, true);
+    assert.equal(lead.hidden, false);
+    assert.equal(buttons.hidden, false);
     assert.deepEqual(page.errors, []);
 });
 
@@ -988,6 +1001,54 @@ test("join-area: the city select is never disabled while its list loads", async 
     assert.equal(citySelect.disabled, false, "a disabled select is dropped from the POST");
     assert.deepEqual(labels(citySelect), ["Chargement des villes…"]);
     assert.equal(citySelect.getAttribute("aria-invalid"), null);
+});
+
+/* ---------- #628: the mandate page's matches ---------- */
+
+test("mandate page: each match's Écarter opens its own confirmation in place and Confirmer goes busy", async () => {
+    const page = await load("mandate");
+    assert.deepEqual(page.errors, []);
+
+    const items = page.document.querySelectorAll("[data-matches-section] [data-match]");
+    assert.equal(items.length, 2);
+    const parts = Array.from(items).map((item) => ({
+        actions: item.querySelector("[data-match-actions]"),
+        confirm: item.querySelector("[data-match-confirm]")
+    }));
+    const click = (element) =>
+        element.dispatchEvent(new page.window.MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    for (let index = 0; index < parts.length; index++) {
+        const { actions, confirm } = parts[index];
+        assert.ok(actions, "the match's actions are on the page");
+        assert.ok(confirm, "the match's confirmation is on the page");
+        // The confirmation is the form itself (#628): the script guards that form, not a nested one.
+        assert.equal(confirm.tagName, "FORM");
+        assert.equal(actions.hidden, false);
+        assert.equal(confirm.hidden, true);
+
+        click(actions.querySelector("[data-match-dismiss]"));
+        assert.equal(actions.hidden, true);
+        assert.equal(confirm.hidden, false);
+        const other = parts[1 - index];
+        assert.equal(other.actions.hidden, false, "the other match's actions stay visible");
+        assert.equal(other.confirm.hidden, true, "the other match's confirmation stays hidden");
+
+        click(confirm.querySelector("[data-match-dismiss-cancel]"));
+        assert.equal(confirm.hidden, true);
+        assert.equal(actions.hidden, false);
+    }
+
+    // Confirmer gets the guardSubmit busy guard on the form itself: one post, then no second.
+    const confirm = parts[0].confirm;
+    const confirmed = confirm.querySelector("[data-match-dismiss-confirmed]");
+    const submit = () =>
+        confirm.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+    assert.equal(submit(), true, "the first submit posts");
+    assert.equal(confirmed.getAttribute("aria-disabled"), "true");
+    assert.equal(confirmed.textContent.trim(), "Envoi…");
+    assert.equal(submit(), false, "a second submit is prevented");
+    assert.deepEqual(page.errors, []);
 });
 
 test("mandate-edit: a rental's budget summary follows the chosen lease term", async () => {
