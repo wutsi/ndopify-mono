@@ -129,8 +129,8 @@
                           th:if="${sending}" th:action="@{/offers/{id}/send(id=${offer.id})}"
                           aria-labelledby="send-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <input type="hidden" name="version" th:value="${offerVersion}">
                         <div>
-                            <input type="hidden" name="version" th:value="${offerVersion}">
                             <h3 class="alert__title" id="send-title">Envoyer au client&nbsp;?</h3>
                             <p><span th:text="${offer.customerName} ?: 'Votre client'">Sandrine Eboa</span> la recevra par
                                 e-mail, à signer avant le <span th:text="${sendDeadline}">16 déc. 2026</span>. Une fois
@@ -199,8 +199,8 @@
                           th:if="${forwarding}" th:action="@{/offers/{id}/forward(id=${offer.id})}"
                           aria-labelledby="forward-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <input type="hidden" name="version" th:value="${offerVersion}">
                         <div>
-                            <input type="hidden" name="version" th:value="${offerVersion}">
                             <h3 class="alert__title" id="forward-title">Envoyer à l'agent du bien&nbsp;?</h3>
                             <p>L'agent du bien la transmettra au propriétaire, qui répond depuis le lien reçu par e-mail.
                                 Ses conditions ne pourront plus être modifiées.</p>
@@ -526,8 +526,8 @@
                           th:if="${relaying}" th:action="@{/offers/{id}/relay-refusal(id=${offer.id})}"
                           aria-labelledby="relay-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <input type="hidden" name="version" th:value="${offerVersion}">
                         <div>
-                            <input type="hidden" name="version" th:value="${offerVersion}">
                             <h2 class="alert__title" id="relay-title">Mon client refuse</h2>
                             <p>Vous déclarez le refus de votre propriétaire, pour son compte. L'offre s'arrêtera là.</p>
                             <fieldset class="choices" aria-describedby="relay-reason-error">
@@ -600,8 +600,8 @@
                           th:if="${offer.closing}" th:action="@{/offers/{id}/close(id=${offer.id})}"
                           aria-labelledby="close-title">
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
+                        <input type="hidden" name="version" th:value="${offerVersion}">
                         <div>
-                            <input type="hidden" name="version" th:value="${offerVersion}">
                             <p th:if="${offer.sale}">Clôturer la vente ? Les deux mandats se fermeront au prix
                                 de <span th:text="${offer.price}">240 000 000 FCFA</span>, l'annonce n° <span
                                         th:text="${offer.listingId}">601</span> sera retirée du marché et ses visites en cours

@@ -374,6 +374,7 @@ class ReceivedOfferTemplateTest {
 
         assertEquals("/mandates/203/offers-received/8002/relay-refusal", form.attr("action"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals(
             listOf("Prix", "Conditions", "Bien indisponible", "Autre"),
             form.select("input[name=reason]").map { it.parent()!!.text() },

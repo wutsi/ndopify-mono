@@ -361,6 +361,8 @@ class OfferTemplateTest {
         assertEquals("/offers/8002/send", form.attr("action"))
         assertEquals("send-title", form.attr("aria-labelledby"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        // Outside the content div: a hidden first child there would push the title below the icon (#628 F2).
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals("Envoyer au client ?", plain(form.selectFirst("h3#send-title")))
         assertTrue(form.hasClass("alert"))
         assertTrue(form.hasClass("alert--warning"))
@@ -830,6 +832,7 @@ class OfferTemplateTest {
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/forward", form.attr("action"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals("Envoyer à l'agent du bien", form.selectFirst("button[type=submit]")?.text())
         assertTrue(form.hasClass("alert"))
         assertTrue(form.hasClass("alert--warning"))
@@ -1008,6 +1011,7 @@ class OfferTemplateTest {
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/relay-refusal", form.attr("action"))
         assertEquals("4", form.selectFirst("input[type=hidden][name=version]")?.attr("value"))
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals(
             listOf("Prix", "Conditions", "Bien indisponible", "Autre"),
             form.select("input[name=reason]").map { it.parent()!!.text() },
@@ -1059,6 +1063,7 @@ class OfferTemplateTest {
         val form = confirm.selectFirst("form[data-offer-close-form]")!!
         assertEquals("post", form.attr("method"))
         assertEquals("/offers/8002/close", form.attr("action"))
+        assertEquals(form, form.selectFirst("input[type=hidden][name=version]")?.parent())
         assertEquals("close-title", form.attr("aria-labelledby"))
         assertTrue(form.hasClass("alert"))
         assertTrue(form.hasClass("alert--warning"))
