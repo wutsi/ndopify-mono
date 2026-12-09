@@ -14,13 +14,13 @@
     <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261204g">
-    <link rel="stylesheet" href="assets/css/listing.css">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261209a">
+    <link rel="stylesheet" href="assets/css/listing.css?v=20261209a">
     <link rel="stylesheet" href="assets/css/visit.css?v=20261204g">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/ownership.css?v=20261128a">
     <link rel="stylesheet" href="assets/css/offers.css?v=20261205c">
-    <script src="assets/js/partner-central.js?v=20261205c" defer></script>
+    <script src="assets/js/partner-central.js?v=20261209a" defer></script>
     <script src="assets/js/visit.js?v=20261118a" defer></script>
     <script src="assets/js/mandate-documents.js?v=20261128a" defer></script>
     <script src="assets/js/ownership-copy.js?v=20261128a" defer></script>
@@ -865,6 +865,28 @@
                             <p class="listing-summary__number"><a data-listing-number></a>
                                 <span class="status-tag" data-listing-status-tag></span></p>
                             <p class="listing-summary__title" hidden data-listing-title></p>
+                            <!-- #643: the listing's stated facts through the shared `fragments/listing-facts.html :: facts(items)`
+                                 (ul.listing-facts[data-listing-facts] > li > svg.icon + strong): rooms, bathrooms, area, furnished, as the
+                                 listing page words them; no parking. Only stated facts, and no list at all when none is (the server
+                                 omits the element; the prototype hides it). Rendered here as the server would for ?id=203&listing=published. -->
+                            <ul class="listing-facts" hidden data-listing-facts>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5"/><path d="M3 18h18"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/></svg>
+                                    <strong>3 chambres</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h16v2a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0"/><path d="m7 20-1 2m11-2 1 2"/></svg>
+                                    <strong>2 salles de bains</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16"/><path d="M9 4v5H4m11 11v-5h5"/></svg>
+                                    <strong>120&nbsp;m²</strong>
+                                </li>
+                                <li>
+                                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><path d="M4 11a2 2 0 0 0-2 2v3h20v-3a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1H6v-1a2 2 0 0 0-2-2z"/><path d="M5 16v2m14-2v2"/></svg>
+                                    <strong>Meublé</strong>
+                                </li>
+                            </ul>
                         </div>
                     </article>
                 </section>

@@ -4155,6 +4155,8 @@
 
     // A published listing's line: "128 vues · 3 personnes intéressées · 3 visites". The interested are its ACCEPTED
     // matches (the clients it interested, with or without a visit); the visits are all those of the property.
+    // #643: on the mandate page (withOffers) the interested count reads "2 intéressées", the band being a line of its own;
+    // Mes mandats and the listing page keep "2 personnes intéressées".
     function statsSummary(mandateId, withOffers) {
         var activity = LISTING_ACTIVITY[String(mandateId)] || { views: 0, visits: 0 };
         var interested = listingProposalsOf(mandateId).filter(function (m) {
@@ -4170,7 +4172,8 @@
         return [
             activity.views ? activity.views.toLocaleString("fr-FR") + (activity.views > 1 ? " vues" : " vue")
                 : "Aucune vue",
-            interested ? plural(interested, "personne intéressée", "personnes intéressées")
+            withOffers ? (interested ? plural(interested, "intéressée", "intéressées") : "Aucune intéressée")
+                : interested ? plural(interested, "personne intéressée", "personnes intéressées")
                 : "Aucune personne intéressée",
             activity.visits ? plural(activity.visits, "visite", "visites") : "Aucune visite",
             offers == null ? null : (offers ? plural(offers, "offre", "offres") : "Aucune offre")
@@ -5149,6 +5152,18 @@
             return type + ", " + (f.neighbourhoods[0] || f.city);
         }
 
+        var LISTING_FACT_SAMPLES = {
+            all: { rooms: 3, bathrooms: 2, area: 120, furnitureType: "FULLY_FURNISHED" },
+            some: { rooms: 2, area: 85 },
+            none: {},
+            wrap: { rooms: 12, bathrooms: 10, area: 1250, furnitureType: "FULLY_FURNISHED" }
+        };
+        var factList = $("[data-listing-facts]");
+        var factIcons = {};
+        $all("li", factList).forEach(function (li, index) {
+            factIcons[["bed", "bath", "area", "furnished"][index]] = $(".icon", li).cloneNode(true);
+        });
+
         function renderListing() {
             var show = canList(id);
             listingSection.hidden = !show;
@@ -5204,6 +5219,35 @@
             if (published) {
                 titleEl.textContent = listing.fields ? listingTitle(listing) : listingSummaryTitle(id);
             }
+            renderListingFacts($("[data-listing-facts]", card), listing);
+        }
+
+        // #643: the card's facts, as PublishedListingViews.facts words them (rooms, bathrooms, area, furnished; no
+        // parking). Only stated facts; none stated renders no list. PROTOTYPE: ?facts= picks the sample — all
+        // (default), some, none, wrap (long values, to see the line break between facts); without it a saved listing
+        // reads its own fields.
+        function renderListingFacts(list, listing) {
+            var sample = new URLSearchParams(window.location.search).get("facts");
+            var f = sample ? LISTING_FACT_SAMPLES[sample] : null;
+            if (!f) f = listing.fields || LISTING_FACT_SAMPLES.all;
+            var items = [];
+            var rooms = Number(f.rooms) || 0;
+            var bathrooms = Number(f.bathrooms) || 0;
+            var area = Number(f.area) || 0;
+            if (rooms > 0) items.push(["bed", rooms + (rooms > 1 ? " chambres" : " chambre")]);
+            if (bathrooms > 0) items.push(["bath", bathrooms + (bathrooms > 1 ? " salles de bains" : " salle de bains")]);
+            if (area > 0) items.push(["area", String(area).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "\u00a0m\u00b2"]);
+            if (f.furnitureType === "FULLY_FURNISHED" && !isSale(id)) items.push(["furnished", "Meublé"]);
+            list.textContent = "";
+            items.forEach(function (item) {
+                var li = document.createElement("li");
+                var strong = document.createElement("strong");
+                strong.textContent = item[1];
+                li.appendChild(factIcons[item[0]].cloneNode(true));
+                li.appendChild(strong);
+                list.appendChild(li);
+            });
+            list.hidden = !items.length;
         }
 
         // PROTOTYPE: simulates POST /v1/listings { mandateId }, then opens the listing.

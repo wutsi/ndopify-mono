@@ -549,3 +549,36 @@ a.checklist__row:focus-visible {
 .listing-readonly .choice:not(:has(input:checked)) {
     display: none;
 }
+
+/* Key facts (#643: mirrors the shipped rule, which the prototype's listing.css lacked): the numbers an agent compares
+   before proposing the property. The L'annonce card of mandate.html scopes a compact, box-less variant (home.css). */
+.listing-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    list-style: none;
+}
+
+.listing-facts[hidden] {
+    display: none;
+}
+
+.listing-facts li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--step-hint);
+    white-space: nowrap;
+}
+
+.listing-facts strong {
+    font-size: var(--step-body);
+}
+
+.listing-facts .icon {
+    color: var(--color-info-fg);
+}
