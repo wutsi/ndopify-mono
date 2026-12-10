@@ -43,8 +43,24 @@ class SearchStatsViewTest {
     @Test
     fun `label - empty`() {
         val stats = SearchStatsView.of(mandate, MandateStats(201))!!
-        assertEquals("Aucun bien correspondant", stats.label)
+        assertNull(stats.label)
         assertFalse(stats.shown)
+    }
+
+    @Test
+    fun `shown exactly when the label exists`() {
+        // A visit alone
+        val visits = SearchStatsView(1, 0, 0, 2, 0)
+        assertEquals("2\u00A0visites", visits.label)
+        assertTrue(visits.shown)
+        // An interested client, no pool
+        val interested = SearchStatsView(1, 0, 1, 0, 0)
+        assertEquals("1\u00A0intéressé", interested.label)
+        assertTrue(interested.shown)
+        // Nothing at all
+        val none = SearchStatsView(1, 0, 0, 0, 0)
+        assertNull(none.label)
+        assertFalse(none.shown)
     }
 
     @Test
@@ -71,7 +87,7 @@ class SearchStatsViewTest {
     fun `mandate page - visits unavailable`() {
         val stats = SearchStatsView.of(mandate, emptyList(), null, null)
 
-        assertEquals("Aucun bien correspondant", stats.label)
+        assertNull(stats.label)
         assertNull(stats.visits)
     }
 

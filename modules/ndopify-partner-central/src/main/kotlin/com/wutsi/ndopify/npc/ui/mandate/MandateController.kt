@@ -551,7 +551,7 @@ class MandateController(
         val clients = listing?.let { listingClients(agent, it, listingOffers, coBrokerage) }
         val listingStats = clients?.let {
             ListingStatsView(MatchRules.interestShort(it.interested), it.stats ?: visitStats, received?.size ?: 0)
-        }
+        }?.takeIf { it.label != null }
         model.addAttribute(
             "mandateListing",
             ListingViews.forMandate(mandate, listingId, listing, locations, listingImages, formatter()),

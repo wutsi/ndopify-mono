@@ -627,6 +627,9 @@ class ListingTemplateTest {
 
         val page = render(COMPLETE.copy(status = ListingStatus.PUBLISHED, publishedAt = SENT))
 
+        val stats = page.selectFirst("[data-listing-stats]")!!
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
         assertEquals(
             "2 personnes intéressées · 3 visites",
             page.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),

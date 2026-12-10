@@ -568,6 +568,9 @@ class HomeTemplateTest {
 
         val card = render(get("/")).selectFirst("[data-mandate-card]")!!
 
+        val stats = card.selectFirst("[data-listing-stats]")!!
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
         assertEquals("2\u00A0personnes intéressées · 3\u00A0visites · 3\u00A0offres", card.selectFirst("[data-listing-stats] > span > span:last-child")?.wholeText())
     }
 
@@ -593,6 +596,8 @@ class HomeTemplateTest {
         val card = render(get("/")).selectFirst("[data-mandate-card]")!!
 
         val stats = card.selectFirst("[data-search-stats]")!!
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats activity-stats--link mandate-card__activity-stats", stats.className())
         val link = stats.selectFirst("[data-search-stats-link]")!!
         assertEquals("/mandates/203#matches-title", link.attr("href"))
         assertEquals("3\u00A0biens · 1\u00A0intéressé · 3\u00A0visites · 2\u00A0offres", link.wholeText())
@@ -613,14 +618,16 @@ class HomeTemplateTest {
     }
 
     @Test
-    fun `signed search without match - empty label`() {
+    fun `signed search without match - no activity line`() {
         val search = MandateCardsTest.MANDATE.copy(id = 203, status = MandateStatus.APPROVED)
         doReturn(listOf(MandateSummariesTest.summary(search))).whenever(mandateClient).active(AGENT.id)
         doReturn(mapOf(203L to MandateStats(203))).whenever(mandateClient).stats(any())
 
-        val link = render(get("/")).selectFirst("[data-mandate-card] [data-search-stats-link]")!!
+        val card = render(get("/")).selectFirst("[data-mandate-card]")!!
 
-        assertEquals("Aucun bien correspondant", link.text())
+        assertNull(card.selectFirst("[data-search-stats]"))
+        assertNull(card.selectFirst("[data-search-stats-link]"))
+        assertFalse(card.text().contains("Aucun bien correspondant"))
     }
 
     @Test

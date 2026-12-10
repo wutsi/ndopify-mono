@@ -459,14 +459,14 @@ class MatchRulesTest {
 
     @Test
     fun interest() {
-        assertEquals("Aucune personne intéressée", MatchRules.interest(0))
+        assertNull(MatchRules.interest(0))
         assertEquals("1\u00A0personne intéressée", MatchRules.interest(1))
         assertEquals("3\u00A0personnes intéressées", MatchRules.interest(3))
     }
 
     @Test
     fun interestShort() {
-        assertEquals("Aucune intéressée", MatchRules.interestShort(0))
+        assertNull(MatchRules.interestShort(0))
         assertEquals("1\u00A0intéressée", MatchRules.interestShort(1))
         assertEquals("3\u00A0intéressées", MatchRules.interestShort(3))
     }

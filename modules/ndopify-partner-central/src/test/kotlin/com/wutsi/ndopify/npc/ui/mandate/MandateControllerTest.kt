@@ -238,6 +238,16 @@ class MandateControllerTest {
     }
 
     @Test
+    fun `approved landlord - published listing - nothing to count - no activity line`() {
+        publishedListing()
+        doReturn(emptyList<Match>()).whenever(matchClient).searchByListings(listOf(501), MatchRules.SENT)
+
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+
+        assertNull(model(result)["listingStats"])
+    }
+
+    @Test
     fun `approved landlord - published listing - the activity line counts the received offers`() {
         publishedListing()
         doReturn(listOf(VisitFixtures.summary(VisitFixtures.confirmed()), VisitFixtures.summary(VisitFixtures.completed())))
@@ -832,10 +842,14 @@ class MandateControllerTest {
         doReturn(APPROVED).whenever(mandateClient).get(201)
         doReturn(emptyList<Any>()).whenever(matchClient).search(any(), any(), any())
 
-        val section = section(mvc.perform(get("/mandates/201")).andReturn())
+        val result = mvc.perform(get("/mandates/201")).andReturn()
+        val section = section(result)
 
         assertTrue(section.matches.isEmpty())
         assertEquals(false, section.unavailable)
+        val stats = model(result)["searchStats"] as SearchStatsView
+        assertNull(stats.label)
+        assertFalse(stats.shown)
     }
 
     @Test
