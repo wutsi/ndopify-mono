@@ -3,8 +3,8 @@
 // annonce.js does the popups (#reject, #visit) and the photos; this file does the #visit form (no contact fields: the
 // mandate's).
 // PROTOTYPE: the answer is kept in the session (it is final: no way back from REJECTED or ACCEPTED);
-// ?state=accepted|accepted-no-visit|visit-requested|rejected|expired|unavailable shows a
-// state, &type=video a video visit requested, &sale=1 the buyer's SALE search (its own kept answer, visit links that
+// ?state=accepted|accepted-no-visit|visit-requested|visit-confirmed|rejected|expired|unavailable shows a
+// state, &answer=accepted the confirmation popup (#653: right after "Ça m'intéresse"; &fee=none without a fee), &type=video a video visit requested, &sale=1 the buyer's SALE search (its own kept answer, visit links that
 // stay on the sale variant).
 // EXPIRED: the client didn't answer within 7 days, no answer anymore (set by the server only, never from here).
 (function () {
@@ -23,11 +23,12 @@
     document.querySelectorAll('[data-lease-fit]').forEach(function (line) { line.remove(); });
   }
   var STATES = {
-    accepted: 'ACCEPTED', 'accepted-no-visit': 'ACCEPTED_NO_VISIT', 'visit-requested': 'VISIT_REQUESTED', rejected: 'REJECTED', expired: 'EXPIRED',
+    accepted: 'ACCEPTED', 'accepted-no-visit': 'ACCEPTED_NO_VISIT', 'visit-requested': 'VISIT_REQUESTED',
+    'visit-confirmed': 'VISIT_CONFIRMED', rejected: 'REJECTED', expired: 'EXPIRED',
     unavailable: 'UNAVAILABLE'
   };
   var BADGES = {
-    ACCEPTED: 'Vous intéresse', ACCEPTED_NO_VISIT: 'Vous intéresse', VISIT_REQUESTED: 'Visite demandée', REJECTED: 'Écarté', UNAVAILABLE: 'Plus disponible'
+    ACCEPTED: 'Vous intéresse', ACCEPTED_NO_VISIT: 'Vous intéresse', VISIT_REQUESTED: 'Visite demandée', VISIT_CONFIRMED: 'Visite confirmée', REJECTED: 'Écarté', UNAVAILABLE: 'Plus disponible'
   };
 
   function visitUrl(state, video) {
@@ -57,21 +58,27 @@
     badge.hidden = !BADGES[state];
     badge.textContent = BADGES[state] || '';
 
-    // The next step, at the top: request a visit once interested, or open it afterwards
+    // The next step, at the top: request a visit once interested; with an open visit, its slot and its page
+    // (no booking button: one open visit per match)
     var next = document.querySelector('[data-next-step]');
     if (next) {
       var action = next.querySelector('[data-next-step-action]');
       var label = next.querySelector('[data-next-step-label]');
-      var visitLink = document.querySelector('[data-answer="VISIT_REQUESTED"] a');
-      next.hidden = state !== 'ACCEPTED' && state !== 'VISIT_REQUESTED';
-      if (state === 'ACCEPTED') {
+      var line = next.querySelector('[data-next-step-visit]');
+      var open = state === 'VISIT_REQUESTED' || state === 'VISIT_CONFIRMED';
+      next.hidden = state !== 'ACCEPTED' && !open;
+      line.hidden = !open;
+      if (open) {
+        var confirmed = state === 'VISIT_CONFIRMED';
+        next.querySelector('[data-next-step-visit-label]').textContent = confirmed ? 'Visite confirmée' : 'Visite demandée';
+        next.querySelector('[data-next-step-visit-note]').hidden = confirmed;
+        action.removeAttribute('data-modal-open');
+        action.setAttribute('href', 'visite.html?state=' + (confirmed ? 'confirmed' : 'requested'));
+        label.textContent = 'Voir ma visite';
+      } else {
         action.setAttribute('data-modal-open', '');
         action.setAttribute('href', '#visit');
         label.textContent = 'Demander une visite';
-      } else if (state === 'VISIT_REQUESTED') {
-        action.removeAttribute('data-modal-open');
-        action.setAttribute('href', visitLink ? visitLink.getAttribute('href') : visitUrl('requested'));
-        label.textContent = 'Voir ma visite';
       }
     }
   }
@@ -168,8 +175,33 @@
     });
   }
 
+  // #653: the confirmation popup, only right after accepting (?answer=accepted on an ACCEPTED state); the CTA follows the
+  // mandate (ACCEPTED: approved, ACCEPTED_NO_VISIT: not). Opened like the server's #accepted fragment would.
+  function initConfirmation(params, state) {
+    var popup = document.getElementById('accepted');
+    var shown = params.get('answer') === 'accepted' && (state === 'ACCEPTED' || state === 'ACCEPTED_NO_VISIT');
+    if (!popup || !shown) return;
+    var approved = state === 'ACCEPTED';
+    popup.querySelectorAll('[data-accepted-cta]').forEach(function (cta) {
+      cta.hidden = (cta.getAttribute('data-accepted-cta') === 'APPROVED') !== approved;
+    });
+    if (popup.classList.contains('is-open')) return; // annonce.js already opened the fragment
+    var opener = document.createElement('a');
+    opener.setAttribute('data-modal-open', '');
+    opener.href = '#accepted';
+    document.body.appendChild(opener);
+    opener.click();
+    opener.remove();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
-    render(initialState());
+    var params0 = new URLSearchParams(location.search);
+    var state0 = initialState();
+    render(state0);
+    if (params0.get('fee') === 'none') {
+      document.querySelectorAll('[data-fee]').forEach(function (n) { n.hidden = true; });
+      document.querySelectorAll('[data-no-fee]').forEach(function (n) { n.hidden = false; });
+    }
     if (SALE) {
       document.title = BUILDING
         ? 'Un bien pour vous : immeuble 12 unités, Bonapriso — Douala | Ndopify'
@@ -181,24 +213,25 @@
     }
     if (new URLSearchParams(location.search).get('type') === 'video') {
       showSlot(TYPES.VIDEO + ' · samedi 7 novembre 2026 à 10h30');
-      document.querySelectorAll('a[href^="visite.html?state=requested"]').forEach(function (a) {
-        a.href = visitUrl('requested', true);
+      document.querySelectorAll('a[href^="visite.html?state="]').forEach(function (a) {
+        a.href = visitUrl(/state=([a-z-]+)/.exec(a.getAttribute('href'))[1], true);
       });
     }
 
-    // PROTOTYPE: simulates POST /v1/matches/{id}/accept: the agent is told, the visit can be asked.
+    // PROTOTYPE: simulates POST /v1/matches/{id}/accept: the agent is told, then the server redirects to the same page
+    // with ?answer=accepted#accepted (the popup replaces the flash; the #answer popup is gone after the reload).
     document.querySelectorAll('[data-accept-form]').forEach(function (form) {
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        // From the answer popup (below 1024px): closed first, the page then shows the visit button
-        var popup = form.closest('.modal');
-        if (popup) closeDialog(popup);
-        answer('ACCEPTED');
-        flash('Merci Sandrine ! Serge est prévenu que ' + (SALE ? 'ce bien' : 'ce logement') + ' vous intéresse. ' +
-          'Choisissez maintenant un créneau de visite.');
+        var params = new URLSearchParams(location.search);
+        params.set('state', params.get('mandate') === 'unsigned' ? 'accepted-no-visit' : 'accepted');
+        params.set('answer', 'accepted');
+        store.set('ACCEPTED');
+        location.assign(location.pathname + '?' + params.toString() + '#accepted');
       });
     });
 
+    initConfirmation(params0, state0);
     initVisitRequest(document.getElementById('visit'));
 
     // PROTOTYPE: simulates POST /v1/matches/{id}/reject { reason, comment }.

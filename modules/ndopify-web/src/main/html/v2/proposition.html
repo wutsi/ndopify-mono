@@ -43,9 +43,25 @@
         - Unavailable (the listing is no longer published, or the mandate is closed): no listing, no answer, a link to
           the agent (and the open visit, if any).
   Without JavaScript the answers are forms that post and the popups open with :target.
-  PROTOTYPE: ?state=accepted|accepted-no-visit|visit-requested|rejected|expired|unavailable shows a state (&type=video: the visit
-  requested is a video one); otherwise the answer is kept in the session
+  PROTOTYPE: ?state=accepted|accepted-no-visit|visit-requested|visit-confirmed|rejected|expired|unavailable shows a
+  state (&type=video: the visit requested is a video one); otherwise the answer is kept in the session
   (proposition.js). Match 9001 of mandate 204 in Partner Central's prototype.
+-->
+<!--
+  #653 — leading an interested customer to a visit:
+    - Open visit (REQUESTED, CONFIRMED; CHECKED_IN keeps today's "Visite en cours" wording): the top block (.proposal-next)
+      says "Visite demandée : <slot> — l'agent vous confirme la date" or "Visite confirmée : <slot>" with "Voir ma visite";
+      no booking button anywhere (top block, price card, bottom bar). A done or cancelled visit is no open visit:
+      ?state=accepted shows the booking button again.
+    - Right after "Ça m'intéresse" (price card, or the #answer popup below 1024px) the server redirects to
+      ?answer=accepted#accepted: the #accepted popup "C'est noté, <agent> est prévenu" with the visit fee (or "Aucun frais
+      de visite"). Mandate APPROVED: "Planifier une visite" opens #visit (which replaces #accepted: one popup at a time,
+      each its own :target). Not approved: "Contacter <agent> sur WhatsApp". A later visit has no popup, and the popup
+      replaces the flash. ?answer=rejected keeps today's flash.
+    - PROTOTYPE states: ?state=accepted&answer=accepted (APPROVED, fee), ?state=accepted-no-visit&answer=accepted (not
+      approved), &fee=none (no fee: popup, price-card hint and #visit popup), ?state=visit-requested,
+      ?state=visit-confirmed, ?state=accepted (no open visit). From the pending page, "Ça m'intéresse" reloads on the
+      popup of the approved mandate; &mandate=unsigned makes it the not-approved one.
 -->
 <!--
   v2 (#259) — SALE variant: ?sale=1 is a buyer's SALE search (a villa of 4 bedrooms in Bonapriso, budget 250M
@@ -195,6 +211,10 @@
 
         <!-- The next step once the client is interested: request a visit, or open the one already asked for. -->
         <div class="proposal-next" data-next-step hidden>
+            <p class="proposal-next__visit" data-next-step-visit hidden>
+                <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
+                <span><span data-next-step-visit-label>Visite demandée</span>&nbsp;: <strong data-visit-slot>Sur place · samedi 7 novembre 2026 à 10h30</strong><span data-next-step-visit-note> — l'agent vous confirme la date</span>.</span>
+            </p>
             <a class="btn btn-primary" data-next-step-action data-modal-open href="#visit">
                 <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg><span data-next-step-label>Demander une visite</span>
             </a>
@@ -592,7 +612,7 @@
                         <a class="btn btn-primary price-card__cta" data-modal-open href="#visit">
                             <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>Demander une visite
                         </a>
-                        <p class="price-card__hint">Visite&nbsp;: <strong>5K&nbsp;FCFA</strong> de frais, réglés directement à Serge. Il vous confirme la date par e-mail.</p>
+                        <p class="price-card__hint" data-fee>Visite&nbsp;: <strong>5K&nbsp;FCFA</strong> de frais, réglés directement à Serge. Il vous confirme la date par e-mail.</p>
                     </div>
 
                     <!-- Accepted, no visit to request yet (the search mandate isn't signed) and none open -->
@@ -607,8 +627,8 @@
                         <a class="btn btn-secondary price-card__cta" href="https://wa.me/237677000111" rel="noopener" target="_blank">Contacter<span class="visually-hidden"> Serge sur WhatsApp</span></a>
                     </div>
 
-                    <!-- Accepted, a visit open (REQUESTED, CONFIRMED, CHECKED_IN): its slot and its
-                         page instead of the button (one open visit per match). -->
+                    <!-- Accepted, a visit open (REQUESTED, CONFIRMED; CHECKED_IN reads "Visite en cours : <slot>."):
+                         its slot and its page instead of the button (one open visit per match). -->
                     <div class="answer" data-answer="VISIT_REQUESTED" hidden>
                         <p class="answer__status answer__status--success">
                             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span
@@ -617,10 +637,22 @@
                         </p>
                         <p class="answer__visit">
                             <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
-                            <span>Visite demandée : <strong data-visit-slot>Sur place · samedi 7 novembre 2026 à 10h30</strong>.</span>
+                            <span>Visite demandée&nbsp;: <strong data-visit-slot>Sur place · samedi 7 novembre 2026 à 10h30</strong> — l'agent vous confirme la date.</span>
                         </p>
                         <a class="btn btn-primary price-card__cta" href="visite.html?state=requested">Voir ma visite</a>
-                        <p class="price-card__hint">Serge vous confirme la date par e-mail.</p>
+                    </div>
+
+                    <div class="answer" data-answer="VISIT_CONFIRMED" hidden>
+                        <p class="answer__status answer__status--success">
+                            <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg><span
+                                data-rental-only>Ce logement vous intéresse</span><span data-sale-only hidden>Ce bien
+                                vous intéresse</span>
+                        </p>
+                        <p class="answer__visit">
+                            <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
+                            <span>Visite confirmée&nbsp;: <strong data-visit-slot>Sur place · samedi 7 novembre 2026 à 10h30</strong>.</span>
+                        </p>
+                        <a class="btn btn-primary price-card__cta" href="visite.html?state=confirmed">Voir ma visite</a>
                     </div>
 
                     <div class="answer" data-answer="REJECTED" hidden>
@@ -668,12 +700,61 @@
         <div class="cta-bar__actions" data-bar-answer="VISIT_REQUESTED" hidden>
             <a class="btn btn-primary" href="visite.html?state=requested">Voir ma visite</a>
         </div>
+        <div class="cta-bar__actions" data-bar-answer="VISIT_CONFIRMED" hidden>
+            <a class="btn btn-primary" href="visite.html?state=confirmed">Voir ma visite</a>
+        </div>
         <p class="cta-bar__note" data-bar-answer="REJECTED" hidden><span data-rental-only>Logement écarté</span><span
                 data-sale-only hidden>Bien écarté</span></p>
         <p class="cta-bar__note" data-bar-answer="EXPIRED" hidden>Proposition expirée</p>
         <p class="cta-bar__note" data-bar-answer="UNAVAILABLE" hidden>Plus disponible</p>
     </div>
 </main>
+
+<!--
+  The confirmation popup, right after "Ça m'intéresse" (the redirect's ?answer=accepted#accepted): the agent is told,
+  and the visit fee (or "Aucun frais de visite"). Mandate APPROVED: "Planifier une visite" opens #visit in its place;
+  otherwise "Contacter <agent> sur WhatsApp" (the agent's link; without a WhatsApp number the popup only closes).
+  Without JavaScript it opens with :target (#accepted); the #answer popup is gone after the reload. A later visit to
+  the page renders no popup. The prototype shows one CTA of the two (proposition.js).
+-->
+<div aria-labelledby="accepted-title" class="modal" id="accepted">
+    <a aria-hidden="true" class="modal__backdrop" data-modal-close href="#main" tabindex="-1"></a>
+    <div class="modal__panel">
+        <header class="modal__header">
+            <div>
+                <h2 class="modal__title" id="accepted-title">C'est noté, Serge est prévenu</h2>
+                <p class="modal__subtitle" data-rental-only>Appartement 3 chambres · Bonapriso<span
+                        class="modal__price">&nbsp;· <strong>240K&nbsp;FCFA</strong> / mois</span></p>
+                <p class="modal__subtitle" data-sale-only data-property-only hidden>Villa 4 chambres · Bonapriso<span
+                        class="modal__price">&nbsp;· <strong>240M&nbsp;FCFA</strong></span></p>
+                <p class="modal__subtitle" data-building-only hidden>Immeuble 12 unités · Bonapriso<span
+                        class="modal__price">&nbsp;· <strong>240M&nbsp;FCFA</strong></span></p>
+            </div>
+            <a class="modal__close" data-modal-close href="#main">
+                <svg aria-hidden="true" class="icon"><use href="#i-close"/></svg>
+                <span class="visually-hidden">Fermer</span>
+            </a>
+        </header>
+        <div class="modal__body answer-sheet">
+            <p class="visit-request__fee" data-fee>
+                <svg aria-hidden="true" class="icon"><use href="#i-info"/></svg>
+                <span>Frais de visite&nbsp;: <strong>5K&nbsp;FCFA</strong>, à régler directement à Serge lors de la
+                    visite.</span>
+            </p>
+            <p class="visit-request__fee" data-no-fee hidden>
+                <svg aria-hidden="true" class="icon"><use href="#i-info"/></svg>
+                <span>Aucun frais de visite.</span>
+            </p>
+            <a class="btn btn-primary answer-sheet__btn" data-accepted-cta="APPROVED" data-modal-open href="#visit">
+                <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>Planifier une visite
+            </a>
+            <a class="btn btn-primary answer-sheet__btn" data-accepted-cta="NOT_APPROVED" hidden
+               href="https://wa.me/237677000111" rel="noopener" target="_blank">Contacter<span
+                    class="visually-hidden"> Serge sur WhatsApp</span></a>
+            <a class="btn btn-secondary answer-sheet__btn" data-modal-close href="#main">Fermer</a>
+        </div>
+    </div>
+</div>
 
 <!--
   The answer popup, below 1024px (the bottom bar's "Répondre"): the price card's two answers. "Pas pour moi"
@@ -856,7 +937,7 @@
                 <textarea id="visit-note" maxlength="500" name="note" placeholder="Ex : je peux aussi venir en fin de journée."
                           rows="2"></textarea>
             </div>
-            <p class="visit-request__fee">
+            <p class="visit-request__fee" data-fee>
                 <svg aria-hidden="true" class="icon"><use href="#i-info"/></svg>
                 <span>Frais de visite&nbsp;: <strong>5K&nbsp;FCFA</strong>, à régler directement à Serge lors de
                     la visite. Ndopify ne perçoit aucun paiement.</span>
