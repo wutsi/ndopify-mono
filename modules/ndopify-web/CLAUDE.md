@@ -62,9 +62,10 @@ Package `com.wutsi.ndopify.web`:
   the visit is organised with the agent.
 - A match link's `?token=` always goes into the cookie, replacing a live session's (the newest link wins: a stale
   cookie from an earlier link sent customers to `not-yours`; login CSRF is the accepted risk, the link being the
-  customer's credential), and is stripped from the address. Signed out or a 401 → `match-link.html` with `reason = expired`, a 403 → `not-yours`, a
-  404 → the app's 404 (an agent that's gone → "votre agent"), a `token` that isn't JWT-shaped → `expired`, never set
-  as a cookie and the existing cookie kept. Signed in → `match.html`, the `MatchPage` built from the match, its mandate, its agent and its listing
+  customer's credential), and is stripped from the address. Signed out or a 401 → `match-link.html` with
+  `reason = expired`, a 403 → `not-yours`, a 404 → the app's 404 (an agent that's gone → "votre agent"), a `token`
+  that isn't JWT-shaped → `expired`, never set as a cookie and the existing cookie kept. Signed in → `match.html`, the
+  `MatchPage` built from the match, its mandate, its agent and its listing
   (the body is `ListingPages`'s, never `agentRemarks`). "Pourquoi ce logement ?" lists the criteria fully met (a
   rental's lease term last, only when the listing's own term is the searched one) and the missing amenities; a
   building sale words its unités and étages instead and summarizes the search. One answer block per `AnswerState`:
