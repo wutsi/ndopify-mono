@@ -91,7 +91,7 @@ class VisitStatsTest {
 
     @Test
     fun `total label`() {
-        assertEquals("Aucune visite", VisitStats(0, 0).totalLabel)
+        assertNull(VisitStats(0, 0).totalLabel)
         assertEquals("1\u00A0visite", VisitStats(1, 0).totalLabel)
         assertEquals("3\u00A0visites", VisitStats(2, 1).totalLabel)
     }

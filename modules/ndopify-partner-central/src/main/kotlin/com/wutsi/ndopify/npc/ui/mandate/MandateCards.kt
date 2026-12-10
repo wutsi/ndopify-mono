@@ -62,7 +62,7 @@ object MandateCards {
             ?.let { stats?.get(it.id) }
             ?.let { ListingStatsView.of(it) }
         val searchStats = if (MatchRules.matched(mandate)) {
-            SearchStatsView.of(mandate, mandateStats?.get(mandate.id))
+            SearchStatsView.of(mandate, mandateStats?.get(mandate.id))?.takeIf { it.shown }
         } else {
             null
         }

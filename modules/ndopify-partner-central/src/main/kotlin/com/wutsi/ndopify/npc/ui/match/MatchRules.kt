@@ -137,22 +137,19 @@ object MatchRules {
         ).joinToString(" · ").ifEmpty { null }
     }
 
-    /** A published listing's card: "2 personnes intéressées", the clients who [accepted] it, or "Aucune …". */
-    fun interest(accepted: Int): String =
-        when (accepted) {
-            0 -> "Aucune personne intéressée"
-            else -> "$accepted\u00A0" + plural(accepted, "personne intéressée", "personnes intéressées")
-        }
+    /**
+     * A published listing's card: "2 personnes intéressées", the clients who [accepted] it; null at 0, so the activity
+     * line leaves the count out.
+     */
+    fun interest(accepted: Int): String? =
+        accepted.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "personne intéressée", "personnes intéressées") }
 
     /**
-     * The mandate page's activity band: "2 intéressées", "1 intéressée" or "Aucune intéressée". The band already says it
-     * is the listing's, so no *personnes* ([interest] keeps it for Mes mandats and the listing page).
+     * The mandate page's activity band: "2 intéressées", "1 intéressée"; null at 0 (the line leaves it out). The band
+     * already says it is the listing's, so no *personnes* ([interest] keeps it for Mes mandats and the listing page).
      */
-    fun interestShort(accepted: Int): String =
-        when (accepted) {
-            0 -> "Aucune intéressée"
-            else -> "$accepted\u00A0" + plural(accepted, "intéressée", "intéressées")
-        }
+    fun interestShort(accepted: Int): String? =
+        accepted.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "intéressée", "intéressées") }
 
     /** "95 %", with a no-break space. */
     fun score(match: Match): String = percent((match.score * 100).roundToInt())

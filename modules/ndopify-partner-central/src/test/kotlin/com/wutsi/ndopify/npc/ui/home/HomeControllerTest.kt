@@ -546,10 +546,7 @@ class HomeControllerTest {
 
         verify(mandateClient).stats(listOf(203L, 204L))
         assertEquals("2\u00A0biens · 1\u00A0intéressé · 2\u00A0visites", mandates(result).first { it.id == 203L }.searchStats?.label)
-        assertEquals(
-            "Aucun bien correspondant",
-            mandates(result).first { it.id == 204L }.searchStats?.label,
-        )
+        assertNull(mandates(result).first { it.id == 204L }.searchStats)
     }
 
     @Test
@@ -653,7 +650,7 @@ class HomeControllerTest {
         verify(listingClient).stats(listOf(501L, 502L))
         val cards = mandates(result).associateBy { it.id }
         assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", cards[205L]?.stats)
-        assertEquals("Aucune personne intéressée · Aucune visite", cards[206L]?.stats)
+        assertNull(cards[206L]?.stats)
         assertNull(cards[207L]?.stats)
     }
 

@@ -19,9 +19,12 @@ data class VisitStats(val upcoming: Int, val completed: Int) {
             else -> "$total visites · $upcoming à venir · $completed " + plural(completed, "terminée", "terminées")
         }
 
-    /** "Aucune visite", "1 visite", "3 visites": the total alone, for a listing's activity line. */
-    val totalLabel: String
-        get() = if (total == 0) "Aucune visite" else "$total\u00A0" + plural(total, "visite", "visites")
+    /**
+     * "1 visite", "3 visites": the total alone, for a listing's activity line; null at 0, so the line leaves a zero
+     * count out.
+     */
+    val totalLabel: String?
+        get() = if (total == 0) null else "$total\u00A0" + plural(total, "visite", "visites")
 
     companion object {
         /**

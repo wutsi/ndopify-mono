@@ -9,7 +9,8 @@ import com.wutsi.ndopify.npc.ui.visit.VisitStats
 
 /**
  * A signed search's one-line activity: the current matching pool, the client's interest, the visits and the offers on
- * the mandate. See `docs/superpowers/specs/2026-11-05-search-mandate-stats-design.md`.
+ * the mandate, with a zero segment left out; [label] is null when nothing is left to show, as the search's line then
+ * renders not at all. See `docs/superpowers/specs/2026-11-05-search-mandate-stats-design.md`.
  */
 data class SearchStatsView(
     val mandateId: Long,
@@ -22,26 +23,21 @@ data class SearchStatsView(
     /** Every offer of the mandate, whatever its state; null when they can't be read. */
     val offers: Int?,
 ) {
-    /** Whether the mandate page shows the line: a pool, a visit or an offer to count. */
-    val shown: Boolean get() = properties > 0 || (visits ?: 0) > 0 || (offers ?: 0) > 0
+    /** Whether the line shows: exactly when [label] has a segment (a pool, a visit, an offer or an interest). */
+    val shown: Boolean get() = label != null
 
-    /** "12 biens · 1 intéressé · 3 visites · 2 offres", with zero segments left out; the empty state otherwise. */
-    val label: String
-        get() {
-            if (!shown) return EMPTY
-            return listOfNotNull(
-                properties.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "bien", "biens") },
-                interested.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "intéressé", "intéressés") },
-                visits?.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "visite", "visites") },
-                offers?.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "offre", "offres") },
-            ).joinToString(" · ")
-        }
+    /** "12 biens · 1 intéressé · 3 visites · 2 offres", with zero segments left out; null when nothing is left. */
+    val label: String?
+        get() = listOfNotNull(
+            properties.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "bien", "biens") },
+            interested.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "intéressé", "intéressés") },
+            visits?.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "visite", "visites") },
+            offers?.takeIf { it > 0 }?.let { "$it\u00A0" + plural(it, "offre", "offres") },
+        ).joinToString(" · ").ifEmpty { null }
 
     val url: String get() = "/mandates/$mandateId#matches-title"
 
     companion object {
-        const val EMPTY = "Aucun bien correspondant"
-
         /** The home card: null when the stats can't be read, so the line is left out. */
         fun of(mandate: Mandate, stats: MandateStats?): SearchStatsView? = stats?.let {
             SearchStatsView(
