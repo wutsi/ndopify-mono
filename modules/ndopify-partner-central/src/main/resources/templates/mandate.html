@@ -192,14 +192,14 @@
 
                     <!--/* A signed search's activity (APPROVED only, absent Sous offre), directly under the
                          steps and their summary, outside any panel; with no numbers, nothing renders there. */-->
-                    <p class="search-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
+                    <p class="activity-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
                     </p>
 
                     <!--/* A published listing's activity, directly under the steps and their summary, outside
                          any panel (Sous offre included); with no stats, nothing renders there. */-->
-                    <p class="listing-stats" th:if="${listingStats != null}" data-listing-stats>
+                    <p class="activity-stats" th:if="${listingStats != null}" data-listing-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 intéressées · 3 visites</span></span>
                     </p>

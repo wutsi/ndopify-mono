@@ -574,6 +574,8 @@ class MandateTemplateTest {
         )
         // Directly under the steps and their summary, outside any panel
         val stats = page.selectFirst("[data-listing-stats]")!!
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
         assertTrue(page.selectFirst("[data-step-summary]")!!.nextElementSibling() === stats)
         assertNull(page.selectFirst("[data-panel=APPROVED] [data-listing-stats]"))
     }
@@ -2484,6 +2486,8 @@ class MandateTemplateTest {
     /** [data-search-stats] sits with the steps in [data-mandate], outside any panel, right after their summary. */
     private fun assertSearchStatsUnderSteps(page: Document) {
         val stats = page.selectFirst("[data-search-stats]")!!
+        assertEquals("p", stats.tagName())
+        assertEquals("activity-stats", stats.className())
         val steps = page.selectFirst("[data-mandate-steps]")!!
         assertEquals(steps.parent(), stats.parent())
         assertTrue(page.selectFirst("[data-step-summary]")!!.nextElementSibling() === stats)

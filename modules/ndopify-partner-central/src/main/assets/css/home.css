@@ -596,63 +596,54 @@
     column-gap: var(--space-1);
 }
 
-/* A published listing: how many clients it interested and its visits */
-.listing-stats {
+/* #645: the activity line — a search's or a published listing's counts (Mes mandats' cards, mandate.html,
+   listing.html), one component: the chart icon, a visually-hidden prefix, the non-zero counts joined by " · ", at the
+   hint size, in a light-gray band the full width of its container. Segments hold their no-break spaces: a long line
+   wraps between counts, never inside one, the icon staying with the first line. */
+.activity-stats {
     display: flex;
     align-items: flex-start;
     gap: var(--space-1) var(--space-2);
-    font-size: var(--step-hint);
-}
-
-.listing-stats .icon {
-    flex: none;
-}
-
-/* #643: on a listing mandate's page the activity line is a light-gray band, apart from the steps' summary. The
-   listing page and Mes mandats keep the plain line. */
-[data-page="mandate"] .listing-stats {
-    /* The global `p` measure (65ch) would stop the band short of its section. */
+    /* The global `p` measure (65ch) would stop the band short of its container. */
     box-sizing: border-box;
     max-width: none;
     padding: var(--space-2) var(--space-3);
     background: var(--color-surface-alt);
-}
-
-/* A signed search: its pool, the client's interest, its visits and its offers. It wraps on a phone, a segment never
-   splitting (its number and word are joined by a no-break space). */
-.search-stats {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-1) var(--space-2);
     font-size: var(--step-hint);
 }
 
-.search-stats .icon {
+.activity-stats .icon {
     flex: none;
 }
 
-.search-stats > a {
-    display: inline-flex;
+/* A signed search's line on a Mes mandats card: a link to Suivi des correspondances, one line even on a phone, the
+   text cut with an ellipsis. The link is the band's height (the touch target), so the band has no padding of its own
+   above and below. */
+.activity-stats--link {
     align-items: center;
-    min-height: var(--target);
+    padding-block: 0;
+    white-space: nowrap;
+}
+
+.activity-stats--link > a {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    /* One touch-target-high line: the ellipsis needs a block, not a flex container. */
+    line-height: var(--target);
+    white-space: nowrap;
+    text-overflow: ellipsis;
     color: inherit;
 }
 
-.search-stats > a > span,
-.search-stats > span:not(.visually-hidden) {
-    min-width: 0;
-}
-
-/* The card's link is a target; its icon keeps to the middle of that first line. */
-.mandate-card__search-stats {
+/* Above the title's link, which covers the card. */
+.mandate-card__activity-stats {
     position: relative;
     z-index: 1;
-    align-items: center;
 }
 
 @media (max-width: 360px) {
-    .search-stats {
+    .activity-stats--link {
         font-size: 0.8125rem;
     }
 }

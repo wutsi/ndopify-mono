@@ -27,26 +27,32 @@ class BundledAssetsTest {
     @Test
     fun theMandateCardActivityLineCentresItsIconOnTheText() {
         val css = resource("public/assets/dist/app.min.css")
+        val link = Regex("\\.activity-stats--link\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
         assertTrue(
-            Regex("\\.mandate-card__search-stats[^{}]*\\{[^}]*align-items:center").containsMatchIn(css),
-            "the card's activity line centres its icon on its text",
+            link != null && link.contains("align-items:center") && link.contains("white-space:nowrap"),
+            "the card's linked activity line centres its icon on one line of text",
         )
         assertTrue(
-            Regex("\\.search-stats>a[^{}]*\\{[^}]*min-height:var\\(--target\\)").containsMatchIn(css),
-            "the activity line's link keeps its 44px tap target",
+            Regex("\\.activity-stats--link>a\\{[^}]*text-overflow:ellipsis").containsMatchIn(css),
+            "the linked activity line cuts its text with an ellipsis",
+        )
+        assertTrue(
+            Regex("\\.mandate-card__activity-stats\\{[^}]*z-index:1").containsMatchIn(css),
+            "the card's activity line stacks above the card's stretched link",
         )
     }
 
     @Test
     fun theMandatePageBandCardsAndFactsShipScoped() {
         val css = resource("public/assets/dist/app.min.css")
-        val band = Regex("\\[data-page=mandate\\] \\.listing-stats\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
+        val band = Regex("(?<![\\w\\]-])\\.activity-stats\\{([^}]*)\\}").find(css)?.groupValues?.get(1)
         assertTrue(
             band != null && band.contains("max-width:none") && band.contains("background:var(--color-surface-alt)"),
-            "the activity band is scoped to the mandate page and spans its section",
+            "the activity line is a band the full width of its container, on every page",
         )
-        val plain = Regex("(?<![\\w\\]\\s-])\\.listing-stats\\{([^}]*)\\}").findAll(css).map { it.groupValues[1] }.toList()
-        assertTrue(plain.isNotEmpty() && plain.none { it.contains("background") }, "the plain activity line keeps no band")
+        assertFalse(Regex("\\[data-page=mandate\\] \\.activity-stats").containsMatchIn(css), "no per-page band override")
+        assertFalse(css.contains(".search-stats"), "no .search-stats rule remains")
+        assertFalse(css.contains(".listing-stats"), "no .listing-stats rule remains")
         assertTrue(css.contains(".match,.proposal-card{"), "the client card shares the match card's box")
         assertTrue(
             Regex("\\.match__title,\\.proposal-card \\.assignment__type\\{[^}]*--step-body").containsMatchIn(css),
