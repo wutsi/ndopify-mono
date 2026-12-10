@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- A *Mes mandats* card (the preview and the folded rest): the client's name leads, then the party and type. -->
+<!--/* A *Mes mandats* card (the preview and the folded rest): the client's name leads, then the party and type. */-->
 <th:block th:fragment="mandateCard(m)">
     <li class="mandate-card" data-mandate-card th:attr="data-mandate-id=${m.id}">
         <article th:attr="aria-labelledby=|mandate-${m.id}-title|">
@@ -24,7 +24,7 @@
                     <dd th:text="${fact.second}">Kotto, Logpom</dd>
                 </div>
             </dl>
-            <!-- A landlord's signed mandate only: its listing (the link: the listing, or the mandate to create it) and status. -->
+            <!--/* A landlord's signed mandate only: its listing (the link: the listing, or the mandate to create it) and status. */-->
             <p class="mandate-card__listing" th:if="${m.listing}" th:with="l=${m.listing}" data-listing-line>
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 12h6M9 16h6"/></svg>
                 <a th:href="@{${l.url}}" th:text="${l.label}" data-listing-number>Annonce</a>
@@ -35,8 +35,8 @@
                 <svg th:replace="~{fragments/icon :: chart}"></svg>
                 <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${m.stats}">2 personnes intéressées · 3 visites · 3 offres</span></span>
             </p>
-            <!-- A signed search: its current pool, the client's interest, its visits and its offers. It wraps on a phone;
-                 the mandate page has the detail. -->
+            <!--/* A signed search: its current pool, the client's interest, its visits and its offers. It wraps on a phone;
+                 the mandate page has the detail. */-->
             <p class="search-stats mandate-card__search-stats" th:if="${m.searchStats}" data-search-stats>
                 <svg th:replace="~{fragments/icon :: chart}"></svg>
                 <span class="visually-hidden">Activité de la recherche : </span>

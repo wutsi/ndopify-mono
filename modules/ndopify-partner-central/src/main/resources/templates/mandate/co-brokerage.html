@@ -27,11 +27,11 @@
                     vous.</p>
             </div>
 
-            <!--
-                #440: the current offer, read-only, above the field — the share with its compact amount and base when
+            <!--/*
+                The current offer, read-only, above the field — the share with its compact amount and base when
                 the server could compute them (the share alone otherwise, never "0 FCFA"), then one sentence naming
                 where the share applies. The preview is the script enhancement of the new estimate.
-            -->
+            */-->
             <div class="co-brokerage-current" th:if="${parts != null}" data-co-brokerage-current
                  th:attr="data-current-amount-value=${offer?.amount?.amount}, data-current-rate-value=${offer?.rate}">
                 <p class="co-brokerage-current__label">Votre co-courtage actuel</p>

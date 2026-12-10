@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- The Espace agent's visit cards, shared by the ongoing, day-grouped and folded lists. -->
+<!--/* The Espace agent's visit cards, shared by the ongoing, day-grouped and folded lists. */-->
 <th:block th:fragment="visitCard(v)">
     <li class="mandate-card visit-card" data-visit-card
         th:attr="data-visit-id=${v.id},data-visit-expires-at=${v.expiresAt},data-urgent=${v.urgent ? 'true' : null}">

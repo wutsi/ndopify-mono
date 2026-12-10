@@ -129,7 +129,7 @@
                     </div>
 
                     <div class="field">
-                        <!-- The live camera plays here, mirrored, under an oval face guide; the photo replaces it. -->
+                        <!--/* The live camera plays here, mirrored, under an oval face guide; the photo replaces it. */-->
                         <div class="upload__preview upload__preview--portrait" data-preview data-alt="Aperçu de votre selfie">
                             <img th:if="${photoUrls['SELFIE']}" th:src="${photoUrls['SELFIE']}" width="856" height="540" alt="Aperçu de votre selfie">
                             <div class="upload__placeholder" data-placeholder th:hidden="${photoUrls['SELFIE'] != null}">
@@ -148,7 +148,7 @@
                             <p data-camera-problem-text></p>
                         </div>
 
-                        <!-- Fallback when the camera can't be used in the page: the phone's own camera app (front camera). -->
+                        <!--/* Fallback when the camera can't be used in the page: the phone's own camera app (front camera). */-->
                         <div data-camera-fallback>
                             <input class="upload__input" id="selfie-file" name="photo" type="file" capture="user"
                                    accept="image/jpeg,image/png,image/webp" aria-describedby="selfie-hint selfie-error"
@@ -243,7 +243,7 @@
                 </div>
             </section>
 
-            <!-- Shown instead of the wizard once the dossier has been submitted. -->
+            <!--/* Shown instead of the wizard once the dossier has been submitted. */-->
             <div th:if="${view == 'status'}">
                 <div class="stack" data-status="pending" th:if="${status == 'pending'}">
                     <h2>Votre dossier est en cours d'analyse</h2>

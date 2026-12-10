@@ -34,7 +34,7 @@
                 <p class="mandate__meta">Mandat n° <span th:text="${mandate.id}">301</span></p>
             </div>
 
-            <!-- At the cap: the notice in place of the form, so a stale tab or a bookmark posts nothing. -->
+            <!--/* At the cap: the notice in place of the form, so a stale tab or a bookmark posts nothing. */-->
             <div class="alert alert--info" th:if="${atLimit}" data-new-limit>
                 <svg th:replace="~{fragments/icon :: info}"></svg>
                 <div>
@@ -45,8 +45,8 @@
             </div>
 
             <div th:unless="${atLimit}">
-                <!-- The 6th document refused by ndopify-server (400 MANDATE_DOCUMENT_LIMIT_REACHED): the form again,
-                     the type and title kept. -->
+                <!--/* The 6th document refused by ndopify-server (400 MANDATE_DOCUMENT_LIMIT_REACHED): the form again,
+                     the type and title kept. */-->
                 <div class="alert alert--error" role="alert" tabindex="-1" th:hidden="${!limitError}"
                      data-new-limit-error>
                     <svg th:replace="~{fragments/icon :: close}"></svg>
@@ -106,14 +106,14 @@
                         photos soit un PDF. Une photo par page, dans l'ordre (recto, puis verso)&nbsp;: JPEG, PNG, WEBP
                         ou PDF, 5&nbsp;Mo par fichier. Les pages d'un PDF sont ajoutées à sa place, dans son ordre.</p>
 
-                    <!-- Without JS: the native input (the phone offers its camera or its gallery), PDFs included. -->
+                    <!--/* Without JS: the native input (the phone offers its camera or its gallery), PDFs included. */-->
                     <div data-pages-native>
                         <input class="input input--file" id="pages" name="files" type="file" multiple
                                accept="image/jpeg,image/png,image/webp,application/pdf" aria-labelledby="pages-legend"
                                aria-describedby="pages-hint pages-error">
                     </div>
 
-                    <!-- With JS: a photo per page, or several images and PDFs, then the pages in order. -->
+                    <!--/* With JS: a photo per page, or several images and PDFs, then the pages in order. */-->
                     <div class="doc-pages-field" hidden data-pages-enhanced>
                         <div class="photo-actions" data-pages-actions>
                             <label class="btn btn--primary">Prendre une photo
@@ -145,7 +145,7 @@
                         <svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text
                             th:text="${errors['files']}">Ajoutez au moins une page.</span></p>
 
-                    <!-- While the pages are sent, one after another: which one, out of how many, and a bar. -->
+                    <!--/* While the pages are sent, one after another: which one, out of how many, and a bar. */-->
                     <div class="upload-progress" hidden data-pages-progress>
                         <p class="upload-progress__text" aria-live="polite" data-pages-progress-text>Envoi de la page 1
                             sur 2…</p>

@@ -61,7 +61,7 @@
                    th:href="@{/mandates/{id}/edit(id=${mandate.id})}" data-edit-link>Modifier le mandat</a>
             </div>
 
-            <!-- Locked: not found, or not (or no longer) the agent's to follow. -->
+            <!--/* Locked: not found, or not (or no longer) the agent's to follow. */-->
             <div class="alert alert--warning" th:if="${locked}" data-mandate-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
@@ -72,14 +72,14 @@
             </div>
 
             <div th:if="${mandate}" th:with="m=${mandate}" data-mandate>
-                <!-- The type and the status sit by the title, so the steps below can stay compact: the two pills share
-                     one row (their own line on phones) rather than one of them living inside the heading. -->
+                <!--/* The type and the status sit by the title, so the steps below can stay compact: the two pills share
+                     one row (their own line on phones) rather than one of them living inside the heading. */-->
                 <div class="page-intro mandate-intro">
                     <div class="mandate-intro__head">
                         <h1 class="mandate-title"><span th:replace="~{fragments/mandate-kind :: icon(${m.owner})}"></span><span
                                 data-mandate-title th:text="${m.title}">Locataire · Maison</span></h1>
-                        <!-- The type and the status are siblings of the title, outside the heading: two pills of the
-                             same class. Below 640px they share a line of their own under the title. -->
+                        <!--/* The type and the status are siblings of the title, outside the heading: two pills of the
+                             same class. Below 640px they share a line of their own under the title. */-->
                         <div class="mandate-intro__tags">
                             <span class="status-tag status-tag--type" data-deal-tag
                                   th:text="${m.sale} ? 'Vente' : 'Location'">Vente</span>
@@ -110,7 +110,7 @@
                     </div>
                 </div>
 
-                <!-- Outcome of the last action (sent, closed, cancelled, saved, or why it couldn't be done). -->
+                <!--/* Outcome of the last action (sent, closed, cancelled, saved, or why it couldn't be done). */-->
                 <div th:if="${outcomeText}" th:class="|alert alert--${outcomeStyle}|" tabindex="-1"
                      th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-mandate-flash>
                     <th:block th:if="${outcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
@@ -119,17 +119,17 @@
                     <p data-mandate-flash-text th:text="${outcomeText}">Mandat envoyé pour signature.</p>
                 </div>
 
-                <!-- The contact first, under the title: who the agent works for, a tap to write on WhatsApp. Its title is
-                     for screen readers only. -->
+                <!--/* The contact first, under the title: who the agent works for, a tap to write on WhatsApp. Its title is
+                     for screen readers only. */-->
                 <section class="home-section mandate-contact" aria-labelledby="contact-title">
                     <h2 id="contact-title" class="visually-hidden" th:text="${m.words.theUpper}">Le client</h2>
-                    <!--
+                    <!--/*
                         Unboxed and compact: "Client"/"Bailleur" and the name with the best time to call on one line,
                         then the number (tel:, as phones expect of a number) with its WhatsApp button beside it, then
                         the e-mail, then the nationality. The nationality is corrected through "Modifier le mandat" (the
                         edit page's Nationalité group), not from the card; the customer's own details still change only
                         through the customer.
-                    -->
+                    */-->
                     <div class="contact-card" th:if="${m.contact}" th:with="c=${m.contact}">
                         <p class="contact-card__headline">
                             <span class="contact-card__role" data-contact-role th:text="${m.words.role}">Client</span>
@@ -151,13 +151,13 @@
                             <span><span class="visually-hidden">Adresse e-mail&nbsp;:</span> <a data-contact="email"
                                     th:href="|mailto:${c.email}|" th:text="${c.email}">ray@gmail.com</a></span>
                         </p>
-                        <!--
-                            #448: the nationality given with this mandate (Mandate.nationality), by its French name.
+                        <!--/*
+                            The nationality given with this mandate (Mandate.nationality), by its French name.
                             Another country than the tenant's adds the "Expat" profile badge (status-tag--profile, from
                             the server's Mandate.expat: a filled ink pill that describes the customer, not a state —
                             never a status colour, and in words; the header keeps its own tags); a mandate created
-                            before #448 reads "Non renseignée", no badge. The line belongs to the card: it hides with it.
-                        -->
+                            before this change reads "Non renseignée", no badge. The line belongs to the card: it hides with it.
+                        */-->
                         <p class="contact-card__line contact-card__nationality" data-contact-nationality-line>
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                             <span>Nationalité&nbsp;: <span data-contact="nationality"
@@ -173,11 +173,11 @@
                 <section class="mandate-progress" aria-labelledby="progress-title">
                     <h2 id="progress-title" class="visually-hidden">Suivi du mandat</h2>
 
-                    <!--
+                    <!--/*
                         Phones: four marks joined by a line, with the current step's name and date under them
                         (mandate-steps__summary, for sighted users only: the steps' own text stays for screen readers).
                         From 640px: the four steps with their names and dates.
-                    -->
+                    */-->
                     <ol class="tracker mandate-steps" data-mandate-steps>
                         <li th:each="step, it : ${m.steps}" th:attr="data-step=${step.status},
                                 data-state=${step.done} ? 'done' : (${it.index == m.currentStep} ? 'current' : 'todo'),
@@ -190,15 +190,15 @@
                     </ol>
                     <p class="mandate-steps__summary" aria-hidden="true" data-step-summary th:text="${m.stepSummary}"></p>
 
-                    <!-- #632: a signed search's activity (APPROVED only, absent Sous offre), directly under the
-                         steps and their summary, outside any panel; with no numbers, nothing renders there. -->
+                    <!--/* A signed search's activity (APPROVED only, absent Sous offre), directly under the
+                         steps and their summary, outside any panel; with no numbers, nothing renders there. */-->
                     <p class="search-stats" th:if="${searchStats != null and searchStats.shown}" data-search-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span th:text="${searchStats.label}">12 biens · 1 intéressé · 3 visites · 2 offres</span></span>
                     </p>
 
-                    <!-- #632: a published listing's activity, directly under the steps and their summary, outside
-                         any panel (Sous offre included); with no stats, nothing renders there. -->
+                    <!--/* A published listing's activity, directly under the steps and their summary, outside
+                         any panel (Sous offre included); with no stats, nothing renders there. */-->
                     <p class="listing-stats" th:if="${listingStats != null}" data-listing-stats>
                         <svg th:replace="~{fragments/icon :: chart}"></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${listingStats.label}">2 intéressées · 3 visites</span></span>
@@ -212,8 +212,8 @@
                                 <span th:text="${m.sale} ? 'au prix de' : 'au loyer de'">au loyer de</span>
                                 <strong th:text="${m.finalPrice}">240 000 FCFA / mois</strong>, <span th:text="${m.age}">12 jours</span>
                                 après son approbation.</p>
-                            <!-- The deal's offer (#520): its number, the frozen price, both approval dates and the close
-                                 date. A legacy close has no offer and keeps its price and date. -->
+                            <!--/* The deal's offer: its number, the frozen price, both approval dates and the close
+                                 date. A legacy close has no offer and keeps its price and date. */-->
                             <dl class="review review--reference" data-closed-deal>
                                 <div class="review__item" th:if="${m.dealOfferNumber != null}">
                                     <dt class="review__term">Offre</dt>
@@ -247,7 +247,7 @@
                         </div>
                     </div>
 
-                    <!-- The offer section of a closed mandate whose offer couldn't be read: the page stays readable. -->
+                    <!--/* The offer section of a closed mandate whose offer couldn't be read: the page stays readable. */-->
                     <div class="alert alert--warning" th:if="${m.status.name() == 'CLOSED' and m.dealOfferUnavailable}"
                          data-closed-offer-unavailable>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -269,19 +269,19 @@
                     </div>
                 </section>
 
-                <!--
+                <!--/*
                     A landlord's mandate with its listing published: the clients the listing was sent to, where a
                     search has its Suivi des correspondances. One card per client who didn't refuse it, grouped by what
                     the agent does next, in the prototype's six groups (requests to confirm, visits to come, to do,
                     interested, waiting, under offer); the visit they asked for and the visit another agent hosts for
-                    its own client both sit inside that card, and so does the client's newest received offer (#596),
+                    its own client both sit inside that card, and so does the client's newest received offer,
                     with Ouvrir et transmettre once on the transmittable (WITH_AGENT) offer's card — *À faire* in the
                     common case, yet also on a requested visit's card that carries such an offer. The outcomes line
                     only counts the refused ones. Each card opens its search's mandate page; a co-brokered client is
                     named only by its offer's buyer, else "Client d'un autre agent", and is never linked (its mandate
                     is protected). A hosted visit with no proposal row is not shown here; the Espace agent still lists
                     it.
-                -->
+                */-->
                 <section class="home-section" aria-labelledby="proposals-title" th:if="${listingProposals}"
                          th:with="p=${listingProposals}" data-listing-proposals>
                     <h2 id="proposals-title">Suivi des correspondances</h2>
@@ -320,12 +320,12 @@
                                                th:class="|status-tag status-tag--${row.tag.style}|"
                                                th:text="${row.tag.label}" data-proposal-tag>Intéressé</p>
                                         </div>
-                                        <!-- #630: the sent line first, directly under the card's title, above the
-                                             co-brokerage block, the visit and the offer; its wording is unchanged. -->
+                                        <!--/* The sent line first, directly under the card's title, above the
+                                             co-brokerage block, the visit and the offer; its wording is unchanged. */-->
                                         <p class="proposal-card__meta" th:if="${!#strings.isEmpty(row.sent)}"
                                            th:text="${row.sent}" data-proposal-summary>Envoyé le 28 oct. 2026</p>
-                                        <!-- #427: another agent's client only — the listing agent's own share and estimate,
-                                             under the card's sent line and above the visit, the rate the leading figure. -->
+                                        <!--/* Another agent's client only — the listing agent's own share and estimate,
+                                             under the card's sent line and above the visit, the rate the leading figure. */-->
                                         <div class="co-brokerage-highlight" th:if="${row.coBrokerage != null}"
                                              th:with="b=${row.coBrokerage}" data-proposal-co-brokerage>
                                             <span class="co-brokerage-highlight__label" th:text="${b.label}"
@@ -351,13 +351,13 @@
                                                 <span class="status-tag status-tag--info" th:if="${v.inProgress}" data-hosted-visit-progress>En cours</span>
                                             </p>
                                         </div>
-                                        <!-- #630: the client's newest received offer as the one shared
+                                        <!--/* The client's newest received offer as the one shared
                                              `.match-fragment` (fragments/match-offer-line, the search card's too):
                                              an interested client only, never while the offers can't be read, so an
                                              error is not "Aucune offre". No offer reads "Aucune offre" with no CTA
                                              (B never gets a *Faire une offre*); a transmittable (WITH_AGENT) one
                                              carries *Ouvrir et transmettre*, the fragment's CTA — *À faire* in the
-                                             common case, but also a requested visit's card when it carries one. -->
+                                             common case, but also a requested visit's card when it carries one. */-->
                                         <div th:if="${row.interested and !p.offersUnavailable}"
                                              th:with="ctaUrl=${row.offer?.transmittable} ? @{${row.offer.href}} : null"
                                              data-proposal-offer>
@@ -381,8 +381,8 @@
                     </p>
                 </section>
 
-                <!--
-                    Suivi des correspondances (#557, renamed by #597): a tracked signed search's matches (MatchSectionView), APPROVED or
+                <!--/*
+                    Suivi des correspondances: a tracked signed search's matches (MatchSectionView), APPROVED or
                     UNDER_OFFER. The cards are grouped by whose turn it is, each group heading carrying its card count when more than one;
                     the visit the client asked for sits in its match's card, each accepted match carries its offer
                     line, and the outcomes line counts the refused and unanswered ones. Each ACTIVE, SHORTLISTED or
@@ -391,7 +391,7 @@
                     secondary while a visit waits for an answer. The prototype's Retenir action and "Envoyer les N
                     biens retenus" have no server support here. The section keeps id "matches-title" for existing
                     links.
-                -->
+                */-->
                 <section class="home-section" aria-labelledby="matches-title"
                          th:if="${matchSection != null}"
                          th:with="ms=${matchSection}" data-matches-section>
@@ -433,12 +433,12 @@
                         Les biens correspondants ne peuvent pas être affichés pour le moment.</p>
 
                     <th:block th:unless="${ms.unavailable}">
-                        <!--
+                        <!--/*
                             Compact, for phones: grouped by what the agent does next. The title opens the listing (new
                             tab), then, once sent, one line of what became of it directly under the title, then one
                             line of facts; a visit the client asked for fills the same card and carries its state. A refused one isn't shown: the
                             outcomes line below counts it.
-                        -->
+                        */-->
                         <div data-match-list th:if="${!#lists.isEmpty(ms.matches)}">
                             <th:block th:each="group : ${ms.groups}">
                                 <h3 class="matches__group-title" th:text="|${group.label}${#lists.size(group.matches) > 1 ? ' (' + #lists.size(group.matches) + ')' : ''}|">Nouveaux · Retenus</h3>
@@ -457,10 +457,10 @@
                                                    th:class="|status-tag status-tag--${match.tag.style}|"
                                                    th:text="${match.tag.label}" data-match-tag>Nouveau</p>
                                             </div>
-                                            <!-- #630: the sent line first, directly under the card's title, above the
+                                            <!--/* The sent line first, directly under the card's title, above the
                                                  co-brokerage block, the facts and the fragments; its wording is unchanged.
                                                  Sent: one meta line. A sent, unanswered match (or one the client is interested in
-                                                 but hasn't booked) also offers the link again, inline: the card keeps its height. -->
+                                                 but hasn't booked) also offers the link again, inline: the card keeps its height. */-->
                                             <div class="match__status"
                                                  th:if="${match.visit != null ? !#strings.isEmpty(match.sent) : match.answer != null}"
                                                  data-match-status>
@@ -474,8 +474,8 @@
                                                     </form>
                                                 </div>
                                             </div>
-                                            <!-- The listing agent's co-brokerage (#427): its own share and estimate, under the
-                                                 card's sent line and above its facts and its visit, the rate the leading figure. -->
+                                            <!--/* The listing agent's co-brokerage: its own share and estimate, under the
+                                                 card's sent line and above its facts and its visit, the rate the leading figure. */-->
                                             <div class="co-brokerage-highlight" th:if="${match.coBrokerage != null}"
                                                  th:with="b=${match.coBrokerage}" data-match-co-brokerage>
                                                 <span class="co-brokerage-highlight__label" th:text="${b.label}"
@@ -489,24 +489,24 @@
                                                     <dd th:text="${fact.second}" th:classappend="${fact.first == 'Loyer' or fact.first == 'Prix'} ? 'match__rent'">Bonapriso</dd>
                                                 </div>
                                             </dl>
-                                            <!--
-                                                #630: the accepted match's visit, or its scheduling state, as the one
+                                            <!--/*
+                                                The accepted match's visit, or its scheduling state, as the one
                                                 shared `.match-fragment` (fragments/visit-detail): a visit fills it;
                                                 none leaves the "Aucune visite" empty state that books this match —
                                                 only on a bookable mandate (schedulable: APPROVED, never under offer),
                                                 never one whose visit is still open. The fragment renders nothing
                                                 with neither a visit nor a booking link, and nothing at all here
                                                 while the visits couldn't be read.
-                                            -->
+                                            */-->
                                             <th:block th:if="${match.accepted and !ms.visitsUnavailable}"
                                                       th:with="scheduleUrl=${match.schedulable} ? @{/mandates/{id}/visits(id=${m.id},match=${match.id})} : null">
                                                 <div th:replace="~{fragments/visit-detail :: detail(${match.visit}, ${match.title + ' · annonce n° ' + match.listingId}, ${scheduleUrl})}"></div>
                                             </th:block>
-                                            <!--
-                                                #514, #557, #630: the offer of an accepted match, as the one shared
+                                            <!--/*
+                                                The offer of an accepted match, as the one shared
                                                 `.match-fragment` (fragments/match-offer-line, the listing card's
                                                 too): its newest offer's linked number and badge, then its price and
-                                                date; with none, the empty "Aucune offre" fragment. #515: an open
+                                                date; with none, the empty "Aucune offre" fragment. An open
                                                 offer (draft, awaiting the client, signed) holds the property, no
                                                 action; a closed one (refused, expired, withdrawn) keeps its number
                                                 and badge and offers "Faire une offre" again — so offerUrl is the
@@ -514,9 +514,9 @@
                                                 APPROVED mandate. A non-accepted match has no fragment, and none
                                                 shows while the offers can't be read: an error is not "Aucune
                                                 offre". Under offer, no card offers it: an offerless accepted match
-                                                keeps "Aucune offre" alone. #541: the empty fragment leads with the
+                                                keeps "Aucune offre" alone. The empty fragment leads with the
                                                 same decorative offer icon as the filled one.
-                                            -->
+                                            */-->
                                             <div th:if="${match.accepted and !ms.offersUnavailable}"
                                                  th:with="offer=${matchOffers[match.id]}" data-match-offer>
                                                 <th:block th:with="offerUrl=${(offer != null and offer.reofferable) or (offer == null and m.status.name() == 'APPROVED')} ? @{/mandates/{id}/offers/new(id=${m.id},match=${match.id})} : null">
@@ -588,13 +588,13 @@
                     </th:block>
                 </section>
 
-                <!--
-                    The mandate's co-brokerage share (#427): the part of its own commission a co-broking agent earns.
+                <!--/*
+                    The mandate's co-brokerage share: the part of its own commission a co-broking agent earns.
                     A mandate condition, not a contract term: shown on every status the page shows, with the server's
                     estimate when a figure is known; the Modifier link only while the mandate is active. It sits after
                     the proposals and the matches.
-                -->
-                <!--
+                */-->
+                <!--/*
                     The contract's terms: reference data about the mandate, like the search below, not one step's
                     action — and always visible. Before a contract exists on an editable
                     mandate, the rows show the send page's defaults (MandateContractRules.prefill) with the note that
@@ -602,7 +602,7 @@
                     contract that can't be read says so and keeps the send action. Its one action, Envoyer au client /
                     Renvoyer, sits on the heading's line as a light-blue compact link to the contract page; editing the
                     mandate is the page-level action of the toolbar above.
-                -->
+                */-->
                 <section class="home-section" aria-labelledby="terms-title" data-terms-section>
                     <div class="section-head">
                         <div class="section-head__title">
@@ -617,8 +617,8 @@
                             <dt class="review__term">Durée</dt>
                             <dd class="review__value" th:text="${m.contractDuration}">6 mois</dd>
                         </div>
-                        <!-- The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
-                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). -->
+                        <!--/* The rate then its amount on the mandate's base, like the co-brokerage ("7 % — 17,5M FCFA"); without a base, what the rate applies to; no rate, no row.
+                             Under the amount, the co-brokerage hint's blue block says what it is computed on (none without an amount). */-->
                         <div class="review__item" th:if="${m.commission}">
                             <dt class="review__term">Commission</dt>
                             <dd class="review__value">
@@ -633,8 +633,8 @@
                             <dt class="review__term">Frais de visite</dt>
                             <dd class="review__value" th:text="${m.visitFee} ?: 'Aucun frais de visite'">Aucun frais de visite</dd>
                         </div>
-                        <!-- #632: while pending approval, the send date and the signature deadline (with its
-                             (dépassé) marker once passed) sit here, where the removed status panel carried them. -->
+                        <!--/* While pending approval, the send date and the signature deadline (with its
+                             (dépassé) marker once passed) sit here, where the removed status panel carried them. */-->
                         <div class="review__item" th:if="${m.status.name() == 'PENDING_APPROVAL' and m.requestedAt != null}">
                             <dt class="review__term">Envoyé le</dt>
                             <dd class="review__value" data-terms-requested-at th:text="${m.requestedAt}">15 oct. 2026</dd>
@@ -644,7 +644,7 @@
                             <dd class="review__value"><strong data-signature-deadline
                                 th:text="${m.deadlinePassed} ? |${m.signatureDeadline} (dépassé)| : ${m.signatureDeadline}">22 oct. 2026</strong></dd>
                         </div>
-                        <!-- Once signed only: before, there is no signature date and no end date. -->
+                        <!--/* Once signed only: before, there is no signature date and no end date. */-->
                         <div class="review__item" th:if="${m.approvedAt != null}">
                             <dt class="review__term">Signé le</dt>
                             <dd class="review__value" th:text="${m.approvedAt}">20 octobre 2026</dd>
@@ -662,13 +662,13 @@
                         contrat n'a pas été envoyé.</p>
                 </section>
 
-                <!--
-                    #632: a signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
+                <!--/*
+                    A signed listing mandate's own *L'annonce* section, directly under *Termes du contrat*:
                     before a listing exists, one empty sentence and the creation control (POST
                     /mandates/{id}/listing, no JavaScript needed); with one, one card — its hero photo (or its
                     placeholder), its linked number, its status tag and, once published, its title — and one
                     light-blue action: *Modifier l'annonce* on a draft, *Voir l'annonce* otherwise.
-                -->
+                */-->
                 <section class="home-section" aria-labelledby="listing-title" th:if="${mandateListing != null}"
                          th:with="ml=${mandateListing}" data-listing-section>
                     <div class="section-head">
@@ -754,36 +754,36 @@
                     </dl>
                 </section>
 
-                <!--
-                    The owner verification (#298): the verdict of a LISTING mandate's owner, immediately before its
+                <!--/*
+                    The owner verification: the verdict of a LISTING mandate's owner, immediately before its
                     Documents section where the agent acts on it. "ownershipSection" is an OwnershipSectionView, null
                     on a SEARCH or a CLOSED / CANCELLED mandate (the page asks for no verdict there), so the guarded
                     block renders nothing at all.
-                -->
+                */-->
                 <th:block th:if="${ownershipSection}">
                     <th:block th:replace="~{fragments/mandate-ownership :: ownership(${ownershipSection})}"></th:block>
                 </th:block>
 
-                <!--
-                    Documents (#329): the mandate's documents, newest first, after its matches and before its criteria.
+                <!--/*
+                    Documents: the mandate's documents, newest first, after its matches and before its criteria.
                     "documentSection" is a DocumentSectionView (null never: the section says when the documents can't be
                     read, the rest of the page unchanged), "documentOutcomeText" / "documentOutcomeStyle" the outcome of
                     an add or a delete (flash attributes "documentOutcome" / "documentTitle").
-                -->
+                */-->
                 <th:block th:replace="~{fragments/mandate-documents :: documents(${documentSection}, ${m.id}, ${documentOutcomeText}, ${documentOutcomeStyle})}"></th:block>
 
                 <section class="home-section" aria-labelledby="search-title">
                     <h2 id="search-title" th:text="${m.words.searchUpper}">Sa recherche</h2>
-                    <!--
+                    <!--/*
                         The facts that qualify a property stay visible: sector, amount, date, type (with its rooms), and
                         the customer's own words when there are some. The rest is folded — except a sale's
                         "Documents exigés", kept visible with the note below, since it filters the matches.
-                    -->
+                    */-->
                     <dl class="review review--reference" data-mandate-key-criteria>
                         <th:block th:replace="~{fragments/review :: items(${m.keyCriteria})}"></th:block>
                     </dl>
-                    <!-- A sale requiring documents is never matched with a listing whose seller declared none of them,
-                         whatever the two types (#304): the note explains that filter. -->
+                    <!--/* A sale requiring documents is never matched with a listing whose seller declared none of them,
+                         whatever the two types: the note explains that filter. */-->
                     <div class="hint" th:if="${m.titleDocumentsRequired}" data-mandate-documents-note>
                         <svg aria-hidden="true" class="icon" focusable="false" viewBox="0 0 20 20">
                             <circle cx="10" cy="10" fill="none" r="8.25" stroke="currentColor" stroke-width="1.5"/>
@@ -803,11 +803,11 @@
                     </details>
                 </section>
 
-                <!--
+                <!--/*
                     The mandate's end, on every active step, at the bottom of the page since it's rare and final.
                     Annuler (no lease, with a reason) on any active step, in the danger style, its form open without JS
-                    (GET ?end=cancel). A deal is closed from its accepted offer's page, never here (#520).
-                -->
+                    (GET ?end=cancel). A deal is closed from its accepted offer's page, never here.
+                */-->
                 <section class="home-section mandate-close" aria-label="Fin du mandat" th:if="${m.cancellable}" data-end>
                     <div class="mandate-panel__actions mandate-close__buttons" data-end-buttons
                          th:attr="hidden=${end} ? 'hidden' : null">

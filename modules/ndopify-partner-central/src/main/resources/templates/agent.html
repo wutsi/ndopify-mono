@@ -13,7 +13,7 @@
         <div class="column">
             <p class="agent-back"><a th:href="@{${backUrl}}" th:text="${backLabel}">← Retour à l'espace agent</a></p>
 
-            <!-- Unknown or missing id: the same 404 panel. -->
+            <!--/* Unknown or missing id: the same 404 panel. */-->
             <div class="alert alert--warning" th:if="${missing}">
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>

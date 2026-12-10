@@ -19,7 +19,7 @@
             <p class="back-link"><a th:href="${section} ? @{/listings/{id}(id=${section.listingId})} : @{/#mandates-title}"
                                     th:text="${section} ? '← Retour à l\'annonce' : '← Retour à l\'espace agent'">← Retour à l'annonce</a></p>
 
-            <!-- Locked: not the agent's listing, or not found. -->
+            <!--/* Locked: not the agent's listing, or not found. */-->
             <div class="alert alert--warning" th:if="${locked}" data-section-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
@@ -28,7 +28,7 @@
                 </div>
             </div>
 
-            <!-- Unavailable: ndopify-server couldn't answer. -->
+            <!--/* Unavailable: ndopify-server couldn't answer. */-->
             <div class="alert alert--error" role="alert" th:if="${unavailable}" data-section-unavailable>
                 <svg th:replace="~{fragments/icon :: close}"></svg>
                 <div>
@@ -44,7 +44,7 @@
                     <p th:if="${e}" data-section-instruction>Au moins 5 photos, dont une photo du bien : les plans et les cartes sont acceptés et comptent parmi les cinq. Un plan est jugé sur sa lisibilité, pas sur la lumière.</p>
                 </div>
 
-                <!-- Sent or published: the photos as they were sent, read-only. -->
+                <!--/* Sent or published: the photos as they were sent, read-only. */-->
                 <div class="hint" th:if="${s.readonlyText}" data-section-readonly>
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <p th:text="${s.readonlyText}">Annonce en vérification depuis le 22 oct. 2026 : voici ce que vous avez relevé.</p>
@@ -66,7 +66,7 @@
                                 <input class="upload__input" type="file" name="photo" accept="image/jpeg,image/png,image/webp" multiple
                                        aria-describedby="photos-error" th:disabled="${p.full}" data-photo-input></label>
                         </div>
-                        <!-- Without JS: listing.js sends each photo as soon as it's chosen, and hides this button. -->
+                        <!--/* Without JS: listing.js sends each photo as soon as it's chosen, and hides this button. */-->
                         <button type="submit" class="btn btn--outline" th:disabled="${p.full}" data-photo-submit>Envoyer les photos</button>
                     </form>
                 </th:block>
@@ -74,8 +74,8 @@
                     <svg th:replace="~{fragments/icon :: close}"></svg>
                     <span data-error-text th:text="${photoError}"></span></p>
 
-                <!-- listing.js only: while the photos chosen are shrunk then sent, which one out of how many, over a bar
-                     (no count on the multipart post, which can't report it). Hidden without JS. -->
+                <!--/* listing.js only: while the photos chosen are shrunk then sent, which one out of how many, over a bar
+                     (no count on the multipart post, which can't report it). Hidden without JS. */-->
                 <div class="upload-progress" hidden th:if="${e}" data-photo-progress>
                     <p class="upload-progress__text" data-photo-progress-text></p>
                     <progress class="upload-progress__bar" max="1" data-photo-progress-bar></progress>

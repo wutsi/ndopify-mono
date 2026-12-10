@@ -33,10 +33,10 @@
             <p class="back-link"><a th:href="${listing} ? ${listing.backUrl} : @{/#mandates-title}"
                                     th:text="${listing} ? ${listing.backLabel} : '← Retour à l\'espace agent'">← Retour au mandat</a></p>
 
-            <!--
+            <!--/*
                 Outcome of the last action (sent, or why it couldn't be): under the title, or first on the locked or
                 unavailable view (a fragment, used twice).
-            -->
+            */-->
             <th:block th:if="${listing == null}"><div th:fragment="flash" th:if="${outcomeText}" th:class="|alert alert--${outcomeStyle}|" tabindex="-1"
                  th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-listing-flash>
                 <th:block th:if="${outcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
@@ -45,7 +45,7 @@
                 <p data-listing-flash-text th:text="${outcomeText}">Annonce envoyée.</p>
             </div></th:block>
 
-            <!-- Unavailable: ndopify-server couldn't answer. Not the locked view: the listing may be there. -->
+            <!--/* Unavailable: ndopify-server couldn't answer. Not the locked view: the listing may be there. */-->
             <div class="alert alert--error" role="alert" th:if="${unavailable}" data-listing-unavailable>
                 <svg th:replace="~{fragments/icon :: close}"></svg>
                 <div>
@@ -54,7 +54,7 @@
                 </div>
             </div>
 
-            <!-- Locked: no such listing, another agent's non-public one, or one ndopify-server can't answer for. -->
+            <!--/* Locked: no such listing, another agent's non-public one, or one ndopify-server can't answer for. */-->
             <div class="alert alert--warning" th:if="${locked}" data-listing-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
@@ -74,13 +74,13 @@
                     </div>
                     <p class="mandate__meta" th:if="${!l.readOnly}" data-listing-meta>Mandat n° <span th:text="${l.mandateId}">203</span> · créée le
                         <span th:text="${l.createdAt}">20 oct. 2026</span></p>
-                    <!-- Another agent's listing: its mandate, customer, public link and share stay hidden. -->
+                    <!--/* Another agent's listing: its mandate, customer, public link and share stay hidden. */-->
                     <p class="listing-origin" th:if="${l.readOnly}" data-listing-origin>
                         <span class="status-tag status-tag--info">Bien d'un autre agent</span>
                         <span>Ce bien est publié par un autre agent. Contactez-le pour organiser une visite.</span>
                     </p>
-                    <!-- The listing agent's co-brokerage share and estimate (#427): a quiet note of the same block,
-                         never the match card's highlighted one. -->
+                    <!--/* The listing agent's co-brokerage share and estimate: a quiet note of the same block,
+                         never the match card's highlighted one. */-->
                     <p class="listing-origin__co-brokerage" th:if="${l.coBrokerage != null}" data-listing-co-brokerage>
                         <span th:text="${l.coBrokerage.label}">Co-courtage :</span>
                         <strong th:text="${l.coBrokerage.figure}">50 % - 150K FCFA</strong>
@@ -101,13 +101,13 @@
                     </p>
                 </div>
 
-                <!-- #556: the read-only lens says what the state means for the co-broker; the owner's agent keeps its page. -->
+                <!--/* The read-only lens says what the state means for the co-broker; the owner's agent keeps its page. */-->
                 <div class="hint" th:if="${l.underOffer and l.readOnly}" data-listing-under-offer>
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <p>L'annonce reste visible et visitable, mais n'accepte plus d'offres.</p>
                 </div>
 
-                <!-- The published listing's photos: the first five in a grid, the whole set in the viewer. -->
+                <!--/* The published listing's photos: the first five in a grid, the whole set in the viewer. */-->
                 <section class="listing-gallery" aria-label="Photos du bien"
                          th:if="${l.published != null and !#lists.isEmpty(l.published.photos)}" data-listing-gallery>
                     <div class="listing-gallery__grid">
@@ -126,7 +126,7 @@
                        th:text="|Voir les ${#lists.size(l.published.photos)} photos|">Voir les 5 photos</a>
                 </section>
 
-                <!-- Another agent's listing: the agent who publishes it, never their customer. -->
+                <!--/* Another agent's listing: the agent who publishes it, never their customer. */-->
                 <section class="home-section" aria-labelledby="listing-agent-title" th:if="${l.agent != null}" data-listing-agent>
                     <h2 id="listing-agent-title" class="visually-hidden">L'agent qui publie ce bien</h2>
                     <div th:replace="~{fragments/agent-card :: agentCard(${l.agent}, true)}"></div>
@@ -134,16 +134,16 @@
 
                 <div th:replace="~{:: flash}"></div>
 
-                <!--
-                    #375: a VERIFIED listing of its own agent isn't published yet. The *En vérification* panel gives
+                <!--/*
+                    A VERIFIED listing of its own agent isn't published yet. The *En vérification* panel gives
                     way to one neutral *Publication en cours* block; the wording never claims an owner verification
                     and the one action opens the mandate's Documents. No script; every other status renders as today.
-                -->
+                */-->
                 <th:block th:if="${l.publicationHold}">
                     <div th:replace="~{fragments/listing-publication :: publication(${l.mandateId})}"></div>
                 </th:block>
 
-                <!-- One panel per status but PUBLISHED, above the checklist. -->
+                <!--/* One panel per status but PUBLISHED, above the checklist. */-->
                 <div class="hint" th:if="${l.panel == 'DRAFT'}" data-listing-panel="DRAFT">
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <p>Sur place, vérifiez chaque section et prenez les photos. Les réponses du propriétaire sont
@@ -168,18 +168,18 @@
                     </div>
                 </div>
 
-                <!-- The public words of the listing, once published. -->
+                <!--/* The public words of the listing, once published. */-->
                 <section class="home-section" aria-labelledby="listing-about-title"
                          th:if="${l.published != null and l.published.description != null}" data-listing-about>
                     <h2 id="listing-about-title">À propos de ce bien</h2>
                     <div class="listing-description" th:text="${l.published.description}"></div>
                 </section>
 
-                <!--
+                <!--/*
                     Once published: the property as a read-only sheet, not the listing agent's checklist. The GPS
                     position and the access directions are owner-only; a co-broker only gets the neighbourhood, the
                     public landmark and the "shared by the agent" note.
-                -->
+                */-->
                 <section class="home-section" aria-labelledby="listing-details-title"
                          th:if="${l.published != null}" data-listing-details>
                     <h2 id="listing-details-title">Détails de la propriété</h2>
@@ -255,7 +255,7 @@
                     </div>
                 </section>
 
-                <!-- The owner's audit trail: collapsed once published, open while the listing is being prepared. -->
+                <!--/* The owner's audit trail: collapsed once published, open while the listing is being prepared. */-->
                 <details class="listing-verification" th:if="${!l.readOnly}" data-listing-verification
                          th:open="${l.published == null}"
                          th:attr="data-mode=${l.published == null ? 'edit' : 'published'}">
@@ -263,7 +263,7 @@
                     <section class="home-section" aria-labelledby="checklist-title">
                         <h2 id="checklist-title">Sections vérifiées</h2>
                         <p class="checklist__progress" th:text="${l.progress}" data-checklist-progress>1 sections sur 6 vérifiées</p>
-                        <!-- One row per section: to edit it while a draft, to view it (read-only) once sent. -->
+                        <!--/* One row per section: to edit it while a draft, to view it (read-only) once sent. */-->
                         <ol class="checklist" data-checklist>
                             <li th:each="row : ${l.rows}">
                                 <a class="checklist__row" th:href="@{${row.url}}">

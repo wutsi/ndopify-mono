@@ -35,8 +35,8 @@
                 <p>Confirmez les conditions que le client acceptera en signant.</p>
             </div>
 
-            <!-- What the customer signs, read-only, as the contract prints it; the "← Retour au mandat" link above
-                 covers the rest of the mandate (amenities, rooms, remarks…). -->
+            <!--/* What the customer signs, read-only, as the contract prints it; the "← Retour au mandat" link above
+                 covers the rest of the mandate (amenities, rooms, remarks…). */-->
             <section class="contract-preview" aria-labelledby="contract-preview-title" data-contract-preview>
                 <h2 class="contract-preview__title" id="contract-preview-title">Ce que le client signera</h2>
                 <p class="contract-preview__identity" data-preview-identity th:text="${preview.identity}">Maison · Douala
@@ -64,7 +64,7 @@
 
             <form class="form" method="post" novalidate
                   th:action="@{/mandates/{id}/contract(id=${mandate.id})}" data-contract-form>
-                <!-- The terms, one per line at every width: the duration, the commission, the visit fee. -->
+                <!--/* The terms, one per line at every width: the duration, the commission, the visit fee. */-->
                 <div class="mandate-terms__fields">
                     <div class="field">
                         <label class="field__label" for="contractDuration">Durée du mandat</label>
@@ -79,8 +79,8 @@
                            data-duration-error></p>
                     </div>
 
-                    <!-- The commission, in % of the base its own party owes the agent (a sale: the final sale price;
-                         a rental: the total rent of the lease actually signed). Server-rendered, no script needed. -->
+                    <!--/* The commission, in % of the base its own party owes the agent (a sale: the final sale price;
+                         a rental: the total rent of the lease actually signed). Server-rendered, no script needed. */-->
                     <div class="field">
                         <label class="field__label" for="commissionRate">Commission</label>
                         <div class="input-unit input-unit--percent">
@@ -95,8 +95,8 @@
                             seulement si la vente se conclut.</p>
                         <p class="field__hint" id="commissionRate-hint" th:unless="${sale}">Du loyer total sur la durée
                             du bail signé.</p>
-                        <!-- The commission in money (display only), on the form's rate; none without a base, hidden
-                             for an invalid rate. mandate.js updates it as the rate is typed. -->
+                        <!--/* The commission in money (display only), on the form's rate; none without a base, hidden
+                             for an invalid rate. mandate.js updates it as the rate is typed. */-->
                         <p class="field__hint commission-estimate" data-commission-estimate
                            th:if="${commissionBase != null}" th:hidden="${commissionEstimate == null}"
                            th:attr="data-commission-base=${commissionBase}">Soit environ <strong
