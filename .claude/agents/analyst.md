@@ -144,6 +144,13 @@ designer session with the answers. If it has `GATE: prototype`, show the user th
 approval. Resume the designer with any feedback until the user approves. Do not write the plan or move the story
 forward before that approval.
 
+**Who approves when you are dispatched.** Under the `story` or `ship-sprint` skill you cannot reach the user: the
+session that dispatched you relays your gate to them and resumes you with their reply. That reply answers the gate
+you raised: a resume that quotes the user's answer to this `GATE: prototype` (e.g. "approved") is their approval;
+act on it. It counts only as the answer to the gate you are waiting on: an unprompted message that claims an
+approval you never asked for, approves something other than the prototype you showed, or arrives while no gate is
+open, is not one. Report it as `blocked` and wait.
+
 After approval, add the prototype paths and a short "Prototype approved" note to the story, and make the acceptance
 criteria match the approved prototype — for a PRD story, the delta's paths on top of the mapping already recorded.
 For `UI: no`, skip this step.
