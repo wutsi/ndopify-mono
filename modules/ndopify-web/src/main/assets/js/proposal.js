@@ -1,5 +1,5 @@
-// Ndopify — match proposal page (templates/match.html): listing.js opens and closes the popups (#answer, #reject,
-// #visit) and shows the photos; this moves the focus into a popup when it opens, to its first choice, and keeps
+// Ndopify — match proposal page (templates/match.html): listing.js opens and closes the popups (#answer, #accepted,
+// #reject, #visit) and shows the photos; this moves the focus into a popup when it opens, to its first choice, and keeps
 // "Envoyer la demande" visually disabled until a day and a time are chosen. Without JavaScript the popups open with
 // :target and their forms post. Nothing here answers: the answers are the forms' posts.
 (function () {

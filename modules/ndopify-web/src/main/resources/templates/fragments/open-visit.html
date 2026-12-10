@@ -1,12 +1,19 @@
 <!doctype html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* The open visit's slot line, shared by the top block (`top`: REQUESTED adds "— l'agent vous confirme la date"), the
-       price card and the unavailable block. CHECKED_IN reads "Visite en cours". */-->
-<th:block th:fragment="label(open, top)" th:switch="${open.status.name()}">
-    <span th:case="'REQUESTED'" th:text="${top} ? |Visite demandée : ${open.slot} — l'agent vous confirme la date| : |Visite demandée : ${open.slot}.|">Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-    <span th:case="'CONFIRMED'" th:text="${top} ? |Visite confirmée : ${open.slot}| : |Visite confirmée : ${open.slot}.|">Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-    <span th:case="*" th:text="${top} ? |Visite en cours : ${open.slot}| : |Visite en cours : ${open.slot}.|">Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+<!--/* The open visit's slot line, shared by the top block (`top`: the prototype's markup, the slot in bold, REQUESTED
+       adds "— l'agent vous confirme la date"), the price card and the unavailable block. CHECKED_IN reads "Visite en
+       cours". */-->
+<th:block th:fragment="label(open, top)">
+    <span th:if="${top}"><th:block th:switch="${open.status.name()}"><th:block th:case="'REQUESTED'">Visite demandée</th:block><th:block
+            th:case="'CONFIRMED'">Visite confirmée</th:block><th:block th:case="*">Visite en cours</th:block></th:block>&nbsp;: <strong
+            th:text="${open.slot}">Sur place · samedi 7 novembre 2026 à 10:30</strong><th:block
+            th:if="${open.status.name() == 'REQUESTED'}"> — l'agent vous confirme la date</th:block>.</span>
+    <th:block th:unless="${top}" th:switch="${open.status.name()}">
+        <span th:case="'REQUESTED'" th:text="|Visite demandée : ${open.slot}.|">Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+        <span th:case="'CONFIRMED'" th:text="|Visite confirmée : ${open.slot}.|">Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+        <span th:case="*" th:text="|Visite en cours : ${open.slot}.|">Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+    </th:block>
 </th:block>
 </body>
 </html>

@@ -60,8 +60,8 @@ import java.time.Clock
  *
  * Answers are final, as ndopify-server's (a match leaves PROPOSED once): the page has no "change my mind" control,
  * and a second answer (409 `MATCH_NOT_PROPOSED`, ex: a double submit or another tab) just redirects to the page,
- * which shows the answer already given. A posted answer redirects with `?answer=` for the page's flash; a posted accept redirects with
- * `?answer=accepted#accepted`, for the confirmation popup.
+ * which shows the answer already given. A posted reject redirects with `?answer=rejected` for the page's flash; a
+ * posted accept with `?answer=accepted#accepted` for the confirmation popup (the flash when a visit is already open).
  */
 @Controller
 class MatchController(

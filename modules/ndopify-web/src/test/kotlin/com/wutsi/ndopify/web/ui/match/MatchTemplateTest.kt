@@ -474,19 +474,21 @@ class MatchTemplateTest {
         val requested = open(VisitStatus.REQUESTED)
         val next = requested.selectFirst(".proposal-next")!!
         assertEquals(
-            "Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30 — l'agent vous confirme la date",
+            "Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30 — l'agent vous confirme la date.",
             next.selectFirst(".proposal-next__visit")?.text(),
         )
+        assertEquals("Sur place · samedi 7 novembre 2026 à 10:30", next.selectFirst(".proposal-next__visit strong")?.text())
+        assertTrue(next.selectFirst(".proposal-next__visit")!!.html().contains("Visite demandée&nbsp;: <strong>"))
         assertEquals("/visits/9", next.selectFirst("a")?.attr("href"))
         assertEquals("Voir ma visite", next.selectFirst("a")?.text())
         assertFalse(requested.text().contains("Demander une visite"))
 
         assertEquals(
-            "Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30",
+            "Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.",
             open(VisitStatus.CONFIRMED).selectFirst(".proposal-next__visit")?.text(),
         )
         assertEquals(
-            "Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30",
+            "Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.",
             open(VisitStatus.CHECKED_IN).selectFirst(".proposal-next__visit")?.text(),
         )
     }
@@ -506,7 +508,7 @@ class MatchTemplateTest {
 
         val popup = doc.selectFirst("#accepted")!!
         assertEquals("C'est noté, Serge est prévenu", popup.selectFirst("#accepted-title")?.text())
-        assertTrue(popup.selectFirst(".visit-request__fee strong")!!.text().startsWith("5K"))
+        assertEquals("5K FCFA", popup.selectFirst(".visit-request__fee strong")?.text())
         val plan = popup.selectFirst("a[data-modal-open]")!!
         assertEquals("#visit", plan.attr("href"))
         assertEquals("Planifier une visite", plan.text())
