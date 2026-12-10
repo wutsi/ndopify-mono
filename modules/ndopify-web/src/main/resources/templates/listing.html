@@ -48,8 +48,8 @@
                 <th:block th:replace="~{fragments/listing-body :: content(${page}, null)}"></th:block>
             </div>
 
-            <!-- Price card: sticky on desktop; on mobile, the fixed bottom bar carries the same call to action. A closed
-                 listing keeps its last published price, without a call to action. -->
+            <!--/* Price card: sticky on desktop; on mobile, the fixed bottom bar carries the same call to action. A closed
+                 listing keeps its last published price, without a call to action. */-->
             <aside aria-label="Prix et contact" class="listing__aside">
                 <div class="price-card">
                     <p class="price-card__status" th:if="${page.underOffer}"><span class="badge badge--info"
@@ -232,10 +232,10 @@
     </div>
 </div>
 
-<!--
+<!--/*
   Photo viewer: listing.js fills it from the listing's photos (#listing-photos, all of them, in order) and opens it on
   a click on a gallery picture. Without JavaScript, the gallery pictures are plain links to the full-size image.
--->
+*/-->
 <script id="listing-photos" type="application/json" th:inline="javascript">
     /*[[${page.photos}]]*/ []
 </script>

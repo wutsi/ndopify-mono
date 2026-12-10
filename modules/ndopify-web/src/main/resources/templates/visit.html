@@ -32,18 +32,18 @@
 
         <div class="visit__head">
             <h1>Votre visite</h1>
-            <!-- The state, in words -->
+            <!--/* The state, in words */-->
             <span class="badge visit-badge" th:classappend="'visit-badge--' + ${page.statusTone}"
                   th:text="${page.statusLabel}">Confirmée</span>
         </div>
 
-        <!-- The outcome of the cancellation just posted -->
+        <!--/* The outcome of the cancellation just posted */-->
         <div class="proposal-flash" role="status" th:if="${page.flash}">
             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>
             <p th:text="${page.flash}">Votre visite est annulée. L'agent est prévenu.</p>
         </div>
 
-        <!-- What and with whom, whatever the state -->
+        <!--/* What and with whom, whatever the state */-->
         <div class="visit-summary">
             <a class="visit-listing" th:if="${page.listing}" th:href="${page.matchUrl}">
                 <img alt="" height="80" th:unless="${#lists.isEmpty(page.listing.photos)}"
@@ -74,7 +74,7 @@
             </p>
         </div>
 
-        <!-- ============================================================ REQUESTED -->
+        <!--/* ============================================================ REQUESTED */-->
         <section aria-labelledby="requested-title" class="visit-state" data-visit-state="REQUESTED"
                  th:if="${page.status.name() == 'REQUESTED'}">
             <h2 id="requested-title">Votre demande est envoyée</h2>
@@ -99,7 +99,7 @@
             <p class="visit-cancel" th:if="${page.canCancel}"><a data-modal-open href="#cancel">Annuler ma demande</a></p>
         </section>
 
-        <!-- ============================================================ CONFIRMED -->
+        <!--/* ============================================================ CONFIRMED */-->
         <section aria-labelledby="confirmed-title" class="visit-state" data-visit-state="CONFIRMED"
                  th:if="${page.status.name() == 'CONFIRMED'}">
             <h2 id="confirmed-title">Votre visite est confirmée</h2>
@@ -109,13 +109,13 @@
                 <div>
                     <p class="visit-when__date" th:text="${page.scheduledSlot}">Sur place · samedi 7 novembre 2026 à
                         11h00</p>
-                    <!-- Only when the agent changed the requested slot (or type) -->
+                    <!--/* Only when the agent changed the requested slot (or type) */-->
                     <p class="visit-when__changed" th:if="${page.changedSlot}"
                        th:text="${page.changedSlot}">Vous aviez demandé le samedi 7 novembre 2026 à 10h30.</p>
                 </div>
             </div>
 
-            <!-- Only ever shown to the customer: the agent asks for it to start the visit -->
+            <!--/* Only ever shown to the customer: the agent asks for it to start the visit */-->
             <div class="visit-code" th:if="${page.code}">
                 <p class="visit-code__label" id="code-label">Votre code de visite</p>
                 <p aria-labelledby="code-label" class="visit-code__digits"><span aria-hidden="true"
@@ -128,7 +128,7 @@
                     de l'appel vidéo. Ne le communiquez à personne d'autre.</p>
             </div>
 
-            <!-- Never the exact address, only the city, neighbourhood and landmark -->
+            <!--/* Never the exact address, only the city, neighbourhood and landmark */-->
             <div class="visit-block" data-visit-type="ON_SITE"
                  th:if="${page.type.name() == 'ON_SITE' and (page.listing?.place ?: '') != ''}">
                 <h3>Localisation</h3>
@@ -139,7 +139,7 @@
                 <p>L'adresse exacte et l'itinéraire vous seront communiqués par votre agent avant la visite.</p>
             </div>
 
-            <!-- Video: never the exact address either -->
+            <!--/* Video: never the exact address either */-->
             <div class="visit-block" data-visit-type="VIDEO" th:if="${page.type.name() == 'VIDEO'}">
                 <h3 th:if="${page.sale}">Le bien</h3>
                 <h3 th:unless="${page.sale}">Le logement</h3>
@@ -157,7 +157,7 @@
                 la visite</a></p>
         </section>
 
-        <!-- ============================================================ CHECKED_IN -->
+        <!--/* ============================================================ CHECKED_IN */-->
         <section aria-labelledby="checked-in-title" class="visit-state" data-visit-state="CHECKED_IN"
                  th:if="${page.status.name() == 'CHECKED_IN'}">
             <h2 id="checked-in-title" th:if="${page.type.name() != 'VIDEO'}">Visite en cours</h2>
@@ -181,7 +181,7 @@
                 la visite : vous recevez un e-mail pour nous dire si le logement vous intéresse.</th:block></p>
         </section>
 
-        <!-- ============================================================ COMPLETED -->
+        <!--/* ============================================================ COMPLETED */-->
         <section aria-labelledby="completed-title" class="visit-state" data-visit-state="COMPLETED"
                  th:if="${page.status.name() == 'COMPLETED'}">
             <!--/* No answer yet: the feedback form (final, like a match answer) */-->
@@ -239,7 +239,7 @@
             </th:block>
         </section>
 
-        <!-- ============================================================ CANCELLED -->
+        <!--/* ============================================================ CANCELLED */-->
         <section aria-labelledby="cancelled-title" class="visit-state" data-visit-state="CANCELLED"
                  th:if="${page.status.name() == 'CANCELLED'}">
             <h2 id="cancelled-title" th:if="${page.cancelledBy?.name() == 'CUSTOMER'}">Vous avez annulé la visite</h2>
@@ -257,7 +257,7 @@
             <a class="btn btn-primary" th:href="${page.matchUrl}">Demander une autre visite</a>
         </section>
 
-        <!-- ============================================================ EXPIRED -->
+        <!--/* ============================================================ EXPIRED */-->
         <section aria-labelledby="expired-title" class="visit-state" data-visit-state="EXPIRED"
                  th:if="${page.status.name() == 'EXPIRED'}">
             <h2 id="expired-title">Cette demande a expiré</h2>
@@ -267,7 +267,7 @@
             <a class="btn btn-primary" th:href="${page.matchUrl}">Demander une autre visite</a>
         </section>
 
-        <!-- ============================================================ NO_SHOW -->
+        <!--/* ============================================================ NO_SHOW */-->
         <section aria-labelledby="no-show-title" class="visit-state" data-visit-state="NO_SHOW"
                  th:if="${page.status.name() == 'NO_SHOW'}">
             <h2 id="no-show-title">La visite n'a pas eu lieu</h2>

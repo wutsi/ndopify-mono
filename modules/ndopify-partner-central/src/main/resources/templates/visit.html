@@ -24,7 +24,7 @@
         <div class="column">
             <p class="back-link"><a th:href="@{/#visits-title}">← Retour à l'espace agent</a></p>
 
-            <!-- Locked: another agent's visit, gone, or unreadable. -->
+            <!--/* Locked: another agent's visit, gone, or unreadable. */-->
             <div class="alert alert--warning" th:if="${locked != null}" data-visit-locked>
                 <svg th:replace="~{fragments/icon :: warning}"></svg>
                 <div>
@@ -45,7 +45,7 @@
                         <a th:href="@{|/mandates/${p.mandateId}#matches-title|}">Mandat n° <span th:text="${p.mandateId}">204</span></a></p>
                 </div>
 
-                <!-- The key fact of the visit: when. The status tag above says what state it is in. -->
+                <!--/* The key fact of the visit: when. The status tag above says what state it is in. */-->
                 <p class="visit-when visit-when--lead" th:if="${p.leadWhen != null}">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
                     <span>
@@ -54,7 +54,7 @@
                     </span>
                 </p>
 
-                <!-- Who to contact, and in which role: the number's owner is always named. -->
+                <!--/* Who to contact, and in which role: the number's owner is always named. */-->
                 <div class="visit-header">
                     <section class="visit-contact" aria-labelledby="visit-contact-title">
                         <h2 class="visit-contact__title" id="visit-contact-title">Qui contacter</h2>
@@ -107,13 +107,13 @@
                     </p>
                 </div>
 
-                <!-- Outcome of the last action. -->
+                <!--/* Outcome of the last action. */-->
                 <div th:if="${flashText}" th:class="|alert alert--${flashStyle}|" role="status" tabindex="-1" data-visit-flash>
                     <svg th:replace="~{fragments/icon :: check('icon')}"></svg>
                     <p th:text="${flashText}">Visite confirmée.</p>
                 </div>
 
-                <!-- ===== REQUESTED: the customer's slot, to confirm or move, or the request to refuse ===== -->
+                <!--/* ===== REQUESTED: the customer's slot, to confirm or move, or the request to refuse ===== */-->
                 <section class="visit-panel" aria-labelledby="requested-title" data-panel="REQUESTED"
                          th:if="${p.panel.name() == 'REQUESTED'}">
                     <h2 id="requested-title" class="visit-panel__title">Demande de visite</h2>
@@ -208,7 +208,7 @@
                     </div>
                 </section>
 
-                <!-- ===== CONFIRMED, before the check-in window ===== -->
+                <!--/* ===== CONFIRMED, before the check-in window ===== */-->
                 <section class="visit-panel" aria-labelledby="confirmed-title" data-panel="CONFIRMED"
                          th:if="${p.panel.name() == 'CONFIRMED'}">
                     <h2 id="confirmed-title" class="visually-hidden">Visite confirmée</h2>
@@ -261,7 +261,7 @@
                     </div>
                 </section>
 
-                <!-- ===== CONFIRMED, in the check-in window: start it with the customer's code, or the no-show ===== -->
+                <!--/* ===== CONFIRMED, in the check-in window: start it with the customer's code, or the no-show ===== */-->
                 <section class="visit-panel" aria-labelledby="window-title" data-panel="WINDOW"
                          th:if="${p.panel.name() == 'WINDOW'}">
                     <h2 id="window-title" class="visit-panel__title">Démarrer la visite</h2>
@@ -273,7 +273,7 @@
                         </div>
                     </div>
 
-                    <!-- A video visit: the call first, from the property, to the customer's WhatsApp. -->
+                    <!--/* A video visit: the call first, from the property, to the customer's WhatsApp. */-->
                     <div class="visit-call" th:if="${p.type.name() == 'VIDEO'}" data-for-type="VIDEO">
                         <a class="btn btn--primary visit-call__button" th:if="${p.phoneDigits != null}" target="_blank" rel="noopener"
                            th:href="|https://wa.me/${p.phoneDigits}|" data-whatsapp-link><svg th:replace="~{fragments/icon :: whatsapp}"></svg><span>Ouvrir WhatsApp<span class="visually-hidden"> avec <span th:text="${p.customerFirstName}">Sandrine</span></span></span></a>
@@ -312,7 +312,7 @@
                         </div>
                     </form>
 
-                    <!-- 5 wrong codes: no more tries (409 VISIT_CODE_LOCKED). -->
+                    <!--/* 5 wrong codes: no more tries (409 VISIT_CODE_LOCKED). */-->
                     <div class="alert alert--error" th:if="${checkInLocked}" data-code-locked>
                         <svg th:replace="~{fragments/icon :: close}"></svg>
                         <div>
@@ -418,7 +418,7 @@
                     </div>
                 </section>
 
-                <!-- ===== CHECKED_IN: the visit is on; end it with the agent's report ===== -->
+                <!--/* ===== CHECKED_IN: the visit is on; end it with the agent's report ===== */-->
                 <section class="visit-panel" aria-labelledby="checkedin-title" data-panel="CHECKED_IN"
                          th:if="${p.panel.name() == 'CHECKED_IN'}">
                     <h2 id="checkedin-title" class="visit-panel__title">Visite en cours depuis
@@ -469,7 +469,7 @@
                     </form>
                 </section>
 
-                <!-- ===== COMPLETED: what happened, and what the customer thought ===== -->
+                <!--/* ===== COMPLETED: what happened, and what the customer thought ===== */-->
                 <section class="visit-panel" aria-labelledby="completed-title" data-panel="COMPLETED"
                          th:if="${p.panel.name() == 'COMPLETED'}">
                     <h2 id="completed-title" class="visit-panel__title">Visite terminée</h2>
@@ -494,7 +494,7 @@
                     </div>
                 </section>
 
-                <!-- ===== CANCELLED / EXPIRED / NO_SHOW: what happened ===== -->
+                <!--/* ===== CANCELLED / EXPIRED / NO_SHOW: what happened ===== */-->
                 <div class="alert alert--info" data-panel="CANCELLED" th:if="${p.panel.name() == 'CANCELLED'}">
                     <svg th:replace="~{fragments/icon :: info}"></svg>
                     <div>

@@ -42,7 +42,7 @@
                 <h1>Signature de votre contrat</h1>
             </div>
 
-            <!-- A link that can no longer be signed: the intro's place, with no code to ask for. -->
+            <!--/* A link that can no longer be signed: the intro's place, with no code to ask for. */-->
             <section class="stack" th:if="${view.step == 'blocked'}" aria-labelledby="blocked-title" data-blocked>
                 <h2 id="blocked-title" class="visually-hidden">Contrat indisponible</h2>
 
@@ -115,7 +115,7 @@
 
             <h2 class="visually-hidden" th:if="${inWizard}" data-steps-title>Étapes de la signature</h2>
 
-            <!-- Étape 1 : Introduction. Nothing about the contract: the signer isn't identified yet. -->
+            <!--/* Étape 1 : Introduction. Nothing about the contract: the signer isn't identified yet. */-->
             <form th:if="${view.step == 'intro'}" class="form" method="post" novalidate data-step="intro"
                   th:action="@{/sign/{id}/otp(id=${contractPartyId})}" data-intro-form>
                 <fieldset class="step" tabindex="-1">
@@ -150,7 +150,7 @@
                 </fieldset>
             </form>
 
-            <!-- Étape 2 : Authentification -->
+            <!--/* Étape 2 : Authentification */-->
             <form th:if="${view.step == 'code'}" class="form" method="post" novalidate data-step="code"
                   th:action="@{/sign/{id}/verify(id=${contractPartyId})}" data-code-form>
                 <fieldset class="step" tabindex="-1">
@@ -176,7 +176,7 @@
                     </div>
 
                     <div class="stack">
-                        <!-- The button belongs to the resend form below (a form can't be nested in this one) -->
+                        <!--/* The button belongs to the resend form below (a form can't be nested in this one) */-->
                         <p>Code expiré ou jamais reçu&nbsp;?
                             <button class="link-button" type="submit" form="resend-form" data-resend>Recevoir un nouveau code</button></p>
                         <p role="status" data-status th:text="${resent == true} ? 'Un nouveau code a été envoyé. Il remplace le précédent.'"></p>
@@ -192,7 +192,7 @@
                 <input type="hidden" name="resend" value="true">
             </form>
 
-            <!-- Étape 3 : Signature -->
+            <!--/* Étape 3 : Signature */-->
             <form th:if="${view.step == 'sign'}" class="form" method="post" novalidate data-step="sign" data-sign-form
                   th:action="@{/sign/{id}(id=${contractPartyId})}">
                 <fieldset class="step" tabindex="-1">
@@ -221,7 +221,7 @@
 
                     <p th:if="${view.canSign}">Lisez le contrat jusqu'au bout&nbsp;: le bouton de signature se trouve à la fin.</p>
 
-                    <!-- Cleaned by ContractContentClient (Jsoup Safelist.relaxed()): never put unsanitized HTML here -->
+                    <!--/* Cleaned by ContractContentClient (Jsoup Safelist.relaxed()): never put unsanitized HTML here */-->
                     <article class="contract" aria-label="Contrat" th:if="${view.contentHtml != null}"
                              th:utext="${view.contentHtml}"></article>
                     <p role="alert" class="field__error" th:unless="${view.canSign}">
@@ -229,7 +229,7 @@
                     </p>
 
                     <th:block th:if="${view.canSign}">
-                        <!-- The version shown: SignController only signs it if it's still the contract's -->
+                        <!--/* The version shown: SignController only signs it if it's still the contract's */-->
                         <input type="hidden" name="contentUrl" th:value="${view.contentUrl}">
                         <div class="hint">
                             <th:block th:replace="~{::info-icon}"></th:block>
@@ -266,7 +266,7 @@
                         <p role="alert" class="field__error" th:if="${error != null}"><th:block th:replace="~{::error-icon}"></th:block><span th:text="${error}"></span></p>
 
                         <div class="cta-row">
-                            <!-- Enabled without JS; esignature.js disables it until the box is ticked -->
+                            <!--/* Enabled without JS; esignature.js disables it until the box is ticked */-->
                             <button class="btn btn--primary" type="submit" aria-describedby="consent-hint" data-submit>
                                 Signer électroniquement</button>
                         </div>
@@ -274,7 +274,7 @@
                 </fieldset>
             </form>
 
-            <!-- Étape 5 (the doc's numbering) : Confirmation -->
+            <!--/* Étape 5 (the doc's numbering) : Confirmation */-->
             <section class="confirmation stack" th:if="${view.step == 'done'}" aria-labelledby="done-title" data-step="done">
                 <span class="confirmation__mark" aria-hidden="true">
                     <svg class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -286,7 +286,7 @@
                 <p>Vous n'avez rien d'autre à faire.</p>
             </section>
 
-            <!-- The accepted signature cleared the session: the terminal page carries nothing of the contract. -->
+            <!--/* The accepted signature cleared the session: the terminal page carries nothing of the contract. */-->
             <section class="confirmation stack" th:if="${view.step == 'signed-out'}" aria-labelledby="signed-out-title" data-step="signed-out">
                 <span class="confirmation__mark" aria-hidden="true">
                     <svg class="confirmation__icon" viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="m15 24.5 6 6 12-13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>

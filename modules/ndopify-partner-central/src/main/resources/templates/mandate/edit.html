@@ -128,14 +128,14 @@
                                                                      th:checked="${#strings.equals(answers.propertyType, 'OFFICE')}"> <th:block th:text="${propertyTypeLabels['OFFICE']}">Bureau</th:block></label>
                                         <label class="choice"><input name="propertyType" type="radio" value="INDUSTRIAL"
                                                                      th:checked="${#strings.equals(answers.propertyType, 'INDUSTRIAL')}"> <th:block th:text="${propertyTypeLabels['INDUSTRIAL']}">Entrepôt, local industriel</th:block></label>
-                                        <!-- #304: a building is sold as a whole, never let; a stored rental building
-                                             keeps its saved answer, like a stored plot of land (#275). -->
+                                        <!--/* A building is sold as a whole, never let; a stored rental building
+                                             keeps its saved answer, like a stored plot of land. */-->
                                         <label class="choice" th:if="${sale or answers.propertyType == 'BUILDING'}"><input name="propertyType" type="radio" value="BUILDING"
                                                                      th:checked="${#strings.equals(answers.propertyType, 'BUILDING')}"> <th:block th:text="${propertyTypeLabels['BUILDING']}">Immeuble</th:block></label>
-                                        <!-- #275, #293: a plot of land is sold, never let. A rental offers no Terrain
+                                        <!--/* A plot of land is sold, never let. A rental offers no Terrain
                                              except the saved answer a stored mandate already gave, which the script keeps
                                              visible while it is that answer; a sale offers it under Résidentiel and
-                                             Commercial alike, and the picked usage is saved. -->
+                                             Commercial alike, and the picked usage is saved. */-->
                                         <label class="choice" th:if="${sale or answers.propertyType == 'LAND'}"><input name="propertyType" type="radio" value="LAND"
                                                                      th:checked="${#strings.equals(answers.propertyType, 'LAND')}"> <th:block th:text="${propertyTypeLabels['LAND']}">Terrain</th:block></label>
                                         <label class="choice" data-tenant-only th:unless="${owner}"><input name="propertyType" type="radio" value="ANY"
@@ -143,8 +143,8 @@
                                 </div>
                                 <p class="field__error" id="propertyType-error" th:hidden="${errors['propertyType'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['propertyType']}"></span></p>
                             </fieldset>
-                            <!-- A question the type doesn't ask is hidden, still rendered: without JS its stored
-                                 answer posts unchanged, so saving never wipes it. -->
+                            <!--/* A question the type doesn't ask is hidden, still rendered: without JS its stored
+                                 answer posts unchanged, so saving never wipes it. */-->
                             <fieldset class="choices" aria-describedby="rooms-error" data-group="rooms" th:unless="${building}"
                                       th:hidden="${!roomsShown}" th:attr="aria-invalid=${errors['rooms'] != null ? 'true' : null}">
                                 <legend class="choices__legend">Nombre de chambres</legend>
@@ -192,7 +192,7 @@
                                 </div>
                                 <p class="field__error" id="parkings-error" th:hidden="${errors['parkings'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['parkings']}"></span></p>
                             </fieldset>
-                            <!-- A building sold as a whole is captured by its étages and its unités; no other type asks them. -->
+                            <!--/* A building sold as a whole is captured by its étages and its unités; no other type asks them. */-->
                             <div class="field" data-group="levels" th:hidden="${!building}">
                                 <label class="field__label" for="levels">Étages <span class="field__optional">(1 à 30)</span></label>
                                 <input class="input" id="levels" name="levels" type="text" inputmode="numeric" autocomplete="off"
@@ -207,8 +207,8 @@
                                        th:attr="aria-invalid=${errors['units'] != null ? 'true' : null},data-currency=${currency},data-decimal-separator=${decimalSeparator}">
                                 <p class="field__error" id="units-error" th:hidden="${errors['units'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['units']}"></span></p>
                             </div>
-                            <!-- #304: a commercial property or a plot of land is measured; a residential type is not
-                                 asked its surface (a stored one travels hidden, never wiped). -->
+                            <!--/* A commercial property or a plot of land is measured; a residential type is not
+                                 asked its surface (a stored one travels hidden, never wiped). */-->
                             <div class="field" data-group="area" th:hidden="${!areaShown}">
                                 <label class="field__label" for="area"><span th:text="${owner} ? 'Surface' : 'Surface minimale'">Surface minimale</span>
                                     <span class="field__optional">(facultatif)</span></label>
@@ -219,10 +219,10 @@
                                 </div>
                                 <p class="field__error" id="area-error" th:hidden="${errors['area'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['area']}"></span></p>
                             </div>
-                            <!-- #304: a sale declares its documents, whatever the type — *Document de propriété* for a
+                            <!--/* A sale declares its documents, whatever the type — *Document de propriété* for a
                                  landlord's property (ownershipDocuments), *Documents exigés* for a client's search
                                  (titleDocuments). Optional, several or none, pre-filled from the mandate; a rental
-                                 never shows them nor saves any. -->
+                                 never shows them nor saves any. */-->
                             <fieldset class="choices" aria-describedby="documents-hint" data-group="documents" th:hidden="${!sale}">
                                 <legend class="choices__legend"><span th:text="${owner} ? 'Document de propriété' : 'Documents exigés'">Document de propriété</span>
                                     <span class="field__optional">(facultatif)</span></legend>
@@ -300,8 +300,8 @@
                                            th:attr="aria-invalid=${errors['priceAmount'] != null ? 'true' : null},data-currency=${currency},data-decimal-separator=${decimalSeparator}">
                                     <span aria-hidden="true" class="input-unit__suffix" th:text="${sale ? currency : currency + ' / mois'}">FCFA / mois</span>
                                 </div>
-                                <!-- #304: a sale's read-only rate, per m² for a plot (with the surface) or per unit for a
-                                     building (with its unités). Display only, never posted; mandate.js recomputes it. -->
+                                <!--/* A sale's read-only rate, per m² for a plot (with the surface) or per unit for a
+                                     building (with its unités). Display only, never posted; mandate.js recomputes it. */-->
                                 <p class="field__counter" data-rate th:hidden="${rate == null}" th:text="${rate}"></p>
                                 <p class="field__error" id="priceAmount-error" th:hidden="${errors['priceAmount'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['priceAmount']}"></span></p>
                             </div>
@@ -317,9 +317,9 @@
                                 </div>
                                 <p class="field__error" id="movingPeriod-error" th:hidden="${errors['movingPeriod'] == null}"><svg th:replace="~{fragments/icon :: close}"></svg><span data-error-text th:text="${errors['movingPeriod']}"></span></p>
                             </fieldset>
-                            <!-- #445: a rental's lease term, required, 1 to 12 months (RentalTerms.LEASE_MONTHS), preselected
+                            <!--/* A rental's lease term, required, 1 to 12 months (RentalTerms.LEASE_MONTHS), preselected
                                  with the mandate's; an old rental mandate without one opens on "Choisissez une durée" and
-                                 can't be saved until one is chosen. A sale never shows it and keeps its stored value. -->
+                                 can't be saved until one is chosen. A sale never shows it and keeps its stored value. */-->
                             <div class="field" data-group="leaseTerm" th:if="${leaseTermShown}">
                                 <label class="field__label" for="leaseTerm">Durée du bail</label>
                                 <select class="input select" id="leaseTerm" name="leaseTerm" required aria-describedby="leaseTerm-error"
@@ -348,12 +348,12 @@
                         </div>
                     </details>
 
-                    <!-- #448: the nationality given with this mandate (UpdateMandateRequest.nationality), corrected
+                    <!--/* The nationality given with this mandate (UpdateMandateRequest.nationality), corrected
                          for this mandate only, never the customer's other mandates. Same list and order as the two
                          wizards (Nationalities: the tenant's country first, then the French alphabetical order),
                          preselected. "Non renseignée" is an option only for a mandate that has none (created before
-                         #448), and keeping it saves nothing: ndopify-server keeps a missing value. The contact card's
-                         Modifier links here with #nationality-group, which mandate.js opens. -->
+                         this change), and keeping it saves nothing: ndopify-server keeps a missing value. The contact card's
+                         Modifier links here with #nationality-group, which mandate.js opens. */-->
                     <details class="edit-group" data-edit-group="nationality" id="nationality-group" th:attr="open=${#sets.contains(openGroups, 'nationality')} ? 'open' : null">
                         <summary>
                             <span class="edit-group__title">Nationalité</span>

@@ -48,7 +48,7 @@
                     <p class="mandate__meta">Mandat n° <span th:text="${d.mandateId}">301</span></p>
                 </div>
 
-                <!-- The outcome of the last action: renamed, page replaced, or why it couldn't be done. -->
+                <!--/* The outcome of the last action: renamed, page replaced, or why it couldn't be done. */-->
                 <div th:if="${outcomeText}" th:class="|alert alert--${outcomeStyle}|" tabindex="-1"
                      th:attr="role=${outcomeStyle == 'error'} ? 'alert' : 'status'" data-document-flash>
                     <th:block th:if="${outcomeStyle == 'success'}"><svg th:replace="~{fragments/icon :: check('icon')}"></svg></th:block>
@@ -61,19 +61,19 @@
                     <p>Mandat fermé&nbsp;: ce document reste consultable, sans modification.</p>
                 </div>
 
-                <!--
-                  #331: what was read on this document, before its pages. The server renders every state: the fields
+                <!--/*
+                  What was read on this document, before its pages. The server renders every state: the fields
                   it read (one row per field, in the server's order, labelled from messages.properties and formatted by
                   kind: dates in the tenant's dateFormat, a pay month, short amounts with the document's currency,
                   "•••• 0123", "500 m²", "Solde" / "Attesté"), the hint while it reads, one instruction per problem code
                   of a FAILED document, and the notice of a piece expired on the tenant's clock. No confidence, no JSON,
                   no page path. On a closed or cancelled mandate the section stays readable, with no action of its own.
-                -->
+                */-->
                 <section class="doc-reading" aria-labelledby="reading-title" data-document-reading
                          th:if="${reading.waiting != null or reading.expiry != null or !reading.problems.isEmpty() or !reading.rows.isEmpty() or reading.noData}">
                     <h2 id="reading-title" class="doc-manage__title">Données lues</h2>
 
-                    <!-- expiresAt before today: the piece is no longer valid, whatever its status says. -->
+                    <!--/* expiresAt before today: the piece is no longer valid, whatever its status says. */-->
                     <div class="alert alert--warning" th:if="${reading.expiry != null}" data-reading-expired>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
@@ -84,20 +84,20 @@
                         </div>
                     </div>
 
-                    <!-- UPLOADED / EXTRACTING: the reading is automatic, there is nothing to do but wait. -->
+                    <!--/* UPLOADED / EXTRACTING: the reading is automatic, there is nothing to do but wait. */-->
                     <div class="hint" th:if="${reading.waiting != null}" data-reading-waiting>
                         <svg th:replace="~{fragments/icon :: clock}"></svg>
                         <p th:text="${reading.waiting}" data-waiting-text>Lecture en cours&nbsp;: ses données
                             s'afficheront ici.</p>
                     </div>
 
-                    <!-- EXTRACTED without a field (an older payload): no empty list. -->
+                    <!--/* EXTRACTED without a field (an older payload): no empty list. */-->
                     <div class="hint" th:if="${reading.noData}" data-reading-empty>
                         <svg th:replace="~{fragments/icon :: info}"></svg>
                         <p>Aucune donnée lue&nbsp;: vérifiez la pièce, qui reste consultable.</p>
                     </div>
 
-                    <!-- FAILED: one instruction per problem code, in the server's order. -->
+                    <!--/* FAILED: one instruction per problem code, in the server's order. */-->
                     <div class="alert alert--warning" th:unless="${reading.problems.isEmpty()}" data-reading-problems>
                         <svg th:replace="~{fragments/icon :: warning}"></svg>
                         <div>
@@ -157,7 +157,7 @@
                     </ol>
                 </section>
 
-                <!-- Renommer: rare, under the pages. Absent on a closed or cancelled mandate. -->
+                <!--/* Renommer: rare, under the pages. Absent on a closed or cancelled mandate. */-->
                 <div class="doc-manage" th:if="${d.writable}" data-document-manage>
                     <details class="edit-group" th:attr="open=${conflict or renameErrors['title'] != null ? 'open' : null}"
                              data-rename>
@@ -166,7 +166,7 @@
                             <span class="edit-group__value">Changer le titre du document</span>
                         </summary>
                         <div class="edit-group__body">
-                            <!-- 409 MANDATE_DOCUMENT_VERSION_CONFLICT: the current title is back in the field. -->
+                            <!--/* 409 MANDATE_DOCUMENT_VERSION_CONFLICT: the current title is back in the field. */-->
                             <div class="alert alert--warning" role="alert" tabindex="-1" th:if="${conflict}"
                                  data-rename-conflict>
                                 <svg th:replace="~{fragments/icon :: warning}"></svg>
@@ -199,7 +199,7 @@
                     </details>
                 </div>
 
-                <!-- The deletion is final: the page's last section, away from Renommer (danger zone). -->
+                <!--/* The deletion is final: the page's last section, away from Renommer (danger zone). */-->
                 <section class="home-section mandate-close" aria-labelledby="delete-title"
                          th:if="${d.writable}" data-document-delete-section>
                     <h2 class="mandate-panel__title" id="delete-title" tabindex="-1">Supprimer le document</h2>
@@ -209,7 +209,7 @@
                            th:href="@{|/mandates/${d.mandateId}/documents/${d.id}?delete=1#delete-title|}"
                            th:attr="aria-expanded=${deleting},aria-controls=delete-confirm" data-delete-open>Supprimer le document</a>
                     </div>
-                    <!-- Without JS: ?delete=1 renders this page with the panel open. -->
+                    <!--/* Without JS: ?delete=1 renders this page with the panel open. */-->
                     <form id="delete-confirm" class="alert alert--warning" method="post"
                           th:action="@{/mandates/{id}/documents/{documentId}/delete(id=${d.mandateId},documentId=${d.id})}"
                           th:hidden="${!deleting}" aria-labelledby="delete-title"
