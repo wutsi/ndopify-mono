@@ -38,15 +38,21 @@ import java.time.Clock
 /**
  * The link of the "proposition" e-mail, `/match/{id}?token=<public-portal JWT>`, and the customer's answer.
  *
- * With a `token`, it is kept in the access-token cookie and the visitor is redirected to the same address without it
- * (302; any other parameter is kept): the token must not stay in the address bar, the browser history, a shared link
- * or the `Referer` of the page's outbound links. It is not decoded here: [com.wutsi.ndopify.web.core.service.security.JwtAuthenticationFilter]
- * signs the visitor in on the next request, and only for a `public-portal` token. The token is never logged.
+ * With a well-formed `token`, it is kept in the access-token cookie and the visitor is redirected to the same address
+ * without it (302; any other parameter is kept): the token must not stay in the address bar, the browser history, a
+ * shared link or the `Referer` of the page's outbound links. It is not decoded here:
+ * [com.wutsi.ndopify.web.core.service.security.JwtAuthenticationFilter] signs the visitor in on the next request, and
+ * only for a `public-portal` token. The token is never logged.
+ *
+ * The token replaces the cookie even when the visitor is already signed in: the newest link wins, because a stale
+ * cookie from an earlier link (another match, customer or mandate) would otherwise send the customer to `not-yours`.
+ * The accepted risk is login CSRF, a link signing the visitor in as the token's customer: the link is the customer's
+ * credential, and the web app never compares identities (it reads claims without verifying them), ndopify-server
+ * checks the token on every call. A `token` that is not JWT-shaped is never kept and leaves the existing cookie
+ * untouched: `match-link` with `reason = "expired"`.
  *
  * Without a `token`, signed out means the cookie is missing, expired, or not a `public-portal` token: `match-link`
- * with `reason = "expired"`. A `token` arriving while the visitor is already signed in is never kept: it is dropped,
- * the address cleaned (302) and the page rendered with the existing session, since a forwarded e-mail must not take
- * over a signed-in customer (the web app reads claims without verifying them, so it never compares identities).
+ * with `reason = "expired"`.
  * Signed in, the match is read (or answered) on ndopify-server, which checks the token and
  * the match (the claims are not trusted here); the page and the two answers handle its errors the same way:
  * - 401: it rejected the token (ex: signed with another secret): the cookie is cleared, `expired`;
@@ -97,15 +103,13 @@ class MatchController(
         model: Model,
     ): Any {
         if (!token.isNullOrBlank()) {
-            if (signedIn()) {
-                // A link never replaces a live session: the token is dropped, the address cleaned, the page re-rendered
-                // as is (the web app reads claims without verifying them, so it can't compare identities).
-                return redirect(PortalLink.withoutToken(request))
-            }
             if (!PortalLink.isToken(token)) {
-                // Not a token: setting it as a cookie value could even fail (`;`, space, `"`, `,`)
+                // Not a token: setting it as a cookie value could even fail (`;`, space, `"`, `,`); the existing cookie
+                // stays
                 return link(REASON_EXPIRED, model)
             }
+            // The newest link wins, even over a live session: a stale cookie from an earlier link was sending the
+            // customer to `not-yours` (login CSRF accepted: the link is the customer's credential).
             accessTokenService.set(token)
             return redirect(PortalLink.withoutToken(request))
         }
@@ -194,7 +198,7 @@ class MatchController(
         }
     }
 
-    /** True when the security context already holds a sign-in: a live session the link must never replace. */
+    /** True when the security context already holds a sign-in. */
     private fun signedIn(): Boolean = SecurityContextHolder.getContext().authentication is JwtAuthentication
 
     /** Posts the answer, then back to the page: with the flash, or without it when it was already answered (409). */

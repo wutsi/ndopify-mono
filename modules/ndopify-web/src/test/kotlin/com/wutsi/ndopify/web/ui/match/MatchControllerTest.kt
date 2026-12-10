@@ -114,14 +114,42 @@ class MatchControllerTest {
     }
 
     @Test
-    fun `a link never replaces a live session`() {
+    fun `a link's token replaces a live session's cookie`() {
         MatchFixtures.signIn()
 
         val result = request("/match/12?token=aaa.bbb.ccc&utm=mail")
 
+        verify(accessTokenService).set("aaa.bbb.ccc")
         assertEquals(302, result.response.status)
         assertEquals("/match/12?utm=mail", result.response.getHeader(HttpHeaders.LOCATION))
+        verify(matchClient, never()).get(any())
+    }
+
+    @Test
+    fun `a link's token is written to the cookie over a live session`() {
+        MatchFixtures.signIn()
+        val token = JWT.create().withExpiresAt(Date(System.currentTimeMillis() + 3_600_000)).sign(Algorithm.HMAC256("secret"))
+
+        val result = request("/match/12?token=$token", realTokens())
+
+        assertEquals(302, result.response.status)
+        assertEquals("/match/12", result.response.getHeader(HttpHeaders.LOCATION))
+        val cookie = result.response.getHeader(HttpHeaders.SET_COOKIE)!!
+        assertTrue(cookie.startsWith("__nweb_access_token=$token;"), cookie)
+    }
+
+    @Test
+    fun `a malformed token keeps a live session's cookie`() {
+        MatchFixtures.signIn()
+
+        listOf("abc", "a.b", "a.b.c.d", "a.b;c.d", "a.b c.d").forEach { token ->
+            val result = perform(get("/match/12").param("token", token))
+
+            assertEquals(MatchController.VIEW_LINK, result.modelAndView?.viewName, token)
+            assertEquals(MatchController.REASON_EXPIRED, result.modelAndView?.model?.get("reason"), token)
+        }
         verify(accessTokenService, never()).set(any())
+        verify(accessTokenService, never()).remove()
     }
 
     /** A real [AccessTokenService] on the request and response MockMvc is handling. */
