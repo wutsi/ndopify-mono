@@ -147,7 +147,7 @@ enforces it (ktlint doesn't check semantics); review does.
 
 **Mocks:** `mockito-kotlin` (`com.nhaarman.mockitokotlin2`: `mock`, `doReturn(...).whenever(...)`, `argumentCaptor`,
 `verify`) in every module. Tests mirror the main package (`<package>/<Class>Test.kt`); each module's `CLAUDE.md` has
-its patterns (endpoint tests against MySQL in `ndopify-server`, `MockMvc` and real-Thymeleaf tests in the web apps).
+its patterns.
 
 ## Code Style
 
@@ -155,6 +155,7 @@ its patterns (endpoint tests against MySQL in `ndopify-server`, `MockMvc` and re
 - KDoc on a public class or method says what it is for and the non-obvious rules (error codes in check order, why
   something is deliberately not checked); never a comment that restates the code.
 - UI text, e-mails and contracts are French; code, comments, logs and docs English.
+- A template comment is Thymeleaf's `<!--/* … */-->`, removed at render; a plain `<!-- -->` ships to users.
 
 ### Engineering principles
 
