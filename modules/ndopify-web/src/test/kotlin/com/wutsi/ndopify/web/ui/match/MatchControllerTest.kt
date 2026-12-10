@@ -122,6 +122,20 @@ class MatchControllerTest {
         verify(accessTokenService).set("aaa.bbb.ccc")
         assertEquals(302, result.response.status)
         assertEquals("/match/12?utm=mail", result.response.getHeader(HttpHeaders.LOCATION))
+        verify(matchClient, never()).get(any())
+    }
+
+    @Test
+    fun `a link's token is written to the cookie over a live session`() {
+        MatchFixtures.signIn()
+        val token = JWT.create().withExpiresAt(Date(System.currentTimeMillis() + 3_600_000)).sign(Algorithm.HMAC256("secret"))
+
+        val result = request("/match/12?token=$token", realTokens())
+
+        assertEquals(302, result.response.status)
+        assertEquals("/match/12", result.response.getHeader(HttpHeaders.LOCATION))
+        val cookie = result.response.getHeader(HttpHeaders.SET_COOKIE)!!
+        assertTrue(cookie.startsWith("__nweb_access_token=$token;"), cookie)
     }
 
     @Test
