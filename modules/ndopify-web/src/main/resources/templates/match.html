@@ -38,7 +38,7 @@
 <main id="main" th:with="listing=${page.listing}">
     <div class="container listing">
 
-        <!-- Who proposes it and why: the customer opened a personal link, this comes first. -->
+        <!--/* Who proposes it and why: the customer opened a personal link, this comes first. */-->
         <section aria-labelledby="proposal-title" class="proposal">
             <div class="proposal__agent">
                 <img alt="" class="proposal__avatar" th:if="${page.agentPhotoUrl}" th:src="${page.agentPhotoUrl}">
@@ -49,7 +49,7 @@
                 </div>
             </div>
 
-            <!-- Folded by default: the listing comes first, the reasons are a tap away. -->
+            <!--/* Folded by default: the listing comes first, the reasons are a tap away. */-->
             <details class="proposal__why" th:unless="${#lists.isEmpty(page.reasons) and #lists.isEmpty(page.criteria)}">
                 <summary><th:block th:if="${page.sale}">Pourquoi ce bien&nbsp;?</th:block><th:block
                         th:unless="${page.sale}">Pourquoi ce logement&nbsp;?</th:block><svg aria-hidden="true" class="icon proposal__chevron"><use href="#i-chevron-right"/></svg></summary>
@@ -57,7 +57,7 @@
                     <li th:each="reason : ${page.reasons}"><svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>[[${reason.text}]]</li>
                 </ul>
 
-                <!-- The amenities the customer searched for, matched or missing -->
+                <!--/* The amenities the customer searched for, matched or missing */-->
                 <div class="proposal__amenities" th:if="${not #lists.isEmpty(page.criteria)}">
                     <h4 class="proposal__amenities-title">Équipements recherchés</h4>
                     <ul class="criteria-list">
@@ -72,7 +72,7 @@
                 </div>
             </details>
 
-            <!-- The next step once the customer is interested: request a visit, or open the one already asked for. -->
+            <!--/* The next step once the customer is interested: request a visit, or open the one already asked for. */-->
             <div class="proposal-next" data-next-step
                  th:if="${page.state.name() == 'ACCEPTED' and (page.visit?.form != null or page.visit?.open != null or page.agentWhatsappUrl != null)}">
                 <a class="btn btn-primary" data-modal-open href="#visit" th:if="${page.visit?.form != null}">
@@ -90,12 +90,12 @@
             </div>
         </section>
 
-        <!-- The outcome of the answer just posted -->
+        <!--/* The outcome of the answer just posted */-->
         <div class="proposal-flash" role="status" th:if="${page.flash}">
             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>
             <p th:text="${page.flash}">C'est noté : ce logement vous intéresse, votre agent est prévenu.</p>
         </div>
-        <!-- The outcome of the visit request just posted -->
+        <!--/* The outcome of the visit request just posted */-->
         <div class="proposal-flash" role="status" th:if="${page.visitFlash}">
             <svg aria-hidden="true" class="icon"><use href="#i-check"/></svg>
             <p th:text="${page.visitFlash}">Votre demande de visite est envoyée.</p>
@@ -189,7 +189,7 @@
                                 th:unless="${page.sale}">Ce logement vous intéresse</th:block>
                         </p>
 
-                        <!-- Mandate approved, no visit yet: open the request popup -->
+                        <!--/* Mandate approved, no visit yet: open the request popup */-->
                         <a class="btn btn-primary price-card__cta" data-modal-open href="#visit"
                            th:if="${page.visit?.form}">
                             <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>Demander une visite
@@ -197,7 +197,7 @@
                         <p class="price-card__hint" th:if="${page.visit?.form != null and page.visitFee != null}">Visite&nbsp;: <strong th:text="${page.visitFee}">5 000 FCFA</strong> de frais, réglés directement à <span th:text="${page.agentFirstName}">Serge</span>. Il vous confirme la date par e-mail.</p>
                         <p class="price-card__hint" th:if="${page.visit?.form != null and page.visitFee == null}">Aucun frais de visite. <span th:text="${page.agentFirstName}">Serge</span> vous confirme la date par e-mail.</p>
 
-                        <!-- A visit is open: its slot, its page, and the status hint -->
+                        <!--/* A visit is open: its slot, its page, and the status hint */-->
                         <div class="answer__visit" th:if="${page.visit?.open}" th:with="open=${page.visit.open}">
                             <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
                             <div class="answer__visit__body">
@@ -219,7 +219,7 @@
                             </div>
                         </div>
 
-                        <!-- Mandate not approved: nothing to request yet, contact the agent -->
+                        <!--/* Mandate not approved: nothing to request yet, contact the agent */-->
                         <p th:if="${page.visit?.form == null and page.visit?.open == null}"
                            th:text="|${#strings.capitalize(page.agentFirstName)} est prévenu. Pour organiser une visite, contactez-le : vous pourrez la demander ici dès que votre mandat de recherche sera signé.|">Serge
                             est prévenu. Pour organiser une visite, contactez-le : vous pourrez la demander ici dès que
@@ -413,10 +413,10 @@
 </div>
 
 <th:block th:if="${page.listing}">
-<!--
+<!--/*
   Photo viewer: listing.js fills it from the listing's photos (#listing-photos, all of them, in order) and opens it on
   a click on a gallery picture. Without JavaScript, the gallery pictures are plain links to the full-size image.
--->
+*/-->
 <script id="listing-photos" type="application/json" th:inline="javascript">
     /*[[${page.listing.photos}]]*/ []
 </script>
