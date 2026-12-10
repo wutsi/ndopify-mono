@@ -186,6 +186,7 @@ prototype or a stylesheet — resolves to that heading's row below.
 | [Info lists (review)](docs/references/design/components.md#info-lists-review) | `components.md` |
 | [Signature block](docs/references/design/components.md#signature-block) | `components.md` |
 | [Cards](docs/references/design/components.md#cards) | `components.md` |
+| [Activity line](docs/references/design/components.md#activity-line) | `components.md` |
 | [Navigation](docs/references/design/components.md#navigation) | `components.md` |
 | [Not yet specified](docs/references/design/components.md#not-yet-specified) | `components.md` |
 | [Destructive actions](docs/references/design/patterns.md#destructive-actions) | `patterns.md` |

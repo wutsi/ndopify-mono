@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="assets/css/partner-central.css?v=20261123a">
     <link rel="stylesheet" href="assets/css/rejoindre.css">
     <link rel="stylesheet" href="assets/css/find-property.css">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261209a">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261209b">
     <link rel="stylesheet" href="assets/css/listing.css?v=20261209a">
     <link rel="stylesheet" href="assets/css/visit.css?v=20261204g">
     <link rel="stylesheet" href="assets/css/documents.css?v=20261128a">
@@ -161,7 +161,7 @@
         keeps its visit fragment and its offer
         line (linked number, compact price, relevant date, badge). One the client refused isn't shown; the section's
         small outcomes line counts it and the unanswered ("1 refusé · 1 sans réponse"). The search's activity
-        ("6 biens · 3 intéressés · 3 visites") sits under the steps, where the agent follows the mandate, not in
+        ("6 biens · 3 intéressés · 3 visites") sits under the steps, where the agent follows the mandate, not in
         the section. While a visit is pending, Envoyer is secondary and only the visit CTAs are primary; the visit
         is confirmed in its card.
         The visit the client asked for sits inside the card it belongs to, rather than in a separate Visites section:
@@ -357,11 +357,11 @@
                     <!-- #632: the two activity lines sit directly under the steps (and their summary), outside any
                          panel: a search's line keeps its APPROVED gate, a listing's follows its published listing
                          (Sous offre included); a line with no numbers renders nothing. -->
-                    <p class="search-stats" hidden data-mandate-search-stats>
+                    <p class="activity-stats" hidden data-mandate-search-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de la recherche : </span><span data-mandate-search-stats-text></span></span>
                     </p>
-                    <p class="listing-stats" hidden data-listing-stats>
+                    <p class="activity-stats" hidden data-listing-stats>
                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18"/><path d="M6 20v-6M12 20V8M18 20V4"/></svg>
                         <span><span class="visually-hidden">Activité de l'annonce : </span><span data-listing-stats-text></span></span>
                     </p>

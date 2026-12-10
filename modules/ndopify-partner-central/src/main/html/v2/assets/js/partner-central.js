@@ -3778,6 +3778,30 @@
     // The pool is the matches in play (ACTIVE, PROPOSED, ACCEPTED, EXPIRED; a refused proposal is left out), the
     // interested are the client's ACCEPTED answers (including a visit asked), and the visits are visit.js's open
     // and completed ones for the mandate.
+    //
+    // #645: the activity line is one component (.activity-stats) with one zero rule: a count of 0 is left out, and a
+    // line with nothing left is "" (the caller hides the line; no "Aucun bien correspondant" any more). A segment
+    // keeps its no-break spaces so that a long line wraps between counts, never inside one.
+    //
+    // PROTOTYPE (#645): ?activity=all|partial|none|long forces every line's counts, to see each state without
+    // seeding data (add ?listing=published to Mes mandats and the mandate page for 203's listing line).
+    var ACTIVITY_MOCKS = {
+        all: { properties: 6, interested: 3, visits: 3, views: 128, offers: 1 },
+        partial: { properties: 6, interested: 0, visits: 2, views: 128, offers: 0 },
+        none: { properties: 0, interested: 0, visits: 0, views: 0, offers: 0 },
+        long: { properties: 126, interested: 112, visits: 118, views: 12480, offers: 14 }
+    };
+
+    function activityMock() {
+        return ACTIVITY_MOCKS[new URLSearchParams(window.location.search).get("activity")] || null;
+    }
+
+    function activityLine(parts) {
+        return parts.filter(Boolean).map(function (part) {
+            return part.replace(/ /g, "\u00a0");
+        }).join(" · ");
+    }
+
     function searchStatsOf(mandateId, withOffers) {
         var matches = matchesOf(mandateId);
         var properties = matches.filter(function (m) {
@@ -3791,6 +3815,13 @@
         // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
         // or withdrawn one).
         var offers = offersOfSearch(mandateId).filter(offerShownInSection).length;
+        var mock = activityMock();
+        if (mock) {
+            properties = mock.properties;
+            interested = mock.interested;
+            visits = mock.visits;
+            offers = mock.offers;
+        }
         var parts = [];
         if (properties) parts.push(properties + (properties > 1 ? " biens" : " bien"));
         if (interested) parts.push(interested + (interested > 1 ? " intéressés" : " intéressé"));
@@ -3800,7 +3831,7 @@
             properties: properties,
             visits: visits,
             offers: offers,
-            label: parts.length ? parts.join(" · ") : "Aucun bien correspondant"
+            label: activityLine(parts)
         };
     }
 
@@ -4163,23 +4194,26 @@
             return m.answer === "ACCEPTED";
         }).length;
         // #486: the offers to follow, as the Offres section lists them (open and accepted, never a rejected, expired
-        // or withdrawn one); the mandate page shows "Aucune offre" when the listing has none, like its other counts.
+        // or withdrawn one); the mandate page counts it with the others, left out at 0 (#645).
         var offers = null;
         if (withOffers) {
             var listing = cardListingOf(mandateId);
             offers = listing ? offersOfListing(listing.id).filter(offerShownInSection).length : 0;
         }
-        return [
-            activity.views ? activity.views.toLocaleString("fr-FR") + (activity.views > 1 ? " vues" : " vue")
-                : "Aucune vue",
-            withOffers ? (interested ? plural(interested, "intéressée", "intéressées") : "Aucune intéressée")
-                : interested ? plural(interested, "personne intéressée", "personnes intéressées")
-                : "Aucune personne intéressée",
-            activity.visits ? plural(activity.visits, "visite", "visites") : "Aucune visite",
-            offers == null ? null : (offers ? plural(offers, "offre", "offres") : "Aucune offre")
-        ].filter(function (part) {
-            return part != null;
-        }).join(" · ");
+        var mock = activityMock();
+        if (mock) {
+            activity = { views: mock.views, visits: mock.visits };
+            interested = mock.interested;
+            offers = withOffers ? mock.offers : null;
+        }
+        // #645: a zero count is left out; "" when all are (the caller hides the line).
+        return activityLine([
+            activity.views ? activity.views.toLocaleString("fr-FR") + (activity.views > 1 ? " vues" : " vue") : null,
+            interested ? (withOffers ? plural(interested, "intéressée", "intéressées")
+                : plural(interested, "personne intéressée", "personnes intéressées")) : null,
+            activity.visits ? plural(activity.visits, "visite", "visites") : null,
+            offers ? plural(offers, "offre", "offres") : null
+        ]);
     }
 
     // PROTOTYPE: ?listing=published shows 203 with a published listing, without going through listing.html. A sale's
@@ -4307,17 +4341,19 @@
                 if (canList(id)) fillListingLine(listingLine, id, listing, false);
                 // Published: its activity (views, interested clients, visits)
                 var stats = $("[data-listing-stats]", item);
-                stats.hidden = !canList(id) || !listing || listing.status !== "PUBLISHED";
-                $("[data-listing-stats-text]", stats).textContent = statsSummary(id);
+                var statsText = statsSummary(id);
+                stats.hidden = !canList(id) || !listing || listing.status !== "PUBLISHED" || !statsText;
+                $("[data-listing-stats-text]", stats).textContent = statsText;
             }
             // A signed search: its pool, the client's interest and its visits, linking to Suivi des correspondances.
             // A search parked under offer keeps no activity line (MatchRules.matched is APPROVED only, #550).
             var searchStatsBox = $("[data-search-stats]", item);
             if (searchStatsBox) {
                 var search = hasMatches(id) && state.status !== "UNDER_OFFER";
-                searchStatsBox.hidden = !search;
-                if (search) {
-                    var summary = searchStatsOf(id);
+                var summary = search ? searchStatsOf(id) : null;
+                // #645: nothing to count, no line.
+                searchStatsBox.hidden = !search || !summary.label;
+                if (search && summary.label) {
                     $("[data-search-stats-link]", searchStatsBox).textContent = summary.label;
                     $("[data-search-stats-link]", searchStatsBox).href =
                         "mandate.html?id=" + encodeURIComponent(id) + "#matches-title";
@@ -4631,7 +4667,7 @@
             // Approved only, as production (MatchRules.matched): ?offers=under-offer parks the sample under offer
             // on the local state copy, which hasMatches (the saved state) cannot see.
             var underOffer = new URLSearchParams(window.location.search).get("offers") === "under-offer";
-            line.hidden = underOffer || !hasMatches(id) || stats.properties === 0;
+            line.hidden = underOffer || !hasMatches(id) || !stats.label;
             $("[data-mandate-search-stats-text]", line).textContent = stats.label;
         }
 
@@ -5172,10 +5208,9 @@
             // #632: the listing's activity line sits directly under the steps; it follows its published listing,
             // Sous offre included, and renders nothing without one.
             var statsLine = $("[data-listing-stats]");
-            statsLine.hidden = !published;
-            if (published) {
-                $("[data-listing-stats-text]", statsLine).textContent = statsSummary(id, true);
-            }
+            var statsText = published ? statsSummary(id, true) : "";
+            statsLine.hidden = !statsText;
+            $("[data-listing-stats-text]", statsLine).textContent = statsText;
             if (!show) {
                 // Closed or cancelled: its Propositions go with the listing
                 $("[data-listing-proposals]").hidden = true;
@@ -9062,8 +9097,9 @@
             }
             // Published: its activity (views, interested clients, visits). Never another agent's.
             var stats = $("[data-listing-stats]");
-            stats.hidden = readOnly || listing.status !== "PUBLISHED";
-            $("[data-listing-stats-text]", stats).textContent = statsSummary(listing.mandateId);
+            var statsText = readOnly || listing.status !== "PUBLISHED" ? "" : statsSummary(listing.mandateId);
+            stats.hidden = !statsText;
+            $("[data-listing-stats-text]", stats).textContent = statsText;
 
             var done = sectionsOf(listing).filter(function (s) {
                 return !s.optional && sectionDone(listing, s.key);
