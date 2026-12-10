@@ -39,11 +39,10 @@ import java.time.Clock
  *
  * The token handling mirrors [com.wutsi.ndopify.web.ui.match.MatchController]: with a `token`, it is kept in the
  * access-token cookie and the visitor is redirected to the same address without it (302; any other parameter is kept),
- * so the token never stays in the address bar, the history, a shared link or the `Referer`. A token of the wrong shape
- * is not kept (setting it as a cookie could even fail). A `token` arriving while the visitor is already signed in is
- * never kept either: it is dropped, the address cleaned (302) and the page rendered with the existing session, since a
- * forwarded e-mail must not take over a signed-in customer (the web app reads claims without verifying them, so it
- * never compares identities). The token is never logged.
+ * so the token never stays in the address bar, the history, a shared link or the `Referer`. It replaces the cookie even
+ * when the visitor is already signed in (the newest link wins; the accepted login-CSRF risk is documented there). A
+ * token of the wrong shape is never kept (setting it as a cookie could even fail) and leaves the existing cookie
+ * untouched. The token is never logged.
  *
  * Signed in, the visit is read on ndopify-server, which checks the token and the visit (the claims are not trusted
  * here); the page and the cancellation handle its errors the same way:
@@ -91,15 +90,13 @@ class VisitController(
         model: Model,
     ): Any {
         if (!token.isNullOrBlank()) {
-            if (signedIn()) {
-                // A link never replaces a live session: the token is dropped, the address cleaned, the page re-rendered
-                // as is (the web app reads claims without verifying them, so it can't compare identities).
-                return redirect(PortalLink.withoutToken(request))
-            }
             if (!PortalLink.isToken(token)) {
-                // Not a token: setting it as a cookie value could even fail (`;`, space, `"`, `,`)
+                // Not a token: setting it as a cookie value could even fail (`;`, space, `"`, `,`); the existing cookie
+                // stays
                 return link(REASON_EXPIRED, model)
             }
+            // The newest link wins, even over a live session: a stale cookie from an earlier link was sending the
+            // customer to `not-yours` (login CSRF accepted: the link is the customer's credential).
             accessTokenService.set(token)
             return redirect(PortalLink.withoutToken(request))
         }
@@ -182,7 +179,7 @@ class VisitController(
         }
     }
 
-    /** True when the security context already holds a sign-in: a live session the link must never replace. */
+    /** True when the security context already holds a sign-in. */
     private fun signedIn(): Boolean = SecurityContextHolder.getContext().authentication is JwtAuthentication
 
     /** The listing when the customer can still see it, null when not readable (403/404) or not PUBLISHED. */

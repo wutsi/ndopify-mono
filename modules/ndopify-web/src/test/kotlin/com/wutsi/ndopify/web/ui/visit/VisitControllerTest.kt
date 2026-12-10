@@ -105,14 +105,28 @@ class VisitControllerTest {
     }
 
     @Test
-    fun `a link never replaces a live session`() {
+    fun `a link's token replaces a live session's cookie`() {
         MatchFixtures.signIn()
 
         val result = request("/visits/9?token=aaa.bbb.ccc&cancel=done")
 
+        verify(accessTokenService).set("aaa.bbb.ccc")
         assertEquals(302, result.response.status)
         assertEquals("/visits/9?cancel=done", result.response.getHeader(HttpHeaders.LOCATION))
+    }
+
+    @Test
+    fun `a malformed token keeps a live session's cookie`() {
+        MatchFixtures.signIn()
+
+        listOf("abc", "a.b", "a.b.c.d", "a.b;c.d", "a.b c.d").forEach { token ->
+            val result = perform(get("/visits/9").param("token", token))
+
+            assertEquals(VisitController.VIEW_LINK, result.modelAndView?.viewName, token)
+            assertEquals(VisitController.REASON_EXPIRED, result.modelAndView?.model?.get("reason"), token)
+        }
         verify(accessTokenService, never()).set(any())
+        verify(accessTokenService, never()).remove()
     }
 
     @Test
