@@ -159,6 +159,31 @@ panels there keep only their own dates. One block per signer, repeated from the 
   which may carry an inline link button. A card is for phones first: what doesn't fit those lines (description,
   remarks, the full address) is on the item's page, not wrapped onto the card.
 
+## Activity line
+
+One line that counts what a mandate has produced: a signed search's activity (*6 biens · 3 intéressés · 3 visites*)
+or a published listing's (*128 vues · 2 personnes intéressées · 3 visites*). Established pattern (Partner Central
+`.activity-stats`, the one class that replaced `.search-stats` and `.listing-stats`).
+
+- **Anatomy:** a `p.activity-stats` holding the bar-chart icon (`aria-hidden`), a visually-hidden prefix (*Activité de
+  la recherche :* / *Activité de l'annonce :*) so a screen reader says what the numbers are, then the counts joined by
+  " · " at the hint size (`step-hint`). No label, no title, no helper text.
+- **The band:** a light-gray fill (`surface-alt`), `space-2` above and below, `space-3` on the sides, no keyline, no
+  radius, the full width of its container (the global `p` measure is lifted). It is the same band on every page: a rule
+  of the component, never a per-page override.
+- **Wrapping:** a long line wraps **between** counts, never inside one (a count's words are joined by no-break
+  spaces); the icon stays with the first line.
+- **Linked variant (`.activity-stats--link`):** a signed search's line on a Mes mandats card, whose text is the link to
+  the mandate's *Suivi des correspondances*. It keeps to **one line**, cut with an ellipsis, and the link is the
+  band's whole height (the touch target).
+- **Zero rule:** a count of 0 is left out (*128 vues · 2 visites*, never *Aucune visite*). A line where every count is
+  0 is **not rendered** (no empty band, no *Aucun bien correspondant*). The rule belongs to the line, not to the
+  wording another screen gives the same figure.
+- **Wording:** *N intéressées* on the mandate page (the band being a line of its own), *N personnes intéressées*
+  elsewhere.
+- **Where:** Mes mandats' cards (search, linked; listing), the mandate page under the steps (search and listing) and
+  the listing page; each keeps its own gate (a search's `APPROVED`, a listing's published state).
+
 ## Navigation
 
 Established implementation pattern (not specified in the source doc):
