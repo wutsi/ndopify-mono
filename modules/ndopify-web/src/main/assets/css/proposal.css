@@ -187,3 +187,10 @@ img.proposal__avatar {
 .answer__visit .icon { margin-top: 0.2em; color: var(--color-text-info); }
 .answer__visit__body { flex: 1; min-width: 0; }
 .answer__visit__slot { margin: 0 0 var(--space-lg); }
+
+/* #653 — the open visit in the top block: its slot, then "Voir ma visite" (never a booking button) */
+.proposal-next__visit { display: flex; flex: 1 1 100%; align-items: flex-start; gap: var(--space-md); margin: 0; }
+.proposal-next__visit .icon { flex: none; margin-top: 0.2em; color: var(--color-text-info); }
+/* #653 — the confirmation popup: the fee or its absence, the CTAs */
+.answer-sheet .visit-request__fee { margin: 0; }
+.answer-sheet__btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); }

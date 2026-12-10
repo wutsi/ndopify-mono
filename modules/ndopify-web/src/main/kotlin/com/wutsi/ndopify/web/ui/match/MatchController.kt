@@ -66,7 +66,8 @@ import java.time.Clock
  *
  * Answers are final, as ndopify-server's (a match leaves PROPOSED once): the page has no "change my mind" control,
  * and a second answer (409 `MATCH_NOT_PROPOSED`, ex: a double submit or another tab) just redirects to the page,
- * which shows the answer already given. A posted answer redirects with `?answer=` for the page's flash.
+ * which shows the answer already given. A posted reject redirects with `?answer=rejected` for the page's flash; a
+ * posted accept with `?answer=accepted#accepted` for the confirmation popup (the flash when a visit is already open).
  */
 @Controller
 class MatchController(
@@ -146,7 +147,7 @@ class MatchController(
     @PostMapping("/match/{id}/accept")
     fun accept(@PathVariable id: Long, model: Model): Any =
         signedIn("POST /match/$id/accept", model) {
-            answered(id, "accepted") { matchClient.accept(id) }
+            answered(id, "accepted", "accepted") { matchClient.accept(id) }
         }
 
     /** A missing (or UNKNOWN) reason is `OTHER`, a blank comment none. */
@@ -201,11 +202,14 @@ class MatchController(
     /** True when the security context already holds a sign-in. */
     private fun signedIn(): Boolean = SecurityContextHolder.getContext().authentication is JwtAuthentication
 
-    /** Posts the answer, then back to the page: with the flash, or without it when it was already answered (409). */
-    private fun answered(id: Long, answer: String, post: () -> Unit): RedirectView =
+    /**
+     * Posts the answer, then back to the page: with the flash (and the [fragment] that opens the popup, without
+     * JavaScript), or without them when it was already answered (409).
+     */
+    private fun answered(id: Long, answer: String, fragment: String? = null, post: () -> Unit): RedirectView =
         try {
             post()
-            redirect("/match/$id?answer=$answer")
+            redirect("/match/$id?answer=$answer" + (fragment?.let { "#$it" } ?: ""))
         } catch (ex: HttpClientErrorException.Conflict) {
             LOGGER.info("Match #$id already answered")
             redirect("/match/$id")

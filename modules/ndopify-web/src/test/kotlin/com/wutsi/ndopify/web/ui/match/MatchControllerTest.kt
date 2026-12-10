@@ -209,7 +209,9 @@ class MatchControllerTest {
 
         val result = request("/match/12?answer=accepted")
 
-        assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", page(result).flash)
+        val page = page(result)
+        assertNull(page.flash)
+        assertNotNull(page.confirmation)
     }
 
     @Test
@@ -357,7 +359,7 @@ class MatchControllerTest {
 
         verify(matchClient).accept(12)
         assertEquals(302, result.response.status)
-        assertEquals("/match/12?answer=accepted", result.response.getHeader(HttpHeaders.LOCATION))
+        assertEquals("/match/12?answer=accepted#accepted", result.response.getHeader(HttpHeaders.LOCATION))
     }
 
     @Test

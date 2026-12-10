@@ -37,11 +37,19 @@ data class MatchPage(
     val visitFee: String?,
     /** The outcome of the answer just posted, null otherwise. */
     val flash: String?,
+    /** The confirmation popup, only right after accepting (it replaces the accepted [flash]); null otherwise. */
+    val confirmation: AcceptedConfirmation? = null,
     /** The visit of an accepted match: the open visit, or the form to request one; null otherwise. */
     val visit: VisitPanel?,
     /** The outcome of the visit request just posted, null otherwise. */
     val visitFlash: String?,
 )
+
+/**
+ * What the popup right after "Ça m'intéresse" says: the [visitFee] ("5K FCFA", null: no fee), and its call to action,
+ * "Planifier une visite" when [canPlanVisit] (the visit form exists), else the agent's WhatsApp.
+ */
+data class AcceptedConfirmation(val visitFee: String?, val canPlanVisit: Boolean)
 
 /** A line of "Pourquoi ce logement ?". */
 data class FitReason(val text: String)

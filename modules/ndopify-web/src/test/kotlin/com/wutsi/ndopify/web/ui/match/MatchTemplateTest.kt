@@ -8,6 +8,7 @@ import com.wutsi.ndopify.listing.dto.ListingType
 import com.wutsi.ndopify.listing.dto.MovingPeriod
 import com.wutsi.ndopify.listing.dto.PropertyType
 import com.wutsi.ndopify.mandate.dto.Mandate
+import com.wutsi.ndopify.mandate.dto.MandateStatus
 import com.wutsi.ndopify.match.dto.Match
 import com.wutsi.ndopify.match.dto.MatchStatus
 import com.wutsi.ndopify.party.dto.Party
@@ -15,6 +16,8 @@ import com.wutsi.ndopify.refdata.dto.Location
 import com.wutsi.ndopify.refdata.dto.Money
 import com.wutsi.ndopify.refdata.dto.PeriodicityType
 import com.wutsi.ndopify.visit.dto.VisitStatus
+import com.wutsi.ndopify.visit.dto.VisitSummary
+import com.wutsi.ndopify.visit.dto.VisitType
 import com.wutsi.ndopify.web.service.TenantFixtures.FORMATTER
 import com.wutsi.ndopify.web.service.TenantFixtures.TENANT
 import com.wutsi.ndopify.web.ui.visit.VisitSlots
@@ -160,7 +163,11 @@ class MatchTemplateTest {
         visitPanel: VisitPanel? = null,
         visitFlash: String? = null,
         visitFee: String? = null,
+        fresh: Boolean = false,
     ): MatchPage {
+        // `fresh`: right after accepting (the confirmation popup, no flash); otherwise an open visit stands in, so the
+        // accepted answer keeps its flash
+        val standIn = if (fresh) null else VisitSummary(id = 99, status = VisitStatus.REQUESTED, type = VisitType.ON_SITE)
         val built = MatchPages.of(
             scores.copy(status = status),
             mandate,
@@ -172,6 +179,7 @@ class MatchTemplateTest {
             FORMATTER,
             LocalDate.of(2026, 10, 31),
             answer,
+            openVisit = standIn,
         )
         val termsNote = "Les visites sont organisées par votre agent. " + (
             visitFee?.let { "Frais de visite : $it par visite, réglés directement à lui." }
@@ -450,6 +458,95 @@ class MatchTemplateTest {
 
         assertEquals("/visits/9", doc.selectFirst("[data-answer=UNAVAILABLE] a[href=/visits/9]")?.attr("href"))
         assertNull(doc.selectFirst("#visit"))
+    }
+
+    @Test
+    fun `open visit - the top block says the slot and links the visit, no booking button`() {
+        val open = { status: VisitStatus ->
+            render(
+                page(
+                    MatchStatus.ACCEPTED,
+                    visitPanel = VisitPanel(OpenVisit(9, "Sur place", "Sur place · samedi 7 novembre 2026 à 10:30", status), null),
+                ),
+            )
+        }
+
+        val requested = open(VisitStatus.REQUESTED)
+        val next = requested.selectFirst(".proposal-next")!!
+        assertEquals(
+            "Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30 — l'agent vous confirme la date.",
+            next.selectFirst(".proposal-next__visit")?.text(),
+        )
+        assertEquals("Sur place · samedi 7 novembre 2026 à 10:30", next.selectFirst(".proposal-next__visit strong")?.text())
+        assertTrue(next.selectFirst(".proposal-next__visit")!!.html().contains("Visite demandée&nbsp;: <strong>"))
+        assertEquals("/visits/9", next.selectFirst("a")?.attr("href"))
+        assertEquals("Voir ma visite", next.selectFirst("a")?.text())
+        assertFalse(requested.text().contains("Demander une visite"))
+
+        assertEquals(
+            "Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.",
+            open(VisitStatus.CONFIRMED).selectFirst(".proposal-next__visit")?.text(),
+        )
+        assertEquals(
+            "Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.",
+            open(VisitStatus.CHECKED_IN).selectFirst(".proposal-next__visit")?.text(),
+        )
+    }
+
+    @Test
+    fun `accepted with the form - the booking button, no confirmation popup`() {
+        val doc = render(page(MatchStatus.ACCEPTED, visitPanel = VisitPanel(null, VisitForm(VisitSlots.days(LocalDate.of(2026, 10, 31), FORMATTER), VisitSlots.times(), null, false))))
+
+        assertTrue(doc.text().contains("Demander une visite"))
+        assertNull(doc.selectFirst("#accepted"))
+        assertNull(doc.selectFirst(".proposal-next__visit"))
+    }
+
+    @Test
+    fun `confirmation popup - mandate approved plans a visit`() {
+        val doc = render(page(MatchStatus.ACCEPTED, answer = "accepted", fresh = true, mandate = mandate.copy(status = MandateStatus.APPROVED, visitFee = Money(5000, "XAF"))))
+
+        val popup = doc.selectFirst("#accepted")!!
+        assertEquals("C'est noté, Serge est prévenu", popup.selectFirst("#accepted-title")?.text())
+        assertEquals("5K FCFA", popup.selectFirst(".visit-request__fee strong")?.text())
+        val plan = popup.selectFirst("a[data-modal-open]")!!
+        assertEquals("#visit", plan.attr("href"))
+        assertEquals("Planifier une visite", plan.text())
+        assertNull(popup.selectFirst("a[href^=https://wa.me]"))
+        assertEquals("Fermer", popup.select("a[data-modal-close]").last()?.text())
+        assertNull(doc.selectFirst(".proposal-flash"))
+    }
+
+    @Test
+    fun `confirmation popup - no fee`() {
+        val doc = render(page(MatchStatus.ACCEPTED, answer = "accepted", fresh = true, mandate = mandate.copy(status = MandateStatus.APPROVED)))
+
+        assertTrue(doc.selectFirst("#accepted")!!.text().contains("Aucun frais de visite."))
+    }
+
+    @Test
+    fun `confirmation popup - mandate not approved contacts the agent on WhatsApp`() {
+        val doc = render(page(MatchStatus.ACCEPTED, answer = "accepted", fresh = true))
+
+        val popup = doc.selectFirst("#accepted")!!
+        val whatsapp = popup.selectFirst("a[href=https://wa.me/237677000111]")!!
+        assertEquals("Contacter Serge sur WhatsApp", whatsapp.text())
+        assertEquals("Serge sur WhatsApp", whatsapp.selectFirst(".visually-hidden")?.text())
+        assertFalse(popup.text().contains("Planifier"))
+    }
+
+    @Test
+    fun `confirmation popup - no WhatsApp number only closes`() {
+        val doc = render(page(MatchStatus.ACCEPTED, answer = "accepted", fresh = true, agent = agent.copy(whatsappNumber = null)))
+
+        val popup = doc.selectFirst("#accepted")!!
+        assertEquals(listOf("Fermer"), popup.select(".answer-sheet a.btn").map { it.text() })
+    }
+
+    @Test
+    fun `no confirmation popup on a pending or later visit`() {
+        assertNull(render(page(MatchStatus.PROPOSED)).selectFirst("#accepted"))
+        assertNull(render(page(MatchStatus.ACCEPTED, answer = null, fresh = true)).selectFirst("#accepted"))
     }
 
     @Test

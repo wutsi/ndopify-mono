@@ -20,6 +20,18 @@ class BundledAssetsTest {
     }
 
     @Test
+    fun cssBundleHasTheVisitConfirmationRules() {
+        val css = resource("public/assets/dist/app.min.css").replace(" ", "")
+        assertTrue(css.contains(".proposal-next__visit{display:flex;flex:11100%;align-items:flex-start;gap:var(--space-md);margin:0}"))
+        assertTrue(css.contains(".proposal-next__visit.icon{flex:none;margin-top:0.2em;color:var(--color-text-info)}") || css.contains(".proposal-next__visit.icon{flex:none;margin-top:.2em;color:var(--color-text-info)}"))
+        assertTrue(css.contains(".answer-sheet.visit-request__fee{margin:0}"))
+        val button = ".answer-sheet__btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-sm)}"
+        assertTrue(css.contains(button))
+        // the later rule must not drop `width: 100%`
+        assertTrue(css.indexOf(".answer-sheet__btn{width:100%}") < css.indexOf(button))
+    }
+
+    @Test
     fun jsBundleHasTheScriptsInOrder() {
         val js = resource("public/assets/dist/app.min.js")
         assertTrue(js.length > 10_000, "js bundle is ${js.length} bytes")
