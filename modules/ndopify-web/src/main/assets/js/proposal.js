@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var FIRST = { answer: '.answer-sheet button', reject: '[name="reason"]', visit: '[name="type"]' };
+  var FIRST = { answer: '.answer-sheet button', accepted: '.answer-sheet__btn', reject: '[name="reason"]', visit: '[name="type"]' };
 
   function focusFirst(id) {
     var dialog = document.getElementById(id);

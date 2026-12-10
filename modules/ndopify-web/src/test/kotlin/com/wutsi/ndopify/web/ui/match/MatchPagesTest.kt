@@ -132,6 +132,10 @@ class MatchPagesTest {
         title = "Immeuble 12 unités à Bonapriso",
     )
 
+    private val open = VisitSummary(id = 9, status = VisitStatus.REQUESTED, type = VisitType.ON_SITE)
+    private val accepted = match.copy(status = MatchStatus.ACCEPTED)
+    private val approved = mandate.copy(status = MandateStatus.APPROVED, visitFee = Money(5000, "XAF"))
+
     private fun date(iso: String) = Date.from(Instant.parse(iso))
 
     private fun page(
@@ -261,10 +265,49 @@ class MatchPagesTest {
 
     @Test
     fun accepted() {
-        val page = page(match = match.copy(status = MatchStatus.ACCEPTED), answer = "accepted")
+        val page = page(match = match.copy(status = MatchStatus.ACCEPTED), answer = "accepted", openVisit = open)
 
         assertEquals(AnswerState.ACCEPTED, page.state)
         assertEquals("C'est noté : ce logement vous intéresse, votre agent est prévenu.", page.flash)
+        assertNull(page.confirmation)
+    }
+
+    @Test
+    fun `confirmation - approved mandate plans a visit`() {
+        val page = page(match = accepted, mandate = approved, answer = "accepted")
+
+        assertEquals(AcceptedConfirmation(visitFee = "5K\u00A0FCFA", canPlanVisit = true), page.confirmation)
+        assertNull(page.flash)
+    }
+
+    @Test
+    fun `confirmation - mandate not approved contacts the agent`() {
+        val page = page(match = accepted, mandate = approved.copy(status = MandateStatus.PENDING_APPROVAL), answer = "accepted")
+
+        assertEquals(false, page.confirmation?.canPlanVisit)
+        assertEquals("https://wa.me/237677000111", page.agentWhatsappUrl)
+        assertNull(page.flash)
+    }
+
+    @Test
+    fun `confirmation - no fee`() {
+        val page = page(match = accepted, mandate = approved.copy(visitFee = Money(0, "XAF")), answer = "accepted")
+
+        assertNull(page.confirmation?.visitFee)
+        assertNotNull(page.confirmation)
+    }
+
+    @Test
+    fun `no confirmation without a fresh accept on a state without an open visit`() {
+        assertNull(page(match = accepted, mandate = approved, answer = "accepted", openVisit = open).confirmation)
+        assertNull(page(match = accepted, mandate = approved, answer = "accepted", listing = null).confirmation)
+        assertNull(page(match = accepted, mandate = approved, answer = "rejected").confirmation)
+        assertNull(page(match = accepted, mandate = approved).confirmation)
+        assertNull(page(mandate = approved, answer = "accepted").confirmation)
+        assertEquals(
+            "C'est noté : ce logement vous intéresse, votre agent est prévenu.",
+            page(match = accepted, mandate = approved, answer = "accepted", openVisit = open).flash,
+        )
     }
 
     @Test
@@ -368,7 +411,7 @@ class MatchPagesTest {
 
     @Test
     fun `agent without name nor WhatsApp`() {
-        val page = page(agent = Agent(), answer = "accepted", match = match.copy(status = MatchStatus.ACCEPTED))
+        val page = page(agent = Agent(), answer = "accepted", match = match.copy(status = MatchStatus.ACCEPTED), openVisit = open)
 
         assertEquals("Votre agent vous propose ce logement", page.title)
         assertEquals("votre agent", page.agentFirstName)
@@ -466,7 +509,7 @@ class MatchPagesTest {
     fun `a sale search's answers speak of a bien`() {
         assertEquals(
             "C'est noté : ce bien vous intéresse, votre agent est prévenu.",
-            page(match = match.copy(status = MatchStatus.ACCEPTED), mandate = saleMandate, listing = saleListing, answer = "accepted").flash,
+            page(match = match.copy(status = MatchStatus.ACCEPTED), mandate = saleMandate, listing = saleListing, answer = "accepted", openVisit = open).flash,
         )
         assertEquals(
             "C'est noté : vous avez écarté ce bien, votre agent est prévenu.",

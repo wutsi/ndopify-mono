@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The open visit's slot line, shared by the top block (`top`: REQUESTED adds "— l'agent vous confirme la date"), the
+       price card and the unavailable block. CHECKED_IN reads "Visite en cours". */-->
+<th:block th:fragment="label(open, top)" th:switch="${open.status.name()}">
+    <span th:case="'REQUESTED'" th:text="${top} ? |Visite demandée : ${open.slot} — l'agent vous confirme la date| : |Visite demandée : ${open.slot}.|">Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+    <span th:case="'CONFIRMED'" th:text="${top} ? |Visite confirmée : ${open.slot}| : |Visite confirmée : ${open.slot}.|">Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+    <span th:case="*" th:text="${top} ? |Visite en cours : ${open.slot}| : |Visite en cours : ${open.slot}.|">Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.</span>
+</th:block>
+</body>
+</html>

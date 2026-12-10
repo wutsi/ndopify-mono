@@ -20,8 +20,9 @@
     - PENDING: "Ça m'intéresse" (POST accept) or "Pas pour moi" (the #reject popup: a reason, an optional comment;
       POST reject); below 1024px the bar's "Répondre" opens the #answer popup with both.
     - ACCEPTED: the answer, final (no "change my mind" control, unlike the prototype), and the page says the agent was
-      told of it; plus the visit block: the #visit popup ("Demander une visite": type, day, time, optional note) when the
-      mandate is approved and no visit is open, or the open visit with a "Voir ma visite" link, or the "interested, no
+      told of it (right after accepting, the #accepted confirmation popup replaces the flash: the visit fee, then
+      "Planifier une visite" or the agent's WhatsApp); plus the visit block: the #visit popup ("Demander une visite": type, day, time, optional note) when the
+      mandate is approved and no visit is open, or the open visit (its slot and a "Voir ma visite" link in the top block, no booking button anywhere), or the "interested, no
       visit yet" block (the mandate isn't approved: contact the agent) when neither.
     - REJECTED: the answer, no form: answers are final (no "change my mind" control, unlike the prototype).
     - EXPIRED: not answered in time: no form, a link to the agent (who may propose it again).
@@ -72,9 +73,13 @@
                 </div>
             </details>
 
-            <!--/* The next step once the customer is interested: request a visit, or open the one already asked for. */-->
+            <!--/* The next step once the customer is interested: request a visit, or the open visit's slot and page. */-->
             <div class="proposal-next" data-next-step
                  th:if="${page.state.name() == 'ACCEPTED' and (page.visit?.form != null or page.visit?.open != null or page.agentWhatsappUrl != null)}">
+                <p class="proposal-next__visit" th:if="${page.visit?.open}" th:with="open=${page.visit.open}">
+                    <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
+                    <th:block th:replace="~{fragments/open-visit :: label(${open}, true)}"></th:block>
+                </p>
                 <a class="btn btn-primary" data-modal-open href="#visit" th:if="${page.visit?.form != null}">
                     <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>Demander une visite
                 </a>
@@ -114,11 +119,7 @@
                 <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
                 <div class="answer__visit__body">
                     <p class="answer__visit__slot">
-                        <th:block th:switch="${open.status.name()}">
-                            <span th:case="'REQUESTED'" th:text="|Visite demandée : ${open.slot}.|">Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-                            <span th:case="'CONFIRMED'" th:text="|Visite confirmée : ${open.slot}.|">Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-                            <span th:case="*" th:text="|Visite en cours : ${open.slot}.|">Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-                        </th:block>
+                        <th:block th:replace="~{fragments/open-visit :: label(${open}, false)}"></th:block>
                     </p>
                     <a class="btn btn-primary price-card__cta" th:href="@{/visits/{id}(id=${open.id})}">Voir ma visite</a>
                     <p class="price-card__hint">
@@ -202,11 +203,7 @@
                             <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>
                             <div class="answer__visit__body">
                                 <p class="answer__visit__slot">
-                                    <th:block th:switch="${open.status.name()}">
-                                        <span th:case="'REQUESTED'" th:text="|Visite demandée : ${open.slot}.|">Visite demandée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-                                        <span th:case="'CONFIRMED'" th:text="|Visite confirmée : ${open.slot}.|">Visite confirmée : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-                                        <span th:case="*" th:text="|Visite en cours : ${open.slot}.|">Visite en cours : Sur place · samedi 7 novembre 2026 à 10:30.</span>
-                                    </th:block>
+                                    <th:block th:replace="~{fragments/open-visit :: label(${open}, false)}"></th:block>
                                 </p>
                                 <a class="btn btn-primary price-card__cta" th:href="@{/visits/{id}(id=${open.id})}">Voir ma visite</a>
                                 <p class="price-card__hint">
@@ -270,6 +267,47 @@
         <p class="cta-bar__note" data-bar-answer="EXPIRED" th:if="${page.state.name() == 'EXPIRED'}">Proposition expirée</p>
     </div>
 </main>
+
+<!--/*
+  The confirmation popup, right after "Ça m'intéresse" (the redirect's ?answer=accepted#accepted; it replaces the
+  flash): the agent is told, and the visit fee or its absence. The visit form exists: "Planifier une visite" opens
+  #visit in its place; otherwise "Contacter <agent> sur WhatsApp" (without a number the popup only closes). Without
+  JavaScript it opens with :target (#accepted).
+*/-->
+<div aria-labelledby="accepted-title" class="modal" id="accepted" th:if="${page.confirmation}"
+     th:with="confirmation=${page.confirmation}">
+    <a aria-hidden="true" class="modal__backdrop" data-modal-close href="#main" tabindex="-1"></a>
+    <div class="modal__panel">
+        <header class="modal__header">
+            <div>
+                <h2 class="modal__title" id="accepted-title" th:text="|C'est noté, ${page.agentFirstName} est prévenu|">C'est noté, Serge est prévenu</h2>
+                <p class="modal__subtitle"><th:block th:text="${page.listing.title}">Appartement 3 chambres à Bonapriso</th:block><span
+                        class="modal__price">&nbsp;· <strong th:text="${page.listing.price}">240K FCFA / mois</strong></span></p>
+            </div>
+            <a class="modal__close" data-modal-close href="#main">
+                <svg aria-hidden="true" class="icon"><use href="#i-close"/></svg>
+                <span class="visually-hidden">Fermer</span>
+            </a>
+        </header>
+        <div class="modal__body answer-sheet">
+            <p class="visit-request__fee" th:if="${confirmation.visitFee}">
+                <svg aria-hidden="true" class="icon"><use href="#i-info"/></svg>
+                <span>Frais de visite&nbsp;: <strong th:text="${confirmation.visitFee}">5K FCFA</strong>, à régler directement à <span th:text="${page.agentFirstName}">Serge</span> lors de la visite.</span>
+            </p>
+            <p class="visit-request__fee" th:unless="${confirmation.visitFee}">
+                <svg aria-hidden="true" class="icon"><use href="#i-info"/></svg>
+                <span>Aucun frais de visite.</span>
+            </p>
+            <a class="btn btn-primary answer-sheet__btn" data-modal-open href="#visit" th:if="${confirmation.canPlanVisit}">
+                <svg aria-hidden="true" class="icon"><use href="#i-calendar"/></svg>Planifier une visite
+            </a>
+            <a class="btn btn-primary answer-sheet__btn" rel="noopener" target="_blank" th:href="${page.agentWhatsappUrl}"
+               th:if="${not confirmation.canPlanVisit and page.agentWhatsappUrl != null}">Contacter<span class="visually-hidden"
+                    th:text="| ${page.agentFirstName} sur WhatsApp|"> Serge sur WhatsApp</span></a>
+            <a class="btn btn-secondary answer-sheet__btn" data-modal-close href="#main">Fermer</a>
+        </div>
+    </div>
+</div>
 
 <th:block th:if="${page.state.name() == 'PENDING'}">
 <!--/*

@@ -35,7 +35,9 @@ import java.time.LocalDate
  * amenities, matched or missing. A rental's lease term (#446) is listed, after the availability, only when the
  * listing's own term ([Listing.leaseTerm], not its mandate's) is the one searched: it never says something false.
  * The flash (`answer`: `accepted` / `rejected`, set by the answer's redirect) is only shown when the match is in that
- * state, so a hand-typed `?answer=` says nothing false. The page says the agent is told of the answer: ndopify-server
+ * state, so a hand-typed `?answer=` says nothing false. Right after accepting (`?answer=accepted`, no open visit) the
+ * [AcceptedConfirmation] popup replaces the accepted flash; a hand-typed `?answer=accepted` on a later visit shows it
+ * again, as the flash did: known and harmless. The page says the agent is told of the answer: ndopify-server
  * notifies it when the match is answered (Telegram, else e-mail).
  *
  * The visit block appears once the match is ACCEPTED: the open visit when one exists, otherwise the request form when
@@ -118,6 +120,12 @@ object MatchPages {
             else -> null
         }
 
+        val confirmation = if (answer == "accepted" && state == AnswerState.ACCEPTED && open == null) {
+            AcceptedConfirmation(visitFee, canPlanVisit = panel?.form != null)
+        } else {
+            null
+        }
+
         return MatchPage(
             id = match.id,
             state = state,
@@ -141,12 +149,14 @@ object MatchPages {
             listing = listingPage,
             visitFee = visitFee,
             flash = when {
+                confirmation != null -> null
                 answer == "accepted" && state == AnswerState.ACCEPTED ->
                     "C'est noté : " + (if (sale) "ce bien" else "ce logement") + " vous intéresse, votre agent est prévenu."
                 answer == "rejected" && state == AnswerState.REJECTED ->
                     "C'est noté : vous avez écarté " + (if (sale) "ce bien" else "ce logement") + ", votre agent est prévenu."
                 else -> null
             },
+            confirmation = confirmation,
             visit = panel,
             visitFlash = visitFlash(visit, panel),
         )

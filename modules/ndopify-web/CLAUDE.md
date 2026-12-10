@@ -70,9 +70,11 @@ Package `com.wutsi.ndopify.web`:
   building sale words its unités and étages instead and summarizes the search. One answer block per `AnswerState`:
   PENDING → accept / reject; ACCEPTED / REJECTED → the answer, no form (answers are final); EXPIRED → the listing,
   "Cette proposition a expiré", no form, the agent's contact;
-  UNAVAILABLE → no listing, no form, the agent's WhatsApp. An answer redirects to `/match/{id}?answer=accepted|rejected`
-  (the flash, shown only in that state); a second answer (409 `MATCH_NOT_PROPOSED`) to `/match/{id}`. Once ACCEPTED,
-  the open visit (REQUESTED / CONFIRMED / CHECKED_IN) with its slot and "Voir ma visite" (`/visits/{id}`); without
+  UNAVAILABLE → no listing, no form, the agent's WhatsApp. An accept redirects to `/match/{id}?answer=accepted#accepted`: the confirmation popup (the visit fee, then
+  "Planifier une visite" when the visit form exists, else the agent's WhatsApp) replaces the flash, only right after
+  accepting; a reject to `?answer=rejected` (the flash, shown only in that state); a second answer (409
+  `MATCH_NOT_PROPOSED`) to `/match/{id}`. Once ACCEPTED, the open visit (REQUESTED / CONFIRMED / CHECKED_IN) shows
+  its slot and "Voir ma visite" (`/visits/{id}`) in the top block, with no booking button anywhere; without
   one and with the mandate APPROVED, "Demander une visite": ON_SITE or VIDEO, one of `VisitSlots`'s next 7 days and
   times, an optional note, and a contact line from `NdCustomerClient` (video only with a WhatsApp number) →
   `POST /match/{id}/visit`, then `?visit=requested|invalid-slot|conflict`. An ACCEPTED match whose listing went away
