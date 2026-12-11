@@ -50,8 +50,9 @@ Their output is governed by the prototype process (`UX-1`–`UX-5`) in
 ### Skills in this repository
 
 `prd`, `story` and `ship-sprint` ship here and need no install; see [`../skills/README.md`](../skills/README.md).
-`product-manager` also loads `prd`, and through it `grill-with-docs` (`grilling` and `domain-modeling`), installed in
-the agent environment like the Superpowers skills.
+`product-manager` also loads `prd`, and through it `grill-with-docs` (`grilling` and `domain-modeling`) from
+[mattpocock/skills](https://github.com/mattpocock/skills), installed in the agent environment like the Superpowers
+skills.
 
 ## What a run also needs
 
