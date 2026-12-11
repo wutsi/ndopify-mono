@@ -34,9 +34,7 @@ mvn verify
 Tests are plain unit tests (no Spring context, no MySQL): `MockRestServiceServer` for the clients and interceptors,
 `MockHttpServletRequest` for `TenantContext`, and `TenantFixtures.TENANT` for `TenantFormatter`.
 
-## Versioning & Publishing
+## Versioning
 
-Released like `ndopify-dto` (see [ndopify-dto](../ndopify-dto/README.md#versioning--publishing)): the web apps fetch
-a released version from GitHub Packages, never a `-SNAPSHOT`. A push to `main` under this module runs
-`ndopify-web-core-main.yml`, which builds, generates the coverage badge and releases it with `maven-release-plugin`
-(tag `ndopify-web-core-<version>`). Bump `ndopify-web-core.version` in the root `pom.xml` to pick up the new release.
+Not released or published, like [ndopify-dto](../ndopify-dto/README.md#versioning): the web apps build it from
+source, so a change here ships in the same pull request as the code that uses it.

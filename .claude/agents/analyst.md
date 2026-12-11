@@ -106,12 +106,11 @@ The enriched story body is the design artifact. Do not write or commit anything 
 brainstorming skill's design-doc gate is satisfied by the story the user confirms. Preserve the reporter's original
 text and the comments, and add:
 
-- context: why, who, which packages/modules/pages/endpoints;
+- context: why, who, which components (the profile's `components[].name`), pages and endpoints;
 - acceptance criteria, testable (Given/When/Then, observable behavior, no implementation detail);
 - dependencies, risks, assumptions, out of scope — *dependencies* names every story-level prerequisite (the stories
   whose merged work the plan builds on), and §5 turns each open one into a `blockedBy` link;
-- `UI: yes|no` — whether it changes user-facing UI; when a PRD exists, its `UI:` decides;
-- `Shared code: none|<packages>` — whether it changes shared libraries/packages that need their own release.
+- `UI: yes|no` — whether it changes user-facing UI; when a PRD exists, its `UI:` decides.
 
 Update the description (and the title, when a shorter, clearer one fits) with `gh issue edit`. Write the body to
 `/tmp/analyst-<owner>-<repo>-<id>.md` first and pass it with `--body-file`; the temp file is never committed.
@@ -132,7 +131,7 @@ brief must contain:
 
 - the story id, title, and the enriched story body and acceptance criteria;
 - the prototype directory: for a story that cites a PRD (`PRD-NNN`), that PRD's `prototype/` folder under `prd.dir`;
-  otherwise the profile's `prototype.dir` for the affected module. Ask the user when it is not obvious;
+  otherwise the affected component's `components[].prototype`. Ask the user when it is not obvious;
 - the absolute path of the grooming worktree, where the designer creates and edits the prototype — never in the primary
   checkout;
 - which pages/modules are affected and which existing prototype pages and design tokens to follow;
@@ -171,17 +170,17 @@ the plan at `<prd.dir>/<NNN>-<slug>/<plans.prd_subdir>`; a story with no PRD, or
 `<plans.dir>`. An epic citing several PRDs, and a PRD link that does not resolve to a folder committed on the default
 branch, are a stop and ask — never guess the location.
 
-The plan treats the approved prototype as the baseline: for `UI: yes`, its first implementation step ports the
-approved prototype into the production templates/components and updates the module's `prototype.dir` standing
-prototype from the PRD's `prototype/` when the story has one; it does not design it again. Links in the plan are
-absolute `blob/main/...` URLs for repository files; linked records on the design branch (its spec, another plan) are
-relative. Never a relative link to a repository file: the `design.branch`'s copies are frozen. Every step is small
-enough for one coding agent, names the package/module it touches, and carries its tests. Its **Global Constraints** cite the
-rule IDs this change commits to, chosen from whichever reference rule sets it touches — the subset a plan can decide
-(SOC-1, SOC-4, DRY-1, DRY-4, KISS-1, TDD-2, YAGNI-1, DOC-3, BIND-1, TEN-2, API-3, DATA-3, WEB-1, A11Y-4, OPS-1,
-PRIV-2 …), never the rule text — and its **Review Focus** names where a violation
-would hide in this change. A plan that would require breaking a MUST is a plan defect: change the plan, never the
-rule. Stop once the plan is written: do not offer to execute it.
+The plan treats the approved prototype as the baseline: for `UI: yes`, its first implementation step ports the approved
+prototype into the production templates/components and updates the component's standing prototype
+(`components[].prototype`) from the PRD's `prototype/` when the story has one; it does not design it again. Links in the
+plan are absolute `blob/main/...` URLs for repository files; linked records on the design branch (its spec, another
+plan) are relative. Never a relative link to a repository file: the `design.branch`'s copies are frozen. Every step is
+small enough for one coding agent, names the package/module it touches, and carries its tests. Its **Global
+Constraints** cite the rule IDs this change commits to, chosen from whichever reference rule sets it touches — the
+subset a plan can decide (SOC-1, SOC-4, DRY-1, DRY-4, KISS-1, TDD-2, YAGNI-1, DOC-3, BIND-1, TEN-2, API-3, DATA-3,
+WEB-1, A11Y-4, OPS-1, PRIV-2 …), never the rule text — and its **Review Focus** names where a violation would hide in
+this change. A plan that would require breaking a MUST is a plan defect: change the plan, never the rule. Stop once the
+plan is written: do not offer to execute it.
 
 ## 4. Publish
 
@@ -242,8 +241,8 @@ Before moving the story to Ready, record its story-level prerequisites as `block
 
 - Link every open story whose merged work the plan builds on: `gh issue edit <id> --add-blocked-by <blocker>`.
   An open blocker does not keep the story out of Ready.
-- Never link a parent (`Part of #X`), a shared-code release (`Shared code: …`), a module prerequisite, a closed story,
-  or a story the plan only mentions (“blocks nothing”).
+- Never link a parent (`Part of #X`), a module prerequisite, a closed story, or a story the plan only mentions
+  (“blocks nothing”).
 - On a revised plan, the plan is authoritative: remove a link it no longer requires (`--remove-blocked-by`), and report
   every link added or removed.
 
@@ -291,8 +290,8 @@ without the prototype approved and committed.
 - for `UI: yes`, the approved prototype is committed and linked from the story;
 - the plan is on `<design.branch>` at `<plan-dir>/<id>-<title>.md` (verify with
   `git fetch origin <design.branch> && git cat-file -e origin/<design.branch>:<plan-dir>/<id>-<title>.md`);
-- every open story-level prerequisite named by the plan has a `blockedBy` link, and no parent, shared-code or closed
-  story is linked;
+- every open story-level prerequisite named by the plan has a `blockedBy` link, and no parent or closed story is
+  linked;
 - the grooming worktree and both local branches (`<groom-branch>` and `plan-publish-<id>`) are removed (a gate keeps
   them for the resume);
 - the story is in `tracker.statuses.ready` and links the plan (and the prototype when `UI: yes`);

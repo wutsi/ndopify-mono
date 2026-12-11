@@ -9,6 +9,10 @@ on:
             - 'modules/ndopify-esignature/**'
             - '.github/workflows/ndopify-esignature-main.yml'
             - '!modules/ndopify-esignature/*.md'
+            - 'modules/ndopify-dto/**'
+            - '!modules/ndopify-dto/*.md'
+            - 'modules/ndopify-web-core/**'
+            - '!modules/ndopify-web-core/*.md'
 
 permissions:
     contents: write
@@ -30,6 +34,7 @@ jobs:
                     GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
+                    mvn -q -s settings.xml -pl modules/ndopify-dto,modules/ndopify-web-core install -DskipTests
                     cd modules/ndopify-esignature
                     mvn -q -s ../../settings.xml install
 

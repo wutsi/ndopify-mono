@@ -194,11 +194,10 @@ below — or an allowlisted file with a hunk outside its class — is a semantic
 
 - `MEMORY.md` — keep both sides' appended lesson lines, in either order (`CLAUDE.md`, *Memory*). A hunk that removes
   or reorders an existing entry is semantic.
-- `version_file` — only hunks on a `shared_modules[].version_property` line: take the higher released version by SemVer
-  precedence. A `-SNAPSHOT` on either side, or any other hunk, is semantic.
-- `.github/badges/*.svg` — take `origin/<repository.default_branch>`'s copy; CI regenerates them on the default branch.
-- Nothing else. `AGENTS.md`/`CLAUDE.md` prose, source, tests, templates, migrations, workflows and `pom.xml` outside a
-  version property are semantic even when the edit looks small.
+- a path matching the profile's `conflicts.generated` — take `origin/<repository.default_branch>`'s copy; CI
+  regenerates it on the default branch.
+- Nothing else. `AGENTS.md`/`CLAUDE.md` prose, source, tests, templates, migrations, workflows and build files are
+  semantic even when the edit looks small.
 
 **Resolve.** `git add` only the resolved paths, commit with this pass's number (`<n>` is 1 for the first resolution on
 the PR, 2 for the second):

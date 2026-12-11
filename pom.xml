@@ -50,9 +50,6 @@
     </repositories>
 
     <properties>
-        <ndopify-dto.version>0.0.138</ndopify-dto.version>
-        <ndopify-web-core.version>0.0.13</ndopify-web-core.version>
-
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <kotlin.code.style>official</kotlin.code.style>

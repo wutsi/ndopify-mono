@@ -10,27 +10,14 @@
     </parent>
 
     <artifactId>ndopify-web-core</artifactId>
-    <version>0.0.14-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
-
-    <scm>
-        <developerConnection>scm:git:https://github.com/wutsi/ndopify-mono.git</developerConnection>
-        <tag>ndopify-web-core-0.0.10</tag>
-    </scm>
-
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Maven Packages</name>
-            <url>https://maven.pkg.github.com/wutsi/ndopify-mono</url>
-        </repository>
-    </distributionManagement>
 
     <dependencies>
         <dependency>
             <groupId>com.wutsi.ndopify</groupId>
             <artifactId>ndopify-dto</artifactId>
-            <version>${ndopify-dto.version}</version>
+            <version>${project.version}</version>
             <scope>provided</scope>
         </dependency>
 

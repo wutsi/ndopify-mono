@@ -105,10 +105,10 @@ The reader has no memory of your reasoning, and the reader may be an agent worki
   rules (error codes in the order they are checked, why something is deliberately not validated). No comment that
   restates the code.
 - **DOC-3 (MUST).** Documentation updates ship in the same PR as the behaviour change. A stale doc is worse than no
-  doc: delete it rather than leave it wrong. A feature's behaviour is documented where it lives — the KDoc of its
+  doc: delete it rather than leave it wrong. A feature's behaviour is documented where it lives — the doc comment of its
   class, the names of its tests, its plan — never in the agent instructions files (`AGENTS.md` / `CLAUDE.md`). Those
   change only when a convention or a cross-cutting rule changes, and never narrate an endpoint, a page, a message's
-  wording or a field: a paragraph that describes one feature is a finding, moved to its KDoc or test or dropped.
+  wording or a field: a paragraph that describes one feature is a finding, moved to its doc comment or test or dropped.
 - **DOC-4 (SHOULD).** One language per audience: the product's language for anything a user reads (pages, e-mails,
   contracts), the team's working language for code, comments, logs and docs. Never mix the two inside a file.
 - **DOC-5 (SHOULD).** If a function needs more than two sentences of documentation to be understandable, that is a KISS
@@ -117,7 +117,7 @@ The reader has no memory of your reasoning, and the reader may be an agent worki
   behaviour beats a paragraph describing it.
 - **DOC-7 (MUST).** An agent instructions file stays within its size budget, measured in bytes because that is what a
   session pays for it (the repository's instructions set the budget; a check enforces it). A line survives only if it
-  is a rule an agent could break and no test or KDoc enforces it — a line a gate, a test or the code already settles
+  is a rule an agent could break and no test or doc comment enforces it — a line a gate, a test or the code already settles
   is dropped. A change that would exceed the budget replaces or prunes text in the same PR rather than appending.
 
 ### Anti-patterns
@@ -297,7 +297,7 @@ Copy into the PR body.
 
 - [ ] Each changed unit has one nameable concern (SOC-1)
 - [ ] No new shared code outside its home module (SOC-3)
-- [ ] Behaviour changes are documented in the same PR, in KDoc/tests/plan — not in the agent instructions (DOC-2, DOC-3, DOC-7)
+- [ ] Behaviour changes are documented in the same PR, in doc comments/tests/plan — not in the agent instructions (DOC-2, DOC-3, DOC-7)
 - [ ] Every business rule exists once (DRY-1); no wrong abstraction created (DRY-2)
 - [ ] No abstraction, flag or dependency without a present requirement (KISS-1, YAGNI-1)
 - [ ] A failing test was written first for each new behaviour (TDD-1); a regression test for each fix (TDD-4)

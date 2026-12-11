@@ -19,7 +19,6 @@ PR: <number or URL>|-
 PLAN: <path or URL>|-
 PROTOTYPE: <paths>|-
 STATUS: <board status>|-
-RELEASES: <module@version, …>|-
 APPROVAL: yes|no|-
 NEXT: <one line the orchestrator can act on>
 LESSON: <one line for MEMORY.md, or ->

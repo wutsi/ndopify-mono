@@ -39,13 +39,13 @@
         <dependency>
             <groupId>com.wutsi.ndopify</groupId>
             <artifactId>ndopify-dto</artifactId>
-            <version>${ndopify-dto.version}</version>
+            <version>${project.version}</version>
         </dependency>
 
         <dependency>
             <groupId>com.wutsi.ndopify</groupId>
             <artifactId>ndopify-web-core</artifactId>
-            <version>${ndopify-web-core.version}</version>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.googlecode.libphonenumber</groupId>

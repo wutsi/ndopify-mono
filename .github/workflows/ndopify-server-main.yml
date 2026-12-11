@@ -9,6 +9,8 @@ on:
             - 'modules/ndopify-server/**'
             - '.github/workflows/ndopify-server-main.yml'
             - '!modules/ndopify-server/*.md'
+            - 'modules/ndopify-dto/**'
+            - '!modules/ndopify-dto/*.md'
 
 permissions:
     contents: write
@@ -49,6 +51,7 @@ jobs:
                     GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
+                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
                     cd modules/ndopify-server
                     mvn -Dlogging.level.root=WARN -Dspring.datasource.username=root -Dspring.datasource.password=root -q -s ../../settings.xml install
 

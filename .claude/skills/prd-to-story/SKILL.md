@@ -7,7 +7,7 @@ description: Use when a PRD must become board work — the user asks to break a 
 
 One PRD becomes one epic and its sub-issues: each sub-issue a vertical slice, all filed in
 `tracker.statuses.backlog`. You file; you never groom, plan or implement. Enriching a story — acceptance criteria,
-the `UI:` and `Shared code:` flags, blockers, the plan — is the `analyst`'s job at grooming.
+the `UI:` flag, blockers, the plan — is the `analyst`'s job at grooming.
 
 You dispatch no agent.
 
@@ -110,9 +110,9 @@ tree). Build both URLs from `gh repo view --json nameWithOwner,defaultBranchRef`
 <§5 Out of scope, and anything this split deferred>
 ```
 
-**Story title:** `<scope>: <capability>`, where scope is the profile's `tracker.story_title.prefixes` for the modules
+**Story title:** `<scope>: <capability>`, where scope is the profile's `components[].title_prefix` for the components
 the slice touches, joined with `tracker.story_title.separator`. The prefix is **derived after** the slice is settled,
-from its `Modules:` line — never a seed — and the capability never names a layer. A user-facing slice that renders as
+from its `Components:` line — never a seed — and the capability never names a layer. A user-facing slice that renders as
 a single `server` prefix is a fragment: fold it.
 
 **Story body:**
@@ -127,20 +127,20 @@ a single `server` prefix is a fragment: fold it.
 - **Covers:** PRD-NNN §n, §n
 - **Not in this slice:** <capabilities this slice leaves out, by name>
 - **Depends on:** <the slices it waits for, by name, or none>
-- **Modules:** <modules>
+- **Components:** <components[].name, …>
 - **Order:** n of N
 
 Part of #<epic>
 ```
 
 **Never in a story body:** acceptance criteria or Given/When/Then; a data model, endpoints, file paths or status
-enums; estimates; a test plan; the `UI:` or `Shared code:` flags; a question to the user. Those are the analyst's at
+enums; estimates; a test plan; the `UI:` flag; a question to the user. Those are the analyst's at
 grooming — a body that pre-empts them is groomed twice, by two authors.
 
 **No forward issue numbers.** Name a sibling by its capability ("the buyer's signature"), never by number; the epic's
 checklist carries the numbers.
 
-English; UI copy examples in French.
+English; UI copy examples in `product.ui_language`.
 
 ## 3. Gate
 

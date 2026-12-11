@@ -31,7 +31,7 @@ that the user can review and approve before implementation. You never edit produ
 **Input:** a design brief from the analyst (a story) or the product-manager (a PRD) with the story id and title or the
 PRD path, the enriched story body or the PRD, the affected packages/modules/pages, the prototype directory, and the
 states to cover. The brief's prototype directory wins; a story with a PRD builds in that PRD's
-`prototype/` folder, and when the brief names none use the profile's `prototype.dir` for the affected module. If the
+`prototype/` folder, and when the brief names none use the affected component's `components[].prototype`. If the
 brief is incomplete, no directory is available, or a UI decision blocks you, return `OUTCOME: gate`, `GATE: question`,
 with the questions in `NOTES`, one per line — do not guess.
 
@@ -57,7 +57,7 @@ not vendored in this repository. If one is not available, return `OUTCOME: gate`
    finding, or list it in the design note with the reason it stands (UX-4).
 
 Build or update only what the story needs in the prototype directory the brief names — the PRD's `prototype/` when the
-story has one, the module's `prototype.dir` otherwise:
+story has one, the component's `components[].prototype` otherwise:
 
 - record in the design note the flow, the audience and its emotional risk points, and the states the story implies
   (UX-1, UX-2), then cover them: default, empty, error, loading, denied, and a narrow/mobile viewport;
