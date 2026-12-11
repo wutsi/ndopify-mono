@@ -162,7 +162,7 @@ panels there keep only their own dates. One block per signer, repeated from the 
 ## Activity line
 
 One line that counts what a mandate has produced: a signed search's activity (*6 biens · 3 intéressés · 3 visites*)
-or a published listing's (*128 vues · 2 personnes intéressées · 3 visites*). Established pattern (Partner Central
+or a published listing's (*128 vues · 3 intéressés · 3 visites*). Established pattern (Partner Central
 `.activity-stats`, the one class that replaced `.search-stats` and `.listing-stats`).
 
 - **Anatomy:** a `p.activity-stats` holding the bar-chart icon (`aria-hidden`), a visually-hidden prefix (*Activité de
@@ -179,8 +179,8 @@ or a published listing's (*128 vues · 2 personnes intéressées · 3 visites*).
 - **Zero rule:** a count of 0 is left out (*128 vues · 2 visites*, never *Aucune visite*). A line where every count is
   0 is **not rendered** (no empty band, no *Aucun bien correspondant*). The rule belongs to the line, not to the
   wording another screen gives the same figure.
-- **Wording:** *N intéressées* on the mandate page (the band being a line of its own), *N personnes intéressées*
-  elsewhere.
+- **Wording:** *N intéressé(s)* on every page, the same word the search's line uses: the number and the word are joined
+  by a no-break space, with no *personnes* and no feminine form. The zero rule above is unchanged.
 - **Where:** Mes mandats' cards (search, linked; listing), the mandate page under the steps (search and listing) and
   the listing page; each keeps its own gate (a search's `APPROVED`, a listing's published state).
 
