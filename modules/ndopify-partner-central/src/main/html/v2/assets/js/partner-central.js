@@ -3783,10 +3783,13 @@
     // line with nothing left is "" (the caller hides the line; no "Aucun bien correspondant" any more). A segment
     // keeps its no-break spaces so that a long line wraps between counts, never inside one.
     //
-    // PROTOTYPE (#645): ?activity=all|partial|none|long forces every line's counts, to see each state without
+    // PROTOTYPE (#645): ?activity=all|one|partial|none|long forces every line's counts, to see each state without
     // seeding data (add ?listing=published to Mes mandats and the mandate page for 203's listing line).
     var ACTIVITY_MOCKS = {
         all: { properties: 6, interested: 3, visits: 3, views: 128, offers: 1 },
+        // #659: every count at 1, to read the singular wording ("1 bien · 1 intéressé · 1 visite"), which no sample
+        // carries.
+        one: { properties: 1, interested: 1, visits: 1, views: 1, offers: 1 },
         partial: { properties: 6, interested: 0, visits: 2, views: 128, offers: 0 },
         none: { properties: 0, interested: 0, visits: 0, views: 0, offers: 0 },
         long: { properties: 126, interested: 112, visits: 118, views: 12480, offers: 14 }
@@ -3800,6 +3803,14 @@
         return parts.filter(Boolean).map(function (part) {
             return part.replace(/ /g, "\u00a0");
         }).join(" · ");
+    }
+
+    // #659: one wording for the interested count, wherever an activity line counts interested clients — a search's or
+    // a listing's, on Mes mandats, the mandate page and the listing page: "N intéressé(s)", masculine and concise. The
+    // line's visually-hidden prefix already says what it counts, so the noun "personnes" is redundant; the figure
+    // counts clients, so no feminine form either.
+    function interestedLabel(n) {
+        return plural(n, "intéressé", "intéressés");
     }
 
     function searchStatsOf(mandateId, withOffers) {
@@ -3824,7 +3835,7 @@
         }
         var parts = [];
         if (properties) parts.push(properties + (properties > 1 ? " biens" : " bien"));
-        if (interested) parts.push(interested + (interested > 1 ? " intéressés" : " intéressé"));
+        if (interested) parts.push(interestedLabel(interested));
         if (visits) parts.push(visits + (visits > 1 ? " visites" : " visite"));
         if (withOffers && offers) parts.push(offers + (offers > 1 ? " offres" : " offre"));
         return {
@@ -4184,10 +4195,10 @@
         203: { views: 128, visits: 3 }
     };
 
-    // A published listing's line: "128 vues · 3 personnes intéressées · 3 visites". The interested are its ACCEPTED
-    // matches (the clients it interested, with or without a visit); the visits are all those of the property.
-    // #643: on the mandate page (withOffers) the interested count reads "2 intéressées", the band being a line of its own;
-    // Mes mandats and the listing page keep "2 personnes intéressées".
+    // A published listing's line: "128 vues · 2 intéressés · 3 visites". The interested are its ACCEPTED matches (the
+    // clients it interested, with or without a visit); the visits are all those of the property.
+    // #659: the count reads "N intéressé(s)" on every page — this one, Mes mandats and the listing page — like the
+    // search's line, through interestedLabel; #643's mandate-page "2 intéressées" and the "personnes" noun are gone.
     function statsSummary(mandateId, withOffers) {
         var activity = LISTING_ACTIVITY[String(mandateId)] || { views: 0, visits: 0 };
         var interested = listingProposalsOf(mandateId).filter(function (m) {
@@ -4209,8 +4220,7 @@
         // #645: a zero count is left out; "" when all are (the caller hides the line).
         return activityLine([
             activity.views ? activity.views.toLocaleString("fr-FR") + (activity.views > 1 ? " vues" : " vue") : null,
-            interested ? (withOffers ? plural(interested, "intéressée", "intéressées")
-                : plural(interested, "personne intéressée", "personnes intéressées")) : null,
+            interested ? interestedLabel(interested) : null,
             activity.visits ? plural(activity.visits, "visite", "visites") : null,
             offers ? plural(offers, "offre", "offres") : null
         ]);
