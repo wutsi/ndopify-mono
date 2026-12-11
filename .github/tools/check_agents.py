@@ -1,13 +1,15 @@
-"""ndopify's own agent-workflow checks, on top of the vendored kit's (`.agents/scripts/check_kit.py`).
+"""ndopify's own agent-workflow checks, on top of the shared bir kit's (`~/.bir/kit/scripts/check_kit.py`).
 
-The kit checks every invariant of the agents, skills and profile; this file adds what only this repository has: the
-board and agents tables of `docs/agentic-workflow.md`, the models in `opencode.jsonc`, and the instruction files'
-byte budgets. Run from the repository root: `python3 .github/tools/check_agents.py`.
+The kit checks its own invariants and this repository's fit — the profile, its rule IDs and minimum kit version, no
+local copy shadowing a kit agent or skill; this file adds what only this repository has: the board and agents tables
+of `docs/agentic-workflow.md`, the models in `opencode.jsonc`, and the instruction files' byte budgets. Run from the
+repository root: `python3 .github/tools/check_agents.py`. The kit is read from `$BIR_HOME` (default `~/.bir`).
 """
 
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import sys
 from pathlib import Path
@@ -16,19 +18,27 @@ DOC_BUDGET = 12_000
 MODULE_BUDGET = 16_000
 SMALL_MODULE_BUDGET = 4_000
 SMALL_MODULES = {"ndopify-web-core", "ndopify-dto"}
-KIT = ".agents/scripts/check_kit.py"
+PROFILE = ".agents/project-profile.yaml"
+KIT = "kit/scripts/check_kit.py"
 
 
-def load_kit(root: Path):
-    spec = importlib.util.spec_from_file_location("check_kit", root / KIT)
+def bir_home() -> Path:
+    return Path(os.environ.get("BIR_HOME", Path.home() / ".bir"))
+
+
+def load_kit(bir: Path):
+    spec = importlib.util.spec_from_file_location("check_kit", bir / KIT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-kit = load_kit(Path(__file__).resolve().parents[2])
-_read = kit._read
-_rel = kit._rel
+def _read(path: Path) -> list[str]:
+    return path.read_text().splitlines() if path.exists() else []
+
+
+def _rel(path: Path, root: Path) -> str:
+    return str(path.relative_to(root))
 
 
 def _config_models(root: Path) -> dict[str, str | None]:
@@ -74,7 +84,7 @@ def _docs_models(root: Path) -> dict[str, tuple[str, int]]:
 
 
 def _profile_statuses(root: Path) -> set[str]:
-    lines = _read(root / kit.PROFILE)
+    lines = _read(root / PROFILE)
     if not lines:
         return set()
 
@@ -133,7 +143,8 @@ def check_board_labels(root: Path) -> list[str]:
     return findings
 
 
-def check_models(root: Path) -> list[str]:
+def check_models(root: Path, bir: Path | None = None) -> list[str]:
+    agents = (bir or bir_home()) / "kit/agents"
     findings = []
     configured = _config_models(root)
     documented = _docs_models(root)
@@ -149,8 +160,8 @@ def check_models(root: Path) -> list[str]:
                 findings.append(
                     f"docs/agentic-workflow.md:{line}: agent {agent!r} model {shown!r} != opencode.jsonc {model!r}"
                 )
-        if not (root / f".agents/agents/{agent}.md").exists():
-            findings.append(f"opencode.jsonc: agent {agent!r} has no .agents/agents/{agent}.md")
+        if not (agents / f"{agent}.md").exists():
+            findings.append(f"opencode.jsonc: agent {agent!r} is not a bir agent (no kit/agents/{agent}.md)")
     for agent in sorted(set(documented) - set(configured)):
         _, line = documented[agent]
         findings.append(f"docs/agentic-workflow.md:{line}: agent {agent!r} has no model in opencode.jsonc")
@@ -179,15 +190,17 @@ def check_doc_sizes(root: Path) -> list[str]:
     return findings
 
 
-def main(root: Path) -> list[str]:
+def main(root: Path, bir: Path | None = None) -> list[str]:
     root = Path(root)
+    bir = Path(bir) if bir else bir_home()
     findings: list[str] = []
-    if (root / KIT).exists():
-        findings.extend(load_kit(root).main(root))
+    if (bir / KIT).exists():
+        findings.extend(load_kit(bir).main(root, bir))
     else:
-        findings.append(f"{KIT}: missing; sync the kit")
-    for check in (check_board_labels, check_models, check_doc_sizes):
-        findings.extend(check(root))
+        findings.append(f"{bir / KIT}: missing; install bir (github.com/wutsi/bir)")
+    findings.extend(check_board_labels(root))
+    findings.extend(check_models(root, bir))
+    findings.extend(check_doc_sizes(root))
     return findings
 
 

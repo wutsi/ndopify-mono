@@ -28,7 +28,7 @@
     { "action": "shell", "resource": "git push --force*", "effect": "ask" }
   ],
 
-  // Agent models live here rather than in .agents/agents/*.md, because those
+  // Agent models live here rather than in bir's agent sources (~/.bir/kit/agents), because those
   // files are also the Claude Code agent format: its `model` field only accepts
   // its own aliases or a claude-* ID. OpenCode drops a `#variant` written in
   // that Markdown frontmatter, and a model set there wins over this block, so
