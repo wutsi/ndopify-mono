@@ -3,6 +3,7 @@ package com.wutsi.ndopify.visit.server.endpoint
 import com.wutsi.ndopify.AuthorizationAwareEndpointIntegrationTest
 import com.wutsi.ndopify.error.dto.ErrorCode
 import com.wutsi.ndopify.error.dto.ErrorResponse
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.visit.dto.SearchVisitResponse
 import org.springframework.http.HttpStatus
 import org.springframework.test.context.jdbc.Sql
@@ -55,6 +56,68 @@ class SearchVisitEndpointTest : AuthorizationAwareEndpointIntegrationTest() {
         userId = 17L
 
         val response = rest.getForEntity("/v1/visits", ErrorResponse::class.java)
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.VISIT_ACCESS_DENIED, response.body?.error?.code)
+    }
+
+    @Test
+    fun `a pure customer on the public portal sees its own visits`() {
+        userId = 13L
+        val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
+
+        val visits = `as`(token) { search("/v1/visits") }
+
+        assertEquals(listOf(1L, 2L, 4L, 5L), visits.map { it.id })
+    }
+
+    @Test
+    fun `a customer that is also an agent searches its own visits from the public portal`() {
+        userId = 18L
+        val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
+
+        val visits = `as`(token) { search("/v1/visits") }
+
+        assertEquals(listOf(6L), visits.map { it.id })
+    }
+
+    @Test
+    fun `a customer that is also an agent searches that agent's visits from the partner portal`() {
+        userId = 18L
+        val token = createAccessToken(application = ApplicationCode.PARTNER_CENTRAL, roles = emptyArray())
+
+        val visits = `as`(token) { search("/v1/visits") }
+
+        assertEquals(listOf(7L), visits.map { it.id })
+    }
+
+    @Test
+    fun `a pure agent on the public portal keeps its own visits`() {
+        userId = 11L
+        val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
+
+        val visits = `as`(token) { search("/v1/visits") }
+
+        assertEquals(listOf(1L, 2L, 3L, 5L), visits.map { it.id })
+    }
+
+    @Test
+    fun `a customer that is also an agent asking for another customer's visits from the public portal`() {
+        userId = 18L
+        val token = createAccessToken(application = ApplicationCode.PUBLIC_PORTAL, roles = emptyArray())
+
+        val response = `as`(token) { rest.getForEntity("/v1/visits?customer-id=11", ErrorResponse::class.java) }
+
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(ErrorCode.VISIT_ACCESS_DENIED, response.body?.error?.code)
+    }
+
+    @Test
+    fun `a customer that is also an agent asking for another agent's visits from the partner portal`() {
+        userId = 18L
+        val token = createAccessToken(application = ApplicationCode.PARTNER_CENTRAL, roles = emptyArray())
+
+        val response = `as`(token) { rest.getForEntity("/v1/visits?agent-id=20", ErrorResponse::class.java) }
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
         assertEquals(ErrorCode.VISIT_ACCESS_DENIED, response.body?.error?.code)

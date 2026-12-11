@@ -9,6 +9,7 @@ import com.wutsi.ndopify.error.server.exception.ForbiddenException
 import com.wutsi.ndopify.listing.server.domain.ListingEntity
 import com.wutsi.ndopify.mandate.server.domain.MandateEntity
 import com.wutsi.ndopify.party.server.service.PartyService
+import com.wutsi.ndopify.refdata.dto.ApplicationCode
 import com.wutsi.ndopify.security.dto.JwtPrincipal
 import com.wutsi.ndopify.security.server.service.CallerService
 import com.wutsi.ndopify.visit.dto.SearchVisitRequest
@@ -83,8 +84,13 @@ class VisitAccessService(
     }
 
     /**
-     * The search the caller may run: an admin's as is, an agent's restricted to its own visits, a customer's to its own
-     * mandates. 403 if it asks for another agent's or another customer's.
+     * The search the caller may run: an admin's as is; a customer's own on the public portal; otherwise an agent's
+     * restricted to its own visits, or a customer's to its own mandates. 403 if it asks for another agent's or another
+     * customer's.
+     *
+     * A party may be both a customer and an agent. The public portal is the customer's side, so there a customer that
+     * also has an agent record searches its own visits, never that agent's; the partner portal, the admin console and the
+     * other applications take the agent side first.
      */
     fun restrict(request: SearchVisitRequest): SearchVisitRequest {
         val principal = callerService.getPrincipal()
@@ -92,15 +98,27 @@ class VisitAccessService(
             return request
         }
 
-        val agentId = findAgentId(principal)
-        if (agentId != null) {
-            if (request.agentIds.any { id -> id != agentId }) {
-                throw accessDenied()
-            }
-            return request.copy(agentIds = listOf(agentId))
+        val customerId = findCustomerId(principal)
+        if (customerId != null && principal.getApplication() == ApplicationCode.PUBLIC_PORTAL) {
+            return restrictCustomer(request, customerId)
         }
 
-        val customerId = findCustomerId(principal) ?: throw accessDenied()
+        val agentId = findAgentId(principal)
+        if (agentId != null) {
+            return restrictAgent(request, agentId)
+        }
+
+        return restrictCustomer(request, customerId ?: throw accessDenied())
+    }
+
+    private fun restrictAgent(request: SearchVisitRequest, agentId: Long): SearchVisitRequest {
+        if (request.agentIds.any { id -> id != agentId }) {
+            throw accessDenied()
+        }
+        return request.copy(agentIds = listOf(agentId))
+    }
+
+    private fun restrictCustomer(request: SearchVisitRequest, customerId: Long): SearchVisitRequest {
         if (request.customerIds.any { id -> id != customerId }) {
             throw accessDenied()
         }
