@@ -81,5 +81,5 @@ A change to what the sign, offer or verify pages may show needs a template test 
 - One template per page, rendering only the current step, one `<form method="post">` per action so every step posts
   without JavaScript (a resend button with `form="resend-form"`, since forms cannot nest). Dates and amounts are already
   formatted by `TenantFormatter`: print them as-is. `esignature.js` only enhances and keeps no state.
-- `src/main/html/` is the prototype: never serve it, never delete or "clean up" anything in it; the served pages are
+- `docs/prototype/esignature/` is the prototype: never serve it, never delete or "clean up" anything in it; the served pages are
   `templates/`.

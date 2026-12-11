@@ -7,7 +7,7 @@ permissions:
     resource: "*"
     effect: deny
   - action: edit
-    resource: "*src/main/html/*"
+    resource: "*docs/prototype/*"
     effect: allow
   - action: edit
     resource: "*docs/prd/*/prototype/*"

@@ -10,7 +10,7 @@
  *   <action>/attach), then posts the step without it; on any failure the photo is posted with the form, as without JS.
  * The profile photo page (templates/profile/photo.html) is enhanced the same way, as a one-step upload, and also
  * sends the photo straight to the storage when it can (direct-upload.js), falling back to the form post.
- * Ported from the prototype (src/main/html/assets/js/partner-central.js: kycUpload, kycCamera).
+ * Ported from the prototype (docs/prototype/partner-central/assets/js/partner-central.js: kycUpload, kycCamera).
  */
 (function () {
     "use strict";

@@ -71,9 +71,11 @@ src/main/kotlin/com/wutsi/ndopify/web/
 src/main/resources/
     templates/        Thymeleaf pages served by the app
     public/           Static assets (CSS, JS, images) served under /assets
-src/main/html/        The prototype the templates are derived from, updated through a UI story's analyst → designer
-                      pass. Not served — and kept as is: never delete or "clean up" anything in it
 ```
+
+The prototype the templates are derived from lives outside the module, in
+[`docs/prototype/web/`](../../docs/prototype/web/), updated through a UI story's analyst → designer pass. It is not
+served — and kept as is: never delete or "clean up" anything in it.
 
 ## Environment Setup
 

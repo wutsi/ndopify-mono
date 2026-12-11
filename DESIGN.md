@@ -72,9 +72,9 @@ rounded:
     none: "0"
     full: "30px"
 assets:
-    logo-light: src/main/html/assets/images/logo.png
-    logo-dark: src/main/html/assets/images/logo-dark.png
-    icon-light: src/main/html/assets/images/icon.png
+    logo-light: docs/prototype/partner-central/assets/images/logo.png
+    logo-dark: docs/prototype/partner-central/assets/images/logo-dark.png
+    icon-light: docs/prototype/partner-central/assets/images/icon.png
 components:
     button-primary:
         backgroundColor: "{colors.primary}"
@@ -157,7 +157,7 @@ calls to action, soft pill-shaped buttons, and a serif/sans pairing (Lora headin
 feels approachable but credible. Favor generous whitespace and one clear primary action per screen over dense,
 busy layouts.
 
-Logo and icon assets checked into this repo, under `src/main/html/assets/images/`:
+Logo and icon assets checked into this repo, under `docs/prototype/partner-central/assets/images/`:
 
 - `logo.png` — full wordmark, dark/black-on-transparent, for use on light surfaces (Background/Default,
   Background/Secondary). Matches the source doc's "Logo (Light variant)" Canva design.

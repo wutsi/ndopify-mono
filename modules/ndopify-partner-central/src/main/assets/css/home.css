@@ -1,7 +1,7 @@
 /*
  * Ndopify Partner Central — Espace agent (templates/index.html): KYC banner, profile, assignments and mandates
  * sections; and the mandate pages (templates/mandate.html, templates/mandate/edit.html).
- * Ported from the prototype (src/main/html/assets/css/home.css).
+ * Ported from the prototype (docs/prototype/partner-central/assets/css/home.css).
  * Loaded after partner-central.css; uses its tier-2 semantic tokens only, no new colours.
  */
 

@@ -37,7 +37,7 @@
     contract page's plain form with no outer card, and the offer's deadline is the card's third row.
     #631: the buyer's sign form and the owner's decision form carry no section head and no state badge, and the
     buyer's read-the-terms sentence is gone; both keep their aria-label and the #599 top gap.
-    Prototype: src/main/html/offer.html (never served).
+    Prototype: docs/prototype/esignature/offer.html (never served).
 */-->
 <body data-page="offer" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
                                    stepNumber=${view.step == 'intro' ? 1 : (view.step == 'code' ? 2 : 3)},

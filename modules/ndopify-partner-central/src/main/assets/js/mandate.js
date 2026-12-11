@@ -23,7 +23,7 @@
  * - offer form page: the comment counter ("0 / 1 000"), the rent/price delta against the listing's ask (#591,
  *   display only) and the submit's busy state, so a double click can't save twice. Every page still posts
  *   without this file.
- * Ported from the prototype (src/main/html/assets/js/partner-central.js: initMandate, initMandateEdit).
+ * Ported from the prototype (docs/prototype/partner-central/assets/js/partner-central.js: initMandate, initMandateEdit).
  */
 (function () {
     "use strict";

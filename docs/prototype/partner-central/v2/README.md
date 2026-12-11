@@ -1,7 +1,7 @@
 # ndopify-partner-central — v2 prototype: property sales
 
 Partner Central's prototype with property sales next to rentals. A full copy of `../` (the current prototype, left as
-is), then changed. It goes with the public site's v2 prototype (`modules/ndopify-web/src/main/html/v2/`), whose
+is), then changed. It goes with the public site's v2 prototype (`docs/prototype/web/v2/`), whose
 *Acheter* and *Vendre* pages link to the wizards here with `?type=SALE`. Never serve this folder, and never delete or
 "clean up" anything in it.
 

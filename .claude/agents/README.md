@@ -66,7 +66,7 @@ review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md
   `agent_models.claude`, passed by the dispatcher. The Markdown files are shared by both harnesses; a `model` set here wins
   over both and breaks one of them.
 - **Keep the prompt project-agnostic.** Repository values (paths, statuses, branch pattern, prototype directory) belong
-  in [`../project-profile.md`](../project-profile.md); the static permissions bound to `plans.dir`, `prototype.dir` and
-  `prd.dir` are the one exception, and the profile's closing note says to update the agent if one of them moves.
+  in [`../project-profile.md`](../project-profile.md); the static permissions are bound to the fixed layout
+  (`docs/prd/`, `docs/prototype/`), not to profile values — see the profile's closing note.
 - **The repository wins.** `AGENTS.md`, the touched module's `CLAUDE.md` and the approved prototype outrank an agent
   prompt; a rule that has to change for a repository belongs in those files.

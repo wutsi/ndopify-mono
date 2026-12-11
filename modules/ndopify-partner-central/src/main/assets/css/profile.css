@@ -1,7 +1,7 @@
 /*
  * Ndopify Partner Central — profile pages (templates/profile/edit.html, templates/profile/photo.html).
  * Loaded after partner-central.css (and join.css on edit.html); uses their tier-2 semantic tokens only.
- * Ported from the prototype (src/main/html/assets/css/profile.css).
+ * Ported from the prototype (docs/prototype/partner-central/assets/css/profile.css).
  */
 
 /* Round photo, or the agent's initials while there is none. Same look as the Espace agent's profile. */

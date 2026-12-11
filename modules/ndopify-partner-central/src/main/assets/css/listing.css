@@ -1,7 +1,7 @@
 /*
  * Ndopify Partner Central — a mandate's listing (templates/listing.html, templates/listing/*.html).
  * Loaded after partner-central.css, join.css, find-property.css and home.css; uses their tier-2 semantic tokens
- * only, no new colours. Ported from the prototype (src/main/html/assets/css/listing.css).
+ * only, no new colours. Ported from the prototype (docs/prototype/partner-central/assets/css/listing.css).
  */
 
 .status-tag--neutral {

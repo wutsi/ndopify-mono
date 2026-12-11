@@ -5,7 +5,7 @@
  *   by "Délai expiré", so a stale offer can't be posted;
  * - "Refuser" / "Annuler" toggle the confirmation in place instead of reloading the page;
  * - a button that posted is disabled, so a double click doesn't post twice.
- * Ported from the prototype (src/main/html/assets/js/partner-central.js: initAssignments).
+ * Ported from the prototype (docs/prototype/partner-central/assets/js/partner-central.js: initAssignments).
  */
 (function () {
     "use strict";

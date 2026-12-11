@@ -138,10 +138,12 @@ src/main/assets/
 src/main/resources/
     templates/   Thymeleaf pages served by the app
     public/      Images, manifest.json and offline.html, served at the root (/assets/images/…)
-src/main/html/   The prototype: static HTML pages + assets the templates are derived from, updated through a UI
-                 story's analyst → designer pass. Not served — and kept as is: never delete or "clean up" anything in it
 ux/journeys/     User-journey maps kept from the prototype work
 ```
+
+The prototype the templates are derived from (static HTML pages + assets) lives outside the module, in
+[`docs/prototype/partner-central/`](../../docs/prototype/partner-central/), updated through a UI story's analyst → designer pass. It is not
+served — and kept as is: never delete or "clean up" anything in it.
 
 ## Environment Setup
 

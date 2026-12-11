@@ -923,7 +923,7 @@ sits in the wide page. No horizontal scroll, and every state is pre-rendered so 
 
 **This slice — story #555** (the Espace agent lists its received and sent offers; PRD-001 §6 and §7, 2026-12-06).
 This records the approved v2 Espace agent in the PRD prototype's shell; it does not redesign it. The look is
-`modules/ndopify-partner-central/src/main/html/v2/index.html` (the home intro counts, the *Offres* section and the
+`docs/prototype/partner-central/v2/index.html` (the home intro counts, the *Offres* section and the
 offer-row template), `home.css` (`.home-intro__counts`, `.home-offers`, the `.offer-row` card), `offers.css`
 (`.offer-row__*` anatomy) and `partner-central.js` (`homeOffers`, `receivedRank`/`sentRank`, `homeOfferFacts`/
 `homeOfferContext`, `offerTag`). The delta:

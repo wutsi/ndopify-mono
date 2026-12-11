@@ -126,7 +126,7 @@ release then a version bump.
   (tenant's formats, locale, time zone, currency), never a hard-coded pattern or "FCFA".
 - **Design system**: `DESIGN.md` (root) is the entry point; the rules live in `docs/references/design/` — the tokens
   DS-1 binds to. A shared UI rule goes there, not in a module `CLAUDE.md`.
-- **Prototypes**: `src/main/html/` in partner-central, esignature and web is the standing prototype: never serve it,
+- **Prototypes**: `docs/prototype/<component>/` is the standing prototype: never serve it,
   never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.
 - **DTO changes**: a `ndopify-dto` change needs a DTO release before its consumers deploy (see *Versioning and

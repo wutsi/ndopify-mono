@@ -168,8 +168,8 @@ on the request thread; each section still degrades on its own.
 
 ### Prototype
 
-`src/main/html/` holds the static mockups the templates were derived from: **never serve it**. A UI story ports its
-approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or `src/main/html/v2/`) into the templates. Never delete
+`docs/prototype/partner-central/` holds the static mockups the templates were derived from: **never serve it**. A UI story ports its
+approved prototype (`docs/prd/<NNN>-<slug>/prototype/` or `docs/prototype/partner-central/v2/`) into the templates. Never delete
 anything in it: a page with no route stays as the record.
 
 ## Testing Patterns

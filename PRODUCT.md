@@ -127,7 +127,7 @@ collect a signature.
 - **Not built yet (do not assume):** admin console, SDK, tracking server, messaging broker, a payment/transaction
   record of a closed deal, and auto-creating the lease agreement when a rental mandate closes (planned for a future
   version). Tokens and roles for them may exist in contracts, but no code does.
-- **Prototypes:** `src/main/html/` under each web app is the reviewed static prototype. Never serve it, never delete
+- **Prototypes:** `docs/prototype/<component>/` for each web app is the reviewed static prototype. Never serve it, never delete
   or clean it up; implementation follows it.
 - **Tenant formatting is a rule, not a detail:** no hard-coded currency symbol, date pattern or time zone anywhere
   users can see it.
@@ -148,7 +148,7 @@ collect a signature.
   do/don't guidance.
 - The mandate and contract domains: `MandateService.close` / `closeDeal`, `ContractType`, `MandateEntity.age` — the
   closing model this document describes.
-- `modules/*/src/main/html/`: the approved static prototypes for Partner Central, the e-signature portal and the
+- `docs/prototype/*/`: the approved static prototypes for Partner Central, the e-signature portal and the
   public site.
 - Local seed data (`db/migration/local/`) with tenants, cities and neighbourhoods.
 - **Absences future work must not fabricate:** no real customer testimonials, named agencies, benchmarks, press,

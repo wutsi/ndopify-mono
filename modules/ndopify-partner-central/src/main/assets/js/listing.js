@@ -11,7 +11,7 @@
  *   loads direct-upload.js (the multipart post otherwise), without "Envoyer les photos", with its progress ("Envoi de
  *   la photo 2 sur 5…", a dimmed tile per photo, the buttons inactive meanwhile); a photo opens in a
  *   full-screen viewer (a <dialog>), swiped or browsed with its buttons and the arrow keys, instead of a new tab.
- * Ported from the prototype (src/main/html/assets/js/partner-central.js: initListing, initListingSection,
+ * Ported from the prototype (docs/prototype/partner-central/assets/js/partner-central.js: initListing, initListingSection,
  * initListingProperty, initListingGps, initListingPhotos).
  */
 (function () {

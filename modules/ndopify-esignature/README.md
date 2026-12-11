@@ -69,10 +69,12 @@ src/main/kotlin/com/wutsi/ndopify/esignature/
 src/main/resources/
     templates/   Thymeleaf pages served by the app (sign.html, verify.html, error/)
     public/      Static assets (CSS, JS, images) served under /assets
-src/main/html/   The prototype (sign.html + assets) the template is derived from, updated through a UI story's
-                 analyst → designer pass. Not served — and kept as is: never delete or "clean up" anything in it
 ux/journeys/     User-journey maps for the sign page
 ```
+
+The prototype the templates are derived from (sign.html + assets) lives outside the module, in
+[`docs/prototype/esignature/`](../../docs/prototype/esignature/), updated through a UI story's analyst → designer pass. It is not
+served — and kept as is: never delete or "clean up" anything in it.
 
 ## Environment Setup
 

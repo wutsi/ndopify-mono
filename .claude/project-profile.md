@@ -93,7 +93,7 @@ references:
 prototype:
   # The standing prototype, updated when a story is implemented. A story with a PRD builds
   # and approves its prototype in the PRD's prototype/ folder first.
-  dir: "<module>/src/main/html"
+  dir: "docs/prototype/<component>"   # fixed convention; the designer frontmatter is bound to it
 
 deployment:
   # Workflow paths to wait for after a merge. Empty: every run the merge commit starts.
@@ -137,6 +137,7 @@ shared_modules:
     version_property: ndopify-web-core.version
 ```
 
-**Static permissions:** the product-manager's `edit` permission is bound to `prd.dir`, the analyst's to `plans.dir`
-and every PRD's `plans/` folder, and the designer's to `prototype.dir` and every PRD's `prototype/` folder; the
-analyst's `git push` allow is `origin *`. Update the agent file if a repository moves one of those directories.
+**Static permissions:** the layout is a fixed convention — PRDs in `docs/prd/<NNN>-<slug>/`, standing prototypes in
+`docs/prototype/<component>/` — so the agents' frontmatter globs are constants: the product-manager's `edit` permission
+is bound to `docs/prd/`, the designer's to `docs/prototype/` and every PRD's `prototype/` folder. The analyst's `edit`
+is not path-bound.

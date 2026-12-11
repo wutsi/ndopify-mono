@@ -13,13 +13,13 @@
       Prototype for public/offline.html, the static page the service worker serves when a navigation fails.
 
       Like the Partner Central offline prototype, it links the app's PRODUCTION stylesheet
-      (../resources/public/…) rather than a copy, so the review shows the real look. In production this
+      (../../../modules/ndopify-web/src/main/resources/public/…) rather than a copy, so the review shows the real look. In production this
       <link> is removed and the needed rules are inlined (self-contained page, no webfont, no bundle).
 
       The logo and favicon use the production absolute paths (/assets/images/…) as the story requires;
       they will not resolve in a raw file:// preview — serve the page from the app root to see them.
     -->
-    <link rel="stylesheet" href="../resources/public/assets/css/styles.css">
+    <link rel="stylesheet" href="../../../modules/ndopify-web/src/main/resources/public/assets/css/styles.css">
     <style>
         /* ---- offline.html only: a quiet, centred empty state on the public site's own tokens ---- */
         .offline {

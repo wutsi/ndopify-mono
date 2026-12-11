@@ -19,7 +19,7 @@
 <!--/*
     The e-signature page, /sign/{contractPartyId}: the link of the "Contrat à signer" e-mail (SignController, view model
     SignView in `view`). Only the current step is rendered, each action is its own form: every step works without
-    JS, which only enhances (esignature.js). Prototype: src/main/html/sign.html (never served).
+    JS, which only enhances (esignature.js). Prototype: docs/prototype/esignature/sign.html (never served).
 */-->
 <body data-page="sign" th:with="inWizard=${view.step == 'intro' or view.step == 'code' or view.step == 'sign'},
                                   stepNumber=${view.step == 'intro' ? 1 : (view.step == 'code' ? 2 : 3)}">
