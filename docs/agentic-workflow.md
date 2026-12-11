@@ -72,7 +72,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 | `story merge <pr-number>` | `deployer` | merge (In review → Deploying), wait for deployment (restarting a failed run up to twice), close the story, In Testing — or hand it back: a mechanical conflict resolved (`NEXT: review`) or a semantic one left to the author (`NEXT: implement`) |
 | `story ship <story-id>` | developer → reviewer → deployer | the whole chain |
 | `story ship <story-id> --to-review` | developer → reviewer | stops at the approved pull request |
-| `ship-sprint` | — | every story in Ready (or the ids you pass), up to the profile's `sprint.lanes` in parallel under the story locks (`components[].locks`: one story per lock, such as the server's database), one merge at a time; the queue lives in `docs/superpowers/sprints/` (OpenCode only: it needs the `general` subagent, `subagent_depth`, background subagents at the root and a background-shell alarm) |
+| `ship-sprint` | — | every story in Ready (or the ids you pass), up to the profile's `sprint.lanes` in parallel under the story locks (`components[].locks`: one story per lock, such as the server's database), one merge at a time; the queue lives in `docs/superpowers/sprints/` (it dispatches each lane's developer and reviewer, and the deployer, itself; it needs background subagents at the root and a background-shell alarm) |
 
 The literal prompt is enough:
 

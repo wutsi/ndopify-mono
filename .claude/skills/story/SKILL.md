@@ -59,8 +59,8 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
   `OUTCOME`, `GATE`, `STORY`, `BRANCH`, `WORKTREE`, `PR`, `PLAN`, `PROTOTYPE`, `STATUS`, `APPROVAL`,
   `NEXT`, `NOTES`. Read that, never its tool transcript.
 - `OUTCOME: done` — in `ship`, follow `NEXT`; in an explicit mode, report the result and stop.
-- `OUTCOME: staged` — only under `--to-review`: report the pull request and the status, and stop. `ship-sprint` owns the
-  merge from there.
+- `OUTCOME: staged` — only under `--to-review`: report the pull request and the status, and stop; the merge is a later
+  `merge <pr>`. `ship-sprint` stages its stories the same way, on its own routing.
 - `OUTCOME: gate` — show the user the questions in `NOTES`, or the prototype paths (`GATE: prototype`), then send their
   answer to the same child session and wait. If the harness cannot resume a child, re-dispatch the same agent for the
   same phase with the questions already asked and the answers so far: the later phases rebuild their state from git,
