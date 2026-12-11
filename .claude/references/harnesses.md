@@ -33,9 +33,20 @@ Never copy an example value, and never guess.
 | Read-only explore subagent | `explore` | `Explore` |
 | Agent frontmatter `permissions:` | enforced | not read (its format takes `tools:`): instructions only |
 
-The agent files keep OpenCode's `permissions:` block. On Claude Code those limits hold only as instructions. The
-limits that matter most — nothing reaches the default branch without a reviewed pull request, no force-push — belong
-in the repository's GitHub rules, which hold on every harness.
+## What holds where
+
+An agent's limits hold at one of three layers. Say which one when you document or rely on a limit: only the first is a
+guarantee.
+
+| Layer | Holds on | What it holds |
+|---|---|---|
+| 1. The repository's GitHub rules (rulesets, branch protection) | every harness, every token | Whatever the repository configures. The minimum: no force-push to and no deletion of the default branch. |
+| 2. OpenCode's `permissions:` frontmatter | OpenCode only | Each agent's edit paths, denied commands and allowed subagents. The command rules match command text, so an equivalent command phrased differently (`gh api …/merge` for `gh pr merge`, a `+<refspec>` push for `--force`) is not caught. |
+| 3. The agent's instructions | every harness | Everything else — the reviewer never merges, the deployer merges only an approved head, nobody moves a story to Done — and, on Claude Code, layer 2 as well. |
+
+GitHub cannot hold approvals or per-agent limits while every agent works under one GitHub identity: GitHub refuses a
+user's approval of their own pull request (the reviewer then posts its verdict as a comment), and a bypass granted to
+that user covers every agent. Holding them needs one GitHub identity per role, such as a GitHub App per agent.
 
 ## Attribution
 
