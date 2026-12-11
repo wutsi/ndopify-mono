@@ -17,7 +17,7 @@ data class MandateCardView(
     val facts: List<Pair<String, String>>,
     /** A landlord's signed mandate only: its listing's status; null when the listings can't be had. */
     val listing: ListingLineView?,
-    /** A published listing only: "2 personnes intéressées · 3 visites"; null before, or when its stats can't be had. */
+    /** A published listing only: "2 intéressés · 3 visites"; null before, or when its stats can't be had. */
     val stats: String? = null,
     /** A signed search only: "12 biens · 1 intéressé · 3 visites"; null before or when its stats can't be had. */
     val searchStats: SearchStatsView? = null,

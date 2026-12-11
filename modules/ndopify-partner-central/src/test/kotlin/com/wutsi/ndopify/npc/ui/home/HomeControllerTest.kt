@@ -649,7 +649,7 @@ class HomeControllerTest {
 
         verify(listingClient).stats(listOf(501L, 502L))
         val cards = mandates(result).associateBy { it.id }
-        assertEquals("2\u00A0personnes intéressées · 3\u00A0visites", cards[205L]?.stats)
+        assertEquals("2\u00A0intéressés · 3\u00A0visites", cards[205L]?.stats)
         assertNull(cards[206L]?.stats)
         assertNull(cards[207L]?.stats)
     }
