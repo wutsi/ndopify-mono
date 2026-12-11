@@ -9,7 +9,7 @@ A PRD is the product truth a designer and a planner build from. It is written **
 
 ## Inputs
 
-- Read `.claude/project-profile.md`. When it names a `references.product_doc` and that file exists, read it before the first question. Treat what it answers as settled; link to it rather than copy it. If the feature would contradict it, stop and put the contradiction to the user. Never create or edit the product document.
+- Read `.agents/project-profile.yaml`. When it names a `references.product_doc` and that file exists, read it before the first question. Treat what it answers as settled; link to it rather than copy it. If the feature would contradict it, stop and put the contradiction to the user. Never create or edit the product document.
 - Read the issue when one exists, and every file it references. Do not ask what they answer.
 - Read `<prd.dir>/README.md`, the PRD index. If a PRD already exists for this feature, update its folder; do not fork it.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Board snapshot cache for the agent workflow. See .claude/references/github-api-budget.md.
+# Board snapshot cache for the agent workflow. See .agents/references/github-api-budget.md.
 #
 # GitHub Projects v2 is GraphQL-only and every agent shares one 5000-points/hour budget, so the board is read once per
 # run and reused from this cache, not re-resolved by each agent or phase (GHB-1).

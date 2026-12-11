@@ -150,7 +150,7 @@ Full local setup — database, Mailpit, the agent runtime and API keys — is in
 
 Every change is a story on the project board, taken from Triaged to Done by five agents — `analyst`, `designer`,
 `developer`, `reviewer` and `deployer` — orchestrated through the `story` skill. Their definitions live in
-[`.claude/`](.claude) and their models in [`opencode.jsonc`](opencode.jsonc).
+[`.agents/`](.agents) and their models in [`opencode.jsonc`](opencode.jsonc) and the profile.
 
 The `designer` builds prototypes with three design skills — journey, visual language, critique — installed in the AI
 environment and not vendored here; [CONTRIBUTING.md](CONTRIBUTING.md#agent-runtime) has the install.

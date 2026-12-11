@@ -15,7 +15,7 @@ git yourself.
 the pull request.
 
 **Read first:** the repository's agent instructions (`AGENTS.md`), `MEMORY.md`, and the project profile
-(`.claude/project-profile.md`), including the reference documents it lists under `references` — notably the GitHub API
+(`.agents/project-profile.yaml`), including the reference documents it lists under `references` — notably the GitHub API
 budget (`GHB-*`). Their rules win. The profile supplies `tracker.statuses.*`, `repository.story_ref` and
 `repository.default_branch`. If the profile is missing or its `platform` is not `github`, stop and ask. Never hardcode a
 board, a field id, a status label or a branch.
@@ -42,7 +42,7 @@ board, a field id, a status label or a branch.
   session, not a finished phase: resume its session, never treat it as done. An idle child is not a finished child.
 - Use the harness's subagent tool with the agent ID above (`analyst`, `developer`, `reviewer`, `deployer`), passing the
   mode's id, the repository path, and the harness and model the agent attributes its work to
-  (`.claude/references/harnesses.md`, *What the dispatcher passes*). Never a generic agent, never `fork`. A prompt is
+  (`.agents/references/harnesses.md`, *What the dispatcher passes*). Never a generic agent, never `fork`. A prompt is
   enough:
 
   ```text
@@ -55,7 +55,7 @@ board, a field id, a status label or a branch.
   (`claude` under Claude Code); a harness that configures models itself (OpenCode, `opencode.jsonc`) gets none. Either
   way, the `Model:` line names the model the agent runs on.
 
-- Keep the child session id. The agent's final message is its report, in the format of `.claude/agent-report.md` —
+- Keep the child session id. The agent's final message is its report, in the format of `.agents/agent-report.md` —
   `OUTCOME`, `GATE`, `STORY`, `BRANCH`, `WORKTREE`, `PR`, `PLAN`, `PROTOTYPE`, `STATUS`, `APPROVAL`,
   `NEXT`, `NOTES`. Read that, never its tool transcript.
 - `OUTCOME: done` — in `ship`, follow `NEXT`; in an explicit mode, report the result and stop.
@@ -114,8 +114,8 @@ Read the story's status once, through the shared board snapshot (GHB-1), and the
 (GHB-2):
 
 ```bash
-bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
-bash .claude/scripts/gh-board.sh status <id>
+bash .agents/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .agents/scripts/gh-board.sh status <id>
 gh api -X GET search/issues -f q='repo:<owner>/<repo> is:pr "<repository.story_ref with the id>" in:body' \
   --jq '.items[] | {number, state, merged_at}'
 gh api repos/<owner>/<repo>/pulls/<pr>/reviews --jq '.[-1] | {body, commit_id, submitted_at}'

@@ -28,12 +28,14 @@ Never copy an example value, and never guess.
 |---|---|---|
 | Name in a footer | OpenCode | Claude Code |
 | Co-author trailer | `Co-authored-by: OpenCode <noreply@opencode.ai>` | `Co-authored-by: Claude <noreply@anthropic.com>` |
-| Model source | `opencode.jsonc` (`agents.<agent>.model`) | the profile's `agent_models.claude.<agent>` |
+| Agent files read | `.opencode/agents/` (rendered) | `.claude/agents/` (rendered) |
+| Skills read | `.agents/skills/` | `.claude/skills/` → symlink to `.agents/skills/` |
+| Model source | `opencode.jsonc` (`agents.<agent>.model`) | the profile's `agent_models.claude.<agent>`, rendered into its agent file |
 | General-purpose helper subagent | `general` | `general-purpose` |
 | Read-only explore subagent | `explore` | `Explore` |
 | Background shell (the sprint alarm) | `shell` with `background: true` | `Bash` with `run_in_background: true` |
 | Nesting limit | `experimental.subagent_depth` in `opencode.jsonc`, default 1 | `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, default 3; an agent whose `tools:` omits `Agent` cannot dispatch |
-| Agent frontmatter `permissions:` | enforced | not read (its format takes `tools:`): instructions only |
+| The source's `permissions:` | rendered verbatim, enforced | rendered as `disallowedTools` for an action denied outright (no subagents, no edits, no shell, no questions); path- and command-bound rules hold as instructions only |
 
 ## What holds where
 
@@ -43,8 +45,8 @@ guarantee.
 | Layer | Holds on | What it holds |
 |---|---|---|
 | 1. The repository's GitHub rules (rulesets, branch protection) | every harness, every token | Whatever the repository configures. The minimum: no force-push to and no deletion of the default branch. |
-| 2. OpenCode's `permissions:` frontmatter | OpenCode only | Each agent's edit paths, denied commands and allowed subagents. The command rules match command text, so an equivalent command phrased differently (`gh api …/merge` for `gh pr merge`, a `+<refspec>` push for `--force`) is not caught. |
-| 3. The agent's instructions | every harness | Everything else — the reviewer never merges, the deployer merges only an approved head, nobody moves a story to Done — and, on Claude Code, layer 2 as well. |
+| 2. The rendered agent frontmatter | its harness | On OpenCode, each agent's edit paths, denied commands and allowed subagents; on Claude Code, only the actions an agent may not use at all (`disallowedTools`). The command rules match command text, so an equivalent command phrased differently (`gh api …/merge` for `gh pr merge`, a `+<refspec>` push for `--force`) is not caught. |
+| 3. The agent's instructions | every harness | Everything else — the reviewer never merges, the deployer merges only an approved head, nobody moves a story to Done — and, on Claude Code, the path- and command-bound rules of layer 2. |
 
 GitHub cannot hold approvals or per-agent limits while every agent works under one GitHub identity: GitHub refuses a
 user's approval of their own pull request (the reviewer then posts its verdict as a comment), and a bypass granted to

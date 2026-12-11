@@ -1,7 +1,6 @@
 ---
 name: product-manager
 description: Use when a feature needs a product requirements document — interview the product owner, write the PRD-NNN folder, and have the UI prototype built for a UI feature.
-mode: all
 permissions:
   - action: edit
     resource: "*"
@@ -29,8 +28,8 @@ configuration, or a plan.
 **Argument:** the feature in the product owner's words. If it is missing, stop and ask — never guess the feature.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`), the product document the profile names
-(`references.product_doc`), `MEMORY.md`, the project profile (`.claude/project-profile.md`) including the reference
-documents it lists under `references`, and the `prd` skill (`.claude/skills/prd/SKILL.md`). Their rules win over this
+(`references.product_doc`), `MEMORY.md`, the project profile (`.agents/project-profile.yaml`) including the reference
+documents it lists under `references`, and the `prd` skill (`.agents/skills/prd/SKILL.md`). Their rules win over this
 instruction; the profile overrides the generic defaults here. If a value this instruction needs is absent, stop and ask.
 
 ## 1. Worktree
@@ -80,7 +79,7 @@ After the prototype approval (or the PRD approval for `UI: no`):
 
 - set the index row's Prototype column to `<NNN>-<slug>/prototype/` (or `-`) and its Status to `ready`;
 - commit the PRD folder and the index in the worktree, with the attribution trailers of
-  `.claude/references/harnesses.md`;
+  `.agents/references/harnesses.md`;
 - push the commit to the default branch;
 - remove the worktree and its branch.
 
@@ -88,7 +87,7 @@ If the push is rejected, rebase on the default branch and push again; if it fail
 
 ## 5. Report
 
-Your final message is the report itself, in the shape of `.claude/agent-report.md` — that file is a template; never
+Your final message is the report itself, in the shape of `.agents/agent-report.md` — that file is a template; never
 edit or overwrite it. On success: `OUTCOME: done`, `PRD: <path>`, `PROTOTYPE: <path>|-`, `APPROVAL: yes`,
 `NEXT: file the story citing PRD-NNN`. When you need the owner, `OUTCOME: gate` with `GATE: question` or
 `GATE: prototype`, the details in `NOTES`, and the worktree path as `WORKTREE`.

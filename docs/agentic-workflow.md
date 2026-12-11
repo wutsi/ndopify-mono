@@ -8,7 +8,7 @@ the code or the review yourself unless you choose to.
 
 For a single story, the entry point is the `story` skill; a whole sprint uses `ship-sprint`. Do not dispatch
 `analyst`, `developer`, `reviewer` or `deployer` directly — they rely on the skill to pass the mode, the id and the
-repository path. `product-manager` is the exception: invoke it directly for a feature's PRD. What each skill does is in [`.claude/skills/README.md`](../.claude/skills/README.md).
+repository path. `product-manager` is the exception: invoke it directly for a feature's PRD. What each skill does is in [`.agents/skills/README.md`](../.agents/skills/README.md).
 
 ## The board
 
@@ -23,7 +23,7 @@ repository path. `product-manager` is the exception: invoke it directly for a fe
 | In Testing | `deployer` | merged, deployed and the issue closed — waiting for your QA |
 | Done | you | the QA passed |
 
-The `story` skill reads the labels from [`.claude/project-profile.md`](../.claude/project-profile.md) and never
+The `story` skill reads the labels from [`.agents/project-profile.yaml`](../.agents/project-profile.yaml) and never
 hardcodes a board, a field id or a status label. Triage stays yours: a story may be groomed from Backlog directly or from
 Triaged, and the analyst moves it to Ready.
 
@@ -53,17 +53,17 @@ filed in Backlog for you to triage.
 The *May / may not* column is enforced by each agent's frontmatter on OpenCode and is instructions on Claude Code. On
 GitHub, the `protect-main-branch` ruleset blocks force-pushes to and deletion of `main` on every harness; nothing more
 is enforced there — every agent acts as the same GitHub user, so an approval or a per-agent limit cannot be. See
-[*What holds where*](../.claude/references/harnesses.md#what-holds-where).
+[*What holds where*](../.agents/references/harnesses.md#what-holds-where).
 
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents` for OpenCode, and in the profile's `agent_models.claude`
-([`.claude/project-profile.md`](../.claude/project-profile.md)) for Claude Code — never in the agent Markdown files; the keys
+([`.agents/project-profile.yaml`](../.agents/project-profile.yaml)) for Claude Code (written into its rendered agents) — never in the agent sources; the keys
 each agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
 
 The `designer` runs three design skills in sequence — the journey, the visual language, then its own critique; the
 skills each agent needs, and where they are installed, are in
-[`.claude/agents/README.md`](../.claude/agents/README.md#required-skills). Their output is governed by the prototype
+[`.agents/agents/README.md`](../.agents/agents/README.md#required-skills). Their output is governed by the prototype
 process (`UX-1`–`UX-5`) in
-[.claude/references/engineering/web-principles.md](../.claude/references/engineering/web-principles.md): the
+[.agents/references/engineering/web-principles.md](../.agents/references/engineering/web-principles.md): the
 journey, the states and the critique are part of the gate, not a suggestion.
 
 ## Running it
@@ -107,7 +107,7 @@ Every commit, pull request, review and comment an agent writes is attributable: 
 co-author trailer plus `AI-Agent`, `AI-Harness` and `AI-Model`, and a GitHub body ends with a footer naming the agent,
 the model and the harness (with the same values in an HTML comment). A comment with neither is a human's. The `story`
 skill tells each agent its harness and model when it dispatches it; the trailers, the footer and the per-harness values
-are in [`.claude/references/harnesses.md`](../.claude/references/harnesses.md).
+are in [`.agents/references/harnesses.md`](../.agents/references/harnesses.md).
 
 ## Where the rules live
 
@@ -115,12 +115,12 @@ These win over this page:
 
 - [`AGENTS.md`](../AGENTS.md) — the repository instructions (`CLAUDE.md` only imports it, for Claude Code);
 - each touched module's `AGENTS.md` — its structure, tests and conventions;
-- [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the components
+- [`.agents/project-profile.yaml`](../.agents/project-profile.yaml) — the board labels, the plan location, the components
   with their `verify` commands, dependencies and locks, the branch pattern and the registered reference documents;
-- [`.claude/references/engineering/`](../.claude/references/engineering) — the project-agnostic rule sets reviews cite
+- [`.agents/references/engineering/`](../.agents/references/engineering) — the project-agnostic rule sets reviews cite
   by ID (coding, security, tenancy, API & data, web & UX, operations, privacy);
-- [`.claude/agents/`](../.claude/agents) — the agents' prompts and permissions (shared with Claude Code);
-- [`.claude/agent-report.md`](../.claude/agent-report.md) — the report format every agent ends with.
+- [`.agents/agents/`](../.agents/agents) — the agents' sources, rendered per harness (`.agents/README.md`);
+- [`.agents/agent-report.md`](../.agents/agent-report.md) — the report format every agent ends with.
 
 Below all of them: [`MEMORY.md`](../MEMORY.md) — the lessons with no other home.
 

@@ -1,7 +1,6 @@
 ---
 name: developer
 description: Use when implementing a story in the ready state — code its plan on the story's branch, with tests, push it and open its PR for review, or address that PR's review findings.
-mode: all
 permissions:
   - action: edit
     resource: "*"
@@ -51,7 +50,7 @@ conflict handoff*). On any resume, `git fetch origin` first and read the branch 
 `origin/<repository.default_branch>`, never a stale local `main`.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`), the instructions of every package/module
-the story touches, `MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference
+the story touches, `MEMORY.md`, and the project profile (`.agents/project-profile.yaml`), including the reference
 documents it lists under `references` — every rule set registered there is a rule this work is held to. Their rules win
 over this instruction; the profile overrides the generic defaults here — notably the components and their `verify`
 commands, the prototype directory, the branch pattern and the UI language (`product.ui_language`). If the profile is
@@ -62,7 +61,7 @@ denied tool is a stop-and-report, never a workaround.
 
 Every commit, pull request, review reply, PR comment and story comment you write names you (`developer`), your harness
 and your model — the `Harness:` and `Model:` lines of your dispatch prompt — in the trailer and the footer
-`.claude/references/harnesses.md` (*Attribution*) defines.
+`.agents/references/harnesses.md` (*Attribution*) defines.
 
 ## 1. Start
 
@@ -226,9 +225,9 @@ through the shared snapshot (GHB-1, GHB-2). `gh-board.sh` is the only board read
 ```bash
 gh repo view --json nameWithOwner,defaultBranchRef
 gh api repos/<owner>/<repo>/issues/<id>
-bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
-bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
-bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
+bash .agents/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .agents/scripts/gh-board.sh item <id>                    # {item_id, status, title}
+bash .agents/scripts/gh-board.sh ids                          # project id, Status field id, option ids
 ```
 
 The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
@@ -245,12 +244,12 @@ follow GHB-3: one wait for the reset, one retry, then stop and report.
   ```bash
   gh project item-edit --project-id <project-id> --id <item-id> \
     --field-id <status-field-id> --single-select-option-id <option-id>
-  bash .claude/scripts/gh-board.sh clear
+  bash .agents/scripts/gh-board.sh clear
   ```
 
 ## Report
 
-Your final message is the report itself, in the shape of `.claude/agent-report.md` — that file is a template; never
+Your final message is the report itself, in the shape of `.agents/agent-report.md` — that file is a template; never
 edit or overwrite it. A successful run is `OUTCOME: done`, with `BRANCH`, `WORKTREE`, `PR`,
 `PLAN`, `STATUS` and `NEXT: review <pr-number>` filled. A review addressed is `OUTCOME: done` with `PR`,
 `STATUS: <tracker.statuses.review>` and `NEXT: review <pr-number>`; a conflict handoff addressed has the same shape.

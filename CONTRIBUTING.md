@@ -65,9 +65,10 @@ To drive the story workflow you also need the agent runtime, not only the app:
    [`power-design`](https://github.com/ItsssssJack/power-design) and
    [`impeccable`](https://github.com/pbakaus/impeccable).
 
-The agent prompts live in [`.claude/agents/`](.claude/agents); OpenCode reads them because `.opencode` points at
-`.claude/`. The instructions are `AGENTS.md`; Claude Code reads them through `CLAUDE.md`, a one-line `@AGENTS.md` import. Their models are set in
-[`opencode.jsonc`](opencode.jsonc) under `agents`, not in the Markdown files. See
+The agent sources live in [`.agents/agents/`](.agents/agents); `python3 .agents/scripts/render_agents.py` writes the
+copies OpenCode (`.opencode/agents/`) and Claude Code (`.claude/agents/`) read — see [`.agents/README.md`](.agents/README.md).
+The instructions are `AGENTS.md`; Claude Code reads them through `CLAUDE.md`, a one-line `@AGENTS.md` import. Models are
+set in [`opencode.jsonc`](opencode.jsonc) under `agents` and in the profile's `agent_models.claude`, not in the sources. See
 [docs/agentic-workflow.md](docs/agentic-workflow.md) for the board, the agents and the commands.
 
 ## External services

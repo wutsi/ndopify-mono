@@ -1,16 +1,7 @@
-# Project profile
+# Project profile: the repository values the agents in .agents/ read before acting.
+# Keep project values here, never in the agent instructions. Precedence, models and the
+# fixed layout are described in .agents/README.md.
 
-The agent instructions in `.claude/agents/` are project-agnostic. This file supplies the repository values they read
-before acting. Keep project values here, not in the agent instructions.
-
-**Precedence:** the repository's agent instructions (`AGENTS.md`) and the touched module's instructions win over this
-profile. The profile wins over the agents' generic defaults. An agent stops and asks when a value it needs is missing.
-Only `platform: github` (with `tracker.provider: github-projects`) is supported.
-
-**Models:** the agent files never name a model. OpenCode reads them from `opencode.jsonc` (`agents.<id>.model`); Claude
-Code from `agent_models.claude` below, which whoever dispatches an agent passes as the subagent tool's `model`.
-
-```yaml
 platform: github
 
 repository:
@@ -72,20 +63,20 @@ prd:
 references:
   # Project-agnostic documents the agents read before acting. The values in this
   # profile and in the repository's agent instructions bind them.
-  coding_principles: .claude/references/engineering/coding-principles.md
-  security_principles: .claude/references/engineering/security-principles.md
+  coding_principles: .agents/references/engineering/coding-principles.md
+  security_principles: .agents/references/engineering/security-principles.md
   # Multi-tenant repositories only: TEN-* (isolation, tenant context, cross-tenant writes, tenant keys).
-  tenancy_principles: .claude/references/engineering/tenancy-principles.md
-  api_data_principles: .claude/references/engineering/api-and-data-principles.md
-  web_principles: .claude/references/engineering/web-principles.md
-  operations_principles: .claude/references/engineering/operations-principles.md
-  privacy_principles: .claude/references/engineering/privacy-principles.md
+  tenancy_principles: .agents/references/engineering/tenancy-principles.md
+  api_data_principles: .agents/references/engineering/api-and-data-principles.md
+  web_principles: .agents/references/engineering/web-principles.md
+  operations_principles: .agents/references/engineering/operations-principles.md
+  privacy_principles: .agents/references/engineering/privacy-principles.md
   # The shared GitHub token's GraphQL/REST budget, the board snapshot cache and the REST-first read table (GHB-*).
-  github_api_budget: .claude/references/github-api-budget.md
+  github_api_budget: .agents/references/github-api-budget.md
   # What differs between harnesses: attribution trailers and footers, model sources, helper subagent names.
-  harnesses: .claude/references/harnesses.md
+  harnesses: .agents/references/harnesses.md
   # Project-specific: the product truth every feature extends, and the design system. DESIGN.md is the entry point
-  # (frontmatter, overview, index); the rules live under docs/references/design/, not .claude/references/ (the
+  # (frontmatter, overview, index); the rules live under docs/references/design/, not .agents/references/ (the
   # project-agnostic rule sets).
   product_doc: PRODUCT.md
   design_system: DESIGN.md
@@ -169,11 +160,9 @@ conflicts:
     - ".github/badges/*.svg"
 
 agent_models:
-  # The model each workflow agent runs on, per harness, for a harness that takes the model at dispatch: the
-  # dispatcher (the story skill for the analyst, developer, reviewer and deployer; the analyst or product-manager
-  # for the designer) passes agent_models.<harness>.<agent> as the subagent tool's `model`. A harness with no entry
-  # here passes none. OpenCode has none: its models are in opencode.jsonc. An agent started by hand, outside a
-  # dispatcher, runs on the session's model.
+  # The model each workflow agent runs on, per harness that takes it from here: render_agents.py writes
+  # agent_models.claude.<agent> into .claude/agents/<agent>.md, and the dispatchers name it on the `Model:` line.
+  # OpenCode has no entry: its models are in opencode.jsonc.
   claude:                      # Claude Code aliases: opus | sonnet | haiku | inherit
     product-manager: opus
     analyst: sonnet
@@ -181,10 +170,3 @@ agent_models:
     developer: sonnet
     reviewer: opus
     deployer: haiku
-
-```
-
-**Static permissions:** the layout is a fixed convention — PRDs in `docs/prd/<NNN>-<slug>/`, standing prototypes in
-`docs/prototype/<component>/` — so the agents' frontmatter globs are constants: the product-manager's `edit` permission
-is bound to `docs/prd/`, the designer's to `docs/prototype/` and every PRD's `prototype/` folder. The analyst's `edit`
-is not path-bound.

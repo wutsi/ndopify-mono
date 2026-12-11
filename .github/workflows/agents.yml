@@ -3,7 +3,9 @@ name: agents
 on:
     pull_request:
         paths:
+            - '.agents/**'
             - '.claude/**'
+            - '.opencode/**'
             - '.github/tools/**'
             - '.github/workflows/agents.yml'
             - 'docs/agentic-workflow.md'
@@ -17,7 +19,9 @@ on:
         branches:
             - main
         paths:
+            - '.agents/**'
             - '.claude/**'
+            - '.opencode/**'
             - '.github/tools/**'
             - '.github/workflows/agents.yml'
             - 'docs/agentic-workflow.md'

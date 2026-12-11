@@ -19,8 +19,8 @@ There is one level of orchestration: you dispatch every phase agent directly, an
 Ready. An id that is not in Ready is not added.
 
 **Read first:** the repository's agent instructions (`AGENTS.md`), `MEMORY.md`, the project profile
-(`.claude/project-profile.md`), including the reference documents it lists under `references` — notably the GitHub API
-budget (`GHB-*`) and the harnesses — and the `story` skill (`.claude/skills/story/SKILL.md`): its *Dispatch*, its *Ship*
+(`.agents/project-profile.yaml`), including the reference documents it lists under `references` — notably the GitHub API
+budget (`GHB-*`) and the harnesses — and the `story` skill (`.agents/skills/story/SKILL.md`): its *Dispatch*, its *Ship*
 start-point table and its routing are this skill's, except where *Dispatch* below says otherwise. Their rules win. The
 profile supplies `tracker.project`, `tracker.statuses.*`, `repository.story_ref`, `repository.default_branch`,
 `plans.dir`, `plans.prd_subdir`, `prd.dir`, `design.branch`, `components`, `locks`, `agent_models` and, optionally,
@@ -30,7 +30,7 @@ stop and ask.
 ## Preconditions
 
 - The harness must allow a subagent to dispatch its own: the phase agents' helpers are one level below them, as under
-  the `story` skill (`.claude/references/harnesses.md`, *Nesting*). A phase agent that reports the nesting limit is a
+  the `story` skill (`.agents/references/harnesses.md`, *Nesting*). A phase agent that reports the nesting limit is a
   blocked run: report the harness setting it names and stop.
 - The harness must run subagents in the background: up to `sprint.lanes` phase agents plus one deployer. They are the
   run's only background dispatches: each phase agent dispatches its own helpers in the foreground, so it cannot end
@@ -40,13 +40,13 @@ stop and ask.
 
 ## Snapshot
 
-Before the first board read, check `bash .claude/scripts/gh-board.sh rate`; below 500 GraphQL points left, wait for the
+Before the first board read, check `bash .agents/scripts/gh-board.sh rate`; below 500 GraphQL points left, wait for the
 reset (GHB-4). Then take the board snapshot once — the board is GraphQL (Projects v2 has no REST API) and every agent
 of the run reuses it (GHB-1). Resolve it from the profile, not from a story: a run without arguments has no story to
 start from.
 
 ```bash
-CACHE=$(bash .claude/scripts/gh-board.sh snapshot <tracker.project>)   # writes the cache, prints its path
+CACHE=$(bash .agents/scripts/gh-board.sh snapshot <tracker.project>)   # writes the cache, prints its path
 jq -r --arg status "<tracker.statuses.ready>" \
   '.items[] | select(.content.type=="Issue" and .status==$status) | "\(.content.number)\t\(.title)"' "$CACHE"
 ```
@@ -187,7 +187,7 @@ from a fresh snapshot.
 Dispatch each phase agent as the `story` skill's *Dispatch* says — the agent ID, never a generic agent; the prompt
 with the repository path and the `Harness:` and `Model:` lines; the model from `agent_models` where the harness takes
 one — with one difference: **you dispatch in the background**, which that skill reserves for this one. Keep each
-session id and read only the agent's final report (`.claude/agent-report.md`), never its tool transcript. Read the
+session id and read only the agent's final report (`.agents/agent-report.md`), never its tool transcript. Read the
 whole report: `NOTES` carries the questions or the prototype paths, one per line. You never poll for a report; a
 report that still names a running child is a parked phase, not a completion: resume that session, and never record
 it or free its locks.
@@ -204,14 +204,14 @@ it or free its locks.
 
 A background completion is a notification, and a lost one must cost latency, never silence. Before the first
 dispatch, and again each time an alarm fires, start one alarm: the harness's background shell
-(`.claude/references/harnesses.md`) running a `sleep` of `sprint.watchdog` minutes (40 when absent) and nothing else.
+(`.agents/references/harnesses.md`) running a `sleep` of `sprint.watchdog` minutes (40 when absent) and nothing else.
 Its finish is a wake-up — re-read the run file and the board, resume any phase still in flight without a report, then
 start the next alarm. One alarm pending at a time, and none once the run is finished. A phase's own report ends its
 wait the moment it arrives; the alarm only covers the case where none does.
 
 ## Before each dispatch
 
-- A story's first phase: re-read its status from the snapshot (`bash .claude/scripts/gh-board.sh status <id>`, one
+- A story's first phase: re-read its status from the snapshot (`bash .agents/scripts/gh-board.sh status <id>`, one
   `snapshot <tracker.project> --refresh` when it is missing — an agent clears the cache after a board write, GHB-5);
   already shipped (`tracker.statuses.in_testing` or `tracker.statuses.done`) → skip it and update the run file.
 - Re-read its `blockedBy`; a blocker still open is a wait when it is in the queue — skip the story and try the next
@@ -219,12 +219,12 @@ wait the moment it arrives; the alarm only covers the case where none does.
 - An item that gained open sub-issues since the snapshot → skip it and report it as an epic.
 - A story's first phase: re-read every other in-flight story's paths — running or gated — and check that the locks
   this story needs are still free.
-- A board write is one `item-edit` followed by `bash .claude/scripts/gh-board.sh clear`, never a retry loop across
+- A board write is one `item-edit` followed by `bash .agents/scripts/gh-board.sh clear`, never a retry loop across
   lanes (GHB-3, GHB-6).
 
 ## Reports
 
-Each row is a phase agent's report (`.claude/agent-report.md`); the agent is the one you dispatched for that session.
+Each row is a phase agent's report (`.agents/agent-report.md`); the agent is the one you dispatched for that session.
 
 | Report | You |
 |---|---|

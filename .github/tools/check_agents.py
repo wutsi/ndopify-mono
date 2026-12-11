@@ -1,4 +1,4 @@
-"""Check the cross-file invariants of the .claude agent workflow.
+"""Check the cross-file invariants of the agent kit in .agents/.
 
 The agents and skills are prose read by a model, not a compiler; nothing else notices when one file's vocabulary
 drifts from another's. These checks are deliberately textual and narrow: each one fails on a real drift and names the
@@ -7,6 +7,7 @@ file and line. Run from the repository root: `python3 .github/tools/check_agents
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import sys
 from pathlib import Path
@@ -44,11 +45,11 @@ def _read(path: Path) -> list[str]:
 
 
 def _agent_files(root: Path) -> list[Path]:
-    return sorted(root.glob(".claude/agents/*.md"))
+    return sorted(root.glob(".agents/agents/*.md"))
 
 
 def _skill_files(root: Path) -> list[Path]:
-    return sorted(root.glob(".claude/skills/*/SKILL.md"))
+    return sorted(root.glob(".agents/skills/*/SKILL.md"))
 
 
 def _scan(root: Path):
@@ -60,7 +61,7 @@ def _scan(root: Path):
 def check_outcomes(root: Path) -> list[str]:
     findings = []
     for path in _agent_files(root) + _skill_files(root):
-        allowed = AGENT_OUTCOMES if ".claude/agents/" in path.as_posix() else SKILL_OUTCOMES
+        allowed = AGENT_OUTCOMES if ".agents/agents/" in path.as_posix() else SKILL_OUTCOMES
         for number, line in enumerate(_read(path), 1):
             for match in re.finditer(r"OUTCOME:\s*([A-Za-z]+(?:\|[A-Za-z]+)*)", line):
                 for token in match.group(1).split("|"):
@@ -104,27 +105,28 @@ def check_conflict_passes(root: Path) -> list[str]:
                 findings.append(
                     f"{_rel(path, root)}:{number}: unexpected Conflict-Pass value {value!r} (use <n>/2)"
                 )
-    for required in (".claude/agents/deployer.md", ".claude/agents/reviewer.md"):
+    for required in (".agents/agents/deployer.md", ".agents/agents/reviewer.md"):
         path = root / required
         if path.exists() and "Conflict-Pass: " not in path.read_text():
             findings.append(f"{required}: missing the Conflict-Pass trailer")
-    deployer = root / ".claude/agents/deployer.md"
+    deployer = root / ".agents/agents/deployer.md"
     if deployer.exists() and r"[0-9]\+/2" not in deployer.read_text():
-        findings.append(".claude/agents/deployer.md: missing the Conflict-Pass counter regex")
+        findings.append(".agents/agents/deployer.md: missing the Conflict-Pass counter regex")
     return findings
 
 
+PROFILE = ".agents/project-profile.yaml"
+
+
 def _profile_keys(root: Path) -> set[str]:
-    lines = _read(root / ".claude/project-profile.md")
-    try:
-        start = next(i for i, line in enumerate(lines) if line.strip() == "```yaml")
-        end = next(i for i, line in enumerate(lines[start + 1 :], start + 1) if line.strip() == "```")
-    except StopIteration:
+    """Every dotted key the profile defines. The profile is plain block-style YAML, read by indentation."""
+    lines = _read(root / PROFILE)
+    if not lines:
         return set()
 
     keys: set[str] = set()
     stack: list[str] = []
-    for line in lines[start + 1 : end]:
+    for line in lines:
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or stripped.startswith("-") or ":" not in stripped:
             continue
@@ -152,7 +154,7 @@ def check_profile_keys(root: Path) -> list[str]:
             if "[]" in key and clean.split(".")[0] in roots:
                 continue
             findings.append(
-                f"{_rel(path, root)}:{number}: {key} is not defined in .claude/project-profile.md"
+                f"{_rel(path, root)}:{number}: {key} is not defined in .agents/project-profile.yaml"
             )
     return findings
 
@@ -200,16 +202,13 @@ def _docs_models(root: Path) -> dict[str, tuple[str, int]]:
 
 
 def _profile_statuses(root: Path) -> set[str]:
-    lines = _read(root / ".claude/project-profile.md")
-    try:
-        start = next(i for i, line in enumerate(lines) if line.strip() == "```yaml")
-        end = next(i for i, line in enumerate(lines[start + 1 :], start + 1) if line.strip() == "```")
-    except StopIteration:
+    lines = _read(root / PROFILE)
+    if not lines:
         return set()
 
     values: set[str] = set()
     stack: list[str] = []
-    for line in lines[start + 1 : end]:
+    for line in lines:
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or stripped.startswith("-") or ":" not in stripped:
             continue
@@ -268,7 +267,7 @@ NEXT_HANDLER = ("→", "dispatch", "record it")
 
 
 def _next_handled(root: Path, mode: str) -> bool:
-    for path in (root / ".claude/skills/story/SKILL.md", root / ".claude/skills/ship-sprint/SKILL.md"):
+    for path in (root / ".agents/skills/story/SKILL.md", root / ".agents/skills/ship-sprint/SKILL.md"):
         for line in _read(path):
             if f"NEXT: {mode}" in line and any(marker in line for marker in NEXT_HANDLER):
                 return True
@@ -328,8 +327,8 @@ def check_models(root: Path) -> list[str]:
                 findings.append(
                     f"docs/agentic-workflow.md:{line}: agent {agent!r} model {shown!r} != opencode.jsonc {model!r}"
                 )
-        if not (root / f".claude/agents/{agent}.md").exists():
-            findings.append(f"opencode.jsonc: agent {agent!r} has no .claude/agents/{agent}.md")
+        if not (root / f".agents/agents/{agent}.md").exists():
+            findings.append(f"opencode.jsonc: agent {agent!r} has no .agents/agents/{agent}.md")
     for agent in sorted(set(documented) - set(configured)):
         _, line = documented[agent]
         findings.append(f"docs/agentic-workflow.md:{line}: agent {agent!r} has no model in opencode.jsonc")
@@ -375,7 +374,7 @@ def check_no_force_push(root: Path) -> list[str]:
 
 
 HARNESS_LITERAL = re.compile(r"Co-authored-by:\s*\S|noreply@|via (?:OpenCode|Claude Code)\b")
-HARNESS_REFERENCE = ".claude/references/harnesses.md"
+HARNESS_REFERENCE = ".agents/references/harnesses.md"
 
 
 def check_harness_neutral(root: Path) -> list[str]:
@@ -419,6 +418,20 @@ def check_claude_stubs(root: Path) -> list[str]:
     return findings
 
 
+def check_rendered_agents(root: Path) -> list[str]:
+    """Each harness's agent copy matches its source in .agents/agents/ (render_agents.py --check)."""
+    script = root / ".agents/scripts/render_agents.py"
+    if not script.exists():
+        return [".agents/scripts/render_agents.py: missing"]
+    spec = importlib.util.spec_from_file_location("render_agents", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    try:
+        return module.stale(root)
+    except ValueError as error:
+        return [str(error)]
+
+
 def check_doc_sizes(root: Path) -> list[str]:
     """Every instruction file stays within its byte budget (DOC-7): bytes are what a session pays for it.
 
@@ -450,6 +463,7 @@ def main(root: Path) -> list[str]:
         check_conflict_passes,
         check_profile_keys,
         check_claude_stubs,
+        check_rendered_agents,
         check_board_labels,
         check_skill_outcomes,
         check_next_targets,

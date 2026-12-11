@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for every coding agent working in this repository. Claude Code reads it through `CLAUDE.md`, a one-line
-`@AGENTS.md` import, as each module does. The agent definitions in `.claude/` are shared; models: `opencode.jsonc`.
+`@AGENTS.md` import, as each module does. The agent kit lives in `.agents/` (see its `README.md`).
 
 **Scope and budget** (`DOC-3`, `DOC-7`): this file holds only conventions and cross-cutting rules.
 A line stays only if it is a rule an agent could break and no test or KDoc enforces; a feature's behaviour goes in its
@@ -37,9 +37,9 @@ its own `AGENTS.md`. No SDK, admin console or tracking-server exists yet; do not
   branch, indexed by `docs/prd/README.md`.
 - `docs/superpowers/` — on `main` only the pointer `README.md`; plans (`plans/`) and specs (`specs/`) live on the
   `design` branch at the same paths, never on `main`: a story with no PRD files `<id>-<title>.md` (see
-  `.claude/project-profile.md`), a PRD story under that PRD's `plans/` (`plans.prd_subdir`), an agent change
+  `.agents/project-profile.yaml`), a PRD story under that PRD's `plans/` (`plans.prd_subdir`), an agent change
   `<YYYY-MM-DD>-<topic>.md`; `docs/reviews/` holds the code reviews (gitignored).
-- `.claude/agents/`, `.claude/skills/`, `.claude/references/engineering/` — the agents, skills and project-agnostic
+- `.agents/agents/`, `.agents/skills/`, `.agents/references/engineering/` — the agents, skills and project-agnostic
   rule sets; `docs/agentic-workflow.md` — the board, agents and review loop.
 - `MEMORY.md` — the lessons with no other home (see *Memory*).
 
@@ -82,7 +82,7 @@ The web apps resolve their tenant from the request URL (`partnerCentralUrl` / `p
   *Token signing* in the server file).
 - `DEEPSEEK_API_KEY` for `ndopify-server`'s two Spring AI clients (`spring.ai.openai`, `spring.ai.deepseek`, both
   DeepSeek `deepseek-flash`): optional locally (a dummy, so the app and its tests boot), required by `test` and
-  `prod`; OpenCode's agents read it too. Agent models live in `opencode.jsonc`, never in `.claude/agents/*.md`.
+  `prod`; OpenCode's agents read it too. Agent models live in `opencode.jsonc`, never in `.agents/agents/*.md`.
 - `TELEGRAM_TOKEN` (`ndopify.telegram.token`), with **no default**: the app doesn't start without it. Locally a separate
   **dev bot** token, so polling never takes the `Telegram` bot's updates from TEST; deployed it also reads
   `SERVER_URL` and `TELEGRAM_WEBHOOK_SECRET` in webhook mode. See *Telegram* in the server file.
@@ -156,10 +156,10 @@ its patterns.
 
 ### Engineering principles
 
-`.claude/references/engineering/` holds the rule sets that the agents enforce: the `analyst`
+`.agents/references/engineering/` holds the rule sets that the agents enforce: the `analyst`
 commits a plan to them, the `developer` and `reviewer` cite them in code and review, and the `designer` and
 `product-manager` read the web and privacy sets. They name no repository, module or framework, and each is registered
-in `.claude/project-profile.md` under `references` — unregistered, it is read by nobody: `coding-principles.md`,
+in `.agents/project-profile.yaml` under `references` — unregistered, it is read by nobody: `coding-principles.md`,
 `security-principles.md`, `api-and-data-principles.md`, `web-principles.md`, `operations-principles.md`,
 `privacy-principles.md`, `tenancy-principles.md`.
 
