@@ -50,6 +50,11 @@ filed in Backlog for you to triage.
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, never force-pushes — it merges the default branch instead of rebasing |
 | `deployer` | Merges the approved pull request, moves the card to Deploying, waits for its deployment (restarting a failed run up to twice), closes the story, moves it to In Testing; resolves a mechanical conflict and sends the pull request back to review | `deepseek/deepseek-flash` | may edit only the conflict-resolution allowlist (both `MEMORY.md` lessons, a file CI regenerates — the profile's `conflicts.generated`) and push only the story's branch — never the default branch, never force; no pull-request creation, never merges a head no review approved, never moves a story to Done |
 
+The *May / may not* column is enforced by each agent's frontmatter on OpenCode and is instructions on Claude Code. On
+GitHub, the `protect-main-branch` ruleset blocks force-pushes to and deletion of `main` on every harness; nothing more
+is enforced there — every agent acts as the same GitHub user, so an approval or a per-agent limit cannot be. See
+[*What holds where*](../.claude/references/harnesses.md#what-holds-where).
+
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents` for OpenCode, and in the profile's `agent_models.claude`
 ([`.claude/project-profile.md`](../.claude/project-profile.md)) for Claude Code — never in the agent Markdown files; the keys
 each agent needs are in [CONTRIBUTING.md](../CONTRIBUTING.md#agent-runtime).
