@@ -10,6 +10,7 @@ on:
             - 'opencode.jsonc'
             - 'AGENTS.md'
             - 'CLAUDE.md'
+            - 'modules/*/AGENTS.md'
             - 'modules/*/CLAUDE.md'
             - 'MEMORY.md'
     push:
@@ -23,6 +24,7 @@ on:
             - 'opencode.jsonc'
             - 'AGENTS.md'
             - 'CLAUDE.md'
+            - 'modules/*/AGENTS.md'
             - 'modules/*/CLAUDE.md'
             - 'MEMORY.md'
 

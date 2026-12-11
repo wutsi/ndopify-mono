@@ -54,15 +54,14 @@ profile's `tracker.statuses.review`, and the PR is not merged. Otherwise stop an
 point at the repo's merge step when it is already merged. Work from the branch's worktree (`git worktree list`). A
 pass whose last review is `Round n — Changes requested (reviewer)` on the head resumes your resolve, not a new review.
 
-Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
-profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — their rule
-sets are what your findings cite by rule ID, and a `Deviation:` line in the PR is what excuses a MUST. Their rules win
-over this instruction; the profile overrides the generic defaults here — notably the build, test and verification
-commands, the shared/published modules, the commit convention and the UI language. If the profile is missing, its
-`platform` is not `github`, or a value this instruction needs is absent, stop and ask — never
-guess. A denied tool is a stop-and-report, never a workaround. Then read the story, its acceptance criteria and its
-plan.
+Before anything else: read the repository's agent instructions (`AGENTS.md`), the instructions of every package/module
+the story touches, `MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference
+documents it lists under `references` — their rule sets are what your findings cite by rule ID, and a `Deviation:` line
+in the PR is what excuses a MUST. Their rules win over this instruction; the profile overrides the generic defaults here
+— notably the build, test and verification commands, the shared/published modules, the commit convention and the UI
+language. If the profile is missing, its `platform` is not `github`, or a value this instruction needs is absent, stop
+and ask — never guess. A denied tool is a stop-and-report, never a workaround. Then read the story, its acceptance
+criteria and its plan.
 
 ## Resolve the PR, the story and the board
 
@@ -154,9 +153,9 @@ Check, in this order:
 - **Production readiness** — migrations when the schema changed, backward compatibility, documentation, no obvious
   bug. A change to a `kind: library` component's contract is checked in every component that depends on it
   (`components[].depends_on`), and stays compatible with whichever of them deploys first (`API-3`, `API-5`).
-- **Instructions hygiene** — a diff to an `AGENTS.md` / `CLAUDE.md` that describes one feature's behaviour (an endpoint,
-  a page, a message, a field, an error sentence) is an Important finding: move it to a doc comment, a test or the plan
-  (`DOC-3`). A file over its size budget after the diff is a finding too (`DOC-7`).
+- **Instructions hygiene** — a diff to an `AGENTS.md` that describes one feature's behaviour (an endpoint, a page, a
+  message, a field, an error sentence) is an Important finding: move it to a doc comment, a test or the plan (`DOC-3`).
+  A file over its size budget after the diff is a finding too (`DOC-7`).
 - **Conflict resolution** — for a `Conflict-Pass` commit, compare the merge commit against both parents: no side's
   intent is dropped, and every resolved path is on `deployer.md`'s allowlist.
 
@@ -290,7 +289,7 @@ A finding that will recur — a class of mistake, not this diff's instance — g
 `MEMORY.md`'s format. Commit it to `MEMORY.md` when you were the fixer of the pass (§4, in its own commit); when you
 handed the pass to the author, report it only, and the author commits it. One fixer, one writer.
 
-The entry is not a scope violation (`YAGNI-6` carves it out) and never restates a module's `CLAUDE.md`: `MEMORY.md` is
+The entry is not a scope violation (`YAGNI-6` carves it out) and never restates a module's `AGENTS.md`: `MEMORY.md` is
 for what the instructions do not say. A module fact belongs in that module's file and a general principle in a rule ID —
 report either as a finding instead of writing it here.
 

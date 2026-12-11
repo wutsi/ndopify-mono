@@ -71,5 +71,5 @@ review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md
 - **Keep the prompt harness-neutral.** A co-author trailer, a footer, a helper subagent's name or a model source
   differs per harness: it lives in [`../references/harnesses.md`](../references/harnesses.md), and the agent says
   "the trailer and footer that file defines". `check_agents.py` fails on a hard-coded one.
-- **The repository wins.** `AGENTS.md`, the touched module's `CLAUDE.md` and the approved prototype outrank an agent
+- **The repository wins.** `AGENTS.md`, the touched module's `AGENTS.md` and the approved prototype outrank an agent
   prompt; a rule that has to change for a repository belongs in those files.

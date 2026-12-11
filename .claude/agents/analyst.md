@@ -27,12 +27,12 @@ You never implement the story.
 **Argument:** `<story-id>` is an issue number in the current repository. If it is missing, stop and ask — never guess
 the story or the repository.
 
-Before anything else: read the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no
-`AGENTS.md`), the instructions of every package/module the story touches, `MEMORY.md`, and the project
-profile (`.claude/project-profile.md`), including the reference documents it lists under `references` — those rule
-sets are what the plan you write is held to. Their rules win over this instruction; the profile overrides the generic
-defaults here. If the profile is missing, its `platform` is not `github`, or a value this instruction needs is absent,
-stop and ask — never guess. A denied tool is a stop-and-report, never a workaround.
+Before anything else: read the repository's agent instructions (`AGENTS.md`), the instructions of every package/module
+the story touches, `MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference
+documents it lists under `references` — those rule sets are what the plan you write is held to. Their rules win over
+this instruction; the profile overrides the generic defaults here. If the profile is missing, its `platform` is not
+`github`, or a value this instruction needs is absent, stop and ask — never guess. A denied tool is a stop-and-report,
+never a workaround.
 
 ## Attribution
 

@@ -95,7 +95,7 @@ Tenancy is request/token-scoped via the `X-Tenant-ID` header and a `tenantId` JW
 visit, membership) — every query against them is filtered automatically. Reference data (`refdata`) and users /
 credentials are global.
 
-See [CLAUDE.md](CLAUDE.md) for detailed build/test commands and architecture notes for AI-assisted development.
+See [AGENTS.md](AGENTS.md) for detailed build/test commands and architecture notes for AI-assisted development.
 
 ## Getting Started
 

@@ -113,8 +113,8 @@ are in [`.claude/references/harnesses.md`](../.claude/references/harnesses.md).
 
 These win over this page:
 
-- [`CLAUDE.md`](../CLAUDE.md) — the repository instructions (`AGENTS.md` is a symlink to it);
-- each touched module's `CLAUDE.md` — its structure, tests and conventions;
+- [`AGENTS.md`](../AGENTS.md) — the repository instructions (`CLAUDE.md` only imports it, for Claude Code);
+- each touched module's `AGENTS.md` — its structure, tests and conventions;
 - [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the components
   with their `verify` commands, dependencies and locks, the branch pattern and the registered reference documents;
 - [`.claude/references/engineering/`](../.claude/references/engineering) — the project-agnostic rule sets reviews cite

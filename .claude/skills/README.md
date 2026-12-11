@@ -74,4 +74,4 @@ re-run, so an interrupted sprint resumes instead of restarting.
   which neighbouring skill to prefer instead. Keep it specific enough to route.
 - **Keep the skill project-agnostic.** Repository values belong in [`../project-profile.md`](../project-profile.md);
   the skill names the profile key, never the value.
-- **The repository wins.** `AGENTS.md`, the touched module's `CLAUDE.md` and the approved prototype outrank a skill.
+- **The repository wins.** `AGENTS.md`, the touched module's `AGENTS.md` and the approved prototype outrank a skill.

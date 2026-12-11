@@ -51,8 +51,8 @@ A non-domain **`platform`** package holds infrastructure shared across domains:
   role).
 - `platform.config` — Spring `@Configuration` classes wiring the above.
 
-See the root [CLAUDE.md](../../CLAUDE.md) for architecture notes aimed at AI-assisted development, and this
-module's [CLAUDE.md](CLAUDE.md#multi-tenancy--current-state) for the tenancy model in detail.
+See the root [AGENTS.md](../../AGENTS.md) for architecture notes aimed at AI-assisted development, and this
+module's [AGENTS.md](AGENTS.md#multi-tenancy--current-state) for the tenancy model in detail.
 
 ## API Documentation
 

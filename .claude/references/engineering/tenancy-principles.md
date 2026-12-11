@@ -8,10 +8,9 @@ the vocabulary reviews cite (`TEN-2`, not "this looks unsafe").
 workspaces. A repository opts in by registering this file under the profile's `references`; a single-tenant one does
 not register it, and nobody reads it.
 
-**Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
-touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
-violation — a plan defect, not an override. This document wins over the agents' generic defaults. When they disagree,
-they win and this file is wrong — fix it.
+**Precedence:** the repository's agent instructions (`AGENTS.md`), the touched module's instructions and the story's
+plan win over this document, except where the plan requires a MUST violation — a plan defect, not an override. This
+document wins over the agents' generic defaults. When they disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic: it names no repository, module or framework, and its code samples
 are illustrative. The placeholders — "the isolation mechanism", "the tenant context", "the public surface list" — bind

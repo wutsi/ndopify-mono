@@ -397,18 +397,40 @@ def check_harness_neutral(root: Path) -> list[str]:
     return findings
 
 
+CLAUDE_STUB = "@AGENTS.md\n"
+
+
+def check_claude_stubs(root: Path) -> list[str]:
+    """`AGENTS.md` holds the instructions; a `CLAUDE.md` only imports it, so Claude Code reads the same file.
+
+    Every `AGENTS.md` at the root or in a module has a `CLAUDE.md` beside it that is exactly the stub, and no `CLAUDE.md`
+    stands without an `AGENTS.md`: anything written into a stub is read by one harness only.
+    """
+    findings = []
+    dirs = [root] + sorted(p for p in root.glob("modules/*") if p.is_dir())
+    for folder in dirs:
+        agents, claude = folder / "AGENTS.md", folder / "CLAUDE.md"
+        if agents.exists() and not claude.exists():
+            findings.append(f"{_rel(claude, root)}: missing; it must be the one-line stub {CLAUDE_STUB.strip()!r}")
+        elif claude.exists() and not agents.exists():
+            findings.append(f"{_rel(claude, root)}: has no AGENTS.md beside it to import")
+        elif claude.exists() and claude.read_text(encoding="utf-8") != CLAUDE_STUB:
+            findings.append(f"{_rel(claude, root)}: must be exactly {CLAUDE_STUB.strip()!r}; instructions go in AGENTS.md")
+    return findings
+
+
 def check_doc_sizes(root: Path) -> list[str]:
     """Every instruction file stays within its byte budget (DOC-7): bytes are what a session pays for it.
 
-    `AGENTS.md` is a symlink to the root file and is never measured on its own. A file that does not exist is not a
-    finding; a module under `SMALL_MODULES` has the smaller budget.
+    A file that does not exist is not a finding; a module under `SMALL_MODULES` has the smaller budget. The `CLAUDE.md`
+    beside each one is an import stub, checked by `check_claude_stubs`.
     """
     findings = []
-    for path in [root / "CLAUDE.md"] + sorted(root.glob("modules/*/CLAUDE.md")):
+    for path in [root / "AGENTS.md"] + sorted(root.glob("modules/*/AGENTS.md")):
         if not path.exists():
             continue
         size = path.stat().st_size
-        if path == root / "CLAUDE.md":
+        if path == root / "AGENTS.md":
             budget = DOC_BUDGET
         elif path.parent.name in SMALL_MODULES:
             budget = SMALL_MODULE_BUDGET
@@ -427,6 +449,7 @@ def main(root: Path) -> list[str]:
         check_rounds,
         check_conflict_passes,
         check_profile_keys,
+        check_claude_stubs,
         check_board_labels,
         check_skill_outcomes,
         check_next_targets,
