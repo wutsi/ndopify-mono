@@ -49,7 +49,7 @@ its own `CLAUDE.md`. No SDK, admin console or tracking-server exists yet; do not
 mvn install -Dheadless=true             # whole reactor
 cd modules/<module-name> && mvn package # one module, against the libraries in ~/.m2 (or -pl <module> -am)
 mvn test                                # one: -Dtest=Class[#method]
-mvn validate                            # ktlint, part of every build; antrun:run@ktlint-format fixes most
+mvn compile                             # + ktlint (bound to validate); antrun:run@ktlint-format fixes most
 mvn verify                              # ktlint + tests + the JaCoCo coverage gate
 ```
 
@@ -148,7 +148,7 @@ its patterns.
 
 ## Code Style
 
-- Kotlin, formatted by ktlint (`mvn validate` fails on a violation; `mvn antrun:run@ktlint-format` fixes most).
+- Kotlin, formatted by ktlint (every build fails on a violation; `mvn antrun:run@ktlint-format` fixes most).
 - KDoc on a public class or method says what it is for and the non-obvious rules (error codes in check order, why
   something is deliberately not checked); never a comment that restates the code.
 - UI text, e-mails and contracts are French; code, comments, logs and docs English.
