@@ -40,15 +40,11 @@ mvn validate                          # ktlint check (runs automatically on buil
 mvn antrun:run@ktlint-format          # auto-format
 ```
 
-## Versioning & Publishing
+## Versioning
 
-This module is versioned and released independently of `ndopify-server` (its own `<version>` in `pom.xml`, distinct
-from the parent/root version) and published to GitHub Packages (`maven.pkg.github.com/wutsi/ndopify-mono`).
-`ndopify-server`, `ndopify-partner-central`, `ndopify-esignature`, `ndopify-web` and `ndopify-web-core` depend on it
-via the `${ndopify-dto.version}` property in the root `pom.xml`. A push to `main` that touches this module releases
-it (`ndopify-dto-main` workflow:
-`maven-release-plugin`, tag `ndopify-dto-<version>`); bump `ndopify-dto.version` in the root `pom.xml` to pick up the
-new release in the other modules.
+Not released or published: `ndopify-server`, `ndopify-partner-central`, `ndopify-esignature`, `ndopify-web`,
+`ndopify-web-core` and `ndopify-cli` depend on it at `${project.version}` and build it from source, so a change here
+ships in the same pull request as the code that uses it.
 
 ## Conventions
 

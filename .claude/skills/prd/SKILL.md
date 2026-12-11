@@ -35,7 +35,7 @@ Create `<prd.dir>/<NNN>-<slug>/` and write its `README.md` from `prd-template.md
 - Set the header's `UI: yes|no` during the interview; a `yes` makes §6 and §11 required.
 - Cite the PRD as `PRD-NNN` in the story body; the id survives a folder rename.
 
-- English; UI copy examples in French.
+- English; UI copy examples in the profile's `product.ui_language`.
 - One screen per row; one line per fact. Aim for 1,000–1,500 words. If the feature does not fit, it is several PRDs: split.
 - Product level only: no requirement IDs, data schema, endpoints, status enums, estimates or test plans. The plan owns implementation.
 - Name the metrics to instrument; never invent a target, baseline or figure. The anti-fabrication rules in the product document apply.

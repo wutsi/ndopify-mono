@@ -34,17 +34,10 @@ build a partial one. A JSON name Jackson would get wrong needs both `@get:JsonPr
 `ErrorCode` is an `object` of URNs, `urn:wutsi:ndopify:error:<entity>:<kebab-case-reason>`, grouped by entity in
 alphabetical order. The clients compare `ErrorResponse.error.code` against these constants, never against a string.
 
-## Versioning and Release
+## Versioning
 
-The other modules depend on `ndopify-dto` through `<ndopify-dto.version>` in the root `pom.xml`, and their CI builds
-each module on its own, fetching `ndopify-dto` from GitHub Packages (`settings.xml`). So:
-
-1. While developing, set `<ndopify-dto.version>` to the DTO's current `-SNAPSHOT` (its `pom.xml` version) and
-   `mvn install` the DTO module locally (the full reactor build does it).
-2. Pushing a DTO change to `main` runs `ndopify-dto-main.yml`, which releases it with `maven-release-plugin`
-   (`release:prepare release:perform`: a `[maven-release-plugin]` commit pair, tag `ndopify-dto-<version>`, and the
-   next `-SNAPSHOT`).
-3. Then set `<ndopify-dto.version>` to the released version (a "fix dependencies" commit): the other modules'
-   CI can't resolve a `-SNAPSHOT`.
+Never released: every module depends on it at `${project.version}` and builds it from source (CI installs it before
+the module; locally the reactor build does, or `-am`). A DTO change ships in the PR of the story that uses it and
+redeploys every app, in no set order — so it stays wire-compatible (root `CLAUDE.md`, *DTO changes*).
 
 The DTO has no tests: it's covered by the server's endpoint tests and the clients' tests.

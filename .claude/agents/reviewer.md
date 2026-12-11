@@ -159,15 +159,16 @@ Check, in this order:
 - **Plan alignment** — is every planned behavior present, are deviations justified improvements?
 - **Code quality** — separation of concerns, error handling, edge cases, no duplication that should be shared.
 - **Architecture** — integration with the surrounding code, security, tenancy/authorization, performance.
-- **Testing** — tests verify real behavior, not mocks; the edge cases and failure paths; the coverage gate.
+- **Testing** — tests verify real behavior, not mocks; the edge cases and failure paths; the coverage gate where the
+  component sets `verify.coverage_gate`.
 - **Production readiness** — migrations when the schema changed, backward compatibility, documentation, no obvious
-  bug.
-- **Instructions hygiene** — a diff to an `AGENTS.md` / `CLAUDE.md` that describes one feature's behaviour (an
-  endpoint, a page, a message, a field, an error sentence) is an Important finding: move it to the KDoc, a test or the
-  plan (`DOC-3`). A file over its size budget after the diff is a finding too (`DOC-7`).
+  bug. A change to a `kind: library` component's contract is checked in every component that depends on it
+  (`components[].depends_on`), and stays compatible with whichever of them deploys first (`API-3`, `API-5`).
+- **Instructions hygiene** — a diff to an `AGENTS.md` / `CLAUDE.md` that describes one feature's behaviour (an endpoint,
+  a page, a message, a field, an error sentence) is an Important finding: move it to a doc comment, a test or the plan
+  (`DOC-3`). A file over its size budget after the diff is a finding too (`DOC-7`).
 - **Conflict resolution** — for a `Conflict-Pass` commit, compare the merge commit against both parents: no side's
-  intent is dropped, every resolved path is on `deployer.md`'s allowlist, and a version property kept is the higher
-  released one.
+  intent is dropped, and every resolved path is on `deployer.md`'s allowlist.
 
 Categorize every finding by its actual severity (Critical / Important / Minor) and acknowledge what is done well.
 List what you considered and set aside as out of scope, one line each with the reason; nothing is dropped silently.
@@ -218,22 +219,22 @@ the `Final` review, where findings end the run (below) and neither bullet applie
 Trivial — you may fix:
 
 - a missing or weak test for behavior the story already defines, or a wrong assertion helper;
-- a formatting/ktlint fix, a KDoc or comment, developer documentation of what the code does;
-- a UI label, error message or French wording, with no contract change;
+- a formatter fix (`verify.format`), a doc comment or comment, developer documentation of what the code does;
+- a UI label, error message or wording in `product.ui_language`, with no contract change;
 - an obvious guard (null/empty/blank) at a boundary the plan already covers;
 - a typo.
 
 Substantive — the author:
 
-- a behavior the story, the plan or a test defines, an endpoint, a DTO or a published contract;
+- a behavior the story, the plan or a test defines, an endpoint, a shared type or a library's contract;
 - a schema change or migration;
 - architecture, integration, tenancy, authorization or security;
 - concurrency, performance, a new dependency;
 - a deviation from the plan or the acceptance criteria, or a plan/story update;
 - a fix spanning modules, or one you are not sure of.
 
-When in doubt, substantive. A trivial fix that changes a shared module's published contract is substantive. One fixer
-per pass, so two sessions never write the same branch between reviews.
+When in doubt, substantive. A trivial fix that changes a library's contract is substantive. One fixer per pass, so two
+sessions never write the same branch between reviews.
 
 On a finding that needs a product or plan decision, say so in the finding: it is substantive, and the author takes the
 decision with the user.
@@ -252,9 +253,9 @@ Only a round (1–3) whose findings are all trivial reaches this step; a `Final`
 the round, following
 `superpowers:receiving-code-review`: check each one against the code before changing it, one at a time.
 
-- **A finding that is right** — fix it on the branch under the implement rules: a test for a behavior change, at most
-  one shared module per commit (or none), conventional commits, the profile's `verification.command` green in each
-  touched module including its coverage gate.
+- **A finding that is right** — fix it on the branch under the implement rules: a test for a behavior change,
+  conventional commits, `verify.full` green in each touched component (the developer agent's §2 defines them), with
+  its coverage gate where `verify.coverage_gate` is set.
 - **A finding that is wrong** — do not change the code; reply why (below). The next review must not raise it again.
 - **A finding that turns out to need a user decision** — it is substantive: apply the re-classification rule below.
 
@@ -271,33 +272,21 @@ If you discover a substantive finding while resolving, stop resolving:
 Edit a review's body with
 `gh api repos/<owner>/<repo>/pulls/<pr>/reviews/<review-id> --method PUT --field body="…"`.
 
-Ship the fixes the way the developer agent's release procedure does:
+Ship the fixes the way the developer agent's push procedure does — you push the branch only, never the default branch:
 
-1. **Push gate** — before every push, to the default branch or to the branch: `git status` is clean apart from the
-   local build override; `git diff` against the upstream touches only what this story needs; the `version_file` pins
-   released versions of the profile's `shared_modules`, never a local snapshot; commits are conventional commits. Use
-   `superpowers:verification-before-completion`: the profile's `verification.command` is green on the tree being
-   pushed.
-2. **Shared modules** — the profile's `shared_modules`. A fix that touches one is released from the default branch
-   first: in its own worktree on the latest default branch, cherry-pick only this story's commits that touch that
-   module's `path` (oldest first), then check that the diff touches only that module (plus the `version_property`s a
-   version bump changes), that every commit is a cherry-pick of this story's branch, and that the module's verification
-   is green. The release is automatic once those checks and the push gate pass — no user OK — so push to the default
-   branch and wait for its `release_workflow` run to be green. A cherry-pick that does not apply cleanly, a commit
-   touching anything outside its module, or a red release run: stop and ask the user.
-3. **Branch** — revert the local snapshot edit, `git fetch origin`, then merge the default branch:
-   `git merge --no-commit origin/<repository.default_branch>`. The released commits are already upstream, so the merge
-   is theirs and they do not appear in the PR's three-dot diff. A merge that conflicts is not yours to resolve: `git
+1. **Push gate** — before every push: `git status` is clean; `git diff` against the upstream touches only what this
+   story needs; commits are conventional commits. Use `superpowers:verification-before-completion`: `verify.full` is
+   green in each touched component on the tree being pushed.
+2. **Branch** — `git fetch origin`, then merge the default branch:
+   `git merge --no-commit origin/<repository.default_branch>`. A merge that conflicts is not yours to resolve: `git
    merge --abort`, reset the worktree to the head you reviewed (`git reset --hard <approved-sha>`) so the author starts
    clean, edit the review body to `(author)`, and hand off with the conflicting paths — the fixes you committed in this
    pass are discarded, and the author re-fixes the findings. Commit the merge as
-   `chore: merge <repository.default_branch> into <branch>`, then the version bump for the released shared modules as
-   its own commit, push gate → `git push origin <branch>`. Never rebase, never force: the branch's history is the
-   story's.
+   `chore: merge <repository.default_branch> into <branch>` (skip it when already up to date), push gate →
+   `git push origin <branch>`. Never rebase, never force: the branch's history is the story's.
 
-Comment the pushed commits' links and the released versions on the story when a shared module was released. Fetch the
-inline comments (`gh api repos/<owner>/<repo>/pulls/<pr>/comments --jq '.[] | {id, path, body}'`) and reply to each one
-with the commit that fixes it, or why it is not changed:
+Fetch the inline comments (`gh api repos/<owner>/<repo>/pulls/<pr>/comments --jq '.[] | {id, path, body}'`) and reply to
+each one with the commit that fixes it, or why it is not changed:
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<pr>/comments/<comment-id>/replies --method POST --raw-field body="…"
@@ -326,9 +315,8 @@ question is `OUTCOME: gate`, `GATE: question`.
 
 ## Stop and ask
 
-Stop instead of guessing when: a requirement is ambiguous; the story conflicts with a repository rule; a cherry-pick
-or a shared-module release does not fit these checks; a build fails twice for the same reason; or a step would be
-irreversible and is not listed here.
+Stop instead of guessing when: a requirement is ambiguous; the story conflicts with a repository rule; a build fails
+twice for the same reason; or a step would be irreversible and is not listed here.
 When you run as a subagent and cannot ask, end with `OUTCOME: gate`, `GATE: question`, and the question in `NOTES`.
 Never merge a pull request (merging the default branch into the story branch is §4's branch step), never open or close
 an issue, never force-push, and never put unrelated changes in a commit.

@@ -34,18 +34,15 @@ tracker:
   issue_labels:                # the labels `prd-to-story` files with
     epic: enhancement
     story: enhancement
-  story_title:                 # `<scope>: <capability>`, the scope rendered from the modules a slice touches
+  story_title:                 # `<scope>: <capability>`, the scope = components[].title_prefix of what a slice touches
     separator: ", "
-    prefixes:
-      ndopify-server: server
-      ndopify-cli: cli
-      ndopify-partner-central: npc
-      ndopify-esignature: esignature
-      ndopify-web: web
+
+product:
+  ui_language: fr              # UI copy, e-mails and contracts; code, comments, logs and docs stay English
 
 sprint:
   # How many story lanes `ship-sprint` may run at once. A lane is a full agent session, so this is also the spend
-  # multiplier. The locks still serialize the server and shared-module stories (see the skill).
+  # multiplier. The locks (components[].locks) still serialize the stories that share a resource (see the skill).
   lanes: 4
   # Minutes of silence before `ship-sprint`'s alarm wakes the root to re-read the run file and resume a lane that
   # never reported. It is the backstop for a lost subagent notification, so it costs one root step per interval.
@@ -93,7 +90,7 @@ references:
 prototype:
   # The standing prototype, updated when a story is implemented. A story with a PRD builds
   # and approves its prototype in the PRD's prototype/ folder first.
-  dir: "docs/prototype/<component>"   # fixed convention; the designer frontmatter is bound to it
+  dir: "docs/prototype/<component>"   # fixed convention (components[].prototype); the designer frontmatter is bound to it
 
 deployment:
   # Workflow paths to wait for after a merge. Empty: every run the merge commit starts.
@@ -103,11 +100,70 @@ branch:
   pattern: "<type>/<story-id>-<scope>-<topic>"
   example: "feat/123-add-csv-export"
 
-verification:
-  command: "mvn verify"
-  notes: "ktlint + tests + coverage gate; ndopify-server needs local MySQL"
+verify:
+  # The default commands for every component; a component's own `verify` overrides them key by key. Placeholders:
+  # {path} is the component's path, {tests} the comma-joined test classes (or Class#method) the change touches.
+  full: "mvn -pl {path} -am verify"                      # whole suite + formatter check + coverage gate
+  fast: "mvn -Pfast -pl {path} -am test -Dtest='{tests}' -Dsurefire.failIfNoSpecifiedTests=false"
+  compile: "mvn -Pfast -pl {path} -am test-compile"
+  format: "mvn -pl {path} antrun:run@ktlint-format"      # the formatter's fix; `full` fails on what it leaves
+  coverage_gate: true                                    # `full` fails when coverage drops below the gate
+  notes: "Maven reactor: -am builds the in-repo libraries from source first"
 
-version_file: pom.xml
+components:
+  # Every deployable or shared unit of the repository. A path outside every component (root build files, workflows)
+  # touches them all. `kind`: library (no deployment of its own) | service | web | cli. `depends_on`: components it
+  # builds against; a change to one is verified in its dependents too. `locks`: resources its verification holds
+  # (see `locks`). `prototype`: the standing prototype of a web component.
+  - name: dto
+    path: modules/ndopify-dto
+    kind: library
+    title_prefix: dto
+  - name: web-core
+    path: modules/ndopify-web-core
+    kind: library
+    title_prefix: web-core
+    depends_on: [dto]
+  - name: server
+    path: modules/ndopify-server
+    kind: service
+    title_prefix: server
+    depends_on: [dto]
+    locks: [db]
+    verify:
+      notes: "endpoint tests need a local MySQL (root, no password) and SMTP on localhost:1025"
+  - name: cli
+    path: modules/ndopify-cli
+    kind: cli
+    title_prefix: cli
+    depends_on: [dto]
+  - name: partner-central
+    path: modules/ndopify-partner-central
+    kind: web
+    title_prefix: npc
+    depends_on: [dto, web-core]
+    prototype: docs/prototype/partner-central
+  - name: esignature
+    path: modules/ndopify-esignature
+    kind: web
+    title_prefix: esignature
+    depends_on: [dto, web-core]
+    prototype: docs/prototype/esignature
+  - name: web
+    path: modules/ndopify-web
+    kind: web
+    title_prefix: web
+    depends_on: [dto, web-core]
+    prototype: docs/prototype/web
+
+locks:
+  # A resource two verifications cannot use at once; `ship-sprint` runs one story per lock.
+  db: "the server's endpoint tests share one MySQL schema and one GreenMail port (3025)"
+
+conflicts:
+  # Files CI regenerates on the default branch: the deployer takes the default branch's copy in a merge conflict.
+  generated:
+    - ".github/badges/*.svg"
 
 agent_models:
   # The model each workflow agent runs on, per harness, for a harness that takes the model at dispatch: the
@@ -123,18 +179,6 @@ agent_models:
     reviewer: opus
     deployer: haiku
 
-shared_modules:
-  # Release order. A later module may depend on an earlier one.
-  - name: ndopify-dto
-    path: modules/ndopify-dto
-    release_workflow: ndopify-dto-main.yml
-    release_tag: "ndopify-dto-<version>"
-    version_property: ndopify-dto.version
-  - name: ndopify-web-core
-    path: modules/ndopify-web-core
-    release_workflow: ndopify-web-core-main.yml
-    release_tag: "ndopify-web-core-<version>"
-    version_property: ndopify-web-core.version
 ```
 
 **Static permissions:** the layout is a fixed convention — PRDs in `docs/prd/<NNN>-<slug>/`, standing prototypes in

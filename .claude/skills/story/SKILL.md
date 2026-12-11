@@ -25,7 +25,7 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
 | Mode | Agent | The agent's done |
 |---|---|---|
 | `groom <story-id>` | `analyst` | `STATUS: <tracker.statuses.ready>`, `NEXT: implement <id>` |
-| `implement <story-id>`, `push <story-id>` | `developer` | `NEXT: review <pr>`, or `STATUS: <tracker.statuses.done>` for a library-only story |
+| `implement <story-id>`, `push <story-id>` | `developer` | `NEXT: review <pr>` |
 | `review <pr-number>` | `reviewer` | `APPROVAL: yes`, `NEXT: merge <pr>` — or `OUTCOME: handoff`, `NEXT: implement <id>` |
 | `merge <pr-number>` | `deployer` | `STATUS: <tracker.statuses.in_testing>`, `NEXT: none` — or a handoff: `NEXT: review <pr>` (new head) or `NEXT: implement <id>` (semantic) |
 | `ship <story-id>` | `developer` → `reviewer` → `deployer` | the chain in *Ship* |
@@ -52,7 +52,7 @@ supplies `tracker.statuses.*`, `repository.story_ref` and `repository.default_br
   `opencode.jsonc`), pass none.
 
 - Keep the child session id. The agent's final message is its report, in the format of `.claude/agent-report.md` —
-  `OUTCOME`, `GATE`, `STORY`, `BRANCH`, `WORKTREE`, `PR`, `PLAN`, `PROTOTYPE`, `STATUS`, `RELEASES`, `APPROVAL`,
+  `OUTCOME`, `GATE`, `STORY`, `BRANCH`, `WORKTREE`, `PR`, `PLAN`, `PROTOTYPE`, `STATUS`, `APPROVAL`,
   `NEXT`, `NOTES`. Read that, never its tool transcript.
 - `OUTCOME: done` — in `ship`, follow `NEXT`; in an explicit mode, report the result and stop.
 - `OUTCOME: staged` — only under `--to-review`: report the pull request and the status, and stop. `ship-sprint` owns the
@@ -77,7 +77,7 @@ question and prototype gates. On done, report `PLAN`, `PROTOTYPE` and `STATUS`; 
 ### `implement <story-id>` and `push <story-id>`
 
 Dispatch `developer <story-id>`. `push` is the same mode, kept as an alias. On done, report `PR` and `STATUS`; next is
-`review <pr>`. A library-only story reports `STATUS: <tracker.statuses.done>` and `NEXT: none`: report it and stop.
+`review <pr>`.
 
 ### `review <pr-number>`
 
@@ -158,8 +158,7 @@ Then follow each report's `NEXT`: developer `NEXT: review <pr>` → reviewer; re
 developer; reviewer `NEXT: merge <pr>` → deployer; deployer `NEXT: review <pr>` → reviewer; deployer
 `NEXT: implement <id>` → developer (the conflict handoff); deployer `NEXT: none` → the chain ends with the story in
 `tracker.statuses.in_testing` and the QA left to the user, provided its report shows the story's worktree and local
-branch removed. A developer `STATUS: <tracker.statuses.done>` with `NEXT: none` is a library-only story: the chain
-ends there. A gate is relayed and the same session resumed; `blocked` stops the chain.
+branch removed. A gate is relayed and the same session resumed; `blocked` stops the chain.
 
 The main thread only orchestrates: no code, commit, push, review, merge or board edit.
 

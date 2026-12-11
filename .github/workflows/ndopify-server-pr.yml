@@ -6,6 +6,8 @@ on:
             - 'modules/ndopify-server/**'
             - '.github/workflows/ndopify-server-pr.yml'
             - '!modules/ndopify-server/*.md'
+            - 'modules/ndopify-dto/**'
+            - '!modules/ndopify-dto/*.md'
 
 jobs:
     build:
@@ -45,6 +47,7 @@ jobs:
                     MTN_COLLECTION_SUBSCRIPTION_KEY: ${{secrets.MTN_COLLECTION_SUBSCRIPTION_KEY}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
+                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
                     cd modules/ndopify-server
                     mvn -Dlogging.level.root=WARN -Dspring.datasource.username=root -Dspring.datasource.password=root -q -s ../../settings.xml install
 

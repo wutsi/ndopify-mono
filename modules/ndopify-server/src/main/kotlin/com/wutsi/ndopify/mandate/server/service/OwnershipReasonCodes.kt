@@ -1,6 +1,6 @@
 package com.wutsi.ndopify.mandate.server.service
 
-/** The reason codes of an ownership verdict; plain strings, like `DocumentProblemCodes` (no DTO release per code). */
+/** The reason codes of an ownership verdict; plain strings, like `DocumentProblemCodes` (no DTO change per code). */
 object OwnershipReasonCodes {
     const val ID_MISSING = "OWNERSHIP_ID_MISSING"
     const val ID_UNUSABLE = "OWNERSHIP_ID_UNUSABLE"

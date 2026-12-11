@@ -24,14 +24,12 @@ would exceed it replaces or prunes text in the same PR.
 - `ndopify-cli` — the operator's read-only investigation CLI (Kotlin, no Spring), `com.wutsi.ndopify.cli`, packaged
   as an executable jar.
 
-The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps deploy to Heroku, `ndopify-dto`
-and `ndopify-web-core` release to GitHub Packages, and each module has its own `CLAUDE.md`. No SDK, admin console or
-tracking-server exists yet; do not scaffold one.
+The web apps have no database and call `ndopify-server` over REST; the Spring Boot apps deploy to Heroku and each module has
+its own `CLAUDE.md`. No SDK, admin console or tracking-server exists yet; do not scaffold one.
 
 ## Repository Layout
 
-- `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`) for GitHub
-  Packages.
+- `pom.xml` — parent POM and reactor; `settings.xml` — the Maven settings CI uses (`-s settings.xml`).
 - `.github/workflows/` — per module `<module>-pr.yml` (build + tests on a pull request) and `<module>-main.yml` (build,
   coverage badge, deploy on `main`); `_pr.yml` / `_main.yml` build everything when the root POM or settings change;
   `.github/badges/` holds the JaCoCo badges.
@@ -49,9 +47,9 @@ tracking-server exists yet; do not scaffold one.
 
 ```bash
 mvn install -Dheadless=true             # whole reactor
-cd modules/<module-name> && mvn package # one module
+cd modules/<module-name> && mvn package # one module, against the libraries in ~/.m2 (or -pl <module> -am)
 mvn test                                # one: -Dtest=Class[#method]
-mvn validate                            # ktlint, part of every build; antrun:run@ktlint-format fixes most
+mvn compile                             # + ktlint (bound to validate); antrun:run@ktlint-format fixes most
 mvn verify                              # ktlint + tests + the JaCoCo coverage gate
 ```
 
@@ -108,9 +106,8 @@ ndopify-dto, ndopify-web-core  →  ndopify-web              ──(REST, runtim
 
 `ndopify-dto` holds the contracts shared by the server and its clients. It must never depend on another module of the
 repo, and the three web apps must not depend on `ndopify-server` nor each other at build time — only call the server
-over HTTP. They depend on `ndopify-web-core` as a released version (`ndopify-web-core.version` in the root `pom.xml`),
-like `ndopify-dto`: shared web infrastructure lives there, never copied into an app, and a fix needs a web-core
-release then a version bump.
+over HTTP. `ndopify-dto` and `ndopify-web-core` are never released: modules depend on them at `${project.version}`,
+built from source, so a library change ships with its consumers. Shared web code lives in web-core, never in an app.
 
 ### Cross-module rules
 
@@ -129,8 +126,8 @@ release then a version bump.
 - **Prototypes**: `docs/prototype/<component>/` is the standing prototype: never serve it,
   never delete or "clean up" anything in it. An approved prototype (`docs/prd/<NNN>-<slug>/prototype/`) is ported
   there. Every page works without JavaScript; scripts only enhance.
-- **DTO changes**: a `ndopify-dto` change needs a DTO release before its consumers deploy (see *Versioning and
-  Release* in `modules/ndopify-dto/CLAUDE.md`).
+- **DTO changes**: the server and the web apps deploy separately, in no set order, so a `ndopify-dto` change stays
+  wire-compatible: fields are added and optional, readers ignore unknown ones, a removal waits for a later PR.
 - **Memory**: `MEMORY.md` holds lessons that recur, are true of this repository for every agent, and have no other
   home — never a module fact (its `CLAUDE.md`), a general principle (a rule ID), a one-off (its plan or review) or
   anything a test can enforce (write the test). One line: `- YYYY-MM-DD · [agent] <lesson> — <cost>. (#<source>)`,
@@ -151,7 +148,7 @@ its patterns.
 
 ## Code Style
 
-- Kotlin, formatted by ktlint (`mvn validate` fails on a violation; `mvn antrun:run@ktlint-format` fixes most).
+- Kotlin, formatted by ktlint (every build fails on a violation; `mvn antrun:run@ktlint-format` fixes most).
 - KDoc on a public class or method says what it is for and the non-obvious rules (error codes in check order, why
   something is deliberately not checked); never a comment that restates the code.
 - UI text, e-mails and contracts are French; code, comments, logs and docs English.

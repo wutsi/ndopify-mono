@@ -43,10 +43,7 @@ domain clients and the UI.
 Plain unit tests: `MockRestServiceServer` for the client and interceptors, `MockHttpServletRequest` for
 `TenantContext`, `TenantFixtures.TENANT` (the local seed's tenant) for `TenantFormatter`. No Spring context, no MySQL.
 
-## Versioning and Release
+## Versioning
 
-Released like `ndopify-dto` (see *Versioning and Release* in `modules/ndopify-dto/CLAUDE.md`): the web apps' CI builds
-each module on its own, so they can only use a released version from GitHub Packages, never a `-SNAPSHOT`. A push to
-`main` under `modules/ndopify-web-core/` runs `ndopify-web-core-main.yml`: build, coverage badge, then
-`release:prepare release:perform` (tag `ndopify-web-core-<version>`, next `-SNAPSHOT`). `ndopify-web-core-pr.yml`
-builds and tests it on a pull request.
+Never released, like `ndopify-dto` (see *Versioning* in `modules/ndopify-dto/CLAUDE.md`): the web apps build it from
+source. `ndopify-web-core-main.yml` builds it and its coverage badge; `ndopify-web-core-pr.yml` tests it on a PR.

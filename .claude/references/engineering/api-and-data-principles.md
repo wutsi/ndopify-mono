@@ -62,8 +62,10 @@ this change?* If a rule stops serving that question in a specific case, say so r
   path — version, parallel field, deprecation window — and the consumer's migration is part of the plan.
 - **API-4 (MUST).** Error codes are part of the contract: stable identifiers, one meaning each, checked in the order
   the boundary documents, and documented where the contract is. A human-readable message may change; the code may not.
-- **API-5 (MUST).** A shared contract change is released and consumed deliberately: bump, release, then deploy. Never
-  route around the release by copying the type, vendoring the module or depending on an unpublished snapshot.
+- **API-5 (MUST).** A shared contract change reaches its consumers deliberately. Built from source, it ships in the
+  same change as the consumers that use it, and stays compatible with whichever side deploys first when they deploy
+  separately (API-3). Released, it is bumped, released, then deployed, never consumed as an unpublished snapshot. Never
+  route around the shared module by copying the type or vendoring it.
 - **API-6 (MUST).** An operation that can be retried is idempotent: a creation carries a client-supplied key, a money
   movement and a state change are guarded by a transition, a webhook redelivery produces the same state, not a second
   effect.
@@ -91,7 +93,8 @@ becomes non-nullable without a default; an error code whose meaning changes betw
 - Is any storage detail visible in the payload — id type, column name, lazy association, database default?
 - What does a retry of this request do? Where is the deduplication?
 - Did the error code change, or its meaning, or its order of checks?
-- Was the shared module released before this PR, or does it build against an unpublished version?
+- Does a shared-module change stay compatible with consumers deploying on either side of it — or, if it is released, was
+  it released before this PR, never consumed as an unpublished version?
 
 ---
 
@@ -164,7 +167,7 @@ Copy into the PR body when the story touches a contract or the schema.
 - [ ] Every changed contract field is either additive or has a stated migration path (API-3)
 - [ ] Wire types are separate from storage, with no entity or column name exposed (API-2)
 - [ ] Error codes keep their identifiers, meanings and check order (API-4)
-- [ ] A shared contract was released and its version bumped before the deploy (API-5)
+- [ ] A shared contract change is compatible with consumers deploying on either side of it, or released before them (API-5)
 - [ ] Every retryable operation has an idempotency key or a guarded transition (API-6)
 - [ ] Collections are paginated; filters and sorts are contract (API-7)
 - [ ] The API documentation changed in the same PR (API-8)

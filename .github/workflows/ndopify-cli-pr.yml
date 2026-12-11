@@ -6,6 +6,8 @@ on:
             - 'modules/ndopify-cli/**'
             - '.github/workflows/ndopify-cli-pr.yml'
             - '!modules/ndopify-cli/*.md'
+            - 'modules/ndopify-dto/**'
+            - '!modules/ndopify-dto/*.md'
 
 jobs:
     build:
@@ -22,6 +24,7 @@ jobs:
                     GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
+                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
                     cd modules/ndopify-cli
                     mvn -q -s ../../settings.xml verify
             -   name: Test the installer

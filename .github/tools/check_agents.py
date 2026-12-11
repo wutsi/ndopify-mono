@@ -16,7 +16,7 @@ SKILL_OUTCOMES = AGENT_OUTCOMES | {"staged"}
 ROUND_TOKENS = {"n", "<n>", "1", "2", "3", "Final"}
 CONFLICT_PATTERNS = {"<n>/2", r"[0-9]\+/2"}
 PROFILE_ROOTS = (
-    "tracker|repository|plans|prd|sprint|deployment|prototype|verification|references|shared_modules|agent_models"
+    "tracker|repository|plans|prd|product|sprint|deployment|prototype|verify|components|locks|conflicts|references|agent_models"
 )
 PROFILE_KEY = re.compile(rf"\b((?:{PROFILE_ROOTS})(?:\[\])?(?:\.[a-z_]+){{1,2}})\b")
 ROUND = re.compile(r"Round\s+([^—\n]+?)\s+—\s+(Approved|Changes requested)")

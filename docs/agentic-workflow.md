@@ -48,7 +48,7 @@ filed in Backlog for you to triage.
 | `designer` | Builds or updates the static prototype | `deepseek/deepseek-flash#high` | writes only under `prototype.dir` or a PRD's `prototype/`; no production code, no git, no issue edits; launched by the analyst or the product-manager, never by you |
 | `developer` | Implements the plan on the story branch with tests, opens the pull request, fixes substantive review findings | `deepseek/deepseek-flash#high` | may edit, run shell commands, launch `general` and `explore`; cannot merge, review or close the pull request |
 | `reviewer` | Reviews the pull request and fixes the trivial findings itself, or hands the whole pass to the developer when any finding is substantive | `deepseek/deepseek-v4-pro#high` | may edit and run shell commands, may launch `explore`; never opens or closes a pull request or issue, never merges, never force-pushes — it merges the default branch instead of rebasing |
-| `deployer` | Merges the approved pull request, moves the card to Deploying, waits for its deployment (restarting a failed run up to twice), closes the story, moves it to In Testing; resolves a mechanical conflict and sends the pull request back to review | `deepseek/deepseek-flash` | may edit only the conflict-resolution allowlist (both `MEMORY.md` lessons, a shared-module version property, a generated badge) and push only the story's branch — never the default branch, never force; no pull-request creation, never merges a head no review approved, never moves a story to Done |
+| `deployer` | Merges the approved pull request, moves the card to Deploying, waits for its deployment (restarting a failed run up to twice), closes the story, moves it to In Testing; resolves a mechanical conflict and sends the pull request back to review | `deepseek/deepseek-flash` | may edit only the conflict-resolution allowlist (both `MEMORY.md` lessons, a file CI regenerates — the profile's `conflicts.generated`) and push only the story's branch — never the default branch, never force; no pull-request creation, never merges a head no review approved, never moves a story to Done |
 
 Models are set in [`opencode.jsonc`](../opencode.jsonc) under `agents` for OpenCode, and in the profile's `agent_models.claude`
 ([`.claude/project-profile.md`](../.claude/project-profile.md)) for Claude Code — never in the agent Markdown files; the keys
@@ -72,7 +72,7 @@ journey, the states and the critique are part of the gate, not a suggestion.
 | `story merge <pr-number>` | `deployer` | merge (In review → Deploying), wait for deployment (restarting a failed run up to twice), close the story, In Testing — or hand it back: a mechanical conflict resolved (`NEXT: review`) or a semantic one left to the author (`NEXT: implement`) |
 | `story ship <story-id>` | developer → reviewer → deployer | the whole chain |
 | `story ship <story-id> --to-review` | developer → reviewer | stops at the approved pull request |
-| `ship-sprint` | — | every story in Ready (or the ids you pass), up to the profile's `sprint.lanes` in parallel under the story locks (one server story, one shared-module story), one merge at a time; the queue lives in `docs/superpowers/sprints/` (OpenCode only: it needs the `general` subagent, `subagent_depth`, background subagents at the root and a background-shell alarm) |
+| `ship-sprint` | — | every story in Ready (or the ids you pass), up to the profile's `sprint.lanes` in parallel under the story locks (`components[].locks`: one story per lock, such as the server's database), one merge at a time; the queue lives in `docs/superpowers/sprints/` (OpenCode only: it needs the `general` subagent, `subagent_depth`, background subagents at the root and a background-shell alarm) |
 
 The literal prompt is enough:
 
@@ -90,8 +90,8 @@ whole pass — the reviewer changes nothing on it. One fixer per pass, so two se
 reviews, and a handed-off pass costs a round. Approval is on the head with every check green; the reviewer never
 merges — that is the deployer's step.
 
-A fix pass never rebases: it merges the default branch into the story branch and pushes plainly, so a released commit
-stays upstream without a force-push, and a conflicting merge is the author's to resolve. A head moved by a
+A fix pass never rebases: it merges the default branch into the story branch and pushes plainly, so the branch's
+history is never rewritten, and a conflicting merge is the author's to resolve. A head moved by a
 conflict-resolution merge — the deployer's `Conflict-Pass` commit or the author's `chore: merge` — is re-reviewed under
 the same round label, not a new round. A conflict the deployer cannot resolve mechanically comes back to the author;
 one it can resolve goes straight back to review.
@@ -109,8 +109,8 @@ These win over this page:
 
 - [`CLAUDE.md`](../CLAUDE.md) — the repository instructions (`AGENTS.md` is a symlink to it);
 - each touched module's `CLAUDE.md` — its structure, tests and conventions;
-- [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the verification
-  command, the branch pattern, the shared modules and the registered reference documents;
+- [`.claude/project-profile.md`](../.claude/project-profile.md) — the board labels, the plan location, the components
+  with their `verify` commands, dependencies and locks, the branch pattern and the registered reference documents;
 - [`.claude/references/engineering/`](../.claude/references/engineering) — the project-agnostic rule sets reviews cite
   by ID (coding, security & tenancy, API & data, web & UX, operations, privacy);
 - [`.claude/agents/`](../.claude/agents) — the agents' prompts and permissions (shared with Claude Code);

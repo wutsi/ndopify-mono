@@ -10,21 +10,8 @@
     </parent>
 
     <artifactId>ndopify-dto</artifactId>
-    <version>0.0.139-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
-
-    <scm>
-        <developerConnection>scm:git:https://github.com/wutsi/ndopify-mono.git</developerConnection>
-        <tag>ndopify-dto-0.0.91</tag>
-    </scm>
-
-    <distributionManagement>
-        <repository>
-            <id>github</id>
-            <name>GitHub Maven Packages</name>
-            <url>https://maven.pkg.github.com/wutsi/ndopify-mono</url>
-        </repository>
-    </distributionManagement>
 
     <dependencies>
         <dependency>

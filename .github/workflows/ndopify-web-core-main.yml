@@ -8,10 +8,11 @@ on:
             - 'modules/ndopify-web-core/**'
             - '.github/workflows/ndopify-web-core-main.yml'
             - '!modules/ndopify-web-core/*.md'
+            - 'modules/ndopify-dto/**'
+            - '!modules/ndopify-dto/*.md'
 
 permissions:
     contents: write
-    packages: write
 
 jobs:
     build:
@@ -34,6 +35,7 @@ jobs:
                     GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
                 run: |
                     mvn -q -s settings.xml --non-recursive install
+                    mvn -q -s settings.xml -pl modules/ndopify-dto install -DskipTests
                     cd modules/ndopify-web-core
                     mvn -q -s ../../settings.xml install
 
@@ -61,13 +63,3 @@ jobs:
                       git push
                     fi
 
-            -   name: Release
-                env:
-                    GITHUB_USER: ${{github.actor}}
-                    GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-                run: |
-                    cd modules/ndopify-web-core
-                    git config user.email "actions@github.com"
-                    git config user.name "GitHub Actions"
-                    git pull
-                    mvn -q -B -s ../../settings.xml release:prepare release:perform
