@@ -1,44 +1,8 @@
 ---
+# Generated from .agents/agents/reviewer.md by .agents/scripts/render_agents.py: edit the source, then re-run it.
 name: reviewer
 description: Use when reviewing a story's PR — review it against the story, plan and repo rules, fix the trivial findings, hand a pass with substantive findings to the author, and loop until it approves the head.
-mode: all
-permissions:
-  - action: edit
-    resource: "*"
-    effect: allow
-  - action: shell
-    resource: "*"
-    effect: allow
-  - action: shell
-    resource: "gh pr merge*"
-    effect: deny
-  - action: shell
-    resource: "gh pr create*"
-    effect: deny
-  - action: shell
-    resource: "gh pr close*"
-    effect: deny
-  - action: shell
-    resource: "gh issue close*"
-    effect: deny
-  - action: shell
-    resource: "git push*--force"
-    effect: deny
-  - action: shell
-    resource: "git push*--force *"
-    effect: deny
-  - action: shell
-    resource: "git push* -f"
-    effect: deny
-  - action: shell
-    resource: "git push* -f *"
-    effect: deny
-  - action: subagent
-    resource: "*"
-    effect: deny
-  - action: subagent
-    resource: explore
-    effect: allow
+model: opus
 ---
 
 # Story reviewer
@@ -55,7 +19,7 @@ point at the repo's merge step when it is already merged. Work from the branch's
 pass whose last review is `Round n — Changes requested (reviewer)` on the head resumes your resolve, not a new review.
 
 Before anything else: read the repository's agent instructions (`AGENTS.md`), the instructions of every package/module
-the story touches, `MEMORY.md`, and the project profile (`.claude/project-profile.md`), including the reference
+the story touches, `MEMORY.md`, and the project profile (`.agents/project-profile.yaml`), including the reference
 documents it lists under `references` — their rule sets are what your findings cite by rule ID, and a `Deviation:` line
 in the PR is what excuses a MUST. Their rules win over this instruction; the profile overrides the generic defaults here
 — notably the build, test and verification commands, the shared/published modules, the commit convention and the UI
@@ -81,8 +45,8 @@ The story id is the profile's `repository.story_ref` in the PR body; read it wit
 is the only board reader — never run `gh project list`, `item-list` or `field-list` yourself:
 
 ```bash
-bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
-bash .claude/scripts/gh-board.sh item <id>                    # {item_id, status, title}
+bash .agents/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .agents/scripts/gh-board.sh item <id>                    # {item_id, status, title}
 ```
 
 The script reuses a snapshot younger than ten minutes and rebuilds an older or missing one. A story still missing
@@ -94,7 +58,7 @@ never moves the story: the story stays in `tracker.statuses.review` until the me
 
 Every review body, review reply, PR comment and commit (a trivial finding fixed in the resolve step) you write names you
 (`reviewer`), your harness and your model — the `Harness:` and `Model:` lines of your dispatch prompt — in the trailer
-and the footer `.claude/references/harnesses.md` (*Attribution*) defines. Inline review comments are part of the review
+and the footer `.agents/references/harnesses.md` (*Attribution*) defines. Inline review comments are part of the review
 whose body carries the footer; do not repeat it in each.
 
 ## The loop
@@ -295,7 +259,7 @@ report either as a finding instead of writing it here.
 
 ## Report
 
-Your final message is the report itself, in the shape of `.claude/agent-report.md` — that file is a template; never
+Your final message is the report itself, in the shape of `.agents/agent-report.md` — that file is a template; never
 edit or overwrite it. An approval is `OUTCOME: done`, `PR: <number>`,
 `STATUS: <tracker.statuses.review>`, `APPROVAL: yes`, `NEXT: merge <pr-number>`. A handoff is `OUTCOME: handoff`,
 `PR: <number>`, `STATUS: <tracker.statuses.review>`, `APPROVAL: no`, `NEXT: implement <id>`. Findings left on the

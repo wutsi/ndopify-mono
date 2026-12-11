@@ -3,8 +3,8 @@
 Four skills ship with this repository. `story` and `ship-sprint` are the entry points that drive the
 [story agents](../agents/README.md); `prd` is the procedure the `product-manager` agent runs to write the product
 requirements document a UI feature is designed and planned from, and `prd-to-story` cuts that document into an epic
-and its vertical-slice stories. Unlike the agents they dispatch, they need no install — OpenCode finds them through
-the `.opencode → .claude` symlink, and Claude Code reads the same directories.
+and its vertical-slice stories. Unlike the agents they dispatch, they need no install or rendering: OpenCode and Codex
+read `.agents/skills/` directly, and Claude Code reads it through the `.claude/skills` symlink.
 
 | Skill | When to invoke it | What it does | Dispatches |
 | --- | --- | --- | --- |

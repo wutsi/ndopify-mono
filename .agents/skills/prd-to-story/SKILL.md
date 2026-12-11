@@ -154,8 +154,8 @@ Read the board once, through the shared snapshot (GHB-1), and the repository ove
 earlier run or a document:
 
 ```bash
-bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
-bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
+bash .agents/scripts/gh-board.sh snapshot <tracker.project>   # writes the cache, prints its path
+bash .agents/scripts/gh-board.sh ids                          # project id, Status field id, option ids
 gh repo view --json nameWithOwner,defaultBranchRef            # for the PRD links
 ```
 
@@ -166,12 +166,12 @@ gh repo view --json nameWithOwner,defaultBranchRef            # for the PRD link
 3. Edit the epic body once, with the numbers.
 4. Update the PRD index's *Story* column and the PRD's §11 *Story* line with the epic, then commit them in the worktree
    (push gate: `git diff --cached --name-only` touches only those two files) and push
-   `HEAD:<repository.default_branch>`, with the attribution trailers of `.claude/references/harnesses.md`, naming the
+   `HEAD:<repository.default_branch>`, with the attribution trailers of `.agents/references/harnesses.md`, naming the
    session's agent (never the skill's name), harness and model. Remove the worktree and its branch afterwards; a
    worktree that will not remove cleanly is a stop.
 5. Verify over REST (GHB-2): `gh api repos/<owner>/<repo>/issues/<epic>/sub_issues --jq 'length'` counts the slices,
    `gh api repos/<owner>/<repo>/issues/<slice>/dependencies/blocked_by --jq '[.[].number]'` matches the plan, and every
-   item reads Backlog in a refreshed snapshot (`bash .claude/scripts/gh-board.sh snapshot <tracker.project> --refresh`).
+   item reads Backlog in a refreshed snapshot (`bash .agents/scripts/gh-board.sh snapshot <tracker.project> --refresh`).
 6. Report the table with the numbers, and that grooming is next (`story groom <id>`).
 
 ## Re-run

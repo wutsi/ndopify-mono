@@ -24,12 +24,12 @@ Projects v2 has no REST API, so the board is the one GraphQL thing the workflow 
 the cache, and reuse it for every agent of the run:
 
 ```bash
-bash .claude/scripts/gh-board.sh snapshot <tracker.project>   # writes/reuses the cache, prints its path
-bash .claude/scripts/gh-board.sh item <story-id>              # {item_id, status, title}
-bash .claude/scripts/gh-board.sh status <story-id>            # the status name only
-bash .claude/scripts/gh-board.sh ids                          # project id, Status field id, option ids
-bash .claude/scripts/gh-board.sh rate                         # GraphQL worst of 3 samples + REST, with resets
-bash .claude/scripts/gh-board.sh clear                        # invalidate after a board write
+bash .agents/scripts/gh-board.sh snapshot <tracker.project>   # writes/reuses the cache, prints its path
+bash .agents/scripts/gh-board.sh item <story-id>              # {item_id, status, title}
+bash .agents/scripts/gh-board.sh status <story-id>            # the status name only
+bash .agents/scripts/gh-board.sh ids                          # project id, Status field id, option ids
+bash .agents/scripts/gh-board.sh rate                         # GraphQL worst of 3 samples + REST, with resets
+bash .agents/scripts/gh-board.sh clear                        # invalidate after a board write
 ```
 
 - The cache is `<git-common-dir>/agent-board.json` — shared by every worktree of the clone, outside the tracked tree.
