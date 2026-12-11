@@ -54,9 +54,9 @@ the agent environment like the Superpowers skills.
 
 ## What a run also needs
 
-Beyond the skills: story runs need a `gh` login that can read this repository and edit the `ndopify` board, the
-agents' API keys, and a profile with `platform: github` — an agent stops and asks when the profile is missing or a
-value it needs is absent.
+Beyond the skills: story runs need a `gh` login that can read this repository and edit the board named by the profile's
+`tracker.project`, the agents' API keys, and a profile with `platform: github` — an agent stops and asks when the
+profile is missing or a value it needs is absent.
 All of it is in [`../../CONTRIBUTING.md#agent-runtime`](../../CONTRIBUTING.md#agent-runtime), with the board and the
 review loop in [`../../docs/agentic-workflow.md`](../../docs/agentic-workflow.md).
 

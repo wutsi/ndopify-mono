@@ -21,7 +21,7 @@ die() {
 }
 
 cache_path() {
-  printf '%s/ndopify-board.json\n' "$(git rev-parse --path-format=absolute --git-common-dir)"
+  printf '%s/agent-board.json\n' "$(git rev-parse --path-format=absolute --git-common-dir)"
 }
 
 is_fresh() {

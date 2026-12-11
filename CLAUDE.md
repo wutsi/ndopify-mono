@@ -156,12 +156,12 @@ its patterns.
 
 ### Engineering principles
 
-`.claude/references/engineering/` holds the rule sets (each named by ID) that the agents enforce: the `analyst`
+`.claude/references/engineering/` holds the rule sets that the agents enforce: the `analyst`
 commits a plan to them, the `developer` and `reviewer` cite them in code and review, and the `designer` and
 `product-manager` read the web and privacy sets. They name no repository, module or framework, and each is registered
 in `.claude/project-profile.md` under `references` — unregistered, it is read by nobody: `coding-principles.md`,
 `security-principles.md`, `api-and-data-principles.md`, `web-principles.md`, `operations-principles.md`,
-`privacy-principles.md`.
+`privacy-principles.md`, `tenancy-principles.md`.
 
 The named bindings resolve to *Cross-module rules*, *Testing Conventions* and *Code Style* above, which outrank the
 rule sets; a convention changes there, in one place, never both.

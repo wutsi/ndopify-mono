@@ -1,8 +1,8 @@
-# Security and tenancy principles
+# Security principles
 
 **Audience:** the `developer` agent before and after writing code, the `analyst` agent when the plan touches
-authentication, authorization, tenancy or personal data, and the `reviewer` agent when reviewing a pull request. The
-rule IDs below are the vocabulary reviews cite (`TEN-2`, not "this looks unsafe").
+authentication, authorization, trust boundaries or personal data, and the `reviewer` agent when reviewing a pull
+request. The rule IDs below are the vocabulary reviews cite (`AUTH-3`, not "this looks unsafe").
 
 **Precedence:** the repository's agent instructions (`AGENTS.md`, or `CLAUDE.md` when there is no `AGENTS.md`), the
 touched module's instructions and the story's plan win over this document, except where the plan requires a MUST
@@ -10,7 +10,7 @@ violation — a plan defect, not an override (§0). This document wins over the 
 disagree, they win and this file is wrong — fix it.
 
 **Portability:** this document is project-agnostic and is meant to be reused by other repositories: it names no
-repository, module or framework, and its code samples are illustrative. The placeholders — "the tenant resolver",
+repository, module or framework, and its code samples are illustrative. The placeholders — "the identity resolver",
 "the signing key", "the public surface list" — bind to what the repository's agent instructions designate.
 
 ## 0. How to read this
@@ -27,13 +27,13 @@ Every rule carries an ID and one of three levels, the same as the coding princip
 
 ```
 Deviation: AUTH-3 — the report endpoint is readable by any authenticated member of
-the tenant because the story's acceptance criteria say so (AC-4).
+the account because the story's acceptance criteria say so (AC-4).
 ```
 
 A deviation with a real reason is engineering. A deviation without one is a finding.
 
 **Binding.** Before applying these rules, read the repository's agent instructions and the touched module's: they
-supply the names and mechanisms this document deliberately omits — which component resolves the tenant, which list
+supply the names and mechanisms this document deliberately omits — which component resolves the caller, which list
 enumerates the public surfaces, where secrets come from. If they are silent on a mechanism a rule depends on, the
 binding is undecided: ask, do not choose.
 
@@ -119,8 +119,8 @@ val userId = jwtDecoder.decode(token).subject
 service.deleteEverythingOf(userId)
 ```
 
-Also: a client application that "knows" the user is an admin because the menu says so; a tenant read from a header
-on an authenticated request; a token logged while debugging.
+Also: a client application that "knows" the user is an admin because the menu says so; an identity or a scope read from
+a header on an authenticated request; a token logged while debugging.
 
 ### Reviewer checks
 
@@ -132,41 +132,8 @@ on an authenticated request; a token logged while debugging.
 
 ## 3. Tenant isolation
 
-> Isolation is the storage layer's job; a hand-written predicate is a second, drifting copy of it.
-
-- **TEN-1 (MUST).** Isolation is enforced by the mechanism the repository designates — applied to every tenant-scoped
-  entity, table, collection or bucket — never by a manual predicate that duplicates it. A manual predicate is a
-  finding: it will drift from what the mechanism actually filters.
-- **TEN-2 (MUST).** Every storage operation runs inside an explicit tenant context. An unset context fails closed —
-  no rows or an error — and never means "all tenants".
-- **TEN-3 (MUST).** Background work, scheduled jobs, event consumers and callbacks set the tenant explicitly before
-  touching data. A thread or a consumer inherits nothing, however it was started.
-- **TEN-4 (MUST).** A tenant identifier taken from request data is accepted only on the public surfaces the
-  repository designates. An authenticated request carrying a different tenant is refused, not honoured.
-- **TEN-5 (MUST).** A cross-tenant reference is refused at the write boundary: a foreign key, a party id or a file
-  path naming another tenant's row is an error, never an insertion.
-- **TEN-6 (MUST).** Tests prove isolation: in tenant A, a list, a get-by-id and a search never return tenant B's rows.
-  One test that runs as a single tenant proves nothing about isolation.
-- **TEN-7 (SHOULD).** Reference data is global by explicit decision and documented as such; anything else is
-  tenant-scoped by default.
-
-### Anti-patterns
-
-```kotlin
-// Violates TEN-1 (if the entity is already filtered) and TEN-2 (if it is not):
-// the tenant predicate looks like enforcement and is not.
-repository.findByStatusAndTenantId(status, tenantId)
-```
-
-Also: a scheduled job that runs for "every row" with no tenant loop; an event consumer that uses the producer's
-tenant context by accident; a fixture that seeds two tenants but asserts against one.
-
-### Reviewer checks
-
-- Where is the tenant context set for this path: request, job, event, callback?
-- Which entity, table or file this diff touches is tenant-scoped, and how is it marked?
-- Does this query depend on a manual predicate, and what happens when the mechanism changes?
-- Does the test ever run as a second tenant?
+Tenant isolation (`TEN-*`) is its own rule set, `tenancy-principles.md`, read only by a multi-tenant repository that
+registers it under the profile's `references`. The section number is kept so that §4 onwards keep their numbers.
 
 ---
 
@@ -207,9 +174,8 @@ tenant context by accident; a fixture that seeds two tenants but asserts against
 | Security vs YAGNI | **Security wins.** A control the data's classification requires is not speculative. |
 | Security vs DRY | **Security wins.** Two identical checks in different trust boundaries are not the same knowledge. |
 | Security vs UX | **Neither trades the control for a click.** Prefer the flow that does not need the data; if the data is needed, ask for it properly. |
-| Tenant isolation vs DRY | **Isolation wins.** A cross-tenant abstraction is not a DRY win. |
 | This document vs another rule set | **The stricter rule wins.** A genuine tie stops and asks; nothing in another rule set licenses weakening a rule here. |
-| Any rule vs a module boundary | **The boundary wins.** Tenancy, authentication and signing are architecture, not style. |
+| Any rule vs a module boundary | **The boundary wins.** Isolation, authentication and signing are architecture, not style. |
 
 When a case is genuinely not covered here, stop and ask the human rather than picking a side silently.
 
@@ -224,9 +190,6 @@ Copy into the PR body when the story touches a trust boundary.
 - [ ] Refusals do not disclose existence (AUTH-4); a new role or permission has its refusal test (AUTH-7)
 - [ ] No consumer acts on an unverified token or on request-supplied identity (TRUST-1, TRUST-2, TRUST-4)
 - [ ] Required secrets come from the environment and are absent from the diff (TRUST-5)
-- [ ] Every new tenant-scoped entity, table or file is marked, and its access runs in a tenant context (TEN-1, TEN-2)
-- [ ] Jobs, consumers and callbacks set their tenant themselves (TEN-3)
-- [ ] Isolation is proven by a test that runs as a second tenant (TEN-6)
 - [ ] Inputs are validated, outputs encoded, uploads capped (SEC-1, SEC-2, SEC-3)
 - [ ] No personal data or secret added to a log, an error or a third-party call (SEC-4, SEC-5)
 - [ ] A `Deviation:` line for every MUST that was not followed
@@ -235,7 +198,7 @@ Copy into the PR body when the story touches a trust boundary.
 
 ## 7. Reviewer protocol
 
-- **Cite the rule, not your instinct.** "TEN-2: this job reads rows before any tenant context is set" is reviewable.
+- **Cite the rule, not your instinct.** "AUTH-3: this write never checks that the caller owns the row" is reviewable.
   "This feels unsafe" is not.
 - **Blocking** is a MUST, or a rule whose violation cannot be reverted cheaply. **Finding** is a SHOULD without a
   stated reason. **Suggestion** is a CONSIDER. Nothing else blocks.

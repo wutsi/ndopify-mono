@@ -32,7 +32,7 @@ bash .claude/scripts/gh-board.sh rate                         # GraphQL worst of
 bash .claude/scripts/gh-board.sh clear                        # invalidate after a board write
 ```
 
-- The cache is `<git-common-dir>/ndopify-board.json` — shared by every worktree of the clone, outside the tracked tree.
+- The cache is `<git-common-dir>/agent-board.json` — shared by every worktree of the clone, outside the tracked tree.
   It holds `project`, `status_field` (id, name, options) and `items` (`id`, `status`, `title`, `content.number`).
 - `snapshot` reuses a cache younger than `BOARD_TTL_MIN` minutes (10 by default) and **rebuilds** an older or missing
   one. The rebuild is the only place the workflow runs `gh project list`, `item-list` or `field-list`: agents never run

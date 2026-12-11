@@ -109,8 +109,8 @@ becomes non-nullable without a default; an error code whose meaning changes betw
 - **DATA-3 (MUST).** A migration is compatible with the code running on either side of the deployment: expand (add,
   nullable, backfill) first, deploy the code that uses it, contract (constrain, drop, rename) in a later release. One
   migration never breaks the previous release.
-- **DATA-4 (MUST).** A tenant-scoped table carries its tenant key from its first migration, together with the indexes
-  its queries need. Adding isolation later means rewriting every row and every query.
+- **DATA-4.** Moved to `tenancy-principles.md` as TEN-8 (a tenant key from a table's first migration); the ID is not
+  reused.
 - **DATA-5 (MUST).** A new constraint arrives only when the existing rows satisfy it: the backfill ships in the same
   or an earlier migration, in bounded batches, and the constraint is added after the data, not before it.
 - **DATA-6 (MUST).** Destructive or locking work — drop, retype, large backfill, index build on a hot table — is its
@@ -172,7 +172,6 @@ Copy into the PR body when the story touches a contract or the schema.
 - [ ] Collections are paginated; filters and sorts are contract (API-7)
 - [ ] The API documentation changed in the same PR (API-8)
 - [ ] Migrations are new files, forward-only, and compatible with the previous release (DATA-1, DATA-2, DATA-3)
-- [ ] Every tenant-scoped table carries its tenant key and indexes from the start (DATA-4)
 - [ ] Constraints arrive after the backfill, in bounded batches (DATA-5)
 - [ ] Destructive or locking work is separate and approved (DATA-6)
 - [ ] The migration was run on an empty and a populated database (DATA-7)
