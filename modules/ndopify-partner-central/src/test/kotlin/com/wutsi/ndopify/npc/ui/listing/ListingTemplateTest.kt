@@ -467,7 +467,7 @@ class ListingTemplateTest {
         assertNotNull(page.selectFirst("[data-listing-public-url]"))
         assertNotNull(page.selectFirst("[data-listing-share]"))
         assertEquals(
-            "2 personnes intéressées · 3 visites",
+            "2 intéressés · 3 visites",
             page.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
         assertNotNull(page.selectFirst(".listing-private"))
@@ -631,7 +631,7 @@ class ListingTemplateTest {
         assertEquals("p", stats.tagName())
         assertEquals("activity-stats", stats.className())
         assertEquals(
-            "2 personnes intéressées · 3 visites",
+            "2 intéressés · 3 visites",
             page.selectFirst("[data-listing-stats] > span > span:last-child")?.text(),
         )
     }

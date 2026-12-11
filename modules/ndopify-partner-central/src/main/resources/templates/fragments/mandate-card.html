@@ -33,7 +33,7 @@
             </p>
             <p class="activity-stats" th:if="${m.stats}" data-listing-stats>
                 <svg th:replace="~{fragments/icon :: chart}"></svg>
-                <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${m.stats}">2 personnes intéressées · 3 visites · 3 offres</span></span>
+                <span><span class="visually-hidden">Activité de l'annonce : </span><span th:text="${m.stats}">2 intéressés · 3 visites · 3 offres</span></span>
             </p>
             <!--/* A signed search's one-line activity (the one component, linked to its *Suivi des correspondances*):
                  its pool, the client's interest, its visits and its offers; none when nothing is left to count. */-->
